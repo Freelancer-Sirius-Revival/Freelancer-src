@@ -95,7 +95,10 @@ private:
     CRichTextWin* m_RequestDisplay;
     CRichTextWin* m_AttentionTitle;
 
-private:
+    void ReceiveInvitation(ChatMessageEntry* entry, unsigned playerID);
+    void RemoveAllInvitations();
+    void RemoveInvitation(ChatID from);
+
     CNNGroupControl(CNNGroupControl const&) = delete;
     CNNGroupControl& operator=(CNNGroupControl const&) = delete;
 };

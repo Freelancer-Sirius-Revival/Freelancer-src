@@ -87,6 +87,9 @@ public:
 private:
     void ShowFallbackLabels(CSimple* simple, CShip const* ship, bool show);
     void DropInvalidTarget();
+    void ToggleScanner();
+    void OpenPanel(TargetPanelMode mode);
+    void SwitchToTarget();
     void UpdateFormationButton();
     void HideTargetDetails();
     void InviteTargetToGroup();
@@ -97,6 +100,7 @@ private:
     void UpdateTradeButton();
     // Drops a target that no longer exists. Returns the target of the player's ship.
     IObjRW* SyncPlayerTarget();
+    void SelectSubTarget(bool next);
     void SelectNextSubTarget();
     void SelectPreviousSubTarget();
     // Returns the number of entries.

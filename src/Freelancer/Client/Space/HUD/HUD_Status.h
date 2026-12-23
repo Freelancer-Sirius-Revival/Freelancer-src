@@ -171,6 +171,15 @@ private:
     void RefreshCountsAndRows();
     void UpdateCancelCaption();
     void RememberWeaponGroup(int group);
+
+    // The commands of OnEvent. index counts from the start of m_Weapons, also past its end.
+    void OpenView(bool weaponList);
+    void SelectWeaponGroup(int group);
+    void AssignWeaponGroup(int group);
+    void ToggleWeapon(unsigned index);
+    void FireWeapon(unsigned index);
+    void TurnShipOrCamera(unsigned direction);
+
     int DisplayedWeaponGroup(unsigned groups) const;
 
     CHUD_Status(CHUD_Status const&) = delete;

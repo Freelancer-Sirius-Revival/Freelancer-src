@@ -70,6 +70,7 @@ namespace
     constexpr int SORT_NAME_LENGTH = 0x40;
     // Without a known faction nothing is refused.
     constexpr float UNKNOWN_FACTION_FEELING = 1.0f;
+    ColorRGBA8 const WHITE = {0xff, 0xff, 0xff, 0xff};
 } // namespace
 
 namespace
@@ -259,6 +260,15 @@ namespace
         FontString* const text = static_cast<CNNTextControl*>(control)->GetFontString();
         text->EnableMultiLine();
     }
+
+    // The texts around the quantity have the same size.
+    CNNTextControl* CreateQuantityText(CNNDealer* dealer, char const* name, float x, float y,
+                                       unsigned ids, int justification)
+    {
+        Vector const position = {x, y, 0.0f};
+        return dealer->CreateTextControl(name, "Normal", &position, nullptr, 0.384f, 0.06f, ids,
+                                         justification, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    }
 } // namespace
 
 // row counts from 0, the names of the controls from 1. priceX is the x of the price.
@@ -356,8 +366,9 @@ void CNNDealer::ShowWelcomeText(wchar_t const* title)
 }
 
 // The panel of the item that is bought or sold.
-void CNNDealer::CreateTransferPanel(float priceColumn, Vector const& zeroVector)
+void CNNDealer::CreateTransferPanel(float priceColumn)
 {
+    Vector const zeroVector = {0.0f, 0.0f, 0.0f};
     {
         Vector const buttonPosition = {0.502f, -0.171f, 0.0f};
         Vector const buttonHalfExtents = {0.035f, 0.0335f, 0.0f};
@@ -422,282 +433,223 @@ void CNNDealer::CreateTransferPanel(float priceColumn, Vector const& zeroVector)
 void CNNDealer::CreateControls()
 {
     // BindControls of CNNInventory finds the controls of the rows by their names.
-    float priceColumn = 0.025f;
-    if (TradeMode == TRADE_MODE_COMMODITY)
-        priceColumn = 0.0f;
+    float const priceColumn = TradeMode == TRADE_MODE_COMMODITY ? 0.0f : 0.025f;
 
-    {
-        Vector const titlePosition = {1.0550001f, -0.039f, 0.0f};
-        CreateTextControl("PlayerTitle", "PageHeader", &titlePosition, nullptr, 0.394f, 0.03f,
-                          IDS_DEALER, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-    }
+    Vector const titlePosition = {1.0550001f, -0.039f, 0.0f};
+    CreateTextControl("PlayerTitle", "PageHeader", &titlePosition, nullptr, 0.394f, 0.03f,
+                      IDS_DEALER, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
     float const priceX = priceColumn + 1.1290001f;
-
     for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
         CreateItemRow(row, priceX);
 
-    {
-        Vector const infoOffset = {0.09f, -0.537f, 0.0f};
-        CreateRichTextWin("InfoCard_Info", 1.09f, 0.255f, &infoOffset, RICH_TEXT_AUTO_SCROLLBAR);
-        m_InfoCardFacts = CreateRichTextWin("InfoCard_Facts", 0.5f, 0.265f, &infoOffset,
-                                            RICH_TEXT_AUTO_SCROLLBAR);
-        m_InfoCardFacts->HideAndDeactivate();
-        Vector const statsOffset = {0.69f, -0.537f, 0.0f};
-        m_InfoCardStats = CreateRichTextWin("InfoCard_Stats", 0.29f, 0.265f, &statsOffset,
-                                            RICH_TEXT_AUTO_SCROLLBAR);
-        m_InfoCardStats->HideAndDeactivate();
-        Vector const valuesOffset = {0.99f, -0.537f, 0.0f};
-        m_InfoCardValues = CreateRichTextWin("InfoCard_Values", 0.17f, 0.265f, &valuesOffset,
-                                             RICH_TEXT_AUTO_SCROLLBAR);
-        m_InfoCardValues->HideAndDeactivate();
-    }
+    CreateInfoCards();
 
-    {
-        Vector const scrollPosition = {1.2349f, -0.099f, 0.0f};
-        CreateUIScroll("Inventory_Scroll", &scrollPosition, 0.019f, 0.335f, 0, 5, 5, WIN_VERTICAL);
-    }
+    Vector const scrollPosition = {1.2349f, -0.099f, 0.0f};
+    CreateUIScroll("Inventory_Scroll", &scrollPosition, 0.019f, 0.335f, 0, 5, 5, WIN_VERTICAL);
 
-    {
-        Vector const closePosition = {1.251f, -0.04f, 0.0f};
-        Vector const closeHalfExtents = {0.02f, 0.02f, 0.0f};
-        m_CloseButton = CreateButtonControl(
-            BUTTON_FLAG_ACTION, "Inventory_Close", "Interface\\NeuroNet\\Inventory\\x.3db", nullptr,
-            "ui_select_item", nullptr, &closePosition, nullptr, &closeHalfExtents, IDS_TIP_CLOSE,
-            NO_TOOL_TIP, NO_COMMAND);
-    }
+    Vector const closePosition = {1.251f, -0.04f, 0.0f};
+    Vector const closeHalfExtents = {0.02f, 0.02f, 0.0f};
+    m_CloseButton = CreateButtonControl(
+        BUTTON_FLAG_ACTION, "Inventory_Close", "Interface\\NeuroNet\\Inventory\\x.3db", nullptr,
+        "ui_select_item", nullptr, &closePosition, nullptr, &closeHalfExtents, IDS_TIP_CLOSE,
+        NO_TOOL_TIP, NO_COMMAND);
 
-    {
-        Vector const welcomePosition = {0.645f, -0.05f, 0.0f};
-        m_WelcomeText = CreateTextControl("WelcomeText", "SubHeader", &welcomePosition, nullptr,
-                                          0.37f, 0.06f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                                          TEXT_ANCHOR_CENTER);
-        NNDealerMakeMultiLine(m_WelcomeText);
-    }
+    CreateWelcomeControls();
+    CreateBuySellButton();
+    // CNNInventory also gives these controls to the partner (INV_PROP_OPEN).
+    CreateTransferPanel(priceColumn);
+    CreateQuantityControls();
 
-    // The ship dealer shows these texts higher up.
-    float helpY = -0.2f;
-    float lineY = -0.143f;
     if (TradeMode == TRADE_MODE_SHIP)
-    {
-        helpY = -0.131f;
-        lineY = -0.072f;
-    }
+        CreateShipDealerControls();
+}
 
-    {
-        Vector const linePosition = {0.643f, lineY, 0.0f};
-        Vector const lineHalfExtents = {0.0f, 0.0f, 0.0f};
-        Vector const lineStartYpr = {0.0f, 0.0f, 0.0f};
-        m_WelcomeLine = CreateStaticControl(
-            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "WelcomeLine",
-            "Interface\\NeuroNet\\Inventory\\partitionline.3db", &linePosition, nullptr,
-            &lineHalfExtents, &lineStartYpr);
-    }
+void CNNDealer::CreateInfoCards()
+{
+    Vector const infoOffset = {0.09f, -0.537f, 0.0f};
+    CreateRichTextWin("InfoCard_Info", 1.09f, 0.255f, &infoOffset, RICH_TEXT_AUTO_SCROLLBAR);
+    m_InfoCardFacts = CreateRichTextWin("InfoCard_Facts", 0.5f, 0.265f, &infoOffset,
+                                        RICH_TEXT_AUTO_SCROLLBAR);
+    m_InfoCardFacts->HideAndDeactivate();
+    Vector const statsOffset = {0.69f, -0.537f, 0.0f};
+    m_InfoCardStats = CreateRichTextWin("InfoCard_Stats", 0.29f, 0.265f, &statsOffset,
+                                        RICH_TEXT_AUTO_SCROLLBAR);
+    m_InfoCardStats->HideAndDeactivate();
+    Vector const valuesOffset = {0.99f, -0.537f, 0.0f};
+    m_InfoCardValues = CreateRichTextWin("InfoCard_Values", 0.17f, 0.265f, &valuesOffset,
+                                         RICH_TEXT_AUTO_SCROLLBAR);
+    m_InfoCardValues->HideAndDeactivate();
+}
 
-    wchar_t title[0x40];
-    title[0] = 0;
+// Shown until something is selected.
+void CNNDealer::CreateWelcomeControls()
+{
+    Vector const welcomePosition = {0.645f, -0.05f, 0.0f};
+    m_WelcomeText = CreateTextControl("WelcomeText", "SubHeader", &welcomePosition, nullptr, 0.37f,
+                                      0.06f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                      TEXT_ANCHOR_CENTER);
+    NNDealerMakeMultiLine(m_WelcomeText);
+
+    // The ship dealer shows the line and the help higher up.
+    bool const shipDealer = TradeMode == TRADE_MODE_SHIP;
+    Vector const linePosition = {0.643f, shipDealer ? -0.072f : -0.143f, 0.0f};
+    Vector const zeroVector = {0.0f, 0.0f, 0.0f};
+    m_WelcomeLine = CreateStaticControl(
+        STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "WelcomeLine",
+        "Interface\\NeuroNet\\Inventory\\partitionline.3db", &linePosition, nullptr, &zeroVector,
+        &zeroVector);
+
+    unsigned titleIDs = 0;
     unsigned helpIDs = 0;
     if (TradeMode == TRADE_MODE_COMMODITY)
     {
-        if (GetIDsStringWWithRawFallback(IDS_COMMODITY_TRADER, title, (int)_countof(title)) == 0)
-            title[0] = 0;
+        titleIDs = IDS_COMMODITY_TRADER;
         helpIDs = IDS_HELP_COMMODITY_DEALER;
     }
     else if (TradeMode == TRADE_MODE_SHIP)
     {
-        if (GetIDsStringWWithRawFallback(IDS_CARGO_TRANSFER, title, (int)_countof(title)) == 0)
-            title[0] = 0;
+        titleIDs = IDS_CARGO_TRANSFER;
         helpIDs = GetPlayerShipArchetypeID() != 0 ? IDS_HELP_SHIP_DEALER_FINAL_STAGE
                                                   : IDS_HELP_SHIP_DEALER_NO_CREDITS;
     }
     else if (TradeMode == TRADE_MODE_EQUIPMENT)
     {
-        if (GetIDsStringWWithRawFallback(IDS_EQUIPMENT_DEALER, title, (int)_countof(title)) == 0)
-            title[0] = 0;
+        titleIDs = IDS_EQUIPMENT_DEALER;
         helpIDs = IDS_HELP_EQUIPMENT_DEALER;
     }
 
-    {
-        Vector const helpPosition = {0.657f, helpY, 0.0f};
-        m_WelcomeHelp = CreateTextControl("WelcomeHelp", "Normal", &helpPosition, nullptr, 0.35f,
-                                          0.06f, helpIDs, FONT_ALIGN_START, NO_TOOL_TIP,
-                                          TEXT_ANCHOR_CENTER);
-        NNDealerMakeMultiLine(m_WelcomeHelp);
-    }
+    wchar_t title[0x40];
+    if (titleIDs == 0 ||
+        GetIDsStringWWithRawFallback(titleIDs, title, (int)_countof(title)) == 0)
+        title[0] = 0;
+
+    Vector const helpPosition = {0.657f, shipDealer ? -0.131f : -0.2f, 0.0f};
+    m_WelcomeHelp = CreateTextControl("WelcomeHelp", "Normal", &helpPosition, nullptr, 0.35f, 0.06f,
+                                      helpIDs, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    NNDealerMakeMultiLine(m_WelcomeHelp);
 
     ShowWelcomeText(title);
+}
 
+// One button for buying and selling. The arrow and the text show which of the two it does.
+void CNNDealer::CreateBuySellButton()
+{
     Vector const zeroVector = {0.0f, 0.0f, 0.0f};
-    {
-        Vector const buyTextPosition = {0.683f, -0.081f, 0.0f};
-        m_BuyText = CreateTextControl("BuyText", "ButtonText", &buyTextPosition, nullptr, 0.164f,
-                                      0.06f, IDS_BUY, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                                      TEXT_ANCHOR_CENTER);
-    }
+    Vector const buyTextPosition = {0.683f, -0.081f, 0.0f};
+    m_BuyText = CreateTextControl("BuyText", "ButtonText", &buyTextPosition, nullptr, 0.164f, 0.06f,
+                                  IDS_BUY, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    Vector const buyArrowPosition = {0.563f, -0.074f, 0.0f};
+    m_BuyArrow = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
+                                     "BuyArrow",
+                                     "Interface\\NeuroNet\\Inventory\\INV_buyarrow.3db",
+                                     &buyArrowPosition, nullptr, &zeroVector, &zeroVector);
 
-    {
-        Vector const arrowPosition = {0.563f, -0.074f, 0.0f};
-        m_BuyArrow = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
-                                         "BuyArrow",
-                                         "Interface\\NeuroNet\\Inventory\\INV_buyarrow.3db",
-                                         &arrowPosition, nullptr, &zeroVector, &zeroVector);
-    }
+    Vector const sellTextPosition = {0.601f, -0.081f, 0.0f};
+    m_SellText = CreateTextControl("SellText", "ButtonText", &sellTextPosition, nullptr, 0.164f,
+                                   0.06f, IDS_SELL, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                   TEXT_ANCHOR_CENTER);
+    Vector const sellArrowPosition = {0.726f, -0.073f, 0.0f};
+    m_SellArrow = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
+                                      "SellArrow",
+                                      "Interface\\NeuroNet\\Inventory\\INV_sellarrow.3db",
+                                      &sellArrowPosition, nullptr, &zeroVector, &zeroVector);
 
-    {
-        Vector const sellTextPosition = {0.601f, -0.081f, 0.0f};
-        m_SellText = CreateTextControl("SellText", "ButtonText", &sellTextPosition, nullptr, 0.164f,
-                                       0.06f, IDS_SELL, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                                       TEXT_ANCHOR_CENTER);
-    }
+    Vector const buttonPosition = {0.645f, -0.073f, 0.0f};
+    Vector const buttonHalfExtents = {0.134f, 0.026f, 0.0f};
+    m_BuySellTradeButton = CreateWireButtonControl(
+        WIRE_FLAGS_NONE, "BuySellTradeButton", "ui_item_select", &buttonPosition,
+        &buttonHalfExtents, IDS_BUY, NO_COMMAND, WIRE_EDGE_DEFAULT);
+}
 
-    {
-        Vector const arrowPosition = {0.726f, -0.073f, 0.0f};
-        m_SellArrow = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
-                                          "SellArrow",
-                                          "Interface\\NeuroNet\\Inventory\\INV_sellarrow.3db",
-                                          &arrowPosition, nullptr, &zeroVector, &zeroVector);
-    }
+// The quantity, its price and the total, and the text that replaces them when nothing can be
+// bought.
+void CNNDealer::CreateQuantityControls()
+{
+    // In the ship dealer the rows end higher, above its continue button.
+    bool const shipDealer = TradeMode == TRADE_MODE_SHIP;
+    float const promptY = shipDealer ? -0.247f : -0.26f;
+    float const sliderY = shipDealer ? -0.263f : -0.28f;
+    float const quantityY = shipDealer ? -0.337f : -0.359f;
+    float const priceY = shipDealer ? -0.382f : -0.41f;
+    float const totalY = shipDealer ? -0.424f : -0.461f;
+    float const labelX = 0.706f;
+    float const valueX = 0.864f;
 
-    {
-        Vector const buttonPosition = {0.645f, -0.073f, 0.0f};
-        Vector const buttonHalfExtents = {0.134f, 0.026f, 0.0f};
-        m_BuySellTradeButton = CreateWireButtonControl(
-            WIRE_FLAGS_NONE, "BuySellTradeButton", "ui_item_select", &buttonPosition,
-            &buttonHalfExtents, IDS_BUY, NO_COMMAND, WIRE_EDGE_DEFAULT);
-    }
+    m_QuantityPrompt = CreateQuantityText(this, "QuantityPrompt", 0.648f, promptY,
+                                          IDS_SELECT_QUANTITY, FONT_ALIGN_CENTER);
 
-    // CNNInventory also gives these controls to the partner (INV_PROP_OPEN).
-    CreateTransferPanel(priceColumn, zeroVector);
+    Vector const sliderPosition = {0.494f, sliderY, 0.0f};
+    m_QuantitySlider = CreateUIScroll("QuantitySlider", &sliderPosition, 0.314f, 0.019f, 0, 5, 1,
+                                      WIN_HORIZONTAL);
+    m_QuantitySlider->SetStepMode(true);
+    m_QuantitySlider->SetPageField(1.0f);
 
-    float promptY = -0.26f;
-    float totalY = -0.461f;
-    float textY = -0.359f;
-    float sliderY = -0.28f;
-    float priceY = -0.41f;
-    if (TradeMode == TRADE_MODE_SHIP)
-    {
-        totalY = -0.424f;
-        promptY = -0.247f;
-        textY = -0.337f;
-        sliderY = -0.263f;
-        priceY = -0.382f;
-    }
+    m_QuantityText = CreateQuantityText(this, "QuantityText", labelX, quantityY, IDS_QUANTITY,
+                                        FONT_ALIGN_START);
+    m_QuantityPrice = CreateQuantityText(this, "QuantityPrice", labelX, priceY, IDS_PRICE,
+                                         FONT_ALIGN_START);
+    m_QuantityTotal = CreateQuantityText(this, "QuantityTotal", labelX, totalY, IDS_TOTAL,
+                                         FONT_ALIGN_START);
+    m_TransferPriceText = CreateQuantityText(this, "TransferPriceText", valueX, priceY, NO_TEXT,
+                                             FONT_ALIGN_START);
+    m_QuantityTotalText = CreateQuantityText(this, "QuantityTotalText", valueX, totalY, NO_TEXT,
+                                             FONT_ALIGN_START);
 
-    {
-        Vector const promptPosition = {0.648f, promptY, 0.0f};
-        m_QuantityPrompt = CreateTextControl("QuantityPrompt", "Normal", &promptPosition, nullptr,
-                                             0.384f, 0.06f, IDS_SELECT_QUANTITY, FONT_ALIGN_CENTER,
-                                             NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-    }
+    Vector const errorPosition = {0.645f, -0.072f, 0.0f};
+    m_ErrorHelp = CreateTextControl("ErrorHelp", "Normal", &errorPosition, nullptr, 0.352f, 0.06f,
+                                    NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    NNDealerMakeMultiLine(m_ErrorHelp);
+    m_ErrorHelp->SetColourOverride(WHITE, true);
 
-    {
-        Vector const sliderPosition = {0.494f, sliderY, 0.0f};
-        m_QuantitySlider = CreateUIScroll("QuantitySlider", &sliderPosition, 0.314f, 0.019f, 0, 5,
-                                          1, WIN_HORIZONTAL);
-        m_QuantitySlider->SetStepMode(true);
-        m_QuantitySlider->SetPageField(1.0f);
-    }
+    Vector const plusMinusPosition = {0.677f, totalY, 0.0f};
+    m_PlusMinus = CreateTextControl("PlusMinus", "Normal", &plusMinusPosition, nullptr, 0.05f,
+                                    0.06f, IDS_PLUS_SIGN, FONT_ALIGN_START, NO_TOOL_TIP,
+                                    TEXT_ANCHOR_CENTER);
 
-    {
-        Vector const textPosition = {0.706f, textY, 0.0f};
-        m_QuantityText = CreateTextControl("QuantityText", "Normal", &textPosition, nullptr, 0.384f,
-                                           0.06f, IDS_QUANTITY, FONT_ALIGN_START, NO_TOOL_TIP,
-                                           TEXT_ANCHOR_CENTER);
-        Vector const pricePosition = {0.706f, priceY, 0.0f};
-        m_QuantityPrice = CreateTextControl("QuantityPrice", "Normal", &pricePosition, nullptr,
-                                            0.384f, 0.06f, IDS_PRICE, FONT_ALIGN_START, NO_TOOL_TIP,
-                                            TEXT_ANCHOR_CENTER);
-        Vector const totalPosition = {0.706f, totalY, 0.0f};
-        m_QuantityTotal = CreateTextControl("QuantityTotal", "Normal", &totalPosition, nullptr,
-                                            0.384f, 0.06f, IDS_TOTAL, FONT_ALIGN_START, NO_TOOL_TIP,
-                                            TEXT_ANCHOR_CENTER);
-    }
+    Vector const editPosition = {valueX, quantityY, 0.0f};
+    m_QuantityEdit = CreateEditControl("QuantityEdit", "Normal", &editPosition, nullptr, 0.384f,
+                                       0.06f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP);
+    m_QuantityEdit->AllowEditing(QUANTITY_EDIT_MAX_LENGTH);
+    m_QuantityEdit->SetDigitsOnly(true);
+}
 
-    {
-        Vector const pricePosition = {0.864f, priceY, 0.0f};
-        m_TransferPriceText = CreateTextControl("TransferPriceText", "Normal", &pricePosition,
-                                                nullptr, 0.384f, 0.06f, NO_TEXT, FONT_ALIGN_START,
-                                                NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-        Vector const totalPosition = {0.864f, totalY, 0.0f};
-        m_QuantityTotalText = CreateTextControl("QuantityTotalText", "Normal", &totalPosition,
-                                                nullptr, 0.384f, 0.06f, NO_TEXT, FONT_ALIGN_START,
-                                                NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-    }
-
-    ColorRGBA8 const white = {0xff, 0xff, 0xff, 0xff};
-    {
-        Vector const errorPosition = {0.645f, -0.072f, 0.0f};
-        m_ErrorHelp = CreateTextControl("ErrorHelp", "Normal", &errorPosition, nullptr, 0.352f,
-                                        0.06f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
-                                        TEXT_ANCHOR_CENTER);
-        NNDealerMakeMultiLine(m_ErrorHelp);
-        m_ErrorHelp->SetColourOverride(white, true);
-    }
-
-    {
-        Vector const plusMinusPosition = {0.677f, totalY, 0.0f};
-        m_PlusMinus = CreateTextControl("PlusMinus", "Normal", &plusMinusPosition, nullptr, 0.05f,
-                                        0.06f, IDS_PLUS_SIGN, FONT_ALIGN_START, NO_TOOL_TIP,
-                                        TEXT_ANCHOR_CENTER);
-    }
-
-    {
-        Vector const editPosition = {0.864f, textY, 0.0f};
-        m_QuantityEdit = CreateEditControl("QuantityEdit", "Normal", &editPosition, nullptr, 0.384f,
-                                           0.06f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP);
-        m_QuantityEdit->AllowEditing(QUANTITY_EDIT_MAX_LENGTH);
-        m_QuantityEdit->SetDigitsOnly(true);
-    }
-
-    m_ContinueButton = nullptr;
-    m_ContinueText = nullptr;
-    m_ShipBuyProblem = nullptr;
-    m_BackToShipDealer = nullptr;
-    if (TradeMode != TRADE_MODE_SHIP)
-        return;
-
+void CNNDealer::CreateShipDealerControls()
+{
     m_PreviewingShip = true;
-    {
-        Vector const buttonPosition = {0.645f, -0.473f, 0.0f};
-        Vector const buttonHalfExtents = {0.134f, 0.026f, 0.0f};
-        m_ContinueButton = CreateWireButtonControl(
-            WIRE_FLAGS_NONE, "ContinueButton", "ui_item_select", &buttonPosition,
-            &buttonHalfExtents, IDS_TIP_PROCEED_EQUIPMENT_TRANSFER, NO_COMMAND, WIRE_EDGE_DEFAULT);
-        Vector const textPosition = {0.643f, -0.4816f, 0.0f};
-        m_ContinueText = CreateTextControl("ContinueText", "ButtonText", &textPosition, nullptr,
-                                           0.265f, 0.06f, IDS_DEALER_CONTINUE, FONT_ALIGN_CENTER,
-                                           NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-    }
+
+    Vector const continuePosition = {0.645f, -0.473f, 0.0f};
+    Vector const continueHalfExtents = {0.134f, 0.026f, 0.0f};
+    m_ContinueButton = CreateWireButtonControl(
+        WIRE_FLAGS_NONE, "ContinueButton", "ui_item_select", &continuePosition,
+        &continueHalfExtents, IDS_TIP_PROCEED_EQUIPMENT_TRANSFER, NO_COMMAND, WIRE_EDGE_DEFAULT);
+    Vector const continueTextPosition = {0.643f, -0.4816f, 0.0f};
+    m_ContinueText = CreateTextControl("ContinueText", "ButtonText", &continueTextPosition, nullptr,
+                                       0.265f, 0.06f, IDS_DEALER_CONTINUE, FONT_ALIGN_CENTER,
+                                       NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
     // The rest needs a ship to trade in.
     if (GetPlayerShipArchetypeID() == 0)
         return;
 
-    {
-        Vector const backPosition = {1.21f, -0.04f, 0.0f};
-        Vector const backHalfExtents = {0.02f, 0.02f, 0.0f};
-        m_BackToShipDealer = CreateButtonControl(
-            BUTTON_FLAG_ACTION, "BackToShipDealer",
-            "Interface\\neuronet\\inventory\\INV_goback.3db", nullptr, "ui_select_item", nullptr,
-            &backPosition, nullptr, &backHalfExtents, IDS_TIP_GO_BACK_SELECT_SHIP_SCREEN,
-            NO_TOOL_TIP, NO_COMMAND);
-    }
+    Vector const backPosition = {1.21f, -0.04f, 0.0f};
+    Vector const backHalfExtents = {0.02f, 0.02f, 0.0f};
+    m_BackToShipDealer = CreateButtonControl(
+        BUTTON_FLAG_ACTION, "BackToShipDealer", "Interface\\neuronet\\inventory\\INV_goback.3db",
+        nullptr, "ui_select_item", nullptr, &backPosition, nullptr, &backHalfExtents,
+        IDS_TIP_GO_BACK_SELECT_SHIP_SCREEN, NO_TOOL_TIP, NO_COMMAND);
 
-    {
-        Vector const pricePosition = {1.051f, -0.072f, 0.0f};
-        m_ShipDealerShipPrice = CreateTextControl(
-            "ShipDealerShipPrice", "SubHeader", &pricePosition, nullptr, 0.403f, 0.03f,
-            IDS_SHIP_PRICE, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-    }
+    Vector const pricePosition = {1.051f, -0.072f, 0.0f};
+    m_ShipDealerShipPrice = CreateTextControl(
+        "ShipDealerShipPrice", "SubHeader", &pricePosition, nullptr, 0.403f, 0.03f, IDS_SHIP_PRICE,
+        FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
-    {
-        Vector const problemPosition = {0.474f, -0.431f, 0.0f};
-        m_ShipBuyProblem = CreateTextControl("ShipBuyProblem", "SubHeader", &problemPosition,
-                                             nullptr, 0.36f, 0.06f, NO_TEXT, FONT_ALIGN_START,
-                                             NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-        NNDealerMakeMultiLine(m_ShipBuyProblem);
-        m_ShipBuyProblem->SetColourOverride(white, true);
-    }
+    Vector const problemPosition = {0.474f, -0.431f, 0.0f};
+    m_ShipBuyProblem = CreateTextControl("ShipBuyProblem", "SubHeader", &problemPosition, nullptr,
+                                         0.36f, 0.06f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
+                                         TEXT_ANCHOR_TOP_LEFT);
+    NNDealerMakeMultiLine(m_ShipBuyProblem);
+    m_ShipBuyProblem->SetColourOverride(WHITE, true);
 }
 
 // Limits maxCount to the nanobots or shield batteries that the ship can still take. A negative

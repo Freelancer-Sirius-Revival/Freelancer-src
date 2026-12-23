@@ -958,6 +958,19 @@ int CNNInventory::GetMarketPackagePrice(unsigned goodID)
     return price;
 }
 
+namespace
+{
+    void CreateFilterButton(CNNInventory* window, char const* name, char const* mesh,
+                            Vector const& filterBase, float x, int toolTipIDs)
+    {
+        Vector const position = filterBase + Vector{x, -0.463f, 0.0f};
+        Vector const halfExtents = {0.017f, 0.017f, 0.0f};
+        window->CreateButtonControl(BUTTON_FLAG_ACTION, name, mesh, nullptr, "ui_filter_select",
+                                    nullptr, &position, nullptr, &halfExtents, toolTipIDs,
+                                    NO_TOOL_TIP, NO_COMMAND);
+    }
+} // namespace
+
 // row counts from 0, the names of the controls from 1. priceX is the x of the price.
 void CNNInventory::CreateItemRow(int row, Vector const& base, float priceX)
 {
@@ -1126,30 +1139,16 @@ void CNNInventory::CreateJettisonControls(Vector const& base)
 // Retail: 0x00478100
 void CNNInventory::CreateControls()
 {
-    bool showFilters = true;
-    bool showCommodity = true;
+    bool const ownWindow = Dealer == nullptr && !m_DealerMode;
     Vector base = {0.0f, 0.0f, 0.0f};
     Vector filterBase = {0.0f, 0.0f, 0.0f};
-    bool ownWindow = false;      // the player's own inventory, not next to a dealer
-    float priceColumn = 0.025f;
-
     if (Dealer != nullptr)
     {
         SetMesh("Interface\\NeuroNet\\Inventory\\INV_biginforcard.cmp", 0);
         HalfExtents = {0.66f, 0.397f, 0.0f};
         m_HitOffset = {0.64f, -0.398f, 0.0f};
-        if (Dealer->TradeMode == TRADE_MODE_COMMODITY)
-        {
-            showFilters = false;
-            showCommodity = false;
-            priceColumn = 0.0f;
-        }
-        else if (Dealer->TradeMode == TRADE_MODE_EQUIPMENT)
-        {
-            showCommodity = false;
-        }
     }
-    else if (!m_DealerMode)
+    else if (ownWindow)
     {
         SetMesh("Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp", 0);
         Vector const closePosition = {0.401f, 0.237f, 0.0f};
@@ -1161,15 +1160,40 @@ void CNNInventory::CreateControls()
         WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
         base = {-0.43f, 0.258f, 0.0f};
         filterBase = {-0.43f, 0.244f, 0.0f};
-        ownWindow = true;
     }
 
-    if (GetPlayerShipArchetypeID() == 0 && Dealer == nullptr)
+    CreateTitle(base, ownWindow);
+
+    bool const commodityDealer = Dealer != nullptr && Dealer->TradeMode == TRADE_MODE_COMMODITY;
+    float const priceX = (commodityDealer ? 0.0f : 0.025f) + 0.293f;
+    for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
+        CreateItemRow(row, base, priceX);
+
+    if (ownWindow)
     {
-        showFilters = false;
-        showCommodity = false;
+        Vector const infoOffset = {0.027f, 0.151f, 0.0f};
+        CreateRichTextWin("InfoCard_Info", 0.36f, 0.31f, &infoOffset, RICH_TEXT_AUTO_SCROLLBAR);
     }
 
+    Vector const scrollPosition = base + Vector{0.3989f, -0.099f, 0.0f};
+    CreateUIScroll("Inventory_Scroll", &scrollPosition, 0.019f, 0.335f, 0, 5, 5, WIN_VERTICAL);
+
+    CreateFilterButtons(filterBase);
+    if (ownWindow)
+        CreateTradeRouteButton(base);
+    if (GetPlayerShipArchetypeID() != 0)
+        CreateCargoBar(filterBase);
+    CreateShipView(base);
+    if (GetPlayerShipArchetypeID() != 0)
+        CreateShipInfoControls(ownWindow);
+
+    // Nothing can be jettisoned at a base.
+    if (GetClientLocationCurrentBase() == 0)
+        CreateJettisonControls(base);
+}
+
+void CNNInventory::CreateTitle(Vector const& base, bool ownWindow)
+{
     if (ownWindow)
     {
         Vector const titlePosition = {-0.42f, 0.261f, 0.0f};
@@ -1183,140 +1207,116 @@ void CNNInventory::CreateControls()
                           IDS_INVENTORY, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
+    Vector const cashPosition = base + Vector{0.219f, -0.072f, 0.0f};
+    CreateTextControl("PlayerCash", "SubHeader", &cashPosition, nullptr, 0.394f, 0.03f, NO_TEXT,
+                      FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+}
+
+// The commodity dealer has no filters and the equipment dealer none for commodities. Without a
+// ship the player's own inventory has none either.
+void CNNInventory::CreateFilterButtons(Vector const& filterBase)
+{
+    bool showFilters = GetPlayerShipArchetypeID() != 0;
+    bool showCommodity = showFilters;
+    if (Dealer != nullptr)
     {
-        Vector const cashPosition = base + Vector{0.219f, -0.072f, 0.0f};
-        CreateTextControl("PlayerCash", "SubHeader", &cashPosition, nullptr, 0.394f, 0.03f, NO_TEXT,
-                          FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+        showFilters = Dealer->TradeMode != TRADE_MODE_COMMODITY;
+        showCommodity = showFilters && Dealer->TradeMode != TRADE_MODE_EQUIPMENT;
     }
 
-    float const priceX = priceColumn + 0.293f;
-
-    for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
-        CreateItemRow(row, base, priceX);
-
-    if (ownWindow)
-    {
-        Vector const infoOffset = {0.027f, 0.151f, 0.0f};
-        CreateRichTextWin("InfoCard_Info", 0.36f, 0.31f, &infoOffset, RICH_TEXT_AUTO_SCROLLBAR);
-    }
-
-    {
-        Vector const scrollPosition = base + Vector{0.3989f, -0.099f, 0.0f};
-        CreateUIScroll("Inventory_Scroll", &scrollPosition, 0.019f, 0.335f, 0, 5, 5, WIN_VERTICAL);
-    }
-
-    Vector const filterHalfExtents = {0.017f, 0.017f, 0.0f};
     if (showFilters)
     {
-        float const filterY = -0.463f;
-        Vector const weaponsPosition = filterBase + Vector{0.226f, filterY, 0.0f};
-        CreateButtonControl(BUTTON_FLAG_ACTION, "Filter_Weapons",
-                            "Interface\\NeuroNet\\Inventory\\weaponsicon.3db", nullptr,
-                            "ui_filter_select", nullptr, &weaponsPosition, nullptr,
-                            &filterHalfExtents, IDS_TIP_WEAPONS, NO_TOOL_TIP, NO_COMMAND);
-        Vector const ammoPosition = filterBase + Vector{0.26f, filterY, 0.0f};
-        CreateButtonControl(BUTTON_FLAG_ACTION, "Filter_Ammo",
-                            "Interface\\NeuroNet\\Inventory\\ammo.3db", nullptr, "ui_filter_select",
-                            nullptr, &ammoPosition, nullptr, &filterHalfExtents, IDS_TIP_AMMUNITION,
-                            NO_TOOL_TIP, NO_COMMAND);
-        Vector const equipmentPosition = filterBase + Vector{0.294f, filterY, 0.0f};
-        CreateButtonControl(BUTTON_FLAG_ACTION, "Filter_Equipment",
-                            "Interface\\NeuroNet\\Inventory\\equipmenticon.3db", nullptr,
-                            "ui_filter_select", nullptr, &equipmentPosition, nullptr,
-                            &filterHalfExtents, IDS_TIP_EXTERNAL_EQUIPMENT, NO_TOOL_TIP,
-                            NO_COMMAND);
-        Vector const cargoBayPosition = filterBase + Vector{0.33f, filterY, 0.0f};
-        CreateButtonControl(
-            BUTTON_FLAG_ACTION, "Filter_CargoBay", "Interface\\NeuroNet\\Inventory\\cargobay.3db",
-            nullptr, "ui_filter_select", nullptr, &cargoBayPosition, nullptr, &filterHalfExtents,
-            IDS_TIP_INTERNAL_EQUIPMENT, NO_TOOL_TIP, NO_COMMAND);
+        CreateFilterButton(this, "Filter_Weapons",
+                           "Interface\\NeuroNet\\Inventory\\weaponsicon.3db", filterBase, 0.226f,
+                           IDS_TIP_WEAPONS);
+        CreateFilterButton(this, "Filter_Ammo", "Interface\\NeuroNet\\Inventory\\ammo.3db",
+                           filterBase, 0.26f, IDS_TIP_AMMUNITION);
+        CreateFilterButton(this, "Filter_Equipment",
+                           "Interface\\NeuroNet\\Inventory\\equipmenticon.3db", filterBase, 0.294f,
+                           IDS_TIP_EXTERNAL_EQUIPMENT);
+        CreateFilterButton(this, "Filter_CargoBay",
+                           "Interface\\NeuroNet\\Inventory\\cargobay.3db", filterBase, 0.33f,
+                           IDS_TIP_INTERNAL_EQUIPMENT);
     }
-
     if (showCommodity)
-    {
-        Vector const commodityPosition = filterBase + Vector{0.364f, -0.463f, 0.0f};
-        CreateButtonControl(BUTTON_FLAG_ACTION, "Filter_Commodity",
-                            "Interface\\NeuroNet\\Inventory\\commodities.3db", nullptr,
-                            "ui_filter_select", nullptr, &commodityPosition, nullptr,
-                            &filterHalfExtents, IDS_TIP_COMMODITIES, NO_TOOL_TIP, NO_COMMAND);
-    }
+        CreateFilterButton(this, "Filter_Commodity",
+                           "Interface\\NeuroNet\\Inventory\\commodities.3db", filterBase, 0.364f,
+                           IDS_TIP_COMMODITIES);
+}
 
+void CNNInventory::CreateTradeRouteButton(Vector const& base)
+{
+    Vector const position = base + Vector{0.641f, -0.455f, 0.0f};
+    Vector const halfExtents = {0.146f, 0.026f, 0.0f};
+    m_TradeRouteButton = CreateWireButtonControl(
+        WIRE_FLAGS_NONE, "TradeRouteButton", "ui_item_select", &position, &halfExtents,
+        IDS_TIP_DISPLAY_KNOWN_TRADE_ROUTES, NO_COMMAND, WIRE_EDGE_DEFAULT);
+    Vector const textPosition = base + Vector{0.54f, -0.433f, 0.0f};
+    m_TradeRouteText = CreateTextControl("TradeRouteText", "ButtonText", &textPosition, nullptr,
+                                         0.201f, 0.06f, IDS_TRADE_ROUTES, FONT_ALIGN_CENTER,
+                                         NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+}
+
+// DrawCargoBar draws the hidden bars over parts of the full one.
+void CNNInventory::CreateCargoBar(Vector const& filterBase)
+{
+    Vector const barPosition = filterBase + Vector{0.0984f, -0.453f, 0.0f};
+    Vector const fullHalfExtents = {0.06f, 0.014f, 0.0f};
+    Vector const zeroVector = {0.0f, 0.0f, 0.0f};
+    m_FullCargoBar = CreateStaticControl(
+        STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "Full_Cargobar",
+        "Interface\\NeuroNet\\Inventory\\cargofull.3db", &barPosition, nullptr, &fullHalfExtents,
+        &zeroVector);
+    m_FullCargoBar->SetToolTipIDs(IDS_CARGO_SPACE);
+    m_EmptyCargoBar = CreateStaticControl(
+        STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "Empty_Cargobar",
+        "Interface\\NeuroNet\\Inventory\\cargoempty.3db", &barPosition, nullptr, &zeroVector,
+        &zeroVector);
+    m_EmptyCargoBar->Hide();
+    m_SelectedCargoBar = CreateStaticControl(
+        STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "SelectedCargobar",
+        "Interface\\NeuroNet\\Inventory\\cargoselected.3db", &barPosition, nullptr, &zeroVector,
+        &zeroVector);
+    m_SelectedCargoBar->Hide();
+
+    Vector const labelPosition = filterBase + Vector{0.166f, -0.489f, 0.0f};
+    m_CargoLabel = CreateTextControl("CargoLabel", "Normal", &labelPosition, nullptr, 0.26f, 0.06f,
+                                     IDS_CARGO_SPACE, FONT_ALIGN_START, NO_TOOL_TIP,
+                                     TEXT_ANCHOR_CENTER);
+}
+
+void CNNInventory::CreateShipView(Vector const& base)
+{
+    Vector const viewPosition = base + Vector{0.25f, -0.245f, 0.0f};
+    Vector const viewSize = {0.13f, -0.147f, 0.0f};
+    Vector const zeroVector = {0.0f, 0.0f, 0.0f};
+    ColorRGBA8 const wireColor = {0xff, 0xff, 0xff, 0xff};
+    CWinControl* const view = CreateShipViewControl(
+        "ShipView_Control", &zeroVector, &viewPosition, &zeroVector, &viewSize, nullptr, false,
+        false, g_HUDChromeColorRGBA, wireColor);
+    view->HideAndDeactivate();
+}
+
+// The own window has a title above the info card, the ship and equipment dealer a button that opens
+// the card.
+void CNNInventory::CreateShipInfoControls(bool ownWindow)
+{
     if (ownWindow)
     {
-        Vector const routePosition = base + Vector{0.641f, -0.455f, 0.0f};
-        Vector const routeHalfExtents = {0.146f, 0.026f, 0.0f};
-        m_TradeRouteButton = CreateWireButtonControl(
-            WIRE_FLAGS_NONE, "TradeRouteButton", "ui_item_select", &routePosition,
-            &routeHalfExtents, IDS_TIP_DISPLAY_KNOWN_TRADE_ROUTES, NO_COMMAND, WIRE_EDGE_DEFAULT);
-        Vector const routeTextPosition = base + Vector{0.54f, -0.433f, 0.0f};
-        m_TradeRouteText = CreateTextControl("TradeRouteText", "ButtonText", &routeTextPosition,
-                                             nullptr, 0.201f, 0.06f, IDS_TRADE_ROUTES,
-                                             FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+        Vector const titlePosition = {0.027f, 0.202f, 0.0f};
+        m_InfoCardTitle = CreateTextControl(
+            "Infocard_Title", "SubHeader", &titlePosition, nullptr, 0.364f, 0.016f,
+            IDS_SHIP_INFOCARD, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
-
-    if (GetPlayerShipArchetypeID() != 0)
+    else if (Dealer != nullptr && Dealer->TradeMode != TRADE_MODE_COMMODITY)
     {
-        Vector const barPosition = filterBase + Vector{0.0984f, -0.453f, 0.0f};
-        Vector const fullHalfExtents = {0.06f, 0.014f, 0.0f};
-        Vector const zeroVector = {0.0f, 0.0f, 0.0f};
-        m_FullCargoBar = CreateStaticControl(
-            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "Full_Cargobar",
-            "Interface\\NeuroNet\\Inventory\\cargofull.3db", &barPosition, nullptr,
-            &fullHalfExtents, &zeroVector);
-        m_FullCargoBar->SetToolTipIDs(IDS_CARGO_SPACE);
-        m_EmptyCargoBar = CreateStaticControl(
-            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "Empty_Cargobar",
-            "Interface\\NeuroNet\\Inventory\\cargoempty.3db", &barPosition, nullptr, &zeroVector,
-            &zeroVector);
-        m_EmptyCargoBar->Hide();
-        m_SelectedCargoBar = CreateStaticControl(
-            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "SelectedCargobar",
-            "Interface\\NeuroNet\\Inventory\\cargoselected.3db", &barPosition, nullptr, &zeroVector,
-            &zeroVector);
-        m_SelectedCargoBar->Hide();
-        Vector const labelPosition = filterBase + Vector{0.166f, -0.489f, 0.0f};
-        m_CargoLabel = CreateTextControl("CargoLabel", "Normal", &labelPosition, nullptr, 0.26f,
-                                         0.06f, IDS_CARGO_SPACE, FONT_ALIGN_START, NO_TOOL_TIP,
-                                         TEXT_ANCHOR_CENTER);
+        Vector const infoPosition = {0.478f, -0.424f, 0.388f};
+        Vector const infoHalfExtents = {0.012f, 0.012f, 0.0f};
+        CreateButtonControl(
+            BUTTON_FLAG_ACTION, "ShipView_Info", "Interface\\NeuroNet\\Inventory\\question.3db",
+            nullptr, "ui_open_infocard", nullptr, &infoPosition, nullptr, &infoHalfExtents,
+            IDS_TIP_VIEW_SHIP_INFOCARD, NO_TOOL_TIP, NO_COMMAND);
     }
-
-    {
-        Vector const viewPosition = base + Vector{0.25f, -0.245f, 0.0f};
-        Vector const rotSpeed = {0.0f, 0.0f, 0.0f};
-        Vector const ypr = {0.0f, 0.0f, 0.0f};
-        Vector const viewSize = {0.13f, -0.147f, 0.0f};
-        ColorRGBA8 const wireColor = {0xff, 0xff, 0xff, 0xff};
-        CWinControl* const view = CreateShipViewControl(
-            "ShipView_Control", &rotSpeed, &viewPosition, &ypr, &viewSize, nullptr, false, false,
-            g_HUDChromeColorRGBA, wireColor);
-        view->HideAndDeactivate();
-    }
-
-    if (GetPlayerShipArchetypeID() != 0)
-    {
-        if (ownWindow)
-        {
-            Vector const titlePosition = {0.027f, 0.202f, 0.0f};
-            m_InfoCardTitle = CreateTextControl(
-                "Infocard_Title", "SubHeader", &titlePosition, nullptr, 0.364f, 0.016f,
-                IDS_SHIP_INFOCARD, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-        }
-        else if (Dealer != nullptr && Dealer->TradeMode != TRADE_MODE_COMMODITY)
-        {
-            Vector const infoPosition = {0.478f, -0.424f, 0.388f};
-            Vector const infoHalfExtents = {0.012f, 0.012f, 0.0f};
-            CreateButtonControl(
-                BUTTON_FLAG_ACTION, "ShipView_Info", "Interface\\NeuroNet\\Inventory\\question.3db",
-                nullptr, "ui_open_infocard", nullptr, &infoPosition, nullptr, &infoHalfExtents,
-                IDS_TIP_VIEW_SHIP_INFOCARD, NO_TOOL_TIP, NO_COMMAND);
-        }
-    }
-
-    // Nothing can be jettisoned at a base.
-    if (GetClientLocationCurrentBase() != 0)
-        return;
-
-    CreateJettisonControls(base);
 }
 
 namespace
@@ -1682,49 +1682,21 @@ bool CNNInventory::ShowItemToolTip(CWinControl* control)
 // Retail: 0x00479d10
 intptr_t CNNInventory::SetProperty(int msg, uintptr_t value, uintptr_t extra)
 {
+    CWinControl* const control = reinterpret_cast<CWinControl*>(value);
     switch (msg)
     {
     case WIN_NOTIFY_TOOL_TIP:
-    {
-        CWinControl* const control = reinterpret_cast<CWinControl*>(value);
         if (control == m_FullCargoBar)
         {
             ShowCargoBarToolTip();
             return 1;
         }
         return ShowItemToolTip(control) ? 1 : 0;
-    }
 
     case WIN_NOTIFY_HIGHLIGHT:
     case WIN_NOTIFY_UNHIGHLIGHT:
-    {
-        // The button and the view of a row are highlighted together.
-        CWinControl* const control = reinterpret_cast<CWinControl*>(value);
-        int row = 0;
-        for (; row < NN_INVENTORY_ROWS; ++row)
-        {
-            if (control == m_ItemButton[row] || control == m_ItemView[row] ||
-                control == m_ItemGoodDeal[row] || control == m_ItemDamage[row] ||
-                control == m_EquipToggle[row])
-                break;
-        }
-        if (row == NN_INVENTORY_ROWS)
-            break;
-        if (msg == WIN_NOTIFY_UNHIGHLIGHT)
-        {
-            if (m_HoverIndex == m_FirstRow + row)
-                m_HoverIndex = NO_ROW;
-        }
-        else
-        {
-            m_HoverIndex = m_FirstRow + row;
-        }
-        if (control != m_ItemButton[row])
-            m_ItemButton[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
-        if (control != m_ItemView[row])
-            m_ItemView[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
+        HighlightRowOf(control, msg == WIN_NOTIFY_HIGHLIGHT);
         break;
-    }
 
     case WIN_NOTIFY_SHIP_VIEW_PICK:
         SelectHardpoint(m_Ship.ShipView->GetHardpointOfInstance((long)value));
@@ -1744,9 +1716,7 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t value, uintptr_t extra)
 
     case INV_PROP_SET_TRADE_MODE:
         if (Dealer != nullptr)
-        {
             Dealer->TradeMode = (NNTradeMode)value;
-        }
         break;
 
     case INV_PROP_OPEN:
@@ -1755,138 +1725,177 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t value, uintptr_t extra)
         break;
 
     case WIN_NOTIFY_EDIT_CHANGED:
-    {
-        wchar_t const* const text = reinterpret_cast<wchar_t const*>(value);
-        if (text == nullptr)
-        {
-            m_QuantityControl[JETTISON_SLIDER]->SetScrollValue(1);
-            break;
-        }
-        int number = 0;
-        swscanf(text, L"%d", &number);
-        if (number < 1)
-            m_JettisonQuantity = 1;
-        else if (number > m_JettisonMaxQuantity)
-            m_JettisonQuantity = m_JettisonMaxQuantity;
-        else
-            m_JettisonQuantity = number;
-        swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", m_JettisonQuantity);
-        if (_wcsicmp(text, m_TextScratch) != 0)
-            m_QuantityControl[JETTISON_EDIT]->SetText(m_TextScratch);
-        m_QuantityControl[JETTISON_SLIDER]->SetScrollValue(m_JettisonQuantity);
+        ReadJettisonQuantity(reinterpret_cast<wchar_t const*>(value));
         break;
-    }
 
     case WIN_NOTIFY_SCROLL_VALUE:
-    {
-        CWinControl* const slider = reinterpret_cast<CWinControl*>(value);
-        if (slider == m_InventoryScroll)
-        {
+        if (control == m_InventoryScroll)
             m_FirstRow = (int)extra;
-            break;
-        }
-        if (slider != m_QuantityControl[JETTISON_SLIDER])
-            break;
-
-        m_JettisonQuantity = (int)extra;
-        if (m_JettisonQuantity < 0)
-            m_JettisonQuantity = 0;
-        swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", m_JettisonQuantity);
-        m_QuantityControl[JETTISON_EDIT]->SetText(m_TextScratch);
+        else if (control == m_QuantityControl[JETTISON_SLIDER])
+            SetJettisonQuantity((int)extra);
         break;
-    }
 
     case WIN_NOTIFY_STATIC_CLICK:
     case WIN_NOTIFY_CLICK:
-    {
-        CWinControl* const control = reinterpret_cast<CWinControl*>(value);
-        if (control == m_CloseButton)
-        {
-            NNMainButtonOnModalOpen();
+        if (HandleWindowButton(control))
             return 1;
-        }
-        if (control == m_TradeRouteButton)
-        {
-            if (m_Mode != NN_FILTER_COMMODITY || m_SelectedIndex == NO_ROW)
-                return 1;
-
-            EquipDesc* const item = GetSelectedItem();
-            if (item == nullptr)
-                return 1;
-
-            unsigned const archID = item->ArchID;
-            NNMainButtonOnModalOpen();
-            WinFactoryCreate("NN_CommodityByBase", "NN_CommodityByBase", nullptr,
-                             reinterpret_cast<void*>((uintptr_t)archID));
-            return 1;
-        }
-        if (control == m_QuantityControl[JETTISON_CANCEL_BUTTON])
-        {
-            ShowQuantityControls(false);
-            return 1;
-        }
-        if (control == m_QuantityControl[JETTISON_ACCEPT_BUTTON])
-        {
-            JettisonChosenQuantity();
-            return 1;
-        }
-
-        for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
-        {
-            if (control == m_ItemButton[row] || control == m_ItemView[row] ||
-                control == m_ItemGoodDeal[row])
-            {
-                SelectRow(row);
-                m_ShowShipInfoCard = false;
-                if (Dealer != nullptr)
-                    Dealer->ClearSelection();
-                break;
-            }
-            if (control != m_EquipToggle[row])
-                continue;
-
-            SelectRow(row);
-            bool const mounted = m_EquipToggle[row]->IsInSecondState();
-            EquipDesc* const item = GetSelectedItem();
-            if (item != nullptr)
-                ToggleEquip(item, mounted);
-            break;
-        }
-
-        if (control == m_FilterCargoBay)
-            SetMode(NN_FILTER_CARGO_BAY, true);
-        else if (control == m_FilterWeapons)
-            SetMode(NN_FILTER_WEAPONS, true);
-        else if (control == m_FilterEquipment)
-            SetMode(NN_FILTER_EQUIPMENT, true);
-        else if (control == m_FilterCommodity)
-            SetMode(NN_FILTER_COMMODITY, true);
-        else if (control == m_FilterAmmo)
-            SetMode(NN_FILTER_AMMO, true);
-        else if (control == m_JettisonButton)
-            JettisonSelected();
-        else if (control == m_Ship.InfoText)
-        {
-            SelectRow(NO_ROW);
-            m_ShowShipInfoCard = true;
-        }
+        HandleRowClick(control);
+        HandleToolClick(control);
         break;
-    }
 
     default:
         break;
     }
 
-    // A ship dealer marks the selected item on its own ship too.
+    MarkSelectionOnDealerShip();
+    return 0;
+}
+
+// The button and the view of a row are highlighted together.
+void CNNInventory::HighlightRowOf(CWinControl const* control, bool highlighted)
+{
+    int row = 0;
+    for (; row < NN_INVENTORY_ROWS; ++row)
+    {
+        if (control == m_ItemButton[row] || control == m_ItemView[row] ||
+            control == m_ItemGoodDeal[row] || control == m_ItemDamage[row] ||
+            control == m_EquipToggle[row])
+            break;
+    }
+    if (row == NN_INVENTORY_ROWS)
+        return;
+
+    if (highlighted)
+        m_HoverIndex = m_FirstRow + row;
+    else if (m_HoverIndex == m_FirstRow + row)
+        m_HoverIndex = NO_ROW;
+
+    if (control != m_ItemButton[row])
+        m_ItemButton[row]->SetHighlighted(highlighted);
+    if (control != m_ItemView[row])
+        m_ItemView[row]->SetHighlighted(highlighted);
+}
+
+// text is null when the field is empty. A number outside of the limits is corrected in the field.
+void CNNInventory::ReadJettisonQuantity(wchar_t const* text)
+{
+    if (text == nullptr)
+    {
+        m_QuantityControl[JETTISON_SLIDER]->SetScrollValue(1);
+        return;
+    }
+    int number = 0;
+    swscanf(text, L"%d", &number);
+    if (number < 1)
+        m_JettisonQuantity = 1;
+    else if (number > m_JettisonMaxQuantity)
+        m_JettisonQuantity = m_JettisonMaxQuantity;
+    else
+        m_JettisonQuantity = number;
+    swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", m_JettisonQuantity);
+    if (_wcsicmp(text, m_TextScratch) != 0)
+        m_QuantityControl[JETTISON_EDIT]->SetText(m_TextScratch);
+    m_QuantityControl[JETTISON_SLIDER]->SetScrollValue(m_JettisonQuantity);
+}
+
+// The slider has moved.
+void CNNInventory::SetJettisonQuantity(int quantity)
+{
+    m_JettisonQuantity = quantity < 0 ? 0 : quantity;
+    swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", m_JettisonQuantity);
+    m_QuantityControl[JETTISON_EDIT]->SetText(m_TextScratch);
+}
+
+// The buttons that close the window or answer the question about the quantity. False for another
+// control.
+bool CNNInventory::HandleWindowButton(CWinControl const* control)
+{
+    if (control == m_CloseButton)
+        NNMainButtonOnModalOpen();
+    else if (control == m_TradeRouteButton)
+        OpenTradeRoutes();
+    else if (control == m_QuantityControl[JETTISON_CANCEL_BUTTON])
+        ShowQuantityControls(false);
+    else if (control == m_QuantityControl[JETTISON_ACCEPT_BUTTON])
+        JettisonChosenQuantity();
+    else
+        return false;
+    return true;
+}
+
+// The window with the bases that trade the selected commodity takes the place of this one.
+void CNNInventory::OpenTradeRoutes()
+{
+    if (m_Mode != NN_FILTER_COMMODITY || m_SelectedIndex == NO_ROW)
+        return;
+    EquipDesc* const item = GetSelectedItem();
+    if (item == nullptr)
+        return;
+
+    unsigned const archID = item->ArchID;
+    NNMainButtonOnModalOpen();
+    WinFactoryCreate("NN_CommodityByBase", "NN_CommodityByBase", nullptr,
+                     reinterpret_cast<void*>((uintptr_t)archID));
+}
+
+void CNNInventory::HandleRowClick(CWinControl const* control)
+{
+    for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
+    {
+        if (control == m_ItemButton[row] || control == m_ItemView[row] ||
+            control == m_ItemGoodDeal[row])
+        {
+            SelectRow(row);
+            m_ShowShipInfoCard = false;
+            if (Dealer != nullptr)
+                Dealer->ClearSelection();
+            return;
+        }
+        if (control == m_EquipToggle[row])
+        {
+            SelectRow(row);
+            bool const mounted = m_EquipToggle[row]->IsInSecondState();
+            EquipDesc* const item = GetSelectedItem();
+            if (item != nullptr)
+                ToggleEquip(item, mounted);
+            return;
+        }
+    }
+}
+
+// The filters, the jettison button and the button for the info card of the ship.
+void CNNInventory::HandleToolClick(CWinControl const* control)
+{
+    if (control == m_FilterCargoBay)
+        SetMode(NN_FILTER_CARGO_BAY, true);
+    else if (control == m_FilterWeapons)
+        SetMode(NN_FILTER_WEAPONS, true);
+    else if (control == m_FilterEquipment)
+        SetMode(NN_FILTER_EQUIPMENT, true);
+    else if (control == m_FilterCommodity)
+        SetMode(NN_FILTER_COMMODITY, true);
+    else if (control == m_FilterAmmo)
+        SetMode(NN_FILTER_AMMO, true);
+    else if (control == m_JettisonButton)
+        JettisonSelected();
+    else if (control == m_Ship.InfoText)
+    {
+        SelectRow(NO_ROW);
+        m_ShowShipInfoCard = true;
+    }
+}
+
+// A ship dealer marks the selected item on its own ship too.
+void CNNInventory::MarkSelectionOnDealerShip()
+{
     if (Dealer == nullptr || Dealer->TradeMode != TRADE_MODE_SHIP || Dealer->m_Ship.ShipView == nullptr ||
         GetSelectedItem() == nullptr)
-        return 0;
+        return;
 
     EquipDesc* const item = GetSelectedItem();
     Dealer->ClearSelection();
     Dealer->m_Ship.ShipView->SelectEquipDesc(item, true);
     Dealer->m_Ship.ShipView->SelectInstance(m_Ship.ShipView->GetSelInstance(), false);
-    return 0;
 }
 
 // The quantity starts with the whole stack.

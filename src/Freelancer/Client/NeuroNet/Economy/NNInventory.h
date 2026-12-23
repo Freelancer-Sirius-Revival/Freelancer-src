@@ -277,8 +277,26 @@ protected:
     void CloseScrollGap(int rowCount);
 
 private:
+    // The parts of CreateControls. base and filterBase move the controls into the own window.
+    void CreateTitle(Vector const& base, bool ownWindow);
     void CreateItemRow(int row, Vector const& base, float priceX);
+    void CreateFilterButtons(Vector const& filterBase);
+    void CreateTradeRouteButton(Vector const& base);
+    void CreateCargoBar(Vector const& filterBase);
+    void CreateShipView(Vector const& base);
+    void CreateShipInfoControls(bool ownWindow);
     void CreateJettisonControls(Vector const& base);
+
+    // The parts of SetProperty.
+    void HighlightRowOf(CWinControl const* control, bool highlighted);
+    void ReadJettisonQuantity(wchar_t const* text);
+    void SetJettisonQuantity(int quantity);
+    bool HandleWindowButton(CWinControl const* control);
+    void OpenTradeRoutes();
+    void HandleRowClick(CWinControl const* control);
+    void HandleToolClick(CWinControl const* control);
+    void MarkSelectionOnDealerShip();
+
     struct ItemListState;
     void ResyncWithPlayerLoadout(NNTradeMode dealerTradeMode);
     int ItemSalePrice(ItemListState const& rows, EquipDesc const& item, CGoodInfo const* good,

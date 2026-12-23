@@ -233,6 +233,8 @@ public:
     void AskAbortMission();
     // Aborts the mission on the server and closes the map.
     void ConfirmAbortMission();
+    // The yes and no buttons of the question whether to abort the mission.
+    void ShowAbortAnswers(bool show);
     // The cursor in fractions of the map (0..1); false outside of it.
     bool CursorMapFraction(float* outU, float* outV);
     void ShowObjectTools();
@@ -582,6 +584,24 @@ private:
     int m_BaseListFirstRow;
 
 private:
+    // The parts of Create.
+    void CreateSideWindows();
+    void CreateFrameButtons();
+    void CreateBriefingControls();
+    void CreateMapTexts();
+    void CreateTeleportButton();
+    void CreateFilterButtons();
+    void CreateObjectTools();
+    void CreateInfoPanel();
+    void CreateMissionButtons();
+    void CreateOptionBridge();
+    void CreateObjectiveRows();
+    void CreateFactionLabels();
+    void CreateGridLabels();
+    void CreateLegendLabels();
+    void CreateInfoCardCloseButton();
+    void CreateBaseList();
+
     // The parts of Update.
     void UpdateHoverTip();
     bool UpdateDrag();
@@ -647,7 +667,10 @@ private:
     void ZoomAtSelection();
     void OpenBaseListRow(int row);
     void RefreshZoneFilters();
+    void SetObjectiveHovered(CWinControl const* source, bool hovered);
+    intptr_t HandleClick(CWinControl const* source);
     bool HandleFilterClick(CWinControl const* source);
+    void OpenObjectiveSystem(int waypoint);
     bool ContainsCursor(int mouseX, int mouseY) const;
     void RefreshSystemName();
     void BeginViewFade(NavMapView view);

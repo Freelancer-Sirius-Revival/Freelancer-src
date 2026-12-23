@@ -316,6 +316,86 @@ void CNNShipTrader::CreateCurrentShipControls()
     priceControl->SetText(valueText);
 }
 
+// The selected ship: its model, name and class, the button that buys it and its info card.
+void CNNShipTrader::CreatePreviewControls()
+{
+    Vector const rotSpeed = {s_PreviewSpinYaw, s_PreviewSpinPitch, s_PreviewSpinRoll};
+    Vector const viewOffset = {0.005f, 0.078f, -1.288f};
+    Vector const ypr = {0.0f, 0.0f, 0.0f};
+    Vector const viewSize = {0.18f, -0.162f, 0.0f};
+    ColorRGBA8 const rectColor = {0x0c, 0xdc, 0xff, 0xff};
+    ColorRGBA8 const wireColor = {0xff, 0xff, 0xff, 0xff};
+    m_ShipView = CreateShipViewControl("ShipTrader3DShip", &rotSpeed, &viewOffset, &ypr, &viewSize,
+                                       nullptr, false, false, rectColor, wireColor);
+
+    Vector const namePosition = {0.647f, -0.031f, 0.0f};
+    m_ViewName = CreateTextControl("ShipTraderViewName", "PageHeader", &namePosition, nullptr,
+                                   0.367f, 0.03f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                   TEXT_ANCHOR_CENTER);
+    Vector const classPosition = {0.647f, -0.07f, 0.0f};
+    m_ViewClass = CreateTextControl("ShipTraderViewClass", "SubHeader", &classPosition, nullptr,
+                                    0.367f, 0.03f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                    TEXT_ANCHOR_CENTER);
+
+    Vector const buyPosition = {0.642f, -0.472f, 0.0f};
+    Vector const buyHalf = {0.15f, 0.026f, 0.0f};
+    m_BuyButton = CreateWireButtonControl(
+        WIRE_FLAGS_NONE, "ShipTraderBuyButton", "ui_select_item", &buyPosition, &buyHalf,
+        IDS_TIP_SELECT_SHIP_PURCHASE_PROCEED_EQUIPMENT, NO_COMMAND, WIRE_EDGE_DEFAULT);
+    Vector const buyTextPosition = {0.64f, -0.465f, 0.0f};
+    m_BuyText = CreateTextControl("ShipTraderBuytext", "ButtonText", &buyTextPosition, nullptr,
+                                  0.198f, 0.03f, IDS_SELECT_SHIP, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                  TEXT_ANCHOR_CENTER);
+
+    Vector const factsOffset = {-0.42f, -0.164f, -1.0f};
+    m_InfoFacts = CreateRichTextWin("ShipInfoCard_Facts", 0.4f, 0.2f, &factsOffset,
+                                    RICH_TEXT_AUTO_SCROLLBAR);
+    Vector const statsOffset = {0.01f, -0.164f, -1.0f};
+    m_InfoStats = CreateRichTextWin("ShipInfoCard_Stats", 0.24f, 0.2f, &statsOffset,
+                                    RICH_TEXT_AUTO_SCROLLBAR);
+    Vector const valuesOffset = {0.27f, -0.164f, -1.0f};
+    m_InfoValues = CreateRichTextWin("ShipInfoCard_Values", 0.14f, 0.2f, &valuesOffset,
+                                     RICH_TEXT_AUTO_SCROLLBAR);
+}
+
+void CNNShipTrader::CreateWelcomeControls()
+{
+    Vector const welcomePosition = {0.645f, -0.061f, 0.0f};
+    m_WelcomeText = CreateTextControl("WelcomeText", "SubHeader", &welcomePosition, nullptr, 0.37f,
+                                      0.06f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                      TEXT_ANCHOR_CENTER);
+    MakeMultiLine(m_WelcomeText);
+
+    Vector const linePosition = {0.0f, 0.159f, -1.288f};
+    Vector const zero = {0.0f, 0.0f, 0.0f};
+    m_WelcomeLine = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
+                                        "WelcomeLine", WELCOME_LINE_MESH, &linePosition, nullptr,
+                                        &zero, &zero);
+
+    Vector const helpPosition = {0.657f, -0.217f, 0.0f};
+    m_WelcomeHelp = CreateTextControl("WelcomeHelp", "Normal", &helpPosition, nullptr, 0.35f, 0.06f,
+                                      IDS_SHIP_DEALER_BROWSE_HELP, FONT_ALIGN_START, NO_TOOL_TIP,
+                                      TEXT_ANCHOR_CENTER);
+    MakeMultiLine(m_WelcomeHelp);
+
+    int const baseNameIDs = GetClientCurrentBaseStridName();
+    if (baseNameIDs == 0)
+        return;
+
+    wchar_t dealer[0x40];
+    wchar_t baseName[0x40];
+    wchar_t format[0x40] = {};
+    wchar_t title[0x100];
+    if (GetIDsStringWWithRawFallback(IDS_SHIP_DEALER, dealer, (int)_countof(dealer)) == 0)
+        dealer[0] = 0;
+    if (GetIDsStringWWithRawFallback((unsigned)baseNameIDs, baseName, (int)_countof(baseName)) == 0)
+        baseName[0] = 0;
+    GetIDsStringWWithRawFallback(IDS_WELCOME_TO_THE_BASE, format, (int)_countof(format) - 1);
+    swprintf(title, _countof(title), format, baseName, dealer);
+    CharUpperW(title);
+    m_WelcomeText->SetText(title);
+}
+
 // At most three ships are shown. The player can pay with the old ship and its loadout too.
 // Retail: 0x004b7440
 bool CNNShipTrader::Create(CWin3D* newParent, void* data)
@@ -332,14 +412,12 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
     HalfExtents = {0.66f, 0.64f, 0.0f};
     m_HitOffset = {0.64f, -0.27f, 0.0f};
 
-    {
-        Vector const position = {1.25f, -0.04f, 0.0f};
-        Vector const half = {0.02f, 0.02f, 0.0f};
-        m_CancelButton = CreateButtonControl(BUTTON_FLAGS_NONE, "ShipTraderCancelButton",
-                                             SHIP_TRADER_CLOSE_MESH, nullptr, "ui_select_item",
-                                             nullptr, &position, nullptr, &half, IDS_DIALOG_CANCEL,
-                                             NO_TOOL_TIP, NO_COMMAND);
-    }
+    Vector const cancelPosition = {1.25f, -0.04f, 0.0f};
+    Vector const cancelHalf = {0.02f, 0.02f, 0.0f};
+    m_CancelButton = CreateButtonControl(BUTTON_FLAGS_NONE, "ShipTraderCancelButton",
+                                         SHIP_TRADER_CLOSE_MESH, nullptr, "ui_select_item", nullptr,
+                                         &cancelPosition, nullptr, &cancelHalf, IDS_DIALOG_CANCEL,
+                                         NO_TOOL_TIP, NO_COMMAND);
 
     for (ClientMarketGood const* const good : ships)
     {
@@ -350,76 +428,18 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
         CreateShipRow(row, m_Offers.back());
     }
 
-    {
-        Vector const rotSpeed = {s_PreviewSpinYaw, s_PreviewSpinPitch, s_PreviewSpinRoll};
-        Vector const viewOffset = {0.005f, 0.078f, -1.288f};
-        Vector const ypr = {0.0f, 0.0f, 0.0f};
-        Vector const viewSize = {0.18f, -0.162f, 0.0f};
-        ColorRGBA8 const rectColor = {0x0c, 0xdc, 0xff, 0xff};
-        ColorRGBA8 const wireColor = {0xff, 0xff, 0xff, 0xff};
-        m_ShipView = CreateShipViewControl(
-            "ShipTrader3DShip", &rotSpeed, &viewOffset, &ypr, &viewSize, nullptr, false, false,
-            rectColor, wireColor);
-    }
+    CreatePreviewControls();
 
-    {
-        Vector const position = {0.647f, -0.031f, 0.0f};
-        m_ViewName = CreateTextControl("ShipTraderViewName", "PageHeader", &position, nullptr,
-                                       0.367f, 0.03f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                                       TEXT_ANCHOR_CENTER);
-    }
-    {
-        Vector const position = {0.647f, -0.07f, 0.0f};
-        m_ViewClass = CreateTextControl("ShipTraderViewClass", "SubHeader", &position, nullptr,
-                                        0.367f, 0.03f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                                        TEXT_ANCHOR_CENTER);
-    }
+    Vector const cashPosition = {0.23f, -0.137f, 0.0f};
+    m_PlayerCash = CreateTextControl("PlayerCash", "Normal", &cashPosition, nullptr, 0.413f, 0.03f,
+                                     NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    wchar_t cashText[0x100];
+    FormatGroupedNumber(cashText, (int)GetPlayerCredits(), IDS_CREDITS_DOLLAR);
+    m_PlayerCash->SetText(cashText);
 
-    {
-        Vector const position = {0.642f, -0.472f, 0.0f};
-        Vector const half = {0.15f, 0.026f, 0.0f};
-        m_BuyButton = CreateWireButtonControl(
-            WIRE_FLAGS_NONE, "ShipTraderBuyButton", "ui_select_item", &position, &half,
-            IDS_TIP_SELECT_SHIP_PURCHASE_PROCEED_EQUIPMENT, NO_COMMAND, WIRE_EDGE_DEFAULT);
-    }
-    {
-        Vector const position = {0.64f, -0.465f, 0.0f};
-        m_BuyText = CreateTextControl("ShipTraderBuytext", "ButtonText", &position, nullptr, 0.198f,
-                                      0.03f, IDS_SELECT_SHIP, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                                      TEXT_ANCHOR_CENTER);
-    }
-
-    {
-        Vector const offset = {-0.42f, -0.164f, -1.0f};
-        m_InfoFacts = CreateRichTextWin("ShipInfoCard_Facts", 0.4f, 0.2f, &offset,
-                                        RICH_TEXT_AUTO_SCROLLBAR);
-    }
-    {
-        Vector const offset = {0.01f, -0.164f, -1.0f};
-        m_InfoStats = CreateRichTextWin("ShipInfoCard_Stats", 0.24f, 0.2f, &offset,
-                                        RICH_TEXT_AUTO_SCROLLBAR);
-    }
-    {
-        Vector const offset = {0.27f, -0.164f, -1.0f};
-        m_InfoValues = CreateRichTextWin("ShipInfoCard_Values", 0.14f, 0.2f, &offset,
-                                         RICH_TEXT_AUTO_SCROLLBAR);
-    }
-
-    {
-        Vector const position = {0.23f, -0.137f, 0.0f};
-        m_PlayerCash = CreateTextControl("PlayerCash", "Normal", &position, nullptr, 0.413f, 0.03f,
-                                         NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                                         TEXT_ANCHOR_CENTER);
-        wchar_t cashText[0x100];
-        FormatGroupedNumber(cashText, (int)GetPlayerCredits(), IDS_CREDITS_DOLLAR);
-        m_PlayerCash->SetText(cashText);
-    }
-
-    {
-        Vector const position = {1.07f, -0.085f, 0.0f};
-        CreateTextControl("ShipTraderTitle", "PageHeader", &position, nullptr, 0.422f, 0.03f,
-                          IDS_DEALER_SHIPS, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-    }
+    Vector const titlePosition = {1.07f, -0.085f, 0.0f};
+    CreateTextControl("ShipTraderTitle", "PageHeader", &titlePosition, nullptr, 0.422f, 0.03f,
+                      IDS_DEALER_SHIPS, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
     CreateCurrentShipControls();
 
@@ -429,57 +449,16 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
     m_ViewName->Hide();
     m_ViewClass->Hide();
 
-    {
-        Vector const position = {0.645f, -0.061f, 0.0f};
-        m_WelcomeText = CreateTextControl("WelcomeText", "SubHeader", &position, nullptr, 0.37f,
-                                          0.06f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                                          TEXT_ANCHOR_CENTER);
-        MakeMultiLine(m_WelcomeText);
-    }
+    CreateWelcomeControls();
 
-    {
-        Vector const position = {0.0f, 0.159f, -1.288f};
-        Vector const zero = {0.0f, 0.0f, 0.0f};
-        m_WelcomeLine = CreateStaticControl(
-            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "WelcomeLine",
-            WELCOME_LINE_MESH, &position, nullptr, &zero, &zero);
-    }
-
-    {
-        Vector const position = {0.657f, -0.217f, 0.0f};
-        m_WelcomeHelp = CreateTextControl("WelcomeHelp", "Normal", &position, nullptr, 0.35f, 0.06f,
-                                          IDS_SHIP_DEALER_BROWSE_HELP, FONT_ALIGN_START,
-                                          NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-        MakeMultiLine(m_WelcomeHelp);
-    }
-
-    int const baseNameIDs = GetClientCurrentBaseStridName();
-    if (baseNameIDs != 0)
-    {
-        wchar_t dealer[0x40];
-        wchar_t baseName[0x40];
-        wchar_t format[0x40] = {};
-        wchar_t title[0x100];
-        if (GetIDsStringWWithRawFallback(IDS_SHIP_DEALER, dealer, (int)_countof(dealer)) == 0)
-            dealer[0] = 0;
-        if (GetIDsStringWWithRawFallback((unsigned)baseNameIDs, baseName, (int)_countof(baseName)) == 0)
-            baseName[0] = 0;
-        GetIDsStringWWithRawFallback(IDS_WELCOME_TO_THE_BASE, format, (int)_countof(format) - 1);
-        swprintf(title, _countof(title), format, baseName, dealer);
-        CharUpperW(title);
-        m_WelcomeText->SetText(title);
-    }
-
-    {
-        Vector const position = {0.657f, -0.438f, 0.0f};
-        m_ErrorHelp = CreateTextControl("ErrorHelp", "Normal", &position, nullptr, 0.37f, 0.06f,
-                                        IDS_ERR_TRADE_IN_VALUE_TOO_LOW, FONT_ALIGN_START,
-                                        NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-        m_ErrorHelp->Hide();
-        MakeMultiLine(m_ErrorHelp);
-        ColorRGBA8 const white = {0xff, 0xff, 0xff, 0xff};
-        m_ErrorHelp->SetColourOverride(white, true);
-    }
+    Vector const errorPosition = {0.657f, -0.438f, 0.0f};
+    m_ErrorHelp = CreateTextControl("ErrorHelp", "Normal", &errorPosition, nullptr, 0.37f, 0.06f,
+                                    IDS_ERR_TRADE_IN_VALUE_TOO_LOW, FONT_ALIGN_START, NO_TOOL_TIP,
+                                    TEXT_ANCHOR_CENTER);
+    m_ErrorHelp->Hide();
+    MakeMultiLine(m_ErrorHelp);
+    ColorRGBA8 const white = {0xff, 0xff, 0xff, 0xff};
+    m_ErrorHelp->SetColourOverride(white, true);
 
     // The credits and what the base pays for ship and loadout.
     m_PlayerWorth = (int)GetPlayerCredits();

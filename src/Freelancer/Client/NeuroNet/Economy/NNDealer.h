@@ -198,7 +198,13 @@ private:
 
     void CreateItemRow(int row, float priceX);
     void ShowWelcomeText(wchar_t const* title);
-    void CreateTransferPanel(float priceColumn, Vector const& zeroVector);
+    // The parts of CreateControls.
+    void CreateInfoCards();
+    void CreateWelcomeControls();
+    void CreateBuySellButton();
+    void CreateTransferPanel(float priceColumn);
+    void CreateQuantityControls();
+    void CreateShipDealerControls();
     int CapToConsumableLimit(int maxCount, unsigned archID, Archetype::CShipArchetype const& ship,
                              BuyLimitReason* outReason);
     int CapToPartnerShip(int maxCount, BuyLimitReason* outReason);
