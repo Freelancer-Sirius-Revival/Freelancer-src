@@ -581,21 +581,15 @@ void CPageCharacterSelect::FillRow(unsigned row, CharacterSet::CharacterInfo con
     }
 
     {
-        std::wstringstream stream;
-        stream << character->Money << std::ends;
-        std::wstring const digits = stream.str();
         RenderDisplayList text;
-        CTextNode const node(digits.c_str(), -1);
+        CTextNode const node(std::to_wstring(character->Money).c_str(), -1);
         RdlAppendClone(text, node);
         SetCell(row, CHARACTER_COLUMN_MONEY, &text, true, selected);
     }
 
     {
-        std::wstringstream stream;
-        stream << character->Rank << std::ends;
-        std::wstring const digits = stream.str();
         RenderDisplayList text;
-        CTextNode const node(digits.c_str(), -1);
+        CTextNode const node(std::to_wstring(character->Rank).c_str(), -1);
         RdlAppendClone(text, node);
         SetCell(row, CHARACTER_COLUMN_RANK, &text, true, selected);
     }

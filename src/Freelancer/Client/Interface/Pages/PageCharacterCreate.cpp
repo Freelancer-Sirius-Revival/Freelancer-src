@@ -268,17 +268,9 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
         m_StartingDesc->AppendParagraph();
         m_StartingDesc->AppendStyle(TEXT_STYLE_BODY);
         m_StartingDesc->AppendJustify(TEXT_JUSTIFY_CENTER);
-        {
-            std::wstringstream money;
-            money << package->Money << std::ends;
-            {
-                std::wstring const text = money.str();
-                CTextNode const node(text.c_str(), -1);
-                m_StartingDesc->AppendNode(node);
-            }
-            m_StartingDesc->AppendParagraph();
-            m_StartingDesc->AppendParagraph();
-        }
+        m_StartingDesc->AppendNode(CTextNode(std::to_wstring(package->Money).c_str(), -1));
+        m_StartingDesc->AppendParagraph();
+        m_StartingDesc->AppendParagraph();
 
         m_StartingDesc->AppendStyle(TEXT_STYLE_LIST);
         m_StartingDesc->AppendReference(m_ShipLabelText);

@@ -739,11 +739,8 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
         }
         else
         {
-            std::wstringstream stream;
-            stream << (unsigned)ping << std::ends;
-            std::wstring const pingText = stream.str();
             RenderDisplayList text;
-            CTextNode const node(pingText.c_str(), -1);
+            CTextNode const node(std::to_wstring((unsigned)ping).c_str(), -1);
             RdlAppendClone(text, node);
             SetCell(row, SERVER_COLUMN_PING, &text, versionMatch, selected);
         }
@@ -760,10 +757,8 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
     }
 
     {
-        std::wstringstream stream;
-        stream << (unsigned)server->PlayerCount << L"/"
-               << (unsigned)server->MaxPlayers << std::ends;
-        std::wstring const playersText = stream.str();
+        std::wstring const playersText = std::to_wstring((unsigned)server->PlayerCount) + L"/" +
+                                         std::to_wstring((unsigned)server->MaxPlayers);
         RenderDisplayList text;
         CTextNode const node(playersText.c_str(), -1);
         RdlAppendClone(text, node);
@@ -771,9 +766,6 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
     }
 
     {
-        std::wstringstream stream;
-        stream << (unsigned long)((server->Version >> 24) & 0xff) << L"."
-               << (unsigned long)((server->Version >> 16) & 0xff) << std::ends;
         RenderDisplayList text;
         if (server->Version != (unsigned)g_ClientGlobals.PackedVersion)
         {
@@ -781,7 +773,8 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
             CTRANode const tra(attrs, TEXT_ATTR_COLOR_MASK, 0);
             RdlAppendClone(text, tra);
         }
-        std::wstring const versionText = stream.str();
+        std::wstring const versionText = std::to_wstring((server->Version >> 24) & 0xff) + L"." +
+                                         std::to_wstring((server->Version >> 16) & 0xff);
         CTextNode const node(versionText.c_str(), -1);
         RdlAppendClone(text, node);
         SetCell(row, SERVER_COLUMN_VERSION, &text, versionMatch, selected);
