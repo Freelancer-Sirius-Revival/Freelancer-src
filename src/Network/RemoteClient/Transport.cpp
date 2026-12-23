@@ -304,18 +304,18 @@ void CClientImpl::Shutdown()
 }
 
 // A packet that does not fit the stack buffer is encoded again into a buffer of
-// s_MaxServerPacketSize bytes. A larger packet is dropped.
+// s_MaxServerPacketSize bytes. A larger packet is dropped. A null packet disconnects the client.
 void CClientImpl::PushToClient(unsigned int clientID, CDAPacket* packet)
 {
     CDPClientProxy* proxy = FindProxy(clientID);
+    if (packet == nullptr)
+    {
+        if (proxy != nullptr)
+            proxy->Disconnect();
+        return;
+    }
     if (proxy != nullptr)
     {
-        if (packet == nullptr)
-        {
-            proxy->Disconnect();
-            return;
-        }
-
         unsigned char stackBuffer[0x2800];
         unsigned char* buffer = stackBuffer;
         unsigned int written = 0;
