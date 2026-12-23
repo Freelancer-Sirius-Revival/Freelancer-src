@@ -78,7 +78,6 @@ private:
     BeamEffectArch* m_Arch;         // not owned
     bool m_Visible;
     bool m_Hit;                      // the shot hit something
-    bool m_HitPlayer;                // the shot hit the player
     bool m_UseLookDir;               // a shot of the player
     float m_CullRadius;              // metres, for the visibility test
     float m_Age;                     // seconds, BEAM_AGE_NOT_STARTED before the first tick
@@ -94,7 +93,7 @@ public:
 
     void SetProgressFromSpeed(float speed);
 
-    void SetHit(bool hitPlayer);
+    void SetHit();
 
     void SetUseLookDir(bool useLookDir) { m_UseLookDir = useLookDir; }
 };

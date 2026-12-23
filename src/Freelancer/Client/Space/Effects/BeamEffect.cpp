@@ -111,7 +111,6 @@ CBeamEffect::CBeamEffect(unsigned typeID) : CEffectBase(typeID)
     m_Arch = nullptr;
     m_Visible = false;
     m_Hit = false;
-    m_HitPlayer = false;
     m_UseLookDir = false;
     m_CullRadius = BEAM_CULL_RADIUS;
     m_Age = BEAM_AGE_NOT_STARTED;
@@ -533,8 +532,7 @@ void CBeamEffect::SetProgressFromSpeed(float speed)
 }
 
 // Retail: 0x004fc8f0
-void CBeamEffect::SetHit(bool hitPlayer)
+void CBeamEffect::SetHit()
 {
     m_Hit = true;
-    m_HitPlayer = hitPlayer;
 }

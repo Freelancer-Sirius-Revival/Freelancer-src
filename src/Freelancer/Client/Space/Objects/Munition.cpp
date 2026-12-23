@@ -242,12 +242,11 @@ void CClientBeamGameobj::OnCollision(ClientCollisionRecord const* contact, void 
         return;
     other->OnMunitionHit(contact, otherSubObjID, this);
     ReportCollisionToServer(contact, subObjID, other, otherSubObjID);
-    bool const otherIsPlayer = static_cast<IObjRW*>(other) == GetPlayerObjRW();
     CBeam* const beamObj = ObjectCast<CBeam>(m_Object, CObject::CLASS_BEAM);
     beamObj->SetVelocity({0.0f, 0.0f, 0.0f});
     if (m_BeamAlloc != nullptr)
     {
-        m_BeamAlloc->SetHit(otherIsPlayer);
+        m_BeamAlloc->SetHit();
         m_BeamAlloc->Release();
         m_BeamAlloc = nullptr;
     }
