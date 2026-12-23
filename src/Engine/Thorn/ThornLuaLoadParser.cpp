@@ -200,7 +200,7 @@ namespace
             if (component.Object->QueryInterface(IID_IParamCurve,
                     reinterpret_cast<void**>(output)) == GR_OK)
             {
-                // A row without a time is skipped.
+                // A row without a time or a value is skipped.
                 int point = 1;
                 lua_Object row = GetIndexOrNil(points, 1);
                 while (lua_isnil(row) == 0)
@@ -209,7 +209,7 @@ namespace
                     const lua_Object valueObject = GetIndexOrNil(row, 2);
                     const float tangentIn = (float)lua_getnumber(GetIndexOrNil(row, 3));
                     const float tangentOut = (float)lua_getnumber(GetIndexOrNil(row, 4));
-                    if (lua_isnil(timeObject) == 0 && lua_isnil(timeObject) == 0)
+                    if (lua_isnil(timeObject) == 0 && lua_isnil(valueObject) == 0)
                     {
                         const float value = (float)lua_getnumber(valueObject);
                         const float time = (float)lua_getnumber(timeObject);
