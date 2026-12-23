@@ -5,6 +5,7 @@
 
 #include "RP9Internal.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -135,19 +136,8 @@ Genresult DACOM_API CDirectX9::CreateIB(unsigned int count, void** out,
     wrapper->Flags = usage | D3DUSAGE_WRITEONLY;
     wrapper->GPU = nullptr;
     wrapper->LockedBits = nullptr;
-    wrapper->Next = nullptr;
-    wrapper->Prev = nullptr;
     wrapper->Capacity = 0;
-    Rp9IBList* list = &m_IBList;
-    Rp9IB* oldLast = list->Last;
-    list->Last = wrapper;
-    if (oldLast == nullptr)
-        list->First = wrapper;
-    else
-        oldLast->Next = wrapper;
-    wrapper->Next = nullptr;
-    wrapper->Prev = oldLast;
-    list->Count += 1;
+    m_IndexBuffers.push_back(wrapper);
     const Genresult hr = ResizeIB(wrapper, count);
     if ((HRESULT)hr < 0)
         FdumpHr("create_ib: %s", (HRESULT)hr, __LINE__, __FILE__);
@@ -170,16 +160,7 @@ Genresult DACOM_API CDirectX9::DestroyIB(void** handle)
         return GR_GENERIC;
     if (wrapper == m_StreamCache.IndexBuffer)
         SelectIB(nullptr, 0, 0, 0);
-    Rp9IBList* list = &m_IBList;
-    if (wrapper->Prev == nullptr)
-        list->First = wrapper->Next;
-    else
-        wrapper->Prev->Next = wrapper->Next;
-    if (wrapper->Next == nullptr)
-        list->Last = wrapper->Prev;
-    else
-        wrapper->Next->Prev = wrapper->Prev;
-    list->Count -= 1;
+    m_IndexBuffers.erase(std::find(m_IndexBuffers.begin(), m_IndexBuffers.end(), wrapper));
     ReleaseIBGPU(wrapper);
     delete wrapper;
     return GR_OK;
@@ -355,19 +336,8 @@ Genresult DACOM_API CDirectX9::CreateVB(unsigned int fvf, unsigned int count, vo
     wrapper->Count = 0;
     wrapper->Used = 0;
     wrapper->Locked = nullptr;
-    wrapper->Next = nullptr;
-    wrapper->Prev = nullptr;
     wrapper->GPU = nullptr;
-    Rp9VBList* list = &m_VBList;
-    Rp9VB* oldLast = list->Last;
-    list->Last = wrapper;
-    if (oldLast == nullptr)
-        list->First = wrapper;
-    else
-        oldLast->Next = wrapper;
-    wrapper->Next = nullptr;
-    wrapper->Prev = oldLast;
-    list->Count += 1;
+    m_VertexBuffers.push_back(wrapper);
     const Genresult hr = ResizeVB(wrapper, fvf, count);
     if ((HRESULT)hr >= 0)
         *out = wrapper;
@@ -391,16 +361,7 @@ Genresult DACOM_API CDirectX9::DestroyVB(void** handle)
         return GR_OK;
     if (wrapper == m_StreamCache.VertexBuffer)
         SelectVB(nullptr);
-    Rp9VBList* list = &m_VBList;
-    if (wrapper->Prev == nullptr)
-        list->First = wrapper->Next;
-    else
-        wrapper->Prev->Next = wrapper->Next;
-    if (wrapper->Next == nullptr)
-        list->Last = wrapper->Prev;
-    else
-        wrapper->Next->Prev = wrapper->Prev;
-    list->Count -= 1;
+    m_VertexBuffers.erase(std::find(m_VertexBuffers.begin(), m_VertexBuffers.end(), wrapper));
     wrapper->ReleaseGPU();
     delete wrapper;
     return GR_OK;

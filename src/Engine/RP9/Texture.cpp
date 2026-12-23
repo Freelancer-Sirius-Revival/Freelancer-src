@@ -114,17 +114,13 @@ Genresult DACOM_API CDirectX9::CreateTexture(int width, int height, unsigned int
     }
     else if (FormatClassKeyFromPfID(*format) != 0)
     {
-        FormatClassNode* node = FindFormatClass(FormatClassKeyFromPfID(*format));
-        if (node != nullptr)
+        for (const unsigned int candidate : m_FormatClasses[FormatClassKeyFromPfID(*format)])
         {
-            for (unsigned int index = 0; index < node->Count; ++index)
+            if (CheckTextureFormat(candidate, 0, D3DRTYPE_TEXTURE))
             {
-                if (CheckTextureFormat(node->Values[index], 0, D3DRTYPE_TEXTURE))
-                {
-                    found = true;
-                    winningFormat = node->Values[index];
-                    break;
-                }
+                found = true;
+                winningFormat = candidate;
+                break;
             }
         }
     }

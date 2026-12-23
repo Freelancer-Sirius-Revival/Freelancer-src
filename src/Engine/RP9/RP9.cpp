@@ -570,7 +570,6 @@ void FdumpIBCreate(HRESULT hr, unsigned int bytes)
 CDirectX9::CDirectX9()
     : m_CreateFlags(0), m_SwapFlags(0), m_D3D(nullptr), m_Device(nullptr),
       m_LockBufferSurf(nullptr), m_VidMem(0), m_VBPoolBytes(0), m_DeviceReady(0),
-      m_FormatCatalogBegin(nullptr), m_FormatCatalogEnd(nullptr), m_FormatCatalogCap(nullptr),
       m_AdapterIndex(NO_ADAPTER), m_DeviceType(D3DDEVTYPE_HAL), m_DisplayPfIndex(0), m_BbPfIndex(0), m_Hwnd(nullptr),
       m_WindowX(0), m_WindowY(0), m_WindowW(0), m_WindowH(0), m_WindowOverride(nullptr),
       m_DepthRangeValid(0), m_ViewportRectValid(0), m_DeviceBaseVertex(0)
@@ -590,11 +589,6 @@ CDirectX9::~CDirectX9()
         s_StageDefaultsOwner = nullptr;
     ShutdownPipeline();
     ReleasePoolVbs();
-    ClearFormatCatalog();
-    delete[] m_FormatCatalogBegin;
-    m_FormatCatalogBegin = nullptr;
-    m_FormatCatalogEnd = nullptr;
-    m_FormatCatalogCap = nullptr;
 }
 
 IDAComponent* CDirectX9::FindInterface(const char* iid)
@@ -1026,88 +1020,24 @@ bool CDirectX9::CheckTextureFormat(unsigned int format, unsigned long usage, D3D
     return hr == D3D_OK;
 }
 
-// Retail: 0x06d04693
-FormatClassNode* CDirectX9::FindFormatClass(unsigned int key)
-{
-    for (FormatClassNode* node = m_FormatCatalogBegin; node != m_FormatCatalogEnd; ++node)
-    {
-        if (node->Key == key)
-            return node;
-    }
-    return nullptr;
-}
-
-FormatClassNode* CDirectX9::FindOrInsertFormatClass(unsigned int key)
-{
-    FormatClassNode* existing = FindFormatClass(key);
-    if (existing != nullptr)
-        return existing;
-    const unsigned int count = (m_FormatCatalogBegin == nullptr)
-        ? 0
-        : (unsigned int)(m_FormatCatalogEnd - m_FormatCatalogBegin);
-    const unsigned int spare = (unsigned int)(m_FormatCatalogCap - m_FormatCatalogEnd);
-    if (spare < 1)
-    {
-        const unsigned int newCapacity = count + (count > 1 ? count : 1);
-        FormatClassNode* newArray = new FormatClassNode[newCapacity];
-        for (unsigned int index = 0; index < count; ++index)
-            newArray[index] = m_FormatCatalogBegin[index];
-        delete[] m_FormatCatalogBegin;
-        m_FormatCatalogBegin = newArray;
-        m_FormatCatalogEnd = newArray + count;
-        m_FormatCatalogCap = newArray + newCapacity;
-    }
-    m_FormatCatalogEnd->Key = key;
-    m_FormatCatalogEnd->Count = 0;
-    m_FormatCatalogEnd->Values = nullptr;
-    ++m_FormatCatalogEnd;
-    return m_FormatCatalogBegin + count;
-}
-
-// Retail: 0x06d16530
-void CDirectX9::ClearFormatClassCandidates(FormatClassNode* node)
-{
-    if (node == nullptr)
-        return;
-    delete[] node->Values;
-    node->Values = nullptr;
-    node->Count = 0;
-}
-
-void CDirectX9::ClearFormatCatalog()
-{
-    for (FormatClassNode* node = m_FormatCatalogBegin; node != m_FormatCatalogEnd; ++node)
-        ClearFormatClassCandidates(node);
-    m_FormatCatalogEnd = m_FormatCatalogBegin;
-}
-
-void CDirectX9::AppendFormatCandidate(FormatClassNode* node, unsigned int value)
-{
-    if (node == nullptr || value == 0)
-        return;
-    unsigned int* newValues = new (std::nothrow) unsigned int[node->Count + 1];
-    if (newValues == nullptr)
-        return;
-    for (unsigned int index = 0; index < node->Count; ++index)
-        newValues[index] = node->Values[index];
-    newValues[node->Count] = value;
-    delete[] node->Values;
-    node->Values = newValues;
-    node->Count += 1;
-}
-
-unsigned int CDirectX9::ResolvePixelFormatByComponents(unsigned int bpp, unsigned int rBits,
-                                                       unsigned int gBits, unsigned int bBits,
-                                                       unsigned int alphaBits)
+// 0 when no format fits.
+unsigned int CDirectX9::FindPixelFormat(const FormatBits& bits)
 {
     for (int id = TEXTURE_FORMAT_P8; id <= TEXTURE_FORMAT_X8R8G8B8; ++id)
     {
-        const PixelFormatDesc* const d = PixelFormatGetDesc(id);
-        if (d->Bpp == bpp && d->Red.Bits == rBits && d->Red.Bits == bBits && d->Green.Bits == gBits &&
-            d->Alpha.Bits == alphaBits)
-            return (unsigned int)d->ID;
+        const PixelFormatDesc* const desc = PixelFormatGetDesc(id);
+        if ((int)desc->Bpp == bits.Bpp && (int)desc->Red.Bits == bits.Red && (int)desc->Blue.Bits == bits.Blue &&
+            (int)desc->Green.Bits == bits.Green && (int)desc->Alpha.Bits == bits.Alpha)
+            return (unsigned int)desc->ID;
     }
     return 0;
+}
+
+void CDirectX9::AddFormatToClass(unsigned int key, const FormatBits& bits)
+{
+    const unsigned int format = FindPixelFormat(bits);
+    if (format != 0)
+        m_FormatClasses[key].push_back(format);
 }
 
 // 0 for an uncompressed format.
@@ -1123,66 +1053,31 @@ unsigned int CDirectX9::FormatClassKeyFromPfID(unsigned int pfID)
 
 void CDirectX9::AddDefaultFormatClasses()
 {
-    const unsigned int KEY_DAOP = MAKEFOURCC('D', 'A', 'O', 'P');
-    const unsigned int KEY_DAOT = MAKEFOURCC('D', 'A', 'O', 'T');
-    const unsigned int KEY_DAA1 = MAKEFOURCC('D', 'A', 'A', '1');
-    const unsigned int KEY_DAA4 = MAKEFOURCC('D', 'A', 'A', '4');
-    const unsigned int KEY_DAA8 = MAKEFOURCC('D', 'A', 'A', '8');
-    const unsigned int KEY_DXT1 = D3DFMT_DXT1;
-    const unsigned int KEY_DXT2 = D3DFMT_DXT2;
-    const unsigned int KEY_DXT3 = D3DFMT_DXT3;
-    const unsigned int KEY_DXT4 = D3DFMT_DXT4;
-    const unsigned int KEY_DXT5 = D3DFMT_DXT5;
+    const FormatBits PALETTE_8 = {8, 0, 0, 0, 0};
+    const FormatBits RGB_565 = {16, 5, 6, 5, 0};
+    const FormatBits RGB_555 = {16, 5, 5, 5, 0};
+    const FormatBits ARGB_1555 = {16, 5, 5, 5, 1};
+    const FormatBits ARGB_4444 = {16, 4, 4, 4, 4};
+    const FormatBits RGB_888 = {24, 8, 8, 8, 0};
+    const FormatBits ARGB_8888 = {32, 8, 8, 8, 8};
 
-    FormatClassNode* node = FindOrInsertFormatClass(KEY_DAOP);
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(8, 0, 0, 0, 0));
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x10, 5, 6, 5, 0));
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x10, 5, 5, 5, 0));
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x10, 5, 5, 5, 1));
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x18, 8, 8, 8, 0));
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x20, 8, 8, 8, 8));
-
-    node = FindOrInsertFormatClass(KEY_DAOT);
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x10, 5, 6, 5, 0));
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x10, 5, 5, 5, 0));
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x10, 5, 5, 5, 1));
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x18, 8, 8, 8, 0));
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x20, 8, 8, 8, 8));
-
-    node = FindOrInsertFormatClass(KEY_DAA1);
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x10, 5, 5, 5, 1));
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x10, 4, 4, 4, 4));
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x20, 8, 8, 8, 8));
-
-    node = FindOrInsertFormatClass(KEY_DAA4);
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x10, 4, 4, 4, 4));
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x20, 8, 8, 8, 8));
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x10, 5, 5, 5, 1));
-
-    node = FindOrInsertFormatClass(KEY_DAA8);
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x20, 8, 8, 8, 8));
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x10, 4, 4, 4, 4));
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x10, 5, 5, 5, 1));
-
-    node = FindOrInsertFormatClass(KEY_DXT1);
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x10, 5, 5, 5, 1));
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x10, 4, 4, 4, 4));
-
-    node = FindOrInsertFormatClass(KEY_DXT2);
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x20, 8, 8, 8, 8));
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x10, 4, 4, 4, 4));
-
-    node = FindOrInsertFormatClass(KEY_DXT3);
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x20, 8, 8, 8, 8));
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x10, 4, 4, 4, 4));
-
-    node = FindOrInsertFormatClass(KEY_DXT4);
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x20, 8, 8, 8, 8));
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x10, 4, 4, 4, 4));
-
-    node = FindOrInsertFormatClass(KEY_DXT5);
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x20, 8, 8, 8, 8));
-    AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x10, 4, 4, 4, 4));
+    const std::map<unsigned int, std::vector<FormatBits>> DEFAULT_CLASSES = {
+        {MAKEFOURCC('D', 'A', 'O', 'P'), {PALETTE_8, RGB_565, RGB_555, ARGB_1555, RGB_888, ARGB_8888}},
+        {MAKEFOURCC('D', 'A', 'O', 'T'), {RGB_565, RGB_555, ARGB_1555, RGB_888, ARGB_8888}},
+        {MAKEFOURCC('D', 'A', 'A', '1'), {ARGB_1555, ARGB_4444, ARGB_8888}},
+        {MAKEFOURCC('D', 'A', 'A', '4'), {ARGB_4444, ARGB_8888, ARGB_1555}},
+        {MAKEFOURCC('D', 'A', 'A', '8'), {ARGB_8888, ARGB_4444, ARGB_1555}},
+        {D3DFMT_DXT1, {ARGB_1555, ARGB_4444}},
+        {D3DFMT_DXT2, {ARGB_8888, ARGB_4444}},
+        {D3DFMT_DXT3, {ARGB_8888, ARGB_4444}},
+        {D3DFMT_DXT4, {ARGB_8888, ARGB_4444}},
+        {D3DFMT_DXT5, {ARGB_8888, ARGB_4444}},
+    };
+    for (const std::pair<const unsigned int, std::vector<FormatBits>>& formatClass : DEFAULT_CLASSES)
+    {
+        for (const FormatBits& bits : formatClass.second)
+            AddFormatToClass(formatClass.first, bits);
+    }
 }
 
 // Line format: KEY = bpp:r:g:b:a, bpp:r:g:b:a, ... The formats replace those of the class. A line
@@ -1198,16 +1093,12 @@ void CDirectX9::ApplyFormatClassLine(char* line)
     char* tokenStart = cursor;
     if (_strnicmp(cursor, "clear", 3) == 0)
     {
-        ClearFormatCatalog();
+        m_FormatClasses.clear();
         return;
     }
     unsigned int key = 0;
     memcpy(&key, tokenStart, sizeof(key));
-    FormatClassNode* overrideNode = FindOrInsertFormatClass(key);
-    if (overrideNode == nullptr)
-        return;
-    if (overrideNode->Count != 0)
-        ClearFormatClassCandidates(overrideNode);
+    m_FormatClasses[key].clear();
     while (*cursor != '\0' && *cursor != '=')
         ++cursor;
     // Also steps past the terminator when there is no '='; the caller's buffer has room for it.
@@ -1227,21 +1118,15 @@ void CDirectX9::ApplyFormatClassLine(char* line)
         if (valueStart == cursor)
             continue;
 
-        int bpp = 0, r = 0, g = 0, b = 0, a = 0;
-        sscanf(valueStart, "%d:%d:%d:%d:%d", &bpp, &r, &g, &b, &a);
-        AppendFormatCandidate(
-            overrideNode,
-            ResolvePixelFormatByComponents(
-                (unsigned int)bpp, (unsigned int)r,
-                (unsigned int)g, (unsigned int)b,
-                (unsigned int)a));
+        FormatBits bits = {};
+        sscanf(valueStart, "%d:%d:%d:%d:%d", &bits.Bpp, &bits.Red, &bits.Green, &bits.Blue, &bits.Alpha);
+        AddFormatToClass(key, bits);
     }
 }
 
-void CDirectX9::PopulateFormatCatalog()
+void CDirectX9::LoadFormatClasses()
 {
-    ClearFormatCatalog();
-
+    m_FormatClasses.clear();
     AddDefaultFormatClasses();
 
     IProfileParser* parser = nullptr;
@@ -1553,7 +1438,7 @@ void CDirectX9::ApplyPostDeviceHelpers()
     ApplyDefaultRenderStates();
     ApplyDefaultTextureStages();
     ApplyIdentityTransforms();
-    PopulateFormatCatalog();
+    LoadFormatClasses();
     ApplyDeviceViewport();
     // The light data is sent again to the new device.
     m_LightManager.Reset();
@@ -2177,18 +2062,10 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, 
 Genresult DACOM_API CDirectX9::DestroyGPUResources()
 {
     m_StreamCache.Reset();
-    Rp9VB* vb = m_VBList.First;
-    while (vb != nullptr)
-    {
+    for (Rp9VB* const vb : m_VertexBuffers)
         vb->ReleaseGPU();
-        vb = vb->Next;
-    }
-    Rp9IB* ib = m_IBList.First;
-    while (ib != nullptr)
-    {
+    for (Rp9IB* const ib : m_IndexBuffers)
         ReleaseIBGPU(ib);
-        ib = ib->Next;
-    }
     VBMgrReleaseAll();
     ReleaseIBGPU(&m_ScratchIB);
     m_WindowGamma.ReleaseResetObjects();

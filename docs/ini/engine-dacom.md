@@ -195,7 +195,7 @@ Notes:
 
 ### 8.5 `[TextureFormatClasses]` (optional)
 
-Read by `CDirectX9::PopulateFormatCatalog`; the section is optional and not present in the file in `bin\`. It adjusts which pixel formats are tried, in order, for each texture class. Built-in classes are keyed by a four-character code: `DAOP`, `DAOT`, `DAA1`, `DAA4`, `DAA8`, `DXT1` to `DXT5`.
+Read by `CDirectX9::LoadFormatClasses`; the section is optional and not present in the file in `bin\`. It adjusts which pixel formats are tried, in order, for each texture class. Built-in classes are keyed by a four-character code: `DAOP`, `DAOT`, `DAA1`, `DAA4`, `DAA8`, `DXT1` to `DXT5`.
 
 | Line | Type | Default | Meaning / allowed values |
 |---|---|---|---|
