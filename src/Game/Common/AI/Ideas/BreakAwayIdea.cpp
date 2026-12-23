@@ -93,10 +93,10 @@ void CBreakAwayIdea::DrawBreakFrame()
 {
     Vector const worldUp{ 0.0f, 1.0f, 0.0f };
     Vector backward;
-    Vector const col2 = MatrixColumn2(m_Handle->SelfTarget.Iface->GetTransform().rotation);
+    Vector const col2 = MatrixColumn2(m_SysMgr->SelfTarget.Iface->GetTransform().rotation);
     Vec3Assign(&backward, -col2.x, -col2.y, -col2.z);
     Matrix basis;
-    BuildOrientationBasis(basis, m_Handle->SelfTarget.Iface->GetTransform().rotation,
+    BuildOrientationBasis(basis, m_SysMgr->SelfTarget.Iface->GetTransform().rotation,
                           backward, &worldUp);
     m_BreakFrame = basis;
 
@@ -159,7 +159,7 @@ int CBreakAwayIdea::UpdateReverseBreak(float deltaTime)
 
 int CBreakAwayIdea::UpdateSidewaysBreak(IBehaviorManager* manager, float deltaTime)
 {
-    m_Handle->Thrust.SetThrottle(m_Throttle, THROTTLE_MODE_ENGINE);
+    m_SysMgr->Thrust.SetThrottle(m_Throttle, THROTTLE_MODE_ENGINE);
 
     Vector aim{ 0.0f, 0.0f, 0.0f };
     {
@@ -187,7 +187,7 @@ int CBreakAwayIdea::UpdateSidewaysBreak(IBehaviorManager* manager, float deltaTi
 
     Vector ownerBack;
     {
-        Vector const col2 = MatrixColumn2(m_Handle->SelfTarget.Iface->GetTransform().rotation);
+        Vector const col2 = MatrixColumn2(m_SysMgr->SelfTarget.Iface->GetTransform().rotation);
         Vec3Assign(&ownerBack, -col2.x, -col2.y, -col2.z);
     }
     double const facing = ((double)ownerBack.x * aim.x + (double)ownerBack.z * aim.z)
@@ -196,7 +196,7 @@ int CBreakAwayIdea::UpdateSidewaysBreak(IBehaviorManager* manager, float deltaTi
     if (facing > 0.0)
     {
         Vector command = TurnHelper::GetAngularThrottle(
-            m_Handle->SelfTarget.Iface->GetTransform().rotation, m_BreakFrame, nullptr);
+            m_SysMgr->SelfTarget.Iface->GetTransform().rotation, m_BreakFrame, nullptr);
 
         command.x *= m_TurnThrottle;
         command.y *= m_TurnThrottle;
@@ -208,43 +208,43 @@ int CBreakAwayIdea::UpdateSidewaysBreak(IBehaviorManager* manager, float deltaTi
         command = limited;
 
         Vector const up = manager->GetShipUpDirection();
-        ComputeBankedSteeringFrame(&m_Handle->SelfTarget, up, m_BreakFrame, command,
+        ComputeBankedSteeringFrame(&m_SysMgr->SelfTarget, up, m_BreakFrame, command,
                                    BANK_VECTOR_LOCAL);
 
-        m_Handle->Thrust.SetAxisThrottle(command);
+        m_SysMgr->Thrust.SetAxisThrottle(command);
         return IDEA_RESULT_RUNNING;
     }
 
-    Vector drive = RotateVector(m_Handle->SelfTarget.Iface->GetTransform().rotation, Vector{ 0.0f, 0.0f, m_RollThrottle });
-    m_Handle->Thrust.SetAxisThrottle(drive);
+    Vector drive = RotateVector(m_SysMgr->SelfTarget.Iface->GetTransform().rotation, Vector{ 0.0f, 0.0f, m_RollThrottle });
+    m_SysMgr->Thrust.SetAxisThrottle(drive);
 
     double const elapsed = (double)deltaTime + m_AfterburnerElapsed;
     m_AfterburnerElapsed = (float)elapsed;
     if (elapsed >= m_AfterburnerDelay)
-        m_Handle->Thrust.SetThrustersActive(true);
+        m_SysMgr->Thrust.SetThrustersActive(true);
 
     IObjRW* const rangeTarget = WatchedObject(m_Picker.Watcher);
-    if (IsWithinInterceptRangeOfIface(&m_Handle->SelfTarget, rangeTarget, m_BreakAwayRange))
+    if (IsWithinInterceptRangeOfIface(&m_SysMgr->SelfTarget, rangeTarget, m_BreakAwayRange))
         return IDEA_RESULT_RUNNING;
     return IDEA_RESULT_DONE;
 }
 
 int CBreakAwayIdea::UpdateOutrunBreak(float deltaTime)
 {
-    Vector drive = RotateVector(m_Handle->SelfTarget.Iface->GetTransform().rotation, Vector{ 0.0f, 0.0f, m_RollThrottle });
+    Vector drive = RotateVector(m_SysMgr->SelfTarget.Iface->GetTransform().rotation, Vector{ 0.0f, 0.0f, m_RollThrottle });
 
-    m_Handle->Thrust.SetAxisThrottle(drive);
-    m_Handle->Thrust.SetThrottle(m_Throttle, THROTTLE_MODE_ENGINE);
+    m_SysMgr->Thrust.SetAxisThrottle(drive);
+    m_SysMgr->Thrust.SetThrottle(m_Throttle, THROTTLE_MODE_ENGINE);
 
     double const elapsed = (double)deltaTime + m_AfterburnerElapsed;
     m_AfterburnerElapsed = (float)elapsed;
     if (elapsed >= m_AfterburnerDelay)
-        m_Handle->Thrust.SetThrustersActive(true);
+        m_SysMgr->Thrust.SetThrustersActive(true);
 
     IObjRW* const rangeTarget = WatchedObject(m_Picker.Watcher);
     if (rangeTarget == nullptr)
         return IDEA_RESULT_RUNNING;
-    if (IsWithinInterceptRangeOfIface(&m_Handle->SelfTarget, rangeTarget, m_BreakAwayRange))
+    if (IsWithinInterceptRangeOfIface(&m_SysMgr->SelfTarget, rangeTarget, m_BreakAwayRange))
         return IDEA_RESULT_RUNNING;
     return IDEA_RESULT_DONE;
 }
@@ -256,7 +256,7 @@ int CBreakAwayIdea::Update(float deltaTime)
     if (m_Object == nullptr)
         return IDEA_RESULT_NO_TARGET;
 
-    IBehaviorManager* const manager = m_Context;
+    IBehaviorManager* const manager = m_BehaviorMgr;
 
     if (SteerOutOfZone())
         return IDEA_RESULT_RUNNING;
@@ -292,13 +292,13 @@ int CBreakAwayIdea::EvaluateBreakAwayClearance()
                                                   NEARLY_ASTERN_COSINE);
 
         Vector const nudge{ nearlyAstern ? 1.0f : 0.0f, 0.0f, 0.0f };
-        m_Handle->Thrust.SetNudgeDirection(nudge);
+        m_SysMgr->Thrust.SetNudgeDirection(nudge);
     }
 
     Vector zeroVector{ 0.0f, 0.0f, 0.0f };
-    m_Handle->Thrust.SetAxisThrottle(zeroVector);
+    m_SysMgr->Thrust.SetAxisThrottle(zeroVector);
 
-    double const clearance = GetInterceptClearanceOfIface(&m_Handle->SelfTarget, watched);
+    double const clearance = GetInterceptClearanceOfIface(&m_SysMgr->SelfTarget, watched);
 
     if (!m_Reversing)
     {
@@ -313,7 +313,7 @@ int CBreakAwayIdea::EvaluateBreakAwayClearance()
     }
 
     m_Reversing = true;
-    m_Handle->Thrust.SetThrottle(-1.0f, THROTTLE_MODE_ENGINE);
+    m_SysMgr->Thrust.SetThrottle(-1.0f, THROTTLE_MODE_ENGINE);
 
     IObjRW* const target = WatchedObject(m_Picker.Watcher);
     if (target == nullptr)
@@ -322,7 +322,7 @@ int CBreakAwayIdea::EvaluateBreakAwayClearance()
     }
 
     // The ship is behind the other one now.
-    if (!IsAlignedAndOutsideHeadingCone(&m_Handle->SelfTarget, target, 0.0f))
+    if (!IsAlignedAndOutsideHeadingCone(&m_SysMgr->SelfTarget, target, 0.0f))
     {
         return REVERSE_IN_PROGRESS;
     }
@@ -345,11 +345,11 @@ void CBreakAwayIdea::Commit()
     m_AfterburnerElapsed = 0.0f;
 
     Vector zeroVector{ 0.0f, 0.0f, 0.0f };
-    m_Handle->Thrust.SetAxisThrottle(zeroVector);
+    m_SysMgr->Thrust.SetAxisThrottle(zeroVector);
 
     // A player keeps his afterburner.
-    if (!m_Handle->SelfTarget.Iface->IsPlayer())
+    if (!m_SysMgr->SelfTarget.Iface->IsPlayer())
     {
-        m_Handle->Thrust.SetThrustersActive(false);
+        m_SysMgr->Thrust.SetThrustersActive(false);
     }
 }

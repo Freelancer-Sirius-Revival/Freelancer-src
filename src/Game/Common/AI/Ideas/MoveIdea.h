@@ -38,7 +38,7 @@ class CMoveIdea : public CBaseIdea  // retail: MoveIdea
 public:
     CMoveIdea();
 
-    bool SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context) override;
+    bool SetContext(IObjRW* object, SystemManager* sys, IBehaviorManager* manager) override;
 
     // IDEA_RESULT_DONE on arrival, IDEA_RESULT_FAILED when the throttle did not change.
     int Update(float deltaTime) override;

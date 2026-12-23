@@ -13,7 +13,7 @@ class CMatchThrottle2Idea : public CBaseIdea  // retail: MatchThrottle2Idea
 public:
     CMatchThrottle2Idea();
 
-    bool SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context) override;
+    bool SetContext(IObjRW* object, SystemManager* sys, IBehaviorManager* manager) override;
 
     int Update(float deltaTime) override;
 

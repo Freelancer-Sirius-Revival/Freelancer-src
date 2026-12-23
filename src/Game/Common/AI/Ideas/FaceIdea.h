@@ -23,7 +23,7 @@ class CFaceIdea : public CBaseIdea  // retail: FaceIdea
 public:
     CFaceIdea();
 
-    bool SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context) override;
+    bool SetContext(IObjRW* object, SystemManager* sys, IBehaviorManager* manager) override;
 
     // IDEA_RESULT_DONE when the ship points at the target, IDEA_RESULT_FAILED when the object is
     // gone.

@@ -102,15 +102,10 @@ CMatchThrottle2Idea::CMatchThrottle2Idea()
 }
 
 // Retail: 0x062d5b50
-bool CMatchThrottle2Idea::SetContext(IObjRW* object, SystemManager* handle,
-                                     IBehaviorManager* context)
+bool CMatchThrottle2Idea::SetContext(IObjRW* object, SystemManager* sys, IBehaviorManager* manager)
 {
-    if (object == nullptr || handle == nullptr)
+    if (!CBaseIdea::SetContext(object, sys, manager))
         return false;
-
-    m_Handle = handle;
-    m_Object = object;
-    m_Context = context;
 
     IObjInspect const* const owner = m_Object;
 
@@ -132,7 +127,7 @@ void CMatchThrottle2Idea::SyncCruise(float deltaTime)
     if (watched == nullptr || m_Object == nullptr)
         return;
 
-    ThrustManager& thrust = m_Handle->Thrust;
+    ThrustManager& thrust = m_SysMgr->Thrust;
     if (!m_MatchCruise)
     {
         thrust.EngageCruise(false);
@@ -161,7 +156,7 @@ void CMatchThrottle2Idea::SyncCruise(float deltaTime)
 // Retail: 0x062d6550
 void CMatchThrottle2Idea::Commit()
 {
-    SystemManager* const sys = m_Handle;
+    SystemManager* const sys = m_SysMgr;
     Vector const zero{ 0.0f, 0.0f, 0.0f };
     sys->Thrust.SetNudgeDirection(zero);
     if (!m_KeepThrottleOnCommit)
@@ -170,7 +165,7 @@ void CMatchThrottle2Idea::Commit()
         sys->Thrust.EngageCruise(false);
     }
     sys->Thrust.SetThrustersActive(false);
-    m_Context->GetPathfind()->CachedTargetPosition = Vector{ 0.0f, 0.0f, 0.0f };
+    m_BehaviorMgr->GetPathfind()->CachedTargetPosition = Vector{ 0.0f, 0.0f, 0.0f };
 }
 
 // Retail: 0x062d65f0
@@ -179,7 +174,7 @@ void CMatchThrottle2Idea::SetWatchAndPosition(IObjRW const* object, Vector const
     m_Watcher.Set(object);
     m_Position = point;
     m_Distance = 0.0f;
-    MirrorWatchedPosition(m_Context, m_Watcher);
+    MirrorWatchedPosition(m_BehaviorMgr, m_Watcher);
 }
 
 // Retail: 0x062d6670
@@ -188,12 +183,12 @@ void CMatchThrottle2Idea::SetWatchAndDistance(IObjRW const* object, float distan
     m_Watcher.Set(object);
     m_Position = Vector{ 0.0f, 0.0f, 0.0f };
     m_Distance = distance;
-    MirrorWatchedPosition(m_Context, m_Watcher);
+    MirrorWatchedPosition(m_BehaviorMgr, m_Watcher);
 }
 
 Vector CMatchThrottle2Idea::ComputeAimVector(IObjRW* watched, float distance)
 {
-    AITarget* const nav = &m_Handle->SelfTarget;
+    AITarget* const nav = &m_SysMgr->SelfTarget;
 
     Vector aim;
     if (m_Distance > 0.0f)
@@ -243,7 +238,7 @@ Vector CMatchThrottle2Idea::ComputeAimVector(IObjRW* watched, float distance)
 
 void CMatchThrottle2Idea::UpdateNudgeMatch(IObjRW* watched)
 {
-    if ((m_Context->GetPathfind()->GetAvoidRecordKind() & AVOID_RECORD_NUDGE) != 0 || !m_MatchNudge)
+    if ((m_BehaviorMgr->GetPathfind()->GetAvoidRecordKind() & AVOID_RECORD_NUDGE) != 0 || !m_MatchNudge)
         return;
 
     Vector nudge{ 0.0f, 0.0f, 0.0f };
@@ -254,7 +249,7 @@ void CMatchThrottle2Idea::UpdateNudgeMatch(IObjRW* watched)
     if (!(nudgeLenD > MIN_NUDGE_LENGTH))
     {
         Vector const zero{ 0.0f, 0.0f, 0.0f };
-        m_Handle->Thrust.SetNudgeDirection(zero);
+        m_SysMgr->Thrust.SetNudgeDirection(zero);
         return;
     }
 
@@ -280,8 +275,8 @@ int CMatchThrottle2Idea::Update(float deltaTime)
         return IDEA_RESULT_NO_TARGET;
 
     IObjRW* const owner = m_Object;
-    SystemManager* const sys = m_Handle;
-    AITarget* const nav = &m_Handle->SelfTarget;
+    SystemManager* const sys = m_SysMgr;
+    AITarget* const nav = &m_SysMgr->SelfTarget;
 
     nav->RefreshPos();
     Vector const& watchedPos = watched->GetPosition();

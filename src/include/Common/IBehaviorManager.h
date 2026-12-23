@@ -291,10 +291,7 @@ public:
 
 private:
     // Null for BEHAVIOR_NONE.
-    CBehavior* CurrentBehavior() const
-    {
-        return m_CurrentBehaviorIndex != BEHAVIOR_NONE ? m_BehaviorDispatchTable[m_CurrentBehaviorIndex] : nullptr;
-    }
+    CBehavior* CurrentBehavior() const;
 
     IStateGraph* m_StateGraph;
     SystemManager* m_Sys;

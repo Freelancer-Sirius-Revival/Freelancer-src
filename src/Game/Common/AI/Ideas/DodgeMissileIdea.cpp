@@ -54,10 +54,10 @@ int CDodgeMissileIdea::Update(float /*deltaTime*/)
         return IDEA_RESULT_DONE;
     }
 
-    IBehaviorManager* const manager = m_Context;
-    AITarget* const nav = &m_Handle->SelfTarget;
+    IBehaviorManager* const manager = m_BehaviorMgr;
+    AITarget* const nav = &m_SysMgr->SelfTarget;
     IObjInspect const* const owner = nav->Iface;
-    ThrustManager* const thrust = &m_Handle->Thrust;
+    ThrustManager* const thrust = &m_SysMgr->Thrust;
 
     double const HEAD_ON_COSINE = (double)0.7f;
 
@@ -170,7 +170,7 @@ void CDodgeMissileIdea::SetWatchObject(IObjRW const* object)
 void CDodgeMissileIdea::Commit()
 {
     Vector const zeroVector{ 0.0f, 0.0f, 0.0f };
-    m_Handle->Thrust.SetNudgeDirection(zeroVector);
-    m_Handle->Thrust.SetAxisThrottle(zeroVector);
-    m_Handle->Thrust.SetThrustersActive(false);
+    m_SysMgr->Thrust.SetNudgeDirection(zeroVector);
+    m_SysMgr->Thrust.SetAxisThrottle(zeroVector);
+    m_SysMgr->Thrust.SetThrustersActive(false);
 }

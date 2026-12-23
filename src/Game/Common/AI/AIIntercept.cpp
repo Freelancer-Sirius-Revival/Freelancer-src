@@ -17,7 +17,6 @@ namespace
 {
     // A shorter direction becomes zero.
     constexpr float MIN_DIRECTION_LENGTH = 0.01f;
-    constexpr int BOX_CORNER_COUNT = 8;
     // At a shorter distance the direction is the x axis of the ship.
     constexpr double AVOID_MIN_LOCAL_DISTANCE = 1e-5;
     // An obstacle is flat or tall if one side is this many times longer than the other.

@@ -50,9 +50,9 @@ CFaceIdea::CFaceIdea()
 }
 
 // Retail: 0x062d6820
-bool CFaceIdea::SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context)
+bool CFaceIdea::SetContext(IObjRW* object, SystemManager* sys, IBehaviorManager* manager)
 {
-    if (!CBaseIdea::SetContext(object, handle, context))
+    if (!CBaseIdea::SetContext(object, sys, manager))
         return false;
 
     IObjInspect const* const obj = m_Object;
@@ -69,7 +69,7 @@ bool CFaceIdea::SetContext(IObjRW* object, SystemManager* handle, IBehaviorManag
 void CFaceIdea::Commit()
 {
     Vector zeroVector{ 0.0f, 0.0f, 0.0f };
-    m_Handle->Thrust.SetAxisThrottle(zeroVector);
+    m_SysMgr->Thrust.SetAxisThrottle(zeroVector);
 }
 
 // Retail: 0x062d7510
@@ -147,10 +147,10 @@ void CFaceIdea::SetTurnThrottle(float value)
 
 void CFaceIdea::BuildAimFrame(Matrix& outFrame, Vector const& dir, bool gate)
 {
-    Matrix const* const reference = IfaceOrientation(m_Handle);
+    Matrix const* const reference = IfaceOrientation(m_SysMgr);
     if (gate)
     {
-        Vector const up = m_Context->GetShipUpDirection();
+        Vector const up = m_BehaviorMgr->GetShipUpDirection();
         SteeringFrameFromRelativeDir(outFrame, *reference, dir, up);
     }
     else
@@ -161,7 +161,7 @@ void CFaceIdea::BuildAimFrame(Matrix& outFrame, Vector const& dir, bool gate)
 
 void CFaceIdea::ApplyTurnThrottleLimit(Vector& steerVector, Matrix const& throttleFrame)
 {
-    SystemManager* const sys = m_Handle;
+    SystemManager* const sys = m_SysMgr;
 
     IObjInspect const* const boundObject = m_Object;
     IObjRW* const leadTarget = WatchedObject(m_Watcher);
@@ -227,8 +227,8 @@ int CFaceIdea::Update(float /*deltaTime*/)
     if (m_Object == nullptr)
         return IDEA_RESULT_NO_TARGET;
 
-    SystemManager* const sys = m_Handle;
-    IBehaviorManager* const manager = m_Context;
+    SystemManager* const sys = m_SysMgr;
+    IBehaviorManager* const manager = m_BehaviorMgr;
     PathfindManager* const pathfind = manager->GetPathfind();
 
     Matrix workingFrame;

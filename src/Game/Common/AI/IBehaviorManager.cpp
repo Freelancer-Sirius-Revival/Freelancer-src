@@ -187,6 +187,11 @@ void IBehaviorManager::ConnectObjectDB(IObjDB* objectDB)
     m_Pathfind->SetObjectDB(objectDB);
 }
 
+CBehavior* IBehaviorManager::CurrentBehavior() const
+{
+    return m_CurrentBehaviorIndex != BEHAVIOR_NONE ? m_BehaviorDispatchTable[m_CurrentBehaviorIndex] : nullptr;
+}
+
 // Retail: 0x062d43e0
 bool IBehaviorManager::AllowHeadTracking()
 {

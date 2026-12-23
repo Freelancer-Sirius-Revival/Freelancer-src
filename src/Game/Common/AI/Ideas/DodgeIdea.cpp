@@ -88,10 +88,10 @@ void CDodgeIdea::Commit()
     m_IntervalTimeLeft = 0.0f;
 
     Vector const zeroVector{ 0.0f, 0.0f, 0.0f };
-    m_Handle->Thrust.SetNudgeDirection(zeroVector);
-    m_Handle->Thrust.SetAxisThrottle(zeroVector);
+    m_SysMgr->Thrust.SetNudgeDirection(zeroVector);
+    m_SysMgr->Thrust.SetAxisThrottle(zeroVector);
 
-    m_Handle->Thrust.SetThrustersActive(false);
+    m_SysMgr->Thrust.SetThrustersActive(false);
 
     m_DodgeDistanceScale = 0.0f;
 }
@@ -387,8 +387,8 @@ int CDodgeIdea::Update(float deltaTime)
     if (m_Object == nullptr)
         return IDEA_RESULT_NO_TARGET;
 
-    SystemManager* const sys = m_Handle;
-    IBehaviorManager* const manager = m_Context;
+    SystemManager* const sys = m_SysMgr;
+    IBehaviorManager* const manager = m_BehaviorMgr;
 
     double const timerLeft = (double)m_IntervalTimeLeft - (double)deltaTime;
     PathfindManager* const pathfind = manager->GetPathfind();

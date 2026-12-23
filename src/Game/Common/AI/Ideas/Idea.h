@@ -32,8 +32,8 @@ class CBaseIdea  // retail: BaseIdea
 public:
     CBaseIdea();
 
-    // False if object or handle is null.
-    virtual bool SetContext(IObjRW* object, SystemManager* handle, IBehaviorManager* context);
+    // False if object or sys is null.
+    virtual bool SetContext(IObjRW* object, SystemManager* sys, IBehaviorManager* manager);
 
     // An IdeaResult.
     virtual int Update(float deltaTime) = 0;
@@ -47,16 +47,14 @@ public:
     // The obstacle avoidance ignores this object.
     void PublishTargetID(unsigned int id);
 
-    IBehaviorManager* GetContext() const { return m_Context; }
-
 protected:
     // Turns the ship to the way out of a zone that it must avoid, with full engine throttle. False
     // if there is no such zone.
     bool SteerOutOfZone();
 
     IObjRW* m_Object;            // the ship
-    SystemManager* m_Handle;
-    IBehaviorManager* m_Context;
+    SystemManager* m_SysMgr;
+    IBehaviorManager* m_BehaviorMgr;
 };
 
 // Full throttle with the afterburner.
