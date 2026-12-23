@@ -35,8 +35,6 @@ class CTypeSelect : public CWin3D, public CEventHandler  // retail: TypeSelect
 {
 public:
     static constexpr unsigned BUTTON_COUNT = 5;
-    // Start value for SetAnimTime.
-    static constexpr double SLIDE_IN_START = -2.0;
 
     CTypeSelect();
     ~CTypeSelect() override;
@@ -49,14 +47,6 @@ public:
 
     // USER_CANCEL asks whether to leave the game.
     bool OnEvent(unsigned msgID) override;
-
-    CTextMsgButton const* GetButtons() const { return m_Buttons; }
-    CTextMsgButton* GetButtons() { return m_Buttons; }
-    void SetStatic(int index, CWin3D* value) { m_Statics[index] = value; }
-    void SetVersion(CWin3D* value) { m_Version = value; }
-    void SetAnimTime(double value) { m_AnimTime = value; }
-    void SetPendingCommand(MenuState value) { m_PendingCommand = value; }
-    void SetAnimating(bool value) { m_Animating = value; }
 
     MenuState NextState;              // MENU_STATE_NONE until the buttons have moved out
 private:
@@ -72,6 +62,10 @@ private:
 
     // False when DirectPlay is not available.
     bool ProbeMultiplayerAvailable();
+    // Creates the buttons and their pictures. A hidden entry keeps its place.
+    void BuildColumn();
+    // Creates the version line.
+    void BuildVersion();
     // Places the button and its picture for m_AnimTime.
     void PlaceColumnButton(unsigned index);
 };
