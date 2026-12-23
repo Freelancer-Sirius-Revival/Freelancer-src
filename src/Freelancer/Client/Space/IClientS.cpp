@@ -9,7 +9,7 @@
 #include "Core/Player.h"
 #include "Space/Effects/CliLauncher.h"
 #include "Common/CliArch.h"
-#include "Space/Effects/ClientEquipFX.h"
+#include "Space/Effects/CliTractorEquipFX.h"
 #include "Space/Objects/ClientSolarGameobj.h"
 #include "Space/Objects/ClientShipGameobj.h"
 #include "Space/Objects/Munition.h"
@@ -1209,12 +1209,10 @@ void IClientImpl::SendServerItemTractored(unsigned int /*clientID*/, const Paylo
     CClientGameobj* const tractoring = ClientObjDB_FindObject(info.ShipID, ANY_GAMEOBJ_KIND);
     if (tractoring != nullptr)
     {
+        // The id can name other equipment.
         CClientEquip* const wrapper = tractoring->FindEquipFX(info.TractorEquipID);
-        if (wrapper != nullptr)
-        {
-            CliTractorEquipFXDropLoot(wrapper, info.LootID,
-                                      (int)info.UnitsTaken);
-        }
+        if (wrapper != nullptr && CETractor::Cast(wrapper->GetEquip()) != nullptr)
+            static_cast<CCliTractorEquipFX*>(wrapper)->DropLoot(info.LootID, (int)info.UnitsTaken);
     }
     if (SinglePlayer())
     {

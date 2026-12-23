@@ -294,6 +294,12 @@
     <ClInclude Include="Client\Space\Cameras\ThirdPersonCamera.h" />
     <ClInclude Include="Client\Space\Cameras\TurretCamera.h" />
     <ClInclude Include="Client\Space\Effects\ClientEquipFX.h" />
+    <ClInclude Include="Client\Space\Effects\CliLightEquipFX.h" />
+    <ClInclude Include="Client\Space\Effects\CliShieldEquipFX.h" />
+    <ClInclude Include="Client\Space\Effects\CliThrusterEquipFX.h" />
+    <ClInclude Include="Client\Space\Effects\CliEngineEquipFX.h" />
+    <ClInclude Include="Client\Space\Effects\CliTradeLaneEquipFX.h" />
+    <ClInclude Include="Client\Space\Effects\CliTractorEquipFX.h" />
     <ClInclude Include="Client\Space\Effects\ClientFuse.h" />
     <ClInclude Include="Client\Space\Environment\NebulaEffect.h" />
     <ClInclude Include="Client\Space\Environment\NebulaEffectInternal.h" />
@@ -391,6 +397,12 @@
     <ClCompile Include="Client\Space\ActionLand.cpp" />
     <ClCompile Include="Client\Core\Player.cpp" />
     <ClCompile Include="Client\Space\Effects\ClientEquipFX.cpp" />
+    <ClCompile Include="Client\Space\Effects\CliLightEquipFX.cpp" />
+    <ClCompile Include="Client\Space\Effects\CliShieldEquipFX.cpp" />
+    <ClCompile Include="Client\Space\Effects\CliThrusterEquipFX.cpp" />
+    <ClCompile Include="Client\Space\Effects\CliEngineEquipFX.cpp" />
+    <ClCompile Include="Client\Space\Effects\CliTradeLaneEquipFX.cpp" />
+    <ClCompile Include="Client\Space\Effects\CliTractorEquipFX.cpp" />
     <ClCompile Include="Client\Space\Effects\ClientFuse.cpp" />
     <ClCompile Include="Client\Space\Effects\TradeLaneRingRuntime.cpp" />
     <ClCompile Include="Client\Space\Effects\EffectBase.cpp" />

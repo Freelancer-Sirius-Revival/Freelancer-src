@@ -1,13 +1,16 @@
-// The base class of the equipment effects (CClientEquip) and the functions with which other files
-// reach the effects of one type.
+// The base class of the equipment effects (CClientEquip), and the effects of the equipment that needs
+// only a few lines: cloaking devices, attached particles, repair droids and equipment with a sound.
 
 #pragma once
 
 #include "Common/Equip.h"
 #include "Common/Explosion.h"
+#include "Common/Object.h"
+#include "EffectBase.h"
 
 class CClientGameobj;
 struct ClientCollisionRecord; // Objects/GameObj.h
+struct ISoundSource;
 
 // One equipment of a ship or solar with its effects and sounds, in CClientEquippedObj::EquipFX.
 struct CClientEquip : INotify
@@ -29,30 +32,59 @@ protected:
     CClientGameobj* m_Host;
     Archetype::Explosion* m_SeparationExplosion;
 
+    // The host is the player's ship while it is alive.
+    bool HostIsPlayer() const;
+    // HostIsPlayer, and the hit points are above 0. objectClass: a class that the object of the host
+    // has.
+    bool HostIsLivePlayer(CObject::Class objectClass) const;
+
 public:
     CEquip* GetEquip() const { return m_Equip; }
     CClientGameobj* GetHost() const { return m_Host; }
 };
 
+// The cloaking device.
+struct CCliCloakEquipFX : CClientEquip
+{
+    CCliCloakEquipFX(CEquip* equip, CClientGameobj* host);
+    ~CCliCloakEquipFX() override;
+    void Notify(Event code, void* param) override;
+};
+
+// Equipment with attached particles.
+struct CCliAttachedFXEquipFX : CClientEquip
+{
+    CCliAttachedFXEquipFX(CEquip* equip, CClientGameobj* host);
+    ~CCliAttachedFXEquipFX() override;
+    void Notify(Event code, void* param) override;
+    bool Update(float dt) override;
+
+private:
+    EffectCompanion m_Companion = {};
+};
+
+// The repair droid.
+struct CCliRepairDroidEquipFX : CClientEquip
+{
+    CCliRepairDroidEquipFX(CEquip* equip, CClientGameobj* host);
+    ~CCliRepairDroidEquipFX() override;
+    void Notify(Event code, void* param) override;
+
+private:
+    // Runs while the droid repairs.
+    EffectCompanion m_Companion = {};
+};
+
+// Equipment that only has a sound.
+struct CCliInternalFXEquipFX : CClientEquip
+{
+    CCliInternalFXEquipFX(CEquip* equip, CClientGameobj* host);
+    ~CCliInternalFXEquipFX() override;
+    void Notify(Event code, void* param) override;
+
+private:
+    ISoundSource* m_Voice; // plays use_sound in a loop
+};
+
 // Undoes the appearance that was set for the engine instance key. False when there was none.
 bool RemoveAppearanceInstanceValue(int key);
-
-// The loot lootID loses units; the tractor lets go of it when nothing is left. In single player
-// only for the player's ship. wrapper can belong to other equipment, then nothing happens.
-void CliTractorEquipFXDropLoot(CClientEquip* wrapper, unsigned lootID, int units);
-
-// Something hits a shield. wrapper must belong to a shield. The effect depends on the mass of other
-// times COLLISION_DAMAGE_FACTOR times the closing speed. otherSubObjID is not used.
-void CliShieldEquipFXCollisionHit(CClientEquip* wrapper, ClientCollisionRecord const* hitInfo,
-                                  CClientGameobj* other, void const* otherSubObjID);
-// A shot hits a shield. The effect depends on hull_damage * ShieldEquipConsts::HULL_DAMAGE_FACTOR +
-// energy_damage.
-void CliShieldEquipFXMunitionHit(CClientEquip* wrapper, ClientCollisionRecord const* hitInfo,
-                                 CClientGameobj* munition);
-
-// wrapper must belong to a trade lane ring. How many shields of the ring are offline.
-int CliTradeLaneEquipFXDisruptionCount(CClientEquip* wrapper);
-// A shield of the ring went offline or online.
-void CliTradeLaneEquipFXStepDisruptionCount(CClientEquip* wrapper, bool shieldOnline);
-// Starts the effects of the lane and of the shield again.
-void CliTradeLaneEquipFXAttachLaneEffects(CClientEquip* wrapper);

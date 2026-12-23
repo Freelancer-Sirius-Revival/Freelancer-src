@@ -327,6 +327,24 @@
     <ClCompile Include="Client\Space\Effects\ClientEquipFX.cpp">
       <Filter>Space\Effects</Filter>
     </ClCompile>
+    <ClCompile Include="Client\Space\Effects\CliLightEquipFX.cpp">
+      <Filter>Space\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Effects\CliShieldEquipFX.cpp">
+      <Filter>Space\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Effects\CliThrusterEquipFX.cpp">
+      <Filter>Space\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Effects\CliEngineEquipFX.cpp">
+      <Filter>Space\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Effects\CliTradeLaneEquipFX.cpp">
+      <Filter>Space\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Effects\CliTractorEquipFX.cpp">
+      <Filter>Space\Effects</Filter>
+    </ClCompile>
     <ClCompile Include="Client\Space\Effects\ClientFuse.cpp">
       <Filter>Space\Effects</Filter>
     </ClCompile>
@@ -1539,6 +1557,24 @@
       <Filter>Space\Cameras</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\Effects\ClientEquipFX.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Effects\CliLightEquipFX.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Effects\CliShieldEquipFX.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Effects\CliThrusterEquipFX.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Effects\CliEngineEquipFX.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Effects\CliTradeLaneEquipFX.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Effects\CliTractorEquipFX.h">
       <Filter>Space\Effects</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\Effects\ClientFuse.h">

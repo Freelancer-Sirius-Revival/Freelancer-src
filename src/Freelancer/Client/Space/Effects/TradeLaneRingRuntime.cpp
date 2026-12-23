@@ -4,7 +4,7 @@
 #include "Common/Solar.h"
 
 #include "CliLauncher.h"
-#include "ClientEquipFX.h"
+#include "CliTradeLaneEquipFX.h"
 #include "EffectTypes.h"
 #include "Common/CliArch.h"
 #include "Space/Objects/ClientObjDB.h"
@@ -886,27 +886,30 @@ namespace
 // Retail: 0x00516910
 bool TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, bool shieldOnline)
 {
-    CClientEquip* wrapper = nullptr;
+    CCliTradeLaneEquipFX* laneFX = nullptr;
     for (CClientEquip* const candidate : static_cast<CClientEquippedObj*>(solarGo)->EquipFX)
     {
         if (CETradeLaneEquip::Cast(candidate->GetEquip()) != nullptr)
         {
-            wrapper = candidate;
+            laneFX = static_cast<CCliTradeLaneEquipFX*>(candidate);
             break;
         }
     }
 
     // Without trade lane equipment nothing changes.
-    if (wrapper == nullptr)
+    if (laneFX == nullptr)
         return static_cast<CClientSolarGameobj*>(solarGo)->TradeLaneActive;
 
-    CliTradeLaneEquipFXStepDisruptionCount(wrapper, shieldOnline);
+    if (shieldOnline)
+        laneFX->RemoveDisruption();
+    else
+        laneFX->AddDisruption();
 
     // The lights are off while a shield is offline, and on again afterwards (CB-140).
-    SetLaneRingLights(solarGo, CliTradeLaneEquipFXDisruptionCount(wrapper) == 0);
+    SetLaneRingLights(solarGo, laneFX->GetDisruptionCount() == 0);
 
     // Both directions, when ships use them.
-    bool const laneActive = CliTradeLaneEquipFXDisruptionCount(wrapper) == 0;
+    bool const laneActive = laneFX->GetDisruptionCount() == 0;
     bool const directions[2] = {true, false};
     for (int index = 0; index < 2; ++index)
     {
