@@ -2,6 +2,8 @@
 
 #include "probe_internal.h"
 
+#include "../group_message_names.h"
+
 namespace probe {
 
 // ---------------------------------------------------------------------------
@@ -421,12 +423,35 @@ void NoteChatPacket(const char* side, int receiver, const unsigned char* bytes, 
                  "\",\"frame\":" + std::to_string(g_TotalFrames));
 }
 
+// A chat message to or from ChatAddress::GROUP_CONTROL carries a group message: the id, the size
+// 8, the type and the player, then the receiver and the sender. Logged as `group_message` (kind =
+// the type, `side`, `to`, `player`), counted as `group_message` and `group_message.<kind>`.
+void NoteGroupMessage(const char* side, int receiver, const unsigned char* bytes, unsigned long size) {
+    constexpr unsigned long kGroupMessagePacketSize = 22;
+    constexpr unsigned int kGroupControl = 0x00010004;
+    if (size != kGroupMessagePacketSize) {
+        return;
+    }
+    unsigned int fields[5] = {};  // size, type, player, receiver, sender
+    std::memcpy(fields, bytes + 2, sizeof(fields));
+    if (fields[0] != 8 || (fields[3] != kGroupControl && fields[4] != kGroupControl)) {
+        return;
+    }
+    const std::string kind = GroupMessageName(fields[1]);
+    CountGameEvent("group_message");
+    CountGameEvent("group_message." + kind);
+    WriteLogLine("\"event\":\"group_message\",\"kind\":\"" + kind + "\",\"side\":\"" + side + "\",\"to\":" +
+                 std::to_string(receiver) + ",\"player\":" + std::to_string(fields[2]) + ",\"frame\":" +
+                 std::to_string(g_TotalFrames));
+}
+
 void TracePacket(const char* side, int receiver, const void* data, unsigned long size) {
     InterlockedIncrement(&g_PacketCount);
     const auto* bytes = static_cast<const unsigned char*>(data);
     const unsigned int id = PacketId(bytes, size);
     if (id == kPacketChatMsg) {
         NoteChatPacket(side, receiver, bytes, size);
+        NoteGroupMessage(side, receiver, bytes, size);
     }
     char body[320];
     int n = std::snprintf(body, sizeof(body),
