@@ -11,6 +11,7 @@
 #include "Math/Math3D.h"
 #include <list>
 #include <stdint.h>
+#include <string>
 #include <vector>
 #include "Common/ColorRGB.h"
 #include "Common/RoomData.h"
@@ -41,6 +42,13 @@ enum RoomRenderMode : int
     ROOM_RENDER_MESH = 0,        // with an environment map when EnvMap is set
     ROOM_RENDER_STARSPHERE = 1,
     ROOM_RENDER_BACKDROP = 2
+};
+
+// A scene script of a room, from the ini file or from the server.
+struct RoomSceneScript
+{
+    std::string Path;
+    bool SoundsUseFade; // the sounds follow the audio fade
 };
 
 // An object that a room draws. All objects are in one global list. CRoomRuntime::Draw draws the
@@ -195,11 +203,6 @@ struct CRoomRuntime : public CRoomObject, public CEventHandler
 
 private:
     static const int CHARACTER_SLOTS = 64;
-    static const int PROP_SLOTS = 128;
-    static const int LIGHT_SLOTS = 128;
-    static const int FLASHLIGHT_SLOTS = 512;
-    static const int CONTROLLER_SLOTS = 128;
-    static const int ROOM_SCENE_SLOTS = 16;
 
     unsigned m_BaseID;
     unsigned m_RoomID;
@@ -210,36 +213,23 @@ private:
     AnimScriptSet m_Scripts;
     unsigned long m_AnimationPlaybacks[RoomData::ANIMATION_SLOTS]; // ANIM_PLAYBACK_NONE = none
     // Lights of the ini file.
-    GFLightWrapper* m_RoomLights[LIGHT_SLOTS];
-    int m_RoomLightCount;
+    std::vector<GFLightWrapper*> m_RoomLights;
     // Lights of the current frame, with those of scripts.
-    GFLightWrapper* m_FrameLights[LIGHT_SLOTS];
-    int m_FrameLightCount;
+    std::vector<GFLightWrapper*> m_FrameLights;
     ColorRGB m_FrameAmbient;
-    int m_SingleLightIndex;               // index into m_RoomLights
-    bool m_SingleLight;
     CRoomCamera* m_Camera;
     std::vector<RoomCharPlacement> m_Placements;
     // Indexed by RoomSceneFlag.
     bool m_SceneFlags[4];
     CCharacterObject* m_Characters[CHARACTER_SLOTS];
-    CObjectProp* m_Props[PROP_SLOTS];
-    int m_PropCount;
-    FlashLight* m_Flashlights[FLASHLIGHT_SLOTS];
-    int m_FlashlightCount;
+    std::vector<CObjectProp*> m_Props;
+    std::vector<FlashLight*> m_Flashlights;
     RoomShipPadTable m_ShipPads;
-    // Paths of the scene scripts by type, malloc'd, and whether their sounds follow the audio fade.
-    char* m_SceneAmbient[ROOM_SCENE_SLOTS];
-    bool m_SceneAmbientSoundsUseFade[ROOM_SCENE_SLOTS];
-    int m_SceneAmbientCount;
-    char* m_SceneTraffic[ROOM_SCENE_SLOTS];
-    bool m_SceneTrafficSoundsUseFade[ROOM_SCENE_SLOTS];
-    int m_SceneTrafficCount;
-    char* m_SceneOnce[ROOM_SCENE_SLOTS];
-    bool m_SceneOnceSoundsUseFade[ROOM_SCENE_SLOTS];
-    int m_SceneOnceCount;
-    CRoomButton* m_Controllers[CONTROLLER_SLOTS];
-    int m_ControllerCount;
+    // The scene scripts by type.
+    std::vector<RoomSceneScript> m_SceneAmbient;
+    std::vector<RoomSceneScript> m_SceneTraffic;
+    std::vector<RoomSceneScript> m_SceneOnce;
+    std::vector<CRoomButton*> m_Controllers;
     // The camera movement in progress, in seconds: from the camera at its start to a camera of the
     // ini file.
     bool m_CameraMoving;
@@ -281,7 +271,7 @@ public:
 
     CObjectProp* FindProp(char const* name);
 
-    // Does nothing when the room is full.
+    // The room deletes the prop.
     void AddProp(CObjectProp* prop);
 
     bool IsCameraMoving();
@@ -304,7 +294,6 @@ public:
 
     void Draw();
 
-    void ClearButtons();
     void DeleteButtons();
     void LoadProps();
     void DeleteCharacter(int slot);
@@ -330,6 +319,8 @@ private:
     // Jumps to the end of the movement and calls m_CameraDone.
     void FinishCameraMove();
     void RunStartScript(int characterKey, int behaviorKey);
+    // Runs the start script unless the room has already looked for one.
+    void CheckStartScript();
     // type is an AmbientScriptType.
     void AddSceneScript(int type, char const* path, bool soundsUseFade);
 };
