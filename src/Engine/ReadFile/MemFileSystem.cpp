@@ -127,7 +127,7 @@ int DACOM_API CMemFileSystem::ResolvePath(char* destArg, const char* srcArg,
         dest[destChars - 1] = '\0';
         return 1;
     }
-    std::strncpy(dest, m_RootPath, (size_t)destChars);
+    CopyPath(dest, (unsigned long)destChars, m_RootPath);
     if (src[0] == '.')
     {
         if (IsJoinSeparator(src[1]))
@@ -157,9 +157,7 @@ int DACOM_API CMemFileSystem::ResolvePath(char* destArg, const char* srcArg,
         }
     }
     const long length = (long)(std::strlen(dest));
-    const long remaining = destChars - length;
-    if (remaining > 0)
-        std::strncpy(dest + length, src, (size_t)remaining);
+    CopyPath(dest + length, (unsigned long)(destChars - length), src);
     return result;
 }
 

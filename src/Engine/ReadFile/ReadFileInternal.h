@@ -406,7 +406,7 @@ public:
     void SetFileInstance(unsigned long value) { m_FileInstance = value; }
     void SetRootFromPath(const char* path)
     {
-        std::strncpy(m_RootPath, path, sizeof(m_RootPath));
+        CopyPath(m_RootPath, sizeof(m_RootPath), path);
         m_PathPrefix = 0;
     }
 
