@@ -238,7 +238,7 @@ Vector CMatchThrottle2Idea::ComputeAimVector(IObjRW* watched, float distance)
 
 void CMatchThrottle2Idea::UpdateNudgeMatch(IObjRW* watched)
 {
-    if ((m_BehaviorMgr->GetPathfind()->GetAvoidRecordKind() & AVOID_RECORD_NUDGE) != 0 || !m_MatchNudge)
+    if ((m_BehaviorMgr->GetPathfind()->GetAvoid().Kind & AVOID_RECORD_NUDGE) != 0 || !m_MatchNudge)
         return;
 
     Vector nudge{ 0.0f, 0.0f, 0.0f };

@@ -121,12 +121,12 @@ int CMoveIdea::Update(float /*deltaTime*/)
 
     PathfindManager const* const pathfind = m_BehaviorMgr->GetPathfind();
 
-    bool const useAvoidPoint = (pathfind->GetAvoidRecordKind() & AVOID_RECORD_POINT) != 0;
+    bool const useAvoidPoint = (pathfind->GetAvoid().Kind & AVOID_RECORD_POINT) != 0;
 
     Vector goal{ 0.0f, 0.0f, 0.0f };
     if (useAvoidPoint)
     {
-        goal = pathfind->GetAvoidTargetPoint();
+        goal = pathfind->GetAvoid().TargetPoint;
     }
     else if (m_TargetKind == MOVE_TARGET_OBJECT)
     {
@@ -170,8 +170,8 @@ int CMoveIdea::Update(float /*deltaTime*/)
     int effectiveMode = m_Mode;
     if (useAvoidPoint)
     {
-        if (pathfind->GetAvoidRecordSource() == AVOID_SOURCE_AVOIDANCE ||
-            pathfind->GetAvoidPointScale() < 1.0f)
+        if (pathfind->GetAvoid().Source == AVOID_SOURCE_AVOIDANCE ||
+            pathfind->GetAvoid().PointScale < 1.0f)
         {
             effectiveMode = MOVE_MODE_ENGINE;
         }
@@ -262,9 +262,9 @@ int CMoveIdea::UpdateEngineMode(Vector const& goal, PathfindManager const* pathf
 
     // Slower near an obstacle, or for a point inside the turn circle.
     float engineThrottle = m_Throttle;
-    if (pathfind->GetAvoidRecordKind() != AVOID_RECORD_NONE)
+    if (pathfind->GetAvoid().Kind != AVOID_RECORD_NONE)
     {
-        float const avoidScale = pathfind->GetAvoidPointScale();
+        float const avoidScale = pathfind->GetAvoid().PointScale;
         if (avoidScale < engineThrottle)
             engineThrottle = avoidScale;
     }

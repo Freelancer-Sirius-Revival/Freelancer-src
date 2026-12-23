@@ -303,11 +303,11 @@ int CFaceIdea::Update(float /*deltaTime*/)
     }
 
     Matrix& throttleFrame = workingFrame;
-    if (((unsigned char)pathfind->GetAvoidRecordKind() & AVOID_RECORD_POINT) != 0)
+    if ((pathfind->GetAvoid().Kind & AVOID_RECORD_POINT) != 0)
     {
         bool const gate = sys->Thrust.CheckSteeringGate();
         sys->SelfTarget.RefreshPos();
-        Vector const recomputeDir = Sub(pathfind->GetAvoidTargetPoint(), CachedIfacePosition(sys));
+        Vector const recomputeDir = Sub(pathfind->GetAvoid().TargetPoint, CachedIfacePosition(sys));
         BuildAimFrame(throttleFrame, recomputeDir, gate);
     }
 

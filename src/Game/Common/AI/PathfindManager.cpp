@@ -58,16 +58,6 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     m_UserZoneActive = false;
     m_Reaction.ResetState();
 
-    m_AvoidRecordKind = AVOID_RECORD_NONE;
-    m_AvoidNudgeDirection.z = 0.0f;
-    m_AvoidNudgeDirection.y = 0.0f;
-    m_AvoidNudgeDirection.x = 0.0f;
-    m_AvoidTargetPoint.z = 0.0f;
-    m_AvoidTargetPoint.y = 0.0f;
-    m_AvoidTargetPoint.x = 0.0f;
-    m_AvoidPointScale = 1.0f;
-    m_AvoidRecordSource = AVOID_SOURCE_NONE;
-
     m_CachedObstacleID = 0;
     m_HasCachedObstacle = false;
 
@@ -155,18 +145,13 @@ void PathfindManager::SetAvoidanceAllowed(bool allowed)
     if (allowed)
         return;
 
-    if ((m_AvoidRecordKind & AVOID_RECORD_NUDGE) != 0)
+    if ((m_Avoid.Kind & AVOID_RECORD_NUDGE) != 0)
     {
         Vector zero = {0.0f, 0.0f, 0.0f};
         m_Owner->GetSys()->Thrust.SetNudgeDirection(zero);
     }
 
-    m_AvoidRecordKind = AVOID_RECORD_NONE;
-    m_AvoidObstacleWatcher.Set(nullptr);
-    m_AvoidNudgeDirection = {0.0f, 0.0f, 0.0f};
-    m_AvoidTargetPoint = {0.0f, 0.0f, 0.0f};
-    m_AvoidPointScale = 1.0f;
-    m_AvoidRecordSource = AVOID_SOURCE_NONE;
+    m_Avoid = AvoidRecord();
 }
 
 // Retail: 0x062dd760
@@ -186,7 +171,7 @@ void PathfindManager::Update(float dt)
         return;
     }
 
-    int const previousRecord = m_AvoidRecordKind;
+    int const previousRecord = m_Avoid.Kind;
     double const recordClock = (double)dt + m_AvoidRecordTimer;
     float const recordClockStored = (float)recordClock;
     m_AvoidRecordTimer = recordClockStored;
@@ -198,11 +183,11 @@ void PathfindManager::Update(float dt)
     }
 
     // At the end of a nudge the ThrustManager gets a zero vector.
-    if ((m_AvoidRecordKind & AVOID_RECORD_NUDGE) != 0)
+    if ((m_Avoid.Kind & AVOID_RECORD_NUDGE) != 0)
     {
         if (m_BlendAvoidNudge)
         {
-            m_Owner->GetSys()->Thrust.BlendNudgeDirection(m_AvoidNudgeDirection, dt);
+            m_Owner->GetSys()->Thrust.BlendNudgeDirection(m_Avoid.NudgeDirection, dt);
         }
     }
     else if ((previousRecord & AVOID_RECORD_NUDGE) != 0)
@@ -242,21 +227,12 @@ void PathfindManager::Update(float dt)
 // Retail: 0x062dd580
 void PathfindManager::RefreshAvoidance()
 {
-    m_AvoidObstacleWatcher.Set(nullptr);
-    m_AvoidRecordKind = AVOID_RECORD_NONE;
-    m_AvoidTargetPoint.z = 0.0f;
-    m_AvoidTargetPoint.y = 0.0f;
-    m_AvoidTargetPoint.x = 0.0f;
-    m_AvoidNudgeDirection.z = 0.0f;
-    m_AvoidNudgeDirection.y = 0.0f;
-    m_AvoidNudgeDirection.x = 0.0f;
-    m_AvoidPointScale = 1.0f;
-    m_AvoidRecordSource = AVOID_SOURCE_NONE;
-    AvoidSource kind;
-    if (SelectAvoidancePoint(&m_AvoidTargetPoint, &m_AvoidPointScale, &kind) == AVOID_POINT_FOUND)
+    m_Avoid = AvoidRecord();
+    AvoidSource source;
+    if (SelectAvoidancePoint(&m_Avoid.TargetPoint, &m_Avoid.PointScale, &source))
     {
-        m_AvoidRecordKind = AVOID_RECORD_POINT;
-        m_AvoidRecordSource = kind;
+        m_Avoid.Kind = AVOID_RECORD_POINT;
+        m_Avoid.Source = source;
         return;
     }
 
@@ -266,21 +242,21 @@ void PathfindManager::RefreshAvoidance()
     }
     IObjRW* obstacle = nullptr;
     Vector direction;
-    if (SelectObstacleDirection(&direction, &obstacle, (unsigned)m_AvoidExcludeID) != 0)
+    if (!SelectObstacleDirection(&direction, &obstacle, (unsigned)m_AvoidExcludeID))
     {
         return;
     }
 
-    m_AvoidObstacleWatcher.Set(obstacle != nullptr ? static_cast<CWatchable const*>(obstacle) : nullptr);
-    m_AvoidRecordSource = AVOID_SOURCE_NUDGE;
+    m_Avoid.Obstacle.Set(obstacle != nullptr ? static_cast<CWatchable const*>(obstacle) : nullptr);
+    m_Avoid.Source = AVOID_SOURCE_NUDGE;
 
     bool cruise = false;
     m_Owner->OwnerObject()->IsCruiseActive(cruise);
     unsigned obstacleType = 0;
-    if (m_AvoidObstacleWatcher.Target() != nullptr
-        && WatchedObject(m_AvoidObstacleWatcher) != nullptr)
+    if (m_Avoid.Obstacle.Target() != nullptr
+        && WatchedObject(m_Avoid.Obstacle) != nullptr)
     {
-        WatchedObject(m_AvoidObstacleWatcher)->GetType(obstacleType);
+        WatchedObject(m_Avoid.Obstacle)->GetType(obstacleType);
     }
 
     SystemManager* const sys = m_Owner->GetSys();
@@ -290,32 +266,30 @@ void PathfindManager::RefreshAvoidance()
     {
         sys->Thrust.SetNudgeDirection(direction);
     }
-    m_AvoidNudgeDirection = direction;
-    m_AvoidRecordKind = AVOID_RECORD_NUDGE;
+    m_Avoid.NudgeDirection = direction;
+    m_Avoid.Kind = AVOID_RECORD_NUDGE;
 }
 
 // First the way back into the user zone, then the current reaction, then the last contact.
 // Retail: 0x062dda10
-PathfindManager::AvoidPointResult PathfindManager::SelectAvoidancePoint(Vector* outPoint,
-                                                                       float* outScale,
-                                                                       AvoidSource* outKind)
+bool PathfindManager::SelectAvoidancePoint(Vector* outPoint, float* outScale, AvoidSource* outSource)
 {
     if (m_ObstacleAvoidanceEnabled == 0 || !m_AvoidanceAllowed)
     {
-        return AVOID_POINT_NONE;
+        return false;
     }
 
     IObjRW* const ship = m_Owner->OwnerObject();
     Vector exitDirection;
-    if (GetUserZoneApproachDirection(&exitDirection) == 0)
+    if (GetUserZoneApproachDirection(&exitDirection))
     {
-        *outKind = AVOID_SOURCE_USER_ZONE;
+        *outSource = AVOID_SOURCE_USER_ZONE;
         Transform const& xform = ship->GetTransform();
         Vector const reach{ exitDirection.x * AVOID_POINT_REACH, exitDirection.y * AVOID_POINT_REACH,
                             exitDirection.z * AVOID_POINT_REACH };
         *outPoint = Vector{ reach.x + xform.translation.x, reach.y + xform.translation.y,
                             reach.z + xform.translation.z };
-        return AVOID_POINT_FOUND;
+        return true;
     }
 
     if (m_Reaction.State != REACTION_IDLE)
@@ -344,15 +318,15 @@ PathfindManager::AvoidPointResult PathfindManager::SelectAvoidancePoint(Vector* 
         }
 
         // A point near the origin of the system counts as none.
-        *outKind = AVOID_SOURCE_REACTION;
+        *outSource = AVOID_SOURCE_REACTION;
         double const lengthSq = (double)outPoint->x * outPoint->x
                                 + (double)outPoint->y * outPoint->y
                                 + (double)outPoint->z * outPoint->z;
         if (!(lengthSq > MIN_POINT_LENGTH_SQUARED))
         {
-            return AVOID_POINT_NONE;
+            return false;
         }
-        return AVOID_POINT_FOUND;
+        return true;
     }
 
     Vector point;
@@ -361,21 +335,20 @@ PathfindManager::AvoidPointResult PathfindManager::SelectAvoidancePoint(Vector* 
     {
         *outPoint = point;
         *outScale = m_Avoidance.GetContactTimeScale();
-        *outKind = AVOID_SOURCE_AVOIDANCE;
-        return AVOID_POINT_FOUND;
+        *outSource = AVOID_SOURCE_AVOIDANCE;
+        return true;
     }
-    *outKind = AVOID_SOURCE_NONE;
-    return AVOID_POINT_NONE;
+    *outSource = AVOID_SOURCE_NONE;
+    return false;
 }
 
-// First an obstacle from the scanner, then the last hit of a ray. Returns 0 if there is one,
-// otherwise 2.
+// First an obstacle from the scanner, then the last hit of a ray.
 // Retail: 0x062de050
-int PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** outObstacle, unsigned excludeID)
+bool PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** outObstacle, unsigned excludeID)
 {
     if (m_ObstacleAvoidanceEnabled == 0 || !m_AvoidanceAllowed)
     {
-        return 2;
+        return false;
     }
 
     SystemManager* const sys = m_Owner->GetSys();
@@ -389,15 +362,15 @@ int PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** outO
         Vector direction;
         *outDirection = *ComputeShapeBiasedAvoidDirection(&direction, &sys->SelfTarget, obstacle);
         *outObstacle = static_cast<IObjRW*>(obstacle);
-        return 0;
+        return true;
     }
 
     unsigned objectID = 0;
     if (!m_Avoidance.GetAvoidDirection(outDirection, &objectID))
-        return 2;
+        return false;
 
     *outObstacle = m_Owner->GetObjectDB()->FindByID(&objectID);
-    return 0;
+    return true;
 }
 
 // Whether src is outside of the box. dst is always on the surface, for a point inside on the
@@ -518,13 +491,13 @@ bool PathfindManager::UserZoneContainsPoint(Vector const* probePoint)
     return inside;
 }
 
-// outDir leads into the zone, or out of an inverted sphere. Returns 2 if the ship is where it has
-// to be. An inverted box never gives a direction.
+// outDir leads into the zone, or out of an inverted sphere. An inverted box never gives
+// a direction.
 // Retail: 0x062ddcd0
-int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
+bool PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
 {
     if (!m_UserZoneActive)
-        return 2;
+        return false;
 
     Vector ownerPos;
     GetIfacePositionOrZero(&ownerPos, m_Owner->OwnerObject());
@@ -538,11 +511,11 @@ int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
     {
         IObjDB* const objectDB = m_Owner->GetObjectDB();
         if (objectDB == nullptr)
-            return 2;
+            return false;
 
         IObjRW* const found = objectDB->FindByID(&m_Zone.TargetKey);
         if (found == nullptr)
-            return 2;
+            return false;
 
         m_Zone.TargetPoint = found->GetPosition();
     }
@@ -563,7 +536,7 @@ int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
         dir.z = target->z - ownerPos.z;
         double const lengthSq = ((double)dir.z * dir.z + (double)dir.y * dir.y) + (double)dir.x * dir.x;
         if (lengthSq == 0.0)
-            return 2;
+            return false;
         double const invLen = 1.0 / std::sqrt(lengthSq);
         dir.x = (float)(dir.x * invLen);
         dir.y = (float)(dir.y * invLen);
@@ -605,15 +578,15 @@ int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
     if (m_Zone.Invert == 0)
     {
         if (!(boundaryDistance > 0.0f))
-            return 2;
+            return false;
         *outDir = dir;
-        return 0;
+        return true;
     }
 
     if (!(boundaryDistance < 0.0f))
-        return 2;
+        return false;
     outDir->x = -dir.x;
     outDir->y = -dir.y;
     outDir->z = -dir.z;
-    return 0;
+    return true;
 }

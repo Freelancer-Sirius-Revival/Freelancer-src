@@ -16,8 +16,8 @@
 enum AvoidRecordKind
 {
     AVOID_RECORD_NONE = 0,
-    AVOID_RECORD_NUDGE = 1,   // m_AvoidNudgeDirection
-    AVOID_RECORD_POINT = 2,   // m_AvoidTargetPoint and m_AvoidPointScale
+    AVOID_RECORD_NUDGE = 1,   // NudgeDirection
+    AVOID_RECORD_POINT = 2,   // TargetPoint and PointScale
 };
 
 // Why the ship avoids something.
@@ -30,6 +30,17 @@ enum AvoidSource
     AVOID_SOURCE_NUDGE = 4,       // a close obstacle
 };
 
+// What the ship avoids at the moment.
+struct AvoidRecord
+{
+    AvoidRecordKind Kind = AVOID_RECORD_NONE;
+    AvoidSource Source = AVOID_SOURCE_NONE;
+    BaseWatcher Obstacle;
+    Vector NudgeDirection = {0.0f, 0.0f, 0.0f};
+    Vector TargetPoint = {0.0f, 0.0f, 0.0f};
+    float PointScale = 1.0f;
+};
+
 // The way of an AI ship and the obstacles on it. Owned by IBehaviorManager.
 class PathfindManager
 {
@@ -40,12 +51,6 @@ public:
         REACTION_ESCAPE = 1,   // away from the obstacle
         REACTION_BLEND = 2,    // back to the target
         REACTION_IDLE = 3,
-    };
-
-    enum AvoidPointResult
-    {
-        AVOID_POINT_FOUND = 0,
-        AVOID_POINT_NONE = 2,
     };
 
     // 1 to 3 are also results of NudgeObstaclePathPoint.
@@ -102,17 +107,18 @@ public:
     // nudges.
     void RefreshAvoidance();
 
-    // outPoint and outScale have a value only for AVOID_POINT_FOUND.
-    AvoidPointResult SelectAvoidancePoint(Vector* outPoint, float* outScale, AvoidSource* outKind);
+    // False without a point.
+    bool SelectAvoidancePoint(Vector* outPoint, float* outScale, AvoidSource* outSource);
 
-    // 0 if there is an obstacle, else 2.
-    int SelectObstacleDirection(Vector* outDirection, IObjRW** outObstacle, unsigned excludeID);
+    // False without an obstacle.
+    bool SelectObstacleDirection(Vector* outDirection, IObjRW** outObstacle, unsigned excludeID);
 
     // True without a zone.
     bool UserZoneContainsPoint(Vector const* probePoint);
 
-    // 0 if there is a zone, else 2. outDir leads into the zone, or out of it if Invert is set.
-    int GetUserZoneApproachDirection(Vector* outDir);
+    // False if the ship is where it has to be. outDir leads into the zone, or out of it if Invert is
+    // set.
+    bool GetUserZoneApproachDirection(Vector* outDir);
 
     // Of the obstacles around the ship the one nearest to the target counts.
     ObstaclePhase ClassifyObstaclePhase();
@@ -159,12 +165,7 @@ public:
 private:
     float m_AvoidRecordTimer;
     float m_AvoidRecordPeriod;
-    int m_AvoidRecordKind;                       // an AvoidRecordKind
-    BaseWatcher m_AvoidObstacleWatcher;
-    Vector m_AvoidNudgeDirection;
-    Vector m_AvoidTargetPoint;
-    float m_AvoidPointScale;
-    AvoidSource m_AvoidRecordSource;
+    AvoidRecord m_Avoid;
     // Whether the nudge starts slowly.
     bool m_BlendAvoidNudge;
     // Off: the ship avoids nothing.
@@ -179,18 +180,11 @@ private:
 
 public:
     void SetAvoidExcludeID(int value) { m_AvoidExcludeID = value; }
-    int GetAvoidRecordKind() const { return m_AvoidRecordKind; }
-    const Vector& GetAvoidTargetPoint() const { return m_AvoidTargetPoint; }
-    float GetAvoidPointScale() const { return m_AvoidPointScale; }
-    AvoidSource GetAvoidRecordSource() const { return m_AvoidRecordSource; }
+    AvoidRecord const& GetAvoid() const { return m_Avoid; }
     void SetObstacleAvoidanceEnabled(unsigned char value) { m_ObstacleAvoidanceEnabled = value; }
     void SetNudgeObstacleTypeMask(int value) { m_NudgeObstacleTypeMask = value; }
     unsigned int GetCachedObstacleID() const { return m_CachedObstacleID; }
     bool HasCachedObstacle() const { return m_HasCachedObstacle; }
 
     void SetObjectDB(IObjDB* objectDB);
-
-private:
 };
-
-struct IObjDB;

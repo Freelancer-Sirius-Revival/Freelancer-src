@@ -735,8 +735,7 @@ int TargetManager::GatherAttackCandidates(std::vector<AITarget>& targets, Candid
 {
     // While the ship has to return to its user zone, targets outside of the zone count, too.
     Vector probeDirScratch = { 0.0f, 0.0f, 0.0f };
-    bool const skipContainmentTest =
-        (scan.Probe->GetUserZoneApproachDirection(&probeDirScratch) == 0);
+    bool const skipContainmentTest = scan.Probe->GetUserZoneApproachDirection(&probeDirScratch);
 
     int matchCount = 0;
     for (AITarget& candidate : targets)

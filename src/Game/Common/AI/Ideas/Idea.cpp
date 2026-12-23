@@ -47,7 +47,7 @@ void CBaseIdea::PublishTargetID(unsigned int id)
 bool CBaseIdea::SteerOutOfZone()
 {
     Vector wayOut;
-    if (m_BehaviorMgr->GetPathfind()->GetUserZoneApproachDirection(&wayOut) != 0)
+    if (!m_BehaviorMgr->GetPathfind()->GetUserZoneApproachDirection(&wayOut))
         return false;
 
     Matrix const& shipRotation = m_SysMgr->SelfTarget.Iface->GetTransform().rotation;
