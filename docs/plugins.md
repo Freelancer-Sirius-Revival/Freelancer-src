@@ -129,6 +129,8 @@ can refuse: the remaining hooks of that step and the host's own action are then 
 | `IsChatCommand` | Whether the server handles a chat line (the text after its `/`) as one of its own commands, such as `invite`, `join` or `teleport`. For a plugin that drops the commands it does not know. |
 | `GetCharacterFileName` | The name of a character's file, without folder and `.fl`. |
 | `GetGoodsForSale` | The ids of all goods a base sells, equipment and ships too. |
+| `GetConnection` | A copy of the state of a client's connection: IP address, round trip time, counters of sent, repeated, lost and received data, send queue and link saturation. |
+| `GetFrameTime` | The time of FLServer's last frame, the server load of its window. |
 
 ## Hooks
 
@@ -150,6 +152,8 @@ can refuse: the remaining hooks of that step and the host's own action are then 
 | `DECOMP_SERVER_SUBMIT_CHAT` | `BEFORE`, `AFTER` | A chat line arrives, before slash commands and routing. A hook may change the target. `AFTER` runs also for a dropped line, with `Skipped` set. `Text` is null for a group control (0x10004). | yes: the line is dropped |
 | `DECOMP_SERVER_CHAT_DELIVER` | `BEFORE` | One chat message goes to one client. `Partner` is the other player of a private message, else the channel id. | yes: this delivery is dropped |
 | `DECOMP_SERVER_CONNECT` | `BEFORE`, `AFTER` | A client has connected. | no |
+
+| `DECOMP_SERVER_CONNECTION_LOST` | `BEFORE` | The connection of a logged in client is gone. A hook can set `DelayMs`: the player stays, with its ship in space, for that time, and `DECOMP_SERVER_DISCONNECT` and the logout follow. No other client gets the client id in the meantime. Not called when the server itself ends the session (a kick). | no |
 
 Chat calls nest: a hook may call `SubmitChat` or `SendChat`, and the hooks run again for that
 line inside the outer call.

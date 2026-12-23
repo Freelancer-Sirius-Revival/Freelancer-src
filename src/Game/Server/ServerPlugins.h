@@ -29,6 +29,9 @@ void ServerPluginsUpdate(DecompHookStep step);
 // The CONNECT hooks.
 void ServerPluginsConnect(unsigned int clientID, DecompHookStep step);
 
+// The CONNECTION_LOST hooks.
+void ServerPluginsConnectionLost(DecompServerConnectionLostArgs& args);
+
 // The hooks of a call of a client. true when a BEFORE hook refused it.
 bool ServerPluginsClientCall(DecompServerHook hookID, DecompHookStep step, DecompServerCallArgs& args);
 

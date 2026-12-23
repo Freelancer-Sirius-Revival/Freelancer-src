@@ -13,6 +13,8 @@
 #include "DALib/Net.h"
 #include "Server/Pub.h"
 #include "Server/IServerImpl.h"
+#include "Server/PluginConnections.h"
+#include "Decomp/PluginServer.h"
 #include "RPC/Packet.h"
 #include "Common/INIReader.h"
 #include "Common/DecompExtended.h"
@@ -225,6 +227,34 @@ unsigned int CClientImpl::GetSendQSize(unsigned int clientID)
     return proxy != nullptr ? proxy->GetSendQSize() : 0;
 }
 
+bool CClientImpl::GetConnection(unsigned int clientID, DecompConnectionInfo& info)
+{
+    CDPClientProxy* const proxy = FindProxy(clientID);
+    DPN_CONNECTION_INFO stats = {};
+    if (proxy == nullptr || !proxy->GetConnectionStats(&stats))
+        return false;
+    info.RoundTripMs = stats.dwRoundTripLatencyMS;
+    info.ThroughputBytesPerSecond = stats.dwThroughputBPS;
+    info.PeakThroughputBytesPerSecond = stats.dwPeakThroughputBPS;
+    info.BytesSentGuaranteed = stats.dwBytesSentGuaranteed;
+    info.PacketsSentGuaranteed = stats.dwPacketsSentGuaranteed;
+    info.BytesSentNonGuaranteed = stats.dwBytesSentNonGuaranteed;
+    info.PacketsSentNonGuaranteed = stats.dwPacketsSentNonGuaranteed;
+    info.BytesRetried = stats.dwBytesRetried;
+    info.PacketsRetried = stats.dwPacketsRetried;
+    info.BytesDropped = stats.dwBytesDropped;
+    info.PacketsDropped = stats.dwPacketsDropped;
+    info.BytesReceivedGuaranteed = stats.dwBytesReceivedGuaranteed;
+    info.PacketsReceivedGuaranteed = stats.dwPacketsReceivedGuaranteed;
+    info.BytesReceivedNonGuaranteed = stats.dwBytesReceivedNonGuaranteed;
+    info.PacketsReceivedNonGuaranteed = stats.dwPacketsReceivedNonGuaranteed;
+    info.QueuedMessages = proxy->GetSendQSize();
+    info.QueuedBytes = proxy->GetSendQBytes();
+    info.LinkSaturation = proxy->GetLinkSaturation();
+    proxy->GetAddress(info.Address, DECOMP_CLIENT_ADDRESS_CHARS);
+    return true;
+}
+
 // Called twice when Server.dll disconnects a client: DirectPlay then destroys the player, and
 // OnDisconnect calls it again. Only the first call counts and reports. The slot stays taken until
 // the proxy is destroyed, so the second call cannot hit another client with the same id
@@ -239,10 +269,34 @@ void CClientImpl::DisconnectClient(unsigned int clientID)
             return;
         proxy->MarkDisconnectReported();
     }
+    if (clientID != 0 && clientID <= MAX_REMOTE_CLIENTS)
+        m_DelayedLogouts[clientID - 1].Waiting = false;
     --m_NumClients;
     if (proxy != nullptr && !proxy->IsRefused())
         proxy->Refuse();
     RemoteClientGetServer()->DisConnect(clientID, FLConnection::NONE);
+}
+
+bool CClientImpl::DelayLogout(unsigned int clientID)
+{
+    if (clientID == 0 || clientID > MAX_REMOTE_CLIENTS)
+        return false;
+    unsigned int const delay = ServerPluginsLogoutDelay(clientID);
+    if (delay == 0)
+        return false;
+    m_DelayedLogouts[clientID - 1] = {true, GetTickCount(), delay};
+    return true;
+}
+
+void CClientImpl::FinishDelayedLogouts()
+{
+    unsigned long const now = GetTickCount();
+    for (unsigned int index = 0; index < MAX_REMOTE_CLIENTS; ++index)
+    {
+        DelayedLogout const& logout = m_DelayedLogouts[index];
+        if (logout.Waiting && now - logout.Start >= logout.Delay)
+            DisconnectClient(index + 1);
+    }
 }
 
 int CClientImpl::Update()
@@ -251,6 +305,7 @@ int CClientImpl::Update()
     if (m_Host == nullptr)
         return 1;
     m_Host->DispatchMsgs();
+    FinishDelayedLogouts();
     return 1;
 }
 
@@ -454,6 +509,11 @@ void CRemoteClientProxy::OnDisconnect()
 {
     if (m_DisconnectReported)
         return;
+    if (m_LoginAccepted && g_Client.DelayLogout(m_ClientID))
+    {
+        m_DisconnectReported = true;
+        return;
+    }
     g_Client.DisconnectClient(m_ClientID);
 }
 
@@ -467,7 +527,7 @@ void CRemoteClientProxy::OnConnect(long result)
     {
         for (unsigned int index = 0; index < MAX_REMOTE_CLIENTS; ++index)
         {
-            if (g_Client.GetClientProxy(index) == nullptr)
+            if (g_Client.GetClientProxy(index) == nullptr && !g_Client.IsLogoutDelayed(index))
             {
                 g_Client.SetClientProxy(index, this);
                 m_ClientID = index + 1;
