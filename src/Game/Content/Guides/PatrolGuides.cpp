@@ -607,7 +607,8 @@ GuideRouteStatus CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, vo
         if (jettisoned->Count != (unsigned int)m_CargoCount)
             break;
         m_State = SCAN_JETTISONED;
-        HandleEvent(Message::HEARTBEAT, nullptr);
+        // At once, without waiting for the next heartbeat.
+        HandleTimer(0.0f);
         break;
     }
 
