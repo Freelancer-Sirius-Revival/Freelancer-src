@@ -18,7 +18,8 @@ timers, temporary bans and mail, its events of players, damage, death and dockin
 
 - FLHook starts when the server attaches the plugin. It reads `FLHook.json` beside the EXE (and
   writes it with every setting the first time), writes its logs under `logs/`, and loads every DLL
-  in `plugins/`.
+  in `plugins/`. The list `plugins` in the section `plugins` of `FLHook.json` names DLLs that it leaves
+  out. With `"loadAllPlugins": false` it loads only the DLLs of this list.
 - A JSON file that cannot be read counts as missing, with an `ERR` line in the log. It stays as it is; the
   first save of the file keeps a copy, `<file>.unreadable`.
 - Its console window opens as in HD Edition. `"consoleWindow": false` in the `general` section of
