@@ -8,11 +8,13 @@
 #include "EngineLight.h"
 #include "Common/MetaList.h"
 
+#include <list>
 #include <stddef.h>
 
-// The list of the lights that are on. All of them are CGameLight objects.
-CEngineLight* EngineLightGameListHead();
-CEngineLight* EngineLightGameListNext(CEngineLight* light);
+struct CGameLight;
+
+// The lights that are on.
+std::list<CGameLight*> const& GetGameLights();
 
 // The animations of fx\lightanim.ini ([LightAnim]).
 namespace Light
@@ -94,15 +96,13 @@ struct CGameLight : CEngineLight
     // stay on.
     static void LeaveSystem();
 
-    // Release the list's reference of every light. The list itself is not changed, so call it only
-    // at the end.
+    // Switch all lights off. Those without another owner are deleted.
     static void ReleaseAll();
 
     // Call this before an object's engine instances are released: lights that follow one of them
     // stop following it, and are switched off.
     static void DetachInstance(long instance);
 
-    CGameLight* GetListNext() const { return m_ListNext; }
     GameLightAnimSlot const& GetAnim() const { return m_Anim; }
     static const unsigned NO_ENGINE_INSTANCE = 0xffffffff;
 
@@ -110,8 +110,7 @@ struct CGameLight : CEngineLight
     void SetLocalXform(Transform const& value) { m_LocalXform = value; }
 
 private:
-    CGameLight* m_ListNext;       // the list of the lights that are on
-    CGameLight* m_ListPrev;
+    std::list<CGameLight*>::iterator m_ListPlace; // in the list of the lights that are on
     int m_RefCount;
     GameLightAnimSlot m_Anim;
     unsigned m_EngineIndex;       // the instance that the light follows

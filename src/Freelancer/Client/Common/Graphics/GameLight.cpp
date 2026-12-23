@@ -16,25 +16,29 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include <list>
+#include <vector>
 
 namespace
 {
-    // The lights that are on, linked by m_ListNext and m_ListPrev.
-    CGameLight* s_GameLightHead = nullptr;
-    CGameLight* s_GameLightTail = nullptr;
+    // The lights that are on. The list holds a reference to each.
+    std::list<CGameLight*> s_GameLights;
+
+    // Calls visit for each light that is on. visit can delete the light or switch it off.
+    template <class Visitor>
+    void ForEachGameLight(Visitor visit)
+    {
+        std::list<CGameLight*>::iterator it = s_GameLights.begin();
+        while (it != s_GameLights.end())
+            visit(*it++);
+    }
 } // namespace
 
-CEngineLight* EngineLightGameListHead()
+std::list<CGameLight*> const& GetGameLights()
 {
-    return s_GameLightHead;
+    return s_GameLights;
 }
 
-CEngineLight* EngineLightGameListNext(CEngineLight* light)
-{
-    return static_cast<CGameLight*>(light)->GetListNext();
-}
-
-// The list holds one reference.
 // Retail: 0x00537690
 bool CGameLight::Enable()
 {
@@ -42,13 +46,7 @@ bool CGameLight::Enable()
         return true;
     if (!CEngineLight::Enable())
         return false;
-    m_ListPrev = s_GameLightTail;
-    if (s_GameLightTail != nullptr)
-        s_GameLightTail->m_ListNext = this;
-    else
-        s_GameLightHead = this;
-    s_GameLightTail = this;
-    m_ListNext = nullptr;
+    m_ListPlace = s_GameLights.insert(s_GameLights.end(), this);
     ++m_RefCount;
     return true;
 }
@@ -60,27 +58,7 @@ void CGameLight::Disable()
     if ((GetFlags() & LIGHT_FLAG_ENABLED) == 0)
         return;
     CEngineLight::Disable();
-    CGameLight* const prev = m_ListPrev;
-    if (prev == nullptr)
-    {
-        s_GameLightHead = m_ListNext;
-        if (s_GameLightHead != nullptr)
-            s_GameLightHead->m_ListPrev = nullptr;
-        else
-            s_GameLightTail = nullptr;
-    }
-    else if (m_ListNext == nullptr)
-    {
-        s_GameLightTail = prev;
-        prev->m_ListNext = nullptr;
-    }
-    else
-    {
-        prev->m_ListNext = m_ListNext;
-        m_ListNext->m_ListPrev = m_ListPrev;
-    }
-    m_ListPrev = nullptr;
-    m_ListNext = nullptr;
+    s_GameLights.erase(m_ListPlace);
     int const remaining = --m_RefCount;
     if (remaining <= 0)
         delete this;
@@ -131,7 +109,6 @@ namespace
 // Retail: 0x005374e0
 CGameLight::CGameLight() : CEngineLight(LIGHT_NONE)
 {
-    // m_ListNext and m_ListPrev are set by Enable.
     m_RefCount = 1;
     memset(&m_Anim, 0, sizeof(m_Anim));
     m_Anim.CurrentIndex = GameLightAnimSlot::ANIM_PAST_END;
@@ -397,122 +374,46 @@ void CGameLight::Tick(float dt)
 // Retail: 0x00538390
 void GameLightTickAll(float dt)
 {
-    // Tick can delete the light.
-    CGameLight* light = s_GameLightHead;
-    while (light != nullptr)
-    {
-        CGameLight* const next = light->GetListNext();
-        light->Tick(dt);
-        light = next;
-    }
+    ForEachGameLight([dt](CGameLight* light) { light->Tick(dt); });
 }
 
-// The reference keeps each light alive while it is switched off.
 // Retail: 0x005383c0
 void CGameLight::LeaveSystem()
 {
-    CGameLight* localHead = nullptr;
-    CGameLight* localTail = nullptr;
-    CGameLight* light = s_GameLightHead;
-    while (light != nullptr)
+    std::vector<CGameLight*> kept;
+    ForEachGameLight([&kept](CGameLight* light)
     {
-        CGameLight* const next = light->m_ListNext;
-        ++light->m_RefCount;
-        if (light->m_Anim.Keys != nullptr)
-        {
-            if (light->m_Anim.Def != nullptr)
-            {
-                light->m_Anim.Def->KeyBuffers.Append(static_cast<void*>(light->m_Anim.Keys));
-                light->m_Anim.Keys = nullptr;
-                light->m_Anim.Def = nullptr;
-            }
-            light->Disable();
-            int const afterDetach = --light->m_RefCount;
-            if (afterDetach <= 0)
-            {
-                delete light;
-                light = next;
-                continue;
-            }
-        }
+        // The reference keeps the light alive while it is switched off.
+        light->AddRef();
+        light->AnimDetach();
         light->Disable();
-        int const remaining = --light->m_RefCount;
-        if (remaining <= 0)
-        {
-            delete light;
-            light = next;
-            continue;
-        }
-        light->m_ListPrev = localTail;
-        if (localTail != nullptr)
-            localTail->m_ListNext = light;
-        else
-            localHead = light;
-        localTail = light;
-        light->m_ListNext = nullptr;
-        light = next;
-    }
-
-    // Switch the remaining lights on again.
-    light = localHead;
-    while (light != nullptr)
-    {
-        CGameLight* const prev = light->m_ListPrev;
-        CGameLight* const next = light->m_ListNext;
-        if (prev == nullptr)
-        {
-            if (next != nullptr)
-                next->m_ListPrev = nullptr;
-        }
-        else if (next == nullptr)
-        {
-            prev->m_ListNext = nullptr;
-        }
-        else
-        {
-            prev->m_ListNext = next;
-            next->m_ListPrev = light->m_ListPrev;
-        }
-        light->m_ListPrev = nullptr;
-        light->m_ListNext = nullptr;
+        if (light->Release() > 0)
+            kept.push_back(light);
+    });
+    for (CGameLight* const light : kept)
         light->Enable();
-        light = next;
-    }
 }
 
 // Retail: 0x00538520
 void CGameLight::ReleaseAll()
 {
-    CGameLight* light = s_GameLightHead;
-    while (light != nullptr)
-    {
-        CGameLight* const next = light->m_ListNext;
-        int const remaining = --light->m_RefCount;
-        if (remaining <= 0)
-            delete light;
-        light = next;
-    }
+    ForEachGameLight([](CGameLight* light) { light->Disable(); });
 }
 
 void CGameLight::DetachInstance(long instance)
 {
-    // Can delete light, but no other one.
-    CGameLight* light = s_GameLightHead;
-    while (light != nullptr)
+    ForEachGameLight([instance](CGameLight* light)
     {
-        CGameLight* const next = light->m_ListNext;
         long const attached = (long)light->m_EngineIndex;
-        if (attached != INVALID_INSTANCE_INDEX && (attached == instance || IsDescendant(instance, attached)))
-        {
-            light->m_EngineIndex = NO_ENGINE_INSTANCE;
-            // AnimDetach also switches the light off.
-            if (light->m_Anim.Keys != nullptr)
-                light->AnimDetach();
-            else
-                light->Disable();
-        }
-        light = next;
-    }
+        if (attached == INVALID_INSTANCE_INDEX || (attached != instance && !IsDescendant(instance, attached)))
+            return;
+        light->m_EngineIndex = NO_ENGINE_INSTANCE;
+        // AnimDetach also switches the light off.
+        if (light->m_Anim.Keys != nullptr)
+            light->AnimDetach();
+        else
+            light->Disable();
+    });
 }
 
 // Retail: 0x00537ab0

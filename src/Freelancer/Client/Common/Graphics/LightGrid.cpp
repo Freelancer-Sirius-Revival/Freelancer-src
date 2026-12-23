@@ -166,8 +166,7 @@ void LightGridRebuild()
     s_LightGridExtent = LIGHT_GRID_EXTENT;
     LightGridResetPools(LIGHT_GRID_EXTENT / 2);
 
-    for (CEngineLight* light = EngineLightGameListHead(); light != nullptr;
-         light = EngineLightGameListNext(light))
+    for (CGameLight* const light : GetGameLights())
     {
         if ((light->GetFlags() & LIGHT_FLAG_ENABLED) == 0)
             continue;
