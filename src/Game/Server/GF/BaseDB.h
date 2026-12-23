@@ -8,49 +8,19 @@
 
 #pragma once
 
-#include "Common/MetaList.h"
 #include "Common/BaseData.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/ScriptBehavior.h"
+#include <algorithm>
+#include <list>
 #include <map>
+#include <memory>
+#include <utility>
+#include <vector>
 
 class BaseData;
 class RoomData;
 struct FmtStr;
-
-// The sessions that get the updates of a base or room. The list owns the ids.
-class SessionList
-{
-public:
-    SessionList()
-        : m_List(false)
-    {
-    }
-
-    ~SessionList() { Free(); }
-
-    void Free();
-
-    bool Contains(unsigned int sessionID) const;
-
-    // Does not test whether the session is in the list already.
-    void Add(unsigned int sessionID);
-
-    void Remove(unsigned int sessionID);
-
-    bool empty() const { return m_List.GetHead() == nullptr; }
-
-    bool Traverse(MetaNode<unsigned int>*& node, bool forward) const
-    {
-        return m_List.Traverse(node, forward);
-    }
-
-private:
-    CMetaList<unsigned int> m_List;
-
-    SessionList(SessionList const&) = delete;
-    SessionList& operator=(SessionList const&) = delete;
-};
 
 // The base of all records. The destructor is not virtual: a record must be deleted with its own
 // type.
@@ -138,129 +108,94 @@ public:
     NewsBroadcastProperties Props;
 };
 
-// The records of one kind. The list owns them; Sessions belongs to the room or base and must be
-// set first.
+// The records of one kind. sessions belongs to the room or base: the sessions that get the updates.
 template <typename T>
 class RecordList
 {
 public:
-    RecordList()
-        : Sessions(nullptr)
+    explicit RecordList(std::list<unsigned int> const& sessions)
+        : m_Sessions(sessions)
     {
     }
 
-    ~RecordList() { Clear(); }
-
-    void Clear()
+    // Takes over the record and sends it at once.
+    void Add(std::unique_ptr<T> record, unsigned int recordFilter)
     {
-        MetaNode<T>* node = nullptr;
-        while (m_Records.Traverse(node, true))
-            delete node->Data;
-        m_Records.Free();
+        T* const added = record.get();
+        added->SetFilter(recordFilter);
+        added->Dirty = true;
+        m_Records.push_back(std::move(record));
+        Broadcast(*added);
+        added->Dirty = false;
     }
 
     // Tells the sessions and deletes the record. Nothing happens for an unknown key.
-    void Remove(unsigned int const& key)
+    void Remove(unsigned int key)
     {
-        MetaNode<T>* node = nullptr;
-        for (;;)
+        auto const it = std::find_if(m_Records.begin(), m_Records.end(),
+            [key](std::unique_ptr<T> const& record) { return record->Matches(key); });
+        if (it == m_Records.end())
+            return;
+        for (unsigned int const sessionID : m_Sessions)
         {
-            if (!m_Records.Traverse(node, true))
-                return;
-            if (node->Data->Matches(key))
-                break;
+            if (CBroadcastRecord::SessionPasses(sessionID, (*it)->GetFilter()))
+                (*it)->SendDestroy(sessionID);
         }
-        T* record = node->Data;
-        MetaNode<unsigned int>* session = nullptr;
-        while (Sessions->Traverse(session, true))
-        {
-            unsigned int const sessionID = *session->Data;
-            if (CBroadcastRecord::SessionPasses(sessionID, record->GetFilter()))
-                record->SendDestroy(sessionID);
-        }
-        delete record;
-        m_Records.Remove(node);
+        m_Records.erase(it);
     }
 
-    void Broadcast(T* record) const
+    // null for an unknown key.
+    T* Find(unsigned int key) const
     {
-        MetaNode<unsigned int>* session = nullptr;
-        while (Sessions->Traverse(session, true))
+        for (std::unique_ptr<T> const& record : m_Records)
         {
-            unsigned int const sessionID = *session->Data;
+            if (record->Matches(key))
+                return record.get();
+        }
+        return nullptr;
+    }
+
+    // Sends one session the records that it may see.
+    void SendAll(unsigned int sessionID) const
+    {
+        for (std::unique_ptr<T> const& record : m_Records)
+        {
             if (CBroadcastRecord::SessionPasses(sessionID, record->GetFilter()))
                 record->SendUpdate(sessionID);
         }
     }
 
+    // Sends all sessions the records that have changed. Without a session they stay changed.
     void BroadcastChanges()
     {
-        MetaNode<T>* node = nullptr;
-        while (m_Records.Traverse(node, true))
+        if (m_Sessions.empty())
+            return;
+        for (std::unique_ptr<T> const& record : m_Records)
         {
-            T* const record = node->Data;
             if (!record->Dirty)
                 continue;
-            Broadcast(record);
+            Broadcast(*record);
             record->Dirty = false;
         }
     }
 
-    // Takes over the record and sends it at once.
-    void Add(T* record, unsigned int recordFilter)
+    std::list<std::unique_ptr<T>> const& GetRecords() const { return m_Records; }
+
+private:
+    void Broadcast(T& record) const
     {
-        record->SetFilter(recordFilter);
-        record->Dirty = true;
-        m_Records.Append(record);
-        Broadcast(record);
-        record->Dirty = false;
+        for (unsigned int const sessionID : m_Sessions)
+        {
+            if (CBroadcastRecord::SessionPasses(sessionID, record.GetFilter()))
+                record.SendUpdate(sessionID);
+        }
     }
 
-    // Does not delete the record.
-    void RemoveNode(MetaNode<T>*& node) { m_Records.Remove(node); }
-
-    CMetaList<T> const& GetRecords() const { return m_Records; }
-
-    SessionList* Sessions;
-private:
-    CMetaList<T> m_Records;
-
+    std::list<std::unique_ptr<T>> m_Records;
+    std::list<unsigned int> const& m_Sessions;
 
     RecordList(RecordList const&) = delete;
     RecordList& operator=(RecordList const&) = delete;
-};
-
-class AmbientScriptList : public RecordList<CAmbientScriptRecord>
-{
-public:
-    // Sends all scripts of the room and the message at the end of the list.
-    void SendAll(unsigned int sessionID, unsigned int roomID);
-};
-
-// Gives out the handles of one kind of record, at most 4096 at the same time.
-class HandlePool
-{
-    static constexpr unsigned int CAPACITY = 4096;
-    static constexpr unsigned int HANDLES_PER_WORD = 32;
-
-public:
-    bool Test(unsigned int position) const
-    {
-        return (m_Bits[position / HANDLES_PER_WORD] & (1u << (position % HANDLES_PER_WORD))) != 0;
-    }
-
-    // Throws std::out_of_range for a position outside the pool.
-    void Set(unsigned int position, bool value);
-
-    // For characters: position + 1, or -1 without a free one.
-    int Allocate();
-
-    // For the other kinds: the position, or NO_BASE_DB_HANDLE without a free one.
-    unsigned int AllocateIndex();
-
-private:
-    unsigned int m_Bits[CAPACITY / HANDLES_PER_WORD];
-    unsigned int m_Last;
 };
 
 constexpr int NO_CHARACTER_PLACEMENT = -1;
@@ -268,10 +203,7 @@ constexpr int NO_CHARACTER_PLACEMENT = -1;
 class RoomEntry
 {
 public:
-    RoomEntry();
-    ~RoomEntry();
-
-    void Init();
+    RoomEntry() = default;
 
     // Creates the character of the player.
     void Enter(unsigned int sessionID);
@@ -288,15 +220,15 @@ public:
         RoomID = roomID;
         Data = data;
     }
-    void SendAmbientScripts(unsigned int sessionID) { AmbientScripts.SendAll(sessionID, RoomID); }
 
-    unsigned int BaseID;
-    unsigned int RoomID;
-    RoomData* Data;
-    RecordList<CCharacterRecord> Characters;
-    RecordList<CBehaviorRecord> Behaviors;
-    AmbientScriptList AmbientScripts;
-    SessionList Sessions;
+    unsigned int BaseID = 0;
+    unsigned int RoomID = 0;
+    RoomData* Data = nullptr;
+    // The sessions that get the updates of the room, each one once.
+    std::list<unsigned int> Sessions;
+    RecordList<CCharacterRecord> Characters{Sessions};
+    RecordList<CBehaviorRecord> Behaviors{Sessions};
+    RecordList<CAmbientScriptRecord> AmbientScripts{Sessions};
 
 private:
     RoomEntry(RoomEntry const&) = delete;
@@ -306,12 +238,11 @@ private:
 class BaseEntry
 {
 public:
-    BaseEntry();
-    ~BaseEntry();
+    BaseEntry() = default;
 
-    void Init();
     void Load(BaseData* source);
 
+    unsigned int FindBehaviorStartRoom() const;
     void SendStartRoom(unsigned int sessionID);
 
     unsigned int CreateMissionVendor(MissionVendorProperties const& props, unsigned int recordFilter);
@@ -319,13 +250,13 @@ public:
                                    unsigned int sessionID);
     unsigned int CreateNewsBroadcast(NewsBroadcastProperties const& props, unsigned int recordFilter);
 
-    unsigned int BaseID;
-    BaseData* Data;
-    RoomEntry* Rooms;                                 // new[] with NumRooms entries
-    int NumRooms;
-    RecordList<CMissionComputerRecord> MissionVendors;
-    RecordList<CNewsBroadcastRecord> NewsBroadcasts;
-    SessionList Sessions;
+    unsigned int BaseID = 0;
+    BaseData* Data = nullptr;
+    std::vector<RoomEntry> Rooms;
+    // The sessions that get the updates of the base, each one once.
+    std::list<unsigned int> Sessions;
+    RecordList<CMissionComputerRecord> MissionVendors{Sessions};
+    RecordList<CNewsBroadcastRecord> NewsBroadcasts{Sessions};
 
 private:
     BaseEntry(BaseEntry const&) = delete;
@@ -335,8 +266,7 @@ private:
 class BaseDB
 {
 public:
-    BaseDB();
-    ~BaseDB();
+    BaseDB() = default;
 
     void Init();
     void Shutdown();
@@ -372,8 +302,7 @@ public:
     void DestroyAmbientScript(unsigned long handle);
 
 private:
-    BaseEntry* m_Bases;                                    // new[] with m_NumBases entries
-    int m_NumBases;
+    std::vector<BaseEntry> m_Bases;
     std::map<unsigned int, BaseEntry*> m_BaseMap;          // by base id
     std::map<unsigned int, RoomEntry*> m_LocationMap;      // by room id
     std::map<unsigned int, RoomEntry*> m_CharacterMap;     // by handle

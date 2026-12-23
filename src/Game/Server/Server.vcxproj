@@ -55,6 +55,7 @@
     <ClInclude Include="ServerInternal.h" />
     <ClInclude Include="Space\SrvGameObject.h" />
     <ClInclude Include="GF\BaseDB.h" />
+    <ClInclude Include="HandlePool.h" />
     <ClInclude Include="AntiCheat.h" />
     <ClInclude Include="ServerPlugins.h" />
     <ClInclude Include="..\..\include\Decomp\PluginServer.h" />
