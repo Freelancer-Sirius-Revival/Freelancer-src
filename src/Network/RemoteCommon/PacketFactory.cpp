@@ -67,7 +67,7 @@ void CPacketFactory::DumpStats(const char* name) const
     {
         RPCWireStats* stats = RPCFindRemoteWireStats(id);
         if (stats->EncodedCount == 0 && stats->DecodedCount == 0) continue;
-        std::fprintf(file, "%s,", info->Name.c_str());
+        std::fprintf(file, "%s,", info.Name.c_str());
         std::fprintf(file, "%u,%u,%u,%u,%f,%f,", stats->DecodedCount,
             stats->DecodedMaximum, stats->DecodedAverage, stats->DecodedBytes,
             stats->ExecTimeTotal, stats->ExecTimeAvg);

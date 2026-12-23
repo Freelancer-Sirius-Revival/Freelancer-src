@@ -46,24 +46,13 @@ void CDAPacket::Dump(std::ostream&) const
 // Retail: 0x06d95f30 (rpclocal)
 CPacketFactory::~CPacketFactory()
 {
-    for (auto const& [id, info] : m_Types)
-    {
-        delete info;
-    }
 }
 
 // Retail: 0x06d960a0 (rpclocal), 0x06be14f0 (RemoteServer), 0x06b3b220 (RemoteClient)
 int CPacketFactory::RegisterType(unsigned int packetID, const char* name, PacketFactoryFn factory)
 {
-    if (m_Types.find(packetID) != m_Types.end())
-    {
-        return PACKET_REGISTER_DUPLICATE;
-    }
-    PacketTypeInfo* info = new PacketTypeInfo();
-    info->Factory = factory;
-    info->Name = name;
-    m_Types[packetID] = info;
-    return 0;
+    const bool added = m_Types.insert({packetID, PacketTypeInfo{factory, name}}).second;
+    return added ? 0 : PACKET_REGISTER_DUPLICATE;
 }
 
 // The packet id is (channel << 16) | opcode.
@@ -76,10 +65,10 @@ int CPacketFactory::Allocate(unsigned int channel, unsigned int opcode, CDAPacke
     }
     const unsigned int packetID =
         ((channel & RPC_PACKET_WORD_MASK) << RPC_PACKET_CHANNEL_SHIFT) | (opcode & RPC_PACKET_WORD_MASK);
-    std::map<unsigned int, PacketTypeInfo*>::const_iterator it = m_Types.find(packetID);
+    std::map<unsigned int, PacketTypeInfo>::const_iterator it = m_Types.find(packetID);
     if (it == m_Types.end())
     {
         return PACKET_ALLOCATE_UNKNOWN_TYPE;
     }
-    return it->second->Factory(outPacket);
+    return it->second.Factory(outPacket);
 }

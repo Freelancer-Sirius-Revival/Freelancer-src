@@ -396,7 +396,7 @@ public:
     void DumpStats(const char* name) const;
 
 private:
-    std::map<unsigned int, PacketTypeInfo*> m_Types;
+    std::map<unsigned int, PacketTypeInfo> m_Types;
 };
 
 // The factory of a remote DLL, created on the first call. The caller gets no reference.
