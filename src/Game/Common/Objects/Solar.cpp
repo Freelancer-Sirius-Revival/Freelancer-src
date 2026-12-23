@@ -528,6 +528,49 @@ CEquip* CSolar::AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetyp
     return CEqObj::AllocEquip(equipID, arch, missionFlag);
 }
 
+// Helpers local to this file.
+namespace
+{
+    // Reads the head or the body of a space_costume line. An empty value leaves outPartID as it is.
+    void ReadSpaceCostumePart(INIReader& reader, unsigned index, int bodypartType,
+                              char const* partName, unsigned& outPartID)
+    {
+        if (reader.IsValueEmpty(index) || reader.GetValueString(index)[0] == '\0')
+            return;
+        Bodypart const* const part =
+            GetCostumeDescriptions()->FindBodypart(bodypartType, reader.GetValueString(index));
+        if (part == nullptr)
+        {
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: space costume %s %s does not exist\n",
+                  __FILE__, __LINE__, partName, reader.GetValueString(index));
+            return;
+        }
+        outPartID = part->ID;
+    }
+
+    // The first value is the head, the second the body, all others are accessories. An unknown
+    // accessory is left out, and so are all after the eighth.
+    void ReadSpaceCostume(INIReader& reader, Costume& costume)
+    {
+        ReadSpaceCostumePart(reader, 0, BODYPART_HEAD, "head", costume.PartIDs[COSTUME_HEAD]);
+        ReadSpaceCostumePart(reader, 1, BODYPART_BODY, "body", costume.PartIDs[COSTUME_BODY]);
+
+        CostumeDescriptions const* const costumes = GetCostumeDescriptions();
+        for (unsigned index = 2; !reader.IsValueEmpty(index); ++index)
+        {
+            Accessory const* const accessory = costumes->FindAccessory(reader.GetValueString(index));
+            if (accessory != nullptr)
+                costume.AddAccessory(accessory->ID);
+        }
+
+        if (costume.PartIDs[COSTUME_BODY] == 0)
+        {
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: space costume malformed %s",
+                  __FILE__, __LINE__, reader.GetValueString());
+        }
+    }
+} // namespace
+
 // Retail: 0x062b7ff0
 bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, CreateParms& parms)
 {
@@ -650,53 +693,7 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
         }
         else if (reader.IsValue("space_costume"))
         {
-            // The first value is the head, the second the body, all others are accessories.
-            CostumeDescriptions const* costumes = GetCostumeDescriptions();
-            Costume* costumeOut = &parms.SpaceCostume;
-            if (!reader.IsValueEmpty(0) && reader.GetValueString(0)[0] != '\0')
-            {
-                Bodypart const* head = costumes->FindBodypart(BODYPART_HEAD, reader.GetValueString(0));
-                if (head != nullptr)
-                {
-                    costumeOut->PartIDs[COSTUME_HEAD] = head->ID;
-                }
-                else
-                {
-                    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: space costume head %s does not exist\n",
-                          __FILE__, __LINE__, reader.GetValueString(0));
-                }
-            }
-            if (!reader.IsValueEmpty(1) && reader.GetValueString(1)[0] != '\0')
-            {
-                Bodypart const* body = costumes->FindBodypart(BODYPART_BODY, reader.GetValueString(1));
-                if (body != nullptr)
-                {
-                    costumeOut->PartIDs[COSTUME_BODY] = body->ID;
-                }
-                else
-                {
-                    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: space costume body %s does not exist\n",
-                          __FILE__, __LINE__, reader.GetValueString(1));
-                }
-            }
-            // An unknown accessory is left out, and so are all after the eighth.
-            unsigned* const accessorySlots = costumeOut->AccessoryIDs;
-            unsigned index = 2;
-            while (!reader.IsValueEmpty(index))
-            {
-                Accessory const* const acc = costumes->FindAccessory(reader.GetValueString(index));
-                ++index;
-                if (acc == nullptr || costumeOut->AccessoryCount >= COSTUME_ACCESSORY_CAPACITY)
-                    continue;
-                unsigned const slot = costumeOut->AccessoryCount;
-                accessorySlots[slot] = acc->ID;
-                ++costumeOut->AccessoryCount;
-            }
-            if (costumeOut->PartIDs[COSTUME_BODY] == 0)
-            {
-                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: space costume malformed %s",
-                      __FILE__, __LINE__, reader.GetValueString());
-            }
+            ReadSpaceCostume(reader, parms.SpaceCostume);
         }
         else if (reader.IsValue("voice"))
         {

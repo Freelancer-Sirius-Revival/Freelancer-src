@@ -72,7 +72,7 @@ static void Server_NotifyRepChange(int const* vibeHandle, unsigned int sessionID
         info.Rank = 0;
         info.RelationCount = 0;
         info.VibeHandle = *vibeHandle;
-        std::vector<GlobalReputation::Relation> relations(GlobalReputation::GroupCount());
+        std::vector<GlobalReputation::Relation> relations(VIBE_RELATION_CAPACITY);
         info.Relations = relations.data();
         wchar_t const* vibeName = nullptr;
         GlobalReputation::Vibe::Get(info.VibeHandle, info.Affiliation, info.Rank,

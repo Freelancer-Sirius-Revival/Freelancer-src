@@ -415,6 +415,68 @@ namespace
     {
         return &sys->SelfTarget;
     }
+
+    // The enlarged box of the ship. It stays zero without extents, and is used all the same.
+    void GetInflatedOwnerBox(IObjRW* owner, float (&outBox)[AABB_MAX_Z + 1])
+    {
+        for (float& side : outBox)
+            side = 0.0f;
+        Vector ownerMin{ 0.0f, 0.0f, 0.0f };
+        Vector ownerMax{ 0.0f, 0.0f, 0.0f };
+        if (owner->GetArchetypeExtents(ownerMin, ownerMax) != 0)
+            return;
+        outBox[AABB_MIN_X] = ownerMin.x * OWNER_BOX_INFLATION;
+        outBox[AABB_MAX_X] = ownerMax.x * OWNER_BOX_INFLATION;
+        outBox[AABB_MIN_Y] = ownerMin.y * OWNER_BOX_INFLATION;
+        outBox[AABB_MAX_Y] = ownerMax.y * OWNER_BOX_INFLATION;
+        outBox[AABB_MIN_Z] = ownerMin.z * OWNER_BOX_INFLATION;
+        outBox[AABB_MAX_Z] = ownerMax.z * OWNER_BOX_INFLATION;
+    }
+
+    // Whether the boxes meet when each is lengthened by the way of its object. false for a
+    // candidate without extents.
+    bool BoxesWouldCollide(Transform const& ownerXform, float const (&ownerBox)[AABB_MAX_Z + 1],
+                           float ownerTravel, AITarget const& candidate, float candidateTravel)
+    {
+        Vector candidateMin{ 0.0f, 0.0f, 0.0f };
+        Vector candidateMax{ 0.0f, 0.0f, 0.0f };
+        if (candidate.Iface->GetArchetypeExtents(candidateMin, candidateMax) != 0)
+            return false;
+
+        float const longOwnerBox[AABB_MAX_Z + 1] = {
+            ownerBox[AABB_MIN_X], ownerBox[AABB_MAX_X],
+            ownerBox[AABB_MIN_Y], ownerBox[AABB_MAX_Y],
+            ownerBox[AABB_MIN_Z] - ownerTravel, ownerBox[AABB_MAX_Z]
+        };
+        float const longCandidateBox[AABB_MAX_Z + 1] = {
+            candidateMin.x, candidateMax.x,
+            candidateMin.y, candidateMax.y,
+            candidateMin.z - candidateTravel, candidateMax.z
+        };
+        return TransformedBoxesIntersect(ownerXform, longOwnerBox,
+                                         candidate.Iface->GetTransform(), longCandidateBox);
+    }
+
+    // Whether the spheres meet while the ship flies to ownerEnd and the candidate flies
+    // candidateTravel metres forward.
+    bool SpheresWouldCollide(Vector const& ownerPos, Vector const& ownerEnd, float ownerRadius,
+                             AITarget& candidate, float candidateTravel)
+    {
+        Vector const candidatePos = candidate.CachedPos;
+        float const candidateRadius =
+            GetAITargetEffectiveRadius(&candidate) * AI_OBSTACLE_RADIUS_SCALE;
+
+        Transform const& candidateXform = candidate.Iface->GetTransform();
+        Vector const candidateForward{ -candidateXform.rotation.e[0][2],
+                                       -candidateXform.rotation.e[1][2],
+                                       -candidateXform.rotation.e[2][2] };
+        Vector const candidateEnd = Add(candidatePos, Scale(candidateForward, candidateTravel));
+
+        float impactTime = 0.0f;
+        return SweptSphereCollisionTime(ownerRadius, ownerPos, ownerEnd,
+                                        candidateRadius, candidatePos, candidateEnd,
+                                        &impactTime);
+    }
 } // namespace
 
 // The nearest object that the ship would hit on its way.
@@ -453,21 +515,8 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
     double const reach = lookAheadTimeExact * speed;
     float const reachSq = (float)(reach * reach);
 
-    // Stays zero without extents, and is used all the same.
-    float ownerBox[AABB_MAX_Z + 1] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
-    {
-        Vector ownerMin{ 0.0f, 0.0f, 0.0f };
-        Vector ownerMax{ 0.0f, 0.0f, 0.0f };
-        if (sys->OwnerObject()->GetArchetypeExtents(ownerMin, ownerMax) == 0)
-        {
-            ownerBox[AABB_MIN_X] = ownerMin.x * OWNER_BOX_INFLATION;
-            ownerBox[AABB_MAX_X] = ownerMax.x * OWNER_BOX_INFLATION;
-            ownerBox[AABB_MIN_Y] = ownerMin.y * OWNER_BOX_INFLATION;
-            ownerBox[AABB_MAX_Y] = ownerMax.y * OWNER_BOX_INFLATION;
-            ownerBox[AABB_MIN_Z] = ownerMin.z * OWNER_BOX_INFLATION;
-            ownerBox[AABB_MAX_Z] = ownerMax.z * OWNER_BOX_INFLATION;
-        }
-    }
+    float ownerBox[AABB_MAX_Z + 1];
+    GetInflatedOwnerBox(sys->OwnerObject(), ownerBox);
 
     IObjRW* ownerFormationLeader = nullptr;
     sys->OwnerObject()->GetFormationLeader(ownerFormationLeader);
@@ -562,55 +611,21 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
         float const candidateTravel =
             (float)(LengthX87(candidateVelocity) * effectiveTime);
 
-        bool wouldCollide = false;
+        bool wouldCollide;
         if (useBoxTest)
         {
-            Vector candidateMin{ 0.0f, 0.0f, 0.0f };
-            Vector candidateMax{ 0.0f, 0.0f, 0.0f };
-            if (candidate.Iface->GetArchetypeExtents(candidateMin, candidateMax) != 0)
-                continue;
-
-            // The boxes are as long as the ways of the two objects.
-            float const candidateBox[AABB_MAX_Z + 1] = {
-                candidateMin.x, candidateMax.x,
-                candidateMin.y, candidateMax.y,
-                candidateMin.z - candidateTravel, candidateMax.z
-            };
-
-            float const savedOwnerMinZ = ownerBox[AABB_MIN_Z];
-            ownerBox[AABB_MIN_Z] = savedOwnerMinZ - ownerTravel;
-
-            Transform const& candidateXform = candidate.Iface->GetTransform();
-            wouldCollide = TransformedBoxesIntersect(ownerXform, ownerBox,
-                                                      candidateXform, candidateBox);
-
-            ownerBox[AABB_MIN_Z] = savedOwnerMinZ;
+            wouldCollide = BoxesWouldCollide(ownerXform, ownerBox, ownerTravel,
+                                             candidate, candidateTravel);
         }
         else
         {
-            float const candidateRadiusScaled =
-                GetAITargetEffectiveRadius(&candidate) * AI_OBSTACLE_RADIUS_SCALE;
-
-            Transform const& candidateXform = candidate.Iface->GetTransform();
-            Vector const candidateForward{ -candidateXform.rotation.e[0][2],
-                                           -candidateXform.rotation.e[1][2],
-                                           -candidateXform.rotation.e[2][2] };
-
-            // Where both are after effectiveTime.
-            Vector const candidateEnd = Add(candidatePos, Scale(candidateForward, candidateTravel));
             Vector const ownerEnd{
                 (float)((double)heading.x * ownerTravel + ownerXform.translation.x),
                 (float)((double)heading.y * ownerTravel + ownerXform.translation.y),
                 (float)((double)heading.z * ownerTravel + ownerXform.translation.z) };
-
-            float impactTime = 0.0f;
-            wouldCollide = SweptSphereCollisionTime(ownerRadiusScaled,
-                                                     ownerXform.translation, ownerEnd,
-                                                     candidateRadiusScaled,
-                                                     candidatePos, candidateEnd,
-                                                     &impactTime);
+            wouldCollide = SpheresWouldCollide(ownerXform.translation, ownerEnd, ownerRadiusScaled,
+                                               candidate, candidateTravel);
         }
-
         if (!wouldCollide)
             continue;
 

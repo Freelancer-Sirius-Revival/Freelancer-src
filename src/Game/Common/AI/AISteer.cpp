@@ -512,6 +512,116 @@ namespace
     }
 } // namespace
 
+// Helpers local to this file.
+namespace
+{
+    // The order of the additions differs from that of BankDot, and with it the rounding.
+    double DotXZY(Vector const& a, Vector const& b)
+    {
+        return ((double)a.x * b.x + (double)a.z * b.z) + (double)a.y * b.y;
+    }
+
+    // The angle in radians by which the ship leans into the curve. It grows with the throttle and
+    // with rollScale, whose sign it has.
+    float GetBankAngle(IObjInspect* ship, float rollScale)
+    {
+        double const absRollScale = std::fabs((double)rollScale);
+        if (!(absRollScale > (double)MIN_ROLL_SCALE))
+            return 0.0f;
+
+        float throttle = 0.0f;
+        ship->GetThrottle(throttle);
+        throttle = std::fabs(throttle);
+        if (throttle < MIN_BANK_THROTTLE)
+            throttle = MIN_BANK_THROTTLE;
+        double const maxBank = ship->GetMaxBankAngle();
+        float const bankAngle = (float)(maxBank * throttle * absRollScale);
+        return rollScale < 0.0f ? -bankAngle : bankAngle;
+    }
+
+    // Turns the x and y axes of frame about its z axis. angle is in radians.
+    void RollFrame(Matrix& frame, float angle)
+    {
+        double const cosine = X87Cos((double)angle);
+        double const sine = X87Sin((double)angle);
+        for (int row = 0; row < 3; ++row)
+        {
+            double const x = frame.e[row][0];
+            double const y = frame.e[row][1];
+            frame.e[row][0] = (float)(x * cosine + sine * y);
+            frame.e[row][1] = (float)(cosine * y - x * sine);
+        }
+    }
+
+    // The direction of the roll command, 1 or -1. A ship that is closer to level flight than the
+    // bank angle rolls with yawCommand instead.
+    float GetRollDirection(Matrix const& shipFrame, Vector const& targetDir, float rollScale,
+                           bool closerThanBankAngle, float yawCommand)
+    {
+        float side = 0.0f;
+        Vector const shipY = MatrixColumn1(shipFrame);
+        if (std::fabs(BankDot(shipY, targetDir)) < (double)NEARLY_PARALLEL_COSINE)
+        {
+            Vector sideAxis;
+            VecCross3(&sideAxis, &shipY, &targetDir);
+            double const exactSide = BankDot(MatrixColumn2(shipFrame), sideAxis);
+            side = (float)exactSide;
+            if (exactSide > 0.0 && rollScale > 0.0f)
+                return 1.0f;
+            if (side < 0.0f && rollScale < 0.0f)
+                return -1.0f;
+        }
+        if (closerThanBankAngle)
+            return yawCommand;
+        return side > 0.0f ? 1.0f : -1.0f;
+    }
+
+    // The strength of the roll command, 0 to 1. It falls when less than the angle remains that the
+    // ship needs to stop its roll.
+    double GetRollStrength(IObjInspect* ship, float remainingAngle)
+    {
+        float const angularSpeed = ship->GetAngularSpeedZ(1.0f);
+        double const stopAngle =
+            (double)(ship->GetAngularDistanceTravelled(0.0f, angularSpeed, COAST_TIME)) +
+            ROLL_BLEND_ANGLE_PAD;
+        if (!((double)remainingAngle < stopAngle))
+            return 1.0;
+        double const share = (double)remainingAngle / stopAngle;
+        double const strength = share * share;
+        return strength < (double)MIN_ROLL_BLEND ? 0.0 : strength;
+    }
+
+    // Makes the frame of the ship leaning into the curve and the roll command that leads to it.
+    void BankIntoCurve(IObjInspect* ship, Vector const& targetDir, float rollScale, float bankAngle,
+                       Matrix& outFrame, Vector& bankLocal)
+    {
+        Matrix const& shipFrame = ship->GetTransform().rotation;
+        Vector const shipX = MatrixColumn0(shipFrame);
+        Vector const shipZ = MatrixColumn2(shipFrame);
+
+        // Without a bank the x axis is at right angles to the direction of the target.
+        Vector right;
+        VecCross3(&right, &targetDir, &shipZ);
+        BankNormalizeOrZero(right);
+        Vector up;
+        VecCross3(&up, &shipZ, &right);
+        BankNormalizeOrZero(up);
+        outFrame = Matrix(right.x, up.x, shipZ.x,
+                          right.y, up.y, shipZ.y,
+                          right.z, up.z, shipZ.z);
+        RollFrame(outFrame, bankAngle);
+
+        // The second normalization changes the last bits.
+        BankNormalizeOrZero(right);
+        bool const closerThanBankAngle =
+            ClampedFloatDot(right, shipX) > X87CosF(std::fabs((double)bankAngle));
+        float const remainingAngle = X87AcosF(ClampedFloatDot(MatrixColumn0(outFrame), shipX));
+        float const direction = GetRollDirection(shipFrame, targetDir, rollScale,
+                                                 closerThanBankAngle, bankLocal.y);
+        bankLocal.z = (float)(GetRollStrength(ship, remainingAngle) * direction);
+    }
+} // namespace
+
 // Changes workingFrame and bankVector so that the ship rolls into a curve. They can change even if
 // the result is false.
 // Retail: 0x062e37e0
@@ -521,220 +631,51 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
     if ((elem->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) == 0)
         return false;
 
-    bool steered = false;
+    // The ship flies along its negative z axis.
+    IObjInspect* const ship = elem->Iface;
+    Matrix const& shipFrame = ship->GetTransform().rotation;
+    Vector const shipZ = MatrixColumn2(shipFrame);
+    Vector const wantedZ = MatrixColumn2(workingFrame);
 
-    Vector const frameForward = MatrixColumn2(workingFrame);
-    Vector const ifaceForward = MatrixColumn2(elem->Iface->GetTransform().rotation);
-
-    Vector bankLocal;
+    Vector bankLocal = bankVector;
     if (mode != BANK_VECTOR_LOCAL)
     {
-        double const aligned = ((double)frameForward.x * ifaceForward.x +
-                                (double)frameForward.z * ifaceForward.z) +
-                               (double)frameForward.y * ifaceForward.y;
-        if (!(aligned < (double)BANK_WORLD_ALIGNED_COSINE))
+        if (!(DotXZY(wantedZ, shipZ) < (double)BANK_WORLD_ALIGNED_COSINE))
             return false;
-        Transform const& xform = elem->Iface->GetTransform();
-        bankLocal = InverseRotateVector(xform.rotation, bankVector);
+        bankLocal = InverseRotateVector(shipFrame, bankVector);
     }
-    else
-    {
-        bankLocal = bankVector;
-    }
-
-    Matrix newFrame = workingFrame;
-
-    Vector const ifaceForward2 = MatrixColumn2(elem->Iface->GetTransform().rotation);
-    float const absTargetAlign = (float)(std::fabs(
-        ((double)ifaceForward2.x * targetDir.x + (double)ifaceForward2.z * targetDir.z) +
-        (double)ifaceForward2.y * targetDir.y));
-    Vector const ifaceUp = MatrixColumn1(elem->Iface->GetTransform().rotation);
 
     // An NPC does not bank for a target below it. A player does.
     bool steer = false;
-    if (!(absTargetAlign > STEER_ALIGNED_COSINE))
-    {
-        double const upDot = ((double)ifaceUp.x * targetDir.x + (double)ifaceUp.z * targetDir.z) +
-                             (double)ifaceUp.y * targetDir.y;
-        steer = !(upDot < 0.0) || elem->Iface->IsPlayer();
-    }
+    float const targetAlign = (float)(std::fabs(DotXZY(shipZ, targetDir)));
+    if (!(targetAlign > STEER_ALIGNED_COSINE))
+        steer = !(DotXZY(MatrixColumn1(shipFrame), targetDir) < 0.0) || ship->IsPlayer();
 
+    Matrix newFrame = workingFrame;
     if (steer)
     {
-        steered = true;
-        float rollDirSign = bankLocal.y;
         float const rollScale = ComputeBankRollScale(elem, bankLocal, targetDir);
-
-        bool rollSignSet = false;
-        float bankAngle = 0.0f;
-        double const absRollScale = std::fabs((double)rollScale);
-        if (absRollScale > (double)MIN_ROLL_SCALE)
+        float const bankAngle = GetBankAngle(ship, rollScale);
+        if (std::fabs(BankDot(shipZ, targetDir)) < (double)NEARLY_PARALLEL_COSINE &&
+            std::fabs((double)rollScale) > (double)MIN_ROLL_SCALE)
         {
-            bankAngle = 0.0f;
-            elem->Iface->GetThrottle(bankAngle);
-            bankAngle = std::fabs(bankAngle);
-            if (bankAngle < MIN_BANK_THROTTLE)
-                bankAngle = MIN_BANK_THROTTLE;
-            double const maxBank = elem->Iface->GetMaxBankAngle();
-            bankAngle = (float)(maxBank * bankAngle * absRollScale);
-            if (rollScale < 0.0f)
-                bankAngle = -bankAngle;
-        }
-
-        float const cosAbsBank = X87CosF(std::fabs((double)bankAngle));
-
-        Vector const ifaceForward4 = MatrixColumn2(elem->Iface->GetTransform().rotation);
-        double const absForwardDot = std::fabs(
-            ((double)ifaceForward4.z * targetDir.z + (double)ifaceForward4.y * targetDir.y) +
-            (double)ifaceForward4.x * targetDir.x);
-        if (absForwardDot < (double)NEARLY_PARALLEL_COSINE && absRollScale > (double)MIN_ROLL_SCALE)
-        {
-            Vector const f5 = MatrixColumn2(elem->Iface->GetTransform().rotation);
-            Vector right;
-            right.x = (float)((double)f5.z * targetDir.y - (double)f5.y * targetDir.z);
-            right.y = (float)((double)f5.x * targetDir.z - (double)f5.z * targetDir.x);
-            right.z = (float)((double)f5.y * targetDir.x - (double)f5.x * targetDir.y);
-
-            BankNormalizeOrZero(right);
-
-            Vector const ifaceRight = MatrixColumn0(elem->Iface->GetTransform().rotation);
-            Vector rightAgain = right;
-            BankNormalizeOrZero(rightAgain);
-
-            double const angleDot = BankDot(rightAgain, ifaceRight);
-            float angleCos = (float)angleDot;
-            if (angleDot > 1.0)
-                angleCos = 1.0f;
-            else if (angleCos < -1.0f)
-                angleCos = -1.0f;
-
-            newFrame.e[0][0] = right.x;
-            newFrame.e[1][0] = right.y;
-            newFrame.e[2][0] = right.z;
-
-            Vector const f6 = MatrixColumn2(elem->Iface->GetTransform().rotation);
-            Vector up;
-            up.x = (float)((double)right.z * f6.y - (double)right.y * f6.z);
-            up.y = (float)((double)right.x * f6.z - (double)right.z * f6.x);
-            up.z = (float)((double)right.y * f6.x - (double)right.x * f6.y);
-            BankNormalizeOrZero(up);
-
-            newFrame.e[0][1] = up.x;
-            newFrame.e[1][1] = up.y;
-            newFrame.e[2][1] = up.z;
-            Vector const f7 = MatrixColumn2(elem->Iface->GetTransform().rotation);
-            newFrame.e[0][2] = f7.x;
-            newFrame.e[1][2] = f7.y;
-            newFrame.e[2][2] = f7.z;
-
-            double const cosBank = X87Cos((double)bankAngle);
-            double const sinBank = X87Sin((double)bankAngle);
-            for (int row = 0; row < 3; ++row)
-            {
-                double const old0 = newFrame.e[row][0];
-                double const old1 = newFrame.e[row][1];
-                newFrame.e[row][0] = (float)(old0 * cosBank + sinBank * old1);
-                newFrame.e[row][1] = (float)(cosBank * old1 - old0 * sinBank);
-            }
-
-            Vector const ifaceRight2 = MatrixColumn0(elem->Iface->GetTransform().rotation);
-            Vector const newRight = MatrixColumn0(newFrame);
-            double const rotDot = BankDot(newRight, ifaceRight2);
-            float rotCos = (float)rotDot;
-            if (rotDot > 1.0)
-                rotCos = 1.0f;
-            else if (rotCos < -1.0f)
-                rotCos = -1.0f;
-            float const rotatedAngle = X87AcosF(rotCos);
-
-            float signProbe = 0.0f;
-            bool angleTest = true;
-            Vector const ifaceUp2 = MatrixColumn1(elem->Iface->GetTransform().rotation);
-            double const absUpDot = std::fabs(
-                ((double)ifaceUp2.z * targetDir.z + (double)ifaceUp2.y * targetDir.y) +
-                (double)ifaceUp2.x * targetDir.x);
-            if (absUpDot < (double)NEARLY_PARALLEL_COSINE)
-            {
-                Vector const u3 = MatrixColumn1(elem->Iface->GetTransform().rotation);
-                Vector upCross;
-                upCross.x = (float)((double)u3.y * targetDir.z - (double)u3.z * targetDir.y);
-                upCross.y = (float)((double)u3.z * targetDir.x - (double)u3.x * targetDir.z);
-                upCross.z = (float)((double)u3.x * targetDir.y - (double)u3.y * targetDir.x);
-
-                Vector const f8 = MatrixColumn2(elem->Iface->GetTransform().rotation);
-                double const signDot = ((double)f8.z * upCross.z + (double)f8.y * upCross.y) +
-                                       (double)f8.x * upCross.x;
-                signProbe = (float)signDot;
-
-                if (signDot > 0.0 && rollScale > 0.0f)
-                {
-                    rollSignSet = true;
-                    rollDirSign = 1.0f;
-                    angleTest = false;
-                }
-                else if (signProbe < 0.0f && rollScale < 0.0f)
-                {
-                    rollSignSet = true;
-                    rollDirSign = -1.0f;
-                    angleTest = false;
-                }
-            }
-
-            if (angleTest)
-            {
-                if (angleCos > cosAbsBank)
-                {
-                    rollSignSet = true;
-                }
-                else
-                {
-                    rollDirSign = -1.0f;
-                    if (!(signProbe > 0.0f))
-                        rollDirSign = 1.0f;
-                }
-            }
-
-            float const angularSpeed = elem->Iface->GetAngularSpeedZ(1.0f);
-            double const denom =
-                (double)(elem->Iface->GetAngularDistanceTravelled(0.0f, angularSpeed, COAST_TIME)) +
-                ROLL_BLEND_ANGLE_PAD;
-
-            double blend;
-            if (!((double)rotatedAngle < denom))
-            {
-                blend = 1.0;
-            }
-            else
-            {
-                blend = (double)rotatedAngle / denom;
-                blend = blend * blend;
-                if (blend < (double)MIN_ROLL_BLEND)
-                    blend = 0.0;
-            }
-            double const signedValue = blend * rollDirSign;
-            bankLocal.z = rollSignSet ? (float)signedValue : (float)(-signedValue);
+            BankIntoCurve(ship, targetDir, rollScale, bankAngle, newFrame, bankLocal);
         }
         else
         {
-            Vector const ifaceRightF = MatrixColumn0(elem->Iface->GetTransform().rotation);
-            bankLocal.z = (float)(-BankDot(ifaceRightF, targetDir));
-            Vector const ifaceForwardF = MatrixColumn2(elem->Iface->GetTransform().rotation);
-            Vector const negForwardF{ -ifaceForwardF.x, -ifaceForwardF.y, -ifaceForwardF.z };
-            BuildPerpendicularFrame(negForwardF, &newFrame, PERPENDICULAR_FRAME_MAX_COSINE, &targetDir);
+            // Rolls the y axis towards the target.
+            bankLocal.z = (float)(-BankDot(MatrixColumn0(shipFrame), targetDir));
+            BuildPerpendicularFrame(-shipZ, &newFrame, PERPENDICULAR_FRAME_MAX_COSINE, &targetDir);
         }
     }
 
-    Vector const tailForward = MatrixColumn2(workingFrame);
-    Vector const negTailForward{ -tailForward.x, -tailForward.y, -tailForward.z };
-    Transform const& tailXform = elem->Iface->GetTransform();
-    Vector const tailUp = MatrixColumn1(newFrame);
+    Vector const upHint = MatrixColumn1(newFrame);
     Matrix finalFrame;
-    BuildOrientationBasis(finalFrame, tailXform.rotation, negTailForward, &tailUp);
+    BuildOrientationBasis(finalFrame, shipFrame, -wantedZ, &upHint);
     workingFrame = finalFrame;
 
-    bankVector = RotateVector(elem->Iface->GetTransform().rotation, bankLocal);
-
-    return steered;
+    bankVector = RotateVector(shipFrame, bankLocal);
+    return steer;
 }
 
 namespace CmnAiSteer

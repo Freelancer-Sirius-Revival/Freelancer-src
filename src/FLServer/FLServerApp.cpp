@@ -457,54 +457,88 @@ namespace
 } // namespace
 
 
+// Helpers local to this file.
+namespace
+{
+    // Shows the license when it has not been accepted before. false when it is refused and without
+    // a working EBUEula.dll.
+    bool AcceptLicense()
+    {
+        HMODULE eulaModule = LoadLibraryA("..\\EBUEula.dll");
+        if (eulaModule == NULL)
+        {
+            eulaModule = LoadLibraryA("EBUEula.dll");
+            if (eulaModule == NULL)
+            {
+                MessageBoxA(NULL, "FreeLancer failed to attach to EBUEula.dll.", "Notice", MB_ICONHAND);
+                return false;
+            }
+        }
+        typedef int (__cdecl* EbuEulaFn)(const char* registryKey, const char* eulaPath,
+            const char* warrantyPath, int checkFirstRun);
+        EbuEulaFn ebuEula = (EbuEulaFn)GetProcAddress(eulaModule, "EBUEula");
+        if (ebuEula == NULL)
+        {
+            FreeLibrary(eulaModule);
+            MessageBoxA(NULL, "FreeLancer failed to find EBUEula entry point.", "Notice", MB_ICONHAND);
+            return false;
+        }
+        const char* warrantyPath = GetFileAttributesA("..\\Warranty.rtf") != INVALID_FILE_ATTRIBUTES
+            ? "..\\Warranty.rtf" : NULL;
+        const bool accepted = ebuEula("Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0",
+            "..\\EULA.rtf", warrantyPath, 1) != 0;
+        FreeLibrary(eulaModule);
+        return accepted;
+    }
+
+    // Major and minor version in the upper bytes, the build in the lower 16 bits. A file without a
+    // version counts as 1.0, build 11.
+    unsigned int GetProgramVersion(char const* modulePath)
+    {
+        unsigned int major;
+        unsigned int minor;
+        unsigned int build;
+        if (DACOM_GetDllVersion(modulePath, &major, &minor, &build) != 0)
+        {
+            major = 1;
+            minor = 0;
+            build = 0xb;
+        }
+        return (((minor & 0xff) | (major << 8)) << 16) | (build & 0xffff);
+    }
+} // namespace
+
+// Adds the summary form to the main window. SwitchView changes between it and the console.
+void CFLServerApp::CreateSummaryForm()
+{
+    CFrameWnd* frame = static_cast<CFrameWnd*>(m_pMainWnd);
+    m_MainView = frame->GetActiveView();
+    m_SummaryForm = new CFLSummaryForm;
+    m_MainDocument = frame->GetActiveDocument();
+
+    CCreateContext context;
+    context.m_pCurrentDoc = m_MainDocument;
+    CRect rect(0, 0, 0, 0);
+    CString name;
+    LoadStringChecked(name, IDS_FREELANCER_SERVER);
+    // CFormView::Create is protected, the virtual CWnd::Create is not.
+    static_cast<CWnd*>(m_SummaryForm)->Create(NULL, name, WS_CHILD, rect, m_pMainWnd, AFX_IDW_PANE_FIRST + 1, &context);
+    SendMessageA(m_SummaryForm->m_hWnd, WM_INITIALUPDATE, 0, 0);
+}
+
 // The frame is shown before the game data loads. The server starts on its own thread after the
 // configuration dialog.
 // Retail: 0x0040b840
 BOOL CFLServerApp::InitInstance()
 {
-    HMODULE eulaModule = LoadLibraryA("..\\EBUEula.dll");
-    if (eulaModule == NULL)
-    {
-        eulaModule = LoadLibraryA("EBUEula.dll");
-        if (eulaModule == NULL)
-        {
-            MessageBoxA(NULL, "FreeLancer failed to attach to EBUEula.dll.", "Notice", MB_ICONHAND);
-            return FALSE;
-        }
-    }
-    typedef int (__cdecl* EbuEulaFn)(const char* registryKey, const char* eulaPath,
-        const char* warrantyPath, int checkFirstRun);
-    EbuEulaFn ebuEula = (EbuEulaFn)GetProcAddress(eulaModule, "EBUEula");
-    if (ebuEula == NULL)
-    {
-        FreeLibrary(eulaModule);
-        MessageBoxA(NULL, "FreeLancer failed to find EBUEula entry point.", "Notice", MB_ICONHAND);
+    if (!AcceptLicense())
         return FALSE;
-    }
-    const char* warrantyPath = GetFileAttributesA("..\\Warranty.rtf") != INVALID_FILE_ATTRIBUTES
-        ? "..\\Warranty.rtf" : NULL;
-    const bool accepted = ebuEula("Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0",
-        "..\\EULA.rtf", warrantyPath, 1) != 0;
-    FreeLibrary(eulaModule);
-    if (!accepted)
-    {
-        return FALSE;
-    }
 
     g_CriticalWarningFn = CriticalWarning;
 
     char modulePath[MAX_PATH] = {};
     GetModuleFileNameA(GetModuleHandleA(NULL), modulePath, MAX_PATH);
-    unsigned int major;
-    unsigned int minor;
-    unsigned int build;
-    if (DACOM_GetDllVersion(modulePath, &major, &minor, &build) != 0)
-    {
-        major = 1;
-        minor = 0;
-        build = 0xb;
-    }
-    g_ServerVersion = (((minor & 0xff) | (major << 8)) << 16) | (build & 0xffff);
+    g_ServerVersion = GetProgramVersion(modulePath);
 
     // Decomp-only: the decomp's own texts, then a test for the two resource DLLs of the game
     // installation. Without them the window has no menus and the game texts are empty, so the
@@ -566,21 +600,7 @@ BOOL CFLServerApp::InitInstance()
         return FALSE;
     }
 
-    CFrameWnd* frame = static_cast<CFrameWnd*>(m_pMainWnd);
-    m_MainView = frame->GetActiveView();
-    m_SummaryForm = new CFLSummaryForm;
-    m_MainDocument = frame->GetActiveDocument();
-
-    CCreateContext context;
-    context.m_pCurrentDoc = m_MainDocument;
-    CRect rect(0, 0, 0, 0);
-    {
-        CString name;
-        LoadStringChecked(name, IDS_FREELANCER_SERVER);
-        // CFormView::Create is protected, the virtual CWnd::Create is not.
-        static_cast<CWnd*>(m_SummaryForm)->Create(NULL, name, WS_CHILD, rect, m_pMainWnd, AFX_IDW_PANE_FIRST + 1, &context);
-        SendMessageA(m_SummaryForm->m_hWnd, WM_INITIALUPDATE, 0, 0);
-    }
+    CreateSummaryForm();
     SwitchView();
     if (m_SummaryForm != NULL)
     {

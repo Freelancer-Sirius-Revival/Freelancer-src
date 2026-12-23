@@ -54,6 +54,8 @@ enum StreamerThreadFlag
     STREAMER_THREAD_STOP = 0x80,    // stop request from the destructor
 };
 
+struct WavChunks;   // StreamingSound.cpp
+
 // The heap handle of one stream that IStreamer2 hands out: file, ACM decoder and DirectSound
 // buffer.
 struct StreamingSound
@@ -148,6 +150,9 @@ public:
     unsigned long PcmFrameBytes();          // used by TrimEncoderDelay and AcmConvertBlock
     bool DecodeHeapExhausted();             // used by AdvanceSourceOrDrain and Pump
     void OpenNestedWavFile();               // used by LoadWav
+    bool FindWavChunks(WavChunks& out);     // used by LoadWav
+    bool SetSource(const WavChunks& chunks); // used by LoadWav
+    bool CreateBuffer(IDirectSound* directSound, unsigned long bytes); // used by LoadWav
     unsigned long CopyHeapIntoLocks(unsigned long lock1, unsigned long lock2); // twice in FillAcmBlock
 };
 

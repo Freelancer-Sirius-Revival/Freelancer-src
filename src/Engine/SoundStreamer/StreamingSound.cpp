@@ -811,11 +811,141 @@ bool StreamingSound::OpenAcmStream()
     return true;
 }
 
+// The chunks of a WAV file. Fact and Trim can be null. The sizes count only the bytes that the file
+// really has.
+struct WavChunks
+{
+    RIFFCHUNK* Format = nullptr;
+    RIFFCHUNK* Data = nullptr;
+    const RiffDwordChunk* Fact = nullptr;
+    const RiffDwordChunk* Trim = nullptr;
+    unsigned long FormatSize = 0;
+    unsigned long DataSize = 0;
+};
+
+// The scan ends at fmt, fact and data, so a later trim chunk is ignored. false for another file
+// type and without a fmt or data chunk.
+bool StreamingSound::FindWavChunks(WavChunks& out)
+{
+    const RIFFLIST* riff = reinterpret_cast<const RIFFLIST*>(PeekMapped(m_ReadCursor, sizeof(RIFFLIST)));
+    if (riff == nullptr)
+        return false;
+    m_ReadCursor += sizeof(RIFFLIST);
+    if (riff->fcc != mmioFOURCC('R', 'I', 'F', 'F'))
+        return false;
+    if (riff->fccListType != mmioFOURCC('W', 'A', 'V', 'E'))
+        return false;
+
+    for (;;)
+    {
+        RIFFCHUNK* chunk = reinterpret_cast<RIFFCHUNK*>(PeekMapped(m_ReadCursor, sizeof(RIFFCHUNK)));
+        if (chunk == nullptr)
+            break;
+        m_ReadCursor += sizeof(RIFFCHUNK);
+        const unsigned long id = chunk->fcc;
+        const unsigned long size = RiffChunkBytesInFile(chunk, m_ReadCursor, m_MappedSize);
+        const RiffDwordChunk* const dwordChunk =
+            size >= sizeof(DWORD) ? reinterpret_cast<const RiffDwordChunk*>(chunk) : nullptr;
+        if (id == mmioFOURCC('t', 'r', 'i', 'm'))
+            out.Trim = dwordChunk;
+        else if (id == mmioFOURCC('f', 'm', 't', ' '))
+        {
+            out.Format = chunk;
+            out.FormatSize = size;
+        }
+        else if (id == mmioFOURCC('d', 'a', 't', 'a'))
+        {
+            out.Data = chunk;
+            out.DataSize = size;
+        }
+        else if (id == mmioFOURCC('f', 'a', 'c', 't'))
+            out.Fact = dwordChunk;
+        m_ReadCursor += size;
+        if (out.Format != nullptr && out.Fact != nullptr && out.Data != nullptr)
+            break;
+    }
+    return out.Format != nullptr && out.Data != nullptr;
+}
+
+// Takes the format and the data from the mapped file. false for an incomplete format and for a cut
+// file without a whole block of data.
+bool StreamingSound::SetSource(const WavChunks& chunks)
+{
+    if (chunks.FormatSize < sizeof(WAVEFORMAT))
+        return false;
+
+    if (chunks.Fact != nullptr && chunks.Fact->Header.cb >= sizeof(chunks.Fact->Value))
+        m_FactSamples = chunks.Fact->Value;
+    else
+        m_FactSamples = NO_FACT_SAMPLES;
+
+    m_FmtBlob = reinterpret_cast<WAVEFORMATEX*>(chunks.Format + 1);
+    const unsigned short tag = m_FmtBlob->wFormatTag;
+    if (tag == WAVE_FORMAT_PCM)
+    {
+        if (chunks.FormatSize < sizeof(PCMWAVEFORMAT))
+            return false;
+    }
+    else if (chunks.FormatSize < sizeof(WAVEFORMATEX))
+        return false;
+    const unsigned long formatOffset =
+        (unsigned long)(reinterpret_cast<unsigned char*>(m_FmtBlob) - m_MappedView);
+    if (!IsWaveFormatInFile(m_FmtBlob, m_MappedSize - formatOffset))
+        return false;
+
+    if (chunks.Trim != nullptr && chunks.Trim->Header.cb == sizeof(chunks.Trim->Value))
+        m_TrimSamples = chunks.Trim->Value;
+    else
+        m_TrimSamples = 0;
+
+    m_DataPtr = reinterpret_cast<unsigned char*>(chunks.Data + 1);
+    m_DataSize = chunks.DataSize;
+    const unsigned short blockAlign = m_FmtBlob->nBlockAlign;
+    m_AlignedSize = AlignUp(m_FmtBlob->nAvgBytesPerSec, blockAlign);
+
+    if (chunks.DataSize < chunks.Data->cb)
+    {
+        char msg[FDUMP_TEXT_SIZE];
+        char path[MAX_PATH] = {};
+        static_cast<IFileSystem*>(m_FileSystem)->GetFileSysPath(path, sizeof(path) - 1);
+        Fdump(FDUMP_WARNING, __FILE__, __LINE__,
+              FormatFdumpText(msg, "StreamingSound: '%s%s' ends before the end of its data chunk\n",
+                              path, m_Path.c_str()));
+        if (blockAlign != 0)
+            m_DataSize = AlignDown(chunks.DataSize, blockAlign);
+        if (m_DataSize == 0)
+            return false;
+    }
+    return true;
+}
+
+bool StreamingSound::CreateBuffer(IDirectSound* directSound, unsigned long bytes)
+{
+    DSBUFFERDESC desc = {};
+    desc.dwSize = sizeof(DSBUFFERDESC1);
+    desc.dwFlags =
+        DSBCAPS_GETCURRENTPOSITION2 | DSBCAPS_CTRLVOLUME | DSBCAPS_CTRLPAN | s_ExtraBufferFlags;
+    desc.dwBufferBytes = bytes;
+    desc.lpwfxFormat = &m_PcmFormat;
+    const HRESULT createHr = directSound->CreateSoundBuffer(&desc, &m_Buffer, nullptr);
+    if (createHr < 0)
+    {
+        char msg[FDUMP_TEXT_SIZE];
+        Fdump(FDUMP_ERROR, __FILE__, __LINE__,
+              FormatFdumpText(msg, "StreamingSound: '%s': createsoundbuffer failed, error=#%08X",
+                                    m_Path.c_str(), (unsigned int)createHr));
+        return false;
+    }
+    // No buffer checks.
+    m_Buffer->GetFormat(&m_PcmFormat, sizeof(WAVEFORMATEX), nullptr);
+    m_BufferBytes = desc.dwBufferBytes;
+    return true;
+}
+
 // gain is the length of the buffer in seconds.
 // Retail: 0x06ef1560
 bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
 {
-    // The scan ends at fmt, fact and data, so a later trim chunk is ignored.
     if (directSound == nullptr)
         return false;
     // Less or equal fails; greater and NaN go on.
@@ -829,101 +959,15 @@ bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
     if (!MapFileView())
         return false;
 
-    const RIFFLIST* riff = reinterpret_cast<const RIFFLIST*>(PeekMapped(m_ReadCursor, sizeof(RIFFLIST)));
-    if (riff == nullptr)
+    WavChunks chunks;
+    if (!FindWavChunks(chunks) || !SetSource(chunks))
         return false;
-    m_ReadCursor += sizeof(RIFFLIST);
-    if (riff->fcc != mmioFOURCC('R', 'I', 'F', 'F'))
-        return false;
-    if (riff->fccListType != mmioFOURCC('W', 'A', 'V', 'E'))
-        return false;
-
-    RIFFCHUNK* fmtHdr = nullptr;
-    RIFFCHUNK* dataHdr = nullptr;
-    const RiffDwordChunk* factHdr = nullptr;
-    const RiffDwordChunk* trimHdr = nullptr;
-    unsigned long fmtSize = 0;
-    unsigned long dataSize = 0;
-    for (;;)
-    {
-        RIFFCHUNK* chunk = reinterpret_cast<RIFFCHUNK*>(PeekMapped(m_ReadCursor, sizeof(RIFFCHUNK)));
-        if (chunk == nullptr)
-            break;
-        m_ReadCursor += sizeof(RIFFCHUNK);
-        const unsigned long id = chunk->fcc;
-        const unsigned long size = RiffChunkBytesInFile(chunk, m_ReadCursor, m_MappedSize);
-        const RiffDwordChunk* const dwordChunk =
-            size >= sizeof(DWORD) ? reinterpret_cast<const RiffDwordChunk*>(chunk) : nullptr;
-        if (id == mmioFOURCC('t', 'r', 'i', 'm'))
-            trimHdr = dwordChunk;
-        else if (id == mmioFOURCC('f', 'm', 't', ' '))
-        {
-            fmtHdr = chunk;
-            fmtSize = size;
-        }
-        else if (id == mmioFOURCC('d', 'a', 't', 'a'))
-        {
-            dataHdr = chunk;
-            dataSize = size;
-        }
-        else if (id == mmioFOURCC('f', 'a', 'c', 't'))
-            factHdr = dwordChunk;
-        m_ReadCursor += size;
-        if (fmtHdr != nullptr && factHdr != nullptr && dataHdr != nullptr)
-            break;
-    }
-    if (fmtHdr == nullptr || dataHdr == nullptr || fmtSize < sizeof(WAVEFORMAT))
-        return false;
-
-    if (factHdr != nullptr && factHdr->Header.cb >= sizeof(factHdr->Value))
-        m_FactSamples = factHdr->Value;
-    else
-        m_FactSamples = NO_FACT_SAMPLES;
-
-    m_FmtBlob = reinterpret_cast<WAVEFORMATEX*>(fmtHdr + 1);
-    const unsigned short tag = m_FmtBlob->wFormatTag;
-    if (tag == WAVE_FORMAT_PCM)
-    {
-        if (fmtSize < sizeof(PCMWAVEFORMAT))
-            return false;
-    }
-    else if (fmtSize < sizeof(WAVEFORMATEX))
-        return false;
-    const unsigned long formatOffset =
-        (unsigned long)(reinterpret_cast<unsigned char*>(m_FmtBlob) - m_MappedView);
-    if (!IsWaveFormatInFile(m_FmtBlob, m_MappedSize - formatOffset))
-        return false;
-
-    if (trimHdr != nullptr && trimHdr->Header.cb == sizeof(trimHdr->Value))
-        m_TrimSamples = trimHdr->Value;
-    else
-        m_TrimSamples = 0;
-
-    m_DataPtr = reinterpret_cast<unsigned char*>(dataHdr + 1);
-    m_DataSize = dataSize;
-    const unsigned short blockAlign = m_FmtBlob->nBlockAlign;
-    const unsigned long avg = m_FmtBlob->nAvgBytesPerSec;
-    m_AlignedSize = AlignUp(avg, blockAlign);
 
     unsigned long requestBytes = 0;
-    char msg[FDUMP_TEXT_SIZE];
-    if (dataSize < dataHdr->cb)
-    {
-        char path[MAX_PATH] = {};
-        static_cast<IFileSystem*>(m_FileSystem)->GetFileSysPath(path, sizeof(path) - 1);
-        Fdump(FDUMP_WARNING, __FILE__, __LINE__,
-              FormatFdumpText(msg, "StreamingSound: '%s%s' ends before the end of its data chunk\n",
-                              path, m_Path.c_str()));
-        if (blockAlign != 0)
-            m_DataSize = AlignDown(dataSize, blockAlign);
-        if (m_DataSize == 0)
-            return false;
-    }
-    if (tag == WAVE_FORMAT_PCM)
+    if (m_FmtBlob->wFormatTag == WAVE_FORMAT_PCM)
     {
         // Low dword of the int64 truncation.
         CopyBytes(&m_PcmFormat, m_FmtBlob, sizeof(PCMWAVEFORMAT));
-        m_BytesPerSec = m_PcmFormat.nAvgBytesPerSec;
         const double scaled = (double)(unsigned long long)m_PcmFormat.nAvgBytesPerSec *
                               (double)m_BufferSeconds;
         requestBytes = (unsigned long)(long long)scaled;
@@ -932,33 +976,19 @@ bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
     {
         if (!OpenAcmStream())
         {
+            char msg[FDUMP_TEXT_SIZE];
             Fdump(FDUMP_ERROR, __FILE__, __LINE__,
                   FormatFdumpText(msg,
                                         "StreamingSound: Error initializing ACM for WAV file  '%s'\n",
                                         m_Path.c_str()));
             return false;
         }
-        m_BytesPerSec = m_PcmFormat.nAvgBytesPerSec;
         requestBytes = m_AcmHeader.cbDstLength;
     }
+    m_BytesPerSec = m_PcmFormat.nAvgBytesPerSec;
 
-    DSBUFFERDESC desc = {};
-    desc.dwSize = sizeof(DSBUFFERDESC1);
-    desc.dwFlags =
-        DSBCAPS_GETCURRENTPOSITION2 | DSBCAPS_CTRLVOLUME | DSBCAPS_CTRLPAN | s_ExtraBufferFlags;
-    desc.dwBufferBytes = requestBytes;
-    desc.lpwfxFormat = &m_PcmFormat;
-    const HRESULT createHr = directSound->CreateSoundBuffer(&desc, &m_Buffer, nullptr);
-    if (createHr < 0)
-    {
-        Fdump(FDUMP_ERROR, __FILE__, __LINE__,
-              FormatFdumpText(msg, "StreamingSound: '%s': createsoundbuffer failed, error=#%08X",
-                                    m_Path.c_str(), (unsigned int)createHr));
+    if (!CreateBuffer(directSound, requestBytes))
         return false;
-    }
-    // No buffer checks.
-    m_Buffer->GetFormat(&m_PcmFormat, sizeof(WAVEFORMATEX), nullptr);
-    m_BufferBytes = desc.dwBufferBytes;
     m_WriteCursor = 0;
     m_EmittedPcm = 0;
     m_DecodeRead = 0;

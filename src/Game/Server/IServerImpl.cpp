@@ -277,7 +277,7 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
     info.Rank = 0;
     info.RelationCount = 0;
     info.VibeHandle = slot.RepVibe;
-    std::vector< ::Reputation::Relation> relations(::Reputation::GroupCount());
+    std::vector< ::Reputation::Relation> relations(VIBE_RELATION_CAPACITY);
     info.Relations = relations.data();
     wchar_t const* vibeName = nullptr;
     ::Reputation::Vibe::Get(info.VibeHandle, info.Affiliation, info.Rank,
