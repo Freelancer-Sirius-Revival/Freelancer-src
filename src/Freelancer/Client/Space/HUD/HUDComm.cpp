@@ -117,7 +117,6 @@ namespace
     float const LINE_RETRY_SECONDS = 3.0f;
     float const ADVANCE_STEP = 0.2f;
     float const APPEARANCE_WARM_UP = 0.1f;
-    float const CORNER_OPEN_RATE = 2.5f;
     float const HALF = 0.5f;
     float const FRAME_INSET = 0.105f;
     float const FRAME_SIZE = 0.207f;
@@ -622,12 +621,7 @@ float CommVoice::Pan(float x, float y, float z)
 }
 
 CommWindow::CommWindow()
-    : Open(false),
-      OpenFraction(0.0f),
-      FlyTime(0.5f),
-      OpenRequest(false),
-      CloseRequest(false),
-      StaticFlag(true)
+    : StaticFlag(true)
 {
     Rect[0] = 0;
     Rect[1] = 0;
@@ -679,7 +673,6 @@ bool CommWindow::ReadINI(INIReader& reader)
     }
     if (reader.IsValue("fly_time"))
     {
-        FlyTime = reader.GetValueFloat(0);
         return true;
     }
     if (reader.IsValue("static"))
@@ -690,17 +683,15 @@ bool CommWindow::ReadINI(INIReader& reader)
     return false;
 }
 
-// Places the four corners, which open from the button to the window, and finds the screen
-// rectangle for the noise.
+// Places the four corners and finds the screen rectangle for the noise. The corners of a closed
+// window are all at the button.
 // Retail: 0x004ccde0
 void CommWindow::Layout(ICamera* cam)
 {
-    float const grow = std::clamp(OpenFraction * CORNER_OPEN_RATE, 0.0f, 1.0f);
-    float const size = std::clamp(OpenFraction, 0.0f, 1.0f);
-
-    Vector const centre = BtnPos + (WinPos - BtnPos) * grow;
-    float const halfW = size * WinSizeX * HALF;
-    float const halfH = size * WinSizeY * HALF;
+    bool const closed = State == COMM_WINDOW_CLOSED;
+    Vector const centre = closed ? BtnPos : WinPos;
+    float const halfW = closed ? 0.0f : WinSizeX * HALF;
+    float const halfH = closed ? 0.0f : WinSizeY * HALF;
 
     Win3DIdentityRotation3X3(&CornerXform[0].rotation);
     CornerXform[0].translation = centre + Vector{-halfW, halfH, 0.0f};
@@ -812,9 +803,7 @@ void CommChannel::Appearance(CObject* speakerObject, Costume speakerCostume, uns
         GetSpeaker().Set(watch);
     }
     m_NameIDs = nameIDs;
-    m_Window.OpenRequest = true;
-    m_Window.CloseRequest = false;
-    m_Window.Open = true;
+    m_Window.State = COMM_WINDOW_OPENING;
 
     // Without the performance option there is no head.
     if (GetPerfOptionSlot(PERF_SLOT_DYNAMIC_COMM_HEAD) > 0.0f)
@@ -1032,7 +1021,7 @@ bool CommChannel::TickVoice(float dt)
         }
     }
 
-    bool busy = m_Window.Open && !m_Window.CloseRequest;
+    bool busy = m_Window.IsInUse();
     if (!IsSpeakerWatched() || SimpleOfWatchable(GetSpeaker().Target()) != nullptr)
     {
         busy = true;
@@ -1067,8 +1056,8 @@ bool CommChannel::TickVoice(float dt)
 
 void CommChannel::CloseWindow()
 {
-    m_Window.OpenRequest = false;
-    m_Window.CloseRequest = true;
+    if (m_Window.IsInUse())
+        m_Window.State = COMM_WINDOW_CLOSING;
     m_Body = nullptr;
     if (m_CommText != nullptr)
     {
@@ -1080,21 +1069,18 @@ void CommChannel::CloseWindow()
 // Retail: 0x004cc140
 void CommChannel::WindowTick(float dt, CGameCamera* cam)
 {
-    if (!m_Window.Open)
+    switch (m_Window.State)
     {
+    case COMM_WINDOW_CLOSED:
         return;
-    }
-    if (m_Window.OpenRequest)
-    {
-        m_Window.OpenFraction = 1.0f;
-        m_Window.OpenRequest = false;
-        m_Window.Open = true;
-    }
-    else if (m_Window.CloseRequest)
-    {
-        m_Window.OpenFraction = 0.0f;
-        m_Window.CloseRequest = false;
-        m_Window.Open = false;
+    case COMM_WINDOW_OPENING:
+        m_Window.State = COMM_WINDOW_OPEN;
+        break;
+    case COMM_WINDOW_OPEN:
+        break;
+    case COMM_WINDOW_CLOSING:
+        m_Window.State = COMM_WINDOW_CLOSED;
+        break;
     }
     m_Window.Layout(AsCamera(Win3DGetCamera()));
 
@@ -1105,7 +1091,7 @@ void CommChannel::WindowTick(float dt, CGameCamera* cam)
     int viewRect[4] = {screen[0], screen[1], screen[2], screen[3]};
     cam->SetViewport(viewRect);
 
-    if (!m_Window.Open)
+    if (m_Window.State == COMM_WINDOW_CLOSED)
     {
         return;
     }
@@ -1119,8 +1105,7 @@ void CommChannel::WindowTick(float dt, CGameCamera* cam)
             remaining -= step;
         } while (remaining > 0.0f);
     }
-    if (IsSpeakerWatched() && SimpleOfWatchable(GetSpeaker().Target()) == nullptr && m_Window.Open &&
-        !m_Window.CloseRequest)
+    if (IsSpeakerWatched() && SimpleOfWatchable(GetSpeaker().Target()) == nullptr)
     {
         CloseWindow();
     }
@@ -1129,7 +1114,7 @@ void CommChannel::WindowTick(float dt, CGameCamera* cam)
 // Retail: 0x004cc2c0
 void CommChannel::Cancel()
 {
-    if (m_Window.Open && !m_Window.CloseRequest)
+    if (m_Window.IsInUse())
     {
         CloseWindow();
     }
@@ -1415,7 +1400,7 @@ void CHUD_Receiver::UpdateInactive()
 // Retail: 0x004cd9d0
 void CHUD_Receiver::Update()
 {
-    if (m_PlayerChannel.m_Window.Open &&
+    if (m_PlayerChannel.m_Window.IsDrawn() &&
         (!(GetPerfOptionSlot(PERF_SLOT_DYNAMIC_COMM_HEAD) > 0.0f) || m_PlayerChannel.m_NoPortrait))
     {
         m_LowEndCommButton->ShowAndActivate();
@@ -1460,7 +1445,7 @@ void CHUD_Receiver::Draw()
     }
     RpTextureHandle* const backdropTexture = m_Backdrop.GetGPUHandle(0);
     CEngineLight* const portraitLight = m_Light;
-    if (m_PlayerChannel.m_Window.Open)
+    if (m_PlayerChannel.m_Window.IsDrawn())
     {
         m_PlayerChannel.DrawFrame();
         if (GetPerfOptionSlot(PERF_SLOT_DYNAMIC_COMM_HEAD) > 0.0f)
@@ -1719,7 +1704,7 @@ bool HUDCommIsWindowOpen()
     {
         return false;
     }
-    bool const open = instance->GetPlayerChannel().GetWindow().Open;
+    bool const open = instance->GetPlayerChannel().GetWindow().IsDrawn();
     return !IsLetterboxVisible() && open;
 }
 
