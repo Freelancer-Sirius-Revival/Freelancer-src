@@ -46,7 +46,7 @@ Content.dll routes `DOCK_REQUEST` to [[HandleDockRequest]], whose `TryStartDocki
 
 :::excerpt HandleDockRequest
 from: unsigned int targetType = 0;
-to: g_GcsConversations.QueueConversation
+to: response, false\);
 :::
 
 ## Port assignment and queueing

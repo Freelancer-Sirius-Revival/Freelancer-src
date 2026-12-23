@@ -140,7 +140,7 @@ When [[CSrvEqObj::LightFuse]] lights the first fuse with a `[destroy_root]` acti
 When [[CSrvEqObj::Destroy]] is called for the first time on an object that no player owns, with the kind `DESTROY_FUSE`, it sends `DEATH_FUSE_LIT`. [[CGcsCombatHandler::HandleMessage]] in Content.dll queues the ship's death conversation and returns its length. When the length is above 0, `Destroy` lights the fuse `death_comm` with that lifetime and returns without destroying the ship.
 
 :::excerpt CSrvEqObj::Destroy
-from: The controllers set how long the fuse burns
+from: float const lifetime = AskDeathFuseLifetime\(\);
 to: return false;
 caption: An NPC killed with a death conversation gets the death_comm fuse.
 :::
@@ -197,9 +197,7 @@ The clients see the results of server actions through `DAMAGEOBJECT` and `DESTRO
 
 [[CSrvEqObj::Explode]] reads the `explosion_arch` of the destroyed object. It applies a blast only when `radius` is above 0.0001 and `impulse`, `hull_damage` or `energy_damage` is above 0.0001.
 
-:::excerpt CSrvEqObj::Explode
-from: An explosion needs a radius and an effect
-to: GetOwnerSystem\(\)->Explode\(event\);
+:::excerpt CSrvGameObject::SetOffExplosion
 caption: Blast conditions and the explosion event of a destroyed object
 :::
 
@@ -216,9 +214,7 @@ The damage falls off in three bands. `d` is the distance from the blast point to
 | `radius²` | 1/3 |
 | beyond | none |
 
-:::excerpt src/Game/Server/Space/SrvEqObjDamage.cpp
-from: int EqObj_ExplosionBand
-to: return 0;
+:::excerpt GetExplosionBandAt
 caption: The distance band of each target
 :::
 

@@ -12,7 +12,7 @@ Content.dll selects an encounter for the zone. [[EncounterParameters::Spawn]] ch
 
 :::excerpt EncounterParameters::CreateFormationShips
 from: std::list<ContentNpcShipParams> blocks;
-to: system->CreateNpcShips\(&blocks, 0, &ships\);
+to: CreateNpcShips\(blocks, fromDock
 :::
 
 ## Content ship record
@@ -29,8 +29,8 @@ to: NPC_SHIP_CREATED
 The [[CContentNpcShip]] constructor fills a `pub::SpaceObj::ShipInfo` with archetype, loadout, position, costume, reputation and voice, and calls [[pub::SpaceObj::Create]]. It then sets the pilot's personality.
 
 :::excerpt CContentNpcShip::CContentNpcShip
-from: info.ShipArchID = GetShipArchID\(\);
-to: info.ControllerID = GetControllerID\(\);
+from: info.ControllerID = GetControllerID\(\);
+to: pub::SpaceObj::Create\(SpaceObjID, info\);
 :::
 
 ## Request validation and ID allocation
