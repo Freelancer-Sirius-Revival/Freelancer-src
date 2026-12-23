@@ -58,11 +58,6 @@ namespace
     }
 } // namespace
 
-JumpFXCompanion::~JumpFXCompanion()
-{
-    Clear();
-}
-
 // Retail: 0x00502de0
 JumpGateRingFX::JumpGateRingFX()
 {
@@ -538,7 +533,7 @@ namespace
     }
 
     // The effect moves with the ship from now on.
-    void AttachCompanionToShip(JumpFXCompanion& fx, CClientShipGameobj* ship, int index,
+    void AttachCompanionToShip(OwnedEffectCompanion& fx, CClientShipGameobj* ship, int index,
                                Transform const& xform)
     {
         if (fx.Effect != nullptr)

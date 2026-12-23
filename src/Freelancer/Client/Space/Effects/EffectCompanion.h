@@ -9,7 +9,7 @@ struct CGameLight;
 struct EffectArch;
 struct ISoundSource;
 
-// The owner must call Clear at the end.
+// The owner must call Clear at the end, or use OwnedEffectCompanion.
 struct EffectCompanion
 {
     EffectArch* EffectArchetype = nullptr;
@@ -27,4 +27,13 @@ struct EffectCompanion
     // Releases all of them.
     void Clear();
     void StopAndClear();
+};
+
+// Releases what it holds when it is destroyed.
+struct OwnedEffectCompanion : EffectCompanion
+{
+    OwnedEffectCompanion() = default;
+    ~OwnedEffectCompanion() { Clear(); }
+    OwnedEffectCompanion(OwnedEffectCompanion const&) = delete;
+    OwnedEffectCompanion& operator=(OwnedEffectCompanion const&) = delete;
 };

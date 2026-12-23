@@ -44,12 +44,6 @@ CCliThrusterEquipFX::CCliThrusterEquipFX(CEquip* equip, CClientGameobj* host)
     CliCreateEffectOneShot(FindEffectArch(&particles->ID), host, (int)root, &xform, &Companion);
 }
 
-// Retail: 0x0052edc0
-CCliThrusterEquipFX::~CCliThrusterEquipFX()
-{
-    Companion.Clear();
-}
-
 // Without power, the thrusters of the player's ship switch off.
 // Retail: 0x0052ee40
 void CCliThrusterEquipFX::Notify(Event code, void* param)

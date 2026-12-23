@@ -12,9 +12,8 @@
 struct CCliThrusterEquipFX : CClientEquip
 {
     CCliThrusterEquipFX(CEquip* equip, CClientGameobj* host);
-    ~CCliThrusterEquipFX() override;
     void Notify(Event code, void* param) override;
 
     // The particles of the exhaust.
-    EffectCompanion Companion = {};
+    OwnedEffectCompanion Companion;
 };
