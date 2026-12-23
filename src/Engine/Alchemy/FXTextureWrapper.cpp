@@ -70,8 +70,8 @@ namespace AlchemyImpl
         if (TexInfoLibrary()->FindTextureByCRC(&key, &record) < 0)
         {
             char message[0x2000];
-            g_Fdump(FDUMP_WARNING, FDUMP_WARNING_FMT, __FILE__, __LINE__,
-                  FormatFdumpText(message, TEX_INFO_RESOLVE_FAIL_FMT, TEX_INFO_KEY_NAME));
+            FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
+                    FormatFdumpText(message, TEX_INFO_RESOLVE_FAIL_FMT, TEX_INFO_KEY_NAME));
             return;
         }
         TexInfoLibrary()->CreatePlaybackGroup(record, &id);

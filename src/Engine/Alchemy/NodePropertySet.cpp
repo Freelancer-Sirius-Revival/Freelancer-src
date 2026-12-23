@@ -234,8 +234,7 @@ namespace AlchemyImpl
         }
         if (hash == NODE_CLASS_NAME_HASH)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
-                  "You can't set class name!!\n");
+            FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "You can't set class name!!\n");
             return GR_GENERIC;
         }
         return GR_ALE_CREATE_FAIL;

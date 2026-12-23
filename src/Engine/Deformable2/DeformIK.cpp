@@ -572,8 +572,7 @@ void SvdMatrix::PseudoInverse(SvdMatrix* out)
     SvdMatrix work = *this;
 
     if (!SvdCmp(&work.m_Cell[0][0], w, &v.m_Cell[0][0]))
-        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
-              "svdcmp: didnt approach a finite soln.");
+        FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "svdcmp: didnt approach a finite soln.");
 
     int index = 0;
     while (index < n)
@@ -667,9 +666,9 @@ bool CIkEvent::SetJoints(const DeformAimDesc& aim, const std::vector<int>& joint
     if (jointIDs.size() > (size_t)IK_MAX_JOINTS)
     {
         char message[0x2000];
-        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
-              FormatFdumpText(message, "too many joints specified for ik event. %d / %d",
-                                  (int)jointIDs.size(), IK_MAX_JOINTS));
+        FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
+                FormatFdumpText(message, "too many joints specified for ik event. %d / %d",
+                                (int)jointIDs.size(), IK_MAX_JOINTS));
         return false;
     }
     // The numbers of the locked joints follow the description.

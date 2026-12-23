@@ -76,8 +76,7 @@ namespace AlchemyImpl
                 continue;
             if (node->SetNodeTransform(slot, xform) == GR_OK)
                 continue;
-            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                  __FILE__, __LINE__, "Failed to set node transform. Continuing.");
+            FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "Failed to set node transform. Continuing.");
         }
         return GR_OK;
     }
@@ -332,8 +331,7 @@ namespace AlchemyImpl
             {
                 if (g_EffectNodeLibrary->CreateNodeByHash(rec.NameHash, &created) < 0)
                 {
-                    g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-                          __FILE__, __LINE__, "couldn't create instace of node\n");
+                    FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, "couldn't create instace of node\n");
                     return node;
                 }
                 node.Pointer = AsFX(created);
@@ -345,8 +343,7 @@ namespace AlchemyImpl
             desc.InterfaceName = FX_NODE_FACTORY;
             if (DACOM_Acquire()->CreateInstance(&desc, reinterpret_cast<void**>(&created)) < 0)
             {
-                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-                      __FILE__, __LINE__, "couldn't create instace of folder\n");
+                FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, "couldn't create instace of folder\n");
                 return node;
             }
             node.Pointer = AsFX(created);
@@ -512,8 +509,7 @@ namespace AlchemyImpl
                 continue;
             }
 
-            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-                  __FILE__, __LINE__, "Unknown associate combination\n");
+            FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, "Unknown associate combination\n");
         }
     }
 

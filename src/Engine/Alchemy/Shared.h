@@ -34,9 +34,6 @@ namespace AlchemyImpl
     // The red, green and blue of a new colour ramp.
     constexpr float DEFAULT_COLOR_KEY_GREY = 0.8f;
 
-    extern const char FDUMP_ERROR_FMT[];
-    extern const char FDUMP_WARNING_FMT[];
-
     // ---- Shared globals -------------------------------------------------
     extern char g_ResolvedName[0x100];
 
@@ -54,11 +51,6 @@ namespace AlchemyImpl
     unsigned long HashNameCRC(const char* name);
     void CopyCString(char* dest, unsigned long destChars, const char* src);
     void FixColideFieldAlias(char* name);
-
-    // ---- FDUMP helpers ----------------------------------------------------
-    void FdumpAlchemyError(const char* file, int line, const char* message);
-    void FdumpAlchemyWarning(const char* file, int line, const char* message);
-    void FdumpDrawContextError(const char* file, int line, const char* message);
 
     class CGenericFXObjectBase;
 

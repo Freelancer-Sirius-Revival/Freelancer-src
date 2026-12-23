@@ -79,8 +79,7 @@ namespace AlchemyImpl
             AsFXNode(existing.Pointer)->GetInstanceName(&existingName);
             if (std::strcmp(existingName, name) != 0)
             {
-                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-                      __FILE__, __LINE__, "Different name generates same Hash");
+                FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, "Different name generates same Hash");
             }
             return GR_OK;
         }
@@ -164,8 +163,7 @@ namespace AlchemyImpl
             {
                 const std::string message = std::string("Unable to create instance of node \"") +
                     name + "\". Aborting node library load.\n";
-                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-                      __FILE__, __LINE__, message.c_str());
+                FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, message.c_str());
                 break;
             }
 
@@ -175,8 +173,7 @@ namespace AlchemyImpl
             {
                 const std::string message = std::string("DACOM class \"") + name +
                     "\" does not implement IFxNode. Aborting node library load.\n";
-                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-                      __FILE__, __LINE__, message.c_str());
+                FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, message.c_str());
                 break;
             }
 
@@ -187,8 +184,8 @@ namespace AlchemyImpl
             set.Pointer->GetPropName(NODE_NAME_HASH, &currentName);
             if (currentName == nullptr || currentName[0] == '\0')
             {
-                g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                      __FILE__, __LINE__, "This node has empty name. Alchemy give new name for this node.");
+                FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
+                        "This node has empty name. Alchemy give new name for this node.");
                 currentName = "unnamed";
                 unsigned long suffix = 0;
                 while (Find(library->HashNodeName(currentName)) != nullptr)

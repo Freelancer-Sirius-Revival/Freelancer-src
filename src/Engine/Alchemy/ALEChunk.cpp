@@ -45,9 +45,7 @@ namespace AlchemyImpl
         m_Handle = (unsigned long)m_Filesys->OpenByDesc(&desc);
         if (m_Handle == NO_FILE_HANDLE)
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-                  __FILE__, __LINE__,
-                  "Couldn't create write chunk\n");
+            FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, "Couldn't create write chunk\n");
             return false;
         }
         return true;

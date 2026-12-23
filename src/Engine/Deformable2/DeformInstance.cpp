@@ -92,9 +92,8 @@ namespace
             return;
 
         char message[0x2000];
-        g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__,
-              FormatFdumpText(message, "Deformable: create: cannot connect parts %s<->%s",
-                                  name, name));
+        FdumpAt(FDUMP_ERROR, __FILE__, __LINE__,
+                FormatFdumpText(message, "Deformable: create: cannot connect parts %s<->%s", name, name));
     }
 
     const float RAND_TO_UNIT = 3.051851e-05f;
@@ -102,9 +101,9 @@ namespace
     void LogPartFailure(const char* path, const char* reason)
     {
         char message[0x2000];
-        g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__,
-              FormatFdumpText(message, "Deformable: create: part %s: %s; the character is not created",
-                                  path, reason));
+        FdumpAt(FDUMP_ERROR, __FILE__, __LINE__,
+                FormatFdumpText(message, "Deformable: create: part %s: %s; the character is not created",
+                                path, reason));
     }
 } // namespace
 
@@ -148,8 +147,8 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
     context.Hardpoint = nullptr;
     if (g_Engine->QueryInterface(IID_IHardpoint, (void**)(&context.Hardpoint)) < 0)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
-              "Deform: Unable to acquire IID_IHardpoint, unable to continue");
+        FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
+                "Deform: Unable to acquire IID_IHardpoint, unable to continue");
     }
     WalkHardpoints(&HardpointConnectCallback, &context);
 
@@ -239,7 +238,7 @@ bool CDeformInstance::LoadMeshes(DeformPartDesc* entry, DeformPart& part, FLODHo
     if (lodCap <= 0)
     {
         entry->LODCount = 0;
-        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__, "no meshes found");
+        FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "no meshes found");
         return false;
     }
 
@@ -281,8 +280,7 @@ bool CDeformInstance::LoadMeshes(DeformPartDesc* entry, DeformPart& part, FLODHo
     entry->LODCount = loadedCount;
     if (loadedCount > 0 && !part.BindMeshes(holder, loaded, loadedCount))
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-              __FILE__, __LINE__, "warning: couldnt create part.");
+        FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "warning: couldnt create part.");
     }
     return loadedCount > 0;
 }
@@ -335,7 +333,7 @@ bool CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
     const char* failure = nullptr;
     if (!skel->Load(skelName, rootFs))
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__, "couldnt load skeleton");
+        FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "couldnt load skeleton");
         failure = "cannot load the skeleton";
     }
     else
@@ -343,8 +341,7 @@ bool CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
         holder = new FLODHolder;
         if (!holder->AttachSkeleton(skel))
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
-                  "couldnt create skeleton");
+            FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "couldnt create skeleton");
             failure = "cannot create the skeleton";
         }
         else if (!LoadMeshes(entry, part, holder, rootFs, baseName))
@@ -871,8 +868,7 @@ bool CDeformInstance::CollectJointChain(const DeformAimDesc& aim, std::vector<in
             if (blocked)
             {
                 UnregisterJoints(aim.EndPart, cursor);
-                g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
-                      START_AIM_BLOCKED);
+                FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, START_AIM_BLOCKED);
                 return false;
             }
             g_Animation->RegisterHandle((unsigned long)cursor);
@@ -949,8 +945,8 @@ bool CDeformInstance::WalkHardpoints(HardpointUserFn userFn, void* userData)
     IHardpoint* hardpoint = nullptr;
     if (g_Engine->QueryInterface(IID_IHardpoint, (void**)(&hardpoint)) < 0)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
-              "Deform: Unable to acquire IID_IHardpoint, unable to continue");
+        FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
+                "Deform: Unable to acquire IID_IHardpoint, unable to continue");
         if (hardpoint != nullptr)
             hardpoint->Release();
         return false;

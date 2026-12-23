@@ -205,7 +205,7 @@ void UTFWalker::ReportFault(const char* problem, const char* node) const
     char message[0x400];
     _snprintf(message, sizeof(message), "UTF file '%s', node '%s': %s\n", m_ArchivePath, node, problem);
     message[sizeof(message) - 1] = '\0';
-    g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__, message);
+    FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, message);
 }
 
 int UTFWalker::GetAttributes(const char* path, const UTFHandle* base) const

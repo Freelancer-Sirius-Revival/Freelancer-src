@@ -73,8 +73,8 @@ CDeformMesh* LoadDeformMesh(FLODHolder* holder, IFileSystem* meshFs, const char*
     if (result == nullptr)
     {
         char message[0x2000];
-        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
-              FormatFdumpText(message, "Deformable: Could not load mesh %s", name));
+        FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
+                FormatFdumpText(message, "Deformable: Could not load mesh %s", name));
         return nullptr;
     }
     s_MeshCache[key] = result;

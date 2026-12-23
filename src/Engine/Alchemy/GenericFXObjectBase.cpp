@@ -112,8 +112,7 @@ namespace AlchemyImpl
         CreatePropertySet();
         if (desc == nullptr)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
-                  "you should set DACOMDESC for create FxNode\n");
+            FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "you should set DACOMDESC for create FxNode\n");
         }
         else
         {
@@ -422,8 +421,7 @@ namespace AlchemyImpl
     {
         if (index >= m_AssociatedFields.size())
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-                  __FILE__, __LINE__, "Index range over.\n");
+            FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, "Index range over.\n");
             return GR_GENERIC;
         }
         *out = m_AssociatedFields[index].Pointer;

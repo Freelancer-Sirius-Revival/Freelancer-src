@@ -42,8 +42,7 @@ namespace AlchemyImpl
         {
             if (std::strcmp(existing->GetName(), archetype->GetName()) != 0)
             {
-                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-                      __FILE__, __LINE__, "Different name generates same Hash");
+                FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, "Different name generates same Hash");
             }
             return GR_GENERIC;
         }

@@ -86,24 +86,6 @@ namespace AlchemyImpl
         CopyCString(name, ALE_NAME_MAX, COLLIDE_FIXED);
     }
 
-    const char FDUMP_ERROR_FMT[] = "%s(%d) : ERROR:General:%s";
-    const char FDUMP_WARNING_FMT[] = "%s(%d) : WARNING:General:%s";
-
-    void FdumpAlchemyError(const char* file, int line, const char* message)
-    {
-        g_Fdump(FDUMP_ERROR, FDUMP_ERROR_FMT, file, line, message);
-    }
-
-    void FdumpAlchemyWarning(const char* file, int line, const char* message)
-    {
-        g_Fdump(FDUMP_WARNING, FDUMP_WARNING_FMT, file, line, message);
-    }
-
-    void FdumpDrawContextError(const char* file, int line, const char* message)
-    {
-        g_Fdump(FDUMP_ERROR, FDUMP_ERROR_FMT, file, line, message);
-    }
-
     IAlchemy* g_EffectAlchemy = nullptr;
     IFxNodeLibrary* g_EffectNodeLibrary = nullptr;
     IFxMeshFactory* g_FXMeshFactory = nullptr;

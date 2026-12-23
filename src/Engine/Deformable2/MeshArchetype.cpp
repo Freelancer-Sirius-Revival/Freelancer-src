@@ -89,9 +89,8 @@ namespace
         if (g_MaterialLibrary->FindMaterialByCRC(&query, &group->Material) < 0)
         {
             char message[0x2000];
-            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
-                    FormatFdumpText(message, "couldnt find material %s for %s", materialName,
-                                    groupName));
+            FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
+                    FormatFdumpText(message, "couldnt find material %s for %s", materialName, groupName));
             return;
         }
 
@@ -156,7 +155,7 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
             else
             {
                 char message[0x2000];
-                g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
+                FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                         FormatFdumpText(message, "couldnt open dfm face group"));
             }
             if (child != nullptr)
@@ -701,8 +700,7 @@ bool CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, bool force)
                 vb->Listing.VertexBuffer, (unsigned int*)&vb->Listing.BaseVertex, &streamDesc, 0,
                 (unsigned int)m_PointIndices.size()) < 0)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
-                  "failed to copy deformable verts during update_verts");
+            FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "failed to copy deformable verts during update_verts");
             g_VertexBuffer->UnlockVB(vb->Listing.VertexBuffer);
             return false;
         }
