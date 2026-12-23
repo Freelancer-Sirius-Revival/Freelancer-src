@@ -874,102 +874,107 @@ bool CEqObj::GetExplosionDmgBoundingSphere(float& outRadius, Vector& outCenter) 
     return true;
 }
 
-// The result is in the space of the object.
-// Retail: 0x062abde0
-void CEqObj::ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCenter) const
+// The sphere starts at the middle of the box around all spheres and grows until it covers each one.
+// Damage depends on this rounding.
+void CEqObj::ComputePartBoundingSphere(long rootInstance, Transform const& rootXform, unsigned short subObjID,
+                                       float& outRadius, Vector& outCenter) const
 {
-    // As ArchGroup::GetBoundingSphere, for the parts of the root group. Damage depends on this
-    // rounding.
+    float rootExtent = 0.0f;
+    Vector rootLocal = {0.0f, 0.0f, 0.0f};
+    DALib::g_Engine->GetInstanceExtent(rootInstance, INSTANCE_EXTENT_SELF, &rootExtent, &rootLocal);
+    Vector const rootCenter = TransformPoint(rootXform, rootLocal);
 
-    Transform const& xform = GetTransform();
-    const InstanceIndex instance = m_EngineInstanceID;
+    float minX = rootCenter.x - rootExtent;
+    float maxX = rootCenter.x + rootExtent;
+    float minY = rootCenter.y - rootExtent;
+    float maxY = rootCenter.y + rootExtent;
+    float minZ = rootCenter.z - rootExtent;
+    float maxZ = rootCenter.z + rootExtent;
 
-    float rootRadius;
-    Vector rootLocal;
-    DALib::g_Engine->GetInstanceExtent(instance, INSTANCE_EXTENT_SELF, &rootRadius, &rootLocal);
-    Vector const rootWorld = TransformPoint(xform, rootLocal);
-    float minX = rootWorld.x - rootRadius;
-    float maxX = rootWorld.x + rootRadius;
-    float minY = rootWorld.y - rootRadius;
-    float maxY = rootWorld.y + rootRadius;
-    float minZ = rootWorld.z - rootRadius;
-    float maxZ = rootWorld.z + rootRadius;
+    std::vector<Geometry::Sphere> childSpheres;
 
-    std::vector<Geometry::Sphere> children;
     for (InstanceIndex child = DALib::g_Engine->GetRelatedInstance(
-             instance, RELATED_DESCENDANTS, INVALID_INSTANCE_INDEX);
+             rootInstance, RELATED_DESCENDANTS, INVALID_INSTANCE_INDEX);
          child != INVALID_INSTANCE_INDEX;
-         child = DALib::g_Engine->GetRelatedInstance(instance, RELATED_DESCENDANTS, child))
+         child = DALib::g_Engine->GetRelatedInstance(rootInstance, RELATED_DESCENDANTS, child))
     {
-        if (InstToSubobjID(child) != SUBOBJ_ID_ROOT)
+        if (InstToSubobjID(child) != subObjID)
             continue;
 
-        float childRadius;
+        float childExtent = 0.0f;
         Vector childLocal;
-        DALib::g_Engine->GetInstanceExtent(child, INSTANCE_EXTENT_SELF, &childRadius, &childLocal);
-        Transform const& childXform =
-            *DALib::g_Engine->GetInstanceTransform(child);
-        Geometry::Sphere sphere;
-        sphere.center = TransformPoint(childXform, childLocal);
-        sphere.radius = childRadius;
-        children.push_back(sphere);
+        DALib::g_Engine->GetInstanceExtent(child, INSTANCE_EXTENT_SELF, &childExtent, &childLocal);
 
-        double const lowX = (double)sphere.center.x - sphere.radius;
-        if (!(minX < lowX))
-            minX = (float)lowX;
-        double const highX = (double)sphere.center.x + sphere.radius;
-        if (!(maxX > highX))
-            maxX = (float)highX;
-        double const lowY = (double)sphere.center.y - sphere.radius;
-        if (!(minY < lowY))
-            minY = (float)lowY;
-        double const highY = (double)sphere.center.y + sphere.radius;
-        if (!(maxY > highY))
-            maxY = (float)highY;
-        double const lowZ = (double)sphere.center.z - sphere.radius;
-        if (!(minZ < lowZ))
-            minZ = (float)lowZ;
-        double const highZ = (double)sphere.center.z + sphere.radius;
-        if (!(maxZ > highZ))
-            maxZ = (float)highZ;
+        Vector const childCenter = TransformPoint(*DALib::g_Engine->GetInstanceTransform(child), childLocal);
+
+        Geometry::Sphere sphere;
+        sphere.center = childCenter;
+        sphere.radius = childExtent;
+        childSpheres.push_back(sphere);
+
+        // The sums are rounded to float only where they are stored.
+        double const candMinX = (double)childCenter.x - childExtent;
+        if (!(minX < candMinX))
+            minX = (float)candMinX;
+        double const candMaxX = (double)childCenter.x + childExtent;
+        if (!(maxX > candMaxX))
+            maxX = (float)candMaxX;
+        double const candMinY = (double)childCenter.y - childExtent;
+        if (!(minY < candMinY))
+            minY = (float)candMinY;
+        double const candMaxY = (double)childCenter.y + childExtent;
+        if (!(maxY > candMaxY))
+            maxY = (float)candMaxY;
+        double const candMinZ = (double)childCenter.z - childExtent;
+        if (!(minZ < candMinZ))
+            minZ = (float)candMinZ;
+        double const candMaxZ = (double)childCenter.z + childExtent;
+        if (!(maxZ > candMaxZ))
+            maxZ = (float)candMaxZ;
     }
 
-    double const sumX = (double)maxX + minX;
-    double const sumY = (double)maxY + minY;
+    // Only the z sum is rounded before it is halved.
+    outCenter.x = (float)(((double)maxX + minX) * 0.5);
+    outCenter.y = (float)(((double)maxY + minY) * 0.5);
     float const sumZ = (float)((double)maxZ + minZ);
-    outCenter.x = (float)(sumX * 0.5f);
-    outCenter.y = (float)(sumY * 0.5f);
-    outCenter.z = (float)((double)sumZ * 0.5f);
+    outCenter.z = (float)((double)sumZ * 0.5);
 
-    double const widthX = (double)maxX - minX;
-    float const widthY = (float)((double)maxY - minY);
-    float const widthZ = (float)((double)maxZ - minZ);
-    double const bestXY = (widthX > widthY) ? widthX : (double)widthY;
-    double const widest = (bestXY > widthZ) ? bestXY : (double)widthZ;
-    double const half = widest * 0.5f;
-    outRadius = (float)half;
+    // spanX is not rounded.
+    double const spanX = (double)maxX - minX;
+    float const spanY = (float)((double)maxY - minY);
+    float const spanZ = (float)((double)maxZ - minZ);
+    double maxSpan = (spanX > spanY) ? spanX : (double)spanY;
+    if (!(maxSpan > spanZ))
+        maxSpan = spanZ;
+    double const halfSpan = maxSpan * 0.5;
+    outRadius = (float)halfSpan;
 
-    // Grows until all spheres are inside.
     {
-        double const dx = (double)outCenter.x - rootWorld.x;
-        double const dy = (double)outCenter.y - rootWorld.y;
-        double const dz = (double)outCenter.z - rootWorld.z;
-        double const reach = std::sqrt((dz * dz + dy * dy) + dx * dx) + rootRadius;
-        if (reach > half)
+        double const dx = (double)outCenter.x - rootCenter.x;
+        double const dy = (double)outCenter.y - rootCenter.y;
+        double const dz = (double)outCenter.z - rootCenter.z;
+        double const reach = std::sqrt((dz * dz + dy * dy) + dx * dx) + rootExtent;
+        if (reach > halfSpan)
             outRadius = (float)reach;
     }
 
-    for (Geometry::Sphere const& child : children)
+    for (Geometry::Sphere const& sphere : childSpheres)
     {
-        double const dx = (double)child.center.x - outCenter.x;
-        double const dy = (double)child.center.y - outCenter.y;
-        double const dz = (double)child.center.z - outCenter.z;
-        double const reach = std::sqrt((dz * dz + dy * dy) + dx * dx) + child.radius;
+        double const dx = (double)sphere.center.x - outCenter.x;
+        double const dy = (double)sphere.center.y - outCenter.y;
+        double const dz = (double)sphere.center.z - outCenter.z;
+        double const reach = std::sqrt((dz * dz + dy * dy) + dx * dx) + sphere.radius;
         if (reach > outRadius)
             outRadius = (float)reach;
     }
 
-    outCenter = InverseTransformPoint(xform, outCenter);
+    outCenter = InverseTransformPoint(rootXform, outCenter);
+}
+
+// Retail: 0x062abde0
+void CEqObj::ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCenter) const
+{
+    ComputePartBoundingSphere(m_EngineInstanceID, GetTransform(), SUBOBJ_ID_ROOT, outRadius, outCenter);
 }
 
 // Retail: 0x062ac230

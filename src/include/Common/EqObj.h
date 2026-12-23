@@ -201,8 +201,15 @@ protected:
 
     // An entry for each docking sphere, also if its animation fails.
     void InitDockingPoints(unsigned int baseID);  // retail: init_docking_points
+    // The sphere around the root group, in the space of the object.
     // retail: compute_explosion_dmg_bounding_sphere
     void ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCenter) const;
+
+public:
+    // The sphere around rootInstance and the parts below it that belong to subObjID, in the space of
+    // rootXform.
+    void ComputePartBoundingSphere(long rootInstance, Transform const& rootXform, unsigned short subObjID,
+                                   float& outRadius, Vector& outCenter) const;
 
 private:
     void UpdateDockingAnimations(float dt);  // retail: update_docking_animations
