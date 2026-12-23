@@ -35,12 +35,6 @@ SystemManager::SystemManager()
     , Repair()
     , PersonalityData()
 {
-    std::memset(&Thrust, 0, sizeof(Thrust));
-
-    Timers.Construct();
-    GunGroups.Construct();
-
-    std::memset(&SelfTarget, 0, sizeof(SelfTarget));
 }
 
 SystemManager::~SystemManager()

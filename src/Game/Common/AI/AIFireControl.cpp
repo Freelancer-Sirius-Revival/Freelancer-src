@@ -231,10 +231,7 @@ bool SystemManagerGunGroupManager::IsLineOfFireBlocked(IObjRW* target, unsigned 
             return false;
 
         LauncherFireCacheSlot& newSlot = slots[freeIndex];
-        newSlot.NeedsRefresh = 1;
-        newSlot.Age = 0.0f;
-        newSlot.RefreshTimer = 0.0f;
-        newSlot.Blocked = 0;
+        newSlot = LauncherFireCacheSlot();
         newSlot.InUse = 1;
         newSlot.TargetID = targetID;
         newSlot.HardpointID = hardpointID;

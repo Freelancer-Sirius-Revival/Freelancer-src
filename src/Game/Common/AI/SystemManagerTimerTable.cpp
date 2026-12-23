@@ -185,31 +185,6 @@ bool SystemManagerTimerTable::IsMissileWithinEvadeAfterburnTime() const
     return best <= m_Owner->PersonalityData.MissileReaction.EvadeAfterburnMissileReactionTime;
 }
 
-// Retail: 0x062e6af0
-void SystemManagerTimerTable::Construct()
-{
-    m_ObjectDB = nullptr;
-    m_Owner = nullptr;
-    m_ScannerEquipID = 0;
-    m_Built = 0;
-    m_KeepCache = 0;
-    m_MaxCombinedHealth = 0.0f;
-    m_DamageLevel = 0.0f;
-
-    SustainedThresholdTimer* const timers = this->m_Timers;
-    for (int i = 0; i < TIMER_CHANNEL_COUNT; ++i)
-    {
-        timers[i].Active = 0;
-        timers[i].TriggerThreshold = 100.0f;
-        timers[i].Duration = 1.0f;
-        timers[i].Accumulator = 0.0f;
-    }
-
-    m_DecayScale = 0.5f;
-
-    m_MinMissileImpactTime = NO_MISSILE_IMPACT_TIME;
-}
-
 // Retail: 0x062e8720
 void SystemManagerTimerTable::OnMissileLaunched(BehaviorMissileLaunchedEvent const& launch)
 {
