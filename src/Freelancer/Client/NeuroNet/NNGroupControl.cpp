@@ -570,6 +570,60 @@ void CNNGroupControl::ClearMembersAndRequests()
     m_Requests.clear();
 }
 
+// Commits the entry or discards it. A second invitation of the same player changes nothing.
+void CNNGroupControl::ReceiveInvitation(ChatMessageEntry* entry, unsigned playerID)
+{
+    ChatID const from = ChatIDForPlayer(playerID);
+    for (NNGroupRequest& request : m_Requests)
+    {
+        if (request.From.ID == from.ID && request.ShipID == 0)
+        {
+            DiscardEntry(entry);
+            return;
+        }
+    }
+    NNGroupRequest request;
+    request.TimestampMs = GroupNowMsRounded();
+    request.From = from;
+    request.ShipID = 0;
+    m_Requests.push_back(request);
+    RefreshRequestDisplay();
+
+    RenderDisplayList const* const name = FindChatNameForWord(playerID);
+    if (name == nullptr)
+    {
+        DiscardEntry(entry);
+        return;
+    }
+    RdlAppendStyle(entry->Body, TEXT_STYLE_NOTICE);
+    AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_INVITE_FROM], name);
+    ChatCommitEntries();
+}
+
+void CNNGroupControl::RemoveAllInvitations()
+{
+    size_t const before = m_Requests.size();
+    m_Requests.remove_if([](NNGroupRequest const& request)
+                         { return request.ShipID == 0 && request.From.ID != CHAT_ID_NONE.ID; });
+    if (m_Requests.size() != before)
+        RefreshRequestDisplay();
+}
+
+void CNNGroupControl::RemoveInvitation(ChatID from)
+{
+    if (from.ID == CHAT_ID_NONE.ID)
+        return;
+    for (std::list<NNGroupRequest>::iterator it = m_Requests.begin(); it != m_Requests.end(); ++it)
+    {
+        if (it->ShipID == 0 && it->From.ID == from.ID)
+        {
+            m_Requests.erase(it);
+            RefreshRequestDisplay();
+            return;
+        }
+    }
+}
+
 // Joining a group removes all invitations, a new member only the invitation of that player.
 // Retail: 0x00463630
 void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes)
@@ -601,73 +655,20 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
         return;
 
     case BaseGroupMessage::INVITE_RECEIVED:
-    {
-        for (NNGroupRequest& request : m_Requests)
-        {
-            if (request.From.ID == key.ID && request.ShipID == 0)
-            {
-                DiscardEntry(entry);
-                return;
-            }
-        }
-        NNGroupRequest request;
-        request.TimestampMs = GroupNowMsRounded();
-        request.From = key;
-        request.ShipID = 0;
-        m_Requests.push_back(request);
-        RefreshRequestDisplay();
-
-        RenderDisplayList const* const name = FindChatNameForWord(payload);
-        if (name == nullptr)
-            break;
-        RdlAppendStyle(entry->Body, TEXT_STYLE_NOTICE);
-        AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_INVITE_FROM], name);
-        ChatCommitEntries();
+        ReceiveInvitation(entry, payload);
         return;
-    }
 
     case BaseGroupMessage::JOINED_GROUP:
-    {
-        bool erased = false;
-        std::list<NNGroupRequest>::iterator it = m_Requests.begin();
-        while (it != m_Requests.end())
-        {
-            if (it->ShipID == 0 && it->From.ID != CHAT_ID_NONE.ID)
-            {
-                it = m_Requests.erase(it);
-                erased = true;
-            }
-            else
-            {
-                ++it;
-            }
-        }
-        if (erased)
-            RefreshRequestDisplay();
+        RemoveAllInvitations();
         m_GroupMembers.insert(key.ID);
         RefreshRequestDisplay();
-
         PostNameNotice(entry, m_Texts[NN_GROUP_TEXT_JOINED_GROUP], payload);
         return;
-    }
 
     case BaseGroupMessage::MEMBER_JOINED:
-        if (key.ID != CHAT_ID_NONE.ID)
-        {
-            for (std::list<NNGroupRequest>::iterator it = m_Requests.begin();
-                 it != m_Requests.end(); ++it)
-            {
-                if (it->ShipID == 0 && it->From.ID == key.ID)
-                {
-                    m_Requests.erase(it);
-                    RefreshRequestDisplay();
-                    break;
-                }
-            }
-        }
+        RemoveInvitation(key);
         m_GroupMembers.insert(key.ID);
         RefreshRequestDisplay();
-
         PostNameNotice(entry, m_Texts[NN_GROUP_TEXT_NEW_MEMBER], payload);
         return;
 
@@ -681,7 +682,6 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
     case BaseGroupMessage::MEMBER_LEFT:
         m_GroupMembers.erase(key.ID);
         RefreshRequestDisplay();
-
         PostNameNotice(entry, m_Texts[NN_GROUP_TEXT_MEMBER_LEFT], payload);
         return;
 
