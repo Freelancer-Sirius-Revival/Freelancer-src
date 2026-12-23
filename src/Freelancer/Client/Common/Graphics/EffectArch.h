@@ -32,9 +32,8 @@ struct EffectArch
     unsigned char LgtColorG;
     unsigned char LgtColorB;
     unsigned char LgtColorA;
-    // EFFECT_ARCH_FLAG_LOOPING is the only bit in use.
-    unsigned char Flags;
-    unsigned char FlagsHigh[3];          // always 0
+    bool Looping;                        // the effect type has a run_time below 0: the effect
+                                         // runs until it is stopped
     int RefCount;
 
     EffectArch();
@@ -59,11 +58,7 @@ struct EffectArch
 
 private:
     unsigned ColorDword() const;
-    unsigned FlagsDword() const;
 };
-
-// The effect type has a run_time below 0: the effect runs until it is stopped.
-static unsigned char const EFFECT_ARCH_FLAG_LOOPING = 1;
 
 // Reads an effects ini file: [Effect], [EffectLOD], [EffectType], [VisEffect], [BeamSpear] and
 // [BeamBolt]. With reload a second [Effect] of the same nickname changes the first one, otherwise

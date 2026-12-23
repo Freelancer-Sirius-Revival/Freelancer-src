@@ -228,7 +228,7 @@ namespace
         ISoundSource* const sound = companion->Sound;
         if (sound != nullptr)
         {
-            sound->SetLooping((arch->Flags & EFFECT_ARCH_FLAG_LOOPING) != 0);
+            sound->SetLooping(arch->Looping);
             if (arch->SndEffect == nullptr || sound->Start(arch->SndEffect, 0) == 0)
             {
                 sound->Release();

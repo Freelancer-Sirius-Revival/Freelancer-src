@@ -655,7 +655,7 @@ namespace
         }
         if (sound != nullptr)
         {
-            sound->SetLooping((effectArch->Flags & EFFECT_ARCH_FLAG_LOOPING) != 0);
+            sound->SetLooping(effectArch->Looping);
             if (effectArch->SndEffect == nullptr ||
                 !sound->Start(effectArch->SndEffect, 0))
             {

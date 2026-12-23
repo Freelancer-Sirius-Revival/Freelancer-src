@@ -96,14 +96,6 @@ unsigned EffectArch::ColorDword() const
            (unsigned)LgtColorR;
 }
 
-unsigned EffectArch::FlagsDword() const
-{
-    return (unsigned)Flags |
-           ((unsigned)FlagsHigh[0] << 8) |
-           ((unsigned)FlagsHigh[1] << 16) |
-           ((unsigned)FlagsHigh[2] << 24);
-}
-
 // Retail: 0x0040eac0
 int EffectArchLoadINI(char const* path, bool reload)
 {
@@ -161,10 +153,7 @@ EffectArch::EffectArch()
     LgtColorG = 0xff;
     LgtColorB = 0xff;
     LgtColorA = 0xff;
-    Flags = 0;
-    FlagsHigh[0] = 0;
-    FlagsHigh[1] = 0;
-    FlagsHigh[2] = 0;
+    Looping = false;
     RefCount = 0;
 }
 
@@ -214,10 +203,7 @@ bool EffectArch::ParseValue(INIReader* reader)
                   __FILE__, __LINE__, EffectType);
             return true;
         }
-        if (info->RunTime < 0.0f)
-            Flags = (unsigned char)(Flags | EFFECT_ARCH_FLAG_LOOPING);
-        else
-            Flags = (unsigned char)(Flags & ~EFFECT_ARCH_FLAG_LOOPING);
+        Looping = info->RunTime < 0.0f;
         return true;
     }
     if (reader->IsValue("vis_effect"))
@@ -381,16 +367,12 @@ void EffectArch::Merge(EffectArch const* incoming)
         LgtRadius = incoming->LgtRadius;
     }
 
-    unsigned const oldFlags = FlagsDword();
-    unsigned const newFlags = incoming->FlagsDword();
-    if (newFlags == oldFlags)
-        return;
-
-    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %x: 'flags' changed to %x.", __FILE__, __LINE__, oldFlags, newFlags);
-    Flags = incoming->Flags;
-    FlagsHigh[0] = incoming->FlagsHigh[0];
-    FlagsHigh[1] = incoming->FlagsHigh[1];
-    FlagsHigh[2] = incoming->FlagsHigh[2];
+    if (incoming->Looping != Looping)
+    {
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %x: 'flags' changed to %x.", __FILE__, __LINE__,
+              (unsigned)Looping, (unsigned)incoming->Looping);
+        Looping = incoming->Looping;
+    }
 }
 
 // Retail: 0x0040ef30
