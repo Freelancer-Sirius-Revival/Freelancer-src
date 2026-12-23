@@ -1687,6 +1687,70 @@ void CHUD_Status::TractorInAllLoot()
     }
 }
 
+void CHUD_Status::OpenView(bool weaponList)
+{
+    if (!m_Expanded)
+        ToggleExpanded();
+    m_ShowWeaponList = weaponList;
+    SetGameSessionFlags(SESSION_WEAPON_LIST, weaponList);
+}
+
+// The changes since the last selection are stored in the old group, except with
+// s_ExplicitGroupAssignment.
+void CHUD_Status::SelectWeaponGroup(int group)
+{
+    if (!s_ExplicitGroupAssignment)
+        g_WeaponGroups.StoreActive(g_WeaponGroups.GetCurrent());
+    g_WeaponGroups.SetCurrent(group);
+    g_WeaponGroups.Activate(group);
+    m_ActiveWeaponGroup = group;
+    RememberWeaponGroup(group);
+    m_RefreshTimer = s_RefreshSeconds;
+}
+
+void CHUD_Status::AssignWeaponGroup(int group)
+{
+    g_WeaponGroups.StoreActive(group);
+    RememberWeaponGroup(group);
+    if (s_ShowWeaponGroups)
+        m_RefreshTimer = s_RefreshSeconds;
+}
+
+void CHUD_Status::ToggleWeapon(unsigned index)
+{
+    if (index >= m_Weapons.size())
+        return;
+    ToggleLauncher(m_Weapons[index].SubID);
+    m_RefreshTimer = s_RefreshSeconds;
+}
+
+void CHUD_Status::FireWeapon(unsigned index)
+{
+    if (index >= m_Weapons.size())
+        return;
+    IObjRW* const player = GetPlayerObjRW();
+    if (player == nullptr)
+        return;
+    unsigned short subID = m_Weapons[index].SubID;
+    Vector const aim = g_HUDTargetableObjects->GetAimPoint();
+    static_cast<IObjAffect*>(player)->FireWeapons(&subID, 1, &aim, (int)GetPlayerConnectionID());
+}
+
+// The direction keys turn the camera of the turret view or the ship.
+void CHUD_Status::TurnShipOrCamera(unsigned direction)
+{
+    // Left, right, up, down.
+    static unsigned const TURRET_COMMANDS[4] = {
+        USER_LOOK_ROTATE_CAMERA_LEFT, USER_LOOK_ROTATE_CAMERA_RIGHT, USER_LOOK_ROTATE_CAMERA_UP,
+        USER_LOOK_ROTATE_CAMERA_DOWN};
+    static unsigned const SHIP_COMMANDS[4] = {USER_Y_ROTATE, USER_Y_UNROTATE, USER_X_ROTATE,
+                                              USER_X_UNROTATE};
+    if (RearView)
+        return;
+    bool const turnCamera = TurretView && g_TurretViewKeysTurnCamera;
+    HUDPostCommand(turnCamera ? TURRET_COMMANDS[direction] : SHIP_COMMANDS[direction], true);
+}
+
 // The numbers of the weapon keys count from the start of the list, also when it is scrolled.
 // Retail: 0x004dba50
 bool CHUD_Status::OnEvent(unsigned msgID)
@@ -1750,13 +1814,11 @@ bool CHUD_Status::OnEvent(unsigned msgID)
         return true;
 
     case USER_SWITCH_TO_PLAYER_SHIP:
+        OpenView(false);
+        return true;
+
     case USER_SWITCH_TO_WEAPON_LIST:
-        if (!m_Expanded)
-        {
-            ToggleExpanded();
-        }
-        m_ShowWeaponList = msgID == USER_SWITCH_TO_WEAPON_LIST;
-        SetGameSessionFlags(SESSION_WEAPON_LIST, msgID == USER_SWITCH_TO_WEAPON_LIST);
+        OpenView(true);
         return true;
 
     case USER_STATUS:
@@ -1784,19 +1846,8 @@ bool CHUD_Status::OnEvent(unsigned msgID)
     case USER_WEAPON_GROUP4:
     case USER_WEAPON_GROUP5:
     case USER_WEAPON_GROUP6:
-    {
-        // The changes since the last selection are stored in the old group, except with
-        // s_ExplicitGroupAssignment.
-        int const group = (int)(msgID - USER_WEAPON_GROUP1);
-        if (!s_ExplicitGroupAssignment)
-            g_WeaponGroups.StoreActive(g_WeaponGroups.GetCurrent());
-        g_WeaponGroups.SetCurrent(group);
-        g_WeaponGroups.Activate(group);
-        m_ActiveWeaponGroup = group;
-        RememberWeaponGroup(group);
-        m_RefreshTimer = s_RefreshSeconds;
+        SelectWeaponGroup((int)(msgID - USER_WEAPON_GROUP1));
         return true;
-    }
 
     case USER_TOGGLE_WEAPON1:
     case USER_TOGGLE_WEAPON2:
@@ -1808,15 +1859,8 @@ bool CHUD_Status::OnEvent(unsigned msgID)
     case USER_TOGGLE_WEAPON8:
     case USER_TOGGLE_WEAPON9:
     case USER_TOGGLE_WEAPON10:
-    {
-        unsigned const row = msgID - USER_TOGGLE_WEAPON1;
-        if (m_Weapons.size() > row)
-        {
-            ToggleLauncher(m_Weapons[row].SubID);
-            m_RefreshTimer = s_RefreshSeconds;
-        }
+        ToggleWeapon(msgID - USER_TOGGLE_WEAPON1);
         return true;
-    }
 
     case USER_FIRE_WEAPON1:
     case USER_FIRE_WEAPON2:
@@ -1828,22 +1872,8 @@ bool CHUD_Status::OnEvent(unsigned msgID)
     case USER_FIRE_WEAPON8:
     case USER_FIRE_WEAPON9:
     case USER_FIRE_WEAPON10:
-    {
-        unsigned const row = msgID - USER_FIRE_WEAPON1;
-        if (m_Weapons.size() <= row)
-            return true;
-
-        IObjRW* const shooter = GetPlayerObjRW();
-        if (shooter == nullptr)
-        {
-            return true;
-        }
-        unsigned short subID = m_Weapons[row].SubID;
-        Vector const aim = g_HUDTargetableObjects->GetAimPoint();
-        static_cast<IObjAffect*>(shooter)->FireWeapons(&subID, 1, &aim,
-                                                   (int)GetPlayerConnectionID());
+        FireWeapon(msgID - USER_FIRE_WEAPON1);
         return true;
-    }
 
     case USER_FIRE_WEAPON_GROUP1:
     case USER_FIRE_WEAPON_GROUP2:
@@ -1860,35 +1890,15 @@ bool CHUD_Status::OnEvent(unsigned msgID)
     case USER_ASSIGN_WEAPON_GROUP4:
     case USER_ASSIGN_WEAPON_GROUP5:
     case USER_ASSIGN_WEAPON_GROUP6:
-    {
-        int const group = (int)(msgID - USER_ASSIGN_WEAPON_GROUP1);
-        g_WeaponGroups.StoreActive(group);
-        RememberWeaponGroup(group);
-        if (s_ShowWeaponGroups)
-            m_RefreshTimer = s_RefreshSeconds;
+        AssignWeaponGroup((int)(msgID - USER_ASSIGN_WEAPON_GROUP1));
         return true;
-    }
 
     case USER_REMAPPABLE_LEFT:
     case USER_REMAPPABLE_RIGHT:
     case USER_REMAPPABLE_UP:
     case USER_REMAPPABLE_DOWN:
-    {
-        // The keys turn the camera of the turret view or the ship.
-        static unsigned const TURRET_COMMANDS[4] = {
-            USER_LOOK_ROTATE_CAMERA_LEFT, USER_LOOK_ROTATE_CAMERA_RIGHT,
-            USER_LOOK_ROTATE_CAMERA_UP, USER_LOOK_ROTATE_CAMERA_DOWN};
-        static unsigned const SHIP_COMMANDS[4] = {USER_Y_ROTATE, USER_Y_UNROTATE, USER_X_ROTATE,
-                                                  USER_X_UNROTATE};
-        if (RearView)
-        {
-            return true;
-        }
-        unsigned const slot = msgID - USER_REMAPPABLE_LEFT;
-        bool const turnCamera = TurretView && g_TurretViewKeysTurnCamera;
-        HUDPostCommand(turnCamera ? TURRET_COMMANDS[slot] : SHIP_COMMANDS[slot], true);
+        TurnShipOrCamera(msgID - USER_REMAPPABLE_LEFT);
         return true;
-    }
 
     case USER_LAUNCH_MISSILES:
         FireSeekerGuns(SEEKER_MISSILE);
