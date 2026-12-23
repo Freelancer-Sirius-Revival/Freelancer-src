@@ -629,11 +629,22 @@ namespace
         }
     }
 
-    // outColorMap points into data.
-    bool ParseTGAHeader(const uint8_t* data, UINT size, UINT& outW, UINT& outH,
-                        D3DFORMAT& outFmt, uint8_t& outImgType, uint8_t& outBpp,
-                        uint8_t& outDescriptor, UINT& outPixelOffset,
-                        const uint8_t*& outColorMap, UINT& outColorMapEntries, uint8_t& outColorMapBpp)
+    struct TGAImage
+    {
+        UINT Width;
+        UINT Height;
+        D3DFORMAT Format;
+        uint8_t ImageType;
+        uint8_t Bpp;
+        uint8_t Descriptor;
+        UINT PixelOffset;
+        // Null without a colour map; points into the data of the file.
+        const uint8_t* ColorMap;
+        UINT ColorMapEntries;
+        uint8_t ColorMapBpp;
+    };
+
+    bool ParseTGAHeader(const uint8_t* data, UINT size, TGAImage& outImage)
     {
         if (size < TGA_HEADER_SIZE)
             return false;
@@ -664,42 +675,30 @@ namespace
         if (pixOff >= size)
             return false;
 
-        outW = w;
-        outH = h;
-        outImgType = imgType;
-        outBpp = bpp;
-        outDescriptor = desc;
-        outPixelOffset = pixOff;
-        outColorMap = (colorMapType == TGA_HAS_COLOR_MAP) ? (data + TGA_HEADER_SIZE + idLen) : nullptr;
-        outColorMapEntries = cmLen;
-        outColorMapBpp = cmBpp;
+        outImage.Width = w;
+        outImage.Height = h;
+        outImage.ImageType = imgType;
+        outImage.Bpp = bpp;
+        outImage.Descriptor = desc;
+        outImage.PixelOffset = pixOff;
+        outImage.ColorMap = (colorMapType == TGA_HAS_COLOR_MAP) ? (data + TGA_HEADER_SIZE + idLen) : nullptr;
+        outImage.ColorMapEntries = cmLen;
+        outImage.ColorMapBpp = cmBpp;
 
         if (bpp == 32)
-            outFmt = D3DFMT_A8R8G8B8;
+            outImage.Format = D3DFMT_A8R8G8B8;
         else if (bpp == 24)
-            outFmt = D3DFMT_R8G8B8;
+            outImage.Format = D3DFMT_R8G8B8;
         else if (bpp == 16 || bpp == 15)
-            outFmt = D3DFMT_A1R5G5B5;
+            outImage.Format = D3DFMT_A1R5G5B5;
         else
-            outFmt = (imgType == TGA_GRAYSCALE || imgType == TGA_RLE_GRAYSCALE) ? D3DFMT_L8 : D3DFMT_A8R8G8B8;
+            outImage.Format = (imgType == TGA_GRAYSCALE || imgType == TGA_RLE_GRAYSCALE) ? D3DFMT_L8 : D3DFMT_A8R8G8B8;
         return true;
     }
 
-    uint32_t DecodeTGASample(const uint8_t* p, uint8_t bpp, uint8_t imgType,
-                             const uint8_t* colorMap, UINT colorMapEntries, uint8_t colorMapBpp)
+    // A pixel without a colour map.
+    uint32_t DecodeTGAColor(const uint8_t* p, uint8_t bpp)
     {
-        if (imgType == TGA_COLOR_MAPPED || imgType == TGA_RLE_COLOR_MAPPED)
-        {
-            const uint8_t idx = p[0];
-            if (colorMap != nullptr && idx < colorMapEntries)
-            {
-                const UINT stride = (colorMapBpp + 7u) / 8u;
-                return DecodeTGASample(colorMap + (size_t)idx * stride, colorMapBpp, TGA_TRUE_COLOR, nullptr, 0, 0);
-            }
-            return PackARGB(255, idx, idx, idx);
-        }
-        if (imgType == TGA_GRAYSCALE || imgType == TGA_RLE_GRAYSCALE)
-            return PackARGB(255, p[0], p[0], p[0]);
         if (bpp == 32)
             return PackARGB(p[3], p[2], p[1], p[0]);
         if (bpp == 24)
@@ -713,24 +712,38 @@ namespace
         return PackARGB(255, p[0], p[0], p[0]);
     }
 
+    uint32_t DecodeTGASample(const uint8_t* p, const TGAImage& image)
+    {
+        if (image.ImageType == TGA_COLOR_MAPPED || image.ImageType == TGA_RLE_COLOR_MAPPED)
+        {
+            const uint8_t index = p[0];
+            if (image.ColorMap == nullptr || index >= image.ColorMapEntries)
+                return PackARGB(255, index, index, index);
+            const UINT entryBytes = (image.ColorMapBpp + 7u) / 8u;
+            return DecodeTGAColor(image.ColorMap + (size_t)index * entryBytes, image.ColorMapBpp);
+        }
+        if (image.ImageType == TGA_GRAYSCALE || image.ImageType == TGA_RLE_GRAYSCALE)
+            return PackARGB(255, p[0], p[0], p[0]);
+        return DecodeTGAColor(p, image.Bpp);
+    }
+
     // Pixels that are missing in short RLE data stay transparent.
     bool DecodeTGAToARGB(const uint8_t* data, UINT size, UINT& outW, UINT& outH,
                          std::vector<uint32_t>& outARGB)
     {
-        D3DFORMAT fmt = D3DFMT_UNKNOWN;
-        uint8_t imgType = 0, bpp = 0, desc = 0, cmBpp = 0;
-        UINT pixOff = 0, cmEntries = 0;
-        const uint8_t* colorMap = nullptr;
-        if (!ParseTGAHeader(data, size, outW, outH, fmt, imgType, bpp, desc, pixOff, colorMap, cmEntries, cmBpp))
+        TGAImage image;
+        if (!ParseTGAHeader(data, size, image))
             return false;
+        outW = image.Width;
+        outH = image.Height;
 
-        const UINT pixelBytes = (bpp + 7u) / 8u;
+        const UINT pixelBytes = (image.Bpp + 7u) / 8u;
         const size_t totalPixels = (size_t)outW * (size_t)outH;
         std::vector<uint32_t> linear(totalPixels, 0u);
 
-        const uint8_t* cur = data + pixOff;
+        const uint8_t* cur = data + image.PixelOffset;
         const uint8_t* end = data + size;
-        const bool rle = (imgType >= TGA_RLE_COLOR_MAPPED);
+        const bool rle = (image.ImageType >= TGA_RLE_COLOR_MAPPED);
 
         if (!rle)
         {
@@ -738,7 +751,7 @@ namespace
                 return false;
             for (size_t i = 0; i < totalPixels; ++i)
             {
-                linear[i] = DecodeTGASample(cur, bpp, imgType, colorMap, cmEntries, cmBpp);
+                linear[i] = DecodeTGASample(cur, image);
                 cur += pixelBytes;
             }
         }
@@ -753,7 +766,7 @@ namespace
                 {
                     if ((size_t)(end - cur) < pixelBytes)
                         break;
-                    const uint32_t val = DecodeTGASample(cur, bpp, imgType, colorMap, cmEntries, cmBpp);
+                    const uint32_t val = DecodeTGASample(cur, image);
                     cur += pixelBytes;
                     for (UINT k = 0; k < count && written < totalPixels; ++k)
                         linear[written++] = val;
@@ -764,14 +777,14 @@ namespace
                     {
                         if ((size_t)(end - cur) < pixelBytes)
                             break;
-                        linear[written++] = DecodeTGASample(cur, bpp, imgType, colorMap, cmEntries, cmBpp);
+                        linear[written++] = DecodeTGASample(cur, image);
                         cur += pixelBytes;
                     }
                 }
             }
         }
 
-        const bool topOrigin = (desc & TGA_DESC_TOP_ORIGIN) != 0;
+        const bool topOrigin = (image.Descriptor & TGA_DESC_TOP_ORIGIN) != 0;
         outARGB.resize(totalPixels);
         for (UINT y = 0; y < outH; ++y)
         {
@@ -1303,23 +1316,18 @@ HRESULT Rp9GetImageInfoFromMemory(LPCVOID srcData, UINT srcDataSize, _D3DXIMAGE_
         return D3D_OK;
 
     // TGA files have no signature, so TGA comes last.
-    UINT w = 0, h = 0, pixOff = 0, cmEntries = 0;
-    D3DFORMAT fmt = D3DFMT_UNKNOWN;
-    uint8_t imgType = 0, bpp = 0, desc = 0, cmBpp = 0;
-    const uint8_t* colorMap = nullptr;
-    if (!ParseTGAHeader((const uint8_t*)srcData, srcDataSize, w, h, fmt, imgType, bpp, desc,
-                       pixOff, colorMap, cmEntries, cmBpp))
+    TGAImage image;
+    if (!ParseTGAHeader((const uint8_t*)srcData, srcDataSize, image))
         return E_FAIL;
 
-    info->Width = w;
-    info->Height = h;
+    info->Width = image.Width;
+    info->Height = image.Height;
     info->Depth = 1;
     info->MipLevels = 1;
-    info->Format = fmt;
+    info->Format = image.Format;
     info->ResourceType = D3DRTYPE_TEXTURE;
     info->ImageFileFormat = D3DXIFF_TGA;
     return D3D_OK;
-
 }
 
 HRESULT Rp9LoadSurfaceFromFileInMemory(IDirect3DSurface9* dstSurface,
