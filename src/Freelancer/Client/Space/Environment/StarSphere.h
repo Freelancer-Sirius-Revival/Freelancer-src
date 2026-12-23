@@ -19,7 +19,6 @@ struct CStarSphere;
 
 // The rim of the corona and the ring inside it have this many samples each.
 constexpr int CORONA_SAMPLES_PER_RING = 12;
-constexpr int CORONA_SLOT_COUNT = CORONA_SAMPLES_PER_RING + 1; // the centre and the rim
 // The highest level of detail of the corona. A larger sun on the screen gets a higher level.
 constexpr int CORONA_MAX_LOD = 5;
 
@@ -63,7 +62,6 @@ struct SunCoronaSlot
     float u = 0.0f;
     float v = 0.0f;
     float Alpha = 1.0f;
-    bool Touched = false;   // Alpha is already set in this frame
 
     // Moves Alpha toward (1 - occlusion) * alphaScale. The steps are per frame.
     void ApproachAlpha(float occlusion, float stepUp, float stepDown, float alphaScale);
@@ -74,10 +72,10 @@ struct SunCoronaSlot
 struct SunEffectBody
 {
 private:
-    // The centre, then the rim.
-    SunCoronaSlot m_Slots[CORONA_SLOT_COUNT];
-    // At interior_tween of the way from the centre to the rim.
-    SunCoronaSlot m_InteriorSlots[CORONA_SAMPLES_PER_RING];
+    SunCoronaSlot m_Centre;
+    SunCoronaSlot m_Rim[CORONA_SAMPLES_PER_RING];
+    // Each at interior_tween of the way from the centre to the rim sample with the same index.
+    SunCoronaSlot m_Interior[CORONA_SAMPLES_PER_RING];
     // Which diagonal divides the square between the interior ring and the rim.
     bool m_EdgeFlags[CORONA_SAMPLES_PER_RING];
     ColorRGB m_InnerColor = {1.0f, 1.0f, 1.0f};
@@ -99,8 +97,9 @@ private:
 public:
     SunEffectBody();
 
-    SunCoronaSlot const& GetSlot(int index) const { return m_Slots[index]; }
-    SunCoronaSlot const& GetInteriorSlot(int index) const { return m_InteriorSlots[index]; }
+    SunCoronaSlot const& GetCentre() const { return m_Centre; }
+    SunCoronaSlot const& GetRimSlot(int index) const { return m_Rim[index]; }
+    SunCoronaSlot const& GetInteriorSlot(int index) const { return m_Interior[index]; }
     float GetRadiusScale() const { return m_RadiusScale; }
     int GetLOD() const { return m_LOD; }
     int GetMaxLOD() const { return m_MaxLOD; }
