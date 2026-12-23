@@ -71,88 +71,60 @@ namespace
     // The boxes for the characters and the server details move further than the buttons.
     constexpr float BOX_SLIDE_FACTOR = 1.2f;
 
-    // qsort functions for CharacterInfo*.
-
-    CharacterSet::CharacterInfo const* ElementOf(void const* element)
-    {
-        return *static_cast<CharacterSet::CharacterInfo* const*>(element);
-    }
+    // The compare functions return a number below 0 when a comes before b in ascending order.
 
     // Retail: 0x00568f70
-    int __cdecl CompareNameUp(void const* a, void const* b)
+    int CompareName(CharacterSet::CharacterInfo const& a, CharacterSet::CharacterInfo const& b)
     {
-        return _wcsicoll(ElementOf(a)->Name.c_str(), ElementOf(b)->Name.c_str());
+        return _wcsicoll(a.Name.c_str(), b.Name.c_str());
     }
 
     // Retail: 0x00568fd0
-    int __cdecl CompareRankUp(void const* a, void const* b)
+    int CompareRank(CharacterSet::CharacterInfo const& a, CharacterSet::CharacterInfo const& b)
     {
-        return (int)(ElementOf(a)->Rank - ElementOf(b)->Rank);
+        return (int)(a.Rank - b.Rank);
     }
 
     // Retail: 0x00568fb0
-    int __cdecl CompareMoneyUp(void const* a, void const* b)
+    int CompareMoney(CharacterSet::CharacterInfo const& a, CharacterSet::CharacterInfo const& b)
     {
-        return ElementOf(a)->Money - ElementOf(b)->Money;
+        return a.Money - b.Money;
     }
 
     // Retail: 0x00568ff0
-    int __cdecl CompareShipUp(void const* a, void const* b)
+    int CompareShip(CharacterSet::CharacterInfo const& a, CharacterSet::CharacterInfo const& b)
     {
-        RenderDisplayList const* const nameB = ChatGetShipArchName(ElementOf(b)->ShipArchetype);
-        RenderDisplayList const* const nameA = ChatGetShipArchName(ElementOf(a)->ShipArchetype);
-        return LexCompare(*nameA, *nameB, false);
+        return LexCompare(*ChatGetShipArchName(a.ShipArchetype), *ChatGetShipArchName(b.ShipArchetype),
+                          false);
     }
 
     // Retail: 0x00569030
-    int __cdecl CompareSystemUp(void const* a, void const* b)
+    int CompareSystem(CharacterSet::CharacterInfo const& a, CharacterSet::CharacterInfo const& b)
     {
-        RenderDisplayList const* const nameB = ChatGetSystemName(ElementOf(b)->SystemID);
-        RenderDisplayList const* const nameA = ChatGetSystemName(ElementOf(a)->SystemID);
-        return LexCompare(*nameA, *nameB, false);
+        return LexCompare(*ChatGetSystemName(a.SystemID), *ChatGetSystemName(b.SystemID), false);
     }
 
-    // Retail: 0x00569070
-    int __cdecl CompareNameDown(void const* a, void const* b)
+    typedef int (*CharacterCompareFn)(CharacterSet::CharacterInfo const&,
+                                      CharacterSet::CharacterInfo const&);
+
+    CharacterCompareFn const COLUMN_COMPARE[CHARACTER_COLUMN_COUNT] = {
+        CompareName, CompareRank, CompareMoney, CompareShip, CompareSystem};
+
+    struct CharacterOrder
     {
-        return -_wcsicoll(ElementOf(a)->Name.c_str(), ElementOf(b)->Name.c_str());
-    }
+        CharacterCompareFn Compare;
+        bool Ascending;
+    };
 
-    // Retail: 0x005690b0
-    int __cdecl CompareRankDown(void const* a, void const* b)
+    // For qsort_s with an array of CharacterInfo*; order is a CharacterOrder.
+    int __cdecl CompareInOrder(void* order, void const* a, void const* b)
     {
-        return (int)(ElementOf(b)->Rank - ElementOf(a)->Rank);
+        CharacterOrder const& characterOrder = *static_cast<CharacterOrder const*>(order);
+        int const result =
+            characterOrder.Compare(**static_cast<CharacterSet::CharacterInfo* const*>(a),
+                                   **static_cast<CharacterSet::CharacterInfo* const*>(b));
+        return characterOrder.Ascending ? result : -result;
     }
-
-    // Retail: 0x005690d0
-    int __cdecl CompareMoneyDown(void const* a, void const* b)
-    {
-        return ElementOf(b)->Money - ElementOf(a)->Money;
-    }
-
-    // Retail: 0x005690f0
-    int __cdecl CompareShipDown(void const* a, void const* b)
-    {
-        RenderDisplayList const* const nameB = ChatGetShipArchName(ElementOf(b)->ShipArchetype);
-        RenderDisplayList const* const nameA = ChatGetShipArchName(ElementOf(a)->ShipArchetype);
-        return -LexCompare(*nameA, *nameB, false);
-    }
-
-    // Retail: 0x00569130
-    int __cdecl CompareSystemDown(void const* a, void const* b)
-    {
-        RenderDisplayList const* const nameB = ChatGetSystemName(ElementOf(b)->SystemID);
-        RenderDisplayList const* const nameA = ChatGetSystemName(ElementOf(a)->SystemID);
-        return -LexCompare(*nameA, *nameB, false);
-    }
-
-    typedef int(__cdecl* CharacterCompareFn)(void const*, void const*);
-
-    CharacterCompareFn const ASCENDING_COMPARE[CHARACTER_COLUMN_COUNT] = {CompareNameUp, CompareRankUp, CompareMoneyUp,
-                                                    CompareShipUp, CompareSystemUp};
-    CharacterCompareFn const DESCENDING_COMPARE[CHARACTER_COLUMN_COUNT] = {CompareNameDown, CompareRankDown,
-                                                     CompareMoneyDown, CompareShipDown,
-                                                     CompareSystemDown};
 
     void SetButtonActiveAndInteractive(CUITextMsgButton* button, bool live)
     {
@@ -532,11 +504,8 @@ void CPageCharacterSelect::RebuildTable()
 
     if (characterCount != 0)
     {
-        CharacterCompareFn const compare = m_Ascending[m_SortColumn]
-                                              ? ASCENDING_COMPARE[m_SortColumn]
-                                              : DESCENDING_COMPARE[m_SortColumn];
-        qsort(characters.data(), (size_t)characterCount,
-              sizeof(CharacterSet::CharacterInfo*), compare);
+        CharacterOrder order = {COLUMN_COMPARE[m_SortColumn], m_Ascending[m_SortColumn]};
+        qsort_s(characters.data(), characters.size(), sizeof(characters[0]), CompareInOrder, &order);
     }
     else
     {

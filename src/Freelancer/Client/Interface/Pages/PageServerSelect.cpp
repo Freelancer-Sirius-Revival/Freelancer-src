@@ -88,196 +88,77 @@ namespace
                                           0.664526f, 0.756824f, 0.875789f,
                                           0.992122f, 1.06442f};
 
-    // The compare functions return true when a comes before b.
+    // The compare functions return true when a comes before b in ascending order.
 
     // Retail: 0x00565e50
-    bool CompareNameAsc(ServerInfo const* a, ServerInfo const* b)
+    bool CompareName(ServerInfo const& a, ServerInfo const& b)
     {
-        return _wcsicoll(a->Name.c_str(), b->Name.c_str()) < 0;
+        return _wcsicoll(a.Name.c_str(), b.Name.c_str()) < 0;
     }
 
     // Retail: 0x00565db0
-    bool CompareAddressAsc(ServerInfo const* a, ServerInfo const* b)
+    bool CompareAddress(ServerInfo const& a, ServerInfo const& b)
     {
-        return (unsigned)a->IpAddress < (unsigned)b->IpAddress;
+        return (unsigned)a.IpAddress < (unsigned)b.IpAddress;
     }
 
     // Servers with a login of this player come first, the latest login at the top, then the others
     // by name.
     // Retail: 0x00565dd0
-    bool CompareKnownAsc(ServerInfo const* a, ServerInfo const* b)
+    bool CompareKnown(ServerInfo const& a, ServerInfo const& b)
     {
-        bool const knownA = g_LoginMgr.IsKnownLogin(*a);
-        bool const knownB = g_LoginMgr.IsKnownLogin(*b);
+        bool const knownA = g_LoginMgr.IsKnownLogin(a);
+        bool const knownB = g_LoginMgr.IsKnownLogin(b);
+        if (knownA != knownB)
+            return knownA;
         if (knownA)
-        {
-            if (!knownB)
-                return true;
-            unsigned const timeA = g_LoginMgr.GetLoginTime(*a);
-            unsigned const timeB = g_LoginMgr.GetLoginTime(*b);
-            return timeA > timeB;
-        }
-        if (knownB)
-            return false;
-        return a->Name < b->Name;
+            return g_LoginMgr.GetLoginTime(a) > g_LoginMgr.GetLoginTime(b);
+        return a.Name < b.Name;
     }
 
     // Unsigned, so that the pings -1 and -2 (not known, no answer) come last.
     // Retail: 0x00565e90
-    bool ComparePingAsc(ServerInfo const* a, ServerInfo const* b)
+    bool ComparePing(ServerInfo const& a, ServerInfo const& b)
     {
-        return (unsigned)a->Ping < (unsigned)b->Ping;
+        return (unsigned)a.Ping < (unsigned)b.Ping;
     }
 
     // Retail: 0x00565eb0
-    bool ComparePlayersAsc(ServerInfo const* a, ServerInfo const* b)
+    bool ComparePlayers(ServerInfo const& a, ServerInfo const& b)
     {
-        if (a->PlayerCount != b->PlayerCount)
-            return (unsigned)a->PlayerCount < (unsigned)b->PlayerCount;
-        return (unsigned)a->MaxPlayers < (unsigned)b->MaxPlayers;
+        if (a.PlayerCount != b.PlayerCount)
+            return (unsigned)a.PlayerCount < (unsigned)b.PlayerCount;
+        return (unsigned)a.MaxPlayers < (unsigned)b.MaxPlayers;
     }
 
     // Retail: 0x00565ee0
-    bool CompareVersionAsc(ServerInfo const* a, ServerInfo const* b)
+    bool CompareVersion(ServerInfo const& a, ServerInfo const& b)
     {
-        return a->Version < b->Version;
+        return a.Version < b.Version;
     }
 
     // Retail: 0x00565f00
-    bool CompareLanAsc(ServerInfo const* a, ServerInfo const* b)
+    bool CompareLan(ServerInfo const& a, ServerInfo const& b)
     {
-        if (a->Lan)
-        {
-            if (!b->Lan)
-                return true;
-        }
-        else if (b->Lan)
-        {
-            return false;
-        }
-        return std::less<ServerInfo const*>()(a, b);
+        if (a.Lan != b.Lan)
+            return a.Lan;
+        return std::less<ServerInfo const*>()(&a, &b);
     }
 
     // Servers with a password first, then those that allow PvP.
     // Retail: 0x00565f30
-    bool CompareLockAsc(ServerInfo const* a, ServerInfo const* b)
+    bool CompareLock(ServerInfo const& a, ServerInfo const& b)
     {
-        if (a->Password)
-        {
-            if (!b->Password)
-                return true;
-        }
-        else if (b->Password)
-        {
-            return false;
-        }
-        if (a->AllowPvp)
-        {
-            if (!b->AllowPvp)
-                return true;
-        }
-        else if (b->AllowPvp)
-        {
-            return false;
-        }
-        return std::less<ServerInfo const*>()(a, b);
+        if (a.Password != b.Password)
+            return a.Password;
+        if (a.AllowPvp != b.AllowPvp)
+            return a.AllowPvp;
+        return std::less<ServerInfo const*>()(&a, &b);
     }
 
-    // Retail: 0x00566030
-    bool CompareNameDesc(ServerInfo const* a, ServerInfo const* b)
-    {
-        return _wcsicoll(a->Name.c_str(), b->Name.c_str()) > 0;
-    }
-
-    // Retail: 0x00565fa0
-    bool CompareAddressDesc(ServerInfo const* a, ServerInfo const* b)
-    {
-        return (unsigned)b->IpAddress < (unsigned)a->IpAddress;
-    }
-
-    // Retail: 0x00565fc0
-    bool CompareKnownDesc(ServerInfo const* a, ServerInfo const* b)
-    {
-        bool const knownA = g_LoginMgr.IsKnownLogin(*a);
-        bool const knownB = g_LoginMgr.IsKnownLogin(*b);
-        if (knownA)
-        {
-            if (!knownB)
-                return false;
-            unsigned const timeA = g_LoginMgr.GetLoginTime(*a);
-            unsigned const timeB = g_LoginMgr.GetLoginTime(*b);
-            return timeA < timeB;
-        }
-        if (knownB)
-            return true;
-        return a->Name > b->Name;
-    }
-
-    // Retail: 0x00566070
-    bool ComparePingDesc(ServerInfo const* a, ServerInfo const* b)
-    {
-        return (unsigned)b->Ping < (unsigned)a->Ping;
-    }
-
-    // Retail: 0x00566090
-    bool ComparePlayersDesc(ServerInfo const* a, ServerInfo const* b)
-    {
-        if (b->PlayerCount != a->PlayerCount)
-            return (unsigned)b->PlayerCount < (unsigned)a->PlayerCount;
-        return (unsigned)b->MaxPlayers < (unsigned)a->MaxPlayers;
-    }
-
-    // Retail: 0x005660c0
-    bool CompareVersionDesc(ServerInfo const* a, ServerInfo const* b)
-    {
-        return b->Version < a->Version;
-    }
-
-    // Retail: 0x005660e0
-    bool CompareLanDesc(ServerInfo const* a, ServerInfo const* b)
-    {
-        if (a->Lan)
-        {
-            if (!b->Lan)
-                return false;
-        }
-        else if (b->Lan)
-        {
-            return true;
-        }
-        return std::less<ServerInfo const*>()(b, a);
-    }
-
-    // Retail: 0x00566110
-    bool CompareLockDesc(ServerInfo const* a, ServerInfo const* b)
-    {
-        if (a->Password)
-        {
-            if (!b->Password)
-                return false;
-        }
-        else if (b->Password)
-        {
-            return true;
-        }
-        if (a->AllowPvp)
-        {
-            if (!b->AllowPvp)
-                return false;
-        }
-        else if (b->AllowPvp)
-        {
-            return true;
-        }
-        return std::less<ServerInfo const*>()(b, a);
-    }
-
-    ServerCompareFn const ASCENDING_COMPARE[SERVER_COLUMN_COUNT] = {
-        CompareNameAsc,    CompareAddressAsc, CompareKnownAsc,  ComparePingAsc,
-        ComparePlayersAsc, CompareVersionAsc, CompareLanAsc, CompareLockAsc};
-    ServerCompareFn const DESCENDING_COMPARE[SERVER_COLUMN_COUNT] = {
-        CompareNameDesc,    CompareAddressDesc, CompareKnownDesc,  ComparePingDesc,
-        ComparePlayersDesc, CompareVersionDesc, CompareLanDesc, CompareLockDesc};
+    ServerCompareFn const COLUMN_COMPARE[SERVER_COLUMN_COUNT] = {
+        CompareName,    CompareAddress, CompareKnown, ComparePing,
+        ComparePlayers, CompareVersion, CompareLan,   CompareLock};
 } // namespace
 
 // Retail: 0x00571280
@@ -677,12 +558,9 @@ void CPageServerSelect::RefreshListStatus()
 // Retail: 0x0056fdf0
 void CPageServerSelect::RebuildTable()
 {
-    ServerCompareFn compare = nullptr;
-    if (m_SortColumn < SERVER_COLUMN_COUNT)
-        compare = m_Ascending[m_SortColumn] ? ASCENDING_COMPARE[m_SortColumn]
-                                              : DESCENDING_COMPARE[m_SortColumn];
     std::vector<ServerInfo*> servers;
-    g_LoginMgr.GetFilteredServers(servers, compare, &m_Filter);
+    g_LoginMgr.GetFilteredServers(servers, COLUMN_COMPARE[m_SortColumn], m_Ascending[m_SortColumn],
+                                  m_Filter);
     m_ServerTable->ClearSelection();
 
     int const serverCount = (int)servers.size();
