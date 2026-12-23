@@ -136,11 +136,6 @@ namespace
         return DALib::g_Pipeline;
     }
 
-    void SetIdentity9(Matrix* m)
-    {
-        MatrixSetIdentity(*m);
-    }
-
     void BuildYprOrientation(Matrix* m, Vector const* ypr)
     {
         HUDMatrixRotationY(m, ypr->x * DEGREES_TO_RADIANS_FLOAT);
@@ -336,7 +331,7 @@ CShipViewControl::CShipViewControl()
     m_ViewOffset = {0.0f, 0.0f, 0.0f};
     m_ViewSize = {0.0f, 0.0f, 0.0f};
     m_AttachPos = {0.0f, 0.0f, 0.0f};
-    SetIdentity9(&m_ObjectOrientation);
+    MatrixSetIdentity(m_ObjectOrientation);
 
     m_RotSpeed = {0.0f, 0.0f, 0.0f};
     m_RotAccum.x = 0.0f;
@@ -433,20 +428,8 @@ bool CShipViewControl::Create(CWin3D* newParent, void* data)
         }
         else if (ini->IsValue("hardpoint"))
         {
-            SetIdentity9(&m_AttachXform.rotation);
-            m_AttachXform.translation.z = 0.0f;
-            m_AttachXform.translation.y = 0.0f;
-            m_AttachXform.translation.x = 0.0f;
-            if (newParent != nullptr)
-            {
-                CWinControl* const parentControl = newParent->AsWinControl();
-                if (parentControl != nullptr)
-                {
-                    parentControl->GetHardpointTransform(ini->GetValueString(),
-                                                         &m_AttachXform);
-                    m_AttachPos = m_AttachXform.translation;
-                }
-            }
+            AttachToHardpoint(ini->GetValueString());
+            m_AttachPos = m_AttachXform.translation;
         }
         if (ini->IsValue("show_rect"))
             ini->GetValueFloat(0);
@@ -484,19 +467,8 @@ void CShipViewControl::Init(Vector const* newRotSpeed, Vector const* newOffset, 
     m_ViewSize = *newViewSize;
     if (hardpoint != nullptr)
     {
-        SetIdentity9(&m_AttachXform.rotation);
-        m_AttachXform.translation.z = 0.0f;
-        m_AttachXform.translation.y = 0.0f;
-        m_AttachXform.translation.x = 0.0f;
-        if (m_Parent != nullptr)
-        {
-            CWinControl* const parentControl = m_Parent->AsWinControl();
-            if (parentControl != nullptr)
-            {
-                parentControl->GetHardpointTransform(hardpoint, &m_AttachXform);
-                m_AttachPos = m_AttachXform.translation;
-            }
-        }
+        AttachToHardpoint(hardpoint);
+        m_AttachPos = m_AttachXform.translation;
     }
 }
 
@@ -925,7 +897,7 @@ bool CShipViewControl::LoadMesh(char const* path, char const* materialPath, bool
     delta.z = extentCentre.z - framed.translation.z;
     Vector const local = InverseRotateVector(framed.rotation, delta);
     Transform placed;
-    SetIdentity9(&placed.rotation);
+    MatrixSetIdentity(placed.rotation);
     placed.translation = local;
     DALib::g_Engine->SetInstanceMatrix(m_ShipHolder.EngineInstance, &placed);
     DALib::g_Engine->UpdateInstance(m_ShipHolder.EngineInstance, 0, 0.0f);

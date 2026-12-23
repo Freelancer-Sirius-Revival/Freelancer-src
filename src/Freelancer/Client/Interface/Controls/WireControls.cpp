@@ -73,11 +73,6 @@ namespace
         WireBatchAddLine(&from, &to, argb, rgb, s_WireLineWidth);
     }
 
-    void SetIdentity9(Matrix* out)
-    {
-        MatrixSetIdentity(*out);
-    }
-
     void FeedWireToolTip(CWireStaticControl* self, int aux)
     {
         ToolTipHoverInfo info;
@@ -106,7 +101,7 @@ void CWireStaticControl::StoreSoundName(char const* newSoundName)
 // Retail: 0x005a3210
 CWireStaticControl::CWireStaticControl()
 {
-    SetIdentity9(&m_WireOrientation);
+    MatrixSetIdentity(m_WireOrientation);
     m_WireCenter = {0.0f, 0.0f, 0.0f};
     m_Colour = {0, 0, 0, 0};
     m_SoundSlot = 0;

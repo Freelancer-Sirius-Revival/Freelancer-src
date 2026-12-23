@@ -196,15 +196,7 @@ bool CNNStaticControl::Create(CWin3D* newParent, void* data)
                     continue;
                 }
                 strcpy(m_HardpointName, ini->GetValueString());
-                MatrixSetIdentity(m_AttachXform.rotation);
-                m_AttachXform.translation = {0.0f, 0.0f, 0.0f};
-                if (newParent == nullptr)
-                    continue;
-                CWinControl* const parentControl = newParent->AsWinControl();
-                if (parentControl == nullptr)
-                    continue;
-                m_Attached = parentControl->GetHardpointTransform(ini->GetValueString(),
-                                                                 &m_AttachXform);
+                m_Attached = AttachToHardpoint(m_HardpointName);
                 continue;
             }
             if (ini->IsValue("no_z_enable"))
@@ -612,14 +604,7 @@ void CNNStaticControl::Init(char const* newMeshPath, Vector const* newOffset, ch
     if (hardpoint != nullptr)
     {
         strcpy(m_HardpointName, hardpoint);
-        MatrixSetIdentity(m_AttachXform.rotation);
-        m_AttachXform.translation = {0.0f, 0.0f, 0.0f};
-        if (m_Parent != nullptr)
-        {
-            CWinControl* const parentControl = m_Parent->AsWinControl();
-            if (parentControl != nullptr)
-                m_Attached = parentControl->GetHardpointTransform(hardpoint, &m_AttachXform);
-        }
+        m_Attached = AttachToHardpoint(hardpoint);
     }
 
     m_NoZEnable = newNoZEnable;

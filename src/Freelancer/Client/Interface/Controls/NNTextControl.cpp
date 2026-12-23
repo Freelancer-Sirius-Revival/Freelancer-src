@@ -145,17 +145,7 @@ void CNNTextControl::Init(char const* styleName, Vector const* position, char co
     if (hardpoint != nullptr)
     {
         strcpy(m_HardpointName, hardpoint);
-        MatrixSetIdentity(m_AttachXform.rotation);
-        m_AttachXform.translation.z = 0.0f;
-        m_AttachXform.translation.y = 0.0f;
-        m_AttachXform.translation.x = 0.0f;
-        CWin3D* const parentWin = GetParent();
-        if (parentWin != nullptr)
-        {
-            CWinControl* const parentControl = parentWin->AsWinControl();
-            if (parentControl != nullptr)
-                parentControl->GetHardpointTransform(hardpoint, &m_AttachXform);
-        }
+        AttachToHardpoint(hardpoint);
     }
 
     m_Height = height;
@@ -188,17 +178,8 @@ bool CNNTextControl::Create(CWin3D* newParent, void* data)
             }
             else if (ini->IsValue("hardpoint"))
             {
-                MatrixSetIdentity(m_AttachXform.rotation);
-                m_AttachXform.translation.z = 0.0f;
-                m_AttachXform.translation.y = 0.0f;
-                m_AttachXform.translation.x = 0.0f;
-                if (newParent != nullptr)
-                {
-                    CWinControl* const parentControl = newParent->AsWinControl();
-                    if (parentControl != nullptr)
-                        parentControl->GetHardpointTransform(ini->GetValueString(),
-                                                             &m_AttachXform);
-                }
+                // Does not set m_HardpointName.
+                AttachToHardpoint(ini->GetValueString());
             }
             else if (ini->IsValue("width"))
             {

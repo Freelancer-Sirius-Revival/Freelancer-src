@@ -555,6 +555,9 @@ public:
 protected:
     // Calls SetProperty of the parent with this control and value. Returns 0 without a parent.
     intptr_t TellParent(int notification, uintptr_t value = 0);
+    // Takes m_AttachXform from the hardpoint of the parent's mesh, or the identity without a parent
+    // control. Returns whether the mesh has the hardpoint.
+    bool AttachToHardpoint(char const* name);
     // Whether a control other than the parent holds the mouse.
     bool IsMouseHeldElsewhere() const;
 

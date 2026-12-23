@@ -363,16 +363,18 @@ void CWinControl::RefreshAttachment()
     }
     if (m_Parent != nullptr)
     {
-        MatrixSetIdentity(m_AttachXform.rotation);
-        m_AttachXform.translation.z = 0.0f;
-        m_AttachXform.translation.y = 0.0f;
-        m_AttachXform.translation.x = 0.0f;
-        CWinControl* const parentControl = m_Parent->AsWinControl();
-        if (parentControl != nullptr)
-            m_Attached = parentControl->GetHardpointTransform(m_HardpointName, &m_AttachXform);
-    }
-    if (m_Parent != nullptr)
+        m_Attached = AttachToHardpoint(m_HardpointName);
         m_Parent->SetPosition(&m_Parent->Placement.translation);
+    }
+}
+
+bool CWinControl::AttachToHardpoint(char const* name)
+{
+    TransformSetIdentity(m_AttachXform);
+    CWinControl* const parentControl = m_Parent != nullptr ? m_Parent->AsWinControl() : nullptr;
+    if (parentControl == nullptr)
+        return false;
+    return parentControl->GetHardpointTransform(name, &m_AttachXform);
 }
 
 // On failure outXform is the offset of the control without a rotation.
@@ -389,23 +391,13 @@ bool CWinControl::GetHardpointTransform(char const* name, Transform* outXform)
         HardpointInfo hardpoint;
         if (DALib::g_Hardpoint->GetHardpoint(archetype, &key, &hardpoint))
         {
-            Transform local;
-            local.rotation = hardpoint.Orient;
-            local.translation = hardpoint.Position;
-            *outXform = local;
-            outXform->translation.x = Offset.x + outXform->translation.x;
-            outXform->translation.y = Offset.y + outXform->translation.y;
-            outXform->translation.z = Offset.z + outXform->translation.z;
+            outXform->rotation = hardpoint.Orient;
+            outXform->translation = hardpoint.Position + Offset;
             return true;
         }
     }
     MatrixSetIdentity(outXform->rotation);
-    outXform->translation.z = 0.0f;
-    outXform->translation.y = 0.0f;
-    outXform->translation.x = 0.0f;
-    outXform->translation.x = Offset.x + outXform->translation.x;
-    outXform->translation.y = Offset.y + outXform->translation.y;
-    outXform->translation.z = Offset.z + outXform->translation.z;
+    outXform->translation = Offset;
     return false;
 }
 

@@ -279,14 +279,7 @@ bool CNNButtonControl::Create(CWin3D* newParent, void* data)
             if (ini->IsValue("hardpoint"))
             {
                 // Does not set m_HardpointName.
-                MatrixSetIdentity(m_AttachXform.rotation);
-                m_AttachXform.translation = {0.0f, 0.0f, 0.0f};
-                if (newParent == nullptr)
-                    continue;
-                CWinControl* const parentControl = newParent->AsWinControl();
-                if (parentControl == nullptr)
-                    continue;
-                parentControl->GetHardpointTransform(ini->GetValueString(), &m_AttachXform);
+                AttachToHardpoint(ini->GetValueString());
                 continue;
             }
             if (ini->IsValue("mouse_size"))
@@ -711,14 +704,7 @@ void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
     if (hardpoint != nullptr)
     {
         strcpy(m_HardpointName, hardpoint);
-        MatrixSetIdentity(m_AttachXform.rotation);
-        m_AttachXform.translation = {0.0f, 0.0f, 0.0f};
-        if (m_Parent != nullptr)
-        {
-            CWinControl* const parentControl = m_Parent->AsWinControl();
-            if (parentControl != nullptr)
-                parentControl->GetHardpointTransform(hardpoint, &m_AttachXform);
-        }
+        AttachToHardpoint(hardpoint);
     }
 
     HalfExtents = *newHalfExtents;

@@ -26,11 +26,6 @@ namespace
 {
     // The part of value that holds RENDER_ARG_NO_WIRE_RENDER: no border.
     uintptr_t const RENDER_FLAGS_HIGH_WORD = 0xffff0000;
-
-    void SetIdentity9(Matrix* m)
-    {
-        MatrixSetIdentity(*m);
-    }
 } // namespace
 
 void ToolTipHoverInit(ToolTipHoverInfo* info)
@@ -101,7 +96,7 @@ void CCargoBarControl::RefreshAttachment()
 void CCargoBarControl::GetAttachOrientation(Matrix* outOrientation)
 {
     Matrix identity;
-    SetIdentity9(&identity);
+    MatrixSetIdentity(identity);
     Matrix const* source = &identity;
     if (m_Parent != nullptr && m_Parent->AsWinControl() != nullptr)
         source = &m_AttachXform.rotation;
@@ -141,16 +136,7 @@ bool CCargoBarControl::Create(CWin3D* newParent, void* data)
         if (ini->IsValue("hardpoint"))
         {
             // Does not set m_HardpointName and m_Attached.
-            SetIdentity9(&m_AttachXform.rotation);
-            m_AttachXform.translation.z = 0.0f;
-            m_AttachXform.translation.y = 0.0f;
-            m_AttachXform.translation.x = 0.0f;
-            if (newParent == nullptr)
-                continue;
-            CWinControl* const parentControl = newParent->AsWinControl();
-            if (parentControl == nullptr)
-                continue;
-            parentControl->GetHardpointTransform(ini->GetValueString(), &m_AttachXform);
+            AttachToHardpoint(ini->GetValueString());
             continue;
         }
         if (ini->IsValue("mouse_size"))
@@ -208,18 +194,7 @@ void CCargoBarControl::Init(char const* meshPath, Vector const* newOffset, char 
     SetMesh(meshPath, 0);
     Offset = *newOffset;
     if (hardpoint != nullptr)
-    {
-        SetIdentity9(&m_AttachXform.rotation);
-        m_AttachXform.translation.z = 0.0f;
-        m_AttachXform.translation.y = 0.0f;
-        m_AttachXform.translation.x = 0.0f;
-        if (m_Parent != nullptr)
-        {
-            CWinControl* const parentControl = m_Parent->AsWinControl();
-            if (parentControl != nullptr)
-                parentControl->GetHardpointTransform(hardpoint, &m_AttachXform);
-        }
-    }
+        AttachToHardpoint(hardpoint);
     HalfExtents = *newHalfExtents;
     m_Horizontal = newHorizontal;
     m_ToolTip2IDs = newToolTip2IDs;
