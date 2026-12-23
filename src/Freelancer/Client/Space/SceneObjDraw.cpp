@@ -1139,6 +1139,7 @@ void CGameCamera::EnqueueTexturePanelPieces()
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
                       "ring piece returned null position pointer");
+                continue;
             }
 
             Vector viewCenter = TransformPoint(*viewXform, *center);
