@@ -4,28 +4,9 @@
 
 #include "DACOM/DACOM.h"
 
-#include <cstring>
-#include <new>
-
 // Types and helpers local to this file.
 namespace
 {
-    // Null stays null. FreeString frees the copy.
-    char* DuplicateString(const char* source)
-    {
-        if (source == nullptr)
-            return nullptr;
-        const size_t bytes = std::strlen(source) + 1;
-        char* copy = new char[bytes];
-        std::memcpy(copy, source, bytes);
-        return copy;
-    }
-
-    void FreeString(char* text)
-    {
-        delete[] text;
-    }
-
     struct IProfileParser2;
 
     // A return of 0 stops the walk.
