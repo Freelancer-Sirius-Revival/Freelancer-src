@@ -7,6 +7,7 @@
 
 #include <cstdarg>
 #include <cstdio>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -41,6 +42,14 @@ namespace
                 return eventType.Name;
         }
         return "UNDEFINED_EVENT";
+    }
+
+    // An unset or unknown axis is written as its number.
+    std::string AxisName(int axis)
+    {
+        if (axis >= 0 && axis < (int)std::size(THORN_AXIS_NAMES))
+            return THORN_AXIS_NAMES[axis];
+        return std::to_string(axis);
     }
 
     const char* LightTypeName(int type)
@@ -509,8 +518,8 @@ namespace
             break;
         case THORN_ENTITY_SCENE:
         case THORN_ENTITY_SUB_SCENE:
-            text.Appendf(",\r\n\t\tup = %s", THORN_AXIS_NAMES[entity.Scene.UpAxis]);
-            text.Appendf(",\r\n\t\tfront = %s", THORN_AXIS_NAMES[entity.Scene.FrontAxis]);
+            text.Appendf(",\r\n\t\tup = %s", AxisName(entity.Scene.UpAxis).c_str());
+            text.Appendf(",\r\n\t\tfront = %s", AxisName(entity.Scene.FrontAxis).c_str());
             text.Appendf(",\r\n\t\tambient = {%d,%d,%d}", entity.Scene.Ambient[0],
                          entity.Scene.Ambient[1], entity.Scene.Ambient[2]);
             break;
@@ -683,8 +692,8 @@ namespace
         text.Appendf(", start_percent = %.6f", path.StartPercent);
         text.Appendf(", stop_percent = %.6f", path.StopPercent);
         text.AppendVector(", offset = { %.6f, %.6f, %.6f }", path.Offset);
-        text.Appendf(", up = %s", THORN_AXIS_NAMES[path.LookAtUpAxis]);
-        text.Appendf(", front = %s", THORN_AXIS_NAMES[path.LookAtFrontAxis]);
+        text.Appendf(", up = %s", AxisName(path.LookAtUpAxis).c_str());
+        text.Appendf(", front = %s", AxisName(path.LookAtFrontAxis).c_str());
         SavePathAttachFlags(text, desc, false);
         SaveEventFlags(text, desc);
         SaveEventParamCurve(text, desc);
@@ -719,7 +728,8 @@ namespace
         {
             if (wrotePosition)
                 text.Append(", ");
-            text.Appendf("axisrot = {%.6f, %s}", spatial.AxisRotAngle, THORN_AXIS_NAMES[spatial.AxisRotAxis]);
+            text.Appendf("axisrot = {%.6f, %s}", spatial.AxisRotAngle,
+                         AxisName(spatial.AxisRotAxis).c_str());
         }
         text.Append("}");
         SaveUseScriptDuration(text, desc);
@@ -731,8 +741,8 @@ namespace
     {
         const ThornAttachEventDesc& attach = static_cast<const ThornAttachEventDesc&>(desc);
         text.AppendVector(", offset = { %.6f, %.6f, %.6f }", attach.Offset);
-        text.Appendf(", up = %s", THORN_AXIS_NAMES[attach.UpAxis]);
-        text.Appendf(", front = %s", THORN_AXIS_NAMES[attach.FrontAxis]);
+        text.Appendf(", up = %s", AxisName(attach.UpAxis).c_str());
+        text.Appendf(", front = %s", AxisName(attach.FrontAxis).c_str());
         SaveTarget(text, attach.TargetPart, attach.TargetType);
         SavePathAttachFlags(text, desc, true);
         SaveEventFlags(text, desc);
@@ -779,8 +789,8 @@ namespace
         text.Appendf(", count_to_root = %d", ik.CountToRoot);
         SaveTarget(text, ik.TargetPart, ik.TargetType);
         text.Appendf(", damping = %.6f", ik.Damping);
-        text.Appendf(", up = %s", THORN_AXIS_NAMES[ik.LookAtUpAxis]);
-        text.Appendf(", front = %s", THORN_AXIS_NAMES[ik.LookAtFrontAxis]);
+        text.Appendf(", up = %s", AxisName(ik.LookAtUpAxis).c_str());
+        text.Appendf(", front = %s", AxisName(ik.LookAtFrontAxis).c_str());
         text.Appendf(", point_at = %d", (int)ik.PointAt);
         text.Appendf(", move_to = %d", (int)ik.MoveTo);
         text.Appendf(", transition_duration = %.3f", ik.TransitionDuration);
