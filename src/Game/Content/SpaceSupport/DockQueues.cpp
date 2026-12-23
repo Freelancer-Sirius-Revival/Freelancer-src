@@ -584,9 +584,7 @@ DockHostResponse __cdecl ChooseDockTerminal(std::vector<unsigned int> const& cla
         {
             pub::SpaceObj::GetTerminalInfo(dockTargetID, candidate, info);
             pub::SpaceObj::GetHardpoint(dockTargetID, info.Name, &work, nullptr);
-            work.x = work.x - position->x;
-            work.y = work.y - position->y;
-            work.z = work.z - position->z;
+            work = work - *position;
             double distanceSquared = (double)work.x * work.x +
                                      (double)work.z * work.z +
                                      (double)work.y * work.y;

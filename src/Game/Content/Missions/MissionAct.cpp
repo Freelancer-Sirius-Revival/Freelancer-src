@@ -2754,15 +2754,11 @@ namespace
         if (mode == SPAWN_REL_RELATIVE)
         {
             Vector const turned = RotateVector(objectRotation, offset.translation);
-            outPosition->x = turned.x + objectPosition.x;
-            outPosition->y = turned.y + objectPosition.y;
-            outPosition->z = turned.z + objectPosition.z;
+            *outPosition = turned + objectPosition;
         }
         else if (mode == SPAWN_REL_DIRECTIONAL)
         {
-            outPosition->x = objectPosition.x + offset.translation.x;
-            outPosition->y = objectPosition.y + offset.translation.y;
-            outPosition->z = objectPosition.z + offset.translation.z;
+            *outPosition = objectPosition + offset.translation;
         }
         else if (mode == SPAWN_REL_POINT)
         {

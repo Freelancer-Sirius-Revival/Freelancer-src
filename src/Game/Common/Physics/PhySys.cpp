@@ -79,9 +79,7 @@ namespace CmnPhySys
             {
                 local.rotation = MultiplyMatrices(local.rotation, joint->Orient);
                 Vector const offset = RotateVector(parentRotation, joint->ChildPos);
-                local.translation.x = local.translation.x + offset.x;
-                local.translation.y = local.translation.y + offset.y;
-                local.translation.z = local.translation.z + offset.z;
+                local.translation += offset;
             }
             else if (joint->Type == JOINT_TYPE_PRIS)
             {
@@ -92,23 +90,12 @@ namespace CmnPhySys
                 local.rotation = MultiplyMatrices(local.rotation, joint->Orient);
                 Vector const childOffset = RotateVector(local.rotation, joint->ChildPos);
 
-                Vector scaled;
-                scaled.x = joint->Axis.x * parameter;
-                scaled.y = joint->Axis.y * parameter;
-                scaled.z = joint->Axis.z * parameter;
-                Vector slid;
-                slid.x = joint->ParentPos.x + scaled.x;
-                slid.y = joint->ParentPos.y + scaled.y;
-                slid.z = joint->ParentPos.z + scaled.z;
+                Vector scaled = joint->Axis * parameter;
+                Vector slid = joint->ParentPos + scaled;
 
                 Vector const parentOffset = RotateVector(parentRotation, slid);
-                Vector delta;
-                delta.x = parentOffset.x - childOffset.x;
-                delta.y = parentOffset.y - childOffset.y;
-                delta.z = parentOffset.z - childOffset.z;
-                local.translation.x = local.translation.x + delta.x;
-                local.translation.y = local.translation.y + delta.y;
-                local.translation.z = local.translation.z + delta.z;
+                Vector delta = parentOffset - childOffset;
+                local.translation += delta;
             }
             else if (joint->Type == JOINT_TYPE_REV)
             {
@@ -135,13 +122,8 @@ namespace CmnPhySys
 
                 Vector const childOffset = RotateVector(local.rotation, joint->ChildPos);
                 Vector const parentOffset = RotateVector(parentRotation, joint->ParentPos);
-                Vector delta;
-                delta.x = parentOffset.x - childOffset.x;
-                delta.y = parentOffset.y - childOffset.y;
-                delta.z = parentOffset.z - childOffset.z;
-                local.translation.x = local.translation.x + delta.x;
-                local.translation.y = local.translation.y + delta.y;
-                local.translation.z = local.translation.z + delta.z;
+                Vector delta = parentOffset - childOffset;
+                local.translation += delta;
             }
 
             engine->SetInstanceMatrix(child, &local);

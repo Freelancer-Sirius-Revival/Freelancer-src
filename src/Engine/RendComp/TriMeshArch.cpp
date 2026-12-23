@@ -1214,9 +1214,7 @@ int CTriMeshArch::GetCenter(Vector* out)
         *out = m_Center;
         return 0;
     }
-    m_Center.z = 0.0f;
-    m_Center.y = 0.0f;
-    m_Center.x = 0.0f;
+    m_Center = {0.0f, 0.0f, 0.0f};
     const unsigned long count = Vertices.Position.Count;
     if (count != 0)
     {
@@ -1249,9 +1247,7 @@ int CTriMeshArch::GetSphere(Vector* outCenter, float* outRadius)
         *outRadius = m_SphereRadius;
         return 0;
     }
-    m_SphereCenter.z = 0.0f;
-    m_SphereCenter.y = 0.0f;
-    m_SphereCenter.x = 0.0f;
+    m_SphereCenter = {0.0f, 0.0f, 0.0f};
     m_SphereRadius = 0.0f;
     const unsigned long count = Vertices.Position.Count;
     if (count != 0)

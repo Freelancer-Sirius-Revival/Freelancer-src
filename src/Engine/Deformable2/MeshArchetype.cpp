@@ -589,9 +589,7 @@ namespace
             for (int col = 0; col < 3; ++col)
                 out->rotation.e[row][col] = weight * bone.rotation.e[row][col];
         }
-        out->translation.x = weight * bone.translation.x;
-        out->translation.y = weight * bone.translation.y;
-        out->translation.z = weight * bone.translation.z;
+        out->translation = bone.translation * weight;
     }
 
     // Retail: 0x065f6b00
@@ -752,9 +750,7 @@ namespace
     // Retail: 0x065f70b0
     void NegateVec3(const Vector* source, Vector* dest)
     {
-        dest->x = -source->x;
-        dest->y = -source->y;
-        dest->z = -source->z;
+        *dest = -*source;
     }
 } // namespace
 

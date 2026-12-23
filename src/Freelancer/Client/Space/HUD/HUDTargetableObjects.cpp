@@ -507,9 +507,7 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
     m_NameCacheVisited = NAME_CACHE_NONE;
     m_CachedToughness = TOUGHNESS_NONE;
     m_NameCacheTimer = 0.0f;
-    m_AimPoint.z = 0.0f;
-    m_AimPoint.y = 0.0f;
-    m_AimPoint.x = 0.0f;
+    m_AimPoint = {0.0f, 0.0f, 0.0f};
     m_FireAttitudeFlag = false;
     m_FireAttitude = ATTITUDE_NEUTRAL;
     m_LastTargetID = 0;

@@ -608,9 +608,7 @@ namespace
 
         static void SubtractGhostVector(Vector& outputVector, const Vector& a, const Vector& b)
         {
-            outputVector.x = a.x - b.x;
-            outputVector.y = a.y - b.y;
-            outputVector.z = a.z - b.z;
+            outputVector = a - b;
         }
 
         // The first end ghosts of a new path; ApplyPersistGhosts sets the later ones.

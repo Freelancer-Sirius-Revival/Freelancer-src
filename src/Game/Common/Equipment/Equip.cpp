@@ -569,9 +569,7 @@ bool CExternalEquip::GetCenterOfMass(Vector& out) const
 
     long const connIdx = GetParentConnector(false);
     const Vector* pos = DALib::g_Engine->GetInstancePosition(connIdx);
-    out.x = pos->x;
-    out.y = pos->y;
-    out.z = pos->z;
+    out = *pos;
     return false;
 }
 

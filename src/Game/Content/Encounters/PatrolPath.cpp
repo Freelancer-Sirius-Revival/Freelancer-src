@@ -155,9 +155,7 @@ void PatrolPath::BuildPoints(std::vector<ZonePathLabel*> const& steps)
     if (Loop)
     {
         Vector const sum = current + Points.front();
-        current.x = sum.x * 0.5f;
-        current.y = sum.y * 0.5f;
-        current.z = sum.z * 0.5f;
+        current = sum * 0.5f;
         Points.front() = current;
     }
     Points.push_back(current);
@@ -170,10 +168,7 @@ bool PatrolPath::RegisterObject(unsigned int objectID, Vector const& position)
     bool registered = false;
     for (unsigned int index = 0; index < Points.size(); ++index)
     {
-        Vector offset;
-        offset.x = Points[index].x - position.x;
-        offset.y = Points[index].y - position.y;
-        offset.z = Points[index].z - position.z;
+        Vector offset = Points[index] - position;
         double const distanceSquared = (double)offset.z * offset.z
                                      + (double)offset.y * offset.y
                                      + (double)offset.x * offset.x;

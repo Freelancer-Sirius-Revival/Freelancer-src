@@ -311,9 +311,7 @@ bool CRoomCamera::SetProperty(char const* /*Key*/, char const* /*Value*/)
 // Retail: 0x00556b70
 void CRoomCamera::SetPosition(Vector const* pos3)
 {
-    m_WorldXform.translation.x = pos3->x;
-    m_WorldXform.translation.y = pos3->y;
-    m_WorldXform.translation.z = pos3->z;
+    m_WorldXform.translation = *pos3;
 }
 
 // Retail: 0x00556b90

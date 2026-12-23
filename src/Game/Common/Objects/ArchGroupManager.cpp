@@ -297,9 +297,7 @@ bool ArchGroup::GetCenterOfMass(Vector& out) const
         DALib::g_Engine->GetInstanceTransform(m_RootIndex);
 
     Vector const world = TransformPoint(*xform, m_BoundCenter);
-    out.x = world.x;
-    out.y = world.y;
-    out.z = world.z;
+    out = world;
     return true;
 }
 

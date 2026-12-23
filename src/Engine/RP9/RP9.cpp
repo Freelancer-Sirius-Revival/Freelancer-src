@@ -2610,10 +2610,7 @@ Genresult DACOM_API CDirectX9::SetLookat(float eyeX, float eyeY, float eyeZ, flo
     Vector fwd = {atX - eyeX, atY - eyeY, atZ - eyeZ};
     Rp9NormalizeInPlace(fwd);
 
-    Vector axisZ;
-    axisZ.x = -fwd.x;
-    axisZ.y = -fwd.y;
-    axisZ.z = -fwd.z;
+    Vector axisZ = -fwd;
 
     Vector axisX;
     axisX.x = (float)((double)upY * axisZ.z -
@@ -2644,9 +2641,7 @@ Genresult DACOM_API CDirectX9::SetLookat(float eyeX, float eyeY, float eyeZ, flo
     xform.rotation.e[2][1] = axisZ.y;
     xform.rotation.e[2][2] = axisZ.z;
     Vector const rotated = RotateVector(xform.rotation, eye);
-    xform.translation.x = -rotated.x;
-    xform.translation.y = -rotated.y;
-    xform.translation.z = -rotated.z;
+    xform.translation = -rotated;
     const Transform* xform12 = &xform;
 
     Transform flipped;

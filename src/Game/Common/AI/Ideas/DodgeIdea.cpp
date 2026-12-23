@@ -321,9 +321,7 @@ void CDodgeIdea::ApplyBankedStyleSteering(SystemManager* sys, IBehaviorManager* 
     Vector axisThrottle = TurnHelper::GetAngularThrottle(*IfaceOrientation(sys), frame, &turnAngle);
     if (scaleTurnThrottle)
     {
-        axisThrottle.x = axisThrottle.x * m_TurnThrottle;
-        axisThrottle.y = axisThrottle.y * m_TurnThrottle;
-        axisThrottle.z = axisThrottle.z * m_TurnThrottle;
+        axisThrottle *= m_TurnThrottle;
     }
 
     Vector const up = manager->GetShipUpDirection();

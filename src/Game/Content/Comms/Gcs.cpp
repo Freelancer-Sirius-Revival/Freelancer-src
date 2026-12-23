@@ -821,10 +821,7 @@ namespace
                 continue;
             Vector otherPosition;
             other->GetShipObject()->GetPosition(&otherPosition);
-            Vector difference;
-            difference.x = otherPosition.x - speakerPosition.x;
-            difference.y = otherPosition.y - speakerPosition.y;
-            difference.z = otherPosition.z - speakerPosition.z;
+            Vector difference = otherPosition - speakerPosition;
             if (!(FidgetLengthSquared(difference) < (double)g_GcsFidgetRangeSquared))
                 continue;
             handled->push_back(other);

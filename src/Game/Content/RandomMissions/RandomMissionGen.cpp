@@ -2110,9 +2110,7 @@ namespace
 
                     solar.Faction = enemyGroup;
                     solar.Orientation = slot->Orientation;
-                    solar.Position.x = slot->Position.x + query->ObjectivePos.x;
-                    solar.Position.y = slot->Position.y + query->ObjectivePos.y;
-                    solar.Position.z = slot->Position.z + query->ObjectivePos.z;
+                    solar.Position = slot->Position + query->ObjectivePos;
                     solar.ArchetypeID = arch->ArchetypeID;
                     solar.LoadoutID = arch->LoadoutID;
 
@@ -2295,10 +2293,7 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
     Vector const offset = RandomInsideRing(s_RmAssassinateTargetDistance,
                                            s_RmAssassinateTargetDistance - TARGET_RING_WIDTH,
                                            TARGET_RING_HALF_HEIGHT);
-    Vector position;
-    position.x = query->ObjectivePos.x + offset.x;
-    position.y = query->ObjectivePos.y + offset.y;
-    position.z = query->ObjectivePos.z + offset.z;
+    Vector position = query->ObjectivePos + offset;
     targetShips->Position = position;
 
     RmShipBlock block;

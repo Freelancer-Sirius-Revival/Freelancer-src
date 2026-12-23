@@ -54,10 +54,7 @@ namespace
     void ShipInverseFrame(Transform& out, Matrix const& r, Vector const& p)
     {
         Vector const rotated = InverseRotateVector(r, p);
-        Vector negated;
-        negated.x = -rotated.x;
-        negated.y = -rotated.y;
-        negated.z = -rotated.z;
+        Vector negated = -rotated;
         for (int row = 0; row < 3; ++row)
         {
             for (int col = 0; col < 3; ++col)

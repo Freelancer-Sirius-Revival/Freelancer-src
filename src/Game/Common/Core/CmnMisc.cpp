@@ -530,10 +530,7 @@ Vector __cdecl RandomSphereConstrained(Vector const& dir, float angle)
     Matrix const frame = QuaternionToMatrix(rotation);
     Vector const rotated = InverseRotateVector(frame, point);
 
-    Vector result;
-    result.x = rotated.x;
-    result.y = rotated.y;
-    result.z = rotated.z;
+    Vector result = rotated;
     return result;
 }
 
@@ -573,9 +570,7 @@ Vector __cdecl RandomSphereConstrainedRange(Vector const& dir, float minAngle, f
     Vector result;
     if (!(dot < RAND_ALIGNED_DOT))
     {
-        result.x = spun.x;
-        result.y = spun.y;
-        result.z = spun.z;
+        result = spun;
         return result;
     }
 
@@ -598,9 +593,7 @@ Vector __cdecl RandomSphereConstrainedRange(Vector const& dir, float minAngle, f
     Matrix const frame = QuaternionToMatrix(rotation);
     Vector const rotated = InverseRotateVector(frame, spun);
 
-    result.x = rotated.x;
-    result.y = rotated.y;
-    result.z = rotated.z;
+    result = rotated;
     return result;
 }
 

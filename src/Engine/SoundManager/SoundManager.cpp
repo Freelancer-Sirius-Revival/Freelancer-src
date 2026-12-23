@@ -1143,9 +1143,7 @@ Genresult DACOM_API CSoundManager::GetOrientationSpace(Vector* front, Vector* up
     front->x = m_Front.x;
     front->y = m_Front.y;
     front->z = m_Front.z * scale;
-    front->x = -front->x;
-    front->y = -front->y;
-    front->z = -front->z;
+    *front = -*front;
     up->x = m_Up.x;
     up->y = m_Up.y;
     up->z = m_Up.z * scale;

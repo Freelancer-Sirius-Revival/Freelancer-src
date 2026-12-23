@@ -578,9 +578,7 @@ bool CSrvMedMine::Update(float dt)
         SetOffExplosion(m_Explosion, DamageCause::MINE, GetID());
 
         MineExplosion rec;
-        rec.Offset.x = m_ExplosionOffset * m_Direction.x;
-        rec.Offset.y = m_ExplosionOffset * m_Direction.y;
-        rec.Offset.z = m_ExplosionOffset * m_Direction.z;
+        rec.Offset = m_Direction * m_ExplosionOffset;
         rec.MineID = GetID();
         GetOwnerSystem()->SendMineExplosion(rec);
         m_RechargeTimer = 0.0f;
@@ -606,9 +604,7 @@ void CSrvMedMine::Added(CObject* obj)
     float const length = sqrtf((m_Direction.x * m_Direction.x + m_Direction.y * m_Direction.y) +
                                m_Direction.z * m_Direction.z);
     float const inverse = 1.0f / length;
-    m_Direction.x = inverse * m_Direction.x;
-    m_Direction.y = inverse * m_Direction.y;
-    m_Direction.z = inverse * m_Direction.z;
+    m_Direction *= inverse;
 
     ++m_IntruderCount;
 }

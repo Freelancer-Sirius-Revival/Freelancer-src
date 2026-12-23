@@ -720,18 +720,13 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
         if (simple->GetOwnerPlayer() != 0)
             continue;
         Vector const center = root->GetCenterOfMass();
-        Vector dir;
-        dir.x = center.x - blast.Position.x;
-        dir.y = center.y - blast.Position.y;
-        dir.z = center.z - blast.Position.z;
+        Vector dir = center - blast.Position;
 
         float const lengthSq = (dir.y * dir.y + dir.z * dir.z) + dir.x * dir.x;
         if (!(lengthSq == 0.0f))
         {
             float const inverse = 1.0f / sqrtf(lengthSq);
-            dir.x = dir.x * inverse;
-            dir.y = dir.y * inverse;
-            dir.z = dir.z * inverse;
+            dir *= inverse;
         }
         else
         {
@@ -739,9 +734,7 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
         }
 
         float const impulse = blast.ExplosionArch->Impulse;
-        dir.x = dir.x * impulse;
-        dir.y = dir.y * impulse;
-        dir.z = dir.z * impulse;
+        dir *= impulse;
 
         if (root->BodyPtr != nullptr)
             PhySys::AddImpulseAtPoint(root, dir, blast.Position);
@@ -1023,12 +1016,8 @@ void CStarSystem::ProcessCollisions()
         hitB.Other = objA;
         hitB.OtherSubObjID = subA;
         hitB.Point = event->Point;
-        hitB.SurfaceNormal.x = -event->SurfaceNormal.x;
-        hitB.SurfaceNormal.y = -event->SurfaceNormal.y;
-        hitB.SurfaceNormal.z = -event->SurfaceNormal.z;
-        hitB.RelativeVelocity.x = -event->RelativeVelocity.x;
-        hitB.RelativeVelocity.y = -event->RelativeVelocity.y;
-        hitB.RelativeVelocity.z = -event->RelativeVelocity.z;
+        hitB.SurfaceNormal = -event->SurfaceNormal;
+        hitB.RelativeVelocity = -event->RelativeVelocity;
         objB->OnCollision(hitB);
     }
 }

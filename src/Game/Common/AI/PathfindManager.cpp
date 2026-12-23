@@ -82,9 +82,7 @@ namespace
 void PathfindManager::ObstacleReaction::ResetState()
 {
     State = REACTION_IDLE;
-    Heading.z = 0.0f;
-    Heading.y = 0.0f;
-    Heading.x = 0.0f;
+    Heading = {0.0f, 0.0f, 0.0f};
     InReaction = false;
     CloseEncounter = false;
 }
@@ -109,9 +107,7 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     m_Avoidance.AttachOwner(m_Owner);
 
     m_Avoidance.PhysSystemID = 0;
-    CachedTargetPosition.z = 0.0f;
-    CachedTargetPosition.y = 0.0f;
-    CachedTargetPosition.x = 0.0f;
+    CachedTargetPosition = {0.0f, 0.0f, 0.0f};
 
     // Nothing uses the first number, but it changes the ones that follow. The other two spread the
     // work of the ships over time.
@@ -389,9 +385,7 @@ bool PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** out
     }
 
     SystemManager* const sys = m_Owner->GetSys();
-    outDirection->z = 0.0f;
-    outDirection->y = 0.0f;
-    outDirection->x = 0.0f;
+    *outDirection = {0.0f, 0.0f, 0.0f};
     IObjInspect* const obstacle =
         sys->Timers.FindClosestObstacleToAvoid(excludeID, (unsigned)m_NudgeObstacleTypeMask);
     if (obstacle != nullptr)
@@ -481,10 +475,7 @@ bool PathfindManager::UserZoneContainsPoint(Vector const* probePoint)
         ZoneFrame const* const box = &m_Zone.Box;
         Vector const* const boxCenter = &m_Zone.Box.xform.translation;
 
-        Vector delta;
-        delta.x = probePoint->x - boxCenter->x;
-        delta.y = probePoint->y - boxCenter->y;
-        delta.z = probePoint->z - boxCenter->z;
+        Vector delta = *probePoint - *boxCenter;
 
         Vector local = InverseRotateVector(m_Zone.Box.xform.rotation, delta);
 
@@ -568,9 +559,7 @@ bool PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
         boundaryDistance = std::sqrt(((double)by * by + (double)bz * bz) + (double)bx * bx) - radius;
 
         // There is no direction at the exact centre.
-        dir.x = target->x - ownerPos.x;
-        dir.y = target->y - ownerPos.y;
-        dir.z = target->z - ownerPos.z;
+        dir = *target - ownerPos;
         double const lengthSq = ((double)dir.z * dir.z + (double)dir.y * dir.y) + (double)dir.x * dir.x;
         if (lengthSq == 0.0)
             return false;
@@ -584,10 +573,7 @@ bool PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
         ZoneFrame const* const box = &m_Zone.Box;
         Vector const* const boxCenter = &m_Zone.Box.xform.translation;
 
-        Vector delta;
-        delta.x = ownerPos.x - boxCenter->x;
-        delta.y = ownerPos.y - boxCenter->y;
-        delta.z = ownerPos.z - boxCenter->z;
+        Vector delta = ownerPos - *boxCenter;
 
         Vector local = InverseRotateVector(m_Zone.Box.xform.rotation, delta);
 
@@ -603,9 +589,7 @@ bool PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
 
         boundaryDistance = (signedSq > 0.0f) ? (float)std::sqrt(signedSq) : 0.0f;
 
-        dir.x = boxCenter->x - ownerPos.x;
-        dir.y = boxCenter->y - ownerPos.y;
-        dir.z = boxCenter->z - ownerPos.z;
+        dir = *boxCenter - ownerPos;
         double const invLen = 1.0 / std::sqrt(((double)dir.x * dir.x + (double)dir.y * dir.y) + (double)dir.z * dir.z);
         dir.x = (float)(dir.x * invLen);
         dir.y = (float)(dir.y * invLen);
@@ -622,9 +606,7 @@ bool PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
 
     if (!(boundaryDistance < 0.0f))
         return false;
-    outDir->x = -dir.x;
-    outDir->y = -dir.y;
-    outDir->z = -dir.z;
+    *outDir = -dir;
     return true;
 }
 
@@ -809,14 +791,8 @@ namespace
             return capsule;
         }
 
-        Vector sum;
-        sum.x = minimum.x + maximum.x;
-        sum.y = minimum.y + maximum.y;
-        sum.z = minimum.z + maximum.z;
-        Vector localCentre;
-        localCentre.x = sum.x * 0.5f;
-        localCentre.y = sum.y * 0.5f;
-        localCentre.z = sum.z * 0.5f;
+        Vector sum = minimum + maximum;
+        Vector localCentre = sum * 0.5f;
 
         double const extentX = (double)maximum.x - minimum.x;
         float const extentY = (float)((double)maximum.y - minimum.y);
@@ -1019,9 +995,7 @@ bool PathfindManager::TryCelestialEscape(IObjRW* obstacle, Capsule const& capsul
     m_Reaction.State = REACTION_ESCAPE;
     m_Reaction.InReaction = true;
     Vector const towardBody = ObstacleRayDirection(ship, CapsuleMidpoint(capsule));
-    m_Reaction.Heading.x = -towardBody.x;
-    m_Reaction.Heading.y = -towardBody.y;
-    m_Reaction.Heading.z = -towardBody.z;
+    m_Reaction.Heading = -towardBody;
     return true;
 }
 
@@ -1030,9 +1004,7 @@ void PathfindManager::CommitDeflection(Transform const& ship, Vector const& poin
     m_Reaction.State = REACTION_DEFLECT;
     m_Reaction.InReaction = false;
     Vector& heading = m_Reaction.Heading;
-    heading.x = point.x - ship.translation.x;
-    heading.y = point.y - ship.translation.y;
-    heading.z = point.z - ship.translation.z;
+    heading = point - ship.translation;
     double const inv = 1.0 / std::sqrt(((double)heading.x * heading.x +
                                         (double)heading.y * heading.y) +
                                        (double)heading.z * heading.z);

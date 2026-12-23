@@ -164,9 +164,7 @@ int CBreakAwayIdea::UpdateSidewaysBreak(IBehaviorManager* manager, float deltaTi
     Vector aim{ 0.0f, 0.0f, 0.0f };
     {
         Vector const col2 = MatrixColumn2(ObjInspectOf(m_Object)->GetTransform().rotation);
-        aim.x = -col2.x;
-        aim.y = -col2.y;
-        aim.z = -col2.z;
+        aim = -col2;
     }
 
     IObjRW* const watched = WatchedObject(m_Picker.Watcher);
@@ -175,9 +173,7 @@ int CBreakAwayIdea::UpdateSidewaysBreak(IBehaviorManager* manager, float deltaTi
         Vector const col2 = MatrixColumn2(ObjInspectOf(watched)->GetTransform().rotation);
         if (m_Picker.AlongWatchedHeading)
         {
-            aim.x = -col2.x;
-            aim.y = -col2.y;
-            aim.z = -col2.z;
+            aim = -col2;
         }
         else
         {
@@ -198,9 +194,7 @@ int CBreakAwayIdea::UpdateSidewaysBreak(IBehaviorManager* manager, float deltaTi
         Vector command = TurnHelper::GetAngularThrottle(
             m_SysMgr->SelfTarget.Iface->GetTransform().rotation, m_BreakFrame, nullptr);
 
-        command.x *= m_TurnThrottle;
-        command.y *= m_TurnThrottle;
-        command.z *= m_TurnThrottle;
+        command *= m_TurnThrottle;
 
         Vector limited{ 0.0f, 0.0f, 0.0f };
         LimitAxisThrottleForTurn(limited, ObjInspectOf(m_Object), command, &m_BreakFrame,

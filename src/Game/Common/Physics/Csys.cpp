@@ -351,10 +351,7 @@ Matrix __cdecl GetDirectionMatrix(Transform const& xform, Vector const& target)
 {
     Matrix base = xform.rotation;
 
-    Vector delta;
-    delta.x = xform.translation.x - target.x;
-    delta.y = xform.translation.y - target.y;
-    delta.z = xform.translation.z - target.z;
+    Vector delta = xform.translation - target;
 
     if (delta.x == 0.0f && delta.y == 0.0f && delta.z == 0.0f)
         return base;

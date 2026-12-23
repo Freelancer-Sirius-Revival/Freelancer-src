@@ -347,9 +347,7 @@ namespace
         bool useSum = false;
         if (count != 2)
         {
-            sum.x = 0.0f;
-            sum.y = 0.0f;
-            sum.z = 0.0f;
+            sum = {0.0f, 0.0f, 0.0f};
             for (int index = 0; index < count; ++index)
             {
                 float const dz = entries[index].Position.z - centroid.z;
@@ -375,9 +373,7 @@ namespace
         if (!useSum)
         {
             // The direction to the first entry.
-            sum.z = entries[0].Position.z - centroid.z;
-            sum.y = entries[0].Position.y - centroid.y;
-            sum.x = entries[0].Position.x - centroid.x;
+            sum = entries[0].Position - centroid;
             len = std::sqrt(((double)sum.z * sum.z + (double)sum.y * sum.y) +
                             (double)sum.x * sum.x);
         }

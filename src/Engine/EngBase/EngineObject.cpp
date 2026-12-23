@@ -438,9 +438,7 @@ Genresult DACOM_API CEngineObject::GetInstanceExtent(InstanceIndex instanceIndex
     if (instance == nullptr)
     {
         *outExtent = INVALID_EXTENT;
-        outCenter->z = 0.0f;
-        outCenter->y = 0.0f;
-        outCenter->x = 0.0f;
+        *outCenter = {0.0f, 0.0f, 0.0f};
         return GR_OK;
     }
     if ((flags & INSTANCE_EXTENT_SELF) != 0)

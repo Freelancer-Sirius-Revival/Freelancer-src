@@ -287,10 +287,7 @@ FireResult CEGun::CanFire(Vector const& target) const
 
     float const coneAngle = g_MuzzleConeAngle * DEGREES_TO_RADIANS_FLOAT;
     Vector muzzle = GetBarrelPosWS(0);
-    Vector delta;
-    delta.x = target.x - muzzle.x;
-    delta.y = target.y - muzzle.y;
-    delta.z = target.z - muzzle.z;
+    Vector delta = target - muzzle;
     // The server and the client decide with these values whether a gun fires. The components are
     // rounded to float, the length and the products are not.
     double const len = sqrt((double)delta.z * delta.z + (double)delta.y * delta.y +
@@ -336,9 +333,7 @@ void CEGun::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
         Vector const ownerVel = m_Owner->GetVelocity();
         Vector dirVel;
         ComputeProjectilePosAndVelocityOneBarrel(out.Pos, dirVel, barrel, target);
-        out.Velocity.x = dirVel.x + ownerVel.x;
-        out.Velocity.y = dirVel.y + ownerVel.y;
-        out.Velocity.z = dirVel.z + ownerVel.z;
+        out.Velocity = dirVel + ownerVel;
         out.Orient = LookMatrix(out.Velocity);
     }
     else
@@ -614,10 +609,7 @@ Vector CEGun::GetTurretOrigin() const
         Vector const pitchPos = *DALib::g_Engine->GetInstancePosition(pitchInst);
         EngineJointBlock const* const rel = InstanceRelative(m_Pitch.GetEngineIndex());
         Vector const offset = RotateVector(pitchOri, rel->ChildPos);
-        Vector origin;
-        origin.x = pitchPos.x - offset.x;
-        origin.y = pitchPos.y - offset.y;
-        origin.z = pitchPos.z - offset.z;
+        Vector origin = pitchPos - offset;
         return origin;
     }
     if (m_Yaw.GetEngineIndex() != INVALID_INSTANCE_INDEX)
@@ -741,10 +733,7 @@ bool CEGun::CanPointAt(Vector const& point, float angle) const
         return false;
 
     Vector origin = GetTurretOrigin();
-    Vector dir;
-    dir.x = point.x - origin.x;
-    dir.y = point.y - origin.y;
-    dir.z = point.z - origin.z;
+    Vector dir = point - origin;
     float yawRad = 0.0f;
     float pitchRad = 0.0f;
     DecomposeJointMotion(dir, yawRad, pitchRad);
@@ -840,10 +829,7 @@ bool CEGun::ComputeTgtLeadPosition(Vector& out) const
     relPos.y = tgtPos.y - shooter->GetPosition().y;
     relPos.z = tgtPos.z - shooter->GetPosition().z;
     Vector shootVel = shooter->GetVelocity();
-    Vector relVel;
-    relVel.x = tgtVel.x - shootVel.x;
-    relVel.y = tgtVel.y - shootVel.y;
-    relVel.z = tgtVel.z - shootVel.z;
+    Vector relVel = tgtVel - shootVel;
 
     // A missile steers, so it is aimed at the target itself.
     float speed = GunArch()->MuzzleVelocity;

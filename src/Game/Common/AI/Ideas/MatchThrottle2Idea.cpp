@@ -207,32 +207,21 @@ Vector CMatchThrottle2Idea::ComputeAimVector(IObjRW* watched, float distance)
             float const standoff = (float)(
                 ((double)Behavior_GetObjectExtent(watched) + ownRadius) + m_Distance);
             nav->RefreshPos();
-            Vector away;
-            away.z = nav->CachedPos.z - watchedCenter.z;
-            away.y = nav->CachedPos.y - watchedCenter.y;
-            away.x = nav->CachedPos.x - watchedCenter.x;
+            Vector away = nav->CachedPos - watchedCenter;
             Vector awayDir;
             VecNormalize3(&away, &awayDir);
             // The rounding of each step reaches the physics.
-            aim.x = standoff * awayDir.x;
-            aim.y = standoff * awayDir.y;
-            aim.z = standoff * awayDir.z;
-            aim.x = aim.x + watchedCenter.x;
-            aim.y = aim.y + watchedCenter.y;
-            aim.z = aim.z + watchedCenter.z;
+            aim = awayDir * standoff;
+            aim += watchedCenter;
             nav->RefreshPos();
-            aim.x = aim.x - nav->CachedPos.x;
-            aim.y = aim.y - nav->CachedPos.y;
-            aim.z = aim.z - nav->CachedPos.z;
+            aim = aim - nav->CachedPos;
         }
         m_Position = watchedCenter;
         return aim;
     }
 
     nav->RefreshPos();
-    aim.x = m_Position.x - nav->CachedPos.x;
-    aim.y = m_Position.y - nav->CachedPos.y;
-    aim.z = m_Position.z - nav->CachedPos.z;
+    aim = m_Position - nav->CachedPos;
     return aim;
 }
 
@@ -258,10 +247,7 @@ void CMatchThrottle2Idea::UpdateNudgeMatch(IObjRW* watched)
     float const nudgeThrottle = m_Object->GetProjectedThrottle(nudgeSpeed, THRUST_EQUIP_TRADELANE);
     Vector nudgeDir;
     VecNormalize3(&nudge, &nudgeDir);
-    Vector out;
-    out.x = nudgeThrottle * nudgeDir.x;
-    out.y = nudgeThrottle * nudgeDir.y;
-    out.z = nudgeThrottle * nudgeDir.z;
+    Vector out = nudgeDir * nudgeThrottle;
     static_cast<IObjAffect*>(m_Object)->SetNudgeVec(out);
 }
 
@@ -280,10 +266,7 @@ int CMatchThrottle2Idea::Update(float deltaTime)
 
     nav->RefreshPos();
     Vector const& watchedPos = watched->GetPosition();
-    Vector delta;
-    delta.z = nav->CachedPos.z - watchedPos.z;
-    delta.y = nav->CachedPos.y - watchedPos.y;
-    delta.x = nav->CachedPos.x - watchedPos.x;
+    Vector delta = nav->CachedPos - watchedPos;
 
     // An estimate, less than 0.2% too low.
     double const distSq = ((double)delta.x * delta.x + (double)delta.y * delta.y) +

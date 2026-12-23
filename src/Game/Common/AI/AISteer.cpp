@@ -128,10 +128,7 @@ void BuildOrientationBasis(Matrix& out, Matrix const& reference, Vector const& f
 
     if (std::fabs((double)d1) < (double)NEARLY_PARALLEL_COSINE)
     {
-        Vector zScaled;
-        zScaled.x = d1 * z.x;
-        zScaled.y = d1 * z.y;
-        zScaled.z = d1 * z.z;
+        Vector zScaled = z * d1;
         up -= zScaled;
         BankNormalizeOrZero(up);
         Vector cross;
@@ -148,10 +145,7 @@ void BuildOrientationBasis(Matrix& out, Matrix const& reference, Vector const& f
     }
     else
     {
-        Vector zScaled;
-        zScaled.x = d0 * z.x;
-        zScaled.y = d0 * z.y;
-        zScaled.z = d0 * z.z;
+        Vector zScaled = z * d0;
         right -= zScaled;
         Vector normalized;
         VecNormalize3(&right, &normalized);
@@ -326,10 +320,7 @@ namespace
                                          (double)source.y * source.y) +
                                         (double)source.z * source.z);
         float const scale = (float)(length * cosine);
-        Vector projected;
-        projected.x = columnDir.x * scale;
-        projected.y = columnDir.y * scale;
-        projected.z = columnDir.z * scale;
+        Vector projected = columnDir * scale;
         return projected;
     }
 
@@ -418,14 +409,8 @@ Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector com
     Vector const q0 = LimitProjectOntoColumn(axisThrottle, col0);
     Vector const q1 = LimitProjectOntoColumn(axisThrottle, col1);
 
-    Vector commandPlane;
-    commandPlane.x = p0.x + p1.x;
-    commandPlane.y = p0.y + p1.y;
-    commandPlane.z = p0.z + p1.z;
-    Vector throttlePlane;
-    throttlePlane.x = q0.x + q1.x;
-    throttlePlane.y = q0.y + q1.y;
-    throttlePlane.z = q0.z + q1.z;
+    Vector commandPlane = p0 + p1;
+    Vector throttlePlane = q0 + q1;
 
     double const throttlePlaneLen = std::sqrt(((double)throttlePlane.x * throttlePlane.x +
                                                (double)throttlePlane.y * throttlePlane.y) +
@@ -467,21 +452,10 @@ Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector com
         }
     }
 
-    Vector bankPart;
-    bankPart.x = p2.x * zFactor;
-    bankPart.y = p2.y * zFactor;
-    bankPart.z = p2.z * zFactor;
-    Vector plane;
-    plane.x = p0.x + p1.x;
-    plane.y = p0.y + p1.y;
-    plane.z = p0.z + p1.z;
-    Vector planePart;
-    planePart.x = plane.x * ratio;
-    planePart.y = plane.y * ratio;
-    planePart.z = plane.z * ratio;
-    out.x = planePart.x + bankPart.x;
-    out.y = planePart.y + bankPart.y;
-    out.z = planePart.z + bankPart.z;
+    Vector bankPart = p2 * zFactor;
+    Vector plane = p0 + p1;
+    Vector planePart = plane * ratio;
+    out = planePart + bankPart;
     return &out;
 }
 
@@ -854,16 +828,12 @@ Vector TurnHelper::GetAngularThrottle(Matrix const& a, Matrix const& b, float* o
 
     if (angle2 > PI_FLOAT)
     {
-        worldThrottle.x = -worldThrottle.x;
-        worldThrottle.y = -worldThrottle.y;
-        worldThrottle.z = -worldThrottle.z;
+        worldThrottle = -worldThrottle;
         angle2 = TWO_PI_FLOAT - angle2;
     }
     else if (angle2 < -PI_FLOAT)
     {
-        worldThrottle.x = -worldThrottle.x;
-        worldThrottle.y = -worldThrottle.y;
-        worldThrottle.z = -worldThrottle.z;
+        worldThrottle = -worldThrottle;
         angle2 = angle2 + TWO_PI_FLOAT;
     }
 

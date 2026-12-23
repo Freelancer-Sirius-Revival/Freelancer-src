@@ -362,10 +362,7 @@ void CELauncher::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
     Vector muzzle = {0.0f, 0.0f, 0.0f};
     if (!IsDestroyed())
         muzzle = BarrelPointWS(m_Barrels[barrel].EngineIndex, m_Barrels[barrel].Position);
-    Vector delta;
-    delta.x = target.x - muzzle.x;
-    delta.y = target.y - muzzle.y;
-    delta.z = target.z - muzzle.z;
+    Vector delta = target - muzzle;
     // The start velocity goes to the other side in a packet: the scale is not rounded to float.
     double const scale = (double)(LauncherArch()->MuzzleVelocity) /
                          sqrt(((double)delta.y * delta.y +
@@ -446,9 +443,7 @@ Vector CELauncher::GetAvgBarrelPosWS() const
     for (unsigned barrel = 0; barrel < count; ++barrel)
     {
         Vector pos = GetBarrelPosWS(barrel);
-        sum.x = pos.x + sum.x;
-        sum.y = pos.y + sum.y;
-        sum.z = pos.z + sum.z;
+        sum += pos;
     }
     double const inv = 1.0 / (double)((int)count);
     Vector out;
@@ -466,9 +461,7 @@ Vector CELauncher::GetAvgBarrelDirWS() const
     for (unsigned barrel = 0; barrel < count; ++barrel)
     {
         Vector dir = GetBarrelDirWS(barrel);
-        sum.x = dir.x + sum.x;
-        sum.y = dir.y + sum.y;
-        sum.z = dir.z + sum.z;
+        sum += dir;
     }
     double const inv = 1.0 / (double)((int)count);
     Vector out;

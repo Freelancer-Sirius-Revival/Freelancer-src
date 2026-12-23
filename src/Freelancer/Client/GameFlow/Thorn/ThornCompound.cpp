@@ -50,19 +50,14 @@ void CThornCompound::LocalFromInstance(Vector& outPos, Matrix& outOrient) const
     Matrix const product = MultiplyMatrices(localOrient, offsetTransposed);
     Vector const rotated = RotateVector(product, m_Offset.Pos);
 
-    outPos.x = localPos.x - rotated.x;
-    outPos.y = localPos.y - rotated.y;
-    outPos.z = localPos.z - rotated.z;
+    outPos = localPos - rotated;
     outOrient = product;
 }
 
 Vector CThornCompound::InstancePosFromLocal() const
 {
     Vector const rotated = RotateVector(m_Local.Orient, m_Offset.Pos);
-    Vector world;
-    world.x = rotated.x + m_Local.Pos.x;
-    world.y = rotated.y + m_Local.Pos.y;
-    world.z = rotated.z + m_Local.Pos.z;
+    Vector world = rotated + m_Local.Pos;
     return world;
 }
 
@@ -192,10 +187,7 @@ Genresult DACOM_API CThornCompound::GetHardpointXform(int targetType, char const
         Matrix const instOrient = *DALib::g_Engine->GetInstanceOrientation(hpInstance);
 
         Vector const rotated = RotateVector(instOrient, info.Position);
-        Vector world;
-        world.x = rotated.x + instPos.x;
-        world.y = rotated.y + instPos.y;
-        world.z = rotated.z + instPos.z;
+        Vector world = rotated + instPos;
         Matrix const product = MultiplyMatrices(instOrient, info.Orient);
         out->translation = world;
         out->rotation = product;

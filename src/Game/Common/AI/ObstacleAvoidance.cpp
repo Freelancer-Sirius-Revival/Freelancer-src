@@ -588,9 +588,7 @@ bool ObstacleAvoidance::AverageEscapeDirection(Transform const& ship, Vector& ou
         Vector const term{ (away.x + away.x) + entry.Direction.x, (away.y + away.y) + entry.Direction.y,
                            (away.z + away.z) + entry.Direction.z };
         ++count;
-        sum.x = term.x + sum.x;
-        sum.y = term.y + sum.y;
-        sum.z = term.z + sum.z;
+        sum += term;
     }
 
     if (count <= 0)

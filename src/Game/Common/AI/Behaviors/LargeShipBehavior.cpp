@@ -106,9 +106,7 @@ namespace
                 continue;
 
             Vector const& pos = candidate.Iface->GetTransform().translation;
-            hostileCentre.x += pos.x;
-            hostileCentre.y += pos.y;
-            hostileCentre.z += pos.z;
+            hostileCentre += pos;
             ++hostileCount;
         }
 
@@ -153,9 +151,7 @@ void CLargeShipBehavior::ChooseAvoidanceGoal(SystemManager* sys, std::vector<AIT
 
         ++nearbyCount;
         candidate.RefreshPos();
-        nearbyCentre.x += candidate.CachedPos.x;
-        nearbyCentre.y += candidate.CachedPos.y;
-        nearbyCentre.z += candidate.CachedPos.z;
+        nearbyCentre += candidate.CachedPos;
     }
 
     if (nearbyCount > 1)

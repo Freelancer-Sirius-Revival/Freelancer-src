@@ -225,10 +225,7 @@ bool CCliLauncherFX::FireBarrelAim()
     dir.x = (float)(dir.x * scale);
     dir.y = (float)(dir.y * scale);
     dir.z = (float)(dir.z * scale);
-    Vector aim;
-    aim.x = pos.x + dir.x;
-    aim.y = pos.y + dir.y;
-    aim.z = pos.z + dir.z;
+    Vector aim = pos + dir;
     bool const fired = TryFire(&aim);
     if (!fired)
         return fired;

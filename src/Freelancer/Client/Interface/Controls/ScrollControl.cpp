@@ -75,9 +75,7 @@ namespace
     void PlaceAtHardpoint(Transform& xform, Transform const& hardpoint, Vector const& offset)
     {
         xform = hardpoint;
-        xform.translation.x += offset.x;
-        xform.translation.y += offset.y;
-        xform.translation.z += offset.z;
+        xform.translation += offset;
     }
 
     // The pixel of a transform's position, with z = 0. False when it is behind the camera.
@@ -846,21 +844,11 @@ intptr_t CScrollControl::SetProperty(int msg, uintptr_t value, uintptr_t extra)
 void CScrollControl::AddAttachOffset(Vector const* delta)
 {
     // Takes effect with the next UpdateLayout.
-    m_Back.HP.translation.x += delta->x;
-    m_Back.HP.translation.y += delta->y;
-    m_Back.HP.translation.z += delta->z;
-    m_Next.HP.translation.x += delta->x;
-    m_Next.HP.translation.y += delta->y;
-    m_Next.HP.translation.z += delta->z;
-    m_Prev.HP.translation.x += delta->x;
-    m_Prev.HP.translation.y += delta->y;
-    m_Prev.HP.translation.z += delta->z;
-    m_ThumbHP0.translation.x += delta->x;
-    m_ThumbHP0.translation.y += delta->y;
-    m_ThumbHP0.translation.z += delta->z;
-    m_ThumbHP1.translation.x += delta->x;
-    m_ThumbHP1.translation.y += delta->y;
-    m_ThumbHP1.translation.z += delta->z;
+    m_Back.HP.translation += *delta;
+    m_Next.HP.translation += *delta;
+    m_Prev.HP.translation += *delta;
+    m_ThumbHP0.translation += *delta;
+    m_ThumbHP1.translation += *delta;
 }
 
 // Retail: 0x005a0ef0

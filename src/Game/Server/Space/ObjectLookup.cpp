@@ -375,10 +375,7 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
             }
             Vector const& basePos = baseSimple->GetPosition();
 
-            Vector dir;
-            dir.x = -basePos.x;
-            dir.y = -basePos.y;
-            dir.z = -basePos.z;
+            Vector dir = -basePos;
             double const len = std::sqrt((double)dir.x * dir.x +
                                          (double)dir.y * dir.y +
                                          (double)dir.z * dir.z);

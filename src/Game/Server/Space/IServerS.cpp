@@ -337,9 +337,7 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID)
     Vector const hpOffset = RotateVector(launchOrient, hpPos);
 
     // The hardpoint HpMount is at the launch point.
-    req.Position.x = req.Position.x - hpOffset.x;
-    req.Position.y = req.Position.y - hpOffset.y;
-    req.Position.z = req.Position.z - hpOffset.z;
+    req.Position = req.Position - hpOffset;
 
     ServerLaunchInfo launch;
     launch.ShipID = shipID;

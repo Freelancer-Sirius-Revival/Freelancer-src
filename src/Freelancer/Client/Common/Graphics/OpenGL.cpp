@@ -970,17 +970,13 @@ void Win3DDrawWireSphere(ICamera* camera, Transform const* xform, float radius, 
 // Retail: 0x00423b30
 void Win3DVec3Add(Vector* out, Vector const* a, Vector const* b)
 {
-    out->x = a->x + b->x;
-    out->y = a->y + b->y;
-    out->z = a->z + b->z;
+    *out = *a + *b;
 }
 
 // Retail: 0x00423b60
 void Win3DVec3Sub(Vector* out, Vector const* a, Vector const* b)
 {
-    out->x = a->x - b->x;
-    out->y = a->y - b->y;
-    out->z = a->z - b->z;
+    *out = *a - *b;
 }
 
 namespace

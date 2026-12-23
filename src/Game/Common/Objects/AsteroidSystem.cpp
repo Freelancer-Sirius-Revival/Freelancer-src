@@ -313,9 +313,7 @@ void AsteroidCube::Init(Vector const& posIn, unsigned long cubeIDValue,
         parms.ID = maker->CreateStaticID(nameBuf);
 
         parms.OwnerField = Owner;
-        parms.Pos.x = Pos.x + localOffset.x;
-        parms.Pos.y = Pos.y + localOffset.y;
-        parms.Pos.z = Pos.z + localOffset.z;
+        parms.Pos = Pos + localOffset;
         parms.Orient = MultiplyMatrices(Orient, entry.Orient);
         parms.AsteroidID = asteroidLocalID;
         parms.Mine = entry.Mine;

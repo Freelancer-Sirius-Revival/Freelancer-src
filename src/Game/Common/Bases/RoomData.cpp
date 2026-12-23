@@ -234,10 +234,7 @@ void RoomData::ReadSetScript(char const* relPath)
         else if (type == THORN_ENTITY_LIGHT)
         {
             ThornLightProps const& blob = entity->Light;
-            Vector blobDirection;
-            blobDirection.x = blob.Direction.x;
-            blobDirection.y = blob.Direction.y;
-            blobDirection.z = blob.Direction.z;
+            Vector blobDirection = blob.Direction;
             int const lightType = blob.D3d.Type;
             Vector blobColor;
             blobColor.x = blob.D3d.Diffuse[0];

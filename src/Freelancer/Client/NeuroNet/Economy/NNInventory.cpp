@@ -1326,9 +1326,7 @@ namespace
     {
         Transform frame;
         frame.rotation = bar->Placement.rotation;
-        frame.translation.x = bar->Offset.x + bar->Placement.translation.x;
-        frame.translation.y = bar->Offset.y + bar->Placement.translation.y;
-        frame.translation.z = bar->Offset.z + bar->Placement.translation.z;
+        frame.translation = bar->Offset + bar->Placement.translation;
         Win3DBindModelview(nullptr, &frame);
         Win3DDisable(WIN3D_TEXTURE2D);
         Win3DEnable(WIN3D_BLEND);

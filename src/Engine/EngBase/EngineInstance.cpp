@@ -695,9 +695,7 @@ namespace
 
     void AddVec3(Vector* dest, const Vector& a, const Vector& b)
     {
-        dest->x = a.x + b.x;
-        dest->y = a.y + b.y;
-        dest->z = a.z + b.z;
+        *dest = a + b;
     }
 
     void ApplyTransJoint(Transform* dest, const EngineJointBlock* rel, const PosQuatSample& jointState)
@@ -727,9 +725,7 @@ namespace
 
     void SubVec3(Vector* dest, const Vector* a, const Vector* b)
     {
-        dest->x = a->x - b->x;
-        dest->y = a->y - b->y;
-        dest->z = a->z - b->z;
+        *dest = *a - *b;
     }
 
     void ApplyRestTranslation(Transform* dest, const EngineJointBlock* rel)

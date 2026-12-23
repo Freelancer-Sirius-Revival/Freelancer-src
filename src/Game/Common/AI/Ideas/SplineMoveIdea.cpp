@@ -161,9 +161,7 @@ int CSplineMoveIdea::Update(float deltaTime)
     else
     {
         Vector const column2 = MatrixColumn2(self->Iface->GetTransform().rotation);
-        travelDir.x = -column2.x;
-        travelDir.y = -column2.y;
-        travelDir.z = -column2.z;
+        travelDir = -column2;
     }
 
     // The rounding of the offset before the sum reaches the physics.

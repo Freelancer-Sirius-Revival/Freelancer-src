@@ -230,10 +230,7 @@ bool CGuideBehavior::SampleEscortProgress(IObjRW* escort, Vector const& escortPo
     m_ProgressDelta = m_LastSampleDistance - dist;
     m_SampleElapsed = 0.0f;
 
-    Vector delta;
-    delta.x = m_GuideDestination.x - escortPos.x;
-    delta.y = m_GuideDestination.y - escortPos.y;
-    delta.z = m_GuideDestination.z - escortPos.z;
+    Vector delta = m_GuideDestination - escortPos;
 
     Matrix const& rotation = escort->GetTransform().rotation;
     Vector negForward;

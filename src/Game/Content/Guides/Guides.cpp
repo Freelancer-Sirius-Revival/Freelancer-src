@@ -94,10 +94,7 @@ namespace
     // At most WANDER_ZONE_STEP away from the ship.
     Vector GetPointTowards(Vector const& target, Vector const& shipPosition)
     {
-        Vector toward;
-        toward.x = target.x - shipPosition.x;
-        toward.y = target.y - shipPosition.y;
-        toward.z = target.z - shipPosition.z;
+        Vector toward = target - shipPosition;
         double const lengthSquared =
             ((double)toward.z * toward.z + (double)toward.y * toward.y) +
             (double)toward.x * toward.x;

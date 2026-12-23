@@ -562,10 +562,7 @@ void CBuzzBehavior::WaggleTowardTarget(AITarget* self, AITarget& target)
     pub::AI::Personality::BuzzHeadTowardUseStruct const& head = m_SysMgr->PersonalityData.BuzzHeadParams;
     ConfigureDodge(DODGE_STYLE_WAGGLE, head.BuzzDodgeIntervalTime, head.BuzzDodgeIntervalTimeVariancePercent);
 
-    Vector guide;
-    guide.x = target.CachedPos.x - self->CachedPos.x;
-    guide.y = target.CachedPos.y - self->CachedPos.y;
-    guide.z = target.CachedPos.z - self->CachedPos.z;
+    Vector guide = target.CachedPos - self->CachedPos;
     m_Dodge.SetPreferredForward(guide);
 
     m_Dodge.Update(m_DeltaTime);

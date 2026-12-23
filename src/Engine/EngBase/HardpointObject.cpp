@@ -256,9 +256,7 @@ unsigned long DACOM_API CHardpointObject::ConnectHardpoints(InstanceIndex instAI
                                         orientB->e[0][2], orientB->e[1][2], orientB->e[2][2]);
                 Matrix const outMat = MultiplyMatrices(*orientA, transposed);
                 Vector const outVec = RotateVector(outMat, *posB);
-                block.ChildPos.x = posA->x - outVec.x;
-                block.ChildPos.y = posA->y - outVec.y;
-                block.ChildPos.z = posA->z - outVec.z;
+                block.ChildPos = *posA - outVec;
                 block.Orient = outMat;
             }
             else if (typeB == JOINT_TYPE_PRIS || typeB == JOINT_TYPE_REV)

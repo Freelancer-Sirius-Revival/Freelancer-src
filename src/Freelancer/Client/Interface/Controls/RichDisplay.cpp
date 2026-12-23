@@ -145,9 +145,7 @@ CBaseRichTextWin::CBaseRichTextWin()
     m_ScreenRect[2] = 0;
     m_ScreenRect[0] = 0;
     m_Alpha = 1.0f;
-    m_AttachOffset.z = 0.0f;
-    m_AttachOffset.y = 0.0f;
-    m_AttachOffset.x = 0.0f;
+    m_AttachOffset = {0.0f, 0.0f, 0.0f};
     m_LayoutDirty = true;
     m_SurfaceDirty = true;
 }
@@ -183,10 +181,7 @@ bool CBaseRichTextWin::HitTest(Vector const* ray)
 // Retail: 0x0057b0a0
 void CBaseRichTextWin::SetPosition(Vector const* newPosition)
 {
-    Vector moved;
-    moved.x = m_AttachOffset.x + newPosition->x;
-    moved.y = m_AttachOffset.y + newPosition->y;
-    moved.z = m_AttachOffset.z + newPosition->z;
+    Vector moved = m_AttachOffset + *newPosition;
     CWinControl::SetPosition(&moved);
 }
 
@@ -204,9 +199,7 @@ bool CBaseRichTextWin::Create(CWin3D* newParent, void* /*Data*/)
     m_ScreenRect[1] = 0;
     m_ScreenRect[2] = 0;
     m_ScreenRect[0] = 0;
-    m_AttachOffset.z = 0.0f;
-    m_AttachOffset.y = 0.0f;
-    m_AttachOffset.x = 0.0f;
+    m_AttachOffset = {0.0f, 0.0f, 0.0f};
     m_LayoutDirty = true;
     m_SurfaceDirty = true;
     m_NormWidth = DEFAULT_NORM_WIDTH;
@@ -867,9 +860,7 @@ bool CRichTextWin::Create(CWin3D* newParent, void* /*Data*/)
     m_ScreenRect[1] = 0;
     m_ScreenRect[2] = 0;
     m_ScreenRect[0] = 0;
-    m_AttachOffset.z = 0.0f;
-    m_AttachOffset.y = 0.0f;
-    m_AttachOffset.x = 0.0f;
+    m_AttachOffset = {0.0f, 0.0f, 0.0f};
     m_LayoutDirty = true;
     m_SurfaceDirty = true;
     m_NormWidth = DEFAULT_NORM_WIDTH;
