@@ -153,9 +153,9 @@ Manhattan is within the draw range and in bucket 0. Its surface is drawn after t
 [[CAtmosphereMaterial::SubmitAtmosphereLock]] scales the shell and computes the texture coordinates from the camera distance and the angle between the view direction and each normal. It keeps the depth test, so nearer geometry hides the atmosphere, and turns depth writes off, so the shell does not hide later geometry. [Deferred state changes](#/guide/d3d8-to-d3d9-pipeline-rp9?section=deferred-state-changes-in-rp9) shows how RP9 handles the depth-write requests of these four draws.
 
 :::excerpt CAtmosphereMaterial::SubmitAtmosphereLock
-from: int savedZFunc
-to: SetRenderState\(D3DRS_ZWRITEENABLE, savedZWrite\)
-caption: The material saves the two depth states, draws one face and restores both values.
+from: const SavedRenderState depthFunc
+to: indexSpan, 0\)
+caption: The two SavedRenderState objects set the depth states for this draw and restore them at the end of the function.
 :::
 
 ## Fog and asteroids in the Badlands
