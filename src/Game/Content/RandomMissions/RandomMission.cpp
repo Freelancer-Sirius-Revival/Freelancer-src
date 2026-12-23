@@ -163,8 +163,6 @@ CRandomMissionData::~CRandomMissionData()
         if (it != g_RmObjectiveZones.end())
             g_RmObjectiveZones.erase(it);
     }
-    for (CRmOffer* offer : Offers)
-        offer->Release();
 }
 
 // FinalizeMission builds the same offer again from the seed.
@@ -232,12 +230,11 @@ int CRandomMissionLoader::FinalizeMission()
     query.PlayerID = m_Mission->PlayerID;
     query.DestSys = m_Mission->DestSys;
 
-    RmRef<CRmOffer> offer;
+    RefHandle<CRmOffer> offer;
     std::srand(m_Mission->RandomSeed);
-    if (g_RandomMissionGenerator->BuildOffer(&query, offer.GetAddress(), &m_Mission->TreePath))
+    if (g_RandomMissionGenerator->BuildOffer(&query, &offer, &m_Mission->TreePath))
     {
-        m_Mission->Offers.push_back(offer.Get());
-        offer->AddRef();
+        m_Mission->Offers.push_back(offer);
         m_Mission->Description = offer->Text;
     }
 
@@ -256,12 +253,7 @@ bool CRandomMissionLoader::Load(INIReader* reader, CRandomMissionData** outMissi
     reader->GetState(savedState);
     reader->Reset();
 
-    if (m_Mission != nullptr)
-    {
-        m_Mission->Release();
-        m_Mission = nullptr;
-    }
-    CRandomMissionData::Create(&m_Mission);
+    CRandomMissionData::Create(m_Mission.GetAddress());
     if (m_Mission == nullptr)
     {
         reader->SetState(savedState);
@@ -623,12 +615,7 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
     constexpr float BASE_SEARCH_RANGE = 90.0f;
     constexpr float SEARCH_RANGE_PER_OTHER_PLAYER = 30.0f;
     constexpr float MAX_SEARCH_RANGE = 300.0f;
-    if (m_Mission != nullptr)
-    {
-        m_Mission->Release();
-        m_Mission = nullptr;
-    }
-    CRandomMissionData::Create(&m_Mission);
+    CRandomMissionData::Create(m_Mission.GetAddress());
     if (m_Mission == nullptr)
     {
         *outMission = nullptr;
@@ -779,11 +766,6 @@ bool __cdecl CreateRandomMissionLoader(char const* /*MissionType*/,
 // Retail: 0x06f4d280
 CRandomMissionLoader::~CRandomMissionLoader()
 {
-    if (m_Mission != nullptr)
-    {
-        m_Mission->Release();
-        m_Mission = nullptr;
-    }
 }
 
 // Retail: 0x06ebf6f0

@@ -599,10 +599,7 @@ void CContentBase::OnPlayerEnter(unsigned int playerID)
         std::list<CBaseFixture*>& fixtures = room.Fixtures.Fixtures;
         for (CBaseFixture* placedFixture : fixtures)
         {
-            RefHandle<CBaseFixture> fixture;
-            fixture = placedFixture;
-            if (fixture != nullptr)
-                fixture->AddRef();
+            RefHandle<CBaseFixture> const fixture(placedFixture);
 
             bool skip = false;
             std::map<unsigned int, BaseRoomState>::iterator stateIt =

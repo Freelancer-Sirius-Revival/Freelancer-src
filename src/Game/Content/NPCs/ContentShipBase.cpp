@@ -268,8 +268,7 @@ void CContentShipBase::AdvanceDirective()
         m_CurrentDirective = items.erase(m_CurrentDirective);
         if (m_CurrentDirective == items.end() || *m_CurrentDirective == nullptr)
             return;
-        next = *m_CurrentDirective;
-        next->AddRef();
+        next = RefHandle<CObjListDirective>(*m_CurrentDirective);
     }
     else
     {
@@ -278,8 +277,7 @@ void CContentShipBase::AdvanceDirective()
         m_CurrentDirective = items.begin();
         if (*m_CurrentDirective == nullptr)
             return;
-        next = *m_CurrentDirective;
-        next->AddRef();
+        next = RefHandle<CObjListDirective>(*m_CurrentDirective);
     }
 
     if (m_ActiveDirective != nullptr)

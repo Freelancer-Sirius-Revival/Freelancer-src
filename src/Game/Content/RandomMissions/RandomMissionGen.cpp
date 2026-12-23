@@ -1855,13 +1855,9 @@ bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* compo
 }
 
 // Retail: 0x06f9a410
-bool CRmPathFilter::CreateOffer(RmOfferQuery const* /*Query*/, CRmOffer** outOffer)
+bool CRmPathFilter::CreateOffer(RmOfferQuery const* /*Query*/, RefHandle<CRmOffer>* outOffer)
 {
-    if (*outOffer != nullptr)
-    {
-        (*outOffer)->Release();
-        *outOffer = nullptr;
-    }
+    outOffer->Reset();
     return false;
 }
 
@@ -1896,7 +1892,7 @@ namespace
 
 // *outOffer gets the offer even when a part of it failed.
 // Retail: 0x06f9a700
-bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** outOffer)
+bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, RefHandle<CRmOffer>* outOffer)
 {
     constexpr float HOSTILE_SHIPS_DIFFICULTY_SHARE = 0.6f;
     // Seconds after the start of the phase.
@@ -1904,10 +1900,8 @@ bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** o
     constexpr int HOSTILE_AFTER_30_S_DELAY = 8;
     constexpr int FRIENDLY_AFTER_30_S_DELAY = 9;
 
-    CRmVignetteOffer* const newOffer = new CRmVignetteOffer(RM_MACHINE_DESTROY_SOLARS);
-    RmRef<CRmVignetteOffer> holder(newOffer);
-    newOffer->Release();
-    CRmVignetteOffer* const offer = holder.Get();
+    RefHandle<CRmVignetteOffer> offer;
+    offer.Adopt(new CRmVignetteOffer(RM_MACHINE_DESTROY_SOLARS));
 
     offer->General.Active = true;
     offer->Type = RM_MISSION_TYPE_DESTROY_SOLARS;
@@ -1995,16 +1989,7 @@ bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** o
         success = success && built;
     }
 
-    if (*outOffer == offer)
-        return success;
-
-    if (*outOffer != nullptr)
-    {
-        (*outOffer)->Release();
-        *outOffer = nullptr;
-    }
-    *outOffer = offer;
-    offer->AddRef();
+    *outOffer = RefHandle<CRmOffer>(offer);
     return success;
 }
 
@@ -2161,13 +2146,11 @@ void CRmDestroySolarsFilter::SpawnSolars(
 // Splits the difficulty between the waves. *outOffer gets the offer even when a part of it
 // failed.
 // Retail: 0x06f9b790
-bool CRmAssassinateFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** outOffer)
+bool CRmAssassinateFilter::CreateOffer(RmOfferQuery const* query, RefHandle<CRmOffer>* outOffer)
 {
-    CRmVignetteOffer* const newOffer = new CRmVignetteOffer(
-        m_Flags[RM_ASN_ASSASSINATE_SHIP] ? RM_MACHINE_ASSASSINATE_SHIP : RM_MACHINE_ASSASSINATE_SOLAR);
-    RmRef<CRmVignetteOffer> holder(newOffer);
-    newOffer->Release();
-    CRmVignetteOffer* const offer = holder.Get();
+    RefHandle<CRmVignetteOffer> offer;
+    offer.Adopt(new CRmVignetteOffer(
+        m_Flags[RM_ASN_ASSASSINATE_SHIP] ? RM_MACHINE_ASSASSINATE_SHIP : RM_MACHINE_ASSASSINATE_SOLAR));
 
     offer->General.Active = true;
     if (m_Flags[RM_ASN_ASSASSINATE_SHIP])
@@ -2229,16 +2212,7 @@ bool CRmAssassinateFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** out
         FillShipGroups(&scaled, &offer->Ships, share, &offer->Solars, &offer->TargetName);
     success = success && ships;
 
-    if (*outOffer == offer)
-        return success;
-
-    if (*outOffer != nullptr)
-    {
-        (*outOffer)->Release();
-        *outOffer = nullptr;
-    }
-    *outOffer = offer;
-    offer->AddRef();
+    *outOffer = RefHandle<CRmOffer>(offer);
     return success;
 }
 
@@ -2585,14 +2559,10 @@ void CRmAssassinateFilter::SpawnSolars(
 // Releases the old offer first, so *outOffer is null when nothing fits. Picks a leaf, then a
 // path that leads to it.
 // Retail: 0x06f9f6d0
-bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, CRmOffer** outOffer,
+bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, RefHandle<CRmOffer>* outOffer,
                                          CRmTreePath* outPath)
 {
-    if (*outOffer != nullptr)
-    {
-        (*outOffer)->Release();
-        *outOffer = nullptr;
-    }
+    outOffer->Reset();
 
     // A saved mission can name a system, a zone or a base that a mod has removed.
     CSystemInfo* const system = FindSystemInfo(query->DestSys);
@@ -2655,7 +2625,7 @@ bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, CRmOffer** o
 // Retail: 0x06f9e9b0
 bool CRandomMissionGenerator::BuildOfferFromPath(CRmTreePath const* path,
                                                  RmOfferQuery const* query,
-                                                 CRmOffer** outOffer)
+                                                 RefHandle<CRmOffer>* outOffer)
 {
     std::unique_ptr<CRmPathFilter> filter = std::make_unique<CRmPathFilter>();
     CSystemInfo* system = FindSystemInfo(query->DestSys);
@@ -2693,7 +2663,7 @@ bool CRandomMissionGenerator::BuildOfferFromPath(CRmTreePath const* path,
         CRmOffer* const built = *outOffer;
         if (built->MachineType > 0 && built->MachineType <= RM_MACHINE_ASSASSINATE_SOLAR)
         {
-            RmRef<CRmOffer> holder(built);
+            RefHandle<CRmOffer> holder(built);
             BuildCommSequences(path, holder);
         }
         builtFlag = true;
@@ -2707,7 +2677,7 @@ bool CRandomMissionGenerator::BuildOfferFromPath(CRmTreePath const* path,
 // Retail: 0x06f9e1f0
 void CRandomMissionGenerator::BuildOfferTexts(RmOfferQuery const* query,
                                               CRmTreePath const* path, CRmPathFilter* filter,
-                                              CRmOffer* source, CRmOffer** outOffer)
+                                              CRmOffer* source, RefHandle<CRmOffer>* outOffer)
 {
     CRmOffer* const offer = *outOffer;
     FmtStr* const text = &offer->Text;
@@ -2763,11 +2733,11 @@ void CRandomMissionGenerator::BuildOfferTexts(RmOfferQuery const* query,
 // The guide objectives get a nav marker, the others mark their targets. The first objective
 // with a key counts.
 // Retail: 0x06f9dee0
-void CRandomMissionGenerator::BuildObjectives(RmOfferQuery const* query, CRmOffer** outOffer,
+void CRandomMissionGenerator::BuildObjectives(RmOfferQuery const* query, RefHandle<CRmOffer>* outOffer,
                                               CRmObjectiveText const* texts,
                                               CRmPathFilter* /*Filter*/)
 {
-    RmRef<CRmOffer> holder(*outOffer);
+    RefHandle<CRmOffer> holder(*outOffer);
     CRmVignetteOffer* const offer = static_cast<CRmVignetteOffer*>(holder.Get());
     CRmObjectiveMap* const generalMap = &offer->General.Objectives;
     CRmObjectiveMap* const solarMap = &offer->Solars.Objectives;
@@ -2844,7 +2814,7 @@ void CRandomMissionGenerator::BuildObjectives(RmOfferQuery const* query, CRmOffe
 }
 
 // Retail: 0x06f9e770
-void CRandomMissionGenerator::BuildCommSequences(CRmTreePath const* path, RmRef<CRmOffer> offer)
+void CRandomMissionGenerator::BuildCommSequences(CRmTreePath const* path, RefHandle<CRmOffer> offer)
 {
     CRmVignetteOffer* const vignette = static_cast<CRmVignetteOffer*>(offer.Get());
     CRmVignetteNode const* node = &m_Nodes.find(m_RootNodeID)->second;

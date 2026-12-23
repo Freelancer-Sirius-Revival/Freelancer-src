@@ -90,18 +90,6 @@ public:
     CRmParamText FailureText;
 };
 
-inline void RmRefAddRef(CRmOffer* object)
-{
-    object->AddRef();
-}
-
-inline void RmRefRelease(CRmOffer* object)
-{
-    object->Release();
-}
-
-class CRmObjective;
-
 // Objectives by RmObjectiveKey.
 class CRmObjectiveMap
 {

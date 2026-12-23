@@ -483,11 +483,7 @@ CMissionShip& CMissionShip::operator=(CMissionShip const& other)
     InitObjectives = other.InitObjectives;
     Directives = other.Directives;
     InitMetaBehavior = other.InitMetaBehavior;
-    if (Guide.Pointer != nullptr)
-        Guide.Pointer->Release();
-    Guide = other.Guide.Pointer;
-    if (Guide.Pointer != nullptr)
-        Guide.Pointer->AddRef();
+    Guide = other.Guide;
     Cargo = other.Cargo;
     HitPoints = other.HitPoints;
     OriginalHitPoints = other.OriginalHitPoints;
@@ -496,14 +492,7 @@ CMissionShip& CMissionShip::operator=(CMissionShip const& other)
 }
 
 // Retail: 0x06ed2c20
-CMissionShip::~CMissionShip()
-{
-    if (Guide.Pointer != nullptr)
-    {
-        Guide.Pointer->Release();
-        Guide = nullptr;
-    }
-}
+CMissionShip::~CMissionShip() = default;
 
 // Retail: 0x06f0e2d0
 MissionShipGroup::MissionShipGroup()
@@ -586,18 +575,8 @@ void CMissionObject::LoadMission(INIReader* reader)
                     }
                     if (paramsName != nullptr)
                     {
-                        if (record.Params != nullptr)
-                        {
-                            record.Params->Release();
-                            record.Params = nullptr;
-                        }
-                        CreateRandEncParams(paramsName, &record.Params.Pointer);
-                        if (record.Populator != nullptr)
-                        {
-                            record.Populator->Release();
-                            record.Populator = nullptr;
-                        }
-                        CreateRandEncPopulator(populatorName, &record.Populator.Pointer);
+                        CreateRandEncParams(paramsName, record.Params.GetAddress());
+                        CreateRandEncPopulator(populatorName, record.Populator.GetAddress());
                         record.Populator->Parse(reader, record.Params);
                     }
                     if (record.Params == nullptr)
