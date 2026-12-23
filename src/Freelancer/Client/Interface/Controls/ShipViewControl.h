@@ -40,7 +40,7 @@ struct ShipViewHPEntry
 {
     int IDs;          // string id of the hp type
     std::string Name; // name of the hardpoint
-    int SortKey;      // only for sorting
+    int SortKey;      // row of the hp type in the order of the list
     ShipViewHPGroup Group;
     int ClassValue;        // ShipViewHPTypeClass of the hp type
 };
@@ -87,8 +87,8 @@ public:
     // Shows an engine instance and places the camera for its size. -1 releases the mesh.
     // fixedDistance uses [ShipPreview] camera_distance.
     void SetInstance(long newInstance, bool fixedDistance);
-    // 1: view from above; 0: along the z axis of the instance; others only calculate the distance.
-    void PlaceCamera(int placeMode);
+    // Looks at the instance from above.
+    void PlaceCamera();
     // Loads a mesh and shows it. materialPath can be null. An empty path only asks whether
     // something is shown.
     bool LoadMesh(char const* path, char const* materialPath, bool fixedDistance,
