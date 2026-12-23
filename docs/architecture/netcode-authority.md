@@ -123,7 +123,7 @@ The owner's client is the only source of collision damage, instant-kill asteroid
 
 ## Report checks in AntiCheat.cpp
 
-Each server handler calls a check in [[src/Game/Server/AntiCheat.cpp]] before it processes a client report: hits ([[AntiCheat::AcceptMunitionCollision]]), collisions ([[AntiCheat::AcceptObjCollision]]), instant-kill asteroids ([[AntiCheat::AcceptBadLandsCollision]]), mining ([[AntiCheat::AcceptMineAsteroid]]), movement ([[AntiCheat::AcceptObjUpdate]]), docking ([[AntiCheat::QueuedDockBase]]) and transactions ([[AntiCheat::CashChange]], [[AntiCheat::AcceptSetCash]]). Each check classifies a finding as impossible, measured or observed. [Player reports](../security.md#player-reports) defines the three categories and the server's response, and lists the check names of the log.
+Each server handler calls a check in [[src/Game/Server/AntiCheat.cpp]] before it processes a client report: hits ([[AntiCheat::AcceptMunitionCollision]]), collisions ([[AntiCheat::AcceptObjCollision]]), instant-kill asteroids ([[AntiCheat::AcceptBadLandsCollision]]), mining ([[AntiCheat::AcceptMineAsteroid]]), movement ([[AntiCheat::AcceptObjUpdate]]), docking ([[AntiCheat::QueuedDockBase]]) and transactions ([[AntiCheat::OnGoodBuy]], [[AntiCheat::CashChange]], [[AntiCheat::AcceptSetCash]]). Each check classifies a finding as impossible, measured or observed. [Player reports](../security.md#player-reports) defines the three categories and the server's response, and lists the check names of the log.
 
 [[AntiCheat::AcceptMunitionCollision]] rejects a hit when the sender owns neither the attacking ship nor the hit object. For a hit by the sender's own ship, it rejects a munition that no launcher the ship carried since launch fires, and it counts valid hits for the rate and range measurements.
 
@@ -294,7 +294,7 @@ For a player trade, [[Server::IServerImpl::AcceptTrade]] checks, once both playe
 
 ## Equipment, missions, chat and groups
 
-While docked, the client sets the equipment list through [[Server::IServerImpl::ReqEquipment]] and [[Server::IServerImpl::ReqAddItem]]. In multiplayer the server accepts these requests only after the player entered a base, stores the list, and checks it in [[PlayerData::CheckForCheats]] when it saves the character.
+While docked, the client sets the equipment list through [[Server::IServerImpl::ReqEquipment]] and [[Server::IServerImpl::ReqAddItem]]. In multiplayer the server accepts these requests only after the player entered a base, stores the list, and checks it in [[PlayerData::CheckForCheats]] when it saves the character. It refuses goods for which the player's reputation is too low ([required reputation](../security.md#required-reputation)).
 
 On the server, `Content.dll` manages mission offers, objectives, confirmed kills and rewards through [mission triggers](#/trail/a-mission-trigger-fires). The client reports acceptance, cancellation and the end of cutscenes and dialogue.
 
