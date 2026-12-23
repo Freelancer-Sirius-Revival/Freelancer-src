@@ -73,6 +73,17 @@ void ResolveWin3DAccess() {
                 g_Win3D.nnTextWidthOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_Width", 0);
                 g_Win3D.nnTextHeightOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_Height", 0);
                 g_Win3D.nnTextFontStringOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_FontString", 0);
+                g_Win3D.nnTextColourOverrideOffset =
+                    PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_ColourOverride", 0);
+            }
+            sym->SizeOfStruct = sizeof(SYMBOL_INFO);
+            sym->MaxNameLen = 255;
+            if (SymGetTypeFromName(symHandle, base, "CNNNavMap", sym)) {
+                const long vertices = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_ShadeVertices", 0);
+                const long winControl = PdbBaseClassOffset(symHandle, base, sym->TypeIndex, L"CWinControl");
+                if (vertices >= 0 && winControl >= 0) {
+                    g_Win3D.navShadeVerticesOffset = vertices - winControl;
+                }
             }
             const struct {
                 const char* type;
@@ -276,8 +287,6 @@ void DirectClickPoint(const ProbeStep& step, const RegistryControl& rc, int& x, 
     y = (region.y0 + region.y1) / 2;
 }
 
-std::string ControlText(const void* object);
-
 }  // namespace
 
 // The registry's objects; false without registry access.
@@ -397,7 +406,8 @@ void DumpRegistryControls(const ProbeStep& step, const std::vector<RegistryContr
     Win3DCameraView view = {};
     ReadWin3DCamera(view);
     const bool selective = !step.controlName.empty() || !step.controlClass.empty() ||
-                           !step.controlParent.empty() || step.hasControlData;
+                           !step.controlParent.empty() || step.hasControlData ||
+                           !step.controlText.empty() || step.controlGrey >= 0;
     int shown = 0;
     int matched = 0;
     int matchedShown = 0;
@@ -435,7 +445,8 @@ void DumpRegistryControls(const ProbeStep& step, const std::vector<RegistryContr
         WriteLogLine("\"event\":\"control\",\"step\":" + std::to_string(step.order) + "," +
                      ControlJson(info, rc.x, rc.y) + ",\"flags\":" + std::to_string(rc.flags) +
                      ",\"shown\":" + (rc.shown ? "true" : "false") + ",\"on_screen\":" +
-                     (rc.onScreen ? "true" : "false") + ",\"text\":\"" + JsonEscape(text) + "\"");
+                     (rc.onScreen ? "true" : "false") + ",\"grey\":" +
+                     (ControlGrey(rc.info.object) == 1 ? "true" : "false") + ",\"text\":\"" + JsonEscape(text) + "\"");
     }
 }
 
@@ -504,6 +515,16 @@ std::string ReadStdWstring(const uint8_t* str) {
     return ReadWideTextGuarded(chars, (std::min)(size, kPromptTextMaxChars));
 }
 
+}  // namespace
+
+// Whether a text control is drawn in an override colour: 1 or 0, -1 for any other control.
+int ControlGrey(const void* object) {
+    if (object == nullptr || g_Win3D.nnTextColourOverrideOffset < 0 || !RttiHasBase(object, ".?AVCNNTextControl@@")) {
+        return -1;
+    }
+    return *(static_cast<const uint8_t*>(object) + g_Win3D.nnTextColourOverrideOffset) != 0 ? 1 : 0;
+}
+
 // The text of a control: a CNNTextControl's, or the text nodes of a CRichTextWin's content.
 std::string ControlText(const void* object) {
     const auto* base = static_cast<const uint8_t*>(object);
@@ -568,6 +589,8 @@ std::string ControlText(const void* object) {
     }
     return out;
 }
+
+namespace {
 
 }  // namespace
 
@@ -672,7 +695,8 @@ const char* LookupStageName(LookupStage stage) {
 
 std::string ControlSelectorKey(const ProbeStep& step) {
     return ToLower(step.controlName) + "|" + ToLower(step.controlClass) + "|" + ToLower(step.controlParent) + "|" +
-           (step.hasControlData ? std::to_string(step.controlData) : std::string("-"));
+           (step.hasControlData ? std::to_string(step.controlData) : std::string("-")) + "|" +
+           ToLower(step.controlText) + "|" + std::to_string(step.controlGrey);
 }
 
 // A scan of the step's region: coarse (four times the step's spacing) or full (its spacing).

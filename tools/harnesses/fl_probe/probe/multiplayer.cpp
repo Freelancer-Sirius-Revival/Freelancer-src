@@ -362,6 +362,8 @@ namespace {
 // UPDATEOBJECT (packet id 0x0101): the state byte, then the object id (bytes 3 to 6) and the
 // position (three floats, bytes 7 to 18).
 constexpr unsigned int kPacketUpdateObject = 0x0101;
+// FLPACKET_COMMON_REQUEST_PLAYER_STATS: the client's request and the server's answer.
+constexpr unsigned int kPacketPlayerStats = 0x0118;
 
 unsigned int PacketId(const unsigned char* bytes, unsigned long size) {
     return (bytes != nullptr && size >= 2) ? static_cast<unsigned int>(bytes[0] | (bytes[1] << 8)) : 0u;
@@ -499,6 +501,16 @@ volatile LONG g_SentUpdatesHeld = 0;
 double g_LastUpdateSentWallMs = 0.0;
 
 bool __fastcall HookDpClientSend(void* self, void* unused, unsigned char* data, unsigned long size) {
+    // hold_player_stats: the request is dropped (the caller sees a sent message), so the server
+    // does not answer and the game stays without the player's reputations.
+    if (PacketId(data, size) == kPacketPlayerStats) {
+        const bool held = g_Config.holdPlayerStats;
+        WriteLogLine(std::string("\"event\":\"player_stats\",\"kind\":\"") + (held ? "held" : "sent") + "\"");
+        CountGameEvent(held ? "player_stats.held" : "player_stats.sent");
+        if (held) {
+            return true;
+        }
+    }
     if (PacketId(data, size) == kPacketUpdateObject && size >= 19) {
         const double now = WallClockMs();
         // hold_updates: the update is dropped (the caller sees a sent message) unless the last
@@ -820,6 +832,7 @@ void PatchMultiplayerImports(HMODULE mod, const std::string& nameLower) {
 //   hail: ship, target [0], system [0]; launch_complete: base [0], object;
 //   jump_in_complete: system, object
 //   hull_status: value; add_item: arch, hardpoint [""], amount [1], health [1], mounted [0];
+//   ship_arch: arch; equipment: arch, amount [1] (a list with this one item);
 //   remove_item: equip, amount [1]; set_cash: cash; change_cash: delta;
 //   good_buy / good_sell: base, good, amount; dock: base
 // Logged as `client_report` (report, count, the values sent) and counted as `client_report` and
@@ -1066,6 +1079,49 @@ void RunClientReport(const ProbeStep& step) {
             fn(server, nullptr, value, session);
         }
         std::snprintf(detail, sizeof(detail), "\"value\":%.3f", value);
+    } else if (report == "ship_arch") {
+        const unsigned int arch = ReportId(StepValue(step, "arch"));
+        using FnArch = void(__fastcall*)(void*, void*, unsigned int, unsigned int);
+        const auto fn = RemoteServerExport<FnArch>("?ReqShipArch@IServerImpl@@UAEXII@Z");
+        for (int i = 0; fn != nullptr && i < count; ++i) {
+            fn(server, nullptr, arch, session);
+        }
+        std::snprintf(detail, sizeof(detail), "\"arch\":%u", arch);
+    } else if (report == "equipment") {
+        // A list with one item, built with Common.dll's EquipDesc and EquipDescList.
+        const unsigned int arch = ReportId(StepValue(step, "arch"));
+        const int amount = std::atoi(StepValue(step, "amount", "1").c_str());
+        const HMODULE common = GetModuleHandleA("common.dll");
+        const auto descInit = reinterpret_cast<void(__fastcall*)(void*, void*)>(
+            GetProcAddress(common, "??0EquipDesc@@QAE@XZ"));
+        const auto setArch = reinterpret_cast<void(__fastcall*)(void*, void*, unsigned int)>(
+            GetProcAddress(common, "?SetArchID@EquipDesc@@QAEXI@Z"));
+        const auto setCount = reinterpret_cast<void(__fastcall*)(void*, void*, int)>(
+            GetProcAddress(common, "?SetCount@EquipDesc@@QAEXH@Z"));
+        const auto listInit = reinterpret_cast<void(__fastcall*)(void*, void*)>(
+            GetProcAddress(common, "??0EquipDescList@@QAE@XZ"));
+        const auto listAdd = reinterpret_cast<int(__fastcall*)(void*, void*, const void*, bool)>(
+            GetProcAddress(common, "?AddEquipmentItem@EquipDescList@@QAEHABUEquipDesc@@_N@Z"));
+        const auto listFree = reinterpret_cast<void(__fastcall*)(void*, void*)>(
+            GetProcAddress(common, "??1EquipDescList@@QAE@XZ"));
+        const auto fn = RemoteServerExport<FnInfoSession>("?ReqEquipment@IServerImpl@@UAEXABVEquipDescList@@I@Z");
+        if (descInit != nullptr && setArch != nullptr && setCount != nullptr && listInit != nullptr &&
+            listAdd != nullptr && listFree != nullptr && fn != nullptr) {
+            alignas(8) unsigned char desc[128] = {};
+            alignas(8) unsigned char list[64] = {};
+            descInit(desc, nullptr);
+            setArch(desc, nullptr, arch);
+            setCount(desc, nullptr, amount);
+            listInit(list, nullptr);
+            listAdd(list, nullptr, desc, false);
+            for (int i = 0; i < count; ++i) {
+                fn(server, nullptr, list, session);
+            }
+            listFree(list, nullptr);
+        } else {
+            known = false;
+        }
+        std::snprintf(detail, sizeof(detail), "\"arch\":%u,\"amount\":%d", arch, amount);
     } else if (report == "add_item") {
         const unsigned int arch = ReportId(StepValue(step, "arch"));
         const std::string hardpoint = Trim(StepValue(step, "hardpoint"));
@@ -1231,6 +1287,56 @@ void RunIdsTextStep(const ProbeStep& step) {
         CountGameEvent("ids_text");
         if (length == 0) CountGameEvent("ids_text.empty");
     }
+}
+
+// nav_zones: the zone shading the nav map built last (CNNNavMap::m_ShadeVertices, {x, y, z, ARGB}):
+// its vertices by colour. A sphere or ellipsoid has 17 vertices, a box 4, a cylinder 38.
+// The probe is built with the game's _ITERATOR_DEBUG_LEVEL, so its std::vector has the same layout.
+struct ShadeVertex {
+    float x, y, z;
+    unsigned int argb;
+};
+
+void RunNavZonesStep(const ProbeStep& step) {
+    ResolveWin3DAccess();
+    int green = 0;
+    int red = 0;
+    int white = 0;
+    int other = 0;
+    bool ok = false;
+    std::vector<RegistryControl> controls;
+    if (g_Win3D.navShadeVerticesOffset >= 0 && CollectRegistryControls(controls)) {
+        for (const RegistryControl& rc : controls) {
+            if (!RttiHasBase(rc.info.object, ".?AVCNNNavMap@@")) {
+                continue;
+            }
+            const auto* map = static_cast<const uint8_t*>(rc.info.object);
+            const auto& vertices =
+                *reinterpret_cast<const std::vector<ShadeVertex>*>(map + g_Win3D.navShadeVerticesOffset);
+            const int count = static_cast<int>(vertices.size());
+            ok = count <= 6000;
+            for (int i = 0; ok && i < count; ++i) {
+                const unsigned int argb = vertices[i].argb;
+                const unsigned int r = (argb >> 16) & 0xff;
+                const unsigned int g = (argb >> 8) & 0xff;
+                const unsigned int b = argb & 0xff;
+                if (r == g && g == b) {
+                    ++white;
+                } else if (g > r && g > b) {
+                    ++green;
+                } else if (r > g && r > b) {
+                    ++red;
+                } else {
+                    ++other;
+                }
+            }
+            break;
+        }
+    }
+    WriteLogLine("\"event\":\"nav_zones\",\"step\":" + std::to_string(step.order) + ",\"ok\":" +
+                 (ok ? "true" : "false") + ",\"green\":" + std::to_string(green) + ",\"red\":" +
+                 std::to_string(red) + ",\"white\":" + std::to_string(white) + ",\"other\":" +
+                 std::to_string(other));
 }
 
 // Every frame on the game thread: the camera hook, the light count line.
@@ -1461,6 +1567,18 @@ void RunSceneStep(const ProbeStep& step) {
     }
     if (action == "pair") {
         RunPairStep(step);
+        return;
+    }
+    if (action == "player_stats") {
+        // hold = true | false (a multiplayer client): whether the game's requests for the player
+        // stats are kept from the server from now on (hold_player_stats).
+        g_Config.holdPlayerStats = ToLower(StepValue(step, "hold", "false")) == "true";
+        WriteLogLine("\"event\":\"player_stats_step\",\"step\":" + std::to_string(step.order) + ",\"hold\":" +
+                     (g_Config.holdPlayerStats ? "true" : "false"));
+        return;
+    }
+    if (action == "nav_zones") {
+        RunNavZonesStep(step);
         return;
     }
     if (action == "ids_text") {

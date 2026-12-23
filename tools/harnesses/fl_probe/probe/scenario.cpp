@@ -312,6 +312,8 @@ void ApplyProbeSetting(ProbeConfig& cfg, const std::string& key, const std::stri
     } else if (key == "hold_updates") {
         const double seconds = std::atof(val.c_str());
         cfg.holdUpdatesSeconds = seconds > 0.0 ? seconds : 0.0;
+    } else if (key == "hold_player_stats") {
+        cfg.holdPlayerStats = ParseBool(val);
     } else if (key == "receive_delay_ms") {
         const int ms = std::atoi(val.c_str());
         cfg.receiveDelayMs = ms > 0 ? ms : 0;
@@ -606,7 +608,8 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
                 else if (act == "quit") curStep->action = StepAction::Quit;
                 else if (act == "camera" || act == "marker" || act == "annotate" || act == "pop_sphere" ||
                          act == "pair" || act == "client_report" || act == "window" || act == "ids_text" ||
-                         act == "server_window" || act == "interface" || act == "receive_delay") {
+                         act == "server_window" || act == "interface" || act == "receive_delay" ||
+                         act == "player_stats" || act == "nav_zones") {
                     curStep->action = StepAction::Scene;
                     curStep->sceneAction = act;
                 }
@@ -741,6 +744,12 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
             } else if (key == "control_data") {
                 curStep->controlData = std::strtoll(val.c_str(), nullptr, 0);
                 curStep->hasControlData = true;
+                curStep->hasSelector = true;
+            } else if (key == "control_text") {
+                curStep->controlText = val;
+                curStep->hasSelector = true;
+            } else if (key == "control_grey") {
+                curStep->controlGrey = ParseBool(val) ? 1 : 0;
                 curStep->hasSelector = true;
             } else if (key == "region") {
                 double r[4] = {0.0, 0.0, 1.0, 1.0};

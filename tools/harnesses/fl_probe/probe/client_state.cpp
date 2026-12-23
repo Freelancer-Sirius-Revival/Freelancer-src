@@ -979,6 +979,12 @@ bool ControlMatches(const ControlInfo& info, const ProbeStep& step) {
     if (step.hasControlData && (!info.isWinControl || info.userData != step.controlData)) {
         return false;
     }
+    if (step.controlGrey >= 0 && ControlGrey(info.object) != step.controlGrey) {
+        return false;
+    }
+    if (!step.controlText.empty() && _stricmp(ControlText(info.object).c_str(), step.controlText.c_str()) != 0) {
+        return false;
+    }
     return true;
 }
 

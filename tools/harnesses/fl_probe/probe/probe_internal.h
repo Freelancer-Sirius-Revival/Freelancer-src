@@ -493,6 +493,8 @@ struct ProbeStep {
     std::string controlParent;  // the Win3D name of one of its ancestors
     bool hasControlData = false;
     long long controlData = 0;  // CWinControl user data (the nav bar tabs: tooltip ids)
+    std::string controlText;    // the control's text (ControlText), any case
+    int controlGrey = -1;       // 1: drawn in an override colour, 0: not (ControlGrey), -1: either
     int grid = 16;            // grid spacing in pixels
     double region[4] = {0.0, 0.0, 1.0, 1.0};  // swept area, normalized x0, y0, x1, y1
 
@@ -637,6 +639,9 @@ struct ProbeConfig {
     // hold_updates = <s> (client): an UPDATEOBJECT is dropped unless the last one sent is at
     // least that old (HookDpClientSend).
     double holdUpdatesSeconds = 0.0;
+    // hold_player_stats = true (client): the game's requests for the player stats do not reach the
+    // server until the step player_stats with hold = false (HookDpClientSend).
+    bool holdPlayerStats = false;
     // receive_delay_ms = <ms> (client): every received DirectPlay message reaches the game that
     // much later, in order (HookDpnMessageHandler, ReceiveDelayThread).
     int receiveDelayMs = 0;
@@ -1050,6 +1055,12 @@ struct Win3DAccess {
     // +4 the head of its std::list, cells next, previous, node), CTextNode::m_Text (std::wstring) and
     // CTextPtrNode::m_TextPtr / m_TextLen.
     long nnTextFontStringOffset = -1;
+    // CNNTextControl::m_ColourOverride: set while the text is drawn in the colour of
+    // WIN_PROP_COLOUR; the dealers grey a row that cannot be bought this way.
+    long nnTextColourOverrideOffset = -1;
+    // CNNNavMap::m_ShadeVertices (a std::vector) from its CWinControl part: the zone vertices of the
+    // political and patrol views.
+    long navShadeVerticesOffset = -1;
     // CHUD_ContactList::m_RowLabels: the FontString each contact row's name text shows (the row
     // text's own FontString stays empty; the list lends the label to it while it draws).
     long contactRowLabelsOffset = -1;
@@ -1241,6 +1252,8 @@ bool StartHoverSweep(const ProbeStep& step);
 void DescribeControl(ControlInfo& info);
 bool ControlMatches(const ControlInfo& info, const ProbeStep& step);
 bool AdvanceHoverSweep();
+std::string ControlText(const void* object);
+int ControlGrey(const void* object);
 bool ControlMatches(const ControlInfo& info, const ProbeStep& step);
 std::string ControlJson(const ControlInfo& info, int x, int y);
 void DumpSweptControls(int stepOrder);
