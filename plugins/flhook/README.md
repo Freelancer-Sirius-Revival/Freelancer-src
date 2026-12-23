@@ -11,8 +11,9 @@ server extensions belong in a framework that is better integrated into the open-
 says so at every start, in its console and in the log.
 
 It has FLHook's start, its settings and logs, its user commands with `/help`, its admin commands,
-timers, temporary bans and mail, its events of players, damage, death and docking, and the `afk`
-plugin. The other plugins are not ported yet (see "Not ported").
+timers, temporary bans and mail, its events of players, damage, death and docking, and the plugins
+`afk`, `kill_tracker`, `bountyhunt` and `betting`. The other plugins are not ported yet (see "Not
+ported").
 
 ## What runs
 
@@ -59,6 +60,20 @@ plugin. The other plugins are not ported yet (see "Not ported").
   rank, ship value, groups, targets, beam, kill, and those for ships, bases and coordinates. Money,
   rank and value also work for a character who is offline.
 - `afk.dll`: `/afk` and `/back`; a player away gets back with the next chat line.
+- `kill_tracker.dll`: counts the players a character has destroyed (`num_kills` of the character
+  file) and tells the system about kill streaks and milestones. `/kills [player]`. Settings:
+  `config/killtracker.json`; the kills of NPC ships and the message about the most damage are off by
+  default.
+- `bountyhunt.dll`: `/bountyhunt <player> <credits> [minutes]` and `/bountyhuntid <id> <credits>
+  [minutes]` offer credits for destroying a player. The killer gets them, the victim when the time is
+  over, the initiator when the victim leaves the game or the server ends. Settings:
+  `config/bountyhunt.json`.
+- `betting.dll`: `/duel <credits>` to the targeted player and `/acceptduel`; `/ffa <credits>` for
+  everyone in the system and `/acceptffa`; `/cancel`. The last one who is not destroyed, does not dock
+  and does not leave wins. The loser of a duel pays at its end, at most what he has then. No settings.
+- `bountyhunt.dll` and `betting.dll` learn about a death only with `dieMsg` of `FLHook.json` on (the
+  default). They load only with the server and may not be unloaded. If the server crashes, open
+  bounties and pots are lost.
 - Only plugins compiled for this port load. FLHook refuses each DLL in `plugins/` that imports
   `FLHook.dll`, with an `ERR` line.
 - `maxGroupSize` of `FLHook.json` replaces `[Group] max_members` of `decomp_extended.ini` while
@@ -98,7 +113,7 @@ Then open `plugins/flhook/FLHook.sln` and build Release|x86, or:
 MSBuild plugins/flhook/FLHook.sln -p:Configuration=Release -p:Platform=x86
 ```
 
-Output: `bin/flhook_server.dll` and `bin/plugins/afk.dll`.
+Output: `bin/flhook_server.dll` and the plugins in `bin/plugins/`.
 
 The libraries (nlohmann-json, refl-cpp, magic-enum, spdlog with fmt, SQLiteCpp with SQLite) come from vcpkg in manifest
 mode (`vcpkg.json`). The first build runs `vcpkg_install.cmd`, which uses the vcpkg that Visual
@@ -129,7 +144,7 @@ The port compiles with C++20 and the decomp's compiler settings (`src/Directory.
 
 ## Not ported
 
-- FLHook's plugins other than `afk`.
+- FLHook's plugins other than `afk`, `kill_tracker`, `bountyhunt` and `betting`.
 - The cheat detection that reads FLServer's memory.
 - The plugin hooks no plugin of HD Edition uses: `Startup` (its argument is FLServer's start-up
   structure), the other 44 calls of a client, the calls to a client, `CShip` creation and
