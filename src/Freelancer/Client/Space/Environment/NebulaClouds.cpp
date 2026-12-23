@@ -31,6 +31,7 @@
 #include "Render/Slots.h"
 #include "X86Math/X86Math.h"
 #include "AsteroidBillboardBatch.h" // BillboardVertexCursor
+#include "AsteroidBillboardBlock.h" // UpdateBillboardAxes
 #include "Space/Effects/EffectVertexBatch.h"
 #include "Core/PerfOptions.h"
 #include "Render/RenderPipeline.h"

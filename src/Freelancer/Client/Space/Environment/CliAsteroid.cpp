@@ -50,10 +50,6 @@ struct CliAsteroidExclusionInline
     }
 };
 
-unsigned const RS_ASTEROID_OPAQUE[7] = {D3DRS_LIGHTING, 1, D3DRS_SPECULARENABLE, 0, D3DRS_ALPHABLENDENABLE, 0, 0};
-unsigned const RS_ASTEROID_BLEND[11] = {D3DRS_LIGHTING, 1, D3DRS_SPECULARENABLE, 0, D3DRS_ALPHABLENDENABLE, 1,
-                                       D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
-
 namespace
 {
     // The scales at detail 0. At detail 1 they are 1.
@@ -115,8 +111,6 @@ namespace
     {
         return s_CliAsteroidFields;
     }
-
-    void CliAsteroidFillMeshDesc(RpVertexSrcDesc* desc, AsteroidMeshVertex const* vertices, unsigned short vertCount);
 } // namespace
 
 int FloatToIntTrunc(float v)
@@ -159,43 +153,11 @@ void CliAsteroid::ApplyDetail(float detail)
     }
 }
 
-void CliDynamicAsteroid::ResizeSlots(float detailScale, float invDetailScale)
-{
-    m_DetailScale = detailScale;
-    InvDetailScale = invDetailScale;
-    AllocateSlots();
-}
-
 // Retail: 0x005201e0
 CliAsteroid::CliAsteroid()
 {
     m_DiffuseColor = {1.0f, 1.0f, 1.0f};
     m_AmbientColor = {1.0f, 1.0f, 1.0f};
-
-    m_Billboard.m_Up = {0.0f, 1.0f, 0.0f};
-    m_Billboard.m_MaxLights = 4;
-
-    m_Billboard.m_TintedDiffuse = {1.0f, 1.0f, 1.0f};
-    m_Billboard.m_TintedAmbient = {1.0f, 1.0f, 1.0f};
-    m_Billboard.m_ColorShift = {1.0f, 1.0f, 1.0f};
-
-    m_Billboard.m_SphereRadius = 2500.0f;
-    m_Billboard.m_StartDist = 1500.0f;
-    m_Billboard.m_SphereAhead = 4000.0f;
-    m_Billboard.m_Count = 100;
-    m_Billboard.m_ZoneRef = nullptr;
-    m_Billboard.m_DensityScale = 1.0f;
-    m_Billboard.m_Shape = nullptr;
-    m_Billboard.m_SizeMin = 500.0f;
-    m_Billboard.m_SizeMax = 100.0f;
-    m_Billboard.m_SphereFadeWidth = 700.0f;
-    m_Billboard.m_FadeDistPercent = 0.3f;
-    m_Billboard.m_NearFadeEnd = 2000.0f;
-    m_Billboard.m_NearFadeStart = 1500.0f;
-    m_Billboard.m_AmbientIntensity = 1.0f;
-    m_Billboard.m_CountScale = 1.0f;
-    m_Billboard.m_StartDistScale = 1.0f;
-    m_Billboard.m_Parsed = false;
 
     CmnAsteroid::AsteroidField* field =
         CmnAsteroid::CreateAsteroidField(StarSysGetActiveSystemID());
@@ -223,7 +185,6 @@ CliAsteroid::CliAsteroid()
     m_AmbientIncrease2 = 0;
 
     m_ExclusionMgr = nullptr;
-    m_Material = nullptr;
     m_FogNebula = nullptr;
     m_ExclusionSortTimer = EXCLUSION_SORT_TIMER_EXPIRED;
 
@@ -614,11 +575,6 @@ CliAsteroid::~CliAsteroid()
         m_CmnField->Release();
         m_CmnField = nullptr;
     }
-    if (m_Material != nullptr)
-    {
-        static_cast<IDAComponent*>(m_Material)->Release();
-        m_Material = nullptr;
-    }
     m_Shapes.Clear();
 }
 
@@ -882,74 +838,13 @@ void CliAsteroid::LightAround(CSpaceCamera* cam, float distance)
     EngineLightSetAmbientRGBBytes(raised);
 }
 
-namespace
-{
-    // A stream of the descriptor.
-    void SetVertexStream(RpVertexStream& stream, void const* first, unsigned byteSize, unsigned count)
-    {
-        stream.Base = static_cast<unsigned char const*>(first);
-        stream.ByteSize = byteSize;
-        stream.Stride = sizeof(AsteroidMeshVertex);
-        stream.IndexArray = nullptr;
-        stream.Count = count;
-    }
-
-    // Retail: 0x0051feb0
-    void CliAsteroidFillMeshDesc(RpVertexSrcDesc* desc, AsteroidMeshVertex const* vertices, unsigned short vertCount)
-    {
-        unsigned int const count = (unsigned int)vertCount;
-        desc->Flags = RP_VERTEX_SRC_INTERLEAVED;
-        SetVertexStream(desc->Position, &vertices->Position, sizeof(vertices->Position), count);
-        SetVertexStream(desc->Normal, &vertices->Normal, sizeof(vertices->Normal), count);
-        SetVertexStream(desc->Diffuse, &vertices->Diffuse, sizeof(vertices->Diffuse), count);
-        SetVertexStream(desc->Tex[0], &vertices->Tex[0], sizeof(vertices->Tex[0]), count);
-        SetVertexStream(desc->Tex[1], &vertices->Tex[1], sizeof(vertices->Tex[1]), count);
-        desc->SrcFvf = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX2;
-        desc->SrcCount = count;
-    }
-
-    // Adds the mesh of a part of the cube at its place in the cube.
-    void AppendMesh(IRenderableMesh* mesh, CmnAsteroid::AsteroidCubeArchEntry const& entry,
-                    std::vector<AsteroidMeshVertex>& vertices, std::vector<unsigned short>& indices)
-    {
-        size_t const firstVertex = vertices.size();
-        int vertCount = 0;
-        mesh->GetVertexCount(&vertCount);
-        vertices.resize(firstVertex + (unsigned)vertCount);
-        mesh->CopyVertexData(vertices.data() + firstVertex,
-                             D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX2, 0, vertCount);
-
-        size_t const firstIndex = indices.size();
-        int indexCount = 0;
-        mesh->GetIndexCount(&indexCount);
-        indices.resize(firstIndex + (unsigned)indexCount);
-        unsigned short* const newIndices = indices.data() + firstIndex;
-        unsigned short* dest = newIndices;
-        mesh->CopyIndices(&dest, indexCount);
-        for (int i = 0; i < indexCount; ++i)
-            newIndices[i] = (unsigned short)(newIndices[i] + firstVertex);
-
-        for (size_t vertexIndex = firstVertex; vertexIndex < vertices.size(); ++vertexIndex)
-        {
-            AsteroidMeshVertex* const vert = &vertices[vertexIndex];
-            vert->Position = RotateVector(entry.Orient, vert->Position) + entry.Extent;
-            vert->Normal = RotateVector(entry.Orient, vert->Normal);
-        }
-    }
-} // namespace
-
 // lod: the key LOD of [Field]. fieldINIRel is only for messages.
 void CliAsteroid::MergeCubeMesh(int lod, char const* fieldINIRel)
 {
-    m_MeshVertices.clear();
-    m_MeshIndices.clear();
+    m_Mesh.Clear();
 
     if (m_CmnField != nullptr)
     {
-        // From an earlier load.
-        if (m_Material != nullptr)
-            static_cast<IDAComponent*>(m_Material)->Release();
-
         for (CmnAsteroid::AsteroidCubeArchEntry const& entry : m_CmnField->ArchList)
         {
             Archetype::CAsteroidArchetype* const arch = entry.Arch;
@@ -967,11 +862,7 @@ void CliAsteroid::MergeCubeMesh(int lod, char const* fieldINIRel)
 
             if (mesh != nullptr)
             {
-                mesh->OpenFaceGroup(0);
-                if (m_Material == nullptr)
-                    mesh->GetFaceGroupMaterial(&m_Material);
-                mesh->GetFaceGroupPrimitiveType(&m_PrimitiveType);
-                mesh->CloseFaceGroup();
+                m_Mesh.TakeMaterial(mesh);
 
                 // The limit of this mesh also applies to the next one.
                 int lodCount = 0;
@@ -996,7 +887,7 @@ void CliAsteroid::MergeCubeMesh(int lod, char const* fieldINIRel)
                 }
 
                 if (rMesh != nullptr)
-                    AppendMesh(rMesh, entry, m_MeshVertices, m_MeshIndices);
+                    m_Mesh.Append(rMesh, entry.Orient, entry.Extent);
             }
 
             if (rMesh != nullptr)
@@ -1006,14 +897,11 @@ void CliAsteroid::MergeCubeMesh(int lod, char const* fieldINIRel)
         }
     }
 
-    if (m_Material == nullptr)
+    if (!m_Mesh.HasMaterial())
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: no material found for asteroids in field (%s)",
               __FILE__, __LINE__, fieldINIRel);
     }
-
-    CliAsteroidFillMeshDesc(&m_MeshDesc, m_MeshVertices.data(),
-                            (unsigned short)m_MeshVertices.size());
 }
 
 namespace
@@ -1057,19 +945,12 @@ int AsteroidFtol(double x)
 // line: for the message when the lock fails.
 bool CliAsteroid::UploadMesh(VertexMemoryLock* desc, int line)
 {
-    IVertexBufferManager* const vbMgr = DALib::g_VertexBuffer;
-    if (vbMgr->LockVertexMemory(m_MeshDesc.SrcFvf, m_MeshDesc.SrcCount, desc) < 0)
+    if (!m_Mesh.Upload(*desc))
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
               __FILE__, line,
               "Vertex buffer copy in asteroid field failed");
         return false;
-    }
-    vbMgr->CopyVertexData(desc->Vertices, desc->Listing.Fvf, &m_MeshDesc, 0, m_MeshDesc.SrcCount);
-    vbMgr->UnlockVertexMemory(desc);
-    if (m_Material != nullptr)
-    {
-        m_Material->Bind(nullptr);
     }
     IRenderPipeline* const pipe = DALib::g_Pipeline;
     BillboardApplyRenderStates(pipe, RS_ASTEROID_CULL);
@@ -1084,53 +965,6 @@ bool CliAsteroid::UploadMesh(VertexMemoryLock* desc, int line)
         pipe->SetRenderState(D3DRS_ALPHAREF, ASTEROID_ALPHA_REF_OPAQUE);
     }
     return true;
-}
-
-namespace
-{
-    // The renderer lights either in view space or in world space.
-    void AsteroidBindCubeTransform(Transform const& cubeXform, Transform const& viewXform)
-    {
-        IRenderPipeline* const pipe = DALib::g_Pipeline;
-        int combined = 1;
-        pipe->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &combined);
-        if (combined != 0)
-        {
-            Transform const copy = MultiplyTransforms(viewXform, cubeXform);
-            pipe->SetModelview(&copy);
-        }
-        else
-        {
-            pipe->SetWorld(&cubeXform);
-            pipe->SetView(&viewXform);
-        }
-    }
-} // namespace
-
-// blendState: the blend states are set.
-void CliAsteroid::DrawCube(D3DMATERIAL8 const* material, bool* blendState, const VertexMemoryLock* desc)
-{
-    IRenderPipeline* const pipe = DALib::g_Pipeline;
-    if (material->Diffuse.a < 1.0)
-    {
-        if (!*blendState)
-        {
-            BillboardApplyRenderStates(pipe, RS_ASTEROID_BLEND);
-            pipe->SetRenderState(D3DRS_ALPHAREF, ASTEROID_ALPHA_REF_BLEND);
-            *blendState = true;
-        }
-    }
-    else
-    {
-        BillboardApplyRenderStates(pipe, RS_ASTEROID_OPAQUE);
-        pipe->SetRenderState(D3DRS_ALPHAREF, ASTEROID_ALPHA_REF_OPAQUE);
-        *blendState = false;
-    }
-    pipe->SetMaterial(material);
-    pipe->DrawIndexedPrimitiveVB(m_PrimitiveType, desc->Listing.VertexBuffer,
-                                 (unsigned int)desc->Listing.BaseVertex,
-                                 m_MeshDesc.SrcCount, m_MeshIndices.data(),
-                                 (unsigned int)m_MeshIndices.size(), 0);
 }
 
 // Also gives the share of empty cubes at this place.
@@ -1235,25 +1069,8 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
         EngineLightSetAmbientRGBBytes(white);
     }
 
-    // Without lighting the ambient colour shows the diffuse one.
-    D3DMATERIAL8 material;
-    memset(&material, 0, sizeof(material));
-    material.Diffuse.r = m_DiffuseColor.r;
-    material.Diffuse.g = m_DiffuseColor.g;
-    material.Diffuse.b = m_DiffuseColor.b;
-    if (GetGameOption(GAME_OPT_LIGHTING) != 0 && !fading)
-    {
-        material.Ambient.r = m_AmbientColor.r;
-        material.Ambient.g = m_AmbientColor.g;
-        material.Ambient.b = m_AmbientColor.b;
-    }
-    else
-    {
-        material.Ambient.r = material.Diffuse.r;
-        material.Ambient.g = material.Diffuse.g;
-        material.Ambient.b = material.Diffuse.b;
-        material.Ambient.a = material.Diffuse.a;
-    }
+    D3DMATERIAL8 material = AsteroidMaterial(m_DiffuseColor, m_AmbientColor,
+                                             GetGameOption(GAME_OPT_LIGHTING) != 0 && !fading);
 
     float const halfCube = m_CubeSize * 0.5f;
     float const reach = fill + margin;
@@ -1319,7 +1136,7 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
                 Transform cubeXform;
                 cubeXform.rotation = orient;
                 cubeXform.translation = cubePos;
-                AsteroidBindCubeTransform(cubeXform, viewXform);
+                SetAsteroidTransform(cubeXform, viewXform);
 
                 // The last half cube fades out.
                 if (fadeStart < depth)
@@ -1334,7 +1151,7 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
                     material.Diffuse.a = m_MaxAlpha;
                 }
 
-                DrawCube(&material, &blendState, &desc);
+                m_Mesh.Draw(desc, material, blendState);
             }
         }
     }
@@ -1357,9 +1174,9 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
                 Transform cubeXform;
                 cubeXform.rotation = orient;
                 cubeXform.translation = playerPos;
-                AsteroidBindCubeTransform(cubeXform, viewXform);
+                SetAsteroidTransform(cubeXform, viewXform);
                 material.Diffuse.a = m_MaxAlpha;
-                DrawCube(&material, &blendState, &desc);
+                m_Mesh.Draw(desc, material, blendState);
             }
         }
     }
@@ -1401,11 +1218,6 @@ void CliAsteroid::Tick(CSpaceCamera* cam)
 
     for (std::unique_ptr<CliDynamicAsteroid> const& manager : m_DynamicAsteroids)
         manager->Draw(cam, &ambientDone, this);
-}
-
-void CliAsteroidFillVertexSource(RpVertexSrcDesc* desc, AsteroidMeshVertex const* vertices, unsigned short vertCount)
-{
-    CliAsteroidFillMeshDesc(desc, vertices, vertCount);
 }
 
 // Retail: 0x00520170

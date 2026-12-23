@@ -426,6 +426,12 @@
     <ClCompile Include="Client\Space\Environment\AsteroidBand.cpp">
       <Filter>Space\Environment</Filter>
     </ClCompile>
+    <ClCompile Include="Client\Space\Environment\AsteroidMesh.cpp">
+      <Filter>Space\Environment</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Environment\CliDynamicAsteroid.cpp">
+      <Filter>Space\Environment</Filter>
+    </ClCompile>
     <ClCompile Include="Client\Space\Environment\CliDynamicAsteroidGameobj.cpp">
       <Filter>Space\Environment</Filter>
     </ClCompile>
@@ -433,6 +439,9 @@
       <Filter>Space\Environment</Filter>
     </ClCompile>
     <ClCompile Include="Client\Space\Environment\AsteroidBillboardBatch.cpp">
+      <Filter>Space\Environment</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Environment\AsteroidBillboardBlock.cpp">
       <Filter>Space\Environment</Filter>
     </ClCompile>
     <ClCompile Include="Client\Space\Environment\NebulaEffect.cpp">
@@ -1161,6 +1170,18 @@
       <Filter>Space\Effects</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\Environment\CliAsteroid.h">
+      <Filter>Space\Environment</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Environment\AsteroidBand.h">
+      <Filter>Space\Environment</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Environment\AsteroidBillboardBlock.h">
+      <Filter>Space\Environment</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Environment\AsteroidMesh.h">
+      <Filter>Space\Environment</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Environment\CliDynamicAsteroid.h">
       <Filter>Space\Environment</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\Environment\CliAsteroidInternal.h">

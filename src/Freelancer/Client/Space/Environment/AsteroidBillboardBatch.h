@@ -1,19 +1,12 @@
-// The vertex batch for the billboards of an asteroid field (CliAsteroid::m_Billboard).
+// The vertex batch for the billboards of an asteroid field (AsteroidBillboardBlock).
 //
 // Retail: freelancer.exe, Client\Space\SpaceTerrainRenderComp.cpp.
 
 #pragma once
 
-#include "CliAsteroid.h"
 #include "Render/IRenderPipeline.h"
 
-struct CSpaceCamera;
 struct IVertexBufferManager;
-
-namespace Exclusion
-{
-    class CAsteroidExclusionZoneMgr;
-}
 
 // A position in the locked vertices.
 struct BillboardVertexCursor
@@ -27,11 +20,6 @@ struct BillboardVertexCursor
     int Stride;
 };
 
-// Turn up, the up axis the billboards of one block keep from frame to frame, square to the view
-// axis of the camera and return their right axis. A camera that looks along up sets both to its
-// own axes.
-Vector UpdateBillboardAxes(Vector& up, Matrix const& cameraOrientation);
-
 // Collects vertices in a locked vertex buffer and draws them with one call.
 class AsteroidBillboardBatch
 {
@@ -41,6 +29,11 @@ public:
 
     // Holds a reference to both. Null is allowed.
     void SetInterfaces(IRenderPipeline* pipeline, IVertexBufferManager* vbMgr);
+    // An empty batch of triangles, locked for vertexTotal vertices. False when there is nothing to
+    // draw or the lock fails.
+    bool Begin(int vertexTotal);
+    // Draws the vertices written so far.
+    void Flush();
     // An empty batch, white.
     void Reset();
     // fvf gives the place of the colour and the texture coordinates in a vertex.
