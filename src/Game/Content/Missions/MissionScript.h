@@ -28,6 +28,7 @@ class CAct;
 class CMissionNag;
 class INIReader;
 struct CMissionScript;
+struct LootAcquiredMessage;
 enum PilotFleeMode : int;
 
 // Keeps the patrol guides from scanning. Set when an offer is accepted, cleared when the
@@ -115,31 +116,48 @@ struct CMissionScript : CMissionObject
     // Called at the end of every constructor of a derived mission.
     void LoadMissionINI(char const* iniPath);
 
+    // Deletes the triggers. The mission ends when the state of its player is gone.
+    void OnPlayerLogout();
+    void OnLootAcquired(LootAcquiredMessage const& acquired);
+    void OnHeartbeat(float deltaSeconds);
+    void OnLocationEnter(pub::Controller::LocationMessage const& location);
+    // Chooses the failure text; CMissionObject then fails the mission.
+    void OnGuideNotFollowed(pub::Controller::GuideNotFollowedMessage const& notFollowed);
+    // Registers a ship of this mission.
+    void OnNpcShipCreated(CContentNpcShip* const* npcParms);
     // Start scenes for this base and refresh objectives.
-    void OnBaseEnter(pub::Controller::BaseMessage const* baseEnter);
+    void OnBaseEnter(pub::Controller::BaseMessage const& baseEnter);
     // Stop scenes and discard finished scripts.
-    void OnBaseExit(pub::Controller::BaseMessage const* baseExit);
-    void OnCharacterSelect(pub::Controller::BarCharacterSelectMessage const* select);
+    void OnBaseExit(pub::Controller::BaseMessage const& baseExit);
+    void OnCharacterSelect(pub::Controller::BarCharacterSelectMessage const& select);
     // Release finished scenes without removing roles still in use.
-    void OnLocationExit(pub::Controller::LocationMessage const* location);
-    void OnOfferResponse(pub::Controller::MissionResponseMessage const* response);
+    void OnLocationExit(pub::Controller::LocationMessage const& location);
+    void OnOfferResponse(pub::Controller::MissionResponseMessage const& response);
     // Sends the dialog costumes to the player's client as hints.
-    void OnSpaceEnter(pub::Controller::SpaceEnterMessage const* spaceEnter);
+    void OnSpaceEnter(pub::Controller::SpaceEnterMessage const& spaceEnter);
     // Notify triggers and remove the first matching friendly-fire exemption.
-    void OnObjectDestroyed(ObjectDestroyedMessage const* destroyed);
+    void OnObjectDestroyed(ObjectDestroyedMessage const& destroyed);
     // Notify system-entry triggers for the player and the player's ship.
-    void OnSystemEnter(pub::Controller::SystemEnterMessage const* systemEnter);
+    void OnSystemEnter(pub::Controller::SystemEnterMessage const& systemEnter);
     // Shows the reputation offer pop-up.
-    void OnSystemEnterPopUp(pub::Controller::SystemEnterMessage const* systemEnter);
+    void OnSystemEnterPopUp(pub::Controller::SystemEnterMessage const& systemEnter);
     // The player aborts the mission.
-    void OnAbortMission(pub::Controller::AbortMissionMessage const* abort);
+    void OnAbortMission(pub::Controller::AbortMissionMessage const& abort);
     // Fails the mission when the player's ship attacks a victim that was not hostile and has no
     // label without friendly fire.
-    void CheckFriendlyFire(pub::Controller::DamageReputationMessage const* reputation);
+    void CheckFriendlyFire(pub::Controller::DamageReputationMessage const& reputation);
     // Restarts an unfinished RTC script and sends the first objective again.
-    void OnPlayerMissionChanged(pub::Controller::PlayerMissionChangedMessage const* changed);
+    void OnPlayerMissionChanged(pub::Controller::PlayerMissionChangedMessage const& changed);
     void SaveMissionState(FILE* file);
     void LoadMissionState(INIReader* reader);
+    // One [MissionState] of the save. The first "rtc" releases the started scripts and sets
+    // rtcReleased.
+    void LoadMissionStateSection(INIReader* reader, bool* rtcReleased);
+    // One [TriggerSave] of the save. The first "trigger" replaces the active and pending triggers
+    // and sets triggersDropped.
+    void LoadTriggerSave(INIReader* reader, bool* triggersDropped);
+    // Joins the player's group to the mission that was live when the game was saved.
+    void RejoinSavedMission();
     static void SubmitNpcPersonality(CContentNpcShip* npc, PilotFleeMode mode);
     // Removes the bar scene of the script from base, except for the roles of keepRoles, which may
     // be null, and deletes the encounter.
@@ -243,9 +261,9 @@ public:
     void ActivateTrigger(unsigned int triggerID);
     void DeactivateTrigger(unsigned int triggerID);
     void DispatchTriggerEvent(pub::Controller::Message eventID, void const* eventParms);
-    void OnPlayerSave(pub::Controller::PlayerSaveMessage const* save);
-    void OnPlayerLoad(pub::Controller::PlayerLoadMessage const* load);
-    void OnPopUpDialog(pub::Controller::PopUpDialogMessage const* dialog);
+    void OnPlayerSave(pub::Controller::PlayerSaveMessage const& save);
+    void OnPlayerLoad(pub::Controller::PlayerLoadMessage const& load);
+    void OnPopUpDialog(pub::Controller::PopUpDialogMessage const& dialog);
 
     // Marks the scripts with this path as finished, and ends the behaviour of the script's bar
     // character when the player is in the same room.

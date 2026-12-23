@@ -51,6 +51,35 @@ namespace
         return npc->HasLabel(ID_MISSION_RANDOM_ENCOUNTER);
     }
 
+    // The solars whose attitudes are saved.
+    bool IsSpawnedInSystem(MissionSolar const& solar, unsigned int systemID)
+    {
+        return solar.SystemID == systemID && solar.SpawnState == MISSION_OBJECT_SPAWNED;
+    }
+
+    MissionVibeInfo MakeVibe(FixedString<0x30> const& from, FixedString<0x30> const& towards,
+                             float attitude)
+    {
+        MissionVibeInfo vibe = {};
+        vibe.ObjectA = from;
+        vibe.ObjectB = towards;
+        vibe.Attitude = attitude;
+        return vibe;
+    }
+
+    // The attitude of a solar that does not belong to the mission towards the object with the
+    // reputation towardsRep.
+    MissionVibeInfo ReadVibeOfSolarRep(int solarRep, FixedString<0x30> const& towards,
+                                       int towardsRep)
+    {
+        MissionVibeInfo vibe = {};
+        vibe.RepA = solarRep;
+        vibe.RepB = -1;
+        vibe.ObjectB = towards;
+        pub::Reputation::GetAttitude(solarRep, towardsRep, vibe.Attitude);
+        return vibe;
+    }
+
     // The ship shares the guide, and the guide loses its NPC.
     void TakeGuide(CMissionShip* ship, CContentGuide* guide)
     {
@@ -373,11 +402,7 @@ void CMissionObject::SnapshotMissionObjects()
 
     for (MissionSolar const& solar : MissionSolars)
     {
-        if (playerSystem == nullptr)
-            continue;
-        if (playerSystem->GetSystemID() != solar.SystemID)
-            continue;
-        if (solar.SpawnState != MISSION_OBJECT_SPAWNED)
+        if (playerSystem == nullptr || !IsSpawnedInSystem(solar, playerSystem->GetSystemID()))
             continue;
         RespawnSolars.push_back(solar.Nickname);
     }
@@ -394,159 +419,64 @@ void CMissionObject::SnapshotVibeInfos()
     CSystemInfo* playerSystem = PlayerState->GetSystemRecord();
     if (playerSystem == nullptr)
         return;
+    unsigned int const systemID = playerSystem->GetSystemID();
 
     for (auto const& [npcID, npc] : NpcObjects)
     {
-        if (!IsVibeParty(npc))
-            continue;
-
-        if (GetPlayerState() != nullptr)
-        {
-            int npcRep = 0;
-            int playerRep = 0;
-            float attitude = 0.0f;
-            pub::SpaceObj::GetRep(npcID, npcRep);
-            pub::Player::GetRep(PlayerID, playerRep);
-            pub::Reputation::GetAttitude(npcRep, playerRep, attitude);
-            MissionVibeInfo row = {};
-            row.ObjectA = npc->Nickname;
-            row.ObjectB = PLAYER_LABEL;
-            row.Attitude = attitude;
-            VibeInfos.push_back(row);
-        }
-
-        for (auto const& [otherID, other] : NpcObjects)
-        {
-            if (!IsVibeParty(other))
-                continue;
-            float attitude = 0.0f;
-            if (!GetSpaceObjAttitude(npcID, otherID, &attitude))
-                continue;
-            MissionVibeInfo row = {};
-            row.ObjectA = npc->Nickname;
-            row.ObjectB = other->Nickname;
-            row.Attitude = attitude;
-            VibeInfos.push_back(row);
-        }
-
-        for (MissionSolar const& solar : MissionSolars)
-        {
-            if (playerSystem->GetSystemID() != solar.SystemID)
-                continue;
-            if (solar.SpawnState != MISSION_OBJECT_SPAWNED)
-                continue;
-            float attitude = 0.0f;
-            if (!GetSpaceObjAttitude(npcID, solar.SpaceObjID, &attitude))
-                continue;
-            MissionVibeInfo row = {};
-            row.ObjectA = npc->Nickname;
-            row.ObjectB = solar.Nickname;
-            row.Attitude = attitude;
-            VibeInfos.push_back(row);
-        }
-
-        int npcRep = -1;
-        pub::SpaceObj::GetRep(npcID, npcRep);
-        for (int solarRep : SolarReps)
-        {
-            MissionVibeInfo towards = {};
-            towards.RepA = solarRep;
-            towards.RepB = -1;
-            towards.ObjectB = npc->Nickname.Data;
-            pub::Reputation::GetAttitude(solarRep, npcRep, towards.Attitude);
-            VibeInfos.push_back(towards);
-
-            MissionVibeInfo from = {};
-            from.RepA = -1;
-            from.RepB = solarRep;
-            from.ObjectA = npc->Nickname.Data;
-            pub::Reputation::GetAttitude(npcRep, solarRep, from.Attitude);
-            VibeInfos.push_back(from);
-        }
+        if (IsVibeParty(npc))
+            SnapshotVibesOf(npcID, npc->Nickname, systemID);
     }
-
     for (MissionSolar const& solar : MissionSolars)
     {
-        if (playerSystem->GetSystemID() != solar.SystemID)
-            continue;
-        if (solar.SpawnState != MISSION_OBJECT_SPAWNED)
-            continue;
-
-        if (GetPlayerState() != nullptr)
-        {
-            int solarRep = 0;
-            int playerRep = 0;
-            float attitude = 0.0f;
-            pub::SpaceObj::GetRep(solar.SpaceObjID, solarRep);
-            pub::Player::GetRep(PlayerID, playerRep);
-            pub::Reputation::GetAttitude(solarRep, playerRep, attitude);
-            MissionVibeInfo row = {};
-            row.ObjectA = solar.Nickname;
-            row.ObjectB = PLAYER_LABEL;
-            row.Attitude = attitude;
-            VibeInfos.push_back(row);
-        }
-
-        for (auto const& [npcID, npc] : NpcObjects)
-        {
-            if (!IsVibeParty(npc))
-                continue;
-            float attitude = 0.0f;
-            if (!GetSpaceObjAttitude(solar.SpaceObjID, npcID, &attitude))
-                continue;
-            MissionVibeInfo row = {};
-            row.ObjectA = solar.Nickname;
-            row.ObjectB = npc->Nickname;
-            row.Attitude = attitude;
-            VibeInfos.push_back(row);
-        }
-
-        for (MissionSolar const& other : MissionSolars)
-        {
-            if (playerSystem->GetSystemID() != other.SystemID)
-                continue;
-            if (other.SpawnState != MISSION_OBJECT_SPAWNED)
-                continue;
-            float attitude = 0.0f;
-            if (!GetSpaceObjAttitude(solar.SpaceObjID, other.SpaceObjID, &attitude))
-                continue;
-            MissionVibeInfo row = {};
-            row.ObjectA = solar.Nickname;
-            row.ObjectB = other.Nickname;
-            row.Attitude = attitude;
-            VibeInfos.push_back(row);
-        }
-
-        int solarRep = -1;
-        pub::SpaceObj::GetRep(solar.SpaceObjID, solarRep);
-        for (int otherSolarRep : SolarReps)
-        {
-            MissionVibeInfo towards = {};
-            towards.RepA = otherSolarRep;
-            towards.RepB = -1;
-            towards.ObjectB = solar.Nickname.Data;
-            pub::Reputation::GetAttitude(otherSolarRep, solarRep, towards.Attitude);
-            VibeInfos.push_back(towards);
-
-            MissionVibeInfo from = {};
-            from.RepA = -1;
-            from.RepB = otherSolarRep;
-            from.ObjectA = solar.Nickname.Data;
-            pub::Reputation::GetAttitude(solarRep, otherSolarRep, from.Attitude);
-            VibeInfos.push_back(from);
-        }
+        if (IsSpawnedInSystem(solar, systemID))
+            SnapshotVibesOf(solar.SpaceObjID, solar.Nickname, systemID);
     }
 
     int playerRep = -1;
     pub::Player::GetRep(PlayerID, playerRep);
     for (int solarRep : SolarReps)
+        VibeInfos.push_back(ReadVibeOfSolarRep(solarRep, PLAYER_LABEL, playerRep));
+}
+
+void CMissionObject::SnapshotVibesOf(unsigned int objectID, FixedString<0x30> const& nickname,
+                                     unsigned int systemID)
+{
     {
-        MissionVibeInfo row = {};
-        row.RepA = solarRep;
-        row.RepB = -1;
-        row.ObjectB = PLAYER_LABEL.Data;
-        pub::Reputation::GetAttitude(solarRep, playerRep, row.Attitude);
-        VibeInfos.push_back(row);
+        int objectRep = 0;
+        int playerRep = 0;
+        float attitude = 0.0f;
+        pub::SpaceObj::GetRep(objectID, objectRep);
+        pub::Player::GetRep(PlayerID, playerRep);
+        pub::Reputation::GetAttitude(objectRep, playerRep, attitude);
+        VibeInfos.push_back(MakeVibe(nickname, PLAYER_LABEL, attitude));
+    }
+
+    for (auto const& [npcID, npc] : NpcObjects)
+    {
+        float attitude = 0.0f;
+        if (IsVibeParty(npc) && GetSpaceObjAttitude(objectID, npcID, &attitude))
+            VibeInfos.push_back(MakeVibe(nickname, npc->Nickname, attitude));
+    }
+    for (MissionSolar const& solar : MissionSolars)
+    {
+        float attitude = 0.0f;
+        if (IsSpawnedInSystem(solar, systemID) &&
+            GetSpaceObjAttitude(objectID, solar.SpaceObjID, &attitude))
+            VibeInfos.push_back(MakeVibe(nickname, solar.Nickname, attitude));
+    }
+
+    int objectRep = -1;
+    pub::SpaceObj::GetRep(objectID, objectRep);
+    for (int solarRep : SolarReps)
+    {
+        VibeInfos.push_back(ReadVibeOfSolarRep(solarRep, nickname, objectRep));
+
+        MissionVibeInfo from = {};
+        from.RepA = -1;
+        from.RepB = solarRep;
+        from.ObjectA = nickname;
+        pub::Reputation::GetAttitude(objectRep, solarRep, from.Attitude);
+        VibeInfos.push_back(from);
     }
 }
 

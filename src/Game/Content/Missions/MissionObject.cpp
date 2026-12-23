@@ -8,6 +8,7 @@
 
 #include "Core/StaticIDs.h"
 #include "Core/DefaultID.h"
+#include "Core/IDLists.h"
 
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
@@ -498,198 +499,63 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
     if (messageID != Message::PLAYER_LOGOUT && messageID != Message::GROUP_MEMBER_LEFT)
         NotifyRandEncs(messageID, messageParms);
 
-    unsigned int const* parms = static_cast<unsigned int const*>(messageParms);
     switch (messageID)
     {
     case Message::PLAYER_SAVE:
-        if (GetPlayerState() == nullptr)
-            break;
-        if (static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms)->PlayerID != PlayerID)
-            break;
-        if (!pub::SinglePlayer())
-            break;
-        if (TriggerSavePending)
-            break;
-        if (PlayerState->GetShipObject() != nullptr)
-            SnapshotMissionObjects();
-        {
-            FILE* file = static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms)->File;
-            SaveMission(file);
-            SaveRandEncs(file);
-        }
+        OnPlayerSave(*static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms));
         break;
-
     case Message::PLAYER_LOAD:
-    {
-        if (GetPlayerState() == nullptr)
-            break;
-        pub::Controller::PlayerLoadMessage const* const load =
-            static_cast<pub::Controller::PlayerLoadMessage const*>(messageParms);
-        if (load->PlayerID != PlayerID)
-            break;
-        INIReader* reader = load->Reader;
-        INIReader::State saved;
-        reader->GetState(saved);
-        reader->Reset();
-        LoadMissionSave(reader);
-        reader->SetState(saved);
+        OnPlayerLoad(*static_cast<pub::Controller::PlayerLoadMessage const*>(messageParms));
         break;
-    }
-
     case Message::PLAYER_LAUNCH:
-        if (!pub::SinglePlayer())
-            break;
-        if (static_cast<pub::Controller::PlayerLaunchMessage const*>(messageParms)->PlayerID != PlayerID)
-            break;
-        {
-            for (FixedString<0x30> const& solarName : RespawnSolars)
-                SpawnMissionSolar(solarName, nullptr);
-        }
-        RespawnSolars.clear();
+        OnPlayerLaunch(*static_cast<pub::Controller::PlayerLaunchMessage const*>(messageParms));
         break;
-
     case Message::PLAYER_LOGOUT:
     case Message::GROUP_MEMBER_LEFT:
-    {
-        RemovePlayerByID(parms[0]);
-        std::vector<unsigned int>::iterator docked =
-            std::find(DockedPlayerIDs.begin(), DockedPlayerIDs.end(), parms[0]);
-        if (docked != DockedPlayerIDs.end())
-            DockedPlayerIDs.erase(docked);
-        bool fail = false;
-        if (PlayerID == parms[0])
-        {
-            // The mission's own player leaves: fail, or give the mission to the first remaining
-            // player.
-            if (FailOnPlayerLeave())
-            {
-                fail = true;
-            }
-            else
-            {
-                CMissionPlayer* first = GetFirstPlayer();
-                if (first != nullptr)
-                    SetPlayer(first->GetPlayerID());
-                else
-                    SetPlayer(0);
-            }
-        }
-        else if (GetPlayerState() != nullptr && PlayerState->IsGroupMember(parms[0]) &&
-                 FailOnGroupMemberLeave(parms[0]))
-        {
-            fail = true;
-        }
-        if (fail)
-        {
-            OnMissionFail();
-            SetPlayer(0);
-        }
-        if (PlayerState == nullptr)
-            PendingDestroy = true;
+        OnPlayerLeft(*static_cast<unsigned int const*>(messageParms));
         break;
-    }
-
     case Message::GROUP_MEMBER_JOINED:
-        // The mission is joined by members of the player's group.
-        if (GetPlayerState() == nullptr)
-            break;
-        if (!PlayerState->IsGroupMember(parms[0]))
-            break;
-        FindContentPlayerState(parms[0])->JoinMission(ControllerID, PlayerID, false, 0);
+        OnGroupMemberJoined(*static_cast<unsigned int const*>(messageParms));
         break;
-
     case Message::HEARTBEAT:
         UpdateJumpers(*static_cast<float const*>(messageParms));
         break;
-
     case Message::ABORT_MISSION:
-    {
-        if (static_cast<pub::Controller::AbortMissionMessage const*>(messageParms)->PlayerID != PlayerID)
-            break;
-        if (GetPlayerState() == nullptr)
-            break;
-        if (PlayerState->GetLiveMission() != ControllerID)
-            break;
-        OnMissionFail();
+        OnAbortMission(*static_cast<pub::Controller::AbortMissionMessage const*>(messageParms));
         break;
-    }
-
     case Message::SHIP_LEFT_SYSTEM:
         OnShipJump(static_cast<pub::Controller::ShipLeftSystemMessage const*>(messageParms)->ShipID);
         break;
-
     // The wait of the jumpers starts when the player has arrived.
     case Message::JUMP_IN_COMPLETE:
         if (JumpPending)
             JumpTimer = 0.0f;
         break;
-
     case Message::DOCK_EVENT:
-    {
-        // A docked ship leaves space without a loss for its player.
-        CContentPlayerState* docked =
-            FindContentPlayerStateByShip(static_cast<pub::Controller::DockEventMessage const*>(messageParms)->ShipID);
-        if (docked == nullptr)
-            break;
-        unsigned int dockedID = docked->GetPlayerID();
-        DockedPlayerIDs.push_back(dockedID);
+        OnDockEvent(*static_cast<pub::Controller::DockEventMessage const*>(messageParms));
         break;
-    }
-
     case Message::SPACE_ENTER:
-    {
-        // Ships keep their hit points unless the player launched from a base.
-        pub::Controller::SpaceEnterMessage const* const spaceEnter =
-            static_cast<pub::Controller::SpaceEnterMessage const*>(messageParms);
-        std::vector<unsigned int>::iterator docked =
-            std::find(DockedPlayerIDs.begin(), DockedPlayerIDs.end(), spaceEnter->PlayerID);
-        if (docked != DockedPlayerIDs.end())
-            DockedPlayerIDs.erase(docked);
-        if (spaceEnter->PlayerID != PlayerID)
-            break;
-        if (!pub::SinglePlayer())
-            break;
-        bool keepHitPoints = true;
-        if (IsSetID(spaceEnter->LaunchObjID))
-        {
-            unsigned int type;
-            pub::SpaceObj::GetType(spaceEnter->LaunchObjID, type);
-            if ((type & OBJ_DOCKING_RING) != 0 || (type & OBJ_STATION) != 0)
-                keepHitPoints = false;
-        }
-        RespawnMissionObjects(keepHitPoints);
-        ApplyVibeInfos();
+        OnSpaceEnter(*static_cast<pub::Controller::SpaceEnterMessage const*>(messageParms));
         break;
-    }
-
     case Message::SPACE_EXIT:
-        if (!pub::SinglePlayer())
-            break;
-        if (static_cast<pub::Controller::SpaceExitMessage const*>(messageParms)->PlayerID != PlayerID)
-            break;
-        SnapshotMissionObjects();
+        OnSpaceExit(*static_cast<pub::Controller::SpaceExitMessage const*>(messageParms));
         break;
-
     case Message::OBJECT_DESTROYED:
-        OnObjectDestroyed(static_cast<ObjectDestroyedMessage const*>(messageParms));
+        OnObjectDestroyed(*static_cast<ObjectDestroyedMessage const*>(messageParms));
         break;
-
     case Message::SYSTEM_ENTER:
-        PlaceJumpersAtLaunch(static_cast<pub::Controller::SystemEnterMessage const*>(messageParms));
+        PlaceJumpersAtLaunch(*static_cast<pub::Controller::SystemEnterMessage const*>(messageParms));
         break;
-
     case Message::GUIDE_NOT_FOLLOWED:
         OnMissionFail();
         break;
-
     case Message::FORMATION_LEADER_CHANGED:
-        OnFormationLeaderChanged(static_cast<pub::Controller::FormationLeaderChangedMessage const*>(messageParms));
+        OnFormationLeaderChanged(
+            *static_cast<pub::Controller::FormationLeaderChangedMessage const*>(messageParms));
         break;
-
     case Message::NPC_SHIP_CREATED:
         OnNpcShipCreated(messageParms);
         break;
-
     default:
         break;
     }
@@ -701,10 +567,125 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
     UpdateObjectiveTimer(messageID, messageParms);
 }
 
-// Remove the object and its labels before checking whether the loss fails the mission.
-void CMissionObject::OnObjectDestroyed(ObjectDestroyedMessage const* destroyed)
+void CMissionObject::OnPlayerSave(pub::Controller::PlayerSaveMessage const& save)
 {
-    std::map<unsigned int, CContentNpcShip*>::iterator npcIt = NpcObjects.find(destroyed->ObjID);
+    if (GetPlayerState() == nullptr || save.PlayerID != PlayerID)
+        return;
+    if (!pub::SinglePlayer() || TriggerSavePending)
+        return;
+    if (PlayerState->GetShipObject() != nullptr)
+        SnapshotMissionObjects();
+    SaveMission(save.File);
+    SaveRandEncs(save.File);
+}
+
+// Restores the reader position for the other controllers.
+void CMissionObject::OnPlayerLoad(pub::Controller::PlayerLoadMessage const& load)
+{
+    if (GetPlayerState() == nullptr || load.PlayerID != PlayerID)
+        return;
+    INIReader* reader = load.Reader;
+    INIReader::State saved;
+    reader->GetState(saved);
+    reader->Reset();
+    LoadMissionSave(reader);
+    reader->SetState(saved);
+}
+
+void CMissionObject::OnPlayerLaunch(pub::Controller::PlayerLaunchMessage const& launch)
+{
+    if (!pub::SinglePlayer() || launch.PlayerID != PlayerID)
+        return;
+    for (FixedString<0x30> const& solarName : RespawnSolars)
+        SpawnMissionSolar(solarName, nullptr);
+    RespawnSolars.clear();
+}
+
+void CMissionObject::OnPlayerLeft(unsigned int playerID)
+{
+    RemovePlayerByID(playerID);
+    RemoveFirst(&DockedPlayerIDs, playerID);
+    bool fail = false;
+    if (PlayerID == playerID)
+    {
+        // The mission's own player leaves: fail, or give the mission to the first remaining
+        // player.
+        if (FailOnPlayerLeave())
+        {
+            fail = true;
+        }
+        else
+        {
+            CMissionPlayer* first = GetFirstPlayer();
+            SetPlayer(first != nullptr ? first->GetPlayerID() : 0);
+        }
+    }
+    else if (GetPlayerState() != nullptr && PlayerState->IsGroupMember(playerID) &&
+             FailOnGroupMemberLeave(playerID))
+    {
+        fail = true;
+    }
+    if (fail)
+    {
+        OnMissionFail();
+        SetPlayer(0);
+    }
+    if (PlayerState == nullptr)
+        PendingDestroy = true;
+}
+
+// The mission is joined by members of the player's group.
+void CMissionObject::OnGroupMemberJoined(unsigned int playerID)
+{
+    if (GetPlayerState() == nullptr || !PlayerState->IsGroupMember(playerID))
+        return;
+    FindContentPlayerState(playerID)->JoinMission(ControllerID, PlayerID, false, 0);
+}
+
+void CMissionObject::OnAbortMission(pub::Controller::AbortMissionMessage const& abort)
+{
+    if (abort.PlayerID != PlayerID || GetPlayerState() == nullptr)
+        return;
+    if (PlayerState->GetLiveMission() == ControllerID)
+        OnMissionFail();
+}
+
+// A docked ship leaves space without a loss for its player.
+void CMissionObject::OnDockEvent(pub::Controller::DockEventMessage const& dock)
+{
+    CContentPlayerState* docked = FindContentPlayerStateByShip(dock.ShipID);
+    if (docked != nullptr)
+        DockedPlayerIDs.push_back(docked->GetPlayerID());
+}
+
+// Ships keep their hit points unless the player launched from a base.
+void CMissionObject::OnSpaceEnter(pub::Controller::SpaceEnterMessage const& spaceEnter)
+{
+    RemoveFirst(&DockedPlayerIDs, spaceEnter.PlayerID);
+    if (spaceEnter.PlayerID != PlayerID || !pub::SinglePlayer())
+        return;
+    bool keepHitPoints = true;
+    if (IsSetID(spaceEnter.LaunchObjID))
+    {
+        unsigned int type;
+        pub::SpaceObj::GetType(spaceEnter.LaunchObjID, type);
+        if ((type & OBJ_DOCKING_RING) != 0 || (type & OBJ_STATION) != 0)
+            keepHitPoints = false;
+    }
+    RespawnMissionObjects(keepHitPoints);
+    ApplyVibeInfos();
+}
+
+void CMissionObject::OnSpaceExit(pub::Controller::SpaceExitMessage const& spaceExit)
+{
+    if (pub::SinglePlayer() && spaceExit.PlayerID == PlayerID)
+        SnapshotMissionObjects();
+}
+
+// Remove the object and its labels before checking whether the loss fails the mission.
+void CMissionObject::OnObjectDestroyed(ObjectDestroyedMessage const& destroyed)
+{
+    std::map<unsigned int, CContentNpcShip*>::iterator npcIt = NpcObjects.find(destroyed.ObjID);
     if (npcIt != NpcObjects.end() && npcIt->second != nullptr)
     {
         CMissionShip* ship = FindMissionShip(npcIt->second->Nickname);
@@ -716,25 +697,25 @@ void CMissionObject::OnObjectDestroyed(ObjectDestroyedMessage const* destroyed)
         std::list<MissionJumper>::iterator it = Jumpers.begin();
         for (; it != Jumpers.end(); ++it)
         {
-            if (it->Npc->SpaceObjID == destroyed->ObjID)
+            if (it->Npc->SpaceObjID == destroyed.ObjID)
             {
                 Jumpers.erase(it);
                 break;
             }
         }
     }
-    RemoveRandEncMember(destroyed->ObjID);
+    RemoveRandEncMember(destroyed.ObjID);
     {
         CContentPlayerState* state = GetPlayerState();
         if (pub::SinglePlayer() && state != nullptr)
         {
             CSystemInfo* system = PlayerState->GetSystemRecord();
             if (system != nullptr)
-                system->RemoveMissionObject(destroyed->ObjID);
+                system->RemoveMissionObject(destroyed.ObjID);
         }
     }
-    bool const noSystem = !IsSetID(destroyed->SystemID);
-    npcIt = NpcObjects.find(destroyed->ObjID);
+    bool const noSystem = !IsSetID(destroyed.SystemID);
+    npcIt = NpcObjects.find(destroyed.ObjID);
     if (npcIt != NpcObjects.end())
     {
         if (noSystem && npcIt->second != nullptr)
@@ -746,7 +727,7 @@ void CMissionObject::OnObjectDestroyed(ObjectDestroyedMessage const* destroyed)
         bool solar = false;
         for (MissionSolar& destroyedSolar : MissionSolars)
         {
-            if (destroyedSolar.SpaceObjID != destroyed->ObjID)
+            if (destroyedSolar.SpaceObjID != destroyed.ObjID)
                 continue;
 
             destroyedSolar.SpawnState = MISSION_OBJECT_DESTROYED;
@@ -758,7 +739,7 @@ void CMissionObject::OnObjectDestroyed(ObjectDestroyedMessage const* destroyed)
         {
             for (MissionLoot& loot : MissionLoots)
             {
-                if (loot.SpaceObjID == destroyed->ObjID)
+                if (loot.SpaceObjID == destroyed.ObjID)
                 {
                     loot.SpaceObjID = 0;
                     break;
@@ -770,14 +751,14 @@ void CMissionObject::OnObjectDestroyed(ObjectDestroyedMessage const* destroyed)
         std::multimap<unsigned int, unsigned int>::iterator it = LabelObjects.begin();
         while (it != LabelObjects.end())
         {
-            if (it->second == destroyed->ObjID)
+            if (it->second == destroyed.ObjID)
                 it = LabelObjects.erase(it);
             else
                 ++it;
         }
     }
     // The destruction of a docked player's ship fails no mission.
-    if (std::find(DockedPlayerIDs.begin(), DockedPlayerIDs.end(), destroyed->OwnerPlayer) !=
+    if (std::find(DockedPlayerIDs.begin(), DockedPlayerIDs.end(), destroyed.OwnerPlayer) !=
         DockedPlayerIDs.end())
         return;
     if (GetPlayerState() == nullptr)
@@ -785,27 +766,27 @@ void CMissionObject::OnObjectDestroyed(ObjectDestroyedMessage const* destroyed)
     unsigned int shipID = 0;
     if (PlayerState->GetShipObject() != nullptr)
         shipID = PlayerState->GetShipObject()->SpaceObjID;
-    if (PlayerID == destroyed->OwnerPlayer && shipID == destroyed->ObjID && FailOnPlayerDeath())
+    if (PlayerID == destroyed.OwnerPlayer && shipID == destroyed.ObjID && FailOnPlayerDeath())
     {
         OnMissionFail();
         return;
     }
-    if (PlayerState->IsGroupMember(destroyed->OwnerPlayer) &&
-        FailOnGroupMemberDeath(destroyed->OwnerPlayer))
+    if (PlayerState->IsGroupMember(destroyed.OwnerPlayer) &&
+        FailOnGroupMemberDeath(destroyed.OwnerPlayer))
     {
         OnMissionFail();
         return;
     }
-    if (PlayerID == destroyed->OwnerPlayer && shipID == destroyed->ObjID &&
+    if (PlayerID == destroyed.OwnerPlayer && shipID == destroyed.ObjID &&
         PlayerState->GetGroupSize() == 1 && FailOnSoloPlayerDeath())
         OnMissionFail();
 }
 
-void CMissionObject::OnFormationLeaderChanged(pub::Controller::FormationLeaderChangedMessage const* changed)
+void CMissionObject::OnFormationLeaderChanged(pub::Controller::FormationLeaderChangedMessage const& changed)
 {
     // Counts only when the old leader is an NPC of this mission.
-    CContentSpaceObj const* object = changed->NewLeader;
-    CContentNpcShip const* npc = static_cast<CContentNpcShip const*>(changed->OldLeader);
+    CContentSpaceObj const* object = changed.NewLeader;
+    CContentNpcShip const* npc = static_cast<CContentNpcShip const*>(changed.OldLeader);
     if (npc->GetControllerID() != ControllerID)
         return;
     for (auto const& [playerID, record] : Players)
@@ -1278,7 +1259,7 @@ void CMissionObject::UpdateJumpers(float deltaTime)
 }
 
 // Retail: 0x06f14c10
-void CMissionObject::PlaceJumpersAtLaunch(pub::Controller::SystemEnterMessage const* systemEnter)
+void CMissionObject::PlaceJumpersAtLaunch(pub::Controller::SystemEnterMessage const& systemEnter)
 {
     std::list<MissionJumper>::iterator it = Jumpers.begin();
     for (; it != Jumpers.end(); ++it)
@@ -1291,7 +1272,7 @@ void CMissionObject::PlaceJumpersAtLaunch(pub::Controller::SystemEnterMessage co
         }
         // Above a jump gate, at a jump hole, else near the player's ship.
         unsigned int type = 0;
-        pub::SpaceObj::GetType(systemEnter->ArrivalObjID, type);
+        pub::SpaceObj::GetType(systemEnter.ArrivalObjID, type);
         Transform placement;
         TransformSetIdentity(placement);
         Vector position = {0.0f, 0.0f, 0.0f};
@@ -1301,12 +1282,12 @@ void CMissionObject::PlaceJumpersAtLaunch(pub::Controller::SystemEnterMessage co
         bool anchor = true;
         if ((type & OBJ_JUMP_GATE) != 0)
         {
-            pub::SpaceObj::GetLocation(systemEnter->ArrivalObjID, position, orientation);
+            pub::SpaceObj::GetLocation(systemEnter.ArrivalObjID, position, orientation);
             position.z = position.z + JUMP_GATE_ARRIVAL_OFFSET;
         }
         else if ((type & OBJ_JUMP_HOLE) != 0)
         {
-            pub::SpaceObj::GetLocation(systemEnter->ArrivalObjID, position, orientation);
+            pub::SpaceObj::GetLocation(systemEnter.ArrivalObjID, position, orientation);
         }
         else if (GetPlayerState() != nullptr)
         {
@@ -1324,7 +1305,7 @@ void CMissionObject::PlaceJumpersAtLaunch(pub::Controller::SystemEnterMessage co
         }
         // Without an empty position the jumper stays JUMPER_JUMPED_ALONE.
         float launchRadius = 0.0f;
-        pub::SpaceObj::GetRadius(systemEnter->ArrivalObjID, launchRadius, position);
+        pub::SpaceObj::GetRadius(systemEnter.ArrivalObjID, launchRadius, position);
         float npcRadius = 0.0f;
         unsigned int npcID = it->Npc->SpaceObjID;
         Vector npcCentre;
@@ -1332,15 +1313,15 @@ void CMissionObject::PlaceJumpersAtLaunch(pub::Controller::SystemEnterMessage co
         float const startRadius = launchRadius * 1.25f;
         pub::SpaceObj::PosSelectionType const selection =
             (pub::SpaceObj::PosSelectionType)kind;
-        if (pub::SpaceObj::GetEmptyPos(systemEnter->SystemID, placement, startRadius, npcRadius, selection,
+        if (pub::SpaceObj::GetEmptyPos(systemEnter.SystemID, placement, startRadius, npcRadius, selection,
                                        position) != 0)
             continue;
-        it->Npc->Relocate(FindSystemInfo(systemEnter->SystemID), &position, &orientation);
+        it->Npc->Relocate(FindSystemInfo(systemEnter.SystemID), &position, &orientation);
         it->Npc->CancelDirectives();
         pub::Controller::NpcSystemEnterMessage arrival;
         arrival.ShipID = it->Npc->SpaceObjID;
-        arrival.SystemID = systemEnter->SystemID;
-        arrival.ArrivalObjID = systemEnter->ArrivalObjID;
+        arrival.SystemID = systemEnter.SystemID;
+        arrival.ArrivalObjID = systemEnter.ArrivalObjID;
         OnNpcSystemEnter(&arrival);
         it->State = JUMPER_IN_SYSTEM;
     }

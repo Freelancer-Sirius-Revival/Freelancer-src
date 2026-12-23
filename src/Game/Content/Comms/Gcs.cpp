@@ -533,54 +533,165 @@ namespace
         RecordGcsComm(GCS_EVENT_KILLED, system, allowA, allowB);
     }
 
-    void QueueCombatStateReport(pub::Controller::CombatStateMessage const* msg)
+    // Returns without a comm when IsGcsCommAllowed refuses it.
+    void QueueCombatReport(GcsEventType type, CSystemInfo* system, unsigned int objectA,
+                           unsigned int objectB)
     {
-        CSystemInfo* const system = FindSystemInfo(msg->SystemID);
-        switch (msg->Type)
+        if (!IsGcsCommAllowed(type, system, objectA, objectB))
+            return;
+        RecordGcsComm(type, system, objectA, objectB);
+        CGcsCombatEvent event;
+        event.System = system;
+        event.ObjectA = objectA;
+        event.ObjectB = objectB;
+        event.Type = type;
+        g_GcsConversations.QueueConversation(&event);
+    }
+
+    // A ship is dying: its side speaks, and the explosion waits for the first line.
+    void QueueDyingReport(DeathFuseLitMessage& fuse)
+    {
+        CSystemInfo* const system = FindSystemInfo(fuse.SystemID);
+        if (system->FindShip(fuse.ObjID) == nullptr)
+            return;
+        QueueKillReport(system, 0, fuse.ObjID, 0, fuse.ObjID, &fuse.Lifetime);
+    }
+
+    // Only for a ship with hull damage.
+    void QueueDamageReport(ObjectDamagedMessage const& damaged)
+    {
+        if (!(damaged.Damage > 0.0f))
+            return;
+        DamageCause const cause = damaged.Cause;
+        if (cause < DamageCause::GUN ||
+            (cause > DamageCause::MISSILE_TORPEDO && cause != DamageCause::MINE))
+            return;
+        CSystemInfo* const system = FindSystemInfo(damaged.SystemID);
+        unsigned int victimType = 0;
+        if (pub::SpaceObj::GetType(damaged.ObjID, victimType) != 0)
+            return;
+        if (!IsGcsCommAllowed(GCS_EVENT_DAMAGED, system, damaged.InflictorID, damaged.ObjID))
+            return;
+        float health = 0.0f;
+        pub::SpaceObj::GetRelativeHealth(damaged.ObjID, health);
+        if (!(health < 1.0f))
+            return;
+        RecordGcsComm(GCS_EVENT_DAMAGED, system, damaged.InflictorID, damaged.ObjID);
+        CGcsCombatDamageEvent event;
+        event.System = system;
+        event.ObjectA = damaged.InflictorID;
+        event.ObjectB = damaged.ObjID;
+        event.Type = GCS_EVENT_DAMAGED;
+        event.Health = health;
+        g_GcsConversations.QueueConversation(&event);
+    }
+
+    // Whether the killer is a player and the victim an NPC ship of a faction that is not hostile
+    // to him.
+    bool IsKillOfNonHostileNpc(CContentSpaceObj* killer, CContentSpaceObj* victim)
+    {
+        constexpr float PLAYER_BRAG_MAX_FEELINGS = -0.2f;
+        if (FindContentPlayerStateByShip(killer->SpaceObjID) == nullptr ||
+            FindContentPlayerStateByShip(victim->SpaceObjID) != nullptr)
+            return false;
+        float feelings = 0.0f;
+        unsigned int const victimGroup = victim->ReputationHandle->GetAffiliation();
+        int const killerRep = killer->ReputationHandle->GetReputation();
+        pub::Reputation::GetGroupFeelingsTowards(killerRep, victimGroup, feelings);
+        return feelings >= PLAYER_BRAG_MAX_FEELINGS;
+    }
+
+    // The killer brags, except a player about an NPC ship that was not hostile to him.
+    void QueueBragReport(ObjectDestroyedMessage const& destroyed)
+    {
+        if (destroyed.Kind != DESTROY_FUSE)
+            return;
+        CSystemInfo* const system = FindSystemInfo(destroyed.SystemID);
+        CContentSpaceObj* const killer = system->FindShip(destroyed.KillerID);
+        CContentSpaceObj* const victim = system->FindShip(destroyed.ObjID);
+        if (killer == nullptr)
+            return;
+        if (victim != nullptr && IsKillOfNonHostileNpc(killer, victim))
+            return;
+        QueueKillReport(system, destroyed.KillerID, destroyed.ObjID, destroyed.KillerID, 0,
+                        nullptr);
+    }
+
+    void QueueFleeReport(pub::Controller::FleeRequestMessage const& flee)
+    {
+        CSystemInfo* const system = FindSystemInfo(flee.SystemID);
+        if (!IsGcsCommAllowed(GCS_EVENT_FLEE, system, flee.ShipID, 0))
+            return;
+        RecordGcsComm(GCS_EVENT_FLEE, system, flee.ShipID, 0);
+        CGcsCombatFleeEvent event;
+        event.System = system;
+        event.ObjectA = flee.ShipID;
+        event.ObjectB = 0;
+        event.Type = GCS_EVENT_FLEE;
+        event.Reason = flee.Reason;
+        g_GcsConversations.QueueConversation(&event);
+    }
+
+    // Only for the unprovoked attacks.
+    void QueueFriendlyFireReport(pub::Controller::DamageReputationMessage const& reputation)
+    {
+        if (reputation.Provoked)
+            return;
+        QueueCombatReport(GCS_EVENT_FRIENDLY_FIRE, FindSystemInfo(reputation.SystemID),
+                          reputation.AttackerID, reputation.VictimID);
+    }
+
+    // Only a SpacePop ship with wingmen reports that it takes the lead.
+    void QueueLeaderChangedReport(pub::Controller::FormationLeaderChangedMessage const& changed)
+    {
+        CContentShipBase* const newLeader = changed.NewLeader;
+        CSystemInfo* const system = newLeader->GetSystem();
+        if (!static_cast<CContentNpcShip*>(newLeader)->IsSpacePopShip())
+            return;
+        if (!HasFormationWingmen(newLeader))
+            return;
+        QueueCombatReport(GCS_EVENT_LEADER_CHANGED, system, newLeader->SpaceObjID,
+                          changed.OldLeader->SpaceObjID);
+    }
+
+    void QueueCombatStateReport(pub::Controller::CombatStateMessage const& msg)
+    {
+        CSystemInfo* const system = FindSystemInfo(msg.SystemID);
+        switch (msg.Type)
         {
         case pub::AI::CContentCallback::CSN_ENGAGE:
-        {
-            if (!IsGcsCommAllowed(GCS_EVENT_ENGAGE, system, msg->ObjectID, msg->TargetID))
-                return;
-            RecordGcsComm(GCS_EVENT_ENGAGE, system, msg->ObjectID, msg->TargetID);
-            CGcsCombatEvent event;
-            event.System = system;
-            event.ObjectA = msg->ObjectID;
-            event.ObjectB = msg->TargetID;
-            event.Type = GCS_EVENT_ENGAGE;
-            g_GcsConversations.QueueConversation(&event);
+            QueueCombatReport(GCS_EVENT_ENGAGE, system, msg.ObjectID, msg.TargetID);
             return;
-        }
         case pub::AI::CContentCallback::CSN_NO_ENGAGE:
         {
             // Stations and other solars do not report this.
-            if (!IsGcsCommAllowed(GCS_EVENT_NO_ENGAGE, system, msg->ObjectID, msg->TargetID))
+            if (!IsGcsCommAllowed(GCS_EVENT_NO_ENGAGE, system, msg.ObjectID, msg.TargetID))
                 return;
             unsigned int type = 0;
-            pub::SpaceObj::GetType(msg->ObjectID, type);
+            pub::SpaceObj::GetType(msg.ObjectID, type);
             if ((type & OBJ_SHIP_MASK) == 0)
                 return;
-            RecordGcsComm(GCS_EVENT_NO_ENGAGE, system, msg->ObjectID, msg->TargetID);
+            RecordGcsComm(GCS_EVENT_NO_ENGAGE, system, msg.ObjectID, msg.TargetID);
             CGcsCombatNoEngageEvent event;
             event.System = system;
-            event.ObjectA = msg->ObjectID;
-            event.ObjectB = msg->TargetID;
+            event.ObjectA = msg.ObjectID;
+            event.ObjectB = msg.TargetID;
             event.Type = GCS_EVENT_NO_ENGAGE;
-            event.Reason = msg->Type;
+            event.Reason = msg.Type;
             g_GcsConversations.QueueConversation(&event);
             return;
         }
         case pub::AI::CContentCallback::CSN_COMBAT_OVER:
         {
-            if (!IsGcsCommAllowed(GCS_EVENT_COMBAT_OVER, system, msg->ObjectID, msg->TargetID))
+            if (!IsGcsCommAllowed(GCS_EVENT_COMBAT_OVER, system, msg.ObjectID, msg.TargetID))
                 return;
-            RecordGcsComm(GCS_EVENT_COMBAT_OVER, system, msg->ObjectID, msg->TargetID);
+            RecordGcsComm(GCS_EVENT_COMBAT_OVER, system, msg.ObjectID, msg.TargetID);
             CGcsCombatOverEvent event;
             event.System = system;
-            event.ObjectA = msg->ObjectID;
-            event.ObjectB = msg->TargetID;
+            event.ObjectA = msg.ObjectID;
+            event.ObjectB = msg.TargetID;
             event.Type = GCS_EVENT_COMBAT_OVER;
-            event.Reason = msg->Type;
+            event.Reason = msg.Type;
             g_GcsConversations.QueueConversation(&event);
             return;
         }
@@ -597,175 +708,45 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
     switch (messageID)
     {
     case Message::DEATH_FUSE_LIT:
-    {
-        // A ship is dying: its side speaks, and the explosion waits for the first line.
-        DeathFuseLitMessage* const fuse =
-            static_cast<DeathFuseLitMessage*>(const_cast<void*>(parms));
-        CSystemInfo* const system = FindSystemInfo(fuse->SystemID);
-        if (system->FindShip(fuse->ObjID) == nullptr)
-            return;
-        QueueKillReport(system, 0, fuse->ObjID, 0, fuse->ObjID, &fuse->Lifetime);
+        QueueDyingReport(*static_cast<DeathFuseLitMessage*>(const_cast<void*>(parms)));
         return;
-    }
     case Message::OBJECT_DAMAGED:
-    {
-        ObjectDamagedMessage const* const damaged =
-            static_cast<ObjectDamagedMessage const*>(parms);
-        float const amount = damaged->Damage;
-        if (!(amount > 0.0f))
-            return;
-        DamageCause const kind = damaged->Cause;
-        if (kind < DamageCause::GUN || (kind > DamageCause::MISSILE_TORPEDO && kind != DamageCause::MINE))
-            return;
-        CSystemInfo* const system = FindSystemInfo(damaged->SystemID);
-        unsigned int victimType = 0;
-        if (pub::SpaceObj::GetType(damaged->ObjID, victimType) != 0)
-            return;
-        if (!IsGcsCommAllowed(GCS_EVENT_DAMAGED, system, damaged->InflictorID, damaged->ObjID))
-            return;
-        // Only a ship with hull damage.
-        float health = 0.0f;
-        pub::SpaceObj::GetRelativeHealth(damaged->ObjID, health);
-        if (!(health < 1.0f))
-            return;
-        RecordGcsComm(GCS_EVENT_DAMAGED, system, damaged->InflictorID, damaged->ObjID);
-        CGcsCombatDamageEvent event;
-        event.System = system;
-        event.ObjectA = damaged->InflictorID;
-        event.ObjectB = damaged->ObjID;
-        event.Type = GCS_EVENT_DAMAGED;
-        event.Health = health;
-        g_GcsConversations.QueueConversation(&event);
+        QueueDamageReport(*static_cast<ObjectDamagedMessage const*>(parms));
         return;
-    }
     case Message::OBJECT_DESTROYED:
-    {
-        // The killer brags, except a player whose victim belongs to a faction that is not
-        // hostile to him.
-        constexpr float PLAYER_BRAG_MAX_FEELINGS = -0.2f;
-        ObjectDestroyedMessage const* const destroyed =
-            static_cast<ObjectDestroyedMessage const*>(parms);
-        if (destroyed->Kind != DESTROY_FUSE)
-            return;
-        CSystemInfo* const system = FindSystemInfo(destroyed->SystemID);
-        CContentSpaceObj* const killer = system->FindShip(destroyed->KillerID);
-        CContentSpaceObj* const victim = system->FindShip(destroyed->ObjID);
-        if (killer == nullptr)
-            return;
-        if (victim != nullptr)
-        {
-            unsigned int killerID = killer->SpaceObjID;
-            unsigned int victimID = victim->SpaceObjID;
-            if (FindContentPlayerStateByShip(killerID) != nullptr &&
-                FindContentPlayerStateByShip(victimID) == nullptr)
-            {
-                float feelings = 0.0f;
-                unsigned int const victimGroup = victim->ReputationHandle->GetAffiliation();
-                int const killerRep = killer->ReputationHandle->GetReputation();
-                pub::Reputation::GetGroupFeelingsTowards(killerRep, victimGroup, feelings);
-                if (feelings >= PLAYER_BRAG_MAX_FEELINGS)
-                    return;
-            }
-        }
-        QueueKillReport(system, destroyed->KillerID, destroyed->ObjID,
-                        destroyed->KillerID, 0, nullptr);
+        QueueBragReport(*static_cast<ObjectDestroyedMessage const*>(parms));
         return;
-    }
     case Message::COMBAT_STATE:
-        QueueCombatStateReport(static_cast<pub::Controller::CombatStateMessage const*>(parms));
+        QueueCombatStateReport(*static_cast<pub::Controller::CombatStateMessage const*>(parms));
         return;
     case Message::COMBAT_DRIFT:
     {
-        pub::Controller::NpcShipSystemMessage const* const msg =
+        pub::Controller::NpcShipSystemMessage const* const drift =
             static_cast<pub::Controller::NpcShipSystemMessage const*>(parms);
-        CSystemInfo* const system = FindSystemInfo(msg->SystemID);
-        if (!IsGcsCommAllowed(GCS_EVENT_DRIFT, system, msg->ShipID, 0))
-            return;
-        RecordGcsComm(GCS_EVENT_DRIFT, system, msg->ShipID, 0);
-        CGcsCombatEvent event;
-        event.System = system;
-        event.ObjectA = msg->ShipID;
-        event.ObjectB = 0;
-        event.Type = GCS_EVENT_DRIFT;
-        g_GcsConversations.QueueConversation(&event);
+        QueueCombatReport(GCS_EVENT_DRIFT, FindSystemInfo(drift->SystemID), drift->ShipID, 0);
         return;
     }
     case Message::NPC_TURNED_HOSTILE:
     case Message::SHIP_IN_SIGHTS:
     {
-        pub::Controller::ObjectPairMessage const* const msg =
+        pub::Controller::ObjectPairMessage const* const pair =
             static_cast<pub::Controller::ObjectPairMessage const*>(parms);
         GcsEventType const type =
             messageID == Message::NPC_TURNED_HOSTILE ? GCS_EVENT_HELP : GCS_EVENT_IN_SIGHTS;
-        CSystemInfo* const system = FindSystemInfo(msg->SystemID);
-        if (!IsGcsCommAllowed(type, system, msg->ObjectID, msg->OtherID))
-            return;
-        RecordGcsComm(type, system, msg->ObjectID, msg->OtherID);
-        CGcsCombatEvent event;
-        event.System = system;
-        event.ObjectA = msg->ObjectID;
-        event.ObjectB = msg->OtherID;
-        event.Type = type;
-        g_GcsConversations.QueueConversation(&event);
+        QueueCombatReport(type, FindSystemInfo(pair->SystemID), pair->ObjectID, pair->OtherID);
         return;
     }
     case Message::FLEE_REQUEST:
-    {
-        pub::Controller::FleeRequestMessage const* const msg =
-            static_cast<pub::Controller::FleeRequestMessage const*>(parms);
-        CSystemInfo* const system = FindSystemInfo(msg->SystemID);
-        if (!IsGcsCommAllowed(GCS_EVENT_FLEE, system, msg->ShipID, 0))
-            return;
-        RecordGcsComm(GCS_EVENT_FLEE, system, msg->ShipID, 0);
-        CGcsCombatFleeEvent event;
-        event.System = system;
-        event.ObjectA = msg->ShipID;
-        event.ObjectB = 0;
-        event.Type = GCS_EVENT_FLEE;
-        event.Reason = msg->Reason;
-        g_GcsConversations.QueueConversation(&event);
+        QueueFleeReport(*static_cast<pub::Controller::FleeRequestMessage const*>(parms));
         return;
-    }
     case Message::DAMAGE_REPUTATION:
-    {
-        // Friendly fire without a provocation.
-        pub::Controller::DamageReputationMessage const* const msg =
-            static_cast<pub::Controller::DamageReputationMessage const*>(parms);
-        if (msg->Provoked)
-            return;
-        CSystemInfo* const system = FindSystemInfo(msg->SystemID);
-        if (!IsGcsCommAllowed(GCS_EVENT_FRIENDLY_FIRE, system, msg->AttackerID, msg->VictimID))
-            return;
-        RecordGcsComm(GCS_EVENT_FRIENDLY_FIRE, system, msg->AttackerID, msg->VictimID);
-        CGcsCombatEvent event;
-        event.System = system;
-        event.ObjectA = msg->AttackerID;
-        event.ObjectB = msg->VictimID;
-        event.Type = GCS_EVENT_FRIENDLY_FIRE;
-        g_GcsConversations.QueueConversation(&event);
+        QueueFriendlyFireReport(
+            *static_cast<pub::Controller::DamageReputationMessage const*>(parms));
         return;
-    }
     case Message::FORMATION_LEADER_CHANGED:
-    {
-        // A SpacePop ship with wingmen takes the lead.
-        pub::Controller::FormationLeaderChangedMessage const* const msg =
-            static_cast<pub::Controller::FormationLeaderChangedMessage const*>(parms);
-        CSystemInfo* const system = msg->NewLeader->GetSystem();
-        if (!static_cast<CContentNpcShip*>(msg->NewLeader)->IsSpacePopShip())
-            return;
-        if (!HasFormationWingmen(msg->NewLeader))
-            return;
-        if (!IsGcsCommAllowed(GCS_EVENT_LEADER_CHANGED, system, msg->NewLeader->SpaceObjID, msg->OldLeader->SpaceObjID))
-            return;
-        RecordGcsComm(GCS_EVENT_LEADER_CHANGED, system, msg->NewLeader->SpaceObjID, msg->OldLeader->SpaceObjID);
-        CGcsCombatEvent event;
-        event.System = system;
-        event.ObjectA = msg->NewLeader->SpaceObjID;
-        event.ObjectB = msg->OldLeader->SpaceObjID;
-        event.Type = GCS_EVENT_LEADER_CHANGED;
-        g_GcsConversations.QueueConversation(&event);
+        QueueLeaderChangedReport(
+            *static_cast<pub::Controller::FormationLeaderChangedMessage const*>(parms));
         return;
-    }
     default:
         return;
     }

@@ -12,6 +12,7 @@
 #include "Bases/BaseDB.h"
 #include "SpaceSupport/DockQueues.h"
 #include "GameTables.h"
+#include "IDLists.h"
 #include "Missions/MissionObject.h"
 #include "SpaceSupport/SpacePaths.h"
 #include "SpaceSupport/SpaceSupport.h"
@@ -28,6 +29,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <list>
 #include <new>
 #include <vector>
@@ -74,19 +76,32 @@ namespace
         ~CGameSupport() override;
         void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
 
-        static void OnPlayerLoad(pub::Controller::PlayerLoadMessage const* message);
+        static void OnPlayerWorthChanged(unsigned int playerID);
+        static void OnBaseEnter(pub::Controller::BaseMessage const& baseEnter);
+        static void OnBaseExit(pub::Controller::BaseMessage const& baseExit);
+        static void OnPlayerSave(pub::Controller::PlayerSaveMessage const& save);
+        static void OnPlayerLoad(pub::Controller::PlayerLoadMessage const& load);
+        static void OnHeartbeat(float elapsed);
+        static void OnLocationEnter(pub::Controller::LocationMessage const& location);
+        static void OnLocationExit(pub::Controller::LocationMessage const& location);
+        static void OnSpaceExit(pub::Controller::SpaceExitMessage const& spaceExit);
+        static void OnObjectDestroyed(ObjectDestroyedMessage const& destroyed);
+        static void OnSystemExit(pub::Controller::SystemExitMessage const& systemExit);
         static void OnPlayerStatsRequest(unsigned int playerID);
+        static void OnSystemEnter(pub::Controller::SystemEnterMessage const& systemEnter);
+        static void OnLoadGame(INIReader* reader);
+        static void OnTradelaneEnter(pub::Controller::TradelaneMessage const& lane);
+        static void OnTradelaneExit(pub::Controller::TradelaneMessage const& lane);
+        static void OnShipLeftSystem(pub::Controller::ShipLeftSystemMessage const& left);
         static void OnPlayerLaunch(unsigned int playerID);
-        static void OnBestPathRequest(pub::Controller::BestPathRequestMessage const* request);
-        static void OnTradelaneEnter(pub::Controller::TradelaneMessage const* lane);
+        static void OnBestPathRequest(pub::Controller::BestPathRequestMessage const& request);
     };
 
     // The start point is left out when it equals the end of the leg before, and when it is the
     // first point of the reply and has no object. last is the end point of the leg before. The
-    // function does not limit index; a leg adds at most two points. The result is the last point,
-    // null without one.
-    BestPathPoint* AppendLegPoints(BestPathPoint* points, int* index, Vector* last,
-                                    NNPathLeg const* leg, unsigned int systemID)
+    // function does not limit index; a leg adds at most two points.
+    void AppendLegPoints(BestPathPoint* points, int* index, Vector* last, NNPathLeg const* leg,
+                         unsigned int systemID)
     {
         if (!(last->x == leg->PointA.x && last->y == leg->PointA.y && last->z == leg->PointA.z))
         {
@@ -105,183 +120,170 @@ namespace
         *last = end->Position;
         end->ObjectID = leg->ObjectB;
         ++*index;
-        return end;
     }
 
-    // Best path between two points.
-    void CGameSupport::OnBestPathRequest(pub::Controller::BestPathRequestMessage const* request)
+    // Fills in the header of the reply and sends it. reply has room for the header and at least
+    // count points.
+    void SendBestPath(pub::Controller::BestPathRequestMessage const& request,
+                      std::vector<unsigned char>* reply, int count, bool noPath)
     {
-        if (request->FromSystemID == request->ToSystemID)
-        {
-            // Without a system record there is no reply.
-            CSystemInfo* system = FindSystemInfo(request->FromSystemID);
-            if (system == nullptr)
-                return;
-            system->Load(false);
-
-            std::list<NNPathLeg> legs;
-            float const range = 500.0f;
-            bool const path = BuildBestPathLegs(system, request->FromPosition,
-                                                request->ToPosition, &legs, range);
-
-            std::vector<unsigned char> data(
-                legs.size() * 2 * sizeof(BestPathPoint) + sizeof(BestPathHeader));
-            BestPathHeader* header = reinterpret_cast<BestPathHeader*>(data.data());
-            BestPathPoint* points =
-                reinterpret_cast<BestPathPoint*>(data.data() + sizeof(BestPathHeader));
-            int count = 0;
-            Vector last = {0.0f, 0.0f, 0.0f};
-            for (NNPathLeg const& leg : legs)
-                AppendLegPoints(points, &count, &last, &leg, request->FromSystemID);
-
-            header->ClientCookie = request->ClientCookie;
-            header->Count = count;
-            header->NoPath = !path;
-            pub::Player::ReturnBestPath(request->PlayerID, data.data(),
-                                        count * (int)sizeof(BestPathPoint) +
-                                            (int)sizeof(BestPathHeader));
-            data.clear();
-            data.shrink_to_fit();
-            system->Unload();
-            return;
-        }
-
-        // The limit is tested before each leg, so the last leg can write one point past it. The
-        // buffer has room for two more points.
-        int const MAX_POINTS = 99;
-        std::vector<unsigned char> data(
-            sizeof(BestPathHeader) + (MAX_POINTS + 2) * sizeof(BestPathPoint));
-        BestPathHeader* header = reinterpret_cast<BestPathHeader*>(data.data());
-        BestPathPoint* points =
-            reinterpret_cast<BestPathPoint*>(data.data() + sizeof(BestPathHeader));
-        std::list<unsigned int> route =
-            GetSystemPath(request->FromSystemID, request->ToSystemID, CONN_TYPE_JUMP_GATE);
-
-        std::vector<unsigned int> lockedGates;
-        CollectContentGateLocks(request->PlayerID, lockedGates);
-
-        if (route.size() < 2)
-        {
-            header->ClientCookie = request->ClientCookie;
-            header->Count = 0;
-            header->NoPath = true;
-            pub::Player::ReturnBestPath(request->PlayerID, data.data(),
+        BestPathHeader* header = reinterpret_cast<BestPathHeader*>(reply->data());
+        header->ClientCookie = request.ClientCookie;
+        header->Count = count;
+        header->NoPath = noPath;
+        pub::Player::ReturnBestPath(request.PlayerID, reply->data(),
+                                    count * (int)sizeof(BestPathPoint) +
                                         (int)sizeof(BestPathHeader));
-            return;
-        }
+    }
 
-        unsigned int currentSystemID = request->FromSystemID;
-        unsigned int previousSystemID = currentSystemID;
-        std::list<unsigned int>::const_iterator next = route.begin();
-        ++next;
+    // Without a system record there is no reply.
+    void SendBestPathInSystem(pub::Controller::BestPathRequestMessage const& request)
+    {
+        CSystemInfo* system = FindSystemInfo(request.FromSystemID);
+        if (system == nullptr)
+            return;
+        system->Load(false);
+
+        std::list<NNPathLeg> legs;
+        float const range = 500.0f;
+        bool const path =
+            BuildBestPathLegs(system, request.FromPosition, request.ToPosition, &legs, range);
+
+        std::vector<unsigned char> reply(
+            legs.size() * 2 * sizeof(BestPathPoint) + sizeof(BestPathHeader));
+        BestPathPoint* points =
+            reinterpret_cast<BestPathPoint*>(reply.data() + sizeof(BestPathHeader));
         int count = 0;
-        bool failed = false;
-        for (;;)
+        Vector last = {0.0f, 0.0f, 0.0f};
+        for (NNPathLeg const& leg : legs)
+            AppendLegPoints(points, &count, &last, &leg, request.FromSystemID);
+
+        SendBestPath(request, &reply, count, !path);
+        system->Unload();
+    }
+
+    // The limit is tested before each leg, so the last leg can write one point past it.
+    int const MAX_ROUTE_POINTS = 99;
+
+    // Appends the points of the way from start to end in one system. False without a way.
+    bool AppendSystemPoints(CSystemInfo* system, Vector const& start, Vector const& end,
+                            BestPathPoint* points, int* count)
+    {
+        std::list<NNPathLeg> legs;
+        float const range = 1.0f;
+        if (!BuildNNPath(system, start, end, &legs, range))
+            return false;
+
+        Vector last = {0.0f, 0.0f, 0.0f};
+        for (NNPathLeg const& leg : legs)
+        {
+            if (*count >= MAX_ROUTE_POINTS)
+                break;
+            AppendLegPoints(points, count, &last, &leg, system->GetSystemID());
+        }
+        return true;
+    }
+
+    // Appends the points of the way through the systems of route, which has at least two. False
+    // when a gate on the way is locked, a system has no way from gate to gate or no record.
+    bool AppendRoutePoints(pub::Controller::BestPathRequestMessage const& request,
+                           std::list<unsigned int> const& route, BestPathPoint* points, int* count)
+    {
+        std::vector<unsigned int> lockedGates;
+        CollectContentGateLocks(request.PlayerID, lockedGates);
+
+        unsigned int currentSystemID = request.FromSystemID;
+        unsigned int previousSystemID = currentSystemID;
+        std::list<unsigned int>::const_iterator next = std::next(route.begin());
+        bool pathFound = true;
+        while (*count < MAX_ROUTE_POINTS)
         {
             // The route ends in the target system.
-            unsigned int nextSystemID;
+            unsigned int nextSystemID = request.ToSystemID;
             if (next != route.end())
             {
                 nextSystemID = *next;
                 ++next;
             }
-            else
-            {
-                nextSystemID = request->ToSystemID;
-            }
 
             CSystemInfo* system = FindSystemInfo(currentSystemID);
             if (system == nullptr)
-            {
-                failed = true;
-                break;
-            }
+                return false;
             system->Load(false);
 
             // The way through the system starts at the player or at the jump gate from the
-            // previous system. A locked gate means that there is no path.
-            bool exitIsConnection = false;
-            unsigned int exitObjectID = 0;
+            // previous system.
             Vector start;
-            if (currentSystemID == request->FromSystemID)
+            if (currentSystemID == request.FromSystemID)
             {
-                start = request->FromPosition;
+                start = request.FromPosition;
             }
             else
             {
-                unsigned int const entryObjectID =
-                    GetNextHopConnectionObject(currentSystemID, previousSystemID, CONN_TYPE_JUMP_GATE);
-                Vector position;
-                GetConnectionPosition(currentSystemID, entryObjectID, &position);
-                start = position;
-                if (!lockedGates.empty())
+                unsigned int const entryGateID = GetNextHopConnectionObject(
+                    currentSystemID, previousSystemID, CONN_TYPE_JUMP_GATE);
+                GetConnectionPosition(currentSystemID, entryGateID, &start);
+                if (Contains(lockedGates, entryGateID))
+                    pathFound = false;
+                if (!pathFound && !lockedGates.empty())
                 {
-                    if (std::find(lockedGates.begin(), lockedGates.end(), entryObjectID) !=
-                        lockedGates.end())
-                    {
-                        failed = true;
-                    }
-                    if (failed)
-                    {
-                        system->Unload();
-                        break;
-                    }
+                    system->Unload();
+                    return false;
                 }
             }
 
             // It ends at the target or at the jump gate to the next system.
             Vector end;
-            if (currentSystemID == request->ToSystemID)
+            unsigned int exitGateID = 0;
+            if (currentSystemID == request.ToSystemID)
             {
-                end = request->ToPosition;
+                end = request.ToPosition;
             }
             else
             {
-                exitObjectID = GetNextHopConnectionObject(currentSystemID, nextSystemID, CONN_TYPE_JUMP_GATE);
-                Vector position;
-                GetConnectionPosition(currentSystemID, exitObjectID, &position);
-                end = position;
-                exitIsConnection = true;
+                exitGateID = GetNextHopConnectionObject(currentSystemID, nextSystemID,
+                                                        CONN_TYPE_JUMP_GATE);
+                GetConnectionPosition(currentSystemID, exitGateID, &end);
             }
 
             // The walk goes on after a failure.
-            std::list<NNPathLeg> legs;
-            float const range = 1.0f;
-            if (!BuildNNPath(system, start, end, &legs, range))
-            {
-                failed = true;
-            }
-            else
-            {
-                // The exit gate belongs to the last point of its system.
-                BestPathPoint* lastPoint = nullptr;
-                Vector last = {0.0f, 0.0f, 0.0f};
-                for (std::list<NNPathLeg>::const_iterator leg = legs.begin();
-                     leg != legs.end() && count < MAX_POINTS; ++leg)
-                {
-                    lastPoint = AppendLegPoints(points, &count, &last, &*leg, currentSystemID);
-                }
-                if (lastPoint != nullptr && exitIsConnection)
-                    lastPoint->ObjectID = exitObjectID;
-            }
+            int const firstPoint = *count;
+            if (!AppendSystemPoints(system, start, end, points, count))
+                pathFound = false;
+            // The exit gate belongs to the last point of its system.
+            if (*count > firstPoint && currentSystemID != request.ToSystemID)
+                points[*count - 1].ObjectID = exitGateID;
 
             system->Unload();
             if (currentSystemID == nextSystemID)
                 break;
             previousSystemID = currentSystemID;
             currentSystemID = nextSystemID;
-            if (count >= MAX_POINTS)
-                break;
+        }
+        return pathFound;
+    }
+
+    // Best path between two points.
+    void CGameSupport::OnBestPathRequest(pub::Controller::BestPathRequestMessage const& request)
+    {
+        if (request.FromSystemID == request.ToSystemID)
+        {
+            SendBestPathInSystem(request);
+            return;
         }
 
-        if (failed)
-            count = 0;
-        header->ClientCookie = request->ClientCookie;
-        header->NoPath = failed;
-        header->Count = count;
-        pub::Player::ReturnBestPath(request->PlayerID, data.data(),
-                                    count * (int)sizeof(BestPathPoint) +
-                                        (int)sizeof(BestPathHeader));
+        // Room for two points more than the limit.
+        std::vector<unsigned char> reply(
+            sizeof(BestPathHeader) + (MAX_ROUTE_POINTS + 2) * sizeof(BestPathPoint));
+        BestPathPoint* points =
+            reinterpret_cast<BestPathPoint*>(reply.data() + sizeof(BestPathHeader));
+        std::list<unsigned int> const route =
+            GetSystemPath(request.FromSystemID, request.ToSystemID, CONN_TYPE_JUMP_GATE);
+
+        int count = 0;
+        bool const pathFound =
+            route.size() >= 2 && AppendRoutePoints(request, route, points, &count);
+        SendBestPath(request, &reply, pathFound ? count : 0, !pathFound);
     }
 
     void CGameSupport::OnPlayerLaunch(unsigned int playerID)
@@ -342,11 +344,11 @@ namespace
     }
 
     // Retail: 0x06f002e0
-    void CGameSupport::OnPlayerLoad(pub::Controller::PlayerLoadMessage const* message)
+    void CGameSupport::OnPlayerLoad(pub::Controller::PlayerLoadMessage const& load)
     {
-        CContentPlayerState* state = ReplaceContentPlayerState(message->PlayerID);
-        message->Reader->Reset();
-        state->Load(message->Reader);
+        CContentPlayerState* state = ReplaceContentPlayerState(load.PlayerID);
+        load.Reader->Reset();
+        state->Load(load.Reader);
     }
 
     // Mission type 7 counts only in the completed missions.
@@ -416,16 +418,16 @@ namespace
     }
 
     // The ship travels to the last ring of the lane in its direction.
-    void CGameSupport::OnTradelaneEnter(pub::Controller::TradelaneMessage const* lane)
+    void CGameSupport::OnTradelaneEnter(pub::Controller::TradelaneMessage const& lane)
     {
-        CSystemInfo* system = FindSystemInfo(lane->SystemID);
+        CSystemInfo* system = FindSystemInfo(lane.SystemID);
         if (system == nullptr)
             return;
-        CContentShipBase* ship = system->FindShip(lane->ShipID);
+        CContentShipBase* ship = system->FindShip(lane.ShipID);
         if (ship == nullptr)
             return;
         TradeLane* tradeLane;
-        system->FindTradeLaneByRing(lane->EntranceRingID, &tradeLane);
+        system->FindTradeLaneByRing(lane.EntranceRingID, &tradeLane);
         // The client sends the ring, so it can be one without a lane.
         if (tradeLane == nullptr)
             return;
@@ -435,13 +437,13 @@ namespace
         for (unsigned int index = 0; index < rings.size(); ++index)
         {
             unsigned int const ringID = rings[index].ObjectID;
-            if (ringID == lane->EntranceRingID)
+            if (ringID == lane.EntranceRingID)
             {
                 entryIndex = index;
                 if (targetIndex != 0xffffffff)
                     break;
             }
-            else if (ringID == lane->ExitRingID)
+            else if (ringID == lane.ExitRingID)
             {
                 targetIndex = index;
                 if (entryIndex != 0xffffffff)
@@ -452,16 +454,134 @@ namespace
         // entryIndex and targetIndex are 0xffffffff for a ring that was not found.
         if (entryIndex < targetIndex)
         {
-            ship->SetTradeLaneRings(lane->EntranceRingID, rings.back().ObjectID);
+            ship->SetTradeLaneRings(lane.EntranceRingID, rings.back().ObjectID);
             int const direction = 1;
-            system->AddTradeLaneShip(lane->EntranceRingID, direction, shipID);
+            system->AddTradeLaneShip(lane.EntranceRingID, direction, shipID);
         }
         else
         {
-            ship->SetTradeLaneRings(lane->EntranceRingID, rings.front().ObjectID);
+            ship->SetTradeLaneRings(lane.EntranceRingID, rings.front().ObjectID);
             int const direction = -1;
-            system->AddTradeLaneShip(lane->EntranceRingID, direction, shipID);
+            system->AddTradeLaneShip(lane.EntranceRingID, direction, shipID);
         }
+    }
+
+    void CGameSupport::OnTradelaneExit(pub::Controller::TradelaneMessage const& lane)
+    {
+        CSystemInfo* system = FindSystemInfo(lane.SystemID);
+        if (system == nullptr)
+            return;
+        CContentShipBase* ship = system->FindShip(lane.ShipID);
+        if (ship == nullptr)
+            return;
+        unsigned int const noRing = 0;
+        ship->SetTradeLaneRings(noRing, noRing);
+        system->RemoveTradeLaneShip(lane.ShipID, lane.EntranceRingID);
+    }
+
+    void CGameSupport::OnPlayerWorthChanged(unsigned int playerID)
+    {
+        CContentPlayerState* const state = FindContentPlayerState(playerID);
+        if (state != nullptr)
+            state->RecalculateRank();
+    }
+
+    void CGameSupport::OnBaseEnter(pub::Controller::BaseMessage const& baseEnter)
+    {
+        CContentPlayerState* const state = FindContentPlayerState(baseEnter.PlayerID);
+        if (state != nullptr)
+            state->OnBaseChange(baseEnter.BaseID);
+        CContentBase* base = FindContentBaseInfo(baseEnter.BaseID);
+        if (base != nullptr)
+        {
+            base->Load(nullptr);
+            base->OnPlayerEnter(baseEnter.PlayerID);
+        }
+    }
+
+    void CGameSupport::OnBaseExit(pub::Controller::BaseMessage const& baseExit)
+    {
+        CContentBase* base = FindContentBaseInfo(baseExit.BaseID);
+        CContentPlayerState* state = FindContentPlayerState(baseExit.PlayerID);
+        if (state == nullptr)
+            return;
+        if (base != nullptr)
+            base->OnPlayerExit(baseExit.PlayerID);
+        state->OnBaseChange(0);
+    }
+
+    void CGameSupport::OnPlayerSave(pub::Controller::PlayerSaveMessage const& save)
+    {
+        CContentPlayerState* const state = FindContentPlayerState(save.PlayerID);
+        if (state != nullptr)
+            state->Save(save.File);
+    }
+
+    void CGameSupport::OnHeartbeat(float elapsed)
+    {
+        s_GameSupportElapsed = s_GameSupportElapsed + elapsed;
+        UpdateAllContentPlayerTimes(elapsed);
+    }
+
+    void CGameSupport::OnLocationEnter(pub::Controller::LocationMessage const& location)
+    {
+        CContentPlayerState* const state = FindContentPlayerState(location.PlayerID);
+        if (state != nullptr)
+            state->SetLocation(location.LocationID);
+    }
+
+    void CGameSupport::OnLocationExit(pub::Controller::LocationMessage const& location)
+    {
+        CContentPlayerState* const state = FindContentPlayerState(location.PlayerID);
+        if (state != nullptr)
+            state->SetLocation(0);
+    }
+
+    void CGameSupport::OnSpaceExit(pub::Controller::SpaceExitMessage const& spaceExit)
+    {
+        CContentPlayerState* const state = FindContentPlayerState(spaceExit.PlayerID);
+        if (state != nullptr)
+            state->SetShipObject(nullptr);
+    }
+
+    void CGameSupport::OnObjectDestroyed(ObjectDestroyedMessage const& destroyed)
+    {
+        CContentPlayerState* const state = FindContentPlayerStateByShip(destroyed.ObjID);
+        if (state != nullptr)
+            state->SetShipObject(nullptr);
+    }
+
+    void CGameSupport::OnSystemExit(pub::Controller::SystemExitMessage const& systemExit)
+    {
+        CContentPlayerState* const state = FindContentPlayerState(systemExit.PlayerID);
+        if (state != nullptr)
+            state->OnSystemChange(0);
+    }
+
+    void CGameSupport::OnSystemEnter(pub::Controller::SystemEnterMessage const& systemEnter)
+    {
+        CContentPlayerState* const state = FindContentPlayerState(systemEnter.PlayerID);
+        if (state != nullptr)
+            state->OnSystemChange(systemEnter.SystemID);
+    }
+
+    // Each step reads its own sections from the start of the file.
+    void CGameSupport::OnLoadGame(INIReader* reader)
+    {
+        LoadDynBaseInfo(reader);
+        reader->Reset();
+        LoadContentGateLocks(reader);
+        reader->Reset();
+        LoadDynSysInfo(reader);
+        reader->Reset();
+        InitSystemPathTables();
+    }
+
+    void CGameSupport::OnShipLeftSystem(pub::Controller::ShipLeftSystemMessage const& left)
+    {
+        CContentPlayerState* const state = FindContentPlayerStateByShip(left.ShipID);
+        if (state != nullptr)
+            state->GetShipObject()->OnTargetChanged(left.GateID);
     }
 
     // Messages about a player without a state are ignored.
@@ -472,106 +592,38 @@ namespace
         switch (messageID)
         {
         case Message::PLAYER_WORTH_CHANGED:
-        {
-            // The parameter is the player's id.
-            CContentPlayerState* const state =
-                FindContentPlayerState(*static_cast<unsigned int const*>(parms));
-            if (state != nullptr)
-                state->RecalculateRank();
+            OnPlayerWorthChanged(*static_cast<unsigned int const*>(parms));
             break;
-        }
         case Message::BASE_ENTER:
-        {
-            pub::Controller::BaseMessage const* message =
-                static_cast<pub::Controller::BaseMessage const*>(parms);
-            CContentPlayerState* const state = FindContentPlayerState(message->PlayerID);
-            if (state != nullptr)
-                state->OnBaseChange(message->BaseID);
-            CContentBase* base = FindContentBaseInfo(message->BaseID);
-            if (base != nullptr)
-            {
-                base->Load(nullptr);
-                base->OnPlayerEnter(message->PlayerID);
-            }
+            OnBaseEnter(*static_cast<pub::Controller::BaseMessage const*>(parms));
             break;
-        }
         case Message::BASE_EXIT:
-        {
-            pub::Controller::BaseMessage const* message =
-                static_cast<pub::Controller::BaseMessage const*>(parms);
-            CContentBase* base = FindContentBaseInfo(message->BaseID);
-            CContentPlayerState* state = FindContentPlayerState(message->PlayerID);
-            if (state != nullptr)
-            {
-                if (base != nullptr)
-                    base->OnPlayerExit(message->PlayerID);
-                state->OnBaseChange(0);
-            }
+            OnBaseExit(*static_cast<pub::Controller::BaseMessage const*>(parms));
             break;
-        }
         case Message::PLAYER_SAVE:
-        {
-            pub::Controller::PlayerSaveMessage const* message =
-                static_cast<pub::Controller::PlayerSaveMessage const*>(parms);
-            CContentPlayerState* const state = FindContentPlayerState(message->PlayerID);
-            if (state != nullptr)
-                state->Save(message->File);
+            OnPlayerSave(*static_cast<pub::Controller::PlayerSaveMessage const*>(parms));
             break;
-        }
         case Message::PLAYER_LOAD:
-            OnPlayerLoad(static_cast<pub::Controller::PlayerLoadMessage const*>(parms));
+            OnPlayerLoad(*static_cast<pub::Controller::PlayerLoadMessage const*>(parms));
             break;
         case Message::HEARTBEAT:
-        {
-            float deltaTime = *static_cast<float const*>(parms);
-            s_GameSupportElapsed = s_GameSupportElapsed + deltaTime;
-            UpdateAllContentPlayerTimes(deltaTime);
+            OnHeartbeat(*static_cast<float const*>(parms));
             break;
-        }
         case Message::LOCATION_ENTER:
-        {
-            pub::Controller::LocationMessage const* message =
-                static_cast<pub::Controller::LocationMessage const*>(parms);
-            CContentPlayerState* const state = FindContentPlayerState(message->PlayerID);
-            if (state != nullptr)
-                state->SetLocation(message->LocationID);
+            OnLocationEnter(*static_cast<pub::Controller::LocationMessage const*>(parms));
             break;
-        }
         case Message::LOCATION_EXIT:
-        {
-            pub::Controller::LocationMessage const* message =
-                static_cast<pub::Controller::LocationMessage const*>(parms);
-            CContentPlayerState* const state = FindContentPlayerState(message->PlayerID);
-            if (state != nullptr)
-                state->SetLocation(0);
+            OnLocationExit(*static_cast<pub::Controller::LocationMessage const*>(parms));
             break;
-        }
         case Message::SPACE_EXIT:
-        {
-            pub::Controller::SpaceExitMessage const* message =
-                static_cast<pub::Controller::SpaceExitMessage const*>(parms);
-            CContentPlayerState* const state = FindContentPlayerState(message->PlayerID);
-            if (state != nullptr)
-                state->SetShipObject(nullptr);
+            OnSpaceExit(*static_cast<pub::Controller::SpaceExitMessage const*>(parms));
             break;
-        }
         case Message::OBJECT_DESTROYED:
-        {
-            CContentPlayerState* state = FindContentPlayerStateByShip(
-                static_cast<ObjectDestroyedMessage const*>(parms)->ObjID);
-            if (state != nullptr)
-                state->SetShipObject(nullptr);
+            OnObjectDestroyed(*static_cast<ObjectDestroyedMessage const*>(parms));
             break;
-        }
         case Message::SYSTEM_EXIT:
-        {
-            pub::Controller::SystemExitMessage const* message =
-                static_cast<pub::Controller::SystemExitMessage const*>(parms);
-            CContentPlayerState* const state = FindContentPlayerState(message->PlayerID);
-            if (state != nullptr)
-                state->OnSystemChange(0);
+            OnSystemExit(*static_cast<pub::Controller::SystemExitMessage const*>(parms));
             break;
-        }
         case Message::PLAYER_LOGOUT:
             RemoveContentPlayerState(*static_cast<unsigned int const*>(parms));
             break;
@@ -579,26 +631,11 @@ namespace
             OnPlayerStatsRequest(*static_cast<unsigned int const*>(parms));
             break;
         case Message::SYSTEM_ENTER:
-        {
-            pub::Controller::SystemEnterMessage const* message =
-                static_cast<pub::Controller::SystemEnterMessage const*>(parms);
-            CContentPlayerState* const state = FindContentPlayerState(message->PlayerID);
-            if (state != nullptr)
-                state->OnSystemChange(message->SystemID);
+            OnSystemEnter(*static_cast<pub::Controller::SystemEnterMessage const*>(parms));
             break;
-        }
         case Message::LOAD_GAME:
-        {
-            INIReader* reader = static_cast<INIReader*>(const_cast<void*>(parms));
-            LoadDynBaseInfo(reader);
-            reader->Reset();
-            LoadContentGateLocks(reader);
-            reader->Reset();
-            LoadDynSysInfo(reader);
-            reader->Reset();
-            InitSystemPathTables();
+            OnLoadGame(static_cast<INIReader*>(const_cast<void*>(parms)));
             break;
-        }
         case Message::SAVE_GAME:
         {
             FILE* file = static_cast<FILE*>(const_cast<void*>(parms));
@@ -607,37 +644,19 @@ namespace
             break;
         }
         case Message::TRADELANE_ENTER:
-            OnTradelaneEnter(static_cast<pub::Controller::TradelaneMessage const*>(parms));
+            OnTradelaneEnter(*static_cast<pub::Controller::TradelaneMessage const*>(parms));
             break;
         case Message::TRADELANE_EXIT:
-        {
-            pub::Controller::TradelaneMessage const* lane =
-                static_cast<pub::Controller::TradelaneMessage const*>(parms);
-            CSystemInfo* system = FindSystemInfo(lane->SystemID);
-            if (system == nullptr)
-                break;
-            CContentShipBase* ship = system->FindShip(lane->ShipID);
-            if (ship == nullptr)
-                break;
-            unsigned int const noRing = 0;
-            ship->SetTradeLaneRings(noRing, noRing);
-            system->RemoveTradeLaneShip(lane->ShipID, lane->EntranceRingID);
+            OnTradelaneExit(*static_cast<pub::Controller::TradelaneMessage const*>(parms));
             break;
-        }
         case Message::SHIP_LEFT_SYSTEM:
-        {
-            pub::Controller::ShipLeftSystemMessage const* left =
-                static_cast<pub::Controller::ShipLeftSystemMessage const*>(parms);
-            CContentPlayerState* state = FindContentPlayerStateByShip(left->ShipID);
-            if (state != nullptr)
-                state->GetShipObject()->OnTargetChanged(left->GateID);
+            OnShipLeftSystem(*static_cast<pub::Controller::ShipLeftSystemMessage const*>(parms));
             break;
-        }
         case Message::SPACE_ENTER:
             OnPlayerLaunch(static_cast<pub::Controller::SpaceEnterMessage const*>(parms)->PlayerID);
             break;
         case Message::REQUEST_BEST_PATH:
-            OnBestPathRequest(static_cast<pub::Controller::BestPathRequestMessage const*>(parms));
+            OnBestPathRequest(*static_cast<pub::Controller::BestPathRequestMessage const*>(parms));
             break;
         default:
             break;

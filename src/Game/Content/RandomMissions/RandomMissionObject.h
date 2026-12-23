@@ -120,6 +120,15 @@ public:
 protected:
     bool OnStateEvent(CSMEventData const* event, int const& state) override;
 
+    bool HandleAnyState(CSMEventData const* event);
+    void HandleControllerEvent(CSMControllerEvent const* controller);
+    // Writes [RandomMission], unless the running machine cannot be saved.
+    void OnPlayerSave(pub::Controller::PlayerSaveMessage const& save);
+    // Shows the title for a moment.
+    bool HandleBrief(CSMEventData const* event);
+    // Waits for the machines to succeed or to fail.
+    bool HandleRunning(CSMEventData const* event);
+
     // One machine per offer.
     void CreateRuntimeMachines();
     // Moves the first pending machine to the starting ones and tells it to start.
