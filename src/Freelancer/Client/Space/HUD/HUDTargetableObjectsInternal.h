@@ -41,12 +41,6 @@ CClientGameobj* ParentSolarObject(CSolar const* solar);
 // Only such ships are marked.
 bool IsShipWithAffiliation(IObjRW* object);
 
-// The object whose arrow at the border of the screen is under the mouse. 0 for none.
-extern unsigned g_HUDPickOverrideID;
-
-// The waypoint whose arrow is under the mouse. Null for none.
-extern HUDContactRecord const* g_HUDHoverRecord;
-
 bool NotBelow(double value, float limit);
 
 // radius is half the size of the bracket in pixels.

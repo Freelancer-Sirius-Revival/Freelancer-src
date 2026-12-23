@@ -1654,8 +1654,7 @@ void CHUD_Status::FireSeekerGuns(SeekerKind kind)
     {
         return;
     }
-    Vector aim;
-    g_HUDTargetableObjects->GetAimPoint(&aim);
+    Vector const aim = g_HUDTargetableObjects->GetAimPoint();
     static_cast<IObjAffect*>(player)->FireWeapons(ids, (unsigned)count, &aim,
                                               (int)GetPlayerConnectionID());
 }
@@ -1669,8 +1668,7 @@ void CHUD_Status::FireWeaponGroup(int group)
     {
         return;
     }
-    Vector aim;
-    g_HUDTargetableObjects->GetAimPoint(&aim);
+    Vector const aim = g_HUDTargetableObjects->GetAimPoint();
     RememberWeaponGroup(group);
     if (group == m_ActiveWeaponGroup)
     {
@@ -1926,8 +1924,7 @@ bool CHUD_Status::OnEvent(unsigned msgID)
             return true;
         }
         unsigned short subID = m_Weapons[row].SubID;
-        Vector aim;
-        g_HUDTargetableObjects->GetAimPoint(&aim);
+        Vector const aim = g_HUDTargetableObjects->GetAimPoint();
         static_cast<IObjAffect*>(shooter)->FireWeapons(&subID, 1, &aim,
                                                    (int)GetPlayerConnectionID());
         return true;

@@ -656,11 +656,10 @@ void CHUD_ContactList::SwapRowLabels()
 // Sets the distance for the sort, from the player to the surface of the object, and notes when
 // this is the target.
 // Retail: 0x004cf030
-HUDContactEntry::HUDContactEntry(ContactKind kind, IObjRW* obj, float distance, unsigned id,
-                                   int index)
+HUDContactEntry::HUDContactEntry(ContactKind kind, IObjRW* obj, int index)
     : Kind(kind)
-    , Distance(distance)
-    , ID(id)
+    , Distance(0.0f)
+    , ID(0)
     , Index(index)
     , WatchListed(false)
 {
@@ -1157,33 +1156,8 @@ ContactKind CHUD_ContactList::ClassifyContact(CSimple const* object)
 // Retail: 0x004d0250
 void CHUD_ContactList::AddShipEntry(CShip const* ship, CClientGameobj* gameobj)
 {
-    unsigned const typeBits = ship->GetType();
-    if (gameobj == nullptr)
-    {
-        return;
-    }
-    ContactKind kind = CONTACT_SHIP;
-    if (ship->IsPlayer())
-    {
-        kind = OtherPlayerKind(ship);
-    }
-    else if ((typeBits & (OBJ_FREIGHTER | OBJ_MINING)) != 0)
-    {
-        kind = CONTACT_FREIGHTER;
-    }
-    else if (IsNomadEqObj(ship))
-    {
-        kind = CONTACT_NOMAD;
-    }
-    else if ((typeBits & OBJ_TRANSPORT) != 0)
-    {
-        kind = CONTACT_TRANSPORT;
-    }
-    else if ((typeBits & OBJ_CAPITAL) != 0)
-    {
-        kind = CONTACT_BATTLESHIP;
-    }
-    m_Contacts.push_back(HUDContactEntry(kind, gameobj, 0.0f, 0, 0));
+    if (gameobj != nullptr)
+        m_Contacts.push_back(HUDContactEntry(ClassifyContact(ship), gameobj));
 }
 
 // Collects the contacts of the filter, the watch list and the target. The formation list keeps
@@ -1290,7 +1264,7 @@ void CHUD_ContactList::AddUnlistedTarget(CShip const* playerShip)
     CClientGameobj* const gameobj = ClientObjDB_FindObject(simple->GetID(), ANY_GAMEOBJ_KIND);
     if (gameobj != nullptr)
     {
-        m_Contacts.push_back(HUDContactEntry(kind, gameobj, 0.0f, 0, 0));
+        m_Contacts.push_back(HUDContactEntry(kind, gameobj));
     }
 }
 
@@ -1420,7 +1394,7 @@ void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, 
             {
                 continue;
             }
-            m_Contacts.push_back(HUDContactEntry(OtherPlayerKind(ship), gameobjRw, 0.0f, 0, 0));
+            m_Contacts.push_back(HUDContactEntry(OtherPlayerKind(ship), gameobjRw));
             continue;
         }
         ContactKind const kind = NPCShipKind(ship);
@@ -1437,7 +1411,7 @@ void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, 
         }
         if (hostileShown || m_FilterMode == CONTACT_FILTER_SHIPS || m_FilterMode == CONTACT_FILTER_ALL)
         {
-            m_Contacts.push_back(HUDContactEntry(kind, gameobjRw, 0.0f, 0, 0));
+            m_Contacts.push_back(HUDContactEntry(kind, gameobjRw));
         }
     }
 }
@@ -1470,7 +1444,7 @@ void CHUD_ContactList::AddLootContacts(Vector const& playerPos, bool limited, fl
                 continue;
             }
         }
-        m_Contacts.push_back(HUDContactEntry(CONTACT_LOOT, gameobj, 0.0f, 0, 0));
+        m_Contacts.push_back(HUDContactEntry(CONTACT_LOOT, gameobj));
     }
 }
 
@@ -1607,13 +1581,13 @@ void CHUD_ContactList::AddSolarByType(CSimple const* simple, CClientGameobj* gam
             {
                 return;
             }
-            m_Contacts.push_back(HUDContactEntry(CONTACT_TRADE_LANE, gameobj, 0.0f, 0, 0));
+            m_Contacts.push_back(HUDContactEntry(CONTACT_TRADE_LANE, gameobj));
         }
         else if ((typeBits & (OBJ_MOON | OBJ_PLANET)) != 0)
         {
             if (shown)
             {
-                m_Contacts.push_back(HUDContactEntry(CONTACT_PLANET, gameobj, 0.0f, 0, 0));
+                m_Contacts.push_back(HUDContactEntry(CONTACT_PLANET, gameobj));
             }
         }
         else if ((typeBits & OBJ_CAPITAL) != 0)
@@ -1624,12 +1598,12 @@ void CHUD_ContactList::AddSolarByType(CSimple const* simple, CClientGameobj* gam
         {
             if (shown)
             {
-                m_Contacts.push_back(HUDContactEntry(CONTACT_JUMP_GATE, gameobj, 0.0f, 0, 0));
+                m_Contacts.push_back(HUDContactEntry(CONTACT_JUMP_GATE, gameobj));
             }
         }
         else if (shown)
         {
-            m_Contacts.push_back(HUDContactEntry(CONTACT_STATION, gameobj, 0.0f, 0, 0));
+            m_Contacts.push_back(HUDContactEntry(CONTACT_STATION, gameobj));
         }
         return;
     }
@@ -1641,7 +1615,7 @@ void CHUD_ContactList::AddSolarByType(CSimple const* simple, CClientGameobj* gam
     {
         if (attitude == ATTITUDE_HOSTILE || solarsShown)
         {
-            m_Contacts.push_back(HUDContactEntry(CONTACT_NOMAD, gameobj, 0.0f, 0, 0));
+            m_Contacts.push_back(HUDContactEntry(CONTACT_NOMAD, gameobj));
         }
         return;
     }
@@ -1649,7 +1623,7 @@ void CHUD_ContactList::AddSolarByType(CSimple const* simple, CClientGameobj* gam
     {
         if (!HUDIsUnvisitedSolar(simple) && shown)
         {
-            m_Contacts.push_back(HUDContactEntry(CONTACT_WEAPON_PLATFORM, gameobj, 0.0f, 0, 0));
+            m_Contacts.push_back(HUDContactEntry(CONTACT_WEAPON_PLATFORM, gameobj));
         }
         return;
     }
@@ -1658,7 +1632,7 @@ void CHUD_ContactList::AddSolarByType(CSimple const* simple, CClientGameobj* gam
 
     if (!HUDIsUnvisitedSolar(simple) && (depotsShown || nearbyHostile))
     {
-        m_Contacts.push_back(HUDContactEntry(CONTACT_LOOTABLE_DEPOT, gameobj, 0.0f, 0, 0));
+        m_Contacts.push_back(HUDContactEntry(CONTACT_LOOTABLE_DEPOT, gameobj));
     }
 }
 
@@ -1673,7 +1647,7 @@ void CHUD_ContactList::AddWaypointContacts()
             PlayerWaypointRecord* const record = GetPlayerWaypoint(waypoint);
             if (record != nullptr && record->SystemID == GetPlayerStarSystemID())
             {
-                m_Contacts.push_back(HUDContactEntry(CONTACT_PLAYER_WAYPOINT, nullptr, 0.0f, 0, waypoint));
+                m_Contacts.push_back(HUDContactEntry(CONTACT_PLAYER_WAYPOINT, nullptr, waypoint));
                 break;
             }
         }
@@ -1689,7 +1663,7 @@ void CHUD_ContactList::AddWaypointContacts()
             BestPathWaypoint* const waypoint = BestPathGetWaypoint(point);
             if (waypoint->ResolveObject() != nullptr)
             {
-                m_Contacts.push_back(HUDContactEntry(CONTACT_BEST_PATH_WAYPOINT, nullptr, 0.0f, 0, point));
+                m_Contacts.push_back(HUDContactEntry(CONTACT_BEST_PATH_WAYPOINT, nullptr, point));
                 continue;
             }
             Vector pos;
@@ -1697,7 +1671,7 @@ void CHUD_ContactList::AddWaypointContacts()
             if (waypoint->ResolvePosition(&pos, &pointSystem) &&
                 pointSystem == system->GetID())
             {
-                m_Contacts.push_back(HUDContactEntry(CONTACT_BEST_PATH_WAYPOINT, nullptr, 0.0f, 0, point));
+                m_Contacts.push_back(HUDContactEntry(CONTACT_BEST_PATH_WAYPOINT, nullptr, point));
             }
         }
     }
@@ -1759,7 +1733,7 @@ void CHUD_ContactList::AddWatchListContacts(unsigned excludeID)
         }
         if (!listed)
         {
-            m_Contacts.push_back(HUDContactEntry(kind, watched, 0.0f, 0, 0));
+            m_Contacts.push_back(HUDContactEntry(kind, watched));
             m_Contacts.back().WatchListed = true;
         }
     }
@@ -1940,9 +1914,7 @@ bool CHUD_ContactList::RefreshRow(int row, HUDContactEntry& entry, IObjRW* playe
     }
     else
     {
-        ColorRGBA8 repColour = {0, 0, 0, 0};
-        HUDReputationColor(&repColour, player, obj);
-        colour = repColour;
+        colour = HUDReputationColor(player, obj);
         if (colour.r == g_NNPaletteWhite.r && colour.g == g_NNPaletteWhite.g &&
             colour.b == g_NNPaletteWhite.b)
         {
@@ -2034,9 +2006,7 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
     }
     else
     {
-        ColorRGBA8 repColour = {0, 0, 0, 0};
-        HUDReputationColor(&repColour, player, obj);
-        colour = repColour;
+        colour = HUDReputationColor(player, obj);
     }
     if (target)
     {

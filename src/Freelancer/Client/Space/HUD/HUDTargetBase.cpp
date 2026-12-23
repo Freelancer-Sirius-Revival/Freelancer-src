@@ -453,30 +453,20 @@ unsigned HUDCollisionGroupTypeIDs(unsigned collisionGroupType)
 
 // Above 0.75 the red pulses with the interface.
 // Retail: 0x0045a1a0
-ColorRGBA8* HUDDamageColor(ColorRGBA8* outColour, float damage)
+ColorRGBA8 HUDDamageColor(float damage)
 {
     if (damage < DAMAGE_LIGHT)
-    {
-        *outColour = g_HUDChromeColorRGBA;
-        return outColour;
-    }
+        return g_HUDChromeColorRGBA;
     if (damage < DAMAGE_MEDIUM)
-    {
-        *outColour = {0xff, 0x80, 0x40, 0xff};
-        return outColour;
-    }
+        return {0xff, 0x80, 0x40, 0xff};
     if (!(damage > DAMAGE_HEAVY))
-    {
-        *outColour = {0xff, 0x40, 0x40, 0xff};
-        return outColour;
-    }
+        return {0xff, 0x40, 0x40, 0xff};
 
     float const phase = NNUIPulsePhaseNorm();
     float const level = NNUIPulseDirection() ? 1.0f - phase : phase;
     unsigned char const red = (unsigned char)(255.0f * level);
     unsigned char const green = (unsigned char)(red * level);
-    *outColour = {red, green, green, 0xff};
-    return outColour;
+    return {red, green, green, 0xff};
 }
 
 // Retail: 0x004c71b0
@@ -1178,51 +1168,28 @@ namespace
 
 // A trade request comes first, then the group, then the attitude to the player.
 // Retail: 0x0045a4e0
-void HUDReputationColor(ColorRGBA8* outColour, IObjRW* player, IObjRW* other)
+ColorRGBA8 HUDReputationColor(IObjRW* player, IObjRW* other)
 {
     if (other == nullptr || player == nullptr)
-    {
-        *outColour = g_NNPaletteWhite;
-        return;
-    }
+        return g_NNPaletteWhite;
 
     CClientGameobj* const gameobj = ClientObjDB_FindObject(other->GetID(), ClientGameobjKind::SHIP);
     if (gameobj != nullptr)
     {
         if ((static_cast<CClientShipGameobj*>(gameobj)->GetShipFlags() & SHIP_FLAG_TRADE_REQUEST) != 0)
-        {
-            *outColour = g_NNPalettePurple;
-            return;
-        }
+            return g_NNPalettePurple;
         if (gameobj->IsPlayer() && IsInPlayerGroup(gameobj))
-        {
-            *outColour = g_NNPalettePink;
-            return;
-        }
+            return g_NNPalettePink;
     }
 
     float attitude = 0.0f;
     if (other->GetAttitudeTowards(attitude, player) != 0)
-    {
-        *outColour = g_NNPaletteWhite;
-        return;
-    }
+        return g_NNPaletteWhite;
     if (attitude <= REP_HOSTILE_THRESHOLD)
-    {
-        *outColour = g_NNPaletteRed;
-        return;
-    }
-    if (attitude <= REP_LEANING_HOSTILE_THRESHOLD)
-    {
-        *outColour = g_NNPaletteWhite;
-        return;
-    }
-    if (!(attitude >= REP_FRIEND_THRESHOLD))
-    {
-        *outColour = g_NNPaletteWhite;
-        return;
-    }
-    *outColour = g_NNPaletteGreen;
+        return g_NNPaletteRed;
+    if (attitude >= REP_FRIEND_THRESHOLD)
+        return g_NNPaletteGreen;
+    return g_NNPaletteWhite;
 }
 
 // Retail: 0x0045a6e0
@@ -1503,10 +1470,7 @@ void CHUDTargetBase::ColourGroupParts()
         ColorRGBA8 colour = g_HUDChromeColorRGBA;
         float const damage = 1.0f - group->GetRelativeHealth();
         if (damage > 0.0f)
-        {
-            ColorRGBA8 damaged = {0, 0, 0, 0};
-            colour = *HUDDamageColor(&damaged, damage);
-        }
+            colour = HUDDamageColor(damage);
 
         colour.r = DimChromeByte(colour.r);
         colour.g = DimChromeByte(colour.g);
@@ -1563,10 +1527,7 @@ void CHUDTargetBase::ColourEquipParts()
             }
         }
         else if (damage > 0.0f)
-        {
-            ColorRGBA8 damaged = {0, 0, 0, 0};
-            colour = *HUDDamageColor(&damaged, damage);
-        }
+            colour = HUDDamageColor(damage);
 
         // Guns show whether they are active and not their damage. Turrets that fire on their own
         // show damage.

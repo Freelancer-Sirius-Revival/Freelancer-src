@@ -221,8 +221,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
     }
     else
     {
-        ColorRGBA8 marker = {0, 0, 0, 0};
-        color = *HUDTargetMarkerColor(&marker, object);
+        color = HUDTargetMarkerColor(object);
     }
     if (watched)
         color = g_NNPaletteAmber;
@@ -297,8 +296,9 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
             NNMontageDrawTileAt(m_WaypointArrow, point, color, size, MONTAGE_MIRROR_NONE, 0.0f);
             if (IsCursorOverEdgeArrow(arrowPos, WAYPOINT_ARROW_PICK_SCALE))
             {
-                g_HUDHoverRecord = record;
-                g_HUDPickOverrideID = 0;
+                m_HoveredArrow = record->AtWaypoint   ? HoveredArrow::WAYPOINT
+                                 : record->OnBestPath ? HoveredArrow::BEST_PATH
+                                                      : HoveredArrow::NONE;
             }
         }
         if (isTarget)
@@ -343,8 +343,8 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
 
     if (IsCursorOverEdgeArrow(arrowPos, CONTACT_ARROW_PICK_SCALE))
     {
-        g_HUDPickOverrideID = record->ObjectID;
-        g_HUDHoverRecord = nullptr;
+        m_HoveredArrow = HoveredArrow::CONTACT;
+        m_HoveredObjectID = record->ObjectID;
     }
 }
 

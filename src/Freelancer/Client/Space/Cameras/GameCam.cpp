@@ -864,8 +864,7 @@ void CHUDCamera::Update(float deltaSeconds)
             s_HUDFireHeld = false;
     }
 
-    Vector aim;
-    g_HUDTargetableObjects->GetAimPoint(&aim);
+    Vector const aim = g_HUDTargetableObjects->GetAimPoint();
 
     if (ship != nullptr)
         AimGuns(ship, aim);

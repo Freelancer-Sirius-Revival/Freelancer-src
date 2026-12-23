@@ -648,8 +648,7 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
     m_PreviousButton->Hide();
     m_NextButton->Hide();
     m_TradeButton->Hide();
-    m_ContactListButton->SetLit(m_Mode == TARGET_PANEL_CONTACT_LIST);
-    m_TargetButton->SetLit(m_Mode == TARGET_PANEL_TARGET);
+    LightModeButtons();
 
     {
         CStyleNode style(TEXT_STYLE_NOTICE);
@@ -988,8 +987,8 @@ void CHUDTarget::OnViewObjectChanged()
         if (WatchedObject(CHUDItem::m_Target) != nullptr && WatchedObject(m_ViewObject) != nullptr &&
             m_ShipName != nullptr && m_SubtargetName != nullptr)
         {
-            ColorRGBA8 colour = {0, 0, 0, 0};
-            HUDReputationColor(&colour, WatchedObject(CHUDItem::m_Target), WatchedObject(m_ViewObject));
+            ColorRGBA8 const colour =
+                HUDReputationColor(WatchedObject(CHUDItem::m_Target), WatchedObject(m_ViewObject));
             m_ShipName->SetColourOverride(colour, true);
             m_SubtargetName->SetColourOverride(colour, true);
         }
@@ -1196,11 +1195,7 @@ void CHUDTarget::Update()
     }
 
     if (m_Mode != m_ShownMode || g_TargetPanelAlwaysWireframe)
-    {
-        m_ContactListButton->SetLit(m_Mode == TARGET_PANEL_CONTACT_LIST);
-        m_TargetButton->SetLit(m_Mode == TARGET_PANEL_TARGET);
-        m_FormationButton->SetLit(m_Mode == TARGET_PANEL_FORMATION);
-    }
+        LightModeButtons();
 
     if (WatchedObject(m_ViewObject) == nullptr && m_ClearPlayerTarget)
     {
@@ -1382,12 +1377,17 @@ void CHUDTarget::OnMoveFinished()
 
     m_Expanded = false;
     SetGameSessionFlags(SESSION_TARGET_PANEL_EXPANDED, false);
-    m_ContactListButton->SetLit(m_Mode == TARGET_PANEL_CONTACT_LIST);
-    m_TargetButton->SetLit(m_Mode == TARGET_PANEL_TARGET);
-    m_FormationButton->SetLit(m_Mode == TARGET_PANEL_FORMATION);
+    LightModeButtons();
     HalfExtents = {0.109f, 0.02f, 0.0f};
     m_HitOffset = {-0.402f, -0.371f, 0.0f};
     m_LabelRefreshTimer = LABEL_REFRESH_SECONDS;
+}
+
+void CHUDTarget::LightModeButtons()
+{
+    m_ContactListButton->SetLit(m_Mode == TARGET_PANEL_CONTACT_LIST);
+    m_TargetButton->SetLit(m_Mode == TARGET_PANEL_TARGET);
+    m_FormationButton->SetLit(m_Mode == TARGET_PANEL_FORMATION);
 }
 
 // After the change of size the panel is open, or the buttons move back.
@@ -1442,9 +1442,7 @@ void CHUDTarget::OnScaleFinished()
         else
             m_TargetButton->ShowAndActivate();
         m_FormationButton->SetVisible(m_FormationAvailable);
-        m_ContactListButton->SetLit(m_Mode == TARGET_PANEL_CONTACT_LIST);
-        m_TargetButton->SetLit(m_Mode == TARGET_PANEL_TARGET);
-        m_FormationButton->SetLit(m_Mode == TARGET_PANEL_FORMATION);
+        LightModeButtons();
         HalfExtents = {0.131f, 0.117f, 0.0f};
         m_HitOffset = {-0.379f, -0.266f, 0.0f};
         return;
@@ -1778,8 +1776,8 @@ void CHUDTarget::UpdateButtons(bool full)
         if (WatchedObject(CHUDItem::m_Target) != nullptr && WatchedObject(m_ViewObject) != nullptr &&
             m_ShipName != nullptr && m_SubtargetName != nullptr)
         {
-            ColorRGBA8 colour = {0, 0, 0, 0};
-            HUDReputationColor(&colour, WatchedObject(CHUDItem::m_Target), WatchedObject(m_ViewObject));
+            ColorRGBA8 const colour =
+                HUDReputationColor(WatchedObject(CHUDItem::m_Target), WatchedObject(m_ViewObject));
             m_ShipName->SetColourOverride(colour, true);
             m_SubtargetName->SetColourOverride(colour, true);
         }
