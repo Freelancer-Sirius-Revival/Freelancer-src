@@ -11,9 +11,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstring>
-#include <malloc.h>
-#include <memory>
-#include <stdexcept>
 #include <string>
 #include <windows.h>
 
@@ -23,12 +20,9 @@
 // Constants local to this file.
 namespace
 {
-    constexpr int SNAPSHOT_ALIGNMENT = 4;
     constexpr int SCENE_BIT_AMBIENT = 1;
     constexpr float POINT_LIGHT_CUTOFF = -1.0f;
     constexpr int ALL_AUDIO_PROPS = -1;
-    constexpr unsigned int MAX_PATH_TYPE_LENGTH = 0xfffffffdu;
-    constexpr int PATH_TYPE_CAPACITY_MASK = 31;
 } // namespace
 
 // Types and helpers local to this file.
@@ -73,71 +67,7 @@ namespace
         destination->Name = nullptr;
         destination->TemplateName = nullptr;
     }
-
-    void CopyMotionPathBytesForward(char* destination, const char* source, std::size_t length)
-    {
-        std::size_t offset = 0;
-        for (; offset + sizeof(unsigned int) <= length; offset += sizeof(unsigned int))
-        {
-            unsigned int word;
-            std::memcpy(&word, source + offset, sizeof(word));
-            std::memcpy(destination + offset, &word, sizeof(word));
-        }
-        for (; offset < length; ++offset)
-            destination[offset] = source[offset];
-    }
 } // namespace
-
-
-ThornMonitorLinks::ThornMonitorLinks()
-    : Sentinel(&m_InactiveSentinel)
-{
-    Sentinel->Next = Sentinel;
-    Sentinel->Previous = Sentinel;
-    Sentinel->Entity = nullptr;
-}
-
-ThornMonitorLinks::~ThornMonitorLinks()
-{
-    Reset();
-}
-
-void ThornMonitorLinks::Initialize()
-{
-    m_OwnedSentinel.reset(new ThornMonitorLinkNode);
-    Sentinel = m_OwnedSentinel.get();
-    Sentinel->Next = Sentinel;
-    Sentinel->Previous = Sentinel;
-    Sentinel->Entity = nullptr;
-}
-
-void ThornMonitorLinks::Reset()
-{
-    Clear();
-    m_OwnedSentinel.reset();
-    Sentinel = &m_InactiveSentinel;
-    Sentinel->Next = Sentinel;
-    Sentinel->Previous = Sentinel;
-    Sentinel->Entity = nullptr;
-}
-
-void ThornMonitorLinks::Erase(ThornMonitorLinkNode* node)
-{
-    node->Previous->Next = node->Next;
-    node->Next->Previous = node->Previous;
-    delete node;
-}
-
-void ThornMonitorLinks::Clear()
-{
-    ThornMonitorLinkNode* node = Sentinel->Next;
-    while (node != Sentinel)
-    {
-        ThornMonitorLinkNode* next = node->Next;
-        Erase(node);
-        node = next;
-    }
-}
 
 // Case-insensitive; of two equal beginnings the shorter one comes first.
 // Retail: 0x06f3fcc0
@@ -207,16 +137,12 @@ void CThornEntity::ReleaseCommonEntityState()
     ReleaseControl(m_GeoControl);
 }
 
+// Source can point into the old text.
 char* CThornEntity::AssignEntityName(const char* source)
 {
     if (source == nullptr)
         return nullptr;
-    const std::size_t length = std::strlen(source);
-    const std::size_t snapshotSize =
-        (length + SNAPSHOT_ALIGNMENT) & ~std::size_t(SNAPSHOT_ALIGNMENT - 1);
-    char* snapshot = static_cast<char*>(_alloca(snapshotSize));
-    std::memcpy(snapshot, source, length + 1);
-    m_NameStorage->assign(snapshot, length);
+    *m_NameStorage = std::string(source);
     return m_NameStorage->data();
 }
 
@@ -224,12 +150,7 @@ char* CThornEntity::AssignEntityTemplate(const char* source)
 {
     if (source == nullptr)
         return nullptr;
-    const std::size_t length = std::strlen(source);
-    const std::size_t snapshotSize =
-        (length + SNAPSHOT_ALIGNMENT) & ~std::size_t(SNAPSHOT_ALIGNMENT - 1);
-    char* snapshot = static_cast<char*>(_alloca(snapshotSize));
-    std::memcpy(snapshot, source, length + 1);
-    m_TemplateStorage->assign(snapshot, length);
+    *m_TemplateStorage = std::string(source);
     return m_TemplateStorage->data();
 }
 
@@ -428,7 +349,6 @@ void CThornCompoundEntity::ReleaseControls()
 CThornCameraEntity::CThornCameraEntity(const ThornEntitySnap* desc)
     : CThornEntity(desc), m_CameraControl(), m_MonitorLinks(), m_CameraRuntimeProps()
 {
-    m_MonitorLinks.Initialize();
     ApplyDesc(desc);
     ApplyCameraProps(m_Snap.Camera);
 }
@@ -479,12 +399,8 @@ void CThornCameraEntity::InnerSetPos(const Vector* pos)
     if (m_Snap.Type == THORN_ENTITY_MONITOR)
         return;
 
-    ThornMonitorLinkNode* node = m_MonitorLinks.Sentinel->Next;
-    while (node != m_MonitorLinks.Sentinel)
-    {
-        node->Entity->InnerSetPos(pos);
-        node = node->Next;
-    }
+    for (CThornCameraEntity* const monitor : m_MonitorLinks)
+        monitor->InnerSetPos(pos);
 }
 
 // A camera passes its orientation on to the linked monitors.
@@ -494,12 +410,8 @@ void CThornCameraEntity::InnerSetOrient(const Matrix* orient)
     if (m_Snap.Type == THORN_ENTITY_MONITOR)
         return;
 
-    ThornMonitorLinkNode* node = m_MonitorLinks.Sentinel->Next;
-    while (node != m_MonitorLinks.Sentinel)
-    {
-        node->Entity->InnerSetOrient(orient);
-        node = node->Next;
-    }
+    for (CThornCameraEntity* const monitor : m_MonitorLinks)
+        monitor->InnerSetOrient(orient);
 }
 
 void CThornCameraEntity::CaptureCameraProps(ThornCameraProps& out)
@@ -528,64 +440,37 @@ void CThornCameraEntity::ApplyCameraProps(const ThornCameraProps& props)
     if (m_Snap.Type == THORN_ENTITY_MONITOR)
         return;
 
-    ThornMonitorLinkNode* node = m_MonitorLinks.Sentinel->Next;
-    while (node != m_MonitorLinks.Sentinel)
-    {
-        node->Entity->ApplyCameraProps(m_CameraRuntimeProps);
-        node = node->Next;
-    }
+    for (CThornCameraEntity* const monitor : m_MonitorLinks)
+        monitor->ApplyCameraProps(m_CameraRuntimeProps);
 }
 
 // Retail: 0x06f415f0
 bool CThornCameraEntity::AddMonitorLink(CThornCameraEntity* other)
 {
-    ThornMonitorLinkNode* sentinel = m_MonitorLinks.Sentinel;
-    ThornMonitorLinkNode* node = sentinel->Next;
-    while (node != sentinel)
-    {
-        if (node->Entity == other)
-            return false;
-        node = node->Next;
-    }
-    ThornMonitorLinkNode* previous = sentinel->Previous;
-    node = new ThornMonitorLinkNode;
-    node->Next = sentinel;
-    node->Previous = previous;
-    sentinel->Previous = node;
-    previous->Next = node;
-    node->Entity = other;
+    if (std::find(m_MonitorLinks.begin(), m_MonitorLinks.end(), other) != m_MonitorLinks.end())
+        return false;
+    m_MonitorLinks.push_back(other);
     return true;
 }
 
 // Retail: 0x06f41660
 bool CThornCameraEntity::RemoveMonitorLink(CThornCameraEntity* other)
 {
-    ThornMonitorLinkNode* sentinel = m_MonitorLinks.Sentinel;
-    ThornMonitorLinkNode* node = sentinel->Next;
-    while (node != sentinel)
-    {
-        if (node->Entity == other)
-        {
-            m_MonitorLinks.Erase(node);
-            return true;
-        }
-        node = node->Next;
-    }
-    return false;
+    const std::list<CThornCameraEntity*>::iterator link =
+        std::find(m_MonitorLinks.begin(), m_MonitorLinks.end(), other);
+    if (link == m_MonitorLinks.end())
+        return false;
+    m_MonitorLinks.erase(link);
+    return true;
 }
 
 // Retail: 0x06f416b0
 void CThornCameraEntity::UnbindMonitorChildren()
 {
-    ThornMonitorLinkNode* node = m_MonitorLinks.Sentinel->Next;
-    while (node != m_MonitorLinks.Sentinel)
-    {
-        node->Entity->RemoveMonitorLink(this);
-        // StartSetCamera links no entity to itself, so this call never removes node.
-        ThornMonitorLinkNode* savedNext = node->Next;
-        m_MonitorLinks.Erase(node);
-        node = savedNext;
-    }
+    // StartSetCamera links no entity to itself, so the calls leave this list alone.
+    for (CThornCameraEntity* const linked : m_MonitorLinks)
+        linked->RemoveMonitorLink(this);
+    m_MonitorLinks.clear();
 }
 
 CThornLightEntity::CThornLightEntity(const ThornEntitySnap* desc)
@@ -904,8 +789,7 @@ void CThornSceneEntity::CaptureAmbientLight(ThornLightProps* out)
 }
 
 CThornMotionPathEntity::CThornMotionPathEntity(const ThornEntitySnap* desc)
-    : CThornEntity(desc), m_MotionPath(), m_MotionPathBoundObject(), m_PathType(),
-      m_PathTypeCapacity()
+    : CThornEntity(desc), m_MotionPath(), m_MotionPathBoundObject()
 {
     m_Snap.MotionPath = {nullptr, nullptr};
     ApplyDesc(desc);
@@ -918,8 +802,6 @@ CThornMotionPathEntity::~CThornMotionPathEntity()
         m_MotionPathBoundObject->Release();
     if (m_Snap.MotionPath.MotionPath != nullptr)
         m_Snap.MotionPath.MotionPath->Release();
-    m_PathType.reset();
-    m_PathTypeCapacity = 0;
     ReleaseControls();
 }
 
@@ -932,7 +814,11 @@ void CThornMotionPathEntity::ApplyTypeDesc(const ThornEntitySnap& snap)
     const ThornMotionPathDesc* desc = &snap.MotionPath;
     const char* source = desc->PathType;
     if (source != nullptr)
-        m_Snap.MotionPath.PathType = AssignMotionPathType(source, false);
+    {
+        // Source can point into m_PathType.
+        m_PathType = std::string(source);
+        m_Snap.MotionPath.PathType = m_PathType.c_str();
+    }
     else
         m_Snap.MotionPath.PathType = nullptr;
 
@@ -942,38 +828,6 @@ void CThornMotionPathEntity::ApplyTypeDesc(const ThornEntitySnap& snap)
     m_Snap.MotionPath.MotionPath = desc->MotionPath;
     if (m_Snap.MotionPath.MotionPath != nullptr)
         m_Snap.MotionPath.MotionPath->AddRef();
-}
-
-const char* CThornMotionPathEntity::AssignMotionPathType(const char* source, bool constructionCopy)
-{
-    static const char EMPTY_PATH_TYPE[] = "";
-    const std::size_t length = std::strlen(source);
-    if (length > MAX_PATH_TYPE_LENGTH)
-        throw std::length_error("Thorn descriptor string too long");
-    if (length == 0)
-    {
-        m_PathType.reset();
-        m_PathTypeCapacity = 0;
-        return EMPTY_PATH_TYPE;
-    }
-    if (m_PathTypeCapacity < length ||
-        (!constructionCopy && m_PathTypeCapacity > PATH_TYPE_CAPACITY_MASK))
-    {
-        // Source can point into the old buffer.
-        const std::unique_ptr<char[]> previous = std::move(m_PathType);
-        m_PathTypeCapacity = 0;
-        const std::size_t capacity = length | std::size_t(PATH_TYPE_CAPACITY_MASK);
-        m_PathType.reset(new char[capacity + 1]);
-        CopyMotionPathBytesForward(m_PathType.get(), source, length);
-        m_PathType[length] = 0;
-        m_PathTypeCapacity = capacity;
-    }
-    else
-    {
-        CopyMotionPathBytesForward(m_PathType.get(), source, length);
-        m_PathType[length] = 0;
-    }
-    return m_PathType.get();
 }
 
 bool CThornMotionPathEntity::BindControls(IDAComponent* object)
@@ -1001,9 +855,6 @@ void CThornMotionPathEntity::ReleaseControls()
 // Retail: 0x06f427d0
 void CThornMotionPathEntity::BindMotionPathFromDescObject()
 {
-    const char* source = m_Snap.MotionPath.PathType;
-    if (source != nullptr)
-        AssignMotionPathType(source, true);
     m_MotionPathBoundObject = m_Snap.MotionPath.MotionPath;
     if (m_MotionPathBoundObject == nullptr)
         return;

@@ -523,34 +523,23 @@ void ThornScene::StopAll()
 
 void ThornScene::DrainTimedStops(const CThornEvent* event, std::set<int>* updatedTimes)
 {
-    std::list<float>::iterator stop = m_StopTimes.begin();
-    while (stop != m_StopTimes.end())
+    std::set<float>::iterator stop = m_StopTimes.begin();
+    while (stop != m_StopTimes.end() && (double)*stop < (double)(unsigned int)event->GetStartTimeMs())
     {
-        if (!((double)(*stop) <
-              (double)(unsigned int)event->GetStartTimeMs()))
-            break;
-        UpdateActive((int)(unsigned int)(
-            (long long)(*stop)));
-        updatedTimes->insert((int)(unsigned int)(
-            (long long)(*stop)));
+        const int stopMs = (int)(unsigned int)(long long)*stop;
+        UpdateActive(stopMs);
+        updatedTimes->insert(stopMs);
         stop = m_StopTimes.erase(stop);
     }
 }
 
 void ThornScene::DrainTimedStops(int timeMs)
 {
-    std::list<float>::iterator stop = m_StopTimes.begin();
-    if (stop != m_StopTimes.end())
+    std::set<float>::iterator stop = m_StopTimes.begin();
+    while (stop != m_StopTimes.end() && *stop < (float)timeMs)
     {
-        const float roundedTime = (float)timeMs;
-        do
-        {
-            if (!(*stop < roundedTime))
-                break;
-            UpdateActive((int)(unsigned int)(
-                (long long)(*stop)));
-            stop = m_StopTimes.erase(stop);
-        } while (stop != m_StopTimes.end());
+        UpdateActive((int)(unsigned int)(long long)*stop);
+        stop = m_StopTimes.erase(stop);
     }
 }
 
@@ -593,12 +582,7 @@ void ThornScene::DispatchWindow(int oldTime, int newTime)
         {
             m_Active.push_back(event);
             if (event->GetEndTimeMs() >= 0)
-            {
-                const float stopTime = (float)event->GetEndTimeMs();
-                m_StopTimes.remove(stopTime);
-                m_StopTimes.push_back(stopTime);
-                m_StopTimes.sort();
-            }
+                m_StopTimes.insert((float)event->GetEndTimeMs());
         }
         RebuildActiveGroups();
     }
