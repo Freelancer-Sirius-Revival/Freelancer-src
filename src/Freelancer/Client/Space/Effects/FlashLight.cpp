@@ -64,8 +64,8 @@ FlashLight::FlashLight(Archetype::ICliObj* companion)
     m_MinColor = {light->MinColor.r, light->MinColor.g, light->MinColor.b};
     m_BulbSize = light->BulbSize;
     m_GlowSize = light->GlowSize;
-    m_FlareConeOuterCos = light->FlareConeCos[0];
-    m_FlareConeInnerCos = light->FlareConeCos[1];
+    m_FlareConeInnerCos = light->FlareConeCos[0];
+    m_FlareConeOuterCos = light->FlareConeCos[1];
     m_Rate = 0.0f;
     m_BlinkFraction = 1.0f;
 
@@ -95,8 +95,8 @@ FlashLight::FlashLight(Vector const* color, Vector const* minColor, float period
     m_Phase = phase;
     m_BulbSize = bulbSize;
     m_GlowSize = glowSize;
-    m_FlareConeInnerCos = 0.0f;
     m_FlareConeOuterCos = 0.0f;
+    m_FlareConeInnerCos = 0.0f;
     m_Rate = 0.0f;
     m_BlinkFraction = 1.0f;
 
@@ -148,12 +148,12 @@ void FlashLight::DrawShine(ICamera* camera)
 
     // The shine fades as the camera leaves the axis of the light.
     float level = 1.0f;
-    if (m_FlareConeOuterCos > m_FlareConeInnerCos)
+    if (m_FlareConeInnerCos > m_FlareConeOuterCos)
     {
         Vector const direction = Normalize(m_Pos - *camera->GetPosition());
         float const cosAngle = Dot(direction, GetMatrixColumn(m_Orient, 2));
-        level = std::clamp((cosAngle - m_FlareConeInnerCos) /
-                               (m_FlareConeOuterCos - m_FlareConeInnerCos), 0.0f, 1.0f);
+        level = std::clamp((cosAngle - m_FlareConeOuterCos) /
+                               (m_FlareConeInnerCos - m_FlareConeOuterCos), 0.0f, 1.0f);
     }
 
     Vector const shade = m_GlowColor * level;
