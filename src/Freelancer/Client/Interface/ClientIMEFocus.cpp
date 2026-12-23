@@ -16,7 +16,7 @@
 
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
-#include "Render/IRenderPipeline.h"
+#include "Render/RenderPipeline.h"
 
 #include <cstring>
 #include <new>
@@ -86,8 +86,8 @@ void IMEFocusDrawPass()
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTEXF_POINT);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MINFILTER, D3DTEXF_POINT);
 
-    ScreenQuadRenderStateSaver const depthFuncSaver(DALib::g_Pipeline, D3DRS_ZFUNC, D3DCMP_ALWAYS);
-    ScreenQuadRenderStateSaver const depthWriteSaver(DALib::g_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
+    SavedRenderState const depthFunc(DALib::g_Pipeline, D3DRS_ZFUNC, D3DCMP_ALWAYS);
+    SavedRenderState const depthWrite(DALib::g_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
 
     Win3DDisable(WIN3D_CULL_FACE);
 

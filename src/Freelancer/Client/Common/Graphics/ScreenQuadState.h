@@ -27,20 +27,6 @@ struct ScreenQuadRecord
     unsigned ColorBits;
 };
 
-// Sets a render state and restores the previous value at the end of the scope.
-struct ScreenQuadRenderStateSaver
-{
-    IRenderPipeline* Pipe;
-    int State;
-    int Saved;
-
-    ScreenQuadRenderStateSaver(IRenderPipeline* pipe, int state, int value);
-    ~ScreenQuadRenderStateSaver();
-
-    ScreenQuadRenderStateSaver(ScreenQuadRenderStateSaver const&) = delete;
-    ScreenQuadRenderStateSaver& operator=(ScreenQuadRenderStateSaver const&) = delete;
-};
-
 // Results of ScreenQuadClip1D.
 const int SCREEN_QUAD_CLIP_REJECTED = 0;
 const int SCREEN_QUAD_CLIP_UNCHANGED = 1;

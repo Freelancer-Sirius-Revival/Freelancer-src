@@ -9,7 +9,7 @@
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "Core/RenderMgr.h"
-#include "Render/IRenderPipeline.h"
+#include "Render/RenderPipeline.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "OpenGL.h"
 #include "X86Math/X86Math.h"
@@ -266,20 +266,6 @@ namespace
     }
 
 } // namespace
-
-ScreenQuadRenderStateSaver::ScreenQuadRenderStateSaver(IRenderPipeline* pipe, int state,
-                                                         int value)
-    : Pipe(pipe), State(state), Saved(0)
-{
-    Pipe->GetRenderState((D3DRENDERSTATETYPE)State, &Saved);
-    Pipe->SetRenderState((D3DRENDERSTATETYPE)State, value);
-}
-
-// Retail: 0x00405840
-ScreenQuadRenderStateSaver::~ScreenQuadRenderStateSaver()
-{
-    Pipe->SetRenderState((D3DRENDERSTATETYPE)State, Saved);
-}
 
 // Retail: 0x00404670
 int ScreenQuadClip1D(float* edge0, float* edge1, float* attr0, float* attr1, float lo, float hi,
@@ -567,9 +553,9 @@ unsigned long g_ScreenQuadCurrentListKey = 0xffffffff;
 // Retail: 0x00403ea0
 void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
 {
-    ScreenQuadRenderStateSaver const clipping(pipe, D3DRS_CLIPPING, FALSE);
-    ScreenQuadRenderStateSaver const ambient(pipe, D3DRS_AMBIENT, AMBIENT_WHITE);
-    ScreenQuadRenderStateSaver const culling(pipe, D3DRS_CULLMODE, D3DCULL_NONE);
+    SavedRenderState const clipping(pipe, D3DRS_CLIPPING, FALSE);
+    SavedRenderState const ambient(pipe, D3DRS_AMBIENT, AMBIENT_WHITE);
+    SavedRenderState const culling(pipe, D3DRS_CULLMODE, D3DCULL_NONE);
 
     SetScreenQuadStates(pipe);
 
@@ -602,9 +588,9 @@ void __cdecl ScreenQuadDrawBigImageTile(RpTextureHandle* textureHandle, unsigned
     Win3DPushProjection();
     Win3DSetOrtho2D();
 
-    ScreenQuadRenderStateSaver const clipping(DALib::g_Pipeline, D3DRS_CLIPPING, FALSE);
-    ScreenQuadRenderStateSaver const ambient(DALib::g_Pipeline, D3DRS_AMBIENT, AMBIENT_WHITE);
-    ScreenQuadRenderStateSaver const culling(DALib::g_Pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
+    SavedRenderState const clipping(DALib::g_Pipeline, D3DRS_CLIPPING, FALSE);
+    SavedRenderState const ambient(DALib::g_Pipeline, D3DRS_AMBIENT, AMBIENT_WHITE);
+    SavedRenderState const culling(DALib::g_Pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
 
     SetScreenQuadStates(DALib::g_Pipeline);
 
@@ -619,8 +605,8 @@ void __cdecl ScreenQuadDrawBigImageTile(RpTextureHandle* textureHandle, unsigned
         DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MINFILTER, D3DTEXF_POINT);
     }
 
-    ScreenQuadRenderStateSaver const depthFunc(DALib::g_Pipeline, D3DRS_ZFUNC, D3DCMP_ALWAYS);
-    ScreenQuadRenderStateSaver const depthWrite(DALib::g_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
+    SavedRenderState const depthFunc(DALib::g_Pipeline, D3DRS_ZFUNC, D3DCMP_ALWAYS);
+    SavedRenderState const depthWrite(DALib::g_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
 
     ScreenQuadSetMaterialKey(DACOM_CRC::GetCRC32("image"));
 

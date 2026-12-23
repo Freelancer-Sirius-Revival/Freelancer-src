@@ -12,7 +12,7 @@
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"
-#include "Render/IRenderPipeline.h"
+#include "Render/RenderPipeline.h"
 #include "RendComp/RendComp.h"
 #include "Common/DecompExtended.h"
 
@@ -62,25 +62,6 @@ namespace
         memcpy(out, buffer, length);
         out[length] = '\0';
     }
-
-    // Restores a render state at the end of the scope.
-    struct FXMeshRenderState
-    {
-        IRenderPipeline* Pipe;
-        D3DRENDERSTATETYPE State;
-        int Saved;
-
-        explicit FXMeshRenderState(D3DRENDERSTATETYPE state)
-            : Pipe(DALib::g_Pipeline), State(state), Saved(0)
-        {
-            Pipe->GetRenderState(State, &Saved);
-        }
-
-        ~FXMeshRenderState()
-        {
-            Pipe->SetRenderState(State, Saved);
-        }
-    };
 
     struct CFLFXMesh : IFxMesh, CMeshHolder
     {
@@ -168,11 +149,8 @@ namespace
     // Retail: 0x004f6970
     Genresult DACOM_API CFLFXMesh::Render(void* camera)
     {
-        FXMeshRenderState zWrite(D3DRS_ZWRITEENABLE);
-        zWrite.Pipe->SetRenderState(zWrite.State, FALSE);
-
-        FXMeshRenderState zFunc(D3DRS_ZFUNC);
-        zFunc.Pipe->SetRenderState(zFunc.State, D3DCMP_LESSEQUAL);
+        SavedRenderState const depthWrite(DALib::g_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
+        SavedRenderState const depthFunc(DALib::g_Pipeline, D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
 
         CMeshHolder::Render(camera, DRAW_NO_CULL);
 

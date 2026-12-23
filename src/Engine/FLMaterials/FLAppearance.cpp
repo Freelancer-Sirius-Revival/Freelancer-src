@@ -598,21 +598,6 @@ namespace
         up->z = (float)(upScale * up->z);
     }
 
-    class AppearanceRenderStateScope
-    {
-    public:
-        explicit AppearanceRenderStateScope(IRenderPipeline* pipeline)
-            : m_Pipeline(pipeline)
-        {
-            PipelineGetRenderState(pipeline, D3DRS_AMBIENT, &m_SavedAmbient);
-            PipelineSetRenderState(pipeline, D3DRS_AMBIENT, COLOR_OPAQUE_WHITE);
-        }
-        ~AppearanceRenderStateScope() noexcept(false) { PipelineSetRenderState(m_Pipeline, D3DRS_AMBIENT, m_SavedAmbient); }
-    private:
-        IRenderPipeline* m_Pipeline;
-        unsigned long m_SavedAmbient;
-    };
-
     struct ShadowTextureScope
     {
         explicit ShadowTextureScope(ITextureLibrary2* library) : Library(library), Record(nullptr) {}
@@ -626,20 +611,6 @@ namespace
         }
         ITextureLibrary2* Library;
         void* Record;
-    };
-
-    struct ShadowRenderStateScope
-    {
-        ShadowRenderStateScope(IRenderPipeline* pipeline, D3DRENDERSTATETYPE state, unsigned long value)
-            : Pipeline(pipeline), State(state)
-        {
-            PipelineGetRenderState(pipeline, state, &Saved);
-            PipelineSetRenderState(pipeline, state, value);
-        }
-        ~ShadowRenderStateScope() noexcept(false) { PipelineSetRenderState(Pipeline, State, Saved); }
-        IRenderPipeline* Pipeline;
-        D3DRENDERSTATETYPE State;
-        unsigned long Saved;
     };
 
     struct ShadowInterfacesScope
@@ -814,10 +785,10 @@ namespace
 
         PipelineApplyRsTable(m_Pipeline, RS_UNLIT_BLEND);
         PipelineSetModelview(m_Pipeline, static_cast<ICamera*>(camera)->GetViewTransform());
-        ShadowRenderStateScope depthFunction(m_Pipeline, D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
-        ShadowRenderStateScope cullMode(m_Pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
-        ShadowRenderStateScope depthBias(m_Pipeline, D3DRS_ZBIAS, SHADOW_DEPTH_BIAS);
-        ShadowRenderStateScope depthWrite(m_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
+        const SavedRenderState depthFunction(m_Pipeline, D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+        const SavedRenderState cullMode(m_Pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
+        const SavedRenderState depthBias(m_Pipeline, D3DRS_ZBIAS, SHADOW_DEPTH_BIAS);
+        const SavedRenderState depthWrite(m_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
         PipelineSetTextureStageState(m_Pipeline, 0, D3DTSS_TEXCOORDINDEX, 0);
         PipelineSetTextureStageTexture(m_Pipeline, 0, handle);
         PipelineApplyTssTable(m_Pipeline, 0, TSS_TEXTURE_TIMES_CURRENT);
@@ -951,7 +922,7 @@ namespace
     {
         if (m_Renderer == nullptr)
             return GR_OK;
-        AppearanceRenderStateScope savedState(m_Pipeline);
+        const SavedRenderState ambient(m_Pipeline, D3DRS_AMBIENT, (int)COLOR_OPAQUE_WHITE);
         IDAComponent* const override = s_Overrides[6];
         CCameraBlob* blob = m_Camera;
         blob->BindArg(camera, 0, 1);

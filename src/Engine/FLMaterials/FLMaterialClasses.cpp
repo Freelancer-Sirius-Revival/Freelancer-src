@@ -231,32 +231,6 @@ namespace
         }
     }
 
-    // Saves a render state; the destructor restores it when Active is set.
-    struct FlmRenderStateRestore
-    {
-        IRenderPipeline* Pipeline;
-        D3DRENDERSTATETYPE State;
-        int SavedValue;
-        bool Active;
-
-        FlmRenderStateRestore(IRenderPipeline* pipeline, D3DRENDERSTATETYPE state)
-            : Pipeline(pipeline), State(state), Active(false)
-        {
-            Pipeline->GetRenderState(State, &SavedValue);
-        }
-        // Retail: 0x066f3080
-        void Restore()
-        {
-            Active = false;
-            Pipeline->SetRenderState(State, SavedValue);
-        }
-        ~FlmRenderStateRestore() noexcept(false)
-        {
-            if (Active)
-                Restore();
-        }
-    };
-
     // An override value is set on the root instance, a draw can be for one of its parts.
     bool LookupRootInstanceValue(InstanceIndex instance, void** out)
     {
@@ -334,16 +308,10 @@ namespace
         NomadCopyMesh(context->SourceVertices, start, count, positionOut, colorOut, textureOut, stage, color, phase, &light);
         vbMgr->UnlockVertexMemory(&lockOut);
 
-        FlmRenderStateRestore depthWrite(pipeline, D3DRS_ZWRITEENABLE);
-        depthWrite.Pipeline->SetRenderState(depthWrite.State, FALSE);
-        depthWrite.Active = true;
-        FlmRenderStateRestore cullMode(pipeline, D3DRS_CULLMODE);
-        cullMode.Pipeline->SetRenderState(cullMode.State, D3DCULL_NONE);
-        cullMode.Active = true;
+        const SavedRenderState depthWrite(pipeline, D3DRS_ZWRITEENABLE, FALSE);
+        const SavedRenderState cullMode(pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
         pipeline->DrawIndexedPrimitiveVB(prim, lockOut.Listing.VertexBuffer, lockOut.Listing.BaseVertex,
                                         count, context->Indices + ibStart, indexSpan, 0);
-        cullMode.Restore();
-        depthWrite.Restore();
         return GR_OK;
     }
 
@@ -351,17 +319,10 @@ namespace
                                 unsigned long prim, unsigned long start, unsigned long count,
                                 unsigned long ibStart, unsigned long indexSpan, unsigned long flags)
     {
-        FlmRenderStateRestore depthWrite(pipeline, D3DRS_ZWRITEENABLE);
-        pipeline->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
-        depthWrite.Active = true;
-        FlmRenderStateRestore depthFunction(pipeline, D3DRS_ZFUNC);
-        pipeline->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
-        depthFunction.Active = true;
-        const Genresult result = FlmMeshDrawPass(pipeline, rpDraw, vbMgr, context, prim, start,
-                                                count, ibStart, indexSpan, flags);
-        depthFunction.Restore();
-        depthWrite.Restore();
-        return result;
+        const SavedRenderState depthWrite(pipeline, D3DRS_ZWRITEENABLE, FALSE);
+        const SavedRenderState depthFunction(pipeline, D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+        return FlmMeshDrawPass(pipeline, rpDraw, vbMgr, context, prim, start, count, ibStart,
+                              indexSpan, flags);
     }
 
     // Draws nothing while the animation is off.
@@ -404,24 +365,6 @@ namespace
         mesh->CloseFaceGroup();
     }
 
-    struct ScopedWireRenderState
-    {
-        IRenderPipeline* Pipeline;
-        D3DRENDERSTATETYPE State;
-        unsigned long Value;
-        ScopedWireRenderState(IRenderPipeline* pipeline, D3DRENDERSTATETYPE state,
-                              unsigned long value)
-            : Pipeline(pipeline), State(state)
-        {
-            PipelineGetRenderState(Pipeline, State, &Value);
-            PipelineSetRenderState(Pipeline, State, value);
-        }
-        ~ScopedWireRenderState() noexcept(false)
-        {
-            PipelineSetRenderState(Pipeline, State, Value);
-        }
-    };
-
     Genresult SubmitWireGeometry(const unsigned long& wireColor, IRenderPipeline* pipeline, IVertexBufferManager* vertexBufferManager,
                         unsigned long* groupCursor, MaterialSubmitContext* context, unsigned long startArg,
                         unsigned long countArg, unsigned long indexSpanArg)
@@ -434,8 +377,8 @@ namespace
         {
             if (startArg == 0)
             {
-                ScopedWireRenderState lighting(pipeline, D3DRS_LIGHTING, TRUE);
-                ScopedWireRenderState color(pipeline, D3DRS_AMBIENT, wireColor);
+                const SavedRenderState lighting(pipeline, D3DRS_LIGHTING, TRUE);
+                const SavedRenderState ambient(pipeline, D3DRS_AMBIENT, (int)wireColor);
                 (static_cast<IVMeshWire*>(wireReference.Object))->Draw();
             }
             return GR_OK;
@@ -509,9 +452,7 @@ namespace
         const unsigned long indexSpan = indexSpanArg;
         const unsigned long flags = flagsArg;
 
-        unsigned long savedAmbient = 0;
-        PipelineGetRenderState(pipeline, D3DRS_AMBIENT, &savedAmbient);
-        PipelineSetRenderState(pipeline, D3DRS_AMBIENT, COLOR_OPAQUE_WHITE);
+        const SavedRenderState ambient(pipeline, D3DRS_AMBIENT, (int)COLOR_OPAQUE_WHITE);
 
         if (g_FlmEngineOuter != nullptr)
         {
@@ -530,8 +471,6 @@ namespace
 
         FlmMeshDrawPass(pipeline, rpDraw, vbMgr, context, prim, start, count, ibStart, indexSpan,
                         flags);
-
-        PipelineSetRenderState(pipeline, D3DRS_AMBIENT, savedAmbient);
         return GR_OK;
     }
 
@@ -734,20 +673,10 @@ Genresult CBackdropMaterial::DrawBackdrop(MaterialSubmitContext* context, unsign
     if (context == nullptr || context->ReplacedMaterial == nullptr)
         return GR_GENERIC;
 
-    FlmRenderStateRestore depth(m_Pipeline, D3DRS_ZENABLE);
-    depth.Pipeline->SetRenderState(depth.State, FALSE);
-    depth.Active = true;
-    FlmRenderStateRestore depthWrite(m_Pipeline, D3DRS_ZWRITEENABLE);
-    depthWrite.Pipeline->SetRenderState(depthWrite.State, FALSE);
-    depthWrite.Active = true;
-    FlmRenderStateRestore depthFunction(m_Pipeline, D3DRS_ZFUNC);
-    depthFunction.Pipeline->SetRenderState(depthFunction.State, D3DCMP_ALWAYS);
-    depthFunction.Active = true;
-    Genresult result = SubmitReplacedMaterial(context, prim, start, count, ibStart, indexSpan, flags);
-    depthFunction.Restore();
-    depthWrite.Restore();
-    depth.Restore();
-    return result;
+    const SavedRenderState depthTest(m_Pipeline, D3DRS_ZENABLE, FALSE);
+    const SavedRenderState depthWrite(m_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
+    const SavedRenderState depthFunction(m_Pipeline, D3DRS_ZFUNC, D3DCMP_ALWAYS);
+    return SubmitReplacedMaterial(context, prim, start, count, ibStart, indexSpan, flags);
 }
 
 // Retail: 0x066f4000

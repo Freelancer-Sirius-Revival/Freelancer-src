@@ -1,4 +1,4 @@
-// Functions that call the render pipeline with the caller's types.
+// Functions that call the render pipeline with the caller's types, and a saved render state.
 //
 // Retail: rp8.dll.
 
@@ -50,6 +50,34 @@ inline Genresult PipelineGetRenderState(IRenderPipeline* pipeline, D3DRENDERSTAT
     *out = (unsigned long)value;
     return result;
 }
+
+// Restores a render state at the end of the scope. Saved states are restored in reverse order.
+class SavedRenderState
+{
+public:
+    SavedRenderState(IRenderPipeline* pipeline, D3DRENDERSTATETYPE state)
+        : m_Pipeline(pipeline), m_State(state)
+    {
+        m_Pipeline->GetRenderState(m_State, &m_Value);
+    }
+    // Also sets the state to value.
+    SavedRenderState(IRenderPipeline* pipeline, D3DRENDERSTATETYPE state, int value)
+        : SavedRenderState(pipeline, state)
+    {
+        m_Pipeline->SetRenderState(m_State, value);
+    }
+    ~SavedRenderState()
+    {
+        m_Pipeline->SetRenderState(m_State, m_Value);
+    }
+    SavedRenderState(const SavedRenderState&) = delete;
+    SavedRenderState& operator=(const SavedRenderState&) = delete;
+
+private:
+    IRenderPipeline* m_Pipeline;
+    D3DRENDERSTATETYPE m_State;
+    int m_Value = 0;
+};
 
 inline Genresult PipelineSetTextureStageState(IRenderPipeline* pipeline, unsigned long stage,
                                                unsigned long type, unsigned long value)
