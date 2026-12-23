@@ -29,6 +29,9 @@ void ServerPluginsUpdate(DecompHookStep step);
 // The CONNECT hooks.
 void ServerPluginsConnect(unsigned int clientID, DecompHookStep step);
 
+// Runs the hooks of an event. true when a BEFORE hook refused it.
+bool ServerPluginsRunHooks(DecompServerHook hookID, DecompHookStep step, void* args);
+
 // The hooks of a call of a client. true when a BEFORE hook refused it.
 bool ServerPluginsClientCall(DecompServerHook hookID, DecompHookStep step, DecompServerCallArgs& args);
 

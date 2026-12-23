@@ -57,6 +57,7 @@
     <ClInclude Include="GF\BaseDB.h" />
     <ClInclude Include="AntiCheat.h" />
     <ClInclude Include="ServerPlugins.h" />
+    <ClInclude Include="ServerPluginEvents.h" />
     <ClInclude Include="..\..\include\Decomp\PluginServer.h" />
   </ItemGroup>
   <ItemGroup>
@@ -100,6 +101,7 @@
     <ClCompile Include="SrvMisc.cpp" />
     <ClCompile Include="ServerPlugins.cpp" />
     <ClCompile Include="ServerPluginCalls.cpp" />
+    <ClCompile Include="ServerPluginEvents.cpp" />
     <ClCompile Include="Space\PubSpace.cpp" />
     <ClCompile Include="GF\PubGF.cpp" />
   </ItemGroup>

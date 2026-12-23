@@ -4,6 +4,7 @@
 // Retail: Server.dll, Server\Space\EqObj.cpp, class EqObj.
 
 #include "SrvGameObject.h"
+#include "../ServerPluginEvents.h"
 #include "Common/Constants.h"
 #include "Common/Timing.h"
 #include "Server/StarSystem.h"
@@ -341,6 +342,8 @@ void CSrvEqObj::MunitionHitShield(CEShield* shield, Archetype::CMunitionArchetyp
 // Retail: 0x06ce9500
 void CSrvEqObj::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage)
 {
+    if (ServerPluginsExplosionHit(*this, damage))
+        return;
     if (ExplosionHitShield(blast, damage))
         return;
     ExplosionHitHull(blast, damage);
@@ -870,7 +873,8 @@ bool CSrvEqObj::DamageShield(CEShield* shield, float damage, DamageList& out)
     if (newHitPts == current)
         return false;
 
-    out.AddDamageEntry(shield->GetID(), newHitPts, DamageEntry::SubObjFate::NONE);
+    if (!ServerPluginsAddDamageEntry(*this, out, shield->GetID(), current, newHitPts))
+        return false;
 
     float const maximum = shield->GetMaxHitPoints();
     float const relNew = (maximum != 0.0f) ? newHitPts / maximum : 0.0f;
@@ -1160,6 +1164,7 @@ void CSrvEqObj::ApplyDamageList(DamageList& damage)
         !IsDestroyed() &&
         !Ceqobj()->GetWeaponsOffline())
     {
+        CServerPluginsDestroyCause const cause(damage);
         Destroy(DESTROY_FUSE, damage.InflictorID);
     }
 
