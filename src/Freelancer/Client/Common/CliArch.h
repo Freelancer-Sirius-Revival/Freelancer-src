@@ -94,13 +94,16 @@ namespace Archetype
         int m_RefCount;
 
     private:
-        void* m_PendingLoad;
         std::vector<CliMaterialPathPair> m_MaterialPaths;
         std::vector<CliMaterialEntry*> m_ResolvedEntries;
         std::vector<CliDistanceRecord> m_DistanceRecords;
 
     protected:
-        unsigned char m_StateFlags;
+        bool m_CacheBuilt;
+        bool m_MaterialsRealized;
+        bool m_MaterialsHookedUp;
+        bool m_HitEffectsLoaded;
+        bool m_LODPickDone;
 
         // Copies every member. m_LODHead gets its own copy of the list.
         void AssignRootMembers(CCliObjArchetype const* src);

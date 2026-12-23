@@ -52,16 +52,6 @@ namespace Archetype
     // Types and helpers local to this file.
     namespace
     {
-        // The bits of m_StateFlags.
-        enum CliObjStateFlags : unsigned char
-        {
-            CLI_OBJ_FLAG_CACHE_BUILT = 0x01,
-            CLI_OBJ_FLAG_MATERIALS_REALIZED = 0x02,
-            CLI_OBJ_FLAG_ENGINE_SIDE = 0x04,
-            CLI_OBJ_FLAG_HIT_EFFECTS_LOADED = 0x08,
-            CLI_OBJ_FLAG_LOD_PICK_DONE = 0x10,
-        };
-
         CCliShipArchetype* AsCliShip(ICliObj* companion)
         {
             return static_cast<CCliShipArchetype*>(companion);
@@ -181,8 +171,11 @@ namespace Archetype
         , m_LODPick(NO_LOD_DISTANCE)
         , m_BoundRoot(nullptr)
         , m_RefCount(0)
-        , m_PendingLoad(nullptr)
-        , m_StateFlags(0)
+        , m_CacheBuilt(false)
+        , m_MaterialsRealized(false)
+        , m_MaterialsHookedUp(false)
+        , m_HitEffectsLoaded(false)
+        , m_LODPickDone(false)
     {
         m_EnvmapMaterial.Clear();
     }
@@ -317,13 +310,16 @@ namespace Archetype
         m_EnvmapMaterial.Value = src->m_EnvmapMaterial.Value;
         m_BoundRoot = src->m_BoundRoot;
         m_RefCount = src->m_RefCount;
-        m_PendingLoad = src->m_PendingLoad;
 
         m_MaterialPaths = src->m_MaterialPaths;
         m_ResolvedEntries = src->m_ResolvedEntries;
         m_DistanceRecords = src->m_DistanceRecords;
 
-        m_StateFlags = src->m_StateFlags;
+        m_CacheBuilt = src->m_CacheBuilt;
+        m_MaterialsRealized = src->m_MaterialsRealized;
+        m_MaterialsHookedUp = src->m_MaterialsHookedUp;
+        m_HitEffectsLoaded = src->m_HitEffectsLoaded;
+        m_LODPickDone = src->m_LODPickDone;
     }
 
     // Retail: 0x00406970
@@ -374,10 +370,10 @@ namespace Archetype
     // Retail: 0x00407100
     bool CCliObjArchetype::BuildMaterialCache(bool applyNow)
     {
-        if ((m_StateFlags & CLI_OBJ_FLAG_CACHE_BUILT) != 0)
+        if (m_CacheBuilt)
             return true;
 
-        m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_CACHE_BUILT);
+        m_CacheBuilt = true;
 
         bool const forceApply = applyNow;
 
@@ -396,7 +392,7 @@ namespace Archetype
             m_ResolvedEntries.push_back(rootEntry);
 
         if (applyNow)
-            m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_MATERIALS_REALIZED);
+            m_MaterialsRealized = true;
 
         return true;
     }
@@ -405,16 +401,16 @@ namespace Archetype
     // Retail: 0x00407320
     void CCliObjArchetype::RealizeMaterials()
     {
-        if ((m_StateFlags & CLI_OBJ_FLAG_MATERIALS_REALIZED) == 0)
+        if (!m_MaterialsRealized)
         {
-            m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_MATERIALS_REALIZED);
+            m_MaterialsRealized = true;
             for (CliMaterialEntry* const entry : m_ResolvedEntries)
                 ForceRealizeMaterialEntry(entry);
         }
 
-        if ((m_StateFlags & CLI_OBJ_FLAG_ENGINE_SIDE) == 0)
+        if (!m_MaterialsHookedUp)
         {
-            m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_ENGINE_SIDE);
+            m_MaterialsHookedUp = true;
             if (m_BoundRoot->IsLoaded())
                 HookUpEngineMaterials(m_BoundRoot->EngineIndex);
         }
@@ -424,22 +420,24 @@ namespace Archetype
     // Retail: 0x00406d20
     void CCliObjArchetype::ReleaseResources()
     {
-        if ((m_StateFlags & CLI_OBJ_FLAG_CACHE_BUILT) != 0)
+        if (m_CacheBuilt)
         {
             for (CliMaterialEntry*& entry : m_ResolvedEntries)
                 ReleaseMaterialEntrySlot(&entry);
             m_ResolvedEntries.clear();
-            m_StateFlags = (unsigned char)(m_StateFlags & ~(CLI_OBJ_FLAG_CACHE_BUILT | CLI_OBJ_FLAG_MATERIALS_REALIZED));
+            m_CacheBuilt = false;
+            m_MaterialsRealized = false;
         }
 
         ReleaseHitEffects();
-        m_StateFlags = (unsigned char)(m_StateFlags & ~(CLI_OBJ_FLAG_ENGINE_SIDE | CLI_OBJ_FLAG_LOD_PICK_DONE));
+        m_MaterialsHookedUp = false;
+        m_LODPickDone = false;
     }
 
     // Retail: 0x004074f0
     void CCliObjArchetype::LoadHitEffects()
     {
-        m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_HIT_EFFECTS_LOADED);
+        m_HitEffectsLoaded = true;
         for (CliDistanceRecord& record : m_DistanceRecords)
             record.Apply();
     }
@@ -447,12 +445,12 @@ namespace Archetype
     // Retail: 0x00407530
     void CCliObjArchetype::ReleaseHitEffects()
     {
-        if ((m_StateFlags & CLI_OBJ_FLAG_HIT_EFFECTS_LOADED) == 0)
+        if (!m_HitEffectsLoaded)
             return;
 
         for (CliDistanceRecord& record : m_DistanceRecords)
             record.ClearLiveEffects();
-        m_StateFlags = (unsigned char)(m_StateFlags & ~CLI_OBJ_FLAG_HIT_EFFECTS_LOADED);
+        m_HitEffectsLoaded = false;
     }
 
     // Helpers local to this file.
@@ -487,28 +485,28 @@ namespace Archetype
     // Retail: 0x00407380
     unsigned long CCliObjArchetype::Load(int)
     {
-        if ((m_StateFlags & CLI_OBJ_FLAG_CACHE_BUILT) == 0)
+        if (!m_CacheBuilt)
         {
             if (BuildMaterialCache(true))
                 RealizeMaterials();
         }
 
-        if ((m_StateFlags & CLI_OBJ_FLAG_HIT_EFFECTS_LOADED) == 0)
+        if (!m_HitEffectsLoaded)
             LoadHitEffects();
 
-        if ((m_StateFlags & CLI_OBJ_FLAG_LOD_PICK_DONE) != 0)
+        if (m_LODPickDone)
             return 1;
 
         if (!m_BoundRoot->IsLoaded())
         {
-            m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_LOD_PICK_DONE);
+            m_LODPickDone = true;
             return 1;
         }
 
         if (m_LODHead == nullptr)
         {
             m_LODPick = NO_LOD_DISTANCE;
-            m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_LOD_PICK_DONE);
+            m_LODPickDone = true;
             return 1;
         }
 
@@ -518,7 +516,7 @@ namespace Archetype
             solarOrShip = true;
 
         m_LODPick = ComputeLODPick(m_BoundRoot->EngineIndex, m_LODHead, nullptr, solarOrShip);
-        m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_LOD_PICK_DONE);
+        m_LODPickDone = true;
         return 1;
     }
 
@@ -1341,8 +1339,8 @@ namespace Archetype
     unsigned long CCliMunitionArchetype::Load(int loadMode)
     {
         bool skipEffectRebuild =
-            ((m_StateFlags & CLI_OBJ_FLAG_CACHE_BUILT) != 0) &&
-            ((m_StateFlags & CLI_OBJ_FLAG_HIT_EFFECTS_LOADED) != 0);
+            m_CacheBuilt &&
+            m_HitEffectsLoaded;
 
         unsigned long result = CCliObjArchetype::Load(loadMode);
 
@@ -1599,8 +1597,8 @@ namespace Archetype
     // Retail: 0x0040a3b0
     unsigned long CCliLauncherArchetype::Load(int loadMode)
     {
-        bool const wasLoaded = (m_StateFlags & CLI_OBJ_FLAG_CACHE_BUILT) != 0 &&
-                                (m_StateFlags & CLI_OBJ_FLAG_HIT_EFFECTS_LOADED) != 0;
+        bool const wasLoaded = m_CacheBuilt &&
+                                m_HitEffectsLoaded;
 
         unsigned long const result = CCliObjArchetype::Load(loadMode);
         if (wasLoaded)
