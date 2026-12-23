@@ -224,6 +224,7 @@ Events that scenarios check most. `wait_event` can wait for the events marked wi
 | `dplay_connect`, `dplay_message` | The client's connect call; `kind` `connect_complete`, `enum_hosts_response` and others |
 | `chat_packet`* | A chat message sent: kind `client` or `server`, `text`. The first 50. |
 | `group_message`* | A group message sent: `kind` as for the event `group` of the [second player](#second-player), `side` (`client`, `server`), `to`, `player`; also counted as `group_message.<kind>` |
+| `mark_packet`* | A mark on an object in space sent to a client: `kind` `set` or `cleared`, `to`, `object`; also counted as `mark_packet.<kind>` |
 | `anticheat`*, `cheat_detected`*, `connection_limit`* | Server log lines about reports, the original's detector and connection limits: kind, `finding`, `hit`, `text` |
 | `server_limit` | The connection limit lines of the server's console |
 | `light_summary` | `max_enabled_lights` of the run (`light_count`) |
@@ -601,6 +602,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `mp_plugin_load.ini` | A server plugin (`fl_probe/test_plugins/sample_server.cpp`): the hooks of the server, of chat and of a client's calls run, an answer from the plugin, a dropped chat line. |
 | `mp_flhook_*.ini` | FLHook (`plugins/flhook`) on the dedicated server. |
 | `mp_flhook_helpers.ini` | FLHook's helpers for players, ships and bases, run by the FLHook plugin `fl_probe/test_plugins/flhook_helpers`. |
+| `mp_flhook_mark.ini`, `mp_flhook_message.ini`, `mp_flhook_sound_stats.ini` | FLHook's plugins of these names. `fl_probe/test_plugins/flhook_stats` copies the file that stats writes to the log. |
 | `compat_original_server.ini` | The decomp's client on the original game's server. |
 | `scene_*.ini`, `space_flight_video.ini`, `space_frame_dissect.ini`, `space_save_pilot.ini`, `menu_rp9_wireframe.ini` | Pictures and clips of the guides. |
 | `space_light_count.ini` | Lights per object above the original's limit of four. |
