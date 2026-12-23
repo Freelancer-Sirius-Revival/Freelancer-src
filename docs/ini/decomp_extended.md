@@ -36,10 +36,11 @@ The startup log lists the full paths of loaded files or reports that no file was
 
 ## `[Accounts]`
 
-Declared in [AccountLimits.h](../../src/include/Common/AccountLimits.h).
+Declared in [PlayerDB.cpp](../../src/Game/Server/PlayerDB.cpp), [AccountLimits.h](../../src/include/Common/AccountLimits.h).
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
+| `character_name_index` | bool | true | - | true, false | server | A server keeps the names of all characters in the file character_names.txt beside the account folders and opens only the character files that are new or have changed since its last start. Off, as in the original, it opens all of them at every start. |
 | `max_characters` | int | 5 | characters | 1 to 15 | client and server, must match | Maximum characters per multiplayer account. The server sends the list in one packet; 15 characters with the longest names and 255 items each fit the default [Network] max_server_packet_size. |
 
 ## `[AI]`

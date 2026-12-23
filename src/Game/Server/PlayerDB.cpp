@@ -6,7 +6,9 @@
 
 #include "Server/Pub.h"
 #include "Server/PlayerDB.h"
+#include "CharacterNameIndex.h"
 #include "Common/AccountLimits.h"
+#include "Common/DecompExtended.h"
 #include "Common/PhySys.h"
 #include "Common/FLIDMaker.h"
 #include "Server/PlayerData.h"
@@ -35,6 +37,7 @@
 #include <vector>
 #include <list>
 #include <map>
+#include <memory>
 #include <new>
 #include <utility>
 #include <io.h>
@@ -68,6 +71,19 @@ namespace
     // Replaced by <exe dir>\CheatMessage.txt on a multiplayer server: raw UTF-16, at most
     // CHEAT_MESSAGE_CHARS characters.
     wchar_t s_CheatMessage[CHEAT_MESSAGE_CHARS] = L"Possible cheating detected: ";
+
+    bool s_UseCharacterNameIndex = true;
+
+    const DecompExtended::Key PLAYER_DB_KEYS[] = {
+        DecompExtended::Bool("Accounts", "character_name_index", &s_UseCharacterNameIndex, true,
+                             DecompExtended::SIDE_SERVER,
+                             "A server keeps the names of all characters in the file "
+                             "character_names.txt beside the account folders and opens only the "
+                             "character files that are new or have changed since its last start. "
+                             "Off, as in the original, it opens all of them at every start."),
+    };
+
+    DecompExtended::Registration s_PlayerDBKeysRegistration(PLAYER_DB_KEYS);
 } // namespace
 
 char g_ServerLastSavePath[MAX_PATH];
@@ -552,7 +568,7 @@ namespace
 
 // Reads the name, the ban and the characters of an account folder. Returns the account that had the
 // same name before; the caller frees it.
-CAccount* PlayerDB::RegisterAccountFolder(const char* accountDir)
+CAccount* PlayerDB::RegisterAccountFolder(const char* accountDir, CharacterNameIndex* names)
 {
     CAccount* const account = new CAccount();
     account->InitFromFolder(accountDir);
@@ -579,8 +595,15 @@ CAccount* PlayerDB::RegisterAccountFolder(const char* accountDir)
         char savePath[MAX_PATH];
         _makepath_s(savePath, sizeof(savePath), nullptr, accountDir,
                     fileFind.name, nullptr);
-        CaseInsensitiveWString characterName;
-        ReadCharacterName(savePath, characterName);
+        auto const readName = [&]
+        {
+            CaseInsensitiveWString name;
+            ReadCharacterName(savePath, name);
+            return std::wstring(name.c_str());
+        };
+        std::wstring const nameInFile =
+            names != nullptr ? names->GetName(accountDir, fileFind, readName) : readName();
+        CaseInsensitiveWString const characterName(nameInFile.c_str());
         if (!characterName.empty())
         {
             // the name, not the file name
@@ -618,6 +641,11 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers)
             _findclose(dirHandle);
         }
 
+        unsigned int const startTime = timeGetTime();
+        std::unique_ptr<CharacterNameIndex> names;
+        if (s_UseCharacterNameIndex)
+            names = std::make_unique<CharacterNameIndex>(s_AccountRootDir);
+
         std::list<CAccount*> replacedAccounts;
         for (std::string const& directory : accountDirs)
         {
@@ -625,7 +653,7 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers)
             _makepath_s(accountDir, sizeof(accountDir), nullptr, s_AccountRootDir,
                         directory.c_str(), nullptr);
 
-            CAccount* replaced = RegisterAccountFolder(accountDir);
+            CAccount* replaced = RegisterAccountFolder(accountDir, names.get());
             if (replaced == nullptr)
                 continue;
 
@@ -644,6 +672,13 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers)
             TakeOverCharacters(m_AccountNameMap[replaced->Name], replaced, m_CharacterIDMap);
             delete replaced;
         }
+
+        if (names != nullptr)
+            names->Write();
+        g_Fdump(FDUMP_NOTICE, "%s(%d) : %u accounts with %u characters in %u ms, %u names from the index",
+                __FILE__, __LINE__, (unsigned int)m_AccountNameMap.size(),
+                (unsigned int)m_CharacterIDMap.size(), timeGetTime() - startTime,
+                (unsigned int)(names != nullptr ? names->GetKnownCount() : 0));
     }
 
     LoadCheatMessage();
@@ -1310,7 +1345,7 @@ LoginStatus PlayerDB::LoadUserData(const LoginInfo& info, unsigned int sessionID
         // The folder was added while the server runs.
         CaseInsensitiveWString accountName(info.AccountName, charsRead);
         if (FindAccountFromName(accountName) == nullptr)
-            RegisterAccountFolder(accountDir);
+            RegisterAccountFolder(accountDir, nullptr);
     }
 
     return m_PlayerSlots[sessionID - 1].LoginAccount(accountDir, info,

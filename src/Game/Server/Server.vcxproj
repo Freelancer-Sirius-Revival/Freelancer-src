@@ -52,6 +52,7 @@
     <ClInclude Include="SaveGame.h" />
     <ClInclude Include="..\..\include\Server\ISave.h" />
     <ClInclude Include="ServerFuse.h" />
+    <ClInclude Include="CharacterNameIndex.h" />
     <ClInclude Include="ServerInternal.h" />
     <ClInclude Include="Space\SrvGameObject.h" />
     <ClInclude Include="GF\BaseDB.h" />
@@ -105,6 +106,7 @@
     <ClCompile Include="ServerPluginConnections.cpp" />
     <ClCompile Include="ServerPluginEvents.cpp" />
     <ClCompile Include="ServerPluginPlayers.cpp" />
+    <ClCompile Include="CharacterNameIndex.cpp" />
     <ClCompile Include="ServerPluginCharacters.cpp" />
     <ClCompile Include="Space\PubSpace.cpp" />
     <ClCompile Include="GF\PubGF.cpp" />

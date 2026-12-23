@@ -39,6 +39,8 @@ typedef std::basic_string<wchar_t, CaseInsensitiveWcharTraits> CaseInsensitiveWS
 // The file names of characters, "<hash>.fl".
 typedef std::basic_string<char, CaseInsensitiveCharTraits> CaseInsensitiveString;
 
+class CharacterNameIndex;
+
 // One account: a folder with character files.
 class SERVER_API CAccount
 {
@@ -134,7 +136,8 @@ public:
     std::map<CaseInsensitiveWString, CAccount*> const& GetAccountNameMap() const { return m_AccountNameMap; }
 
 private:
-    CAccount* RegisterAccountFolder(const char* accountDir);
+    // names is null after the start of the server.
+    CAccount* RegisterAccountFolder(const char* accountDir, CharacterNameIndex* names);
     bool CreateAccount(const LoginInfo& info);  // retail: create_account
     // retail: load_user_data
     LoginStatus LoadUserData(const LoginInfo& info, unsigned int sessionID);

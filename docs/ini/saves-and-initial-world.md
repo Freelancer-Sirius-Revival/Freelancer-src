@@ -10,6 +10,7 @@ The default user directory is `<Documents>\My Games\Freelancer`. [`[Paths]`](dec
 |---|---|---|
 | `InitialWorld.ini` | Data folder | `freelancer.ini` `[Freelancer] initial_world` (server) and `[Data] Groups` (reputation); see [freelancer-ini.md](freelancer-ini.md) |
 | Character saves `<name>.fl` | `Accts\<account folder>\` under the user directory in single player, `Accts\MultiPlayer\<account folder>\` on a multiplayer server | The account folder is the account name in single player and a hash of it in multiplayer. |
+| `character_names.txt` | `Accts\MultiPlayer\` on a multiplayer server | Fixed name. The names of all characters, written by the server at its start ([`[Accounts] character_name_index`](decomp_extended.md#accounts)). |
 | `Restart.fl`, `AutoSave.fl` | Single-player account folder | Reserved names by default (see below) |
 | `NewCharacter.fl` (single-player), `MPNewCharacter.fl` (multiplayer), `NewPlayer.fl` | **directory of the running executable** | fixed names. The repository's `bin` folder contains `MPNewCharacter.fl` and `NewPlayer.fl`; `NewCharacter.fl` is not present in this checkout. |
 

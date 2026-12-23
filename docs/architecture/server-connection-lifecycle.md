@@ -159,7 +159,7 @@ The accounts of a multiplayer server are folders in `Accts\MultiPlayer` of the s
 - A missing folder is created when the login carries the create flag and the server allows new players (FLServer's "Allow new players"). Otherwise the status is `LOGIN_NO_ACCOUNT`.
 - The `name` file in the folder holds the account name. A name that does not match gives `LOGIN_NO_ACCOUNT`.
 - A `banned` file marks the account as banned and an `admin` file gives it admin rights. [[CAccount::InitFromFolder]] reads both when [[PlayerDB::Init]] indexes the folders at server start. Admin rights allow universe chat and, on a decomp server, the `/teleport` command ([Nav map teleport](#/guide/dormant-features?section=nav-map-teleport-nav-map-teleport)).
-- Each `.fl` file in the folder is one character.
+- Each `.fl` file in the folder is one character. [[PlayerDB::Init]] needs the names of all characters. [[CharacterNameIndex]] keeps them in `character_names.txt` beside the account folders, with the size and the time of each file, so only files that are new or have changed are opened (`[Accounts] character_name_index`, on by default).
 
 [[PlayerData::LoginAccount]] refuses a locked or banned account. Otherwise it stores the client ID in the slot and in the account, which marks the slot as occupied, and loads the account's characters. On an accepted login `Server.dll` resets the session's anticheat state, sends `PLAYER_LOGIN` to the controllers and counts the login. `RemoteClient.dll` notes the accepted status as it sends the response ([[CClientImpl::SendServerLoginResponse]]): from then on the connection accepts every client packet type and no longer counts as pending.
 
