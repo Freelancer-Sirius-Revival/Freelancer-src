@@ -5,8 +5,6 @@
 called when chat-text is being sent to a player, we reformat it(/set chatfont)
 **************************************************************************************************************/
 
-#define HAS_FLAG(a, b) ((a).wscFlags.find(b) != -1)
-
 // Decomp port: the CHAT_DELIVER hook of the decomp's plugin interface. Returns true when the server
 // is not to send the message (FLHook dropped it or sent it reformatted itself).
 bool IChatHook::Deliver(const DecompServerChatDeliverArgs& args)
@@ -33,18 +31,8 @@ bool IChatHook::Deliver(const DecompServerChatDeliverArgs& args)
 				return false;
 			const std::wstring text = buffer.substr(prefix.length());
 
-			if (FLHookConfig::i()->userCommands.userCmdIgnore && ((clientTo & 0xFFFF) != 0))
-			{ // check ignores
-				for (const auto& ci : ClientInfo[client].lstIgnore)
-				{
-					if (HAS_FLAG(ci, L"p") && (clientTo & 0x10000))
-						continue; // no privchat
-					else if (!HAS_FLAG(ci, L"i") && !(ToLower(sender).compare(ToLower(ci.character))))
-						return true; // ignored
-					else if (HAS_FLAG(ci, L"i") && (ToLower(sender).find(ToLower(ci.character)) != -1))
-						return true; // ignored
-				}
-			}
+			if (Hk::Message::IsIgnored(client, sender, !(clientTo & 0x10000)))
+				return true;
 
 			uchar format = 0x00;
 			if (FLHookConfig::i()->userCommands.userCmdSetChatFont)

@@ -194,11 +194,14 @@ source/Helpers/Message.cpp
     through the host's RdlFromXml; FMsgSendChat sends through the host's SendChat.
   - INI_Reader method names to the decomp's (Open, ReadHeader and the others).
   - Bug fix: GetWStringFromIdS read past the list of string DLLs for an id of a DLL not loaded.
+  - Bug fix: /ignore did not count for the universe chat.
 source/Helpers/Client.cpp
   - Player database and account names to the decomp's (TraverseActive, ClientID, SystemID, Name);
     GetAccountDirName asks the server for the folder name (GetCharacterFileName).
   - LockAccountAccess without a kick sets the account's Locked flag instead of patching Server.dll.
   - GetInspect removed; its callers use GetShip.
+  - One function (IsIgnored) for the lists of /ignore. Bug fix: one entry with the flag p stopped the private
+    messages of everybody, and it stopped the other messages of its player too.
   - GetEqType reads the archetype's class and fields instead of comparing virtual table addresses.
   - GetClientIdByShip searches the server's player list.
   - Bug fix: GetCharacterNameByID read a null name for a client without a character.
@@ -297,11 +300,11 @@ source/Features/PluginManager.cpp
 include/Tools/Serialization/Serializer.hpp
   - std::optional<bool>: a setting that the file may leave out and that is not written while empty.
   - Bug fix: a letter such as "ä" made the save fail after the file had been emptied (rename lost all
+  - Bug fix: /givecash lost what the receiver could not hold. It refuses the amount.
+  - Bug fix: /ignorelist showed "%s" instead of the names and flags.
     its tags that way), and such letters of a JSON file appeared wrong in the game. Texts are UTF-8 now.
   - Bug fix: a file that is no valid JSON was overwritten with the default settings. It stays now, and
     the first save after it keeps a copy, <file>.unreadable.
-  - Bug fix: /givecash lost what the receiver could not hold. It refuses the amount.
-  - Bug fix: /ignorelist showed "%s" instead of the names and flags.
   - A save writes <file>.tmp first and then replaces the file.
 source/CCmds.cpp
   - New command rehash (right settings): FLHook's documentation names the right, the fork has no command.

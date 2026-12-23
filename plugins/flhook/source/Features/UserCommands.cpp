@@ -350,7 +350,7 @@ void UserCmd_IgnoreList(ClientId& client, [[maybe_unused]] const std::wstring& p
 	int i = 1;
 	for (auto& ignore : ClientInfo[client].lstIgnore)
 	{
-		PrintUserCmdText(client, std::format(L"{} | %s | %s", i, ignore.character.c_str(), ignore.wscFlags));
+		PrintUserCmdText(client, std::format(L"{} | {} | {}", i, ignore.character, ignore.wscFlags));
 		i++;
 	}
 

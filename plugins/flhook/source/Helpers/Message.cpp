@@ -167,23 +167,28 @@ namespace Hk::Message
 		return {};
 	}
 
+	bool IsIgnored(ClientId receiver, const std::wstring& sender, bool privateChat)
+	{
+		if (!FLHookConfig::i()->userCommands.userCmdIgnore)
+			return false;
+
+		const std::wstring name = ToLower(sender);
+		return std::ranges::any_of(ClientInfo[receiver].lstIgnore, [&](const IGNORE_INFO& ignore) {
+			const auto hasFlag = [&ignore](wchar_t flag) { return ignore.wscFlags.find(flag) != std::wstring::npos; };
+			if (hasFlag(L'p') && !privateChat)
+				return false;
+			const std::wstring ignored = ToLower(ignore.character);
+			return hasFlag(L'i') ? name.find(ignored) != std::wstring::npos : name == ignored;
+		});
+	}
+
 	/** Format a chat std::string in accordance with the receiver's preferences and
 	send it. Will check that the receiver accepts messages from sender and
 	refuses to send if necessary. */
 	cpp::result<void, Error> FormatSendChat(uint toClientId, const std::wstring& sender, const std::wstring& text, const std::wstring& textColor)
 	{
-#define HAS_FLAG(a, b) ((a).wscFlags.find(b) != -1)
-
-		if (FLHookConfig::i()->userCommands.userCmdIgnore)
-		{
-			for (const auto& ignore : ClientInfo[toClientId].lstIgnore)
-			{
-				if (!HAS_FLAG(ignore, L"i") && !(ToLower(sender).compare(ToLower(ignore.character))))
-					return {}; // ignored
-				else if (HAS_FLAG(ignore, L"i") && (ToLower(sender).find(ToLower(ignore.character)) != -1))
-					return {}; // ignored
-			}
-		}
+		if (IsIgnored(toClientId, sender, false))
+			return {};
 
 		uchar cFormat;
 		// adjust chatsize
@@ -241,21 +246,16 @@ namespace Hk::Message
 			return {};
 		}
 
-		if (FLHookConfig::i()->userCommands.userCmdIgnore)
+		// Send the message to both the sender and receiver.
+		// Decomp port: one entry with the flag p stopped the private messages of everybody.
+		if (!IsIgnored(toClientId, wscSender.value(), true))
 		{
-			for (auto const& ignore : ClientInfo[toClientId].lstIgnore)
-			{
-				if (HAS_FLAG(ignore, L"p"))
-					return {};
-			}
+			const auto err = FormatSendChat(toClientId, wscSender.value(), text, L"19BD3A");
+			if (err.has_error())
+				return cpp::fail(err.error());
 		}
 
-		// Send the message to both the sender and receiver.
-		auto err = FormatSendChat(toClientId, wscSender.value(), text, L"19BD3A");
-		if (err.has_error())
-			return cpp::fail(err.error());
-
-		err = FormatSendChat(fromClientId, wscSender.value(), text, L"19BD3A");
+		const auto err = FormatSendChat(fromClientId, wscSender.value(), text, L"19BD3A");
 		if (err.has_error())
 			return cpp::fail(err.error());
 
