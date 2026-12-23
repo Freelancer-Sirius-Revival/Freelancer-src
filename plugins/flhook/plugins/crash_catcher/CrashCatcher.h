@@ -31,6 +31,10 @@ namespace Plugins::CrashCatcher
 	{
 		ReturnCode returncode = ReturnCode::Default;
 
+		Config config;
+		// The distances have to be set. Content.dll, which owns one of them, is loaded after the plugins.
+		bool distancesPending = false;
+
 		std::map<ClientId, PendingSave> mapSaveTimes;
 	};
 } // namespace Plugins::CrashCatcher

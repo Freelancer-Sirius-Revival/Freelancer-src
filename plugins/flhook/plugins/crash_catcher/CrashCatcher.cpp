@@ -90,20 +90,28 @@ namespace Plugins::CrashCatcher
 		}
 	}
 
-	const std::vector<Timer> timers = {{SaveCrashingCharacter, 1}};
-
 	/** @ingroup CrashCatcher
 	 * @brief Sets the distances of NPCs
 	 */
-	void LoadSettings()
+	void SetNpcDistances()
 	{
-		const auto config = Serializer::JsonToObject<Config>();
+		if (!global->distancesPending)
+			return;
+		global->distancesPending = false;
 
 		// Decomp port: settings of the server in place of patches of server.dll and content.dll.
-		if (config.npcVisibilityDistance > 0.f)
-			DecompApi::SetSetting("Visibility", "npc_view_distance", std::to_string(config.npcVisibilityDistance));
-		if (config.npcPersistDistance > 0.f)
-			DecompApi::SetSetting("NpcLife", "persist_distance_mp", std::to_string(config.npcPersistDistance));
+		if (global->config.npcVisibilityDistance > 0.f)
+			DecompApi::SetSetting("Visibility", "npc_view_distance", std::to_string(global->config.npcVisibilityDistance));
+		if (global->config.npcPersistDistance > 0.f)
+			DecompApi::SetSetting("NpcLife", "persist_distance_mp", std::to_string(global->config.npcPersistDistance));
+	}
+
+	const std::vector<Timer> timers = {{SaveCrashingCharacter, 1}, {SetNpcDistances, 1}};
+
+	void LoadSettings()
+	{
+		global->config = Serializer::JsonToObject<Config>();
+		global->distancesPending = true;
 	}
 } // namespace Plugins::CrashCatcher
 

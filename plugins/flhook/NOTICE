@@ -349,7 +349,8 @@ plugins/crash_catcher/CrashCatcher.cpp, CrashCatcher.h
     RequestBestPath: the server tests the length of the request.
     FLServer.exe 1b0a0: the correction of a negative or long frame time removed, not replaced.
   - npcVisibilityDistance and npcPersistDistance set the server's [Visibility] npc_view_distance and
-    [NpcLife] persist_distance_mp; 0 leaves the server's value.
+    [NpcLife] persist_distance_mp from the first timer on, when Content.dll is loaded; 0 leaves the
+    server's value.
   - npcSpawnDistance stays in the file without an effect, as in the fork.
   - The time of the save belongs to the character: another character with the same client id is not
     saved.
