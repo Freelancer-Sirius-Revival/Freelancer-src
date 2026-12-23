@@ -2,6 +2,8 @@
 
 #include "probe_internal.h"
 
+#include "../group_message_names.h"
+
 namespace probe {
 
 // ---------------------------------------------------------------------------
@@ -408,9 +410,7 @@ std::string ChatPacketText(const unsigned char* bytes, unsigned long size) {
 }
 
 // A chat message sent: the log event `chat_packet` (kind = the side, `to`, `size`, `text`; the
-// first kChatPacketsLogged of the process), counted as `chat_packet` and `chat_packet.<side>`. A
-// message of the group channel (BaseGroupMessage) also gives the log event `group_message` (kind =
-// its type, `to`, `param`).
+// first kChatPacketsLogged of the process), counted as `chat_packet` and `chat_packet.<side>`.
 void NoteChatPacket(const char* side, int receiver, const unsigned char* bytes, unsigned long size) {
     static volatile LONG s_Logged = 0;
     CountGameEvent("chat_packet");
@@ -418,22 +418,31 @@ void NoteChatPacket(const char* side, int receiver, const unsigned char* bytes, 
     if (InterlockedIncrement(&s_Logged) > kChatPacketsLogged) {
         return;
     }
-    // The packet: its id (2 bytes), the size of the data, the data, the receiver, the sender.
-    constexpr unsigned long kGroupMessagePacketSize = 2 + 4 + 8 + 4 + 4;
-    constexpr unsigned int kChatIdGroupControl = 0x10004;
-    unsigned int sender = 0;
-    if (size == kGroupMessagePacketSize) {
-        std::memcpy(&sender, bytes + 18, sizeof(sender));
-    }
-    if (sender == kChatIdGroupControl) {
-        unsigned int message[2] = {};
-        std::memcpy(message, bytes + 6, sizeof(message));
-        WriteLogLine("\"event\":\"group_message\",\"kind\":\"" + std::to_string(message[0]) + "\",\"to\":" +
-                     std::to_string(receiver) + ",\"param\":" + std::to_string(message[1]) +
-                     ",\"frame\":" + std::to_string(g_TotalFrames));
-    }
     WriteLogLine(std::string("\"event\":\"chat_packet\",\"kind\":\"") + side + "\",\"to\":" + std::to_string(receiver) +
-                 ",\"size\":" + std::to_string(size) + ",\"text\":\"" + JsonEscape(ChatPacketText(bytes, size)) + "\",\"frame\":" + std::to_string(g_TotalFrames));
+                 ",\"size\":" + std::to_string(size) + ",\"text\":\"" + JsonEscape(ChatPacketText(bytes, size)) +
+                 "\",\"frame\":" + std::to_string(g_TotalFrames));
+}
+
+// A chat message to or from ChatAddress::GROUP_CONTROL carries a group message: the id, the size
+// 8, the type and the player, then the receiver and the sender. Logged as `group_message` (kind =
+// the type, `side`, `to`, `player`), counted as `group_message` and `group_message.<kind>`.
+void NoteGroupMessage(const char* side, int receiver, const unsigned char* bytes, unsigned long size) {
+    constexpr unsigned long kGroupMessagePacketSize = 22;
+    constexpr unsigned int kGroupControl = 0x00010004;
+    if (size != kGroupMessagePacketSize) {
+        return;
+    }
+    unsigned int fields[5] = {};  // size, type, player, receiver, sender
+    std::memcpy(fields, bytes + 2, sizeof(fields));
+    if (fields[0] != 8 || (fields[3] != kGroupControl && fields[4] != kGroupControl)) {
+        return;
+    }
+    const std::string kind = GroupMessageName(fields[1]);
+    CountGameEvent("group_message");
+    CountGameEvent("group_message." + kind);
+    WriteLogLine("\"event\":\"group_message\",\"kind\":\"" + kind + "\",\"side\":\"" + side + "\",\"to\":" +
+                 std::to_string(receiver) + ",\"player\":" + std::to_string(fields[2]) + ",\"frame\":" +
+                 std::to_string(g_TotalFrames));
 }
 
 void TracePacket(const char* side, int receiver, const void* data, unsigned long size) {
@@ -442,6 +451,7 @@ void TracePacket(const char* side, int receiver, const void* data, unsigned long
     const unsigned int id = PacketId(bytes, size);
     if (id == kPacketChatMsg) {
         NoteChatPacket(side, receiver, bytes, size);
+        NoteGroupMessage(side, receiver, bytes, size);
     }
     char body[320];
     int n = std::snprintf(body, sizeof(body),

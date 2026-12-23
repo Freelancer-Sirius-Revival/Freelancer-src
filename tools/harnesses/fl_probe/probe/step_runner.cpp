@@ -728,6 +728,10 @@ void AdvanceScenarioPreSwap(void* pipeline) {
             if (step.eventName.rfind("server.", 0) == 0) {
                 OverlayReadServerLog();
             }
+            // second.<event>: the events of the second player's log.
+            if (step.eventName.rfind("second.", 0) == 0) {
+                OverlayReadSecondLog();
+            }
             // since_step = true: the events counted from the start of this step.
             static int eventBase = 0;
             bool sinceStep = false;
