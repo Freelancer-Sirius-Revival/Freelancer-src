@@ -453,8 +453,7 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
 // Retail: 0x004dd730
 int CHUD_Status::FindHardpointRow(char const* hardpoint)
 {
-    // The cache first, matched case-sensitively. strlen runs on every entry, so a null name
-    // with a non-empty cache faults here.
+    // The cache first, matched case-sensitively.
     for (HUDStatusHPRow const& cached : m_HPRowCache)
     {
         if (cached.Hardpoint.compare(0, cached.Hardpoint.size(), hardpoint, std::strlen(hardpoint)) == 0)
@@ -463,10 +462,6 @@ int CHUD_Status::FindHardpointRow(char const* hardpoint)
         }
     }
 
-    if (hardpoint == nullptr)
-    {
-        return 0;
-    }
     unsigned const shipID = GetPlayerShipArchetypeID();
     if (shipID == 0)
     {
@@ -539,8 +534,8 @@ void CHUD_Status::RebuildWeaponList()
             {
                 Archetype::CEquipmentArchetype* const arch = launcher->GetArch();
                 EquipDesc desc;
-                char const* hardpointName = nullptr;
-                if (launcher->GetEquipDesc(desc))
+                char const* hardpointName = "";
+                if (launcher->GetEquipDesc(desc) && desc.Hardpoint.Value != nullptr)
                 {
                     hardpointName = desc.Hardpoint.Value;
                 }
