@@ -4,5 +4,8 @@
     },
     "messages": {
         "suppressInvalidCommands": false
+    },
+    "userCommands": {
+        "userCmdMaxIgnoreList": 20
     }
 }
