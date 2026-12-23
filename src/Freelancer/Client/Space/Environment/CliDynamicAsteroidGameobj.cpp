@@ -329,9 +329,12 @@ void CliDynamicAsteroid::LoadMesh()
     mesh->GetFaceGroupPrimitiveType(&m_PrimitiveType);
     mesh->CloseFaceGroup();
     DALib::g_Renderer->SetArchetypeLOD((intptr_t)engineIndex, 0);
-    DALib::g_Engine->QueryEngineComponent(engineIndex,
-                                        IID_IRenderableMesh,
-                                        reinterpret_cast<void**>(&rMesh));
+    if (DALib::g_Engine->QueryEngineComponent(engineIndex, IID_IRenderableMesh,
+                                            reinterpret_cast<void**>(&rMesh)) < 0)
+    {
+        mesh->Release();
+        return;
+    }
     int vertCount = 0;
     rMesh->GetVertexCount(&vertCount);
     m_MeshVertices.resize((unsigned)vertCount);
@@ -342,10 +345,8 @@ void CliDynamicAsteroid::LoadMesh()
     m_MeshIndices.resize((unsigned)indexCount);
     unsigned short* indices = m_MeshIndices.data();
     rMesh->CopyIndices(&indices, indexCount);
-    if (rMesh != nullptr)
-        rMesh->Release();
-    if (mesh != nullptr)
-        mesh->Release();
+    rMesh->Release();
+    mesh->Release();
 }
 
 // Retail: 0x00525800
