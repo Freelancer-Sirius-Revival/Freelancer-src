@@ -475,54 +475,37 @@ double CShip::GetCargoHoldRemaining() const
     return 0.0f;
 }
 
-// Only the first stack counts. CARGO_LIMIT_UNLIMITED means no limit.
+// Helpers local to this file.
+namespace
+{
+    // How many more items of the class the limit allows. Only the first stack counts.
+    int ItemCapacityRemaining(EquipManager const& equipment, Archetype::AClassType itemClass, int limit)
+    {
+        if (limit == Archetype::CARGO_LIMIT_UNLIMITED)
+            return limit;
+
+        EquipTraverser walk(EQUIP_TYPE_CARGO);
+        while (CEquip const* const equip = equipment.Traverse(walk))
+        {
+            if (equip->EquipArch()->GetClassType() != itemClass)
+                continue;
+            int const count = (int)static_cast<CECargo const*>(equip)->GetCount();
+            return (count > limit) ? 0 : limit - count;
+        }
+        return limit;
+    }
+} // namespace
+
 // Retail: 0x062b30f0
 int CShip::GetRepairKitCapacityRemaining() const
 {
-    Archetype::CShipArchetype const* const shipArch = Shiparch();
-    int const limit = shipArch->NanobotLimit;
-    if (limit == Archetype::CARGO_LIMIT_UNLIMITED)
-        return limit;
-
-    EquipTraverser walk(EQUIP_TYPE_CARGO);
-    CEquip const* equip = GetEquipManager().Traverse(walk);
-    while (equip != nullptr)
-    {
-        if (equip->EquipArch()->GetClassType() == Archetype::A_CLASS_REPAIR_KIT)
-        {
-            int const count = (int)(static_cast<CECargo const*>(equip))->GetCount();
-            if (count > limit)
-                return 0;
-            return limit - count;
-        }
-        equip = GetEquipManager().Traverse(walk);
-    }
-    return limit;
+    return ItemCapacityRemaining(GetEquipManager(), Archetype::A_CLASS_REPAIR_KIT, Shiparch()->NanobotLimit);
 }
 
-// Only the first stack counts.
 // Retail: 0x062b3180
 int CShip::GetShieldBatteryCapacityRemaining() const
 {
-    Archetype::CShipArchetype const* const shipArch = Shiparch();
-    int const limit = shipArch->ShieldBatteryLimit;
-    if (limit == Archetype::CARGO_LIMIT_UNLIMITED)
-        return limit;
-
-    EquipTraverser walk(EQUIP_TYPE_CARGO);
-    CEquip const* equip = GetEquipManager().Traverse(walk);
-    while (equip != nullptr)
-    {
-        if (equip->EquipArch()->GetClassType() == Archetype::A_CLASS_SHIELD_BATTERY)
-        {
-            int const count = (int)(static_cast<CECargo const*>(equip))->GetCount();
-            if (count > limit)
-                return 0;
-            return limit - count;
-        }
-        equip = GetEquipManager().Traverse(walk);
-    }
-    return limit;
+    return ItemCapacityRemaining(GetEquipManager(), Archetype::A_CLASS_SHIELD_BATTERY, Shiparch()->ShieldBatteryLimit);
 }
 
 // Retail: 0x062b3210
@@ -569,21 +552,7 @@ int CShip::GetSpaceForCargoType(Archetype::CEquipmentArchetype const* cargoArch)
     float const itemVolume = cargoArch->Volume;
     if (itemVolume > 0.0f)
     {
-        float used = 0.0f;
-        EquipTraverser walk(HoldWalkMask());
-        for (CEquip const* equip = GetEquipManager().Traverse(walk); equip != nullptr;
-             equip = GetEquipManager().Traverse(walk))
-        {
-            if (equip->GetType() == EQUIP_TYPE_CARGO)
-                used = (float)((double)(static_cast<CECargo const*>(equip)->GetCount()) *
-                                          equip->EquipArch()->Volume + used);
-            else
-                used = (float)((double)used + equip->EquipArch()->Volume);
-        }
-
-        double const hold = Shiparch()->HoldSize;
-        double const remaining = (used <= hold) ? (hold - used) : 0.0;
-        spaceForType = (int)std::floor(remaining / itemVolume);
+        spaceForType = (int)std::floor(GetCargoHoldRemaining() / itemVolume);
     }
 
     switch (cargoArch->GetClassType())
