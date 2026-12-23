@@ -27,6 +27,13 @@ public:
     // Call it after a change of GetTextBodyList.
     void ApplyCaptionLayout();
 
+    // A button that is not enabled is drawn grey and ignores the mouse.
+    void SetEnabled(bool enabled)
+    {
+        AssignFlag(WIN3D_ACTIVE, enabled);
+        m_Interactive = enabled;
+    }
+
     void SetInteractive(bool value) { m_Interactive = value; }
     RenderDisplayList const& GetTextBodyList() const { return m_TextBodyList; }
     RenderDisplayList& GetTextBodyList() { return m_TextBodyList; }

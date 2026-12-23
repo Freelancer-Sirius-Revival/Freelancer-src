@@ -103,8 +103,6 @@ private:
     RenderDisplayList m_ColumnHeaders[SERVER_COLUMN_COUNT];
     RenderDisplayList m_DetailsHeader;
     RenderDisplayList m_DetailsRestricted;
-    RenderDisplayList m_PingUnknown;           // for a ping that is not known yet
-    RenderDisplayList m_PingNone;              // for a server that does not answer
     RenderDisplayList m_TextYes;
     RenderDisplayList m_TextNo;
     // The server needs a password.
@@ -136,26 +134,22 @@ private:
     CServerFilter m_Filter;
     unsigned m_SelectedServerID;               // -1 = none
     IGunConnection::ConnectStatus m_ListStatus;
-    UIFastTableEdges m_Edges;                 // stored in the registry
 
-    // Stores the edges in HKCU\Software\Microsoft\Microsoft Games\Freelancer\1.0\ServerTable.
-    bool SaveEdges();
     // Shows the version of the game.
     void CreateVersionText();
-    // The stored edges, or the default ones for the columns.
-    void RestoreTableEdges();
-    // Sets the text of a cell. In row 0, the header, the sorted column gets the arrow.
-    void SetCell(unsigned row, unsigned column, RenderDisplayList const* content,
-                 bool versionMatch, bool selected);
+    // The column that sorts the table gets the arrow.
     void FillHeaderRow();
+    // Set the text of a cell below the header.
+    void SetCell(unsigned row, unsigned column, RenderDisplayList const& content,
+                 bool versionMatch, bool selected);
+    void SetCell(unsigned row, unsigned column, std::wstring const& text, bool versionMatch,
+                 bool selected);
     // Removes the details of a server.
     void RefreshDetailsText();
     void RefreshListStatus();
     // Fills the visible rows with the filtered and sorted servers.
     void RebuildTable();
     void FillRow(unsigned row, ServerInfo const* server);
-    void ClearRow(unsigned row);
-    void EmptyRowsFrom(int firstRow);
     // Shows the details of the selected server and stores its id.
     void ShowSelectedRow();
     // newServer scrolls to the top.

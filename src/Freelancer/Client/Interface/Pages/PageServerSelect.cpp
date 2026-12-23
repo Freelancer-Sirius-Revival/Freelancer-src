@@ -217,20 +217,13 @@ CPageServerSelect::~CPageServerSelect()
 {
 }
 
-// Retail: 0x0056daa0
-bool CPageServerSelect::SaveEdges()
-{
-    return m_Edges.SaveToKey(SERVER_TABLE_KEY);
-}
-
 // Retail: 0x0056d8f0
 void CPageServerSelect::Destroy()
 {
     UnregisterEvent(USER_CANCEL);
     if (m_ServerTable != nullptr)
     {
-        m_ServerTable->GetEdges(&m_Edges);
-        SaveEdges();
+        m_ServerTable->StoreEdges(SERVER_TABLE_KEY);
         m_ServerTable->GetDeviceTRC()->DestroyImage(m_UpPip);
         m_ServerTable->GetDeviceTRC()->DestroyImage(m_DownPip);
         m_ServerTable->GetDeviceTRC()->DestroyImage(m_Locked);
@@ -325,16 +318,6 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
     LoadIDs(m_TextYes, IDS_SERVER_SELECT_YES);
     LoadIDs(m_TextNo, IDS_SERVER_SELECT_NO);
-    RdlClear(m_PingUnknown);
-    {
-        CTextNode const node(L"????", -1);
-        RdlAppendClone(m_PingUnknown, node);
-    }
-    RdlClear(m_PingNone);
-    {
-        CTextNode const node(L"-", -1);
-        RdlAppendClone(m_PingNone, node);
-    }
     LoadIDs(m_DetailsHeader, IDS_SERVER_DESCRIPTION);
     LoadIDs(m_DetailsPassword, IDS_SERVER_REQUIRES_PASSWORD_CONNECT);
     LoadIDs(m_DetailsNoNewPlayers, IDS_ACCOUNT_CREATION_DISABLED_SERVER);
@@ -376,7 +359,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_ServerScroll->HideAndDeactivate();
     m_ServerDetails->SetAutoScrollbar(true);
 
-    RestoreTableEdges();
+    m_ServerTable->RestoreEdges(SERVER_TABLE_KEY, DEFAULT_COLUMN_EDGES, SERVER_COLUMN_COUNT);
 
     // A page file can have another number of columns.
     if (m_ServerTable->GetColEdges().size() == SERVER_COLUMN_COUNT)
@@ -392,7 +375,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_SubTitle->AppendContent(g_InternetServerList ? m_SubTitleInternet : m_SubTitleLan);
     m_Refresh->SetInteractive(true);
 
-    EmptyRowsFrom(1);
+    m_ServerTable->ClearRowsFrom(1);
     RefreshDetailsText();
 
     m_ListServerStatus->SetAlignMode(RICH_ALIGN_MIDDLE);
@@ -459,71 +442,36 @@ void CPageServerSelect::CreateVersionText()
     m_Version->HideAndDeactivate();
 }
 
-void CPageServerSelect::RestoreTableEdges()
-{
-    if (!m_Edges.LoadFromKey(SERVER_TABLE_KEY))
-    {
-        m_ServerTable->GetEdges(&m_Edges);
-        size_t const count = std::min<size_t>(m_Edges.Cols.size(), SERVER_COLUMN_COUNT);
-        std::copy_n(DEFAULT_COLUMN_EDGES, count, m_Edges.Cols.begin());
-    }
-    m_ServerTable->SetEdges(&m_Edges);
-}
-
 void CPageServerSelect::FillHeaderRow()
 {
     for (unsigned column = 0; column < SERVER_COLUMN_COUNT; ++column)
-        SetCell(0, column, &m_ColumnHeaders[column], false, false);
+    {
+        bool const sorted = column == m_SortColumn;
+        m_ServerTable->SetCellText(
+            0, column, sorted ? TEXT_STYLE_COLUMN_HEADER_SORTED : TEXT_STYLE_COLUMN_HEADER,
+            TEXT_JUSTIFY_CENTER, m_ColumnHeaders[column],
+            sorted ? (m_Ascending[column] ? m_DownPip : m_UpPip) : nullptr);
+    }
     m_ServerTable->GetRow(0)->Hoverable = false;
 }
 
 // Retail: 0x0056f180
-void CPageServerSelect::SetCell(unsigned row, unsigned column, RenderDisplayList const* content,
-                               bool versionMatch, bool selected)
+void CPageServerSelect::SetCell(unsigned row, unsigned column, RenderDisplayList const& content,
+                                bool versionMatch, bool selected)
 {
-    UIFastTableCell* cell = nullptr;
-    if (!m_ServerTable->GetCell(row, column, &cell))
-        return;
-    RdlClear(cell->Source);
+    unsigned short const styleID =
+        selected ? TEXT_STYLE_ROW_SELECTED : (versionMatch ? TEXT_STYLE_ROW : TEXT_STYLE_DISABLED);
+    TextJustify const justify =
+        column == SERVER_COLUMN_NAME ? TEXT_JUSTIFY_LEFT : TEXT_JUSTIFY_CENTER;
+    m_ServerTable->SetCellText(row, column, styleID, justify, content);
+}
 
-    bool sortArrow = false;
-    if (row == 0)
-    {
-        if (column == m_SortColumn)
-        {
-            CStyleNode const style(TEXT_STYLE_COLUMN_HEADER_SORTED);
-            RdlAppendClone(cell->Source, style);
-            sortArrow = true;
-        }
-        else
-        {
-            CStyleNode const style(TEXT_STYLE_COLUMN_HEADER);
-            RdlAppendClone(cell->Source, style);
-        }
-        CJustifyNode const justify(TEXT_JUSTIFY_CENTER);
-        RdlAppendClone(cell->Source, justify);
-    }
-    else
-    {
-        unsigned short const styleID =
-            selected ? TEXT_STYLE_ROW_SELECTED
-                     : (!versionMatch ? TEXT_STYLE_DISABLED : TEXT_STYLE_ROW);
-        {
-            CStyleNode const style(styleID);
-            RdlAppendClone(cell->Source, style);
-        }
-        CJustifyNode const justify(column == SERVER_COLUMN_NAME ? TEXT_JUSTIFY_LEFT : TEXT_JUSTIFY_CENTER);
-        RdlAppendClone(cell->Source, justify);
-    }
-
-    RdlAppendCopy(cell->Source, *content);
-
-    if (sortArrow)
-    {
-        CImageNode const arrow(m_Ascending[column] ? m_DownPip : m_UpPip);
-        RdlAppendClone(cell->Source, arrow);
-    }
-    m_ServerTable->InvalidateCell(row, column);
+void CPageServerSelect::SetCell(unsigned row, unsigned column, std::wstring const& text,
+                                bool versionMatch, bool selected)
+{
+    RenderDisplayList content;
+    RdlAppendClone(content, CTextNode(text.c_str(), -1));
+    SetCell(row, column, content, versionMatch, selected);
 }
 
 // Retail: 0x0056f610
@@ -585,7 +533,7 @@ void CPageServerSelect::RebuildTable()
             m_ServerTable->SelectRow((unsigned)row);
     }
 
-    EmptyRowsFrom(row);
+    m_ServerTable->ClearRowsFrom((unsigned)row);
 }
 
 // Retail: 0x00570040
@@ -596,53 +544,27 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
         server->Version == (unsigned)g_ClientGlobals.PackedVersion;
     bool const selected = server->ID == m_SelectedServerID;
 
-    {
-        RenderDisplayList text;
-        CTextNode const node(server->Address.c_str(), -1);
-        RdlAppendClone(text, node);
-        SetCell(row, SERVER_COLUMN_ADDRESS, &text, versionMatch, selected);
-    }
+    SetCell(row, SERVER_COLUMN_ADDRESS, server->Address, versionMatch, selected);
 
-    {
-        int const ping = server->Ping;
-        if (ping == SERVER_PING_PENDING || ping == SERVER_PING_NO_ANSWER)
-        {
-            RenderDisplayList text;
-            CRDLRefNode const ref(ping == SERVER_PING_PENDING ? m_PingUnknown : m_PingNone);
-            RdlAppendClone(text, ref);
-            SetCell(row, SERVER_COLUMN_PING, &text, versionMatch, selected);
-        }
-        else
-        {
-            RenderDisplayList text;
-            CTextNode const node(std::to_wstring((unsigned)ping).c_str(), -1);
-            RdlAppendClone(text, node);
-            SetCell(row, SERVER_COLUMN_PING, &text, versionMatch, selected);
-        }
-    }
+    if (server->Ping == SERVER_PING_PENDING)
+        SetCell(row, SERVER_COLUMN_PING, L"????", versionMatch, selected);
+    else if (server->Ping == SERVER_PING_NO_ANSWER)
+        SetCell(row, SERVER_COLUMN_PING, L"-", versionMatch, selected);
+    else
+        SetCell(row, SERVER_COLUMN_PING, std::to_wstring((unsigned)server->Ping), versionMatch,
+                selected);
 
-    SetCell(row, SERVER_COLUMN_KNOWN_LOGIN, g_LoginMgr.IsKnownLogin(*server) ? &m_TextYes : &m_TextNo, versionMatch,
-            selected);
+    SetCell(row, SERVER_COLUMN_KNOWN_LOGIN,
+            g_LoginMgr.IsKnownLogin(*server) ? m_TextYes : m_TextNo, versionMatch, selected);
+    SetCell(row, SERVER_COLUMN_NAME, server->Name, versionMatch, selected);
+    SetCell(row, SERVER_COLUMN_PLAYERS,
+            std::to_wstring((unsigned)server->PlayerCount) + L"/" +
+                std::to_wstring((unsigned)server->MaxPlayers),
+            versionMatch, selected);
 
     {
         RenderDisplayList text;
-        CTextNode const node(server->Name.c_str(), -1);
-        RdlAppendClone(text, node);
-        SetCell(row, SERVER_COLUMN_NAME, &text, versionMatch, selected);
-    }
-
-    {
-        std::wstring const playersText = std::to_wstring((unsigned)server->PlayerCount) + L"/" +
-                                         std::to_wstring((unsigned)server->MaxPlayers);
-        RenderDisplayList text;
-        CTextNode const node(playersText.c_str(), -1);
-        RdlAppendClone(text, node);
-        SetCell(row, SERVER_COLUMN_PLAYERS, &text, versionMatch, selected);
-    }
-
-    {
-        RenderDisplayList text;
-        if (server->Version != (unsigned)g_ClientGlobals.PackedVersion)
+        if (!versionMatch)
         {
             TextRenderAttributes const attrs = PackTextAttributes(0, 0, 0, 0, OTHER_VERSION_COLOR);
             CTRANode const tra(attrs, TEXT_ATTR_COLOR_MASK, 0);
@@ -652,10 +574,10 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
                                          std::to_wstring((server->Version >> 16) & 0xff);
         CTextNode const node(versionText.c_str(), -1);
         RdlAppendClone(text, node);
-        SetCell(row, SERVER_COLUMN_VERSION, &text, versionMatch, selected);
+        SetCell(row, SERVER_COLUMN_VERSION, text, versionMatch, selected);
     }
 
-    SetCell(row, SERVER_COLUMN_LAN, server->Lan ? &m_TextYes : &m_TextNo, versionMatch, selected);
+    SetCell(row, SERVER_COLUMN_LAN, server->Lan ? m_TextYes : m_TextNo, versionMatch, selected);
 
     {
         RenderDisplayList icons;
@@ -669,7 +591,7 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
             CImageNode const image(selected ? m_Skull : (versionMatch ? m_BlueSkull : m_GraySkull));
             RdlAppendClone(icons, image);
         }
-        SetCell(row, SERVER_COLUMN_FLAGS, &icons, versionMatch, selected);
+        SetCell(row, SERVER_COLUMN_FLAGS, icons, versionMatch, selected);
     }
 
     // The payload now holds the only reference.
@@ -712,7 +634,7 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned value, unsigned ex
             // Not while a request for the list is running.
             if (g_LoginMgr.GetServerListPage() != 0)
                 return false;
-            EmptyRowsFrom(1);
+            m_ServerTable->ClearRowsFrom(1);
             RefreshDetailsText();
             m_ServerDetails->SetScrollOrigin(0, 0);
             g_LoginMgr.ResetServerLists();
@@ -827,27 +749,6 @@ ServerInfo const* CPageServerSelect::GetSelectedServer()
     if (m_SelectedServerID == NO_SELECTED_SERVER)
         return nullptr;
     return g_LoginMgr.FindServer(m_SelectedServerID);
-}
-
-// Retail: 0x00571b50
-void CPageServerSelect::ClearRow(unsigned row)
-{
-    for (unsigned column = 0; column < m_ServerTable->GetColEdges().size(); ++column)
-        m_ServerTable->ClearCell(row, column);
-    UIFastTableRow* const rowRecord = m_ServerTable->GetRow(row);
-    if (rowRecord != nullptr && rowRecord->Payload.Object != nullptr)
-        rowRecord->Payload.Reset();
-}
-
-void CPageServerSelect::EmptyRowsFrom(int firstRow)
-{
-    int const rowCount = (int)m_ServerTable->GetRowEdges().size();
-    for (int row = firstRow; row < rowCount; ++row)
-    {
-        ClearRow((unsigned)row);
-        m_ServerTable->GetRow((unsigned)row)->Selectable = false;
-        m_ServerTable->GetRow((unsigned)row)->Hoverable = false;
-    }
 }
 
 // Retail: 0x00571bd0
@@ -997,17 +898,9 @@ void CPageServerSelect::UpdateServerList()
     bool const otherVersion =
         selectedServer != nullptr &&
         selectedServer->Version != (unsigned)g_ClientGlobals.PackedVersion;
-    if ((!m_ServerTable->GetSelectedRow(&selectedRow) && m_SelectedServerID == NO_SELECTED_SERVER) ||
-        otherVersion)
-    {
-        m_Connect->Flags &= ~WIN3D_ACTIVE;
-        m_Connect->SetInteractive(false);
-    }
-    else
-    {
-        m_Connect->Flags |= WIN3D_ACTIVE;
-        m_Connect->SetInteractive(true);
-    }
+    bool const hasSelection = m_ServerTable->GetSelectedRow(&selectedRow) ||
+                              m_SelectedServerID != NO_SELECTED_SERVER;
+    m_Connect->SetEnabled(hasSelection && !otherVersion);
 }
 
 void CPageServerSelect::SlideIn()

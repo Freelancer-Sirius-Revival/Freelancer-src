@@ -128,7 +128,6 @@ private:
     CharacterID m_SelectedCharacter;
     bool m_CharacterChosen;          // the selected character is being loaded
     int m_FirstVisible;                        // first shown character of the sorted list
-    UIFastTableEdges m_Edges;                 // stored in the registry
     Vector m_CharacterBoxHome;               // position at rest
     Vector m_MotdBoxHome;
     Vector m_DetailsBoxHome;
@@ -139,14 +138,11 @@ private:
     bool m_IntroBaseLeft;            // answer to m_LoadRequested
 
 private:
-    // Stores the edges in HKCU\Software\Microsoft\Microsoft Games\Freelancer\1.0\CharacterTable.
-    bool SaveEdges();
-    // The stored edges, or the default ones for the columns.
-    void RestoreTableEdges();
-    // Sets the text of a cell. In row 0, the header, the sorted column gets the arrow.
-    void SetCell(unsigned row, unsigned column, RenderDisplayList const* content, bool enabled,
-                 bool selected);
+    // The column that sorts the table gets the arrow.
     void FillHeaderRow();
+    // Set the text of a cell below the header.
+    void SetCell(unsigned row, unsigned column, RenderDisplayList const& content, bool selected);
+    void SetCell(unsigned row, unsigned column, std::wstring const& text, bool selected);
     // Name, description and restrictions of the server.
     void ShowServerDetails();
     // Fills the visible rows with the sorted characters.
@@ -155,7 +151,6 @@ private:
     void SelectClickedRow();
     void DeleteSelectedCharacter();
     void DisableToolTips();
-    void ClearRow(unsigned row);
     // Load and Delete need a selected character, New a free place in the account.
     void UpdateButtons();
     // Shows the server's message again when it has changed.

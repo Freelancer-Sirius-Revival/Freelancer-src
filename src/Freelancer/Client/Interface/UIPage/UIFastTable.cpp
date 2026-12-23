@@ -26,6 +26,8 @@
 #include <wchar.h>
 #include <windows.h>
 
+#include <algorithm>
+
 namespace
 {
     ColorRGBA8 const UI_FAST_TABLE_FRAME_RGBA = {0x00, 0xff, 0x00, 0xff};
@@ -252,6 +254,34 @@ bool CUIFastTable::GetCell(unsigned row, unsigned column, UIFastTableCell** outC
     return true;
 }
 
+void CUIFastTable::SetCellText(unsigned row, unsigned column, unsigned short styleID,
+                               TextJustify justify, RenderDisplayList const& content,
+                               CTextRenderContext::CTextImage* endImage)
+{
+    UIFastTableCell* cell = nullptr;
+    if (!GetCell(row, column, &cell))
+        return;
+    RdlClear(cell->Source);
+    RdlAppendClone(cell->Source, CStyleNode(styleID));
+    RdlAppendClone(cell->Source, CJustifyNode(justify));
+    RdlAppendCopy(cell->Source, content);
+    if (endImage != nullptr)
+        RdlAppendClone(cell->Source, CImageNode(endImage));
+    InvalidateCell(row, column);
+}
+
+void CUIFastTable::ClearRowsFrom(unsigned firstRow)
+{
+    for (unsigned row = firstRow; row < m_RowEdges.size(); ++row)
+    {
+        for (unsigned column = 0; column < m_ColEdges.size(); ++column)
+            ClearCell(row, column);
+        m_Rows[row].Payload.Reset();
+        m_Rows[row].Selectable = false;
+        m_Rows[row].Hoverable = false;
+    }
+}
+
 // Retail: 0x0058cdb0
 void CUIFastTable::InvalidateCell(unsigned row, unsigned column)
 {
@@ -433,6 +463,26 @@ void CUIFastTable::SetEdges(UIFastTableEdges const* in)
     m_RowEdges = in->Rows;
     if (!m_RowEdges.empty() && !m_ColEdges.empty())
         MarkDirty(true, true);
+}
+
+void CUIFastTable::RestoreEdges(char const* keyName, float const* defaultColumns,
+                                unsigned columnCount)
+{
+    UIFastTableEdges edges;
+    if (!edges.LoadFromKey(keyName))
+    {
+        GetEdges(&edges);
+        size_t const count = std::min<size_t>(edges.Cols.size(), columnCount);
+        std::copy_n(defaultColumns, count, edges.Cols.begin());
+    }
+    SetEdges(&edges);
+}
+
+void CUIFastTable::StoreEdges(char const* keyName)
+{
+    UIFastTableEdges edges;
+    GetEdges(&edges);
+    edges.SaveToKey(keyName);
 }
 
 // Retail: 0x0058d4a0

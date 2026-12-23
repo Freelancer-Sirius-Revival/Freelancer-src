@@ -126,20 +126,6 @@ namespace
         return characterOrder.Ascending ? result : -result;
     }
 
-    void SetButtonActiveAndInteractive(CUITextMsgButton* button, bool live)
-    {
-        if (live)
-        {
-            button->Flags |= WIN3D_ACTIVE;
-            button->SetInteractive(true);
-        }
-        else
-        {
-            button->Flags &= ~WIN3D_ACTIVE;
-            button->SetInteractive(false);
-        }
-    }
-
     // The first faction that has a base, a package and a pilot, with the first of each. False when
     // the file of the key NewCharDB in freelancer.ini has no such faction.
     bool SelectFirstFaction()
@@ -217,20 +203,13 @@ CPageCharacterSelect::~CPageCharacterSelect()
 {
 }
 
-// Retail: 0x00567350
-bool CPageCharacterSelect::SaveEdges()
-{
-    return m_Edges.SaveToKey(CHARACTER_TABLE_KEY);
-}
-
 // Retail: 0x00567290
 void CPageCharacterSelect::Destroy()
 {
     UnregisterEvent(USER_CANCEL);
     if (m_CharacterTable != nullptr)
     {
-        m_CharacterTable->GetEdges(&m_Edges);
-        SaveEdges();
+        m_CharacterTable->StoreEdges(CHARACTER_TABLE_KEY);
         m_CharacterTable->GetDeviceTRC()->DestroyImage(m_UpPip);
         m_CharacterTable->GetDeviceTRC()->DestroyImage(m_DownPip);
     }
@@ -321,7 +300,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_MotdVersion = 0;
     RefreshMotd();
 
-    RestoreTableEdges();
+    m_CharacterTable->RestoreEdges(CHARACTER_TABLE_KEY, DEFAULT_COLUMN_EDGES, CHARACTER_COLUMN_COUNT);
 
     m_Title->ClearContent();
     m_Title->AppendStyle(TEXT_STYLE_SCREEN_TITLE);
@@ -365,21 +344,16 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     return true;
 }
 
-void CPageCharacterSelect::RestoreTableEdges()
-{
-    if (!m_Edges.LoadFromKey(CHARACTER_TABLE_KEY))
-    {
-        m_CharacterTable->GetEdges(&m_Edges);
-        size_t const count = std::min<size_t>(m_Edges.Cols.size(), CHARACTER_COLUMN_COUNT);
-        std::copy_n(DEFAULT_COLUMN_EDGES, count, m_Edges.Cols.begin());
-    }
-    m_CharacterTable->SetEdges(&m_Edges);
-}
-
 void CPageCharacterSelect::FillHeaderRow()
 {
     for (unsigned column = 0; column < CHARACTER_COLUMN_COUNT; ++column)
-        SetCell(0, column, &m_ColumnHeaders[column], false, false);
+    {
+        bool const sorted = column == m_SortColumn;
+        m_CharacterTable->SetCellText(
+            0, column, sorted ? TEXT_STYLE_COLUMN_HEADER_SORTED : TEXT_STYLE_COLUMN_HEADER,
+            TEXT_JUSTIFY_CENTER, m_ColumnHeaders[column],
+            sorted ? (m_Ascending[column] ? m_DownPip : m_UpPip) : nullptr);
+    }
     m_CharacterTable->GetRow(0)->Hoverable = false;
 }
 
@@ -432,53 +406,21 @@ void CPageCharacterSelect::ShowServerDetails()
 }
 
 // Retail: 0x00568880
-void CPageCharacterSelect::SetCell(unsigned row, unsigned column, RenderDisplayList const* content,
-                                  bool enabled, bool selected)
+void CPageCharacterSelect::SetCell(unsigned row, unsigned column, RenderDisplayList const& content,
+                                   bool selected)
 {
-    UIFastTableCell* cell = nullptr;
-    if (!m_CharacterTable->GetCell(row, column, &cell))
-        return;
-    RdlClear(cell->Source);
+    unsigned short const styleID = selected ? TEXT_STYLE_ROW_SELECTED : TEXT_STYLE_ROW;
+    TextJustify const justify =
+        column == CHARACTER_COLUMN_NAME ? TEXT_JUSTIFY_LEFT : TEXT_JUSTIFY_CENTER;
+    m_CharacterTable->SetCellText(row, column, styleID, justify, content);
+}
 
-    bool sortArrow = false;
-    if (row == 0)
-    {
-        if (column == m_SortColumn)
-        {
-            CStyleNode const style(TEXT_STYLE_COLUMN_HEADER_SORTED);
-            RdlAppendClone(cell->Source, style);
-            sortArrow = true;
-        }
-        else
-        {
-            CStyleNode const style(TEXT_STYLE_COLUMN_HEADER);
-            RdlAppendClone(cell->Source, style);
-        }
-        CJustifyNode const justify(TEXT_JUSTIFY_CENTER);
-        RdlAppendClone(cell->Source, justify);
-    }
-    else
-    {
-        unsigned short const styleID =
-            !enabled ? TEXT_STYLE_DISABLED
-                      : (selected ? TEXT_STYLE_ROW_SELECTED
-                                   : TEXT_STYLE_ROW);
-        {
-            CStyleNode const style(styleID);
-            RdlAppendClone(cell->Source, style);
-        }
-        CJustifyNode const justify(column == CHARACTER_COLUMN_NAME ? TEXT_JUSTIFY_LEFT : TEXT_JUSTIFY_CENTER);
-        RdlAppendClone(cell->Source, justify);
-    }
-
-    RdlAppendCopy(cell->Source, *content);
-
-    if (sortArrow)
-    {
-        CImageNode const arrow(m_Ascending[column] ? m_DownPip : m_UpPip);
-        RdlAppendClone(cell->Source, arrow);
-    }
-    m_CharacterTable->InvalidateCell(row, column);
+void CPageCharacterSelect::SetCell(unsigned row, unsigned column, std::wstring const& text,
+                                   bool selected)
+{
+    RenderDisplayList content;
+    RdlAppendClone(content, CTextNode(text.c_str(), -1));
+    SetCell(row, column, content, selected);
 }
 
 // Retail: 0x00568d10
@@ -526,12 +468,7 @@ void CPageCharacterSelect::RebuildTable()
         }
     }
 
-    for (; row < rowCount; ++row)
-    {
-        ClearRow(row);
-        m_CharacterTable->GetRow(row)->Selectable = false;
-        m_CharacterTable->GetRow(row)->Hoverable = false;
-    }
+    m_CharacterTable->ClearRowsFrom(row);
 }
 
 // Retail: 0x00569170
@@ -539,29 +476,11 @@ void CPageCharacterSelect::FillRow(unsigned row, CharacterSet::CharacterInfo con
 {
     bool const selected = character->ID == m_SelectedCharacter;
 
-    {
-        RenderDisplayList text;
-        CTextNode const node(character->Name.c_str(), -1);
-        RdlAppendClone(text, node);
-        SetCell(row, CHARACTER_COLUMN_NAME, &text, true, selected);
-    }
-
-    {
-        RenderDisplayList text;
-        CTextNode const node(std::to_wstring(character->Money).c_str(), -1);
-        RdlAppendClone(text, node);
-        SetCell(row, CHARACTER_COLUMN_MONEY, &text, true, selected);
-    }
-
-    {
-        RenderDisplayList text;
-        CTextNode const node(std::to_wstring(character->Rank).c_str(), -1);
-        RdlAppendClone(text, node);
-        SetCell(row, CHARACTER_COLUMN_RANK, &text, true, selected);
-    }
-
-    SetCell(row, CHARACTER_COLUMN_SHIP, ChatGetShipArchName(character->ShipArchetype), true, selected);
-    SetCell(row, CHARACTER_COLUMN_SYSTEM, ChatGetSystemName(character->SystemID), true, selected);
+    SetCell(row, CHARACTER_COLUMN_NAME, character->Name, selected);
+    SetCell(row, CHARACTER_COLUMN_MONEY, std::to_wstring(character->Money), selected);
+    SetCell(row, CHARACTER_COLUMN_RANK, std::to_wstring(character->Rank), selected);
+    SetCell(row, CHARACTER_COLUMN_SHIP, *ChatGetShipArchName(character->ShipArchetype), selected);
+    SetCell(row, CHARACTER_COLUMN_SYSTEM, *ChatGetSystemName(character->SystemID), selected);
 
     // The payload now holds the only reference.
     UIFastTableRow* const rowRecord = m_CharacterTable->GetRow(row);
@@ -767,24 +686,14 @@ void CPageCharacterSelect::DisableToolTips()
     m_Motd->SetToolTipEnabled(false);
 }
 
-// Retail: 0x0056a1b0
-void CPageCharacterSelect::ClearRow(unsigned row)
-{
-    for (unsigned column = 0; column < m_CharacterTable->GetColEdges().size(); ++column)
-        m_CharacterTable->ClearCell(row, column);
-    UIFastTableRow* const rowRecord = m_CharacterTable->GetRow(row);
-    if (rowRecord != nullptr && rowRecord->Payload.Object != nullptr)
-        rowRecord->Payload.Reset();
-}
-
 // Retail: 0x0056a230
 void CPageCharacterSelect::UpdateButtons()
 {
-    bool const noSelection = m_SelectedCharacter == g_NoCharacterID;
-    SetButtonActiveAndInteractive(m_LoadCharacter, !noSelection);
-    SetButtonActiveAndInteractive(m_DeleteCharacter, !noSelection);
-    SetButtonActiveAndInteractive(m_NewCharacter, g_LoginMgr.Characters.Count() <
-                                                      (unsigned)Accounts::g_MaxCharacters);
+    bool const hasSelection = m_SelectedCharacter != g_NoCharacterID;
+    m_LoadCharacter->SetEnabled(hasSelection);
+    m_DeleteCharacter->SetEnabled(hasSelection);
+    m_NewCharacter->SetEnabled(g_LoginMgr.Characters.Count() <
+                               (unsigned)Accounts::g_MaxCharacters);
 }
 
 // Retail: 0x0056a300

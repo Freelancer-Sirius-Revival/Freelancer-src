@@ -181,6 +181,12 @@ public:
     void SetRowHighlights(bool quads);
     bool ClearCell(unsigned row, unsigned column);
     bool GetCell(unsigned row, unsigned column, UIFastTableCell** outCell);
+    // Replaces the text of a cell by content in a style and an alignment, followed by endImage.
+    void SetCellText(unsigned row, unsigned column, unsigned short styleID, TextJustify justify,
+                     RenderDisplayList const& content,
+                     CTextRenderContext::CTextImage* endImage = nullptr);
+    // Removes texts and payloads. The mouse cannot select the rows any more.
+    void ClearRowsFrom(unsigned firstRow);
     // Call it after a change of the cell's text.
     void InvalidateCell(unsigned row, unsigned column);
     void SetCellSpanToEnd(unsigned row, unsigned column, bool span);
@@ -193,6 +199,10 @@ public:
     void GetEdges(UIFastTableEdges* out);
     // Has no effect when the numbers of rows or columns or the first column edge differ.
     void SetEdges(UIFastTableEdges const* in);
+    // The edges that StoreEdges has written to the registry. Without them the columns get
+    // defaultColumns, an array of columnCount edges.
+    void RestoreEdges(char const* keyName, float const* defaultColumns, unsigned columnCount);
+    void StoreEdges(char const* keyName);
     void ClearSelection();
     bool SelectRow(unsigned row);
     bool GetSelectedRow(unsigned* outRow);
