@@ -553,6 +553,10 @@ public:
     Vector const& GetStoredAttachPosition() const { return m_AttachXform.translation; }
 
 protected:
+    // className is UIScroll or UICycle.
+    CUIScroll* CreateScrollOfClass(char const* className, char const* name, Vector const* position,
+                                  float width, float height, int minimum, int maximum, int page,
+                                  bool horizontal);
     // Calls SetProperty of the parent with this control and value. Returns 0 without a parent.
     intptr_t TellParent(int notification, uintptr_t value = 0);
     // Takes m_AttachXform from the hardpoint of the parent's mesh, or the identity without a parent

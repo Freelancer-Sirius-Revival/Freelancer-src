@@ -103,10 +103,9 @@ CNNTextControl* CWinControl::CreateTextControl(char const* name, char const* sty
     return text;
 }
 
-// Retail: 0x005a17e0
-CUIScroll* CWinControl::CreateUIScroll(char const* name, Vector const* position, float width,
-                                     float height, int minimum, int maximum, int page,
-                                     bool horizontal)
+CUIScroll* CWinControl::CreateScrollOfClass(char const* className, char const* name,
+                                          Vector const* position, float width, float height,
+                                          int minimum, int maximum, int page, bool horizontal)
 {
     UIPayloadScrollCycle payload;
     payload.Right = width;
@@ -116,8 +115,7 @@ CUIScroll* CWinControl::CreateUIScroll(char const* name, Vector const* position,
     payload.Page = (float)page;
     payload.Step = 1.0f;
     payload.Horizontal = horizontal;
-    CUIScroll* const scroll = static_cast<CUIScroll*>(WinFactoryCreate(name, "UIScroll", this,
-                                                                      &payload));
+    CUIScroll* const scroll = static_cast<CUIScroll*>(WinFactoryCreate(name, className, this, &payload));
     if (scroll != nullptr)
     {
         scroll->SetScrollOffset(position);
@@ -127,28 +125,22 @@ CUIScroll* CWinControl::CreateUIScroll(char const* name, Vector const* position,
     return scroll;
 }
 
+// Retail: 0x005a17e0
+CUIScroll* CWinControl::CreateUIScroll(char const* name, Vector const* position, float width,
+                                     float height, int minimum, int maximum, int page,
+                                     bool horizontal)
+{
+    return CreateScrollOfClass("UIScroll", name, position, width, height, minimum, maximum, page,
+                               horizontal);
+}
+
 // Retail: 0x005a1870
 CUIScroll* CWinControl::CreateUICycle(char const* name, Vector const* position, float width,
                                     float height, int minimum, int maximum, int page,
                                     bool horizontal)
 {
-    UIPayloadScrollCycle payload;
-    payload.Right = width;
-    payload.Bottom = height;
-    payload.RangeMin = (float)minimum;
-    payload.RangeMax = (float)maximum;
-    payload.Page = (float)page;
-    payload.Step = 1.0f;
-    payload.Horizontal = horizontal;
-    CUIScroll* const cycle = static_cast<CUIScroll*>(WinFactoryCreate(name, "UICycle", this,
-                                                                     &payload));
-    if (cycle != nullptr)
-    {
-        cycle->SetScrollOffset(position);
-        cycle->SetValue(0.0f);
-        cycle->SetHorizontal(horizontal);
-    }
-    return cycle;
+    return CreateScrollOfClass("UICycle", name, position, width, height, minimum, maximum, page,
+                               horizontal);
 }
 
 // Retail: 0x005a10e0
