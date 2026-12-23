@@ -1,6 +1,6 @@
 // fl_probe_sample_server.dll: a server plugin of the probe's tests (scenario mp_plugin_load.ini).
 // It uses only the C interface (no build stamp), declines the game's single player server, and
-// logs each server hook and step the first time it runs. The chat line "sample" from a player is
+// logs each server hook and step the first time it runs, the calls of a client with their number. The chat line "sample" from a player is
 // dropped; the plugin answers it with one chat line to that player (SendChat) and logs the
 // player's name and system (GetPlayer) and the number of connected players (NextPlayer).
 //
@@ -131,6 +131,23 @@ namespace
         return DECOMP_CONTINUE;
     }
 
+    // A call of a client (LOGIN to TERMINATE_TRADE). context: the hook id * 2 + the step.
+    int __cdecl OnClientCall(void* context, void* args)
+    {
+        int const value = (int)(intptr_t)context;
+        DecompServerHook const hookID = (DecompServerHook)(value / 2);
+        DecompHookStep const step = (DecompHookStep)(value % 2);
+        DecompServerCallArgs const* const call = static_cast<DecompServerCallArgs*>(args);
+        if (FirstCall(hookID, step))
+        {
+            char text[0x80];
+            sprintf_s(text, "client call %d %s: client %u, info %d, skipped %d", (int)hookID, StepName(step),
+                      call->ClientID, call->Info != nullptr ? 1 : 0, call->Skipped);
+            Log(text);
+        }
+        return DECOMP_CONTINUE;
+    }
+
     void* StepContext(DecompHookStep step)
     {
         return (void*)(intptr_t)step;
@@ -151,6 +168,9 @@ int __cdecl DecompPluginAttach(DecompPluginHost const* host)
         host->RegisterHook(host->Plugin, DECOMP_SERVER_CONNECT, hookStep, 0, OnConnect, StepContext(hookStep));
         host->RegisterHook(host->Plugin, DECOMP_SERVER_SUBMIT_CHAT, hookStep, 0, OnSubmitChat,
                            StepContext(hookStep));
+        for (int hookID = DECOMP_SERVER_LOGIN; hookID <= DECOMP_SERVER_TERMINATE_TRADE; ++hookID)
+            host->RegisterHook(host->Plugin, (unsigned int)hookID, hookStep, 0, OnClientCall,
+                               (void*)(intptr_t)(hookID * 2 + step));
     }
     host->RegisterHook(host->Plugin, DECOMP_SERVER_CHAT_DELIVER, DECOMP_HOOK_BEFORE, 0, OnChatDeliver,
                        StepContext(DECOMP_HOOK_BEFORE));

@@ -780,7 +780,7 @@ IServerImpl g_Server;
 
 extern "C" {
     // Retail: 0x06d44760
-    SERVER_API IServer* __cdecl GetServerInterface() { return &g_Server; }
+    SERVER_API IServer* __cdecl GetServerInterface() { return ServerPluginsClientInterface(); }
     // Retail: 0x06d44770
     SERVER_API void* __cdecl GetChatServerInterface()
     {

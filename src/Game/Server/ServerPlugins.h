@@ -9,6 +9,7 @@
 #include "Server/IServerTypes.h"
 
 class IChatClient;
+class IServer;
 
 // The configuration must be read. The host is LOCAL_SERVER in single player, otherwise
 // DEDICATED_SERVER.
@@ -27,6 +28,12 @@ void ServerPluginsUpdate(DecompHookStep step);
 
 // The CONNECT hooks.
 void ServerPluginsConnect(unsigned int clientID, DecompHookStep step);
+
+// The hooks of a call of a client. true when a BEFORE hook refused it.
+bool ServerPluginsClientCall(DecompServerHook hookID, DecompHookStep step, DecompServerCallArgs& args);
+
+// The server with the hooks of the client calls in front of it (ServerPluginCalls.cpp).
+IServer* ServerPluginsClientInterface();
 
 // A line of chat and its text for the SUBMIT_CHAT hooks.
 struct ServerPluginsChatLine

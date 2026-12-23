@@ -1,8 +1,8 @@
 # Plugin interface
 
-The plugin interface runs HD Edition's single player console as a plugin. It is also meant for HD
-Edition's FLHook fork, which is not ported. It is not a general modding API (see
-[features beyond the original](MISSION.md#features-beyond-the-original)).
+The plugin interface runs HD Edition's single player console and its FLHook fork
+([plugins/flhook](../plugins/flhook/README.md), off by default) as plugins. It is not a general
+modding API (see [features beyond the original](MISSION.md#features-beyond-the-original)).
 
 The headers are `src/include/Decomp/Plugin.h` (loading, the host table),
 `src/include/Decomp/PluginClient.h` (the game) and `src/include/Decomp/PluginServer.h` (the
@@ -37,7 +37,7 @@ warning in the log, when:
 - its build stamp is not empty and differs from the host's build stamp.
 
 Then the host loads the DLL and calls `DecompPluginAttach`. A plugin that returns 0 declines the
-host and is unloaded without a warning. The log gets `Plugin: N_client.dll attached (API 1.0,
+host and is unloaded without a warning. The log gets `Plugin: N_client.dll attached (API 1.1,
 host GAME)` for each plugin attached.
 
 `DecompPluginDetach` runs when the host shuts down (the game at exit, the server at shutdown).
@@ -127,6 +127,8 @@ can refuse: the remaining hooks of that step and the host's own action are then 
 | `MovePlayer` | Moves a player's ship in space to a position and orientation. |
 | `GetLoadoutArchetype` | The ship archetype a loadout's `archetype` line names. |
 | `IsChatCommand` | Whether the server handles a chat line (the text after its `/`) as one of its own commands, such as `invite`, `join` or `teleport`. For a plugin that drops the commands it does not know. |
+| `GetCharacterFileName` | The name of a character's file, without folder and `.fl`. |
+| `GetGoodsForSale` | The ids of all goods a base sells, equipment and ships too. |
 
 ## Hooks
 
@@ -151,6 +153,40 @@ can refuse: the remaining hooks of that step and the host's own action are then 
 
 Chat calls nest: a hook may call `SubmitChat` or `SendChat`, and the hooks run again for that
 line inside the outer call.
+
+The calls of a client have hooks, `BEFORE` and `AFTER`. They also run when the server makes the
+same call for a client, for example to end a trade. A `BEFORE` hook can refuse the call; the
+`AFTER` hooks then run with `Skipped` set. The payload is `DecompServerCallArgs`: `ClientID`, and
+the fields of this table. `Info` points to a record of `Server/IServerTypes.h`.
+
+| Hook id | Fields |
+|---|---|
+| `DECOMP_SERVER_LOGIN` | Info LoginInfo. |
+| `DECOMP_SERVER_DISCONNECT` | Value FLConnection. In `BEFORE` the player is still there. |
+| `DECOMP_SERVER_CHARACTER_INFO_REQUEST` | The client asks for its list of characters. Value 1: an empty list. |
+| `DECOMP_SERVER_CHARACTER_SELECT` | Info CharacterID. |
+| `DECOMP_SERVER_CREATE_CHARACTER` | Info CreateCharacterInfo. |
+| `DECOMP_SERVER_DESTROY_CHARACTER` | Info CharacterID. |
+| `DECOMP_SERVER_BASE_ENTER` | ObjectID the base. |
+| `DECOMP_SERVER_BASE_EXIT` | ObjectID the base. |
+| `DECOMP_SERVER_GOOD_SELL` | Info GFGoodSellInfo. |
+| `DECOMP_SERVER_PLAYER_LAUNCH` | ObjectID the new ship. |
+| `DECOMP_SERVER_LAUNCH_COMPLETE` | ObjectID the ship, Value the object it left. ClientID 0. |
+| `DECOMP_SERVER_JUMP_IN_COMPLETE` | ObjectID the ship, Value the system. ClientID 0. |
+| `DECOMP_SERVER_SYSTEM_SWITCH_OUT_COMPLETE` | ObjectID the ship. |
+| `DECOMP_SERVER_SHIP_UPDATE` | ObjectID the ship, Info SPObjUpdateInfo. |
+| `DECOMP_SERVER_MUNITION_COLLISION` | Info SPMunitionCollisionInfo. |
+| `DECOMP_SERVER_SET_TARGET` | ObjectID the ship, Info SetTargetInfo. |
+| `DECOMP_SERVER_ACTIVATE_EQUIP` | ObjectID the ship, Info ActivateEquipInfo. |
+| `DECOMP_SERVER_ACTIVATE_CRUISE` | ObjectID the ship, Info ActivateCruiseInfo. |
+| `DECOMP_SERVER_ACTIVATE_THRUSTERS` | ObjectID the ship, Info ActivateThrustersInfo. |
+| `DECOMP_SERVER_GO_TRADELANE` | ObjectID the ship, Info GoTradelaneInfo. |
+| `DECOMP_SERVER_STOP_TRADELANE` | ObjectID the ship, Value and SecondValue the rings. |
+| `DECOMP_SERVER_TRACTOR_OBJECTS` | ObjectID the ship, Info TractorObjectsInfo. |
+| `DECOMP_SERVER_JETTISON_CARGO` | ObjectID the ship, Info JettisonCargoInfo. |
+| `DECOMP_SERVER_REQUEST_BEST_PATH` | Info the request, Value its size in bytes. |
+| `DECOMP_SERVER_INITIATE_TRADE` | ObjectID the other client. |
+| `DECOMP_SERVER_TERMINATE_TRADE` | Value TradeEndReason. |
 
 ## Multiplayer
 

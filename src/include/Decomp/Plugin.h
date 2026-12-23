@@ -26,7 +26,7 @@
 /* MAJOR changes when a member or the meaning of a hook changes; MINOR when a function, a hook id
  * or a member at the end of a struct is added. */
 #define DECOMP_PLUGIN_API_MAJOR 1
-#define DECOMP_PLUGIN_API_MINOR 0
+#define DECOMP_PLUGIN_API_MINOR 1
 
 #define DECOMP_PLUGIN_STAMP_CHARS 48
 #define DECOMP_PLUGIN_NAME_CHARS 32

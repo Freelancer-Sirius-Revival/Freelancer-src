@@ -38,7 +38,7 @@ namespace
 // Types and helpers local to this file.
 namespace
 {
-    IServer* s_LocalServer = static_cast<IServer*>(&g_Server);
+    IServer* s_LocalServer = GetServerInterface();
     IChatServer* s_LocalChatServer = static_cast<IChatServer*>(&g_Server);
     // In bytes.
     int s_MaxServerPacketSize = 102400;
