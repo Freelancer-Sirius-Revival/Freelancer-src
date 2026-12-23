@@ -373,22 +373,17 @@ void CGameCamera::SelectFieldControllers()
         return ok;
     }
 
+// Retail: 0x004f70c0
+double EffectPerfOneMinus()
+{
+    return 1.0 - GetPerfGenericEffectPerf();
+}
+
 // Helpers local to this file.
 namespace
 {
-    // Retail: 0x004f70c0
-    double EffectPerfOneMinus()
-    {
-        return 1.0 - GetPerfGenericEffectPerf();
-    }
-
     bool const LIGHT_GRID_STATIC_INIT = LightGridStaticInit();
 
-} // namespace
-
-// Helpers local to this file.
-namespace
-{
     unsigned long s_EffectsListKey = 0xffffffff;
 
     // Writes the nodes with a light whose cells are within radius of (x, z), and returns their
@@ -454,56 +449,61 @@ namespace
         }
     }
 
-    // The lights with the longest range first. With more than maxSlots lights in reach, lights
-    // that a later test removes still use up slots.
-    // Retail: 0x00537f40
-    int CollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const* pos3, float radius,
-                            bool includeDynamicLights)
+} // namespace
+
+// The lights with the longest range first. With more than maxSlots lights in reach, lights
+// that a later test removes still use up slots.
+// Retail: 0x00537f40
+int CollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const* pos3, float radius,
+                        bool includeDynamicLights)
+{
+    LightGridNode* nodes[MAX_COLLECTED_LIGHT_NODES];
+    int const nodeCount =
+        LightTreeCollect(nodes, &g_LightGridRoot, (int)pos3[0], (int)pos3[2], (int)radius);
+
+    LightGridPayload* sorted[MAX_SORTED_LIGHTS];
+    int sortedCount = 0;
+    for (int i = 0; i < nodeCount; ++i)
     {
-        LightGridNode* nodes[MAX_COLLECTED_LIGHT_NODES];
-        int const nodeCount =
-            LightTreeCollect(nodes, &g_LightGridRoot, (int)pos3[0], (int)pos3[2], (int)radius);
-
-        LightGridPayload* sorted[MAX_SORTED_LIGHTS];
-        int sortedCount = 0;
-        for (int i = 0; i < nodeCount; ++i)
-        {
-            for (LightGridPayload* pay = nodes[i]->Payload; pay != nullptr; pay = pay->Next)
-                InsertLightByRange(sorted, sortedCount, pay);
-        }
-
-        // The distance is measured in the xz plane.
-        int filterCount = 0;
-        for (int i = 0; i < sortedCount; ++i)
-        {
-            if (filterCount >= maxSlots)
-                break;
-            LightGridPayload* const pay = sorted[i];
-            if (!includeDynamicLights && (pay->Light->GetFlags() & LIGHT_FLAG_DYNAMIC) != 0)
-                continue;
-            float const dx = pos3[0] - pay->Ix;
-            float const dz = pos3[2] - pay->Iz;
-            float const reach = pay->Range + radius;
-            if (reach * reach > dx * dx + dz * dz)
-            {
-                outSlots[filterCount] = pay->Light;
-                ++filterCount;
-            }
-        }
-
-        int outCount = 0;
-        for (int i = 0; i < filterCount; ++i)
-        {
-            CEngineLight* const light = outSlots[i];
-            if (light->AffectsPoint(pos3, radius))
-            {
-                outSlots[outCount] = light;
-                ++outCount;
-            }
-        }
-        return outCount;
+        for (LightGridPayload* pay = nodes[i]->Payload; pay != nullptr; pay = pay->Next)
+            InsertLightByRange(sorted, sortedCount, pay);
     }
 
+    // The distance is measured in the xz plane.
+    int filterCount = 0;
+    for (int i = 0; i < sortedCount; ++i)
+    {
+        if (filterCount >= maxSlots)
+            break;
+        LightGridPayload* const pay = sorted[i];
+        if (!includeDynamicLights && (pay->Light->GetFlags() & LIGHT_FLAG_DYNAMIC) != 0)
+            continue;
+        float const dx = pos3[0] - pay->Ix;
+        float const dz = pos3[2] - pay->Iz;
+        float const reach = pay->Range + radius;
+        if (reach * reach > dx * dx + dz * dz)
+        {
+            outSlots[filterCount] = pay->Light;
+            ++filterCount;
+        }
+    }
+
+    int outCount = 0;
+    for (int i = 0; i < filterCount; ++i)
+    {
+        CEngineLight* const light = outSlots[i];
+        if (light->AffectsPoint(pos3, radius))
+        {
+            outSlots[outCount] = light;
+            ++outCount;
+        }
+    }
+    return outCount;
+}
+
+// Helpers local to this file.
+namespace
+{
     // The graphics device can lower the limit (DeviceLightLimit).
     constexpr int MAX_OBJECT_LIGHTS = 10;
     constexpr int USUAL_DEVICE_LIGHTS = 8;
@@ -549,66 +549,70 @@ namespace
         return s_Limit;
     }
 
-    // fogFactor is the part of the nebula's ambient colour.
-    // Retail: 0x005554d0
-    void StarSysApplyObjectLighting(Vector const* pos, float radius, ICamera* camera,
-                                    CNebulaEffect* nebula, float fogFactor,
-                                    bool includeDynamicLights)
+} // namespace
+
+// fogFactor is the part of the nebula's ambient colour.
+// Retail: 0x005554d0
+void StarSysApplyObjectLighting(Vector const* pos, float radius, ICamera* camera,
+                                CNebulaEffect* nebula, float fogFactor,
+                                bool includeDynamicLights)
+{
+    Win3DDisable(WIN3D_FOG);
+
+    if (GetGameOption(GAME_OPT_LIGHTING) == 0)
     {
-        Win3DDisable(WIN3D_FOG);
-
-        if (GetGameOption(GAME_OPT_LIGHTING) == 0)
-        {
-            CEngineLight::ClearRegisteredList();
-            unsigned char white[3] = {0xff, 0xff, 0xff};
-            EngineLightSetAmbientRGBBytes(white);
-            return;
-        }
-
-        int const ambientOpt = GetGameOption(GAME_OPT_AMBIENT);
-        for (int c = 0; c < 3; ++c)
-        {
-            int sum = (int)g_AmbientBaseRGB[c] + ambientOpt;
-            if (sum > 0xff)
-                sum = 0xff;
-            g_AmbientWorkRGB[c] = (unsigned char)sum;
-        }
-
-        unsigned char const* ambientPtr = g_AmbientWorkRGB;
-        if (nebula != nullptr)
-        {
-
-            unsigned char const* const src = nebula->GetAmbientBytes();
-            if (src != nullptr)
-            {
-                // Not clamped: only the low byte is kept.
-                for (int c = 0; c < 3; ++c)
-                {
-                    int const work = (int)g_AmbientWorkRGB[c];
-                    int const diff = (int)src[c] - work;
-                    s_AmbientLerpRGB[c] = (unsigned char)(int)(diff * fogFactor + work + 0.5f);
-                }
-                ambientPtr = s_AmbientLerpRGB;
-            }
-
-            // FogFactor returns the fog end for a position.
-            float const fogEnd = nebula->FogFactor(pos);
-            float const fogStart = nebula->GetFogStart();
-            ColorRGB fogColor;
-            float const* const fogRGB = nebula->CopyFogRGB(&fogColor.r);
-            FogApplyColorAndRange(fogRGB, fogStart, fogEnd);
-        }
-
-        EngineLightSetAmbientRGBBytes(ambientPtr);
-
-        CEngineLight* lightSlots[MAX_OBJECT_LIGHTS] = {};
-        int const lightLimit = s_ObjectLightCount < DeviceLightLimit() ? s_ObjectLightCount : DeviceLightLimit();
-        int const count = CollectNearbyLights(lightSlots, lightLimit, &pos->x, radius,
-                                              includeDynamicLights);
-        EngineLightApplyList(lightSlots,
-                             (unsigned)count, camera, &pos->x);
+        CEngineLight::ClearRegisteredList();
+        unsigned char white[3] = {0xff, 0xff, 0xff};
+        EngineLightSetAmbientRGBBytes(white);
+        return;
     }
 
+    int const ambientOpt = GetGameOption(GAME_OPT_AMBIENT);
+    for (int c = 0; c < 3; ++c)
+    {
+        int sum = (int)g_AmbientBaseRGB[c] + ambientOpt;
+        if (sum > 0xff)
+            sum = 0xff;
+        g_AmbientWorkRGB[c] = (unsigned char)sum;
+    }
+
+    unsigned char const* ambientPtr = g_AmbientWorkRGB;
+    if (nebula != nullptr)
+    {
+        unsigned char const* const src = nebula->GetAmbientBytes();
+        if (src != nullptr)
+        {
+            // Not clamped: only the low byte is kept.
+            for (int c = 0; c < 3; ++c)
+            {
+                int const work = (int)g_AmbientWorkRGB[c];
+                int const diff = (int)src[c] - work;
+                s_AmbientLerpRGB[c] = (unsigned char)(int)(diff * fogFactor + work + 0.5f);
+            }
+            ambientPtr = s_AmbientLerpRGB;
+        }
+
+        // FogFactor returns the fog end for a position.
+        float const fogEnd = nebula->FogFactor(pos);
+        float const fogStart = nebula->GetFogStart();
+        ColorRGB fogColor;
+        float const* const fogRGB = nebula->CopyFogRGB(&fogColor.r);
+        FogApplyColorAndRange(fogRGB, fogStart, fogEnd);
+    }
+
+    EngineLightSetAmbientRGBBytes(ambientPtr);
+
+    CEngineLight* lightSlots[MAX_OBJECT_LIGHTS] = {};
+    int const lightLimit = s_ObjectLightCount < DeviceLightLimit() ? s_ObjectLightCount : DeviceLightLimit();
+    int const count = CollectNearbyLights(lightSlots, lightLimit, &pos->x, radius,
+                                          includeDynamicLights);
+    EngineLightApplyList(lightSlots,
+                         (unsigned)count, camera, &pos->x);
+}
+
+// Helpers local to this file.
+namespace
+{
     // Beyond the draw range only solars outside of every nebula are drawn.
     void EnqueueDistantSolar(CClientGameobj* go, CSpaceCamera* cam, float distSq)
     {
@@ -1188,17 +1192,6 @@ void CClientGameobj::UpdateDrawLighting(CSpaceCamera* camera)
                                includeDynamicLights);
 }
 
-double SpaceEffectPerfOneMinus()
-{
-    return EffectPerfOneMinus();
-}
-
-void SpaceApplyObjectLighting(Vector const* pos3, float radius, ICamera* camera, CNebulaEffect* nebula,
-                              float fogFactor, bool includeDynamicLights)
-{
-    StarSysApplyObjectLighting(pos3, radius, camera, nebula, fogFactor, includeDynamicLights);
-}
-
 // Helpers local to this file.
 namespace
 {
@@ -1495,12 +1488,6 @@ void CSpaceCamera::EnvFXEndCockpitPass()
     {
         star->DrawFlare(this, 1.0f);
     }
-}
-
-int SpaceCollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const* pos3, float radius,
-                             bool includeDynamicLights)
-{
-    return CollectNearbyLights(outSlots, maxSlots, pos3, radius, includeDynamicLights);
 }
 
 // Retail: 0x00410130

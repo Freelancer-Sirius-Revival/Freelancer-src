@@ -329,7 +329,7 @@ AsteroidBillboardColors AsteroidBillboardBlock::ComputeLighting(Vector const& po
 {
     CEngineLight* slots[NEARBY_LIGHT_SLOTS];
     int const lightCount =
-        SpaceCollectNearbyLights(slots, NEARBY_LIGHT_SLOTS, &pos.x, NEARBY_LIGHT_RADIUS, false);
+        CollectNearbyLights(slots, NEARBY_LIGHT_SLOTS, &pos.x, NEARBY_LIGHT_RADIUS, false);
 
     unsigned char ambientBytes[3];
     EngineLightGetAmbientRGBBytes(ambientBytes);

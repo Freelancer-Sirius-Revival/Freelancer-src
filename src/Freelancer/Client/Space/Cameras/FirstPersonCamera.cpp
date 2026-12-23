@@ -281,11 +281,11 @@ void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned unused)
             Vector center;
             const float radius = m_Mesh.GetBoundingSphere(&center);
             bool includeDynamicLights = true;
-            if (SpaceEffectPerfOneMinus() < PERF_OPTION_ON)
+            if (EffectPerfOneMinus() < PERF_OPTION_ON)
                 includeDynamicLights = false;
             float fogFactor = 0.0f;
             CNebulaEffect* const nebula = (ship != nullptr) ? ship->GetNebula(&fogFactor) : nullptr;
-            SpaceApplyObjectLighting(&center, radius, space, nebula, fogFactor, includeDynamicLights);
+            StarSysApplyObjectLighting(&center, radius, space, nebula, fogFactor, includeDynamicLights);
         }
 
         // The cockpit is in front of the world.
