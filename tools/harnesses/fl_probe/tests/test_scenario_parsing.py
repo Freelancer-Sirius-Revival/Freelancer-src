@@ -340,6 +340,18 @@ class TestPluginStagingTest(unittest.TestCase):
                 with self.subTest(entry=entry), self.assertRaises(ValueError):
                     runner.resolve_test_plugins([entry])
 
+    def test_test_plugin_project(self):
+        with tempfile.TemporaryDirectory() as temp:
+            for name in ("one", "two"):
+                Path(temp, name).mkdir()
+            Path(temp, "one", "one.vcxproj").write_text("<Project/>", encoding="ascii")
+            built = Path("C:/build/fl_probe_one.dll")
+            with mock.patch.object(runner, "TEST_PLUGIN_DIR", Path(temp)), \
+                    mock.patch.object(runner, "build_test_plugin_project", return_value=built):
+                self.assertEqual(runner.build_test_plugin("one"), built)
+                with self.assertRaises(FileNotFoundError):
+                    runner.build_test_plugin("two")
+
     def test_stage_plugin_folder(self):
         with tempfile.TemporaryDirectory() as temp:
             repo_bin = Path(temp, "bin")
