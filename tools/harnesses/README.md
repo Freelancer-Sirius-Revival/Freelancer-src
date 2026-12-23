@@ -357,7 +357,7 @@ Only with `--set`: `data_files=off` leaves out all `data_*` entries, `freelancer
 | `missile_trace` | Traces guided missiles on the server (`false`). |
 | `missile_test` | Number of missiles the server fires from the first player's ship at a crate (0). |
 | `missile_test_range`, `_angle`, `_target_speed` | Crate: distance in metres (700), degrees off the nose (30), speed in m/s (0). |
-| `missile_test_interval`, `_delay` | Seconds between two launches (16), longer than one flight, because the next launch removes the crate; seconds from the ship's launch to the first (15). |
+| `missile_test_interval`, `_delay` | Seconds between two launches (16), longer than one flight, because the next launch removes the crate; seconds from the end of the ship's launch (the server closes the bay doors) to the first (15). |
 | `missile_test_max_turn` | Turn limit of the check in rad/s (2.90333). |
 | `missile_test_loadout`, `_hardpoint`, `_launcher`, `_ammo`, `_ammo_count` | Equipment (`MP_ge_fighter`, `HpWeapon02`, `missile01_mark01`, `missile01_mark01_ammo`, 60). |
 | `solar_spawn` | The server or single player spawns a hostile object near the first player's ship (`false`). |

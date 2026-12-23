@@ -590,7 +590,7 @@ struct ProbeConfig {
     // light_count = true: a `light_count` line every second with the most lights on at a draw.
     bool lightCount = false;  // rad/s: the missile's max_angular_velocity (missile01_mark01)
     double missileTestInterval = 16.0;    // real seconds between launches
-    double missileTestDelay = 15.0;       // real seconds from the launch into space to the first
+    double missileTestDelay = 15.0;       // real seconds from the end of the launch to the first
     std::string missileTestLoadout = "MP_ge_fighter";
     std::string missileTestHardpoint = "HpWeapon02";
     std::string missileTestLauncher = "missile01_mark01";
@@ -863,6 +863,7 @@ void InstallLocalPacketHooks();
 
 // server_tests.cpp
 void NoteSolarPacket(const unsigned char* bytes, unsigned long size);
+void NoteBayPacket(const unsigned char* bytes, unsigned long size);
 
 // multiplayer.cpp
 double WallClockMs();

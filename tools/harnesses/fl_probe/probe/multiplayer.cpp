@@ -491,6 +491,7 @@ bool __fastcall HookDpProxySend(void* self, void* unused, void* data, unsigned l
     ReleaseSRWLockExclusive(&g_PacketLock);
     TracePacket("server", receiver, data, size);
     NoteSolarPacket(static_cast<const unsigned char*>(data), size);
+    NoteBayPacket(static_cast<const unsigned char*>(data), size);
     return g_RealDpProxySend(self, unused, data, size);
 }
 
