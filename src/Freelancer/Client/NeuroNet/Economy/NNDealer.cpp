@@ -566,7 +566,7 @@ void CNNDealer::CreateBuySellButton()
 // bought.
 void CNNDealer::CreateQuantityControls()
 {
-    // The ship dealer leaves space for its continue button.
+    // In the ship dealer the rows end higher, above its continue button.
     bool const shipDealer = TradeMode == TRADE_MODE_SHIP;
     float const promptY = shipDealer ? -0.247f : -0.26f;
     float const sliderY = shipDealer ? -0.263f : -0.28f;
