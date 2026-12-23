@@ -131,6 +131,8 @@ can refuse: the remaining hooks of that step and the host's own action are then 
 | `GetGoodsForSale` | The ids of all goods a base sells, equipment and ships too. |
 | `GetConnection` | A copy of the state of a client's connection: IP address, round trip time, counters of sent, repeated, lost and received data, send queue and link saturation. |
 | `GetFrameTime` | The time of FLServer's last frame, the server load of its window. |
+| `AddEquipment` | Gives a player on a base an item, mounted or as cargo. The client is told, and the cheat test before a save takes the item as rightly owned. |
+| `SetEquipment` | Replaces the whole equipment and cargo of a player on a base in the same way. |
 
 ## Hooks
 

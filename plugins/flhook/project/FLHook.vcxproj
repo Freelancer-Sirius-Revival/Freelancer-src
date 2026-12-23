@@ -68,6 +68,7 @@
     <ClCompile Include="..\source\Helpers\Math.cpp" />
     <ClCompile Include="..\source\Helpers\Message.cpp" />
     <ClCompile Include="..\source\Helpers\Player.cpp" />
+    <ClCompile Include="..\source\Helpers\Solar.cpp" />
     <ClCompile Include="..\source\Helpers\Time.cpp" />
     <ClCompile Include="..\source\HkIChatServer.cpp" />
     <ClCompile Include="..\source\HkIEngineDisconnect.cpp" />

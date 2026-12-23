@@ -43,6 +43,9 @@ ported").
   formations a mission or a story needs appear).
 - Temporary bans (`tempban <player> <minutes>`): the account is refused at the login until the time is
   over. They end with the server.
+- The helpers for FLHook's plugins that read and change players: money, cargo, equipment, reputation,
+  rank, ship value, groups, targets, beam, kill, and those for ships, bases and coordinates. Money,
+  rank and value of a character who is offline need the character files, which are not ported yet.
 - `afk.dll`: `/afk` and `/back`; a player away gets back with the next chat line.
 - Only plugins compiled for this port load. FLHook refuses each DLL in `plugins/` that imports
   `FLHook.dll`, with an `ERR` line.
@@ -106,11 +109,11 @@ The port compiles with C++20 and the decomp's compiler settings (`src/Directory.
 ## Not ported
 
 - FLHook's plugins other than `afk`.
-- The helpers behind the admin commands for cash, cargo, reputation, beam, kill, and for saving,
-  renaming and reading characters: these commands answer with an error.
+- The helpers behind the admin commands that save, rename and read characters: these commands answer
+  with an error.
 - Mail (SQLite), the death messages, the cheat detection that reads FLServer's memory.
 - All hooks but the seven above: no character, launch, dock, damage or death events reach FLHook or
   its plugins, and no `Startup` plugin hook (its argument is FLServer's start-up structure).
 - FLHook's memory patches of the original DLLs; the settings that only had a patch, among them the
   death-message switch, do nothing.
-- Helpers of `source/Helpers/Player.cpp`, `Solar.cpp` and `Ini.cpp` (cash, cargo, beam, reputation).
+- Helpers of `source/Helpers/Player.cpp` and `Ini.cpp` for character files and renaming.

@@ -14,43 +14,35 @@ namespace Hk::Math
 	{
 		Vector v1;
 		Matrix m1;
-		pub::SpaceObj::GetLocation(ship1, v1, m1);
-
-		if (v1.x == 0.f && v1.y == 0.f && v1.z == 0.f)
+		if (pub::SpaceObj::GetLocation(ship1, v1, m1) != 0)
 			return cpp::fail(Error::InvalidShip);
 
 		Vector v2;
 		Matrix m2;
-		pub::SpaceObj::GetLocation(ship2, v2, m2);
-
-		if (v2.x == 0.f && v2.y == 0.f && v2.z == 0.f)
+		if (pub::SpaceObj::GetLocation(ship2, v2, m2) != 0)
 			return cpp::fail(Error::InvalidShip);
 
 		return Distance3D(v1, v2);
 	}
 
-#if FLHOOK_PORT_FULL
 	Quaternion MatrixToQuaternion(const Matrix& m)
 	{
 		Quaternion quaternion;
-		quaternion.w = sqrt(std::max(0.0f, 1.0f + m.data[0][0] + m.data[1][1] + m.data[2][2])) / 2;
-		quaternion.x = sqrt(std::max(0.0f, 1.0f + m.data[0][0] - m.data[1][1] - m.data[2][2])) / 2;
-		quaternion.y = sqrt(std::max(0.0f, 1.0f - m.data[0][0] + m.data[1][1] - m.data[2][2])) / 2;
-		quaternion.z = sqrt(std::max(0.0f, 1.0f - m.data[0][0] - m.data[1][1] + m.data[2][2])) / 2;
-		quaternion.x = (float)_copysign(quaternion.x, m.data[2][1] - m.data[1][2]);
-		quaternion.y = (float)_copysign(quaternion.y, m.data[0][2] - m.data[2][0]);
-		quaternion.z = (float)_copysign(quaternion.z, m.data[1][0] - m.data[0][1]);
+		quaternion.w = sqrt(std::max(0.0f, 1.0f + m.e[0][0] + m.e[1][1] + m.e[2][2])) / 2;
+		quaternion.x = sqrt(std::max(0.0f, 1.0f + m.e[0][0] - m.e[1][1] - m.e[2][2])) / 2;
+		quaternion.y = sqrt(std::max(0.0f, 1.0f - m.e[0][0] + m.e[1][1] - m.e[2][2])) / 2;
+		quaternion.z = sqrt(std::max(0.0f, 1.0f - m.e[0][0] - m.e[1][1] + m.e[2][2])) / 2;
+		quaternion.x = (float)_copysign(quaternion.x, m.e[2][1] - m.e[1][2]);
+		quaternion.y = (float)_copysign(quaternion.y, m.e[0][2] - m.e[2][0]);
+		quaternion.z = (float)_copysign(quaternion.z, m.e[1][0] - m.e[0][1]);
 		return quaternion;
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	template<typename Str>
 	Str VectorToSectorCoord(uint systemId, Vector vPos)
 	{
 		float scale = 1.0;
-		if (const Universe::ISystem* iSystem = Universe::get_system(systemId))
+		if (const Universe::ISystem* iSystem = Universe::GetSystem(systemId))
 			scale = iSystem->NavMapScale;
 
 		const float fGridSize = 34000.0f / scale;
@@ -65,15 +57,12 @@ namespace Hk::Math
 
 		typename Str::value_type szCurrentLocation[100];
 		if constexpr (std::is_same_v<Str, std::string>)
-			_snprintf_s(szCurrentLocation, sizeof(szCurrentLocation), "%c-%c", scXPos, scZPos);
+			_snprintf_s(szCurrentLocation, std::size(szCurrentLocation), _TRUNCATE, "%c-%c", scXPos, scZPos);
 		else
-			_snwprintf_s(szCurrentLocation, sizeof(szCurrentLocation), L"%C-%C", scXPos, scZPos);
+			_snwprintf_s(szCurrentLocation, std::size(szCurrentLocation), _TRUNCATE, L"%C-%C", scXPos, scZPos);
 
 		return szCurrentLocation;
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 constexpr float PI = std::numbers::pi_v<float>;
 
@@ -100,17 +89,14 @@ constexpr float PI = std::numbers::pi_v<float>;
 
 		return rad / 100;
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	// Convert an orientation matrix to a pitch/yaw/roll vector.  Based on what
 	// Freelancer does for the save game.
 	Vector MatrixToEuler(const Matrix& mat)
 	{
-		const Vector x = {mat.data[0][0], mat.data[1][0], mat.data[2][0]};
-		const Vector y = {mat.data[0][1], mat.data[1][1], mat.data[2][1]};
-		const Vector z = {mat.data[0][2], mat.data[1][2], mat.data[2][2]};
+		const Vector x = {mat.e[0][0], mat.e[1][0], mat.e[2][0]};
+		const Vector y = {mat.e[0][1], mat.e[1][1], mat.e[2][1]};
+		const Vector z = {mat.e[0][2], mat.e[1][2], mat.e[2][2]};
 
 		Vector vec;
 		if (const auto h = static_cast<float>(_hypot(x.x, x.y)); h > 1 / 524288.0f)
@@ -127,7 +113,6 @@ constexpr float PI = std::numbers::pi_v<float>;
 		}
 		return vec;
 	}
-#endif
 
 	uint RgbToBgr(uint color) { return (color & 0xFF000000) | ((color & 0xFF0000) >> 16) | (color & 0x00FF00) | ((color & 0x0000FF) << 16); };
 

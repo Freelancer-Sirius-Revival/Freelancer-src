@@ -276,6 +276,17 @@ typedef struct DecompServerApi
     int(__cdecl* GetConnection)(unsigned int clientID, DecompConnectionInfo* info);
     /* The time that FLServer's last frame took, in milliseconds, as its window shows it. */
     unsigned int(__cdecl* GetFrameTime)(void);
+    /* Gives a player on a base count units of the equipment archetype archID, with health from 0 to
+     * 1. hardpoint is where the item is mounted, null for cargo. The client is told, and the cheat
+     * test before a save takes the item as rightly owned; it still refuses a ship with more cargo
+     * than its hold takes. Returns the id of the item or of the stack it joined, or 0 when the
+     * player is not on a base or the archetype does not exist. */
+    unsigned int(__cdecl* AddEquipment)(unsigned int clientID, unsigned int archID, int count,
+                                        float health, const char* hardpoint, int mission);
+    /* Replaces the whole equipment and cargo of a player on a base with equipment, an EquipDescList
+     * (Common/EquipDesc.h). Items with the id 0 get a new one. The client is told, and the cheat test
+     * before a save takes the items as rightly owned. Returns 0 when the player is not on a base. */
+    int(__cdecl* SetEquipment)(unsigned int clientID, const void* equipment);
 } DecompServerApi;
 
 #ifdef __cplusplus

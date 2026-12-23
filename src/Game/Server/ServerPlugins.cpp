@@ -16,6 +16,7 @@
 #include "Common/PluginHost.h"
 #include "Common/RenderDisplayList.h"
 #include "ServerInternal.h"
+#include "ServerPluginApi.h"
 #include "GF/BaseDB.h"
 #include "SaveGame.h"
 
@@ -194,6 +195,8 @@ namespace
         GetGoodsForSale,
         ServerPluginGetConnection,
         ServerPluginGetFrameTime,
+        ServerPluginAddEquipment,
+        ServerPluginSetEquipment,
     };
 } // namespace
 

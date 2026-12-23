@@ -35,8 +35,10 @@ void LoadSettings()
 
 	// No Beam Bases
 	config.general.noBeamBasesHashed.clear();
-	for (const auto& base : config.general.noBeamBases)
+	for (auto base : config.general.noBeamBases)
 	{
+		// Decomp port: FLHook's own list has some nicknames in square brackets.
+		std::erase_if(base, [](char ch) { return ch == '[' || ch == ']'; });
 		config.general.noBeamBasesHashed.emplace_back(CreateID(base.c_str()));
 	}
 

@@ -8,7 +8,7 @@ namespace Hk::Err
 		std::wstring text;
 	};
 
-	const std::array<ErrorInfo, 30> Errors = {{
+	const std::array<ErrorInfo, 31> Errors = {{
 	    {Error::PlayerNotLoggedIn, L"Player not logged in"},
 	    {Error::CharacterDoesNotExist, L"Char does not exist"},
 	    {Error::CouldNotDecodeCharFile, L"Could not decode charfile"},
@@ -39,6 +39,7 @@ namespace Hk::Err
 	    {Error::InvalidSpaceObjId, L"Invalid SpaceObj Id provided"},
 	    {Error::InvalidBase, L"Invalid base provided"},
 	    {Error::InvalidBaseName, L"Invalid Base name"},
+	    {Error::NotEnoughCargoSpace, L"Not enough cargo space"},
 	}};
 
 	std::wstring ErrGetText(Error Err)
