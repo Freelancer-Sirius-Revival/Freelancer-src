@@ -24,8 +24,9 @@
  */
 
 #include "KillTracker.h"
+#include "Common/EqObjArchetype.h"
 
-IMPORT uint g_DmgTo;
+extern DLL uint g_DmgTo;
 
 namespace Plugins::KillTracker
 {
@@ -43,10 +44,10 @@ namespace Plugins::KillTracker
 				uint shipArchId = ToUInt(GetParam(str, '=', 1));
 				int count = ToInt(GetParam(str, ',', 1).c_str());
 				numKills += count;
-				const Archetype::Ship* ship = Archetype::GetShip(shipArchId);
+				const Archetype::CShipArchetype* ship = Archetype::GetShip(shipArchId);
 				if (!ship)
 					continue;
-				PrintUserCmdText(client, std::format(L"NPC kills:  {} {}", Hk::Message::GetWStringFromIdS(ship->iIdsName), count));
+				PrintUserCmdText(client, std::format(L"NPC kills:  {} {}", Hk::Message::GetWStringFromIdS(ship->IDsName), count));
 			}
 		}
 		PrintUserCmdText(client, std::format(L"Total kills: {}", numKills));
@@ -89,9 +90,9 @@ namespace Plugins::KillTracker
 	/** @ingroup KillTracker
 	 * @brief Keeps track of the kills of the player during their current session
 	 */
-	void TrackKillStreaks(ClientId& clientVictim, ClientId& clientKiller = NULL)
+	void TrackKillStreaks(ClientId& clientVictim, ClientId clientKiller = 0)
 	{
-		if (clientKiller != NULL)
+		if (clientKiller)
 		{
 			if (auto killerKillStreak = global->killStreaks.find(clientKiller); killerKillStreak != global->killStreaks.end())
 			{
@@ -112,18 +113,16 @@ namespace Plugins::KillTracker
 	/** @ingroup KillTracker
 	 * @brief Hook on ShipDestroyed. Increments the number of kills of a player if there is one.
 	 */
-	void ShipDestroyed(DamageList** _dmg, const DWORD** ecx, const uint& kill)
+	void ShipDestroyed(const DamageList*& dmg, const ShipId& ship, const uint& kill)
 	{
 		if (kill == 1)
 		{
-			const CShip* cShip = Hk::Player::CShipFromShipDestroyed(ecx);
-
-			if (ClientId client = cShip->GetOwnerPlayer())
+			const auto victimId = Hk::Client::GetClientIdByShip(ship);
+			if (victimId.has_value())
 			{
-				const DamageList* dmg = *_dmg;
+				const ClientId client = victimId.value();
 				const auto killerId = Hk::Client::GetClientIdByShip(
-				    dmg->get_cause() == DamageCause::Unknown ? ClientInfo[client].dmgLast.get_inflictor_id() : dmg->get_inflictor_id());
-				const auto victimId = Hk::Client::GetClientIdByShip(cShip->get_id());
+				    dmg->GetCause() == DamageCause::UNKNOWN ? ClientInfo[client].dmgLast.GetInflictorID() : dmg->GetInflictorID());
 
 				if (killerId.has_value() && victimId.has_value() && killerId.value() != client)
 				{
@@ -142,11 +141,11 @@ namespace Plugins::KillTracker
 	 * @brief Hook on damage entry
 	 */
 	void AddDamageEntry(
-	    const DamageList** damageList, const ushort& subObjId, const float& newHitPoints, [[maybe_unused]] const enum DamageEntry::SubObjFate& fate)
+	    DamageList*& damageList, const ushort& subObjId, const float& newHitPoints, [[maybe_unused]] const DamageEntry::SubObjFate& fate)
 	{
 		if (global->config->enableDamageTracking && g_DmgTo && subObjId == 1)
 		{
-			if (const auto& inflictor = (*damageList)->inflictorPlayerId; inflictor && g_DmgTo && inflictor != g_DmgTo)
+			if (const auto& inflictor = damageList->GetInflictorOwnerPlayer(); inflictor && g_DmgTo && inflictor != g_DmgTo)
 			{
 				float hpLost = global->lastPlayerHealth[g_DmgTo] - newHitPoints;
 				global->damageArray[inflictor][g_DmgTo] += hpLost;
@@ -274,8 +273,8 @@ namespace Plugins::KillTracker
 			clearDamageDone(client);
 			if (Hk::Client::IsValidClientID(client))
 			{
-				float maxHp = Archetype::GetShip(Hk::Player::GetShipID(client).value())->fHitPoints;
-				global->lastPlayerHealth[client] = maxHp * Players[client].fRelativeHealth;
+				float maxHp = Archetype::GetShip(Hk::Player::GetShipID(client).value())->HitPts;
+				global->lastPlayerHealth[client] = maxHp * Players[client].RelativeHealth;
 			}
 		}
 	}
