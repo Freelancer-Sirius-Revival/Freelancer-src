@@ -32,16 +32,14 @@ namespace AlchemyImpl
 
     // Retail: 0x06224a40
     CFXMeshAppearance::CFXMeshAppearance()
-        : CGenericFXObjectBase(IID_IFxAppearance, "FxMeshAppearance"), m_MeshPropertySet(nullptr)
+        : CGenericFXObjectBase(IID_IFxAppearance, "FxMeshAppearance")
     {
     }
 
     // Retail: 0x06224b60
     void CFXMeshAppearance::CreatePropertySet()
     {
-        CFXMeshAppearancePropertySet* const set = new CFXMeshAppearancePropertySet();
-        AdoptPropertySet(set);
-        m_MeshPropertySet = set;
+        AdoptPropertySet(new CFXMeshAppearancePropertySet());
     }
 
     // Retail: 0x06227230
@@ -63,7 +61,6 @@ namespace AlchemyImpl
     {
         CFXMeshAppearance* const node = new CFXMeshAppearance();
         node->InitAppearanceFromArchetype(this);
-        node->m_MeshPropertySet = m_MeshPropertySet;
         *out = node;
         return GR_OK;
     }
@@ -149,9 +146,7 @@ namespace AlchemyImpl
     {
         if (hash != MESH_PARTICLE_TRANSFORM_HASH)
             return CFXNodePropertySet::GetPropTransform(hash, out);
-        *out = ParticleTransform;
-        (*out)->AddRef();
-        return GR_OK;
+        return HandOut(ParticleTransform, out);
     }
 
     // Retail: 0x06226e10
@@ -169,7 +164,7 @@ namespace AlchemyImpl
         PooledParticle* const oldest = ParticleFromUsedLink(&g_PoolMesh, g_PoolMesh.UsedHead);
         CFXMeshAppearance* const owner = static_cast<CFXMeshAppearance*>(
             oldest->Appearance);
-        UnlinkParticleNode(&owner->m_InstanceListHead, &owner->m_InstanceListTail, oldest);
+        UnlinkNode(&owner->m_InstanceListHead, &owner->m_InstanceListTail, oldest);
         if (owner->m_LiveInstanceCount != 0)
             --owner->m_LiveInstanceCount;
         ReleaseAppearancePoolItem(&g_PoolMesh, oldest);
@@ -238,7 +233,7 @@ namespace AlchemyImpl
             AssignComPtr(&meshParticle->Mesh, mesh);
             particle->InvDuration = 1.0f / particle->Duration;
 
-            AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
+            AppendNode(&m_InstanceListHead, &m_InstanceListTail, particle);
             ++m_LiveInstanceCount;
         }
 
@@ -269,7 +264,7 @@ namespace AlchemyImpl
             else
             {
                 PooledParticle* const next = particle->Next;
-                UnlinkParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
+                UnlinkNode(&m_InstanceListHead, &m_InstanceListTail, particle);
                 --m_LiveInstanceCount;
                 ReleaseAppearancePoolItem(&g_PoolMesh, particle);
                 particle = next;

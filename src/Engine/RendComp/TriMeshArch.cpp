@@ -8,7 +8,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <memory>
 
 // Constants local to this file.
 namespace
@@ -49,49 +48,25 @@ namespace
         return (ok != 0) ? GR_OK : TRI_MESH_READ_FAILED;
     }
 
-    // Fails when the file is not exactly 4 bytes long.
-    // Retail: 0x06c271f0
-    Genresult TriMeshReadInt(IFileSystem* file, const char* name, unsigned long* out)
+    // Reads 4 bytes. False leaves the output unchanged.
+    template<typename ValueType>
+    bool TriMeshReadValue(IFileSystem* file, const char* name, ValueType* out)
     {
+        static_assert(sizeof(ValueType) == 4, "a 4-byte leaf");
         FileSystemDesc desc;
         desc.Init(name, "FileSystem");
-        int ok = 0;
         const int handle = file->OpenByDesc(&desc);
-        if (handle != (int)NO_FILE_HANDLE)
-        {
-            unsigned long value = 0;
-            unsigned long readCount = 0;
-            if (file->Read((unsigned long)handle, &value, sizeof(value), &readCount, 0) != 0 &&
-                readCount == sizeof(value))
-            {
-                ok = 1;
-                *out = value;
-            }
-            file->CloseFile((unsigned long)handle);
-        }
-        return (ok != 0) ? GR_OK : TRI_MESH_READ_FAILED;
-    }
-
-    // Retail: 0x06c27390
-    Genresult TriMeshReadFloat(IFileSystem* file, const char* name, float* out)
-    {
-        FileSystemDesc desc;
-        desc.Init(name, "FileSystem");
-        int ok = 0;
-        const int handle = file->OpenByDesc(&desc);
-        if (handle != (int)NO_FILE_HANDLE)
-        {
-            float value = 0.0f;
-            unsigned long readCount = 0;
-            if (file->Read((unsigned long)handle, &value, sizeof(value), &readCount, 0) != 0 &&
-                readCount == sizeof(value))
-            {
-                *out = value;
-                ok = 1;
-            }
-            file->CloseFile((unsigned long)handle);
-        }
-        return (ok != 0) ? GR_OK : TRI_MESH_READ_FAILED;
+        if (handle == (int)NO_FILE_HANDLE)
+            return false;
+        ValueType value = ValueType();
+        unsigned long readCount = 0;
+        const bool read =
+            file->Read((unsigned long)handle, &value, sizeof(value), &readCount, 0) != 0 &&
+            readCount == sizeof(value);
+        if (read)
+            *out = value;
+        file->CloseFile((unsigned long)handle);
+        return read;
     }
 
     // Reads a file of elements of elementBytes bytes; an incomplete last element is ignored. The
@@ -171,17 +146,10 @@ int CTriMeshArch::Reset()
         m_Box[index] = 0.0f;
     m_SphereCenter = {0.0f, 0.0f, 0.0f};
     m_SphereRadius = NO_BOUNDING_SPHERE;
-    for (size_t index = 0; index < m_Groups.size(); ++index)
-    {
-        TriMeshGroup* group = m_Groups[index];
-        if (group != nullptr)
-        {
-            group->ReleaseResources();
-            delete group;
-        }
-    }
+    for (TriMeshGroup* group : m_Groups)
+        delete group;
     m_Groups.clear();
-    m_Cursor = m_Groups.size();
+    m_Cursor = 0;
     TriMeshDescFree(&Vertices);
     delete[] m_UVAnim.Lookup;
     delete[] m_UVAnim.Frames;
@@ -440,14 +408,12 @@ int DACOM_API CTriMeshArch::AddFaceGroup(unsigned int primitiveType)
 {
     if (!CursorAtEnd())
         return -1;
-    std::unique_ptr<TriMeshGroup> group(TriMeshGroupNew());
-    std::unique_ptr<RpVertexSrcDesc> vertices(TriMeshDescNew());
+    TriMeshGroup* group = new TriMeshGroup;
     group->Type = primitiveType;
     group->SharedVertices = &Vertices;
-    vertices->Flags = RP_VERTEX_SRC_INDEXED;
-    m_Groups.insert(m_Groups.end(), 1, group.get());
-    group->Vertices = vertices.release();
-    group.release();
+    group->Vertices = TriMeshDescNew();
+    group->Vertices->Flags = RP_VERTEX_SRC_INDEXED;
+    m_Groups.push_back(group);
     m_Cursor = m_Groups.size();
     return 0;
 }
@@ -458,12 +424,7 @@ int DACOM_API CTriMeshArch::RemoveFaceGroup(int index)
     m_Cursor = m_Groups.size();
     if (index < 0 || (size_t)index >= m_Groups.size())
         return -1;
-    TriMeshGroup* const group = m_Groups[index];
-    if (group != nullptr)
-    {
-        group->ReleaseResources();
-        delete group;
-    }
+    delete m_Groups[index];
     m_Groups.erase(m_Groups.begin() + index);
     m_Cursor = m_Groups.size();
     return 0;
@@ -963,11 +924,11 @@ void CTriMeshArch::LoadUVAnimation(IFileSystem* file)
     TriMeshReadArray(file, "UV0_anim_lookup", &m_UVAnim.LookupCount, &m_UVAnim.Lookup);
     if (m_UVAnim.LookupCount == 0)
         return;
-    TriMeshReadInt(file, "UV0_frame_count", &m_UVAnim.FrameCount);
+    TriMeshReadValue(file, "UV0_frame_count", &m_UVAnim.FrameCount);
     unsigned long frameEntries = 0;
     TriMeshReadLeaf(file, "UV0_anim", 2 * sizeof(float), &m_UVAnim.Frames, &frameEntries);
-    TriMeshReadFloat(file, "UV0_fps", &m_UVAnim.Fps);
-    TriMeshReadInt(file, "UV0_interpolate", &m_UVAnim.Interpolate);
+    TriMeshReadValue(file, "UV0_fps", &m_UVAnim.Fps);
+    TriMeshReadValue(file, "UV0_interpolate", &m_UVAnim.Interpolate);
     m_UVAnim.Period = (float)(
         (double)((unsigned long)(m_UVAnim.FrameCount - 1)) /
         (double)m_UVAnim.Fps);
@@ -997,7 +958,7 @@ void CTriMeshArch::LoadUVAnimation(IFileSystem* file)
 void CTriMeshArch::LoadFaceGroups(IFileSystem* file, int tristrips)
 {
     unsigned long groupCount = 0;
-    if (TriMeshReadInt(file, "Count", &groupCount) < 0)
+    if (!TriMeshReadValue(file, "Count", &groupCount))
         return;
 
     for (unsigned long index = 0; index < groupCount; ++index)
@@ -1006,7 +967,7 @@ void CTriMeshArch::LoadFaceGroups(IFileSystem* file, int tristrips)
         _snprintf(groupName, sizeof(groupName), "Group%d", (int)index);
         if (file->OpenNode(groupName) == 0)
             continue;
-        TriMeshGroup* group = TriMeshGroupNew();
+        TriMeshGroup* group = new TriMeshGroup;
         char materialName[0x40];
         if (TriMeshReadString(file, "Material_name", sizeof(materialName), materialName) < 0)
             FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "No Material_name found");
@@ -1033,7 +994,7 @@ void CTriMeshArch::LoadFaceGroups(IFileSystem* file, int tristrips)
         group->Rebase();
         group->Vertices = &Vertices;
         group->SharedVertices = group->Vertices;
-        m_Groups.insert(m_Groups.end(), group);
+        m_Groups.push_back(group);
         m_Cursor = m_Groups.size();
         file->OpenNode("..");
     }
@@ -1079,9 +1040,9 @@ int CTriMeshArch::Clone(CTriMeshArch** out)
     CTriMeshArch* copy = new CTriMeshArch();
     *out = copy;
     TriMeshDescCopy(&Vertices, &copy->Vertices);
-    for (size_t index = 0; index < m_Groups.size(); ++index)
+    for (const TriMeshGroup* source : m_Groups)
     {
-        TriMeshGroup* group = TriMeshGroupCopy(m_Groups[index]);
+        TriMeshGroup* group = TriMeshGroupCopy(source);
         if (group->Vertices == group->SharedVertices)
         {
             group->Vertices = &copy->Vertices;
@@ -1089,7 +1050,7 @@ int CTriMeshArch::Clone(CTriMeshArch** out)
         }
         else
             group->SharedVertices = &copy->Vertices;
-        copy->m_Groups.insert(copy->m_Groups.end(), 1, group);
+        copy->m_Groups.push_back(group);
     }
     copy->m_Flags = m_Flags;
     copy->m_Center = m_Center;

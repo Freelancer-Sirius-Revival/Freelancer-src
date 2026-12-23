@@ -30,28 +30,14 @@ namespace
     // ---------------------------------------------------------------------------------------
     // INI database (the built-in profile parser's storage)
 
-    // One line. Value is null for a line without '='.
     struct INIKeyValue
     {
-        // Retail: 0x065b1000
-        INIKeyValue(const char* keyIn, const char* valueIn)
-            : Key(DuplicateString(keyIn))
-            , Value(DuplicateString(valueIn))
-        {
-        }
+        std::string Key;
+        std::string Value;
+        bool HasValue; // false for a line without '='
 
-        // Retail: 0x065b1080
-        ~INIKeyValue()
-        {
-            FreeString(Key);
-            FreeString(Value);
-        }
-
-        INIKeyValue(const INIKeyValue&) = delete;
-        INIKeyValue& operator=(const INIKeyValue&) = delete;
-
-        char* Key;
-        char* Value;
+        // Null for a line without '='.
+        const char* GetValue() const { return HasValue ? Value.c_str() : nullptr; }
     };
 
     // A section and its lines in file order. Its address is the section handle of IProfileParser.
@@ -59,41 +45,25 @@ namespace
     {
     public:
         // Retail: 0x065b10b0
-        explicit INISection(const char* nameIn) : Name(DuplicateString(nameIn)) {}
-
-        // Retail: 0x065b1110
-        ~INISection()
-        {
-            FreeString(Name);
-            for (std::list<INIKeyValue*>::iterator it = Keys.begin(); it != Keys.end(); it = Keys.erase(it))
-                delete *it;
-        }
-
-        INISection(const INISection&) = delete;
-        INISection& operator=(const INISection&) = delete;
+        explicit INISection(const char* nameIn) : Name(nameIn) {}
 
         // Retail: 0x065b11c0
         void AddKey(const char* key, const char* value)
         {
-            INIKeyValue* pair = new (std::nothrow) INIKeyValue(key, value);
-            Keys.push_back(pair);
+            Keys.push_back({key, value != nullptr ? value : "", value != nullptr});
         }
 
         // lineNumber starts at 1. A line that does not fit is cut.
         // Retail: 0x065b1230
         bool GetLine(int lineNumber, unsigned int bufferSize, char* buffer) const
         {
-            std::list<INIKeyValue*>::const_iterator it = FindLine(lineNumber);
-            if (it == Keys.end())
+            const INIKeyValue* const pair = FindLine(lineNumber);
+            if (pair == nullptr)
                 return false;
-            const INIKeyValue* pair = *it;
-            if (pair->Value != nullptr)
-            {
-                _snprintf(buffer, bufferSize, "%s = %s", pair->Key, pair->Value);
-                buffer[bufferSize - 1] = '\0';
-                return true;
-            }
-            strncpy(buffer, pair->Key, bufferSize);
+            if (pair->HasValue)
+                _snprintf(buffer, bufferSize, "%s = %s", pair->Key.c_str(), pair->Value.c_str());
+            else
+                strncpy(buffer, pair->Key.c_str(), bufferSize);
             buffer[bufferSize - 1] = '\0';
             return true;
         }
@@ -101,71 +71,49 @@ namespace
         // Retail: 0x065b12a0
         int GetLineLength(int lineNumber) const
         {
-            std::list<INIKeyValue*>::const_iterator it = FindLine(lineNumber);
-            if (it == Keys.end())
+            const INIKeyValue* const pair = FindLine(lineNumber);
+            if (pair == nullptr)
                 return 0;
-            const INIKeyValue* pair = *it;
-            const int keyLength = (int)(std::strlen(pair->Key));
-            if (pair->Value == nullptr)
-                return keyLength;
-            return keyLength + (int)(std::strlen(pair->Value)) + KEY_VALUE_SEPARATOR_LENGTH;
+            const int keyLength = (int)pair->Key.size();
+            return pair->HasValue ? keyLength + KEY_VALUE_SEPARATOR_LENGTH + (int)pair->Value.size() : keyLength;
         }
 
         // The first key with the name, in upper or lower case. A key without a value gives "".
         // Retail: 0x065b1300
         bool GetValue(const char* key, unsigned int bufferSize, char* buffer) const
         {
-            for (std::list<INIKeyValue*>::const_iterator it = Keys.begin(); it != Keys.end(); ++it)
-            {
-                const INIKeyValue* pair = *it;
-                if (_stricmp(pair->Key, key) != 0)
-                    continue;
-                if (pair->Value != nullptr)
-                {
-                    strncpy(buffer, pair->Value, bufferSize);
-                    buffer[bufferSize - 1] = '\0';
-                    return true;
-                }
-                buffer[0] = '\0';
-                return true;
-            }
-            return false;
+            const INIKeyValue* const pair = FindKey(key);
+            if (pair == nullptr)
+                return false;
+            strncpy(buffer, pair->Value.c_str(), bufferSize);
+            buffer[bufferSize - 1] = '\0';
+            return true;
         }
 
         // Retail: 0x065b1380
         int GetValueLength(const char* key) const
         {
-            for (std::list<INIKeyValue*>::const_iterator it = Keys.begin(); it != Keys.end(); ++it)
-            {
-                const INIKeyValue* pair = *it;
-                if (_stricmp(pair->Key, key) != 0)
-                    continue;
-                if (pair->Value == nullptr)
-                    return 0;
-                return (int)(std::strlen(pair->Value));
-            }
-            return 0;
+            const INIKeyValue* const pair = FindKey(key);
+            return pair != nullptr ? (int)pair->Value.size() : 0;
         }
 
-        char* Name;
-        std::list<INIKeyValue*> Keys;
+        std::string Name;
+        std::vector<INIKeyValue> Keys;
 
     private:
-        std::list<INIKeyValue*>::const_iterator FindLine(int lineNumber) const
+        const INIKeyValue* FindLine(int lineNumber) const
         {
-            if (lineNumber < 1)
-                return Keys.end();
-            std::list<INIKeyValue*>::const_iterator it = Keys.begin();
-            if (it == Keys.end())
-                return it;
-            int remaining = lineNumber;
-            while (--remaining != 0)
+            return lineNumber >= 1 && lineNumber <= (int)Keys.size() ? &Keys[lineNumber - 1] : nullptr;
+        }
+
+        const INIKeyValue* FindKey(const char* key) const
+        {
+            for (const INIKeyValue& pair : Keys)
             {
-                ++it;
-                if (it == Keys.end())
-                    return it;
+                if (_stricmp(pair.Key.c_str(), key) == 0)
+                    return &pair;
             }
-            return it;
+            return nullptr;
         }
     };
 
@@ -185,13 +133,7 @@ namespace
     {
     public:
         // Retail: 0x065b1b40
-        INILexer() : m_Buffer(nullptr), m_Size(0) { Reset(); }
-
-        // Retail: 0x065b1b60
-        ~INILexer()
-        {
-            delete[] m_Buffer;
-        }
+        INILexer() { Reset(); }
 
         INILexer(const INILexer&) = delete;
         INILexer& operator=(const INILexer&) = delete;
@@ -199,40 +141,24 @@ namespace
         // Retail: 0x065b1b80
         bool LoadFile(const char* path)
         {
-            delete[] m_Buffer;
-            m_Buffer = nullptr;
             FILE* file = fopen(path, "rb");
             if (file == nullptr)
-            {
-                Reset();
                 return false;
-            }
             fseek(file, 0, SEEK_END);
             const long fileSize = ftell(file);
             fseek(file, 0, SEEK_SET);
-            m_Buffer = new char[(size_t)fileSize];
-            if (fread(m_Buffer, 1, (size_t)fileSize, file) != (size_t)fileSize)
-            {
-                delete[] m_Buffer;
-                m_Buffer = nullptr;
-                fclose(file);
-                return false;
-            }
-            m_Size = (unsigned int)fileSize;
+            m_Buffer.resize((size_t)fileSize);
+            const bool complete = fread(m_Buffer.data(), 1, m_Buffer.size(), file) == m_Buffer.size();
             fclose(file);
             Reset();
-            return true;
+            return complete;
         }
 
         // Retail: 0x065b1c30
-        bool LoadBuffer(const char* source, unsigned int sourceSize)
+        void LoadBuffer(const char* source, unsigned int sourceSize)
         {
-            delete[] m_Buffer;
-            m_Buffer = new char[sourceSize];
-            std::memcpy(m_Buffer, source, sourceSize);
-            m_Size = sourceSize;
+            m_Buffer.assign(source, source + sourceSize);
             Reset();
-            return true;
         }
 
         // Retail: 0x065b1f70
@@ -244,15 +170,10 @@ namespace
         // m_Current is -1 at the end.
         void Advance()
         {
-            if (m_Cursor < m_Buffer + m_Size)
-            {
-                m_Current = (signed char)(*m_Cursor);
-                ++m_Cursor;
-            }
+            if (m_Position < m_Buffer.size())
+                m_Current = (signed char)m_Buffer[m_Position++];
             else
-            {
                 m_Current = -1;
-            }
         }
 
         const char* GetText() const { return m_Text; }
@@ -268,7 +189,7 @@ namespace
         {
             m_Length = 0;
             m_Current = '\n';
-            m_Cursor = m_Buffer;
+            m_Position = 0;
         }
 
         // Retail: 0x065b1c90
@@ -300,19 +221,8 @@ namespace
                     Advance();
                     continue;
                 case ';':
-                    for (;;)
-                    {
-                        if (!(m_Cursor < m_Buffer + m_Size))
-                        {
-                            m_Current = -1;
-                            break;
-                        }
-                        m_Current = (signed char)(*m_Cursor);
-                        ++m_Cursor;
-                        if (m_Current == '\n' || m_Current == -1)
-                            break;
-                    }
-                    m_Length = 0;
+                    while (m_Current != '\n' && m_Current != -1)
+                        Advance();
                     continue;
                 case '\n':
                     return SingleCharToken(INI_TOKEN_NEWLINE);
@@ -347,9 +257,8 @@ namespace
             }
         }
 
-        char* m_Buffer;
-        unsigned int m_Size;
-        char* m_Cursor;
+        std::vector<char> m_Buffer;
+        size_t m_Position; // of the character after m_Current
         int m_Current;
     };
 
@@ -360,9 +269,6 @@ namespace
         // Retail: 0x065b13e0
         INIDatabase() : m_CurrentSection(nullptr) {}
 
-        // Retail: 0x065b1420
-        ~INIDatabase() { Clear(); }
-
         INIDatabase(const INIDatabase&) = delete;
         INIDatabase& operator=(const INIDatabase&) = delete;
 
@@ -371,7 +277,6 @@ namespace
         bool LoadFile(const char* path)
         {
             Clear();
-            m_CurrentSection = nullptr;
             if (path == nullptr)
                 return true;
             return ParseFile(path);
@@ -381,7 +286,6 @@ namespace
         bool LoadBuffer(const char* source, unsigned int sourceSize)
         {
             Clear();
-            m_CurrentSection = nullptr;
             if (source == nullptr)
                 return true;
             return ParseBuffer(source, sourceSize);
@@ -390,20 +294,17 @@ namespace
         // Retail: 0x065b14f0
         void Clear()
         {
-            for (std::list<INISection*>::iterator it = Sections.begin(); it != Sections.end(); it = Sections.erase(it))
-                delete *it;
+            Sections.clear();
+            m_CurrentSection = nullptr;
         }
 
         // Retail: 0x065b1570
-        INISection* FindSection(const char* name) const
+        INISection* FindSection(const char* name)
         {
-            for (std::list<INISection*>::const_iterator it = Sections.begin(); it != Sections.end(); ++it)
+            for (INISection& section : Sections)
             {
-                const int order = _stricmp((*it)->Name, name);
-                if (order == 0)
-                    return *it;
-                if (order > 0)
-                    return nullptr;
+                if (_stricmp(section.Name.c_str(), name) == 0)
+                    return &section;
             }
             return nullptr;
         }
@@ -411,70 +312,38 @@ namespace
         // Retail: 0x065b1560
         static INISection* SectionFromHandle(void* handle) { return static_cast<INISection*>(handle); }
 
-        std::list<INISection*> Sections;
+        std::list<INISection> Sections;
 
     private:
         // Sections with the same name are all kept, in file order; FindSection returns the first.
         // Retail: 0x065b15c0
         INISection* AddSection(const char* name)
         {
-            std::list<INISection*>::iterator position = Sections.begin();
-            while (position != Sections.end() && _stricmp((*position)->Name, name) <= 0)
+            std::list<INISection>::iterator position = Sections.begin();
+            while (position != Sections.end() && _stricmp(position->Name.c_str(), name) <= 0)
                 ++position;
-            INISection* section = new (std::nothrow) INISection(name);
-            Sections.insert(position, section);
-            return section;
+            return &*Sections.emplace(position, name);
         }
 
         // Joins words with spaces until stopToken or the end of the line. INI_TOKEN_OVERFLOW when
         // they do not fit.
         // Retail: 0x065b1650
-        static int ReadPhrase(INILexer& lexer, int stopToken, int maxLength, char* out)
+        static int ReadPhrase(INILexer& lexer, int stopToken, std::string* out)
         {
-            bool first = true;
-            int used = 0;
-            int token = lexer.Next();
-            if (token == INI_TOKEN_OVERFLOW)
-            {
-                out[used] = '\0';
-                return token;
-            }
+            out->clear();
             for (;;)
             {
-                if (token == INI_TOKEN_NEWLINE)
-                {
-                    out[used] = '\0';
-                    return token;
-                }
+                const int token = lexer.Next();
                 if (token == INI_TOKEN_END)
-                {
-                    out[used] = '\0';
                     return INI_TOKEN_NEWLINE;
-                }
-                if (token == stopToken)
-                {
-                    out[used] = '\0';
+                if (token == INI_TOKEN_OVERFLOW || token == INI_TOKEN_NEWLINE || token == stopToken)
                     return token;
-                }
-                if (used + lexer.GetLength() + 1 >= maxLength - 1)
-                {
-                    out[used] = '\0';
+                if ((int)out->size() + lexer.GetLength() + 1 >= PHRASE_MAX_LENGTH - 1)
                     return INI_TOKEN_OVERFLOW;
-                }
-                if (!first)
-                {
-                    out[used] = ' ';
-                    ++used;
-                }
-                std::strcpy(out + used, lexer.GetText());
-                first = false;
-                used += lexer.GetLength();
-                token = lexer.Next();
-                if (token == INI_TOKEN_OVERFLOW)
-                {
-                    out[used] = '\0';
-                    return token;
-                }
+                if (!out->empty())
+                    *out += ' ';
+                // A word can start with a NUL byte. It ends the phrase, but counts for the length.
+                out->append(lexer.GetText(), (size_t)lexer.GetLength());
             }
         }
 
@@ -506,17 +375,8 @@ namespace
         bool ParseBuffer(const char* source, unsigned int sourceSize)
         {
             INILexer lexer;
-            if (!lexer.LoadBuffer(source, sourceSize))
-                return false;
+            lexer.LoadBuffer(source, sourceSize);
             return Parse(lexer, "(local buffer)");
-        }
-
-        static void BuildKey(char* out, const char* first, const char* tail)
-        {
-            if (std::strlen(tail) != 0)
-                sprintf(out, "%s %s", first, tail);
-            else
-                std::strcpy(out, first);
         }
 
         static void WarnSyntax(const char* sourceName, const char* problem)
@@ -526,12 +386,19 @@ namespace
                     FormatFdumpText(message, "DACOM: INI '%s': %s\n", sourceName, problem));
         }
 
-        void AddKey(const char* line, const char* value, const char* sourceName)
+        // value is null for a line without '='.
+        void AddKey(const std::string& firstWord, const std::string& otherWords, const char* value,
+                    const char* sourceName)
         {
             if (m_CurrentSection == nullptr)
+            {
                 WarnSyntax(sourceName, "a key before the first section is skipped");
-            else
-                m_CurrentSection->AddKey(line, value);
+                return;
+            }
+            std::string key = firstWord;
+            if (otherWords.c_str()[0] != '\0')
+                key = key + ' ' + otherWords.c_str();
+            m_CurrentSection->AddKey(key.c_str(), value);
         }
 
         // False when no file name follows "@include".
@@ -565,10 +432,9 @@ namespace
         // Retail: 0x065b17d0
         bool Parse(INILexer& lexer, const char* sourceName)
         {
-            char first[0x40c];
-            char tail[0x404];
-            char line[0xc04];
-            char value[0x400];
+            std::string first;
+            std::string tail;
+            std::string value;
 
             int token = lexer.Next();
             while (token != INI_TOKEN_END)
@@ -577,22 +443,20 @@ namespace
                 {
                 case INI_TOKEN_WORD:
                 {
-                    std::strcpy(first, lexer.GetText());
-                    const int tailResult = ReadPhrase(lexer, INI_TOKEN_EQUALS, PHRASE_MAX_LENGTH, tail);
+                    first = lexer.GetText();
+                    const int tailResult = ReadPhrase(lexer, INI_TOKEN_EQUALS, &tail);
                     if (tailResult == INI_TOKEN_EQUALS)
                     {
-                        if (ReadPhrase(lexer, INI_TOKEN_NEWLINE, PHRASE_MAX_LENGTH, value) != INI_TOKEN_NEWLINE)
+                        if (ReadPhrase(lexer, INI_TOKEN_NEWLINE, &value) != INI_TOKEN_NEWLINE)
                         {
                             WarnSyntax(sourceName, "a value does not end at the line end");
                             return false;
                         }
-                        BuildKey(line, first, tail);
-                        AddKey(line, value, sourceName);
+                        AddKey(first, tail, value.c_str(), sourceName);
                     }
                     else if (tailResult == INI_TOKEN_NEWLINE)
                     {
-                        BuildKey(line, first, tail);
-                        AddKey(line, nullptr, sourceName);
+                        AddKey(first, tail, nullptr, sourceName);
                     }
                     else
                     {
@@ -607,10 +471,10 @@ namespace
                     break;
                 case INI_TOKEN_OPEN_BRACKET:
                 {
-                    const int nameResult = ReadPhrase(lexer, INI_TOKEN_CLOSE_BRACKET, PHRASE_MAX_LENGTH, first);
+                    const int nameResult = ReadPhrase(lexer, INI_TOKEN_CLOSE_BRACKET, &first);
                     if (nameResult == INI_TOKEN_CLOSE_BRACKET)
                     {
-                        m_CurrentSection = AddSection(first);
+                        m_CurrentSection = AddSection(first.c_str());
                     }
                     else if (nameResult != INI_TOKEN_NEWLINE)
                     {
@@ -676,10 +540,9 @@ namespace
         {
             if (callback == nullptr)
                 return 0;
-            for (std::list<INISection*>::iterator it = m_Database.Sections.begin(); it != m_Database.Sections.end();
-                 ++it)
+            for (const INISection& section : m_Database.Sections)
             {
-                if (callback(static_cast<IProfileParser*>(this), (*it)->Name, context) == 0)
+                if (callback(static_cast<IProfileParser*>(this), section.Name.c_str(), context) == 0)
                     return 0;
             }
             return 1;
@@ -736,10 +599,9 @@ namespace
         {
             if (visitor == nullptr)
                 return 0;
-            for (std::list<INISection*>::iterator it = m_Database.Sections.begin(); it != m_Database.Sections.end();
-                 ++it)
+            for (const INISection& section : m_Database.Sections)
             {
-                if (visitor->Visit(static_cast<IProfileParser2*>(this), (*it)->Name, nullptr, context) == 0)
+                if (visitor->Visit(static_cast<IProfileParser2*>(this), section.Name.c_str(), nullptr, context) == 0)
                     return 0;
             }
             return 1;
@@ -753,9 +615,9 @@ namespace
             INISection* section = INIDatabase::SectionFromHandle(handle);
             if (section == nullptr)
                 return 0;
-            for (std::list<INIKeyValue*>::iterator it = section->Keys.begin(); it != section->Keys.end(); ++it)
+            for (const INIKeyValue& pair : section->Keys)
             {
-                if (visitor->Visit(static_cast<IProfileParser2*>(this), (*it)->Key, (*it)->Value, context) == 0)
+                if (visitor->Visit(static_cast<IProfileParser2*>(this), pair.Key.c_str(), pair.GetValue(), context) == 0)
                     return 0;
             }
             return 1;

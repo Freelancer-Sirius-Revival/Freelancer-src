@@ -87,8 +87,11 @@ struct TriMeshGroup
 {
     static constexpr unsigned long EXTRA_STREAM_COUNT = 4;
 
-    void Initialize();
-    void ReleaseResources();
+    TriMeshGroup() = default;
+    ~TriMeshGroup();
+    TriMeshGroup(const TriMeshGroup&) = delete;
+    TriMeshGroup& operator=(const TriMeshGroup&) = delete;
+
     void CopyFrom(const TriMeshGroup* source);
     void SetIndices(unsigned long count, const unsigned short* source);
     void SetEdges(unsigned long count, const unsigned short* indices, const float* angles);
@@ -104,23 +107,23 @@ struct TriMeshGroup
     // Null when the group does not have the channel.
     RpVertexStream* ChannelStream(unsigned long channel);
 
-    unsigned long Type;             // D3DPT_TRIANGLELIST or D3DPT_TRIANGLESTRIP
-    unsigned long MaterialCRC;         // of the name in lower case
-    IMaterial* Material;
+    unsigned long Type = D3DPT_TRIANGLELIST;   // or D3DPT_TRIANGLESTRIP
+    unsigned long MaterialCRC = 0;             // of the name in lower case
+    IMaterial* Material = nullptr;
     // Data of the material, set by the editor of the mesh.
-    void* MaterialContext;
-    unsigned long MinIndex;            // smallest index in the file; it is subtracted from Indices
-    unsigned long MaxIndex;            // largest index in the file
-    unsigned short* Indices;
-    unsigned long IndexCount;
-    unsigned short* EdgeIndices;       // two for each edge, into the positions
-    float* EdgeAngles;                 // one for each edge
-    unsigned long EdgeCount;         // number of edge indices
-    RpVertexSrcDesc* Vertices;
-    RpVertexSrcDesc* SharedVertices;  // those of the archetype
-    unsigned long* ExtraIndexCounts;
-    RpVertexStream* ExtraStreams;     // for the channels MESH_CHANNEL_EXTRA0 to EXTRA3
-    unsigned long Bucket;              // TriMeshBucket
+    void* MaterialContext = nullptr;
+    unsigned long MinIndex = 0;                // smallest index in the file; it is subtracted from Indices
+    unsigned long MaxIndex = 0;                // largest index in the file
+    unsigned short* Indices = nullptr;
+    unsigned long IndexCount = 0;
+    unsigned short* EdgeIndices = nullptr;     // two for each edge, into the positions
+    float* EdgeAngles = nullptr;               // one for each edge
+    unsigned long EdgeCount = 0;               // number of edge indices
+    RpVertexSrcDesc* Vertices = nullptr;
+    RpVertexSrcDesc* SharedVertices = nullptr; // those of the archetype
+    unsigned long* ExtraIndexCounts = nullptr;
+    RpVertexStream* ExtraStreams = nullptr;    // for the channels MESH_CHANNEL_EXTRA0 to EXTRA3
+    unsigned long Bucket = TRI_BUCKET_UNBOUND; // TriMeshBucket
 };
 
 // In TriMeshUVAnim::Lookup: the entry has no vertex.
@@ -145,7 +148,6 @@ void TriMeshStreamCopy(const RpVertexStream* source, RpVertexStream* dest,
 void TriMeshDescFree(RpVertexSrcDesc* desc);
 void TriMeshDescCopy(const RpVertexSrcDesc* source, RpVertexSrcDesc* dest);
 RpVertexSrcDesc* TriMeshDescNew();
-TriMeshGroup* TriMeshGroupNew();
 
 class CTriMeshAnim;
 

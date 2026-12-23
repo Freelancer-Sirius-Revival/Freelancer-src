@@ -18,6 +18,7 @@
 #include <list>
 #include <map>
 #include <new>
+#include <string>
 
 #pragma comment(lib, "version.lib")
 #pragma comment(lib, "user32.lib")
@@ -102,11 +103,6 @@ namespace
     // ---------------------------------------------------------------------------------------
     // FDUMP helpers
 
-
-    const char ERROR_FORMAT[] = "%s(%d) : ERROR:General:%s";
-    const char WARNING_FORMAT[] = "%s(%d) : WARNING:General:%s";
-    const char NOTICE_FORMAT[] = "%s(%d) : NOTICE:General:%s";
-
     // The severity in the low four bits of the FDUMP flags.
     enum DumpLevel : int
     {
@@ -175,25 +171,17 @@ namespace
     // A registered factory. LibraryName is the library that was loading at the time.
     struct FactoryLink
     {
-        IComponentFactory* Factory;
-        char* Name;
+        IComponentFactory* Factory; // counted
+        std::string Name;
         unsigned long Priority;
-        char* LibraryName;
-
-        // Retail: 0x065b2490
-        void Destroy()
-        {
-            Factory->Release();
-            FreeString(Name);
-            FreeString(LibraryName);
-        }
+        std::string LibraryName;
     };
 
     // Name is the file name without its extension.
     struct FLibraryRecord
     {
         HMODULE Module;
-        char* Name;
+        std::string Name;
     };
 
     typedef std::list<FactoryLink> FactoryLinkList;
@@ -253,8 +241,8 @@ namespace
         std::list<FLibraryRecord> m_Libraries;
         IProfileParser* m_Parser;
         IDAComponent* m_ParserInner;
-        char m_CurrentLibrary[MAX_PATH];
-        char* m_DllPath;
+        std::string m_CurrentLibrary; // while AddLibrary loads it
+        std::string m_DllPath;        // the folders to search; empty for the search order of Windows
     };
 
     // Retail: 0x065b1f80
@@ -262,10 +250,7 @@ namespace
         : m_Initialized(false)
         , m_Parser(nullptr)
         , m_ParserInner(nullptr)
-        , m_DllPath(nullptr)
     {
-        m_CurrentLibrary[0] = '\0';
-
         IComponentFactory* factory = CreateProfileParserFactory("ProfileParser");
         RegisterComponent(factory, "ProfileParser", DACOM_REGISTER_PRIORITY_HIGHER);
         factory->Release();
@@ -324,13 +309,8 @@ namespace
         while (position != links.end() && priority < position->Priority)
             ++position;
 
-        FactoryLink link;
-        link.Factory = static_cast<IComponentFactory*>(factory);
-        link.Name = DuplicateString(name);
-        link.Priority = priority;
-        link.LibraryName = DuplicateString(m_CurrentLibrary);
         factory->AddRef();
-        links.insert(position, link);
+        links.insert(position, {static_cast<IComponentFactory*>(factory), name, priority, m_CurrentLibrary});
         return GR_OK;
     }
 
@@ -355,7 +335,7 @@ namespace
             {
                 if (static_cast<IDAComponent*>(it->Factory) != factory)
                     continue;
-                it->Destroy();
+                it->Factory->Release();
                 links.erase(it);
                 if (links.empty())
                     m_Registry.erase(bucket);
@@ -388,7 +368,7 @@ namespace
             FactoryLinkList& links = bucket->second;
             for (FactoryLinkList::iterator it = links.begin(); it != links.end(); ++it)
             {
-                if (callback(it->Factory, it->Name, it->Priority, context) == 0)
+                if (callback(it->Factory, it->Name.c_str(), it->Priority, context) == 0)
                     return GR_OK;
             }
         }
@@ -405,22 +385,22 @@ namespace
         char foundPath[MAX_PATH];
         char fileName[MAX_PATH];
         char message[FDUMP_TEXT_SIZE];
-        if (SearchPathA(m_DllPath, dllName, nullptr, MAX_PATH, foundPath, nullptr) == 0)
+        if (SearchPathA(m_DllPath.empty() ? nullptr : m_DllPath.c_str(), dllName, nullptr, MAX_PATH, foundPath, nullptr) == 0)
         {
-            g_Fdump(FDUMP_ERROR, ERROR_FORMAT, __FILE__, __LINE__,
-                  FormatFdumpText(message, "DACOM: AddLibrary: unable to find dll '%s' in path\n", dllName));
+            FdumpAt(FDUMP_ERROR, __FILE__, __LINE__,
+                    FormatFdumpText(message, "DACOM: AddLibrary: unable to find dll '%s' in path\n", dllName));
             return GR_GENERIC;
         }
 
         // The name for the factories that the library registers in its DllMain.
         _splitpath(foundPath, nullptr, nullptr, fileName, nullptr);
-        std::strcpy(m_CurrentLibrary, fileName);
+        m_CurrentLibrary = fileName;
 
         HMODULE module = LoadLibraryA(foundPath);
         if (module == nullptr)
         {
-            g_Fdump(FDUMP_ERROR, ERROR_FORMAT, __FILE__, __LINE__,
-                  FormatFdumpText(message, "DACOM: AddLibrary: unable to load dll '%s', ignoring...\n", dllName));
+            FdumpAt(FDUMP_ERROR, __FILE__, __LINE__,
+                    FormatFdumpText(message, "DACOM: AddLibrary: unable to load dll '%s', ignoring...\n", dllName));
             return GR_INVALID_PARMS;
         }
 
@@ -428,14 +408,11 @@ namespace
         unsigned int minor;
         unsigned int build;
         DACOM_GetDllVersion(foundPath, &major, &minor, &build);
-        g_Fdump(FDUMP_NOTICE, NOTICE_FORMAT, __FILE__, __LINE__,
-              FormatFdumpText(message, "DACOM: AddLibrary: DLL '%s' [%d.%d.%d]\n", foundPath, major, minor, build));
+        FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
+                FormatFdumpText(message, "DACOM: AddLibrary: DLL '%s' [%d.%d.%d]\n", foundPath, major, minor, build));
 
-        FLibraryRecord record;
-        record.Module = module;
-        record.Name = DuplicateString(fileName);
-        m_Libraries.push_back(record);
-        m_CurrentLibrary[0] = '\0';
+        m_Libraries.push_back({module, fileName});
+        m_CurrentLibrary.clear();
         return GR_OK;
     }
 
@@ -451,11 +428,10 @@ namespace
         _splitpath(dllName, nullptr, nullptr, fileName, nullptr);
         for (std::list<FLibraryRecord>::iterator it = m_Libraries.begin(); it != m_Libraries.end(); ++it)
         {
-            if (_stricmp(it->Name, fileName) != 0)
+            if (_stricmp(it->Name.c_str(), fileName) != 0)
                 continue;
-            UnregisterLibraryComponents(it->Name);
+            UnregisterLibraryComponents(it->Name.c_str());
             FreeLibrary(it->Module);
-            FreeString(it->Name);
             m_Libraries.erase(it);
             return GR_OK;
         }
@@ -473,12 +449,12 @@ namespace
             FactoryLinkList::iterator it = links.begin();
             while (it != links.end())
             {
-                if (_stricmp(libraryName, it->LibraryName) != 0)
+                if (_stricmp(libraryName, it->LibraryName.c_str()) != 0)
                 {
                     ++it;
                     continue;
                 }
-                it->Destroy();
+                it->Factory->Release();
                 it = links.erase(it);
             }
             if (links.empty())
@@ -504,7 +480,7 @@ namespace
             FactoryLinkList& links = bucket->second;
             while (!links.empty())
             {
-                links.front().Destroy();
+                links.front().Factory->Release();
                 links.pop_front();
             }
             m_Registry.erase(bucket);
@@ -512,14 +488,11 @@ namespace
 
         while (!m_Libraries.empty())
         {
-            FLibraryRecord& record = m_Libraries.front();
-            FreeLibrary(record.Module);
-            FreeString(record.Name);
+            FreeLibrary(m_Libraries.front().Module);
             m_Libraries.pop_front();
         }
 
-        FreeString(m_DllPath);
-        m_DllPath = nullptr;
+        m_DllPath.clear();
         m_Initialized = false;
         return GR_OK;
     }
@@ -561,7 +534,7 @@ namespace
             LoadConfiguration();
             return result;
         }
-        g_Fdump(FDUMP_WARNING, WARNING_FORMAT, __FILE__, __LINE__, "DACOM: SetINIConfig: unable to initialize parser");
+        FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "DACOM: SetINIConfig: unable to initialize parser");
         return result;
     }
 
@@ -626,15 +599,11 @@ namespace
                 _makepath(basePath, drive, directory, nullptr, nullptr);
 
                 if (value[0] == '\\' || value[0] == '/' || (value[0] != '\0' && value[1] == ':'))
-                {
-                    FreeString(m_DllPath);
-                    m_DllPath = DuplicateString(value);
-                }
+                    m_DllPath = value;
                 else
                 {
                     AppendRelativePath(basePath, value);
-                    FreeString(m_DllPath);
-                    m_DllPath = DuplicateString(basePath);
+                    m_DllPath = basePath;
                 }
             }
 
@@ -651,25 +620,23 @@ namespace
         {
             const char* environment = getenv("DACOM");
             if (environment != nullptr)
-            {
-                FreeString(m_DllPath);
-                m_DllPath = DuplicateString(environment);
-            }
+                m_DllPath = environment;
         }
 
-        g_Fdump(FDUMP_NOTICE, NOTICE_FORMAT, __FILE__, __LINE__,
-              FormatFdumpText(message, "DACOM: initialize: dllpath: '%s'\n", m_DllPath));
+        FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
+                FormatFdumpText(message, "DACOM: initialize: dllpath: '%s'\n", m_DllPath.c_str()));
         if (!LoadLibraries())
         {
-            g_Fdump(FDUMP_WARNING, WARNING_FORMAT, __FILE__, __LINE__,
-                  "DACOM: initialize: unable to load libraries from [Libraries]");
+            FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
+                    "DACOM: initialize: unable to load libraries from [Libraries]");
             return false;
         }
         m_Initialized = true;
         return true;
     }
 
-    // Loads the library named by the first word of each line in [Libraries].
+    // Loads the library named by the first word of each line in [Libraries]. Quotes around the name
+    // are not removed, so such a library is not found.
     // Retail: 0x065b2eb0
     bool CFCOManager::LoadLibraries()
     {
@@ -677,12 +644,12 @@ namespace
         void* section = m_Parser->OpenSection("Libraries", IProfileParser::OPEN_SECTION_FLAGS);
         if (section == nullptr)
         {
-            g_Fdump(FDUMP_ERROR, ERROR_FORMAT, __FILE__, __LINE__,
-                  "DACOM: load_libraries: [Libraries] group not found in INI\n");
+            FdumpAt(FDUMP_ERROR, __FILE__, __LINE__,
+                    "DACOM: load_libraries: [Libraries] group not found in INI\n");
             return loaded;
         }
-        g_Fdump(FDUMP_NOTICE, NOTICE_FORMAT, __FILE__, __LINE__,
-              "DACOM: initialize: Loading DLL's from [Libraries] group.\n");
+        FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
+                "DACOM: initialize: Loading DLL's from [Libraries] group.\n");
 
         char line[MAX_PATH];
         int lineIndex = 1;
@@ -690,42 +657,10 @@ namespace
             return loaded;
         do
         {
-            char* cursor = line;
-            char ch = *cursor;
-            if (ch != '\0')
-            {
-                while (ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r')
-                {
-                    ch = *++cursor;
-                    if (ch == '\0')
-                        break;
-                }
-            }
-
-            char* start = cursor;
-            ch = *cursor;
-            if (ch == ';')
+            char* const start = line + std::strspn(line, " \t\n\r");
+            if (*start == ';')
                 continue;
-
-            if (ch == '"')
-            {
-                // A name in quotes does not work: only the opening quote is read.
-                for (;;)
-                {
-                    if (ch == '"')
-                        break;
-                    ch = *++cursor;
-                    if (ch == '\0')
-                        break;
-                }
-                cursor[1] = '\0';
-            }
-            else
-            {
-                while (ch != '\0' && ch != ' ' && ch != '\t' && ch != ';' && ch != '\n' && ch != '\r')
-                    ch = *++cursor;
-                *cursor = '\0';
-            }
+            start[std::strcspn(start, " \t;\n\r")] = '\0';
             if (AddLibrary(start) >= 0)
                 loaded = true;
         } while (m_Parser->ReadLine(section, lineIndex++, line, sizeof(line)) != 0);
@@ -736,17 +671,13 @@ namespace
     // Retail: 0x065b3210
     void CFCOManager::TearDown()
     {
-        while (!m_Libraries.empty())
-        {
-            FreeString(m_Libraries.front().Name);
-            m_Libraries.pop_front();
-        }
+        m_Libraries.clear();
         for (ComponentRegistry::iterator bucket = m_Registry.begin(); bucket != m_Registry.end(); ++bucket)
         {
             FactoryLinkList& links = bucket->second;
             while (!links.empty())
             {
-                links.front().Destroy();
+                links.front().Factory->Release();
                 links.pop_front();
             }
         }
@@ -915,11 +846,11 @@ extern "C" Genresult __cdecl DACOM_GetVersion(unsigned int* major, unsigned int*
     if (result < 0)
         return result;
 
-    g_Fdump(FDUMP_NOTICE, NOTICE_FORMAT, __FILE__, __LINE__,
-          FormatFdumpText(message, "Current DACOM.DLL version: %d.%d.%d\n", *major, *minor, *build));
-    g_Fdump(FDUMP_NOTICE, NOTICE_FORMAT, __FILE__, __LINE__,
-          FormatFdumpText(message, " Compiled against version: %d.%d.%d\n", COMPILED_VERSION_MAJOR,
-                          COMPILED_VERSION_MINOR, COMPILED_VERSION_BUILD));
+    FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
+            FormatFdumpText(message, "Current DACOM.DLL version: %d.%d.%d\n", *major, *minor, *build));
+    FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
+            FormatFdumpText(message, " Compiled against version: %d.%d.%d\n", COMPILED_VERSION_MAJOR,
+                            COMPILED_VERSION_MINOR, COMPILED_VERSION_BUILD));
     return result;
 }
 

@@ -113,11 +113,36 @@ namespace AlchemyImpl
     extern unsigned long g_AlchemyRandState;
     extern unsigned long g_AlchemyRandCounter;
 
-    void UnlinkPoolNode(PoolLink** head, PoolLink** tail, PoolLink* node);
-    void AppendPoolNode(PoolLink** head, PoolLink** tail, PoolLink* node);
-    // The same for the particle list of a node.
-    void UnlinkParticleNode(PooledParticle** head, PooledParticle** tail, PooledParticle* node);
-    void AppendParticleNode(PooledParticle** head, PooledParticle** tail, PooledParticle* node);
+    // The lists of the pools and the particle lists of the nodes.
+    template <typename NodeType>
+    void UnlinkNode(NodeType** head, NodeType** tail, NodeType* node)
+    {
+        NodeType* const prev = node->Prev;
+        NodeType* const next = node->Next;
+        if (prev != nullptr)
+            prev->Next = next;
+        else
+            *head = next;
+        if (next != nullptr)
+            next->Prev = prev;
+        else
+            *tail = prev;
+        node->Next = nullptr;
+        node->Prev = nullptr;
+    }
+
+    template <typename NodeType>
+    void AppendNode(NodeType** head, NodeType** tail, NodeType* node)
+    {
+        node->Next = nullptr;
+        node->Prev = *tail;
+        if (*tail != nullptr)
+            (*tail)->Next = node;
+        else
+            *head = node;
+        *tail = node;
+    }
+
     void PrependParticleNode(PooledParticle** head, PooledParticle** tail, PooledParticle* node);
     AppearancePool* PoolForAppearanceFactory(const char* factory);
 

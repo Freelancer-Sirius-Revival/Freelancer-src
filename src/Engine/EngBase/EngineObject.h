@@ -11,9 +11,6 @@
 
 #include "EngBaseInternal.h"
 
-// Only the CRC is used for lookups.
-using ArchetypeName = NameKey;
-
 // A part of a compound archetype. The engine manages the reference to Handle.
 struct ArchetypeChild
 {
@@ -39,7 +36,7 @@ struct ArchetypeHandle
     std::vector<ArchetypeChild> Children;
     std::vector<ConstraintRecord> Constraints;
 
-    explicit ArchetypeHandle(const ArchetypeName* source);
+    explicit ArchetypeHandle(const NameKey* source);
     unsigned long AddRef(CEngineObject* engine);
     unsigned long Release(CEngineObject* engine);
 
@@ -66,17 +63,13 @@ struct EngineInstance;
 // The key is the instance's address as a signed number.
 typedef std::map<long, EngineInstance*> EngineInstanceMap;
 
-// Owns its lower-case name.
 struct HardpointRecord
 {
     unsigned long CRC;
-    char* Name;
+    std::string Name; // in lower case
     HardpointInfo Data;
 
     HardpointRecord(unsigned long crc, char const* name);
-    HardpointRecord(HardpointRecord const& other);
-    ~HardpointRecord();
-    HardpointRecord& operator=(HardpointRecord const& other) = delete;
 };
 
 // The key is the archetype id.
@@ -305,7 +298,7 @@ public:
     InstanceIndex DACOM_API GetRelatedInstance(InstanceIndex from, unsigned long flags, InstanceIndex cursor) override;
     InstanceIndex DACOM_API GetInstanceRoot(InstanceIndex instance) override;
     const char* DACOM_API FindArchetypeChild(ArchetypeIndex handle, ArchetypeIndex childHandle) override;
-    ArchetypeHandle* LookupArchetype(ArchetypeName* name);
+    ArchetypeHandle* LookupArchetype(NameKey* name);
     void DestroyInstanceBody(EngineInstance* instance);
     Genresult LinkCmpndPartHandle(const char* name, IFileSystem* cmpndFs, unsigned long findHandle,
                                   IFileSystem* parentFs, ArchetypeChild* child);

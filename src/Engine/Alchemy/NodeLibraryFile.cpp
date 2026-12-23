@@ -93,8 +93,8 @@ namespace AlchemyImpl
             if (single->SetLoopType(loopType) == GR_OK || loopType == 0)
                 return true;
 
-            g_Fdump(FDUMP_WARNING, FDUMP_WARNING_FMT,
-                  __FILE__, __LINE__, "Failed to set non-zero loop type for animated single on load.\n");
+            FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
+                    "Failed to set non-zero loop type for animated single on load.\n");
             return false;
         }
 
@@ -130,7 +130,7 @@ namespace AlchemyImpl
             }
             else if (versionBits != ALE_VERSION10_BITS)
             {
-                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__, "Unknown version");
+                FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, "Unknown version");
                 return false;
             }
 
@@ -373,8 +373,7 @@ namespace AlchemyImpl
             break;
         }
         default:
-            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__,
-                  "Unknown type of property");
+            FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, "Unknown type of property");
             break;
         }
     }
@@ -618,8 +617,7 @@ namespace AlchemyImpl
                 break;
             }
             default:
-                g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__,
-                      "Unknown type of property");
+                FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, "Unknown type of property");
                 break;
             }
             return 0;

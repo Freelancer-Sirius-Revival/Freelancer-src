@@ -112,8 +112,7 @@ namespace AlchemyImpl
         CreatePropertySet();
         if (desc == nullptr)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
-                  "you should set DACOMDESC for create FxNode\n");
+            FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "you should set DACOMDESC for create FxNode\n");
         }
         else
         {
@@ -285,7 +284,7 @@ namespace AlchemyImpl
         if (poolItem == nullptr)
             return GR_GENERIC;
         PooledParticle* particle = static_cast<PooledParticle*>(poolItem);
-        AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
+        AppendNode(&m_InstanceListHead, &m_InstanceListTail, particle);
         ++m_LiveInstanceCount;
         return GR_OK;
     }
@@ -369,7 +368,7 @@ namespace AlchemyImpl
                                                             PooledParticle* particle)
     {
         PooledParticle* const next = particle->Next;
-        UnlinkParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
+        UnlinkNode(&m_InstanceListHead, &m_InstanceListTail, particle);
         CGenericFXObjectBase* const owner =
             particle->Appearance;
         if (owner != nullptr)
@@ -406,7 +405,7 @@ namespace AlchemyImpl
     {
         PooledParticle* const particle = CreateListParticle(pool, spawn, age, duration);
         if (particle != nullptr)
-            AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
+            AppendNode(&m_InstanceListHead, &m_InstanceListTail, particle);
         return particle;
     }
 
@@ -422,8 +421,7 @@ namespace AlchemyImpl
     {
         if (index >= m_AssociatedFields.size())
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
-                  __FILE__, __LINE__, "Index range over.\n");
+            FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, "Index range over.\n");
             return GR_GENERIC;
         }
         *out = m_AssociatedFields[index].Pointer;

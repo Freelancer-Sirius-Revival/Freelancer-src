@@ -31,7 +31,6 @@ namespace
     };
 
     long ParseHardpointJointType(const char* name);
-    Genresult ReadHardpointOrientation(IFileSystem* fs, const char* name, float* out);
 } // namespace
 
 // Reports each archetype still in the map, in ascending key order.
@@ -67,6 +66,7 @@ int DACOM_API CHardpointObject::Initialize()
 namespace
 {
     // dest is written only after a complete read.
+    // Retail: 0x06627b30
     void ReadHardpointField(IFileSystem* fs, const char* name, void* dest, unsigned long size)
     {
         FileSystemDesc desc;
@@ -74,7 +74,7 @@ namespace
         const int fileHandle = fs->OpenByDesc(&desc);
         if (fileHandle == (int)NO_FILE_HANDLE)
             return;
-        unsigned char temp[sizeof(Vector)];
+        unsigned char temp[sizeof(Matrix)];
         unsigned long bytesRead = 0;
         if (fs->Read((unsigned long)fileHandle, temp, size, &bytesRead, 0) != 0 &&
             bytesRead == size)
@@ -100,8 +100,7 @@ namespace
             ReadHardpointField(fileSystem, NAME_MAX, &data->Maximum, sizeof(data->Maximum));
         }
         ReadHardpointField(fileSystem, NAME_POSITION, &data->Position, sizeof(data->Position));
-        ReadHardpointOrientation(fileSystem, NAME_ORIENTATION,
-                                 &data->Orient.e[0][0]);
+        ReadHardpointField(fileSystem, NAME_ORIENTATION, &data->Orient, sizeof(data->Orient));
     }
 } // namespace
 
@@ -109,8 +108,6 @@ namespace
 // Retail: 0x06625e60
 int DACOM_API CHardpointObject::CreateArchetype(ArchetypeIndex archetype, IFileSystem* fileSystem)
 {
-    HardpointMap::iterator entry = m_Archetypes.end();
-
     if (fileSystem->OpenNode(NAME_HARDPOINTS_FOLDER) == 0)
         return 0;
 
@@ -120,6 +117,7 @@ int DACOM_API CHardpointObject::CreateArchetype(ArchetypeIndex archetype, IFileS
     if (outerFind == (int)NO_FILE_HANDLE)
         return 0;
 
+    bool found = false;
     do
     {
         if (fileSystem->OpenNode(outer.cFileName) == 0)
@@ -142,14 +140,10 @@ int DACOM_API CHardpointObject::CreateArchetype(ArchetypeIndex archetype, IFileS
             {
                 if (fileSystem->OpenNode(inner.cFileName) == 0)
                     continue;
-                if (entry == m_Archetypes.end())
-                    entry = m_Archetypes.insert(HardpointMap::value_type(archetype, HardpointList()))
-                                .first;
-                {
-                    HardpointRecord temp(DACOM_CRC::GetCRC32(inner.cFileName), inner.cFileName);
-                    entry->second.push_back(temp);
-                }
-                ReadHardpointRecord(fileSystem, outer.cFileName, &entry->second.back().Data);
+                HardpointRecord& record = m_Archetypes[archetype].emplace_back(
+                    DACOM_CRC::GetCRC32(inner.cFileName), inner.cFileName);
+                ReadHardpointRecord(fileSystem, outer.cFileName, &record.Data);
+                found = true;
                 fileSystem->OpenNode(NAME_PARENT_DOT);
             } while (fileSystem->FindNext((unsigned long)innerFind,
                                 &inner) != 0);
@@ -160,47 +154,42 @@ int DACOM_API CHardpointObject::CreateArchetype(ArchetypeIndex archetype, IFileS
                         &outer) != 0);
     fileSystem->FindClose((unsigned long)outerFind);
     fileSystem->OpenNode(NAME_PARENT_DOT);
-    return entry != m_Archetypes.end() ? 1 : 0;
+    return found ? 1 : 0;
 }
-
-// Helpers local to this file.
-namespace
-{
-    char* DuplicateLoweredName(char const* name)
-    {
-        char* copy = _strdup(name);
-        _strlwr(copy);
-        return copy;
-    }
-} // namespace
 
 // Retail: 0x06626310
 HardpointRecord::HardpointRecord(unsigned long crc, char const* name)
     : CRC(crc)
-    , Name(DuplicateLoweredName(TextOrEmpty(name)))
+    , Name(TextOrEmpty(name))
 {
+    _strlwr(Name.data());
     std::memset(&Data, 0, sizeof(Data));
 }
 
-// The first record with the CRC counts. Without one the output is unchanged.
+HardpointRecord* CHardpointObject::FindRecord(ArchetypeIndex archetype, unsigned long crc)
+{
+    HardpointMap::iterator entry = m_Archetypes.find(archetype);
+    if (entry == m_Archetypes.end())
+        return nullptr;
+    for (HardpointRecord& record : entry->second)
+    {
+        if (record.CRC == crc)
+            return &record;
+    }
+    return nullptr;
+}
+
+// Without the hardpoint the output is unchanged.
 // Retail: 0x06626350
 bool DACOM_API CHardpointObject::GetHardpoint(ArchetypeIndex archetype,
                                               NameKey const* key,
                                               HardpointInfo* out)
 {
-    HardpointMap::iterator entry = m_Archetypes.find(archetype);
-    if (entry == m_Archetypes.end())
+    const HardpointRecord* const record = FindRecord(archetype, key->CRC);
+    if (record == nullptr)
         return false;
-    HardpointList& list = entry->second;
-    for (HardpointList::iterator it = list.begin(); it != list.end(); ++it)
-    {
-        if (it->CRC == key->CRC)
-        {
-            *out = it->Data;
-            return true;
-        }
-    }
-    return false;
+    *out = record->Data;
+    return true;
 }
 
 // Replaces the data of an existing hardpoint, which keeps its name and its place in the list.
@@ -209,21 +198,10 @@ bool DACOM_API CHardpointObject::AddHardpoint(ArchetypeIndex archetype,
                                               NameKey const* key,
                                               const HardpointInfo* data)
 {
-    HardpointMap::iterator entry = m_Archetypes.find(archetype);
-    if (entry == m_Archetypes.end())
-        entry = m_Archetypes.insert(HardpointMap::value_type(archetype, HardpointList())).first;
-    HardpointList& list = entry->second;
-    for (HardpointList::iterator it = list.begin(); it != list.end(); ++it)
-    {
-        if (it->CRC == key->CRC)
-        {
-            it->Data = *data;
-            return true;
-        }
-    }
-    HardpointRecord temp(key->CRC, key->Name);
-    temp.Data = *data;
-    list.push_back(temp);
+    HardpointRecord* record = FindRecord(archetype, key->CRC);
+    if (record == nullptr)
+        record = &m_Archetypes[archetype].emplace_back(key->CRC, key->Name);
+    record->Data = *data;
     return true;
 }
 
@@ -236,9 +214,8 @@ Genresult DACOM_API CHardpointObject::EnumerateHardpoints(HardpointEnumProc call
     HardpointMap::iterator entry = m_Archetypes.find(archetype);
     if (entry == m_Archetypes.end())
         return GR_OK;
-    HardpointList& list = entry->second;
-    for (HardpointList::iterator it = list.begin(); it != list.end(); ++it)
-        callback(it->Name, context);
+    for (const HardpointRecord& record : entry->second)
+        callback(record.Name.c_str(), context);
     return GR_OK;
 }
 
@@ -311,16 +288,8 @@ unsigned long DACOM_API CHardpointObject::ConnectHardpoints(InstanceIndex instAI
 char const* DACOM_API CHardpointObject::FindHardpoint(ArchetypeIndex archetype,
                                                       unsigned long const* crc)
 {
-    HardpointMap::iterator entry = m_Archetypes.find(archetype);
-    if (entry == m_Archetypes.end())
-        return nullptr;
-    HardpointList& list = entry->second;
-    for (HardpointList::iterator it = list.begin(); it != list.end(); ++it)
-    {
-        if (it->CRC == *crc)
-            return it->Name;
-    }
-    return nullptr;
+    const HardpointRecord* const record = FindRecord(archetype, *crc);
+    return record != nullptr ? record->Name.c_str() : nullptr;
 }
 
 // Retail: 0x06626a30
@@ -336,10 +305,7 @@ int DACOM_API CHardpointObject::DuplicateArchetype(ArchetypeIndex newArchetype, 
     HardpointMap::iterator source = m_Archetypes.find(oldArchetype);
     if (source == m_Archetypes.end())
         return GR_OK;
-    HardpointList copy;
-    for (HardpointList::iterator it = source->second.begin(); it != source->second.end(); ++it)
-        copy.push_back(*it);
-    m_Archetypes.insert(HardpointMap::value_type(newArchetype, copy));
+    m_Archetypes.insert(HardpointMap::value_type(newArchetype, source->second));
     return GR_OK;
 }
 
@@ -408,29 +374,6 @@ namespace
                 "HardPoint: unknown joint type, returning JT_FIXED");
         return JOINT_TYPE_FIX;
     }
-
-    // Retail: 0x06627b30
-    Genresult ReadHardpointOrientation(IFileSystem* fs, const char* name, float* out)
-    {
-        FileSystemDesc desc;
-        desc.Init(name, NAME_FILE_SYSTEM);
-        const int fileHandle = fs->OpenByDesc(&desc);
-        bool read = false;
-        if (fileHandle != (int)NO_FILE_HANDLE)
-        {
-            float temp[9];
-            unsigned long bytesRead = 0;
-            if (fs->Read((unsigned long)fileHandle, temp, sizeof(temp), &bytesRead, 0) !=
-                    0 &&
-                bytesRead == sizeof(temp))
-            {
-                read = true;
-                std::memcpy(out, temp, sizeof(temp));
-            }
-            fs->CloseFile((unsigned long)fileHandle);
-        }
-        return read ? GR_OK : GR_E_FAIL;
-    }
 } // namespace
 
 // IAggregateComponent gets the IEngineComponent facet.
@@ -443,21 +386,4 @@ IDAComponent* CHardpointObject::FindInterface(const char* iid)
         std::strcmp(iid, IID_IAggregateComponent) == 0)
         return static_cast<IEngineComponent*>(this);
     return nullptr;
-}
-
-// CRC and Data copied, the name duplicated and lowercased only when the source has one.
-// Retail: 0x06627f70
-HardpointRecord::HardpointRecord(HardpointRecord const& other)
-    : CRC(other.CRC)
-    , Name(nullptr)
-{
-    Data = other.Data;
-    if (other.Name != nullptr)
-        Name = DuplicateLoweredName(other.Name);
-}
-
-HardpointRecord::~HardpointRecord()
-{
-    if (Name != nullptr)
-        std::free(Name);
 }

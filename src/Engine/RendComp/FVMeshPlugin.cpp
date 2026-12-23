@@ -142,14 +142,7 @@ public:
     bool DACOM_API RenderInstance(ICamera* camera, InstanceIndex inst, unsigned long flags,
                                   const Transform* xform, IMaterial* override) override
     {
-        unsigned long partFlags = 0;
-        if ((flags & DRAW_SKIP_DEPTH_COMPUTATION) == 0)
-            partFlags = MATERIAL_SUBMIT_COMPUTE_DEPTH;
-        if ((flags & 0x1000) != 0)
-            partFlags |= 2;
-        if ((flags & DRAW_NO_VERTEX_COPY) != 0)
-            partFlags |= MESH_SUBMIT_NO_VERTEX_COPY;
-        return m_Bound->Draw(camera, inst, partFlags, xform, override);
+        return m_Bound->Draw(camera, inst, SubmitFlagsOfDraw(flags), xform, override);
     }
 
     // Retail: 0x06c2dac0

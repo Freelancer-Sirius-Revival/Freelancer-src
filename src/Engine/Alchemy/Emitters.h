@@ -14,7 +14,6 @@ namespace AlchemyImpl
     {
     public:
         CFXEmitterPropertySet();
-        ~CFXEmitterPropertySet() override;
 
         Genresult DACOM_API GetPropInt(unsigned long hash, unsigned long* out) override;
         Genresult DACOM_API SetPropInt(unsigned long hash, unsigned long value) override;
@@ -24,65 +23,62 @@ namespace AlchemyImpl
                                                       INestedSingleRamp** out) override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
 
-        INestedSingleRamp* FrequencyRamp;       // Emitter_Frequency, 100
-        INestedSingleRamp* MaxParticlesRamp;     // Emitter_MaxParticles, 10000
-        INestedSingleRamp* InitLifeSpanRamp;     // Emitter_InitLifeSpan, 2
-        INestedSingleRamp* PressureRamp;         // Emitter_Pressure, 10
-        INestedSingleRamp* EmitCountRamp;        // Emitter_EmitCount, 0
-        INestedSingleRamp* VelocityApproachRamp; // Emitter_VelocityApproach, 0
+        ComReference<INestedSingleRamp> FrequencyRamp;       // Emitter_Frequency, 100
+        ComReference<INestedSingleRamp> MaxParticlesRamp;     // Emitter_MaxParticles, 10000
+        ComReference<INestedSingleRamp> InitLifeSpanRamp;     // Emitter_InitLifeSpan, 2
+        ComReference<INestedSingleRamp> PressureRamp;         // Emitter_Pressure, 10
+        ComReference<INestedSingleRamp> EmitCountRamp;        // Emitter_EmitCount, 0
+        ComReference<INestedSingleRamp> VelocityApproachRamp; // Emitter_VelocityApproach, 0
         unsigned long InitialParticles;          // Emitter_InitialParticles, 0
-        INestedSingleRamp* LODCurveRamp;         // Emitter_LODCurve, 1
+        ComReference<INestedSingleRamp> LODCurveRamp;         // Emitter_LODCurve, 1
     };
 
     class CFXConeEmitterPropertySet final : public CFXEmitterPropertySet
     {
     public:
         CFXConeEmitterPropertySet();
-        ~CFXConeEmitterPropertySet() override;
 
         Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
                                                       INestedSingleRamp** out) override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
 
-        INestedSingleRamp* MinRadiusRamp; // ConeEmitter_MinRadius, 0
-        INestedSingleRamp* MaxRadiusRamp; // ConeEmitter_MaxRadius, 1
-        INestedSingleRamp* MinSpreadRamp; // ConeEmitter_MinSpread, 0 degrees
-        INestedSingleRamp* MaxSpreadRamp; // ConeEmitter_MaxSpread, 0 degrees
+        ComReference<INestedSingleRamp> MinRadiusRamp; // ConeEmitter_MinRadius, 0
+        ComReference<INestedSingleRamp> MaxRadiusRamp; // ConeEmitter_MaxRadius, 1
+        ComReference<INestedSingleRamp> MinSpreadRamp; // ConeEmitter_MinSpread, 0 degrees
+        ComReference<INestedSingleRamp> MaxSpreadRamp; // ConeEmitter_MaxSpread, 0 degrees
     };
 
     class CFXCubeEmitterPropertySet final : public CFXEmitterPropertySet
     {
     public:
         CFXCubeEmitterPropertySet();
-        ~CFXCubeEmitterPropertySet() override;
 
         Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
                                                       INestedSingleRamp** out) override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
 
-        INestedSingleRamp* WidthRamp;     // CubeEmitter_Width, 5
-        INestedSingleRamp* HeightRamp;    // CubeEmitter_Height, 5
-        INestedSingleRamp* DepthRamp;     // CubeEmitter_Depth, 5
-        INestedSingleRamp* MinSpreadRamp; // CubeEmitter_MinSpread, 0 degrees
-        INestedSingleRamp* MaxSpreadRamp; // CubeEmitter_MaxSpread, 15 degrees
+        ComReference<INestedSingleRamp> WidthRamp;     // CubeEmitter_Width, 5
+        ComReference<INestedSingleRamp> HeightRamp;    // CubeEmitter_Height, 5
+        ComReference<INestedSingleRamp> DepthRamp;     // CubeEmitter_Depth, 5
+        ComReference<INestedSingleRamp> MinSpreadRamp; // CubeEmitter_MinSpread, 0 degrees
+        ComReference<INestedSingleRamp> MaxSpreadRamp; // CubeEmitter_MaxSpread, 15 degrees
     };
 
     class CFXSphereEmitterPropertySet final : public CFXEmitterPropertySet
     {
     public:
         CFXSphereEmitterPropertySet();
-        ~CFXSphereEmitterPropertySet() override;
 
         Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
                                                       INestedSingleRamp** out) override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
 
-        INestedSingleRamp* GetMinRadiusRamp() const { return m_MinRadiusRamp; }
-        INestedSingleRamp* GetMaxRadiusRamp() const { return m_MaxRadiusRamp; }
+        INestedSingleRamp* GetMinRadiusRamp() const { return m_MinRadiusRamp.Pointer; }
+        INestedSingleRamp* GetMaxRadiusRamp() const { return m_MaxRadiusRamp.Pointer; }
 
     private:
-        INestedSingleRamp* m_MinRadiusRamp; // SphereEmitter_MinRadius, 0
-        INestedSingleRamp* m_MaxRadiusRamp; // SphereEmitter_MaxRadius, 1
+        ComReference<INestedSingleRamp> m_MinRadiusRamp; // SphereEmitter_MinRadius, 0
+        ComReference<INestedSingleRamp> m_MaxRadiusRamp; // SphereEmitter_MaxRadius, 1
     };
 
     class CFXEmitterBase : public CGenericFXObjectBase

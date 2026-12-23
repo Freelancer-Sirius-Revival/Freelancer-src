@@ -679,8 +679,8 @@ Genresult __thiscall CEyeMaterialImpl::Setup()
             library->DecRefByID(oldHandle);
         if (!verified)
         {
-            g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", __FILE__, __LINE__,
-                  FormatFdumpText(message, "texture verify failed: %s: %s", m_Name, row->Name));
+            FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
+                    FormatFdumpText(message, "texture verify failed: %s: %s", m_Name, row->Name));
         }
         index += 1;
     }

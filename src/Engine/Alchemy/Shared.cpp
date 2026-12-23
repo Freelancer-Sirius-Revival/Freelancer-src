@@ -2,6 +2,7 @@
 
 #include "Shared.h"
 #include "AlDrawContext.h"
+#include "Decomp/MsvcrtCompat.h" // atoi of MSVCRT.DLL, which wraps where the UCRT saturates
 
 #include <cmath>
 #include <cstdio>
@@ -16,14 +17,40 @@ namespace AlchemyImpl
     const char ALE_LEAVE_NODE[] = "..";
 
     char g_ResolvedName[0x100];
-    char g_NodeLibraryResolvedName[0x100];
-    char g_EffectResolvedName[0x100];
 
     // Case-sensitive. The effect_crc of a VisEffect is this hash of the effect's name.
     // Retail: 0x0623ef70
     unsigned long HashNameCRC(const char* name)
     {
         return DACOM_CRC::GetCaseSensitiveCRC32(name);
+    }
+
+    const char* FindFreeName(const char* name, const std::function<bool(const char*)>& isUsed,
+                             std::string* storage)
+    {
+        const char* current = name;
+        std::string base;
+        std::string extension;
+        int number = 0;
+        while (isUsed(current))
+        {
+            if (number == 0)
+            {
+                base = current;
+                const size_t hashMark = base.rfind('#');
+                if (hashMark != std::string::npos)
+                {
+                    number = MsvcrtAtoi(base.c_str() + hashMark + 1);
+                    base.resize(hashMark);
+                }
+                const char* const dot = std::strrchr(current, '.');
+                extension = dot != nullptr ? dot : "";
+            }
+            number = (int)((unsigned int)number + 1); // can wrap
+            *storage = base + '#' + std::to_string(number) + extension;
+            current = storage->c_str();
+        }
+        return current;
     }
 
     void CopyCString(char* dest, unsigned long destChars, const char* src)
@@ -57,24 +84,6 @@ namespace AlchemyImpl
         if (name[index] != 0)
             return;
         CopyCString(name, ALE_NAME_MAX, COLLIDE_FIXED);
-    }
-
-    const char FDUMP_ERROR_FMT[] = "%s(%d) : ERROR:General:%s";
-    const char FDUMP_WARNING_FMT[] = "%s(%d) : WARNING:General:%s";
-
-    void FdumpAlchemyError(const char* file, int line, const char* message)
-    {
-        g_Fdump(FDUMP_ERROR, FDUMP_ERROR_FMT, file, line, message);
-    }
-
-    void FdumpAlchemyWarning(const char* file, int line, const char* message)
-    {
-        g_Fdump(FDUMP_WARNING, FDUMP_WARNING_FMT, file, line, message);
-    }
-
-    void FdumpDrawContextError(const char* file, int line, const char* message)
-    {
-        g_Fdump(FDUMP_ERROR, FDUMP_ERROR_FMT, file, line, message);
     }
 
     IAlchemy* g_EffectAlchemy = nullptr;

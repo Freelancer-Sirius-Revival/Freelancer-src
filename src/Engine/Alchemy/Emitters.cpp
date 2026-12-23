@@ -76,14 +76,6 @@ namespace AlchemyImpl
             {nullptr, 0, 0, 0.0f, 1.0f},
         };
 
-        // *out receives a reference.
-        Genresult HandOutRamp(INestedSingleRamp* ramp, INestedSingleRamp** out)
-        {
-            *out = ramp;
-            ramp->AddRef();
-            return GR_OK;
-        }
-
         // The direction at the angle spread from the y axis, turned about that axis by azimuth. In
         // radians.
         Vector SpreadDirection(float azimuth, float spread)
@@ -96,82 +88,40 @@ namespace AlchemyImpl
     // ---- Emitter property sets ------------------------------------------------
 
     // Retail: 0x062455b0
-    CFXEmitterPropertySet::CFXEmitterPropertySet()
-        : FrequencyRamp(nullptr), MaxParticlesRamp(nullptr), InitLifeSpanRamp(nullptr),
-          PressureRamp(nullptr), EmitCountRamp(nullptr), VelocityApproachRamp(nullptr),
-          InitialParticles(0), LODCurveRamp(nullptr)
+    CFXEmitterPropertySet::CFXEmitterPropertySet() : InitialParticles(0)
     {
-        MakeAnimatedSingleRamp(100.0f, &FrequencyRamp);
-        MakeAnimatedSingleRamp(10000.0f, &MaxParticlesRamp);
-        MakeAnimatedSingleRamp(2.0f, &InitLifeSpanRamp);
-        MakeAnimatedSingleRamp(10.0f, &PressureRamp);
-        MakeAnimatedSingleRamp(0.0f, &EmitCountRamp);
-        MakeAnimatedSingleRamp(0.0f, &VelocityApproachRamp);
-        MakeRampSingleRamp(1.0f, &LODCurveRamp);
-    }
-
-    CFXEmitterPropertySet::~CFXEmitterPropertySet()
-    {
-        ReleaseDescriptorSlot(FrequencyRamp);
-        ReleaseDescriptorSlot(MaxParticlesRamp);
-        ReleaseDescriptorSlot(InitLifeSpanRamp);
-        ReleaseDescriptorSlot(PressureRamp);
-        ReleaseDescriptorSlot(EmitCountRamp);
-        ReleaseDescriptorSlot(VelocityApproachRamp);
-        ReleaseDescriptorSlot(LODCurveRamp);
+        MakeAnimatedSingleRamp(100.0f, &FrequencyRamp.Pointer);
+        MakeAnimatedSingleRamp(10000.0f, &MaxParticlesRamp.Pointer);
+        MakeAnimatedSingleRamp(2.0f, &InitLifeSpanRamp.Pointer);
+        MakeAnimatedSingleRamp(10.0f, &PressureRamp.Pointer);
+        MakeAnimatedSingleRamp(0.0f, &EmitCountRamp.Pointer);
+        MakeAnimatedSingleRamp(0.0f, &VelocityApproachRamp.Pointer);
+        MakeRampSingleRamp(1.0f, &LODCurveRamp.Pointer);
     }
 
     // Retail: 0x0621b490
     CFXConeEmitterPropertySet::CFXConeEmitterPropertySet()
-        : MinRadiusRamp(nullptr), MaxRadiusRamp(nullptr), MinSpreadRamp(nullptr),
-          MaxSpreadRamp(nullptr)
     {
-        MakeAnimatedSingleRamp(0.0f, &MinRadiusRamp);
-        MakeAnimatedSingleRamp(1.0f, &MaxRadiusRamp);
-        MakeAnimatedSingleRamp(0.0f, &MinSpreadRamp);
-        MakeAnimatedSingleRamp(0.0f, &MaxSpreadRamp);
-    }
-
-    CFXConeEmitterPropertySet::~CFXConeEmitterPropertySet()
-    {
-        ReleaseDescriptorSlot(MinRadiusRamp);
-        ReleaseDescriptorSlot(MaxRadiusRamp);
-        ReleaseDescriptorSlot(MinSpreadRamp);
-        ReleaseDescriptorSlot(MaxSpreadRamp);
+        MakeAnimatedSingleRamp(0.0f, &MinRadiusRamp.Pointer);
+        MakeAnimatedSingleRamp(1.0f, &MaxRadiusRamp.Pointer);
+        MakeAnimatedSingleRamp(0.0f, &MinSpreadRamp.Pointer);
+        MakeAnimatedSingleRamp(0.0f, &MaxSpreadRamp.Pointer);
     }
 
     // Retail: 0x0621cdd0
     CFXCubeEmitterPropertySet::CFXCubeEmitterPropertySet()
-        : WidthRamp(nullptr), HeightRamp(nullptr), DepthRamp(nullptr), MinSpreadRamp(nullptr),
-          MaxSpreadRamp(nullptr)
     {
-        MakeAnimatedSingleRamp(5.0f, &WidthRamp);
-        MakeAnimatedSingleRamp(5.0f, &HeightRamp);
-        MakeAnimatedSingleRamp(5.0f, &DepthRamp);
-        MakeAnimatedSingleRamp(0.0f, &MinSpreadRamp);
-        MakeAnimatedSingleRamp(15.0f, &MaxSpreadRamp);
-    }
-
-    CFXCubeEmitterPropertySet::~CFXCubeEmitterPropertySet()
-    {
-        ReleaseDescriptorSlot(WidthRamp);
-        ReleaseDescriptorSlot(HeightRamp);
-        ReleaseDescriptorSlot(DepthRamp);
-        ReleaseDescriptorSlot(MinSpreadRamp);
-        ReleaseDescriptorSlot(MaxSpreadRamp);
+        MakeAnimatedSingleRamp(5.0f, &WidthRamp.Pointer);
+        MakeAnimatedSingleRamp(5.0f, &HeightRamp.Pointer);
+        MakeAnimatedSingleRamp(5.0f, &DepthRamp.Pointer);
+        MakeAnimatedSingleRamp(0.0f, &MinSpreadRamp.Pointer);
+        MakeAnimatedSingleRamp(15.0f, &MaxSpreadRamp.Pointer);
     }
 
     CFXSphereEmitterPropertySet::CFXSphereEmitterPropertySet()
-        : m_MinRadiusRamp(nullptr), m_MaxRadiusRamp(nullptr)
     {
-        MakeAnimatedSingleRamp(0.0f, &m_MinRadiusRamp);
-        MakeAnimatedSingleRamp(1.0f, &m_MaxRadiusRamp);
-    }
-
-    CFXSphereEmitterPropertySet::~CFXSphereEmitterPropertySet()
-    {
-        ReleaseDescriptorSlot(m_MinRadiusRamp);
-        ReleaseDescriptorSlot(m_MaxRadiusRamp);
+        MakeAnimatedSingleRamp(0.0f, &m_MinRadiusRamp.Pointer);
+        MakeAnimatedSingleRamp(1.0f, &m_MaxRadiusRamp.Pointer);
     }
 
     // ---- CFXEmitterBase ------------------------------------------------------
@@ -214,7 +164,7 @@ namespace AlchemyImpl
     {
         if (hash != EMITTER_LOD_CURVE_HASH)
             return GR_ALE_CREATE_FAIL;
-        return HandOutRamp(LODCurveRamp, out);
+        return HandOut(LODCurveRamp, out);
     }
 
     // Retail: 0x06245a20
@@ -222,17 +172,17 @@ namespace AlchemyImpl
                                                                          INestedSingleRamp** out)
     {
         if (hash == EMITTER_FREQUENCY_HASH)
-            return HandOutRamp(FrequencyRamp, out);
+            return HandOut(FrequencyRamp, out);
         if (hash == EMITTER_MAX_PARTICLES_HASH)
-            return HandOutRamp(MaxParticlesRamp, out);
+            return HandOut(MaxParticlesRamp, out);
         if (hash == EMITTER_EMIT_COUNT_HASH)
-            return HandOutRamp(EmitCountRamp, out);
+            return HandOut(EmitCountRamp, out);
         if (hash == EMITTER_PRESSURE_HASH)
-            return HandOutRamp(PressureRamp, out);
+            return HandOut(PressureRamp, out);
         if (hash == EMITTER_INIT_LIFE_SPAN_HASH)
-            return HandOutRamp(InitLifeSpanRamp, out);
+            return HandOut(InitLifeSpanRamp, out);
         if (hash == EMITTER_VELOCITY_APPROACH_HASH)
-            return HandOutRamp(VelocityApproachRamp, out);
+            return HandOut(VelocityApproachRamp, out);
         return GR_ALE_CREATE_FAIL;
     }
 
@@ -443,13 +393,13 @@ namespace AlchemyImpl
         unsigned long hash, INestedSingleRamp** out)
     {
         if (hash == CONE_MIN_RADIUS_HASH)
-            return HandOutRamp(MinRadiusRamp, out);
+            return HandOut(MinRadiusRamp, out);
         if (hash == CONE_MAX_RADIUS_HASH)
-            return HandOutRamp(MaxRadiusRamp, out);
+            return HandOut(MaxRadiusRamp, out);
         if (hash == CONE_MIN_SPREAD_HASH)
-            return HandOutRamp(MinSpreadRamp, out);
+            return HandOut(MinSpreadRamp, out);
         if (hash == CONE_MAX_SPREAD_HASH)
-            return HandOutRamp(MaxSpreadRamp, out);
+            return HandOut(MaxSpreadRamp, out);
         return CFXEmitterPropertySet::GetPropAnimatedSingleRamp(hash, out);
     }
 
@@ -521,15 +471,15 @@ namespace AlchemyImpl
         unsigned long hash, INestedSingleRamp** out)
     {
         if (hash == CUBE_WIDTH_HASH)
-            return HandOutRamp(WidthRamp, out);
+            return HandOut(WidthRamp, out);
         if (hash == CUBE_HEIGHT_HASH)
-            return HandOutRamp(HeightRamp, out);
+            return HandOut(HeightRamp, out);
         if (hash == CUBE_DEPTH_HASH)
-            return HandOutRamp(DepthRamp, out);
+            return HandOut(DepthRamp, out);
         if (hash == CUBE_MIN_SPREAD_HASH)
-            return HandOutRamp(MinSpreadRamp, out);
+            return HandOut(MinSpreadRamp, out);
         if (hash == CUBE_MAX_SPREAD_HASH)
-            return HandOutRamp(MaxSpreadRamp, out);
+            return HandOut(MaxSpreadRamp, out);
         return CFXEmitterPropertySet::GetPropAnimatedSingleRamp(hash, out);
     }
 
@@ -600,9 +550,9 @@ namespace AlchemyImpl
         unsigned long hash, INestedSingleRamp** out)
     {
         if (hash == SPHERE_MIN_RADIUS_HASH)
-            return HandOutRamp(m_MinRadiusRamp, out);
+            return HandOut(m_MinRadiusRamp, out);
         if (hash == SPHERE_MAX_RADIUS_HASH)
-            return HandOutRamp(m_MaxRadiusRamp, out);
+            return HandOut(m_MaxRadiusRamp, out);
         return CFXEmitterPropertySet::GetPropAnimatedSingleRamp(hash, out);
     }
 

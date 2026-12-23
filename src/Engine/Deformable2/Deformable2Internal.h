@@ -19,6 +19,7 @@
 #include "RendComp/RendComp.h"
 #include "Shading/Shading.h"
 #include <cstddef>
+#include <list>
 #include <vector>
 
 // The component answers to these names and to the ones with a version.
@@ -37,17 +38,13 @@ struct UVDeformBinding;
 // Triangles with the same material.
 struct FaceGroup
 {
-    unsigned long Kind;
-    unsigned long MaterialCRC;
-    IMaterial* Material;
-    UVDeformBinding* UVBinding;
-    unsigned long IndexMin;
-    unsigned long IndexMax;
-    unsigned short* Indices;
-    unsigned long IndexCount;
-    unsigned long UVBoneIndex; // row of m_UVDeform, or -1
-
-    FaceGroup();
+    IMaterial* Material = nullptr;
+    UVDeformBinding* UVBinding = nullptr;
+    // The smallest and the largest vertex of the group. Indices counts from IndexMin.
+    unsigned long IndexMin = 0;
+    unsigned long IndexMax = 0;
+    std::vector<unsigned short> Indices; // three for each triangle
+    int UVBoneIndex = -1;                // row of m_UVDeform, or -1
 
     int Draw(MaterialSubmitContext* context, int startIndex);
 };
@@ -87,7 +84,7 @@ struct SkinPair
 struct SkinVertex
 {
     int BoneCount;
-    SkinPair* Pairs;
+    const SkinPair* Pairs; // in m_SkinPairs
 };
 
 enum DeformPartFlag
@@ -169,37 +166,30 @@ private:
     void FitBoundSphere();
     void EnlargeBoundSphere();
 
-    unsigned long m_VertexFormat;
-    int m_PointIndexCount;
-    unsigned long* m_PointIndices;
-    int m_FaceGroupCount;
+    // For each place in the vertex buffer, its vertex.
+    std::vector<unsigned long> m_PointIndices;
     std::vector<FaceGroup> m_FaceGroups;
-    // Always 0.
-    unsigned long m_ExtraVertexCount;
-    int m_VertexCount;
-    DeformVertex* m_Vertices;
-    SkinPair* m_SkinPairs;       // those of all vertices
-    SkinVertex* m_SkinTable;     // one for each vertex
+    std::vector<DeformVertex> m_Vertices;
+    std::vector<SkinPair> m_SkinPairs;   // those of all vertices
+    std::vector<SkinVertex> m_SkinTable; // one for each vertex
     // The vertices that each bone moves.
     std::vector<std::vector<unsigned short>> m_BoneVerts;
-    unsigned char* m_VertexDirtyFlags;            // one for each vertex
-    int m_VertexFlagCount;
+    std::vector<unsigned char> m_VertexDirtyFlags; // one for each vertex
     // Since the last draw.
-    unsigned int m_SkinnedVertexCount;
-    unsigned int m_SkinnedBoneCount;
-    unsigned long m_EyeUVTransformCount;
-    int m_UVCount;
-    MeshUV* m_UVData;
-    unsigned long* m_UVIndices;
-    int m_UVDeformCount;
-    UVDeformRecord* m_UVDeform;
+    unsigned int m_SkinnedVertexCount = 0;
+    unsigned int m_SkinnedBoneCount = 0;
+    unsigned long m_EyeUVTransformCount = 0;
+    std::vector<MeshUV> m_UVData;
+    // For each place in the vertex buffer, its entry of m_UVData.
+    std::vector<unsigned long> m_UVIndices;
+    std::vector<UVDeformRecord> m_UVDeform;
     // For each vertex, its places in the vertex buffer.
     std::vector<std::vector<unsigned int>> m_Remap;
     // False when the mesh does not follow the bones.
-    bool m_Skinned;
-    bool m_SphereReady;
-    Vector m_SphereCenter;
-    float m_SphereRadius;
+    bool m_Skinned = false;
+    bool m_SphereReady = false;
+    Vector m_SphereCenter = {0.0f, 0.0f, 0.0f};
+    float m_SphereRadius = 0.0f;
 
     friend class CDeformInstance;
 
@@ -216,7 +206,11 @@ public:
 
     bool LoadGeometry(IFileSystem* fs);
 
-    bool LoadUVDeformTables(IFileSystem* fs);
+    // The parts of the node "Geometry". False when a table does not fit the others.
+    bool ReadVertices(IFileSystem* fs);
+    bool ReadTextureCoordinates(IFileSystem* fs);
+    bool ReadSkinPairs(IFileSystem* fs);
+    bool ReadUVDeformRecords(IFileSystem* fs);
 
     bool LoadTables(FLODHolder* holder, IFileSystem* fs);
 
@@ -413,6 +407,7 @@ enum IkNodeKind : unsigned char
     IK_NODE_AIM = 1,
 };
 
+// A running animation or aim of a character. The address of an aim is its handle for StopAim.
 struct IkListNode
 {
     IkNodeKind Kind;
@@ -423,10 +418,6 @@ struct IkListNode
     };
 
     int Handle() const { return Kind == IK_NODE_ANIMATION ? (int)PlaybackID : (int)(ptrdiff_t)Event; }
-
-    float StartHeight;
-    IkListNode* Prev;
-    IkListNode* Next;
 };
 
 IkListNode* const INVALID_AIM_NODE = reinterpret_cast<IkListNode*>((ptrdiff_t)-1);
@@ -440,14 +431,23 @@ enum IkStateFlag
 
 struct IkDlsFrame;
 
+// A joint of the chain of an aim.
+struct IkJoint
+{
+    InstanceIndex Instance = INVALID_INSTANCE_INDEX;
+    unsigned long ChannelKey = 0;
+    Matrix StartRotation = {};    // when the aim began
+    Quaternion Rotation = {};     // the result of the last round
+    bool Locked = false;
+};
+
 // An aim. The mixer calls it for each joint. After Stop it must live until the mixer has released
 // its first channel.
 class CIkEvent : public IChannelOwner
 {
 public:
-    // jointIDs starts at the root. The targets of the aim are borrowed.
-    CIkEvent(IkListNode* owner, const DeformAimDesc& aim, const std::vector<int>& jointIDs,
-             bool sphereAxis);
+    // The targets of the aim are borrowed.
+    CIkEvent(const DeformAimDesc& aim, bool sphereAxis);
     ~CIkEvent();
     CIkEvent(const CIkEvent&) = delete;
     CIkEvent& operator=(const CIkEvent&) = delete;
@@ -455,7 +455,8 @@ public:
     bool Apply(float* sampled, unsigned long channelKey, const ChannelBinding* binding,
                float time) override;
 
-    bool SetJointCount(unsigned int jointCount);
+    // jointIDs starts at the root. False, without joints, when there are too many.
+    bool SetJoints(const DeformAimDesc& aim, const std::vector<int>& jointIDs);
 
     void CreateChannels(float blendDuration, int rootInstance);
 
@@ -464,23 +465,17 @@ public:
     bool HasLeftMixer() const;
 
 private:
-    IkListNode* m_Owner;
-    int* m_JointIDs;
-    Matrix* m_BindMats;        // the rotation at the start, for each joint
+    std::vector<IkJoint> m_Joints; // from the root on
     int m_StartJoint;
     int m_EndJoint;
-    unsigned long* m_ChannelKeys; // one for each joint
-    Quaternion* m_Quats;
     Vector* m_TargetPosition;         // borrowed
     Matrix* m_TargetOrientation;         // borrowed
     // IkAimFlag.
     unsigned long m_AimFlags;
-    unsigned char* m_LockBytes;
     int m_LockCount;
     unsigned char m_StateFlags;
     float m_Damping;
     int m_ApplyTick;           // calls of Apply in this round; the first one solves the chain
-    int m_JointCount;
 
     void SolveChain();
     void FillJacobian(IkDlsFrame* frame);
@@ -607,17 +602,14 @@ private:
     void DestroyUnattachedBones();
     void DestroyLoadedParts();
 
-    void UnlinkListNode(IkListNode* node);
-    void LinkListNode(IkListNode* node);
-    void DeleteListNode(IkListNode* node);
+    // Null when no running animation has the channel.
+    const IkListNode* FindAnimationOfChannel(unsigned long channelKey) const;
 
     CBoneRuntime& RootBone() const { return m_Parts[0].LOD->GetBoneSlots()[0]; }
 
     int m_PartCount;
     DeformPart* m_Parts;
-    IkListNode* m_ListHead;
-    IkListNode* m_ListTail;
-    int m_ListCount;
+    std::list<IkListNode> m_Nodes; // in the order of the starts
     IChannelSink* m_ForwardSink;
     void* m_DefaultSinkContext;   // for a Play without one
     float m_BaseHeight;

@@ -393,6 +393,8 @@ namespace
             }
             else if (ch == '\\')
             {
+                if (*s_RegParse == '\0')
+                    return nullptr;
                 RegClassEscape(*s_RegParse++);
             }
             else

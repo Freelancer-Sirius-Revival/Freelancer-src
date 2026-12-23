@@ -267,7 +267,7 @@ void __cdecl DALib::Shutdown(HWND /*hwnd*/)
 
     if (s_LastReleaseCount != 0)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__, "DA ENGINE: trailing references");
+        FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "DA ENGINE: trailing references");
     }
 
     ReleaseGlobal(g_TextureLib);
@@ -310,7 +310,7 @@ void __cdecl DALib::Shutdown(HWND /*hwnd*/)
     // References that a module still holds keep the pipeline alive; they are released here.
     while (s_LastReleaseCount != 0)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__, "******* DA SYSTEM: trailing references *******");
+        FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "******* DA SYSTEM: trailing references *******");
         s_LastReleaseCount = savedPipeline->Release();
     }
 

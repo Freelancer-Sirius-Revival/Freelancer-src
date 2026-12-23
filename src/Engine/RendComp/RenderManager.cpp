@@ -225,19 +225,8 @@ void FLODSet::Resize(int count)
 // Retail: 0x06c31eb0
 void FLODSet::Assign(const FLODSet& src)
 {
-    Resize(src.LODCount);
-    if (LODCount > 0)
-    {
-        int index = 0;
-        for (; index < LODCount; ++index)
-        {
-            Entries[index].Handle = src.Entries[index].Handle;
-            Entries[index].Plugin = src.Entries[index].Plugin;
-            LODRanges[index] = src.LODRanges[index];
-        }
-        LODRanges[index] = src.LODRanges[index];
-    }
-    RootLODSelection = src.RootLODSelection;
+    *this = src;
+    CurrentLOD = 0;
 }
 
 // Null when the distance is negative or behind the last level.

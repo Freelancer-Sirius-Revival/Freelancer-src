@@ -147,12 +147,12 @@ namespace AlchemyImpl
         // <windows.h> defines GetClassName as a macro.
         const FXHashedName& GetNodeClassName() const { return m_ClassName; }
         void AssignNodeClassName(const char* text) { m_ClassName.Assign(text); }
-        IAnimatedTransform* GetTransform() const { return m_Transform; }
+        IAnimatedTransform* GetTransform() const { return m_Transform.Pointer; }
         float GetLifeSpan() const { return m_LifeSpan; }
 
     private:
         FXHashedName m_ClassName;      // Node_ClassName, read-only
-        IAnimatedTransform* m_Transform; // Node_Transform
+        ComReference<IAnimatedTransform> m_Transform; // Node_Transform
         FXHashedName m_Name;            // Node_Name
         float m_LifeSpan;                // Node_LifeSpan in seconds, 3.0 at first
 
@@ -182,11 +182,10 @@ namespace AlchemyImpl
     {
     public:
         CFXAppearancePropertySet();
-        ~CFXAppearancePropertySet() override;
 
         Genresult DACOM_API GetPropSingleRampRamp(unsigned long hash,
                                                   INestedSingleRamp** out) override;
 
-        INestedSingleRamp* EffectScaleRamp; // Appearance_LODCurve
+        ComReference<INestedSingleRamp> EffectScaleRamp; // Appearance_LODCurve
     };
 }

@@ -200,7 +200,7 @@ namespace AlchemyImpl
             _snprintf(message, sizeof(message), MSG_MAX_VERTICES_EXCEEDED, verts,
                       g_DrawMaxVertices);
             message[sizeof(message) - 1] = '\0';
-            FdumpDrawContextError(__FILE__, __LINE__, message);
+            FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, message);
             return false;
         }
         if ((long)g_DrawMaxIndices < (long)indices)
@@ -209,7 +209,7 @@ namespace AlchemyImpl
             _snprintf(message, sizeof(message), MSG_MAX_INDICES_EXCEEDED, indices,
                       g_DrawMaxIndices);
             message[sizeof(message) - 1] = '\0';
-            FdumpDrawContextError(__FILE__, __LINE__, message);
+            FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, message);
             return false;
         }
 
@@ -236,19 +236,19 @@ namespace AlchemyImpl
     {
         if (!m_InBegin)
         {
-            FdumpDrawContextError(__FILE__, __LINE__, MSG_END_BEFORE_BEGIN);
+            FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, MSG_END_BEFORE_BEGIN);
             return 0;
         }
         CallUnlockVB(g_RpVertexBuffer, g_DrawVBHandle);
         CallUnlockIB(g_RpIndexBuffer, reinterpret_cast<void*>(SCRATCH_INDEX_BUFFER));
         if ((long)m_RequestedVerts < (long)VertCount)
         {
-            FdumpDrawContextError(__FILE__, __LINE__, MSG_MORE_VERTS);
+            FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, MSG_MORE_VERTS);
             m_IndexCount = 0;
         }
         if ((long)m_RequestedIndices < (long)m_IndexCount)
         {
-            FdumpDrawContextError(__FILE__, __LINE__, MSG_MORE_INDICES);
+            FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, MSG_MORE_INDICES);
             m_IndexCount = 0;
         }
         m_InBegin = false;
@@ -261,7 +261,7 @@ namespace AlchemyImpl
     {
         if (m_InBegin)
         {
-            FdumpDrawContextError(__FILE__, __LINE__, MSG_END_BEFORE_DRAW);
+            FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, MSG_END_BEFORE_DRAW);
             return GR_GENERIC;
         }
         if (CallSelectVB(g_RpVertexBuffer, g_DrawVBHandle) < 0)

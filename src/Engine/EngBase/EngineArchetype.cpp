@@ -21,14 +21,8 @@
 
 EngBaseFreeList g_ArchetypeHandlePool = {sizeof(ArchetypeHandle), nullptr, FREE_BLOCK_LIMIT, 0};
 
-// Helpers local to this file.
-namespace
-{
-    unsigned long JointUTFRecordSize(unsigned long type);
-} // namespace
-
 // Retail: 0x0661ea00
-ArchetypeHandle::ArchetypeHandle(const ArchetypeName* source)
+ArchetypeHandle::ArchetypeHandle(const NameKey* source)
     : Name(TextOrEmpty(source->Name))
     , CRC(source->CRC)
     , RefCount(0)
@@ -66,7 +60,7 @@ ArchetypeChild* ArchetypeHandle::FindChildByCRC(unsigned long childCRC)
 }
 
 // Retail: 0x0661f8b0
-ArchetypeHandle* CEngineObject::LookupArchetype(ArchetypeName* name)
+ArchetypeHandle* CEngineObject::LookupArchetype(NameKey* name)
 {
     if (name->CRC == 0)
         return INVALID_ARCHETYPE;
@@ -87,8 +81,8 @@ namespace
 // Retail: 0x066200c0
 ArchetypeIndex DACOM_API CEngineObject::CreateCompoundArchetype(NameKey* nameKey)
 {
-    ArchetypeName* name = nameKey;
-    ArchetypeName local;
+    NameKey* name = nameKey;
+    NameKey local;
     char anonymous[0x100];
     if (name->CRC != 0)
     {
@@ -190,8 +184,7 @@ Genresult CEngineObject::LinkCmpndPartHandle(const char* name, IFileSystem* cmpn
         }
     }
 
-    ArchetypeName nested;
-    nested = MakeNameKey(fileName);
+    NameKey nested = MakeNameKey(fileName);
     ArchetypeIndex partHandle = CreateArchetypeHandle(&nested, fileFs);
     if (partHandle == INVALID_ARCHETYPE_INDEX)
     {
@@ -359,25 +352,32 @@ namespace
         }
     }
 
-    unsigned long JointTypeFromName(const char* name)
+    struct JointRecordType
     {
-        if (name == nullptr)
-            return JOINT_TYPE_NONE;
-        if (DACOM_CRC::CompareStringsI(name, NAME_FIX) == 0)
-            return JOINT_TYPE_FIX;
-        if (DACOM_CRC::CompareStringsI(name, NAME_PRIS) == 0)
-            return JOINT_TYPE_PRIS;
-        if (DACOM_CRC::CompareStringsI(name, NAME_REV) == 0)
-            return JOINT_TYPE_REV;
-        if (DACOM_CRC::CompareStringsI(name, NAME_CYL) == 0)
-            return JOINT_TYPE_CYL;
-        if (DACOM_CRC::CompareStringsI(name, NAME_SPHERE) == 0)
-            return JOINT_TYPE_SPHERE;
-        if (DACOM_CRC::CompareStringsI(name, NAME_TRANS) == 0)
-            return JOINT_TYPE_TRANS;
-        if (DACOM_CRC::CompareStringsI(name, NAME_LOOSE) == 0)
-            return JOINT_TYPE_LOOSE;
-        return JOINT_TYPE_NONE;
+        const char* FileName;
+        unsigned long Type;
+        unsigned long RecordSize;
+    };
+
+    const JointRecordType JOINT_RECORD_TYPES[] = {
+        {NAME_FIX, JOINT_TYPE_FIX, sizeof(ConsFixRecord)},
+        {NAME_PRIS, JOINT_TYPE_PRIS, sizeof(ConsRevRecord)},
+        {NAME_REV, JOINT_TYPE_REV, sizeof(ConsRevRecord)},
+        {NAME_CYL, JOINT_TYPE_CYL, sizeof(ConsCylRecord)},
+        {NAME_SPHERE, JOINT_TYPE_SPHERE, sizeof(ConsSphereRecord)},
+        {NAME_TRANS, JOINT_TYPE_TRANS, sizeof(ConsFixRecord)},
+        {NAME_LOOSE, JOINT_TYPE_LOOSE, sizeof(ConsFixRecord)},
+    };
+
+    // Null for a file that holds no joints.
+    const JointRecordType* FindJointRecordType(const char* fileName)
+    {
+        for (const JointRecordType& recordType : JOINT_RECORD_TYPES)
+        {
+            if (DACOM_CRC::CompareStringsI(fileName, recordType.FileName) == 0)
+                return &recordType;
+        }
+        return nullptr;
     }
 
     void ParseConsConstraints(ArchetypeHandle* handle, IFileSystem* fs)
@@ -399,9 +399,8 @@ namespace
                 if (file == (int)NO_FILE_HANDLE)
                     continue;
                 const unsigned long fileSize = fs->GetSize((unsigned long)file, 0);
-                const unsigned long type = JointTypeFromName(findData.cFileName);
-                const unsigned long recordSize = JointUTFRecordSize(type);
-                if (type == JOINT_TYPE_NONE)
+                const JointRecordType* const recordType = FindJointRecordType(findData.cFileName);
+                if (recordType == nullptr)
                 {
                     FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                             "Engine: unknown joint type, probably random garbage");
@@ -409,7 +408,7 @@ namespace
                     fs->CloseFile((unsigned long)file);
                     continue;
                 }
-                ApplyConsFileRecords(handle, fs, file, type, recordSize, fileSize);
+                ApplyConsFileRecords(handle, fs, file, recordType->Type, recordType->RecordSize, fileSize);
                 fs->CloseFile((unsigned long)file);
             } while (fs->FindNext((unsigned long)findHandle, &findData) != 0);
             fs->FindClose((unsigned long)findHandle);
@@ -509,7 +508,7 @@ ArchetypeIndex DACOM_API CEngineObject::DuplicateArchetype(ArchetypeIndex archet
     if (archetypeIndex == INVALID_ARCHETYPE_INDEX)
         return INVALID_ARCHETYPE_INDEX;
     ArchetypeHandle* archIn = ArchetypeFromIndex(archetypeIndex);
-    ArchetypeName* name = nameKey;
+    NameKey* name = nameKey;
     if (archIn != nullptr && archIn->Children.size() != 0)
     {
         FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
@@ -567,7 +566,7 @@ unsigned long DACOM_API CEngineObject::ReleaseHandle(ArchetypeIndex archetypeInd
 // Retail: 0x06621530
 ArchetypeIndex DACOM_API CEngineObject::FindArchetype(NameKey* nameKey)
 {
-    ArchetypeName* name = nameKey;
+    NameKey* name = nameKey;
     ArchetypeHandle* handle = LookupArchetype(name);
     if (handle != INVALID_ARCHETYPE)
         AddRefHandle(ToIndex(handle));
@@ -644,19 +643,3 @@ const char* DACOM_API CEngineObject::FindArchetypeChild(ArchetypeIndex archetype
     return nullptr;
 }
 
-// Helpers local to this file.
-namespace
-{
-    unsigned long JointUTFRecordSize(unsigned long type)
-    {
-        if (type == JOINT_TYPE_FIX || type == JOINT_TYPE_TRANS || type == JOINT_TYPE_LOOSE)
-            return sizeof(ConsFixRecord);
-        if (type == JOINT_TYPE_PRIS || type == JOINT_TYPE_REV)
-            return sizeof(ConsRevRecord);
-        if (type == JOINT_TYPE_CYL)
-            return sizeof(ConsCylRecord);
-        if (type == JOINT_TYPE_SPHERE)
-            return sizeof(ConsSphereRecord);
-        return 0;
-    }
-} // namespace

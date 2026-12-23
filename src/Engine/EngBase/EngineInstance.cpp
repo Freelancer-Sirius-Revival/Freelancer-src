@@ -282,7 +282,7 @@ InstanceIndex DACOM_API CEngineObject::CreateInstanceFromName(NameKey* nameKey,
                                                               IFileSystem* fileSystem,
                                                       IEngineInstance* transform)
 {
-    ArchetypeName* name = nameKey;
+    NameKey* name = nameKey;
     ArchetypeIndex handle = CreateArchetypeHandle(name, fileSystem);
     if (handle == INVALID_ARCHETYPE_INDEX)
         return INVALID_INSTANCE_INDEX;

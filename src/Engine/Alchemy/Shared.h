@@ -7,6 +7,9 @@
 #include "AlchemyInternal.h"
 #include "NodeLibraryFile.h"
 
+#include <functional>
+#include <string>
+
 namespace AlchemyImpl
 {
     // ---- Constants ----------------------------------------------------
@@ -31,13 +34,8 @@ namespace AlchemyImpl
     // The red, green and blue of a new colour ramp.
     constexpr float DEFAULT_COLOR_KEY_GREY = 0.8f;
 
-    extern const char FDUMP_ERROR_FMT[];
-    extern const char FDUMP_WARNING_FMT[];
-
     // ---- Shared globals -------------------------------------------------
     extern char g_ResolvedName[0x100];
-    extern char g_NodeLibraryResolvedName[0x100];
-    extern char g_EffectResolvedName[0x100];
 
     extern IAlchemy* g_EffectAlchemy;
     extern IFxNodeLibrary* g_EffectNodeLibrary;
@@ -54,11 +52,6 @@ namespace AlchemyImpl
     void CopyCString(char* dest, unsigned long destChars, const char* src);
     void FixColideFieldAlias(char* name);
 
-    // ---- FDUMP helpers ----------------------------------------------------
-    void FdumpAlchemyError(const char* file, int line, const char* message);
-    void FdumpAlchemyWarning(const char* file, int line, const char* message);
-    void FdumpDrawContextError(const char* file, int line, const char* message);
-
     class CGenericFXObjectBase;
 
     template <typename InterfaceType>
@@ -69,6 +62,20 @@ namespace AlchemyImpl
             slot->Release();
             slot = nullptr;
         }
+    }
+
+    // name itself when it is free, or name with the first free number, as in "name#2.ext". The
+    // result can point into *storage.
+    const char* FindFreeName(const char* name, const std::function<bool(const char*)>& isUsed,
+                             std::string* storage);
+
+    // *out receives a reference.
+    template <typename InterfaceType>
+    Genresult HandOut(const ComReference<InterfaceType>& object, InterfaceType** out)
+    {
+        *out = object.Pointer;
+        object.Pointer->AddRef();
+        return GR_OK;
     }
 
     // ---- Particle / math helpers -------------------------------------------

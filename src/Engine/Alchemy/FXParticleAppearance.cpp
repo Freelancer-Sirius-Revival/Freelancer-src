@@ -45,7 +45,7 @@ namespace AlchemyImpl
     } // namespace
 
     CFXParticleAppearance::CFXParticleAppearance()
-        : CGenericFXObjectBase(IID_IFxAppearance, "FxParticleAppearance"), m_ParticlePropertySet(nullptr)
+        : CGenericFXObjectBase(IID_IFxAppearance, "FxParticleAppearance")
     {
     }
 
@@ -53,11 +53,6 @@ namespace AlchemyImpl
     void CFXParticleAppearance::CreatePropertySet()
     {
         AdoptPropertySet(new CFXParticleAppearancePropertySet());
-    }
-
-    void CFXParticleAppearance::OnPropertySetChanged()
-    {
-        m_ParticlePropertySet = static_cast<CFXParticleAppearancePropertySet*>(m_PropertySet);
     }
 
     // Retail: 0x06232170
@@ -81,7 +76,6 @@ namespace AlchemyImpl
         if (node == nullptr)
             return GR_OUT_OF_MEMORY;
         node->InitAppearanceFromArchetype(this);
-        node->m_ParticlePropertySet = m_ParticlePropertySet;
         *out = node;
         return GR_OK;
     }
@@ -241,7 +235,7 @@ namespace AlchemyImpl
     PooledParticle* CFXParticleAppearance::EraseRecord(PooledParticle* record)
     {
         PooledParticle* const next = record->Next;
-        UnlinkParticleNode(&m_InstanceListHead, &m_InstanceListTail, record);
+        UnlinkNode(&m_InstanceListHead, &m_InstanceListTail, record);
         ReleaseAppearancePoolItem(&g_PoolParticle, record);
         return next;
     }
@@ -293,7 +287,7 @@ namespace AlchemyImpl
             child.Pointer->AddRef();
             record->DeathEffect = nullptr;
             record->InvDuration = 1.0f / duration;
-            AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, record);
+            AppendNode<PooledParticle>(&m_InstanceListHead, &m_InstanceListTail, record);
 
             ParticleAppRecord* const tail = AsParticleRecord(m_InstanceListTail);
             tail->BlendQuat.w = 1.0f;

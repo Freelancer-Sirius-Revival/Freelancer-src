@@ -73,6 +73,8 @@ namespace AlchemyImpl
             return *this;
         }
 
+        InterfaceType* operator->() const { return Pointer; }
+
         void Reset()
         {
             if (Pointer != nullptr)
@@ -165,7 +167,6 @@ namespace AlchemyImpl
     {
     public:
         CFXMeshAppearancePropertySet();
-        ~CFXMeshAppearancePropertySet() override;
 
         Genresult DACOM_API GetPropBool(unsigned long hash, unsigned char* out) override;
         Genresult DACOM_API SetPropBool(unsigned long hash, unsigned char value) override;
@@ -179,7 +180,7 @@ namespace AlchemyImpl
         unsigned long MeshID;
         FXHashedName MeshName;
         unsigned char UseParticleTransform;
-        IAnimatedTransform* ParticleTransform;
+        ComReference<IAnimatedTransform> ParticleTransform;
     };
 
     // One folder or file of a .ale file, open for reading or writing. The file system is borrowed.

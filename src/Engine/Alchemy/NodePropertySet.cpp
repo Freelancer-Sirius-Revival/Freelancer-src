@@ -70,9 +70,9 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x0623f7b0
-    CFXNodePropertySet::CFXNodePropertySet() : m_Transform(nullptr), m_LifeSpan(3.0f)
+    CFXNodePropertySet::CFXNodePropertySet() : m_LifeSpan(3.0f)
     {
-        m_Transform = new CFXAnimatedTransform();
+        m_Transform.Pointer = new CFXAnimatedTransform();
         m_Transform->Reset();
         m_Name.Assign(nullptr);
     }
@@ -80,7 +80,6 @@ namespace AlchemyImpl
     // Retail: 0x06212ec0
     CFXNodePropertySet::~CFXNodePropertySet()
     {
-        ReleaseDescriptorSlot(m_Transform);
     }
 
     IDAComponent* CFXNodePropertySet::FindInterface(const char* iid)
@@ -102,14 +101,8 @@ namespace AlchemyImpl
 
     // Retail: 0x06243ff0
     CFXAppearancePropertySet::CFXAppearancePropertySet()
-        : EffectScaleRamp(nullptr)
     {
-        MakeRampSingleRamp(1.0f, &EffectScaleRamp);
-    }
-
-    CFXAppearancePropertySet::~CFXAppearancePropertySet()
-    {
-        ReleaseDescriptorSlot(EffectScaleRamp);
+        MakeRampSingleRamp(1.0f, &EffectScaleRamp.Pointer);
     }
 
     // The values are those of every billboard class; its BuildDescriptor adds the ramps.
@@ -142,16 +135,10 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x06224710
-    CFXMeshAppearancePropertySet::CFXMeshAppearancePropertySet()
-        : MeshID(0), UseParticleTransform(0), ParticleTransform(nullptr)
+    CFXMeshAppearancePropertySet::CFXMeshAppearancePropertySet() : MeshID(0), UseParticleTransform(0)
     {
         MeshName.Assign("");
-        ParticleTransform = new CFXAnimatedTransform();
-    }
-
-    CFXMeshAppearancePropertySet::~CFXMeshAppearancePropertySet()
-    {
-        ReleaseDescriptorSlot(ParticleTransform);
+        ParticleTransform.Pointer = new CFXAnimatedTransform();
     }
 
     Genresult DACOM_API CFXNodePropertySet::GetPropBool(unsigned long /*Hash*/, unsigned char* /*Out*/)
@@ -247,8 +234,7 @@ namespace AlchemyImpl
         }
         if (hash == NODE_CLASS_NAME_HASH)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
-                  "You can't set class name!!\n");
+            FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "You can't set class name!!\n");
             return GR_GENERIC;
         }
         return GR_ALE_CREATE_FAIL;
@@ -277,9 +263,7 @@ namespace AlchemyImpl
     {
         if (hash != NODE_TRANSFORM_HASH)
             return GR_ALE_CREATE_FAIL;
-        *out = m_Transform;
-        (*out)->AddRef();
-        return GR_OK;
+        return HandOut(m_Transform, out);
     }
 
     // Retail: 0x0623f960
@@ -328,8 +312,6 @@ namespace AlchemyImpl
     {
         if (hash != APPEARANCE_LOD_CURVE_HASH)
             return GR_ALE_CREATE_FAIL;
-        *out = EffectScaleRamp;
-        (*out)->AddRef();
-        return GR_OK;
+        return HandOut(EffectScaleRamp, out);
     }
 } // namespace AlchemyImpl

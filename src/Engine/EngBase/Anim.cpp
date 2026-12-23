@@ -27,7 +27,7 @@ namespace
     // Retail: 0x06611190
     EngineInstance* AnimEngineFindInstanceByName(EngineInstance* from, const char* name)
     {
-        ArchetypeName out;
+        NameKey out;
         const char* text = g_AnimEngine->GetInstanceName(&out, ToIndex(from))->Name;
         if (text == nullptr)
             text = "";
@@ -60,9 +60,10 @@ namespace
         if (handle != (int)NO_FILE_HANDLE)
         {
             const unsigned long size = fs->GetSize((unsigned long)handle, 0);
-            *out = (char*)(std::malloc(size));
+            *out = (char*)(std::malloc(size + 1));
             unsigned long bytesRead = 0;
             fs->Read((unsigned long)handle, *out, size, &bytesRead, 0);
+            (*out)[bytesRead] = '\0';
             fs->CloseFile((unsigned long)handle);
         }
         return DACOM_CRC::GetCRC32(*out);
@@ -428,7 +429,7 @@ namespace
             EngineInstance* parent = InstanceFromIndex(g_AnimEngine->GetInstanceParent(ToIndex(inst)));
             if (parent == nullptr)
                 return false;
-            ArchetypeName nameOut;
+            NameKey nameOut;
             if (track->ParentCRC != g_AnimEngine->GetInstanceName(&nameOut, ToIndex(parent))->CRC)
                 return false;
             out->Kind = BIND_KIND_JOINT;

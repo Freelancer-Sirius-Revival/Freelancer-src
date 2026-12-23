@@ -16,6 +16,7 @@
 #include "X86Math/X86Math.h"
 
 #include <cstddef>
+#include <string>
 #include <vector>
 
 enum MeshBoxIndex : int
@@ -92,17 +93,15 @@ struct VmeshData
 {
     unsigned long CRC;
     unsigned long LeafSize;
-    char* Name;                 // the name of the .vms file
-    IMaterial** Materials;      // one for each face group
-    void* VertexBuffer;         // of the group
-    unsigned long Fvf;
-    unsigned long BaseVertex;   // of this mesh in the buffer of the group
-    void* IndexBuffer;          // of the group
-    unsigned long StartIndex;   // of this mesh in the buffer of the group
-    VmeshData* Next;
-    VmeshData* Prev;
-    VmeshGroup* Group;
-    int RefCount;
+    std::string Name;                   // the name of the .vms file
+    std::vector<IMaterial*> Materials;  // one for each face group
+    void* VertexBuffer = nullptr;       // of the group
+    unsigned long Fvf = 0;
+    unsigned long BaseVertex = 0;       // of this mesh in the buffer of the group
+    void* IndexBuffer = nullptr;        // of the group
+    unsigned long StartIndex = 0;       // of this mesh in the buffer of the group
+    VmeshGroup* Group = nullptr;
+    int RefCount = 1;
     VmeshDataHeader* Header;   // the whole leaf, owned
 
     VmeshData(const char* name, VmeshDataHeader* header, unsigned long leafSize);
@@ -118,17 +117,13 @@ static const int VMESH_FACEGROUP_RELATIVE_INDICES = 1;
 // Meshes with the same vertex format, which share a vertex and an index buffer.
 struct VmeshGroup
 {
-    int GetCount() const { return m_Count; }
-
 private:
-    unsigned long m_VertexTotal;
-    unsigned long m_IndexTotal;
-    unsigned long m_Fvf;          // 0 before the first mesh
-    void* m_VertexBuffer;
-    void* m_IndexBuffer;
-    VmeshData* m_First;
-    VmeshData* m_Last;
-    int m_Count;
+    unsigned long m_VertexTotal = 0;
+    unsigned long m_IndexTotal = 0;
+    unsigned long m_Fvf = 0;      // 0 before the first mesh
+    void* m_VertexBuffer = nullptr;
+    void* m_IndexBuffer = nullptr;
+    std::vector<VmeshData*> m_Meshes; // in the order of the buffers
 
 public:
     int EnsureVB();
@@ -140,8 +135,8 @@ public:
     // False when the mesh has another vertex format.
     bool Add(VmeshData* data);
 
-    // Returns the number of meshes left. The last one deletes the group.
-    int Remove(VmeshData* data);
+    // The last mesh deletes the group.
+    void Remove(VmeshData* data);
 
     int EnsureIB(unsigned long baseVertex);
 };

@@ -181,8 +181,12 @@ int DACOM_API CFileSystemBase::CloseFile(unsigned long handle)
             m_LastError = (unsigned long)(m_NestedChild->GetFileSystemError());
         return result;
     }
-    if (DropMapToken(handle))
+    const std::list<DosMapToken>::iterator token = FindMapToken(handle);
+    if (token != m_MapTokens.end())
+    {
+        m_MapTokens.erase(token);
         return 1;
+    }
     DosOpenFile* open = FindOpenFile(handle);
     if (open == nullptr)
     {
@@ -352,10 +356,8 @@ int DACOM_API CFileSystemBase::CreateMapping(unsigned long fileKey, unsigned lon
         m_LastError = ERROR_INVALID_HANDLE;
         return 0;
     }
-    DosMapToken* token = new DosMapToken();
-    token->Open = open;
-    m_MapTokens.push_back(token);
-    return (int)token;
+    m_MapTokens.push_back({open});
+    return (int)&m_MapTokens.back();
 }
 
 // A pointer into the view of the whole file; offHigh is ignored.
@@ -374,22 +376,8 @@ void* DACOM_API CFileSystemBase::MapFileView(unsigned long token, unsigned long 
         m_LastError = ERROR_ACCESS_DENIED;
         return nullptr;
     }
-    DosMapToken* found = nullptr;
-    const unsigned long count = (unsigned long)(m_MapTokens.size());
-    for (unsigned long index = 0; index < count; ++index)
-    {
-        if ((unsigned long)(m_MapTokens[index]) == token)
-        {
-            found = m_MapTokens[index];
-            break;
-        }
-    }
-    if (found == nullptr)
-    {
-        m_LastError = ERROR_INVALID_HANDLE;
-        return nullptr;
-    }
-    DosOpenFile* open = found->Open;
+    const std::list<DosMapToken>::iterator found = FindMapToken(token);
+    const DosOpenFile* const open = found != m_MapTokens.end() ? found->Open : nullptr;
     if (open == nullptr)
     {
         m_LastError = ERROR_INVALID_HANDLE;
@@ -648,19 +636,12 @@ DosOpenFile* CFileSystemBase::FindOpenFile(unsigned long handle)
     return it->second;
 }
 
-bool CFileSystemBase::DropMapToken(unsigned long token)
+std::list<DosMapToken>::iterator CFileSystemBase::FindMapToken(unsigned long token)
 {
-    const unsigned long count = (unsigned long)(m_MapTokens.size());
-    for (unsigned long index = 0; index < count; ++index)
-    {
-        if ((unsigned long)(m_MapTokens[index]) == token)
-        {
-            delete m_MapTokens[index];
-            m_MapTokens.erase(m_MapTokens.begin() + (int)index);
-            return true;
-        }
-    }
-    return false;
+    std::list<DosMapToken>::iterator it = m_MapTokens.begin();
+    while (it != m_MapTokens.end() && (unsigned long)&*it != token)
+        ++it;
+    return it;
 }
 
 void CFileSystemBase::ReleaseOpenFile(DosOpenFile* open)
@@ -679,11 +660,10 @@ void CFileSystemBase::ReleaseOpenFile(DosOpenFile* open)
 // The tokens stay valid for CloseFile.
 void CFileSystemBase::DetachTokensFromOpen(const DosOpenFile* open)
 {
-    const unsigned long count = (unsigned long)(m_MapTokens.size());
-    for (unsigned long index = 0; index < count; ++index)
+    for (DosMapToken& token : m_MapTokens)
     {
-        if (m_MapTokens[index]->Open == open)
-            m_MapTokens[index]->Open = nullptr;
+        if (token.Open == open)
+            token.Open = nullptr;
     }
 }
 
@@ -700,9 +680,6 @@ void CFileSystemBase::CloseOneOpenFile(unsigned long handle)
 
 void CFileSystemBase::CloseAllOpenFiles()
 {
-    const unsigned long tokenCount = (unsigned long)(m_MapTokens.size());
-    for (unsigned long index = 0; index < tokenCount; ++index)
-        delete m_MapTokens[index];
     m_MapTokens.clear();
 
     std::map<unsigned long, DosOpenFile*>::iterator it = m_OpenFiles.begin();

@@ -39,18 +39,14 @@ namespace AlchemyImpl
 
     protected:
         void CreatePropertySet() override;
-        void OnPropertySetChanged() override;
 
     private:
         void SetChildValue(Genresult (DACOM_API IFxEffect::*method)(float), float value);
 
         CFXParticleAppearancePropertySet* ParticleProps() const
         {
-            return m_ParticlePropertySet;
+            return static_cast<CFXParticleAppearancePropertySet*>(m_PropertySet);
         }
-
-        // m_PropertySet by its own type.
-        CFXParticleAppearancePropertySet* m_ParticlePropertySet;
 
         // Moves the particle and passes its transform to the life effect.
         void IntegrateRecord(PooledParticle* record, float dt);

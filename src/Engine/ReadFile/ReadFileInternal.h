@@ -14,6 +14,7 @@
 #include "DACOM/CountedComponent.h"
 
 #include <cstring>
+#include <deque>
 #include <list>
 #include <map>
 #include <vector>
@@ -164,15 +165,6 @@ struct UTFFindSlot
     UTFLoopCheck LoopCheck; // large nodes only
 };
 
-const unsigned long UTF_FIND_BLOCK_SLOTS = 4;
-
-// The first block belongs to the walker, the others are allocated.
-struct UTFFindBlock
-{
-    UTFFindBlock* Next;
-    UTFFindSlot Slots[UTF_FIND_BLOCK_SLOTS];
-};
-
 enum ArchiveTime
 {
     ARCHIVE_TIME_CREATION,
@@ -203,8 +195,6 @@ class UTFWalker
 public:
     // archivePath is for messages and must stay valid.
     UTFWalker(bool largeNodes, const char* archivePath);
-
-    ~UTFWalker();
 
     UTFHandle* GetRootHandle() const
     {
@@ -278,7 +268,7 @@ private:
 
     UTFHandle* AllocHandle(const unsigned char* node);
 
-    // Null when there is no slot with the id.
+    // An id is the place in m_FindSlots, counted from 1. Null when there is no such slot.
     UTFFindSlot* SlotFromID(unsigned long id);
 
     void AdvanceSlot(UTFFindSlot* slot) const;
@@ -296,7 +286,7 @@ private:
     unsigned long m_SafeNameEnd;      // names that start before this offset have a terminator
     std::list<UTFHandle> m_Handles;
     unsigned long m_FreeCount;
-    UTFFindBlock m_FirstBlock;
+    std::deque<UTFFindSlot> m_FindSlots; // a slot without Next is free
     unsigned long m_LastError;
     FILETIME m_ArchiveTimes[ARCHIVE_TIME_COUNT]; // small-node walker only
 };
@@ -384,7 +374,8 @@ public:
 
     DosOpenFile* FindOpenFile(unsigned long handle);
 
-    bool DropMapToken(unsigned long token);
+    // The end of m_MapTokens for an unknown token.
+    std::list<DosMapToken>::iterator FindMapToken(unsigned long token);
 
     void ReleaseOpenFile(DosOpenFile* open);
 
@@ -406,7 +397,7 @@ public:
     void SetFileInstance(unsigned long value) { m_FileInstance = value; }
     void SetRootFromPath(const char* path)
     {
-        std::strncpy(m_RootPath, path, sizeof(m_RootPath));
+        CopyPath(m_RootPath, sizeof(m_RootPath), path);
         m_PathPrefix = 0;
     }
 
@@ -429,7 +420,7 @@ protected:
     // Not 0 when the instance is a file rather than a folder; it cannot open others then.
     unsigned long m_FileInstance;
     std::map<unsigned long, DosOpenFile*> m_OpenFiles;
-    std::vector<DosMapToken*> m_MapTokens;
+    std::list<DosMapToken> m_MapTokens; // each token is the address of an entry
 };
 
 class CDosFileSystem final : public CFileSystemBase
@@ -581,6 +572,7 @@ public:
 
     // Frees the buffer when this object owns it.
     void ReleaseMemBuffer();
+    bool GrowBuffer(unsigned long size);
 
     int DACOM_API CloseFile(unsigned long) override { return 0; }
     int DACOM_API UnmapFileView(const void*) override { return 0; }

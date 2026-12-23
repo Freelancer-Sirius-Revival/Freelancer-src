@@ -27,6 +27,19 @@ constexpr int GEOMETRY_QUERY_COUNT_REQUIRED = 0x4000;
 constexpr int DRAW_SKIP_DEPTH_COMPUTATION = 0x4000;
 constexpr int MESH_SUBMIT_NO_VERTEX_COPY = 0x80;
 
+// The flags for IMaterial::Submit.
+inline unsigned long SubmitFlagsOfDraw(unsigned long drawFlags)
+{
+    unsigned long submitFlags = 0;
+    if ((drawFlags & DRAW_SKIP_DEPTH_COMPUTATION) == 0)
+        submitFlags |= MATERIAL_SUBMIT_COMPUTE_DEPTH;
+    if ((drawFlags & 0x1000) != 0)
+        submitFlags |= 0x2;
+    if ((drawFlags & DRAW_NO_VERTEX_COPY) != 0)
+        submitFlags |= MESH_SUBMIT_NO_VERTEX_COPY;
+    return submitFlags;
+}
+
 inline bool QueryGeometryCanWrite(int queryMode, unsigned long flags, void* out)
 {
     if (queryMode != GEOMETRY_QUERY_TRIANGLES && queryMode != GEOMETRY_QUERY_TRIANGLES_ALT &&

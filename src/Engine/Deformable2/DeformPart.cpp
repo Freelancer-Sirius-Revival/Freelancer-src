@@ -105,24 +105,12 @@ bool DeformPart::BoundSphere(float* outRadius, Vector* outCenter)
 // Retail: 0x065f6930
 bool DeformPart::SelectLOD(int lodIndex)
 {
-    CDeformMesh* old = Current;
-    if (lodIndex < 0 || MeshCount <= lodIndex)
-    {
-        Current = nullptr;
-        this->LODIndex = lodIndex;
-        return old != Current;
-    }
-    CDeformMesh* next = Meshes[lodIndex];
-    Current = next;
-    if ((Flags & DEFORM_PART_LOD_CHANGED) == 0 && old == next)
-    {
-        Flags = (unsigned char)(Flags & (unsigned char)(~DEFORM_PART_LOD_CHANGED));
-        this->LODIndex = lodIndex;
-        return old != Current;
-    }
-    Flags = (unsigned char)(Flags | DEFORM_PART_LOD_CHANGED);
-    this->LODIndex = lodIndex;
-    return old != Current;
+    CDeformMesh* const old = Current;
+    LODIndex = lodIndex;
+    Current = lodIndex >= 0 && lodIndex < MeshCount ? Meshes[lodIndex] : nullptr;
+    if (Current != nullptr && Current != old)
+        Flags = (unsigned char)(Flags | DEFORM_PART_LOD_CHANGED);
+    return Current != old;
 }
 
 // Retail: 0x065f69c0

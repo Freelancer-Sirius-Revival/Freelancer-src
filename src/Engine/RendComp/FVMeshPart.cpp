@@ -55,7 +55,7 @@ namespace
         g_Fdump(FDUMP_WARNING,
                 "%s(%d) : WARNING:General:A VMeshRef does not fit the mesh data '%s'; the part has "
                 "no geometry.\n",
-                __FILE__, __LINE__, data->Name);
+                __FILE__, __LINE__, data->Name.c_str());
     }
 } // namespace
 
@@ -353,14 +353,11 @@ bool DACOM_API CFVMeshPart::Draw(ICamera* camera, InstanceIndex inst, unsigned l
                 product = MultiplyTransforms(*view, *world);
             g_Services.Pipeline->SetModelview(&product);
         }
-        else if (xform != nullptr)
-        {
-            g_Services.Pipeline->SetWorld(world);
-        }
         else
         {
             g_Services.Pipeline->SetWorld(world);
-            g_Services.Pipeline->SetView(view);
+            if (xform == nullptr)
+                g_Services.Pipeline->SetView(view);
         }
     }
     flags |= MATERIAL_SUBMIT_KEEP_VERTICES | MATERIAL_SUBMIT_KEEP_INDICES | MATERIAL_SUBMIT_USE_BUFFERS;
