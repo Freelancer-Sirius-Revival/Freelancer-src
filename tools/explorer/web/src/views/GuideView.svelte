@@ -11,7 +11,7 @@
   import { highlightCppLines } from '../lib/highlight';
   import { lazyClip, mediaSizeStyle } from '../lib/guide-media';
   import { isRestoring } from '../lib/scroll-memory';
-  import { docHref, fileHref, guideHref, symbolHref } from '../lib/router';
+  import { DOCS_INDEX, docHref, fileHref, guideHref, symbolHref } from '../lib/router';
   import type { GuideDetail } from '../lib/types';
   import type { Theme } from '../lib/theme';
 
@@ -28,7 +28,7 @@
   } = $props();
 
   let pageHref = $derived(isDoc ? docHref : guideHref);
-  let indexPage = $derived(isDoc && slug === 'docs/README.md');
+  let indexPage = $derived(isDoc && slug === DOCS_INDEX);
   let filter = $state('');
   let guide = $state<GuideDetail | null>(null);
   let excerptHtml = $state<Record<number, string[]>>({});
@@ -306,7 +306,7 @@
             {#if filter.trim()}
               {@const query = filter.trim().toLowerCase()}
               <div class="doc-results">
-                {#each index.pages.filter(p => p.sourcePath !== 'docs/README.md' && (p.title + ' ' + p.sourcePath).toLowerCase().includes(query)) as page}
+                {#each index.pages.filter(p => p.sourcePath !== DOCS_INDEX && (p.title + ' ' + p.sourcePath).toLowerCase().includes(query)) as page}
                   <a href={docHref(page.sourcePath)}>{page.title}<small class="mono muted">{page.sourcePath}</small></a>
                 {:else}
                   <p class="muted">No matching documents.</p>
@@ -763,6 +763,27 @@
     padding: 0.45rem 0.75rem;
     border: 1px solid var(--border-soft);
     text-align: left;
+  }
+  /* The lists of the Docs page: a link per line with the path of its file. */
+  .md-prose :global(ul.linked-files) {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .md-prose :global(ul.linked-files li) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 1.5rem;
+  }
+  @media (max-width: 700px) {
+    .md-prose :global(ul.linked-files li) { flex-direction: column; }
+  }
+  .md-prose :global(ul.linked-files small) {
+    color: var(--text-muted);
+    font-family: var(--font-mono);
   }
   .md-prose :global(th) {
     font-weight: 600;

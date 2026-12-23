@@ -1,5 +1,5 @@
 import { marked, type Token, type Tokens } from 'marked';
-import { docHref, fileHref, guideHref } from './router';
+import { DOCS_INDEX, docHref, fileHref, guideHref } from './router';
 import type { GuideDetail } from './types';
 
 /** A heading of a guide's Markdown text with the anchor id it gets on the page. */
@@ -73,8 +73,10 @@ export function sectionOfBlock(guide: GuideDetail, blockIndex: number): GuideHea
 
 // Markdown links are relative to the repository file, while the app uses hash routes.
 // Resolve the Markdown tokens only, leaving code samples and existing Explorer links alone.
+const EXPLORER_OR_WEB_HREF = /^(?:#\/|\/|[a-z][\w+.-]*:|\.\/data\/)/i;
+
 function repositoryHref(guide: GuideDetail, href: string): string {
-  if (!href || /^(?:#\/|\/|[a-z][\w+.-]*:|\.\/data\/)/i.test(href)) return href;
+  if (!href || EXPLORER_OR_WEB_HREF.test(href)) return href;
   const target = new URL(href, new URL(guide.sourcePath, location.origin + '/'));
   const path = decodeURIComponent(target.pathname.slice(1));
   const section = decodeURIComponent(target.hash.slice(1)) || undefined;
@@ -83,13 +85,43 @@ function repositoryHref(guide: GuideDetail, href: string): string {
     return fileHref(path, lines ? Number(lines[1]) : undefined, lines?.[2] ? Number(lines[2]) : undefined);
   }
   if (path.startsWith('docs/media/')) return './data/documents/' + target.pathname.slice(1);
-  if (path === 'docs/re/') return docHref('docs/README.md', 'module-pages-re');
+  if (path === 'docs/re/') return docHref(DOCS_INDEX, 'module-pages-re');
   const article = path.match(/^docs\/architecture\/(.+)\.md$/);
   if (article && article[1] !== 'README') return guideHref(article[1], section);
   if (path.endsWith('.md') || path === 'LICENSE' || path === 'bin/decomp_extended.ini') {
     return docHref(path, section);
   }
   return href;
+}
+
+/** The repository path of a link to another file, for example `docs/plugins.md`. */
+function linkedFile(guide: GuideDetail, href: string): string | undefined {
+  if (!href || href.startsWith('#') || EXPLORER_OR_WEB_HREF.test(href)) return undefined;
+  const target = new URL(href, new URL(guide.sourcePath, location.origin + '/'));
+  return decodeURIComponent(target.pathname.slice(1));
+}
+
+/**
+ * Turns each table cell that holds only links into a list with one link per line and the path
+ * of its file. Runs before the links are changed to addresses of the Explorer.
+ */
+function listLinkedFiles(guide: GuideDetail, table: Tokens.Table) {
+  for (const cell of table.rows.flat()) {
+    const links = cell.tokens.filter((t): t is Tokens.Link => t.type === 'link');
+    const onlyLinks = cell.tokens.every((t) => t.type === 'link' || /^(?:, | and )$/.test(t.raw));
+    if (!links.length || !onlyLinks) continue;
+    const html = (text: string): Tokens.HTML => ({ type: 'html', raw: text, text, pre: false, block: false });
+    cell.tokens = [
+      html('<ul class="linked-files">'),
+      ...links.flatMap((link) => {
+        const first = link.tokens[0];
+        if (first?.type === 'text') first.text = first.text.charAt(0).toUpperCase() + first.text.slice(1);
+        const file = linkedFile(guide, link.href);
+        return [html('<li>'), link, html(file ? `<small>${file}</small></li>` : '</li>')];
+      }),
+      html('</ul>'),
+    ];
+  }
 }
 
 /**
@@ -108,6 +140,11 @@ export function renderGuideMarkdown(
     .map((h) => h.id);
   let next = 0;
   const tokens = marked.lexer(blk.content);
+  if (guide.isDoc && guide.sourcePath === DOCS_INDEX) {
+    for (const token of tokens) {
+      if (token.type === 'table') listLinkedFiles(guide, token as Tokens.Table);
+    }
+  }
   marked.walkTokens(tokens, (token) => {
     if (token.type === 'link' || token.type === 'image') {
       token.href = repositoryHref(guide, token.href);
