@@ -151,9 +151,20 @@ void ButtonKeyCommandLookup(char const* keyName, int* outCommandID, int* outTool
 
 // Retail: 0x0055a560
 CNNButtonControl::CNNButtonControl()
-    : m_ToolTip2IDs(0)
-    , m_ButtonBits(0)
-    , m_ButtonOptionBits(0)
+    : Selected(false)
+    , Hovered(false)
+    , Pressed(false)
+    , Clickable(true)
+    , LitWhilePressed(true)
+    , PulseWhileHovered(true)
+    , m_ToolTip2IDs(0)
+    , m_Highlighted(false)
+    , m_HoldsMouse(false)
+    , m_DoubleClicked(false)
+    , m_ActionButton(false)
+    , m_NoColorChange(false)
+    , m_NoMeshRender(false)
+    , m_DrawInactive(false)
     , m_Spin(false)
     , m_Blink(false)
     , m_BlinkPhase(false)
@@ -168,15 +179,12 @@ CNNButtonControl::CNNButtonControl()
     , m_UISoundSlot(0)
 {
     m_Colour = {0, 0, 0, 0};
-    m_ButtonBits = (unsigned char)(m_ButtonBits & BUTTON_DOUBLE_CLICK);
-    m_ButtonOptionBits = (unsigned char)((m_ButtonOptionBits & ~(BUTTON_NO_MESH_RENDER | BUTTON_DRAW_WHILE_INACTIVE)) |
-        BUTTON_ENABLED | BUTTON_LIGHT_WHILE_PRESSED | BUTTON_PULSE_WHEN_HOVERED);
 }
 
 // Retail: 0x0055d610
 CNNButtonControl::~CNNButtonControl()
 {
-    if ((m_ButtonBits & BUTTON_CAPTURED) != 0)
+    if (m_HoldsMouse)
         CWin3D::RemoveCapture(this);
 }
 
@@ -275,20 +283,17 @@ bool CNNButtonControl::Create(CWin3D* newParent, void* data)
             }
             if (ini->IsValue("no_mesh_render"))
             {
-                unsigned char const bit = (ini->GetValueFloat(0) != 0.0f) ? BUTTON_NO_MESH_RENDER : 0;
-                m_ButtonOptionBits = (unsigned char)((m_ButtonOptionBits & ~BUTTON_NO_MESH_RENDER) | bit);
+                m_NoMeshRender = ini->GetValueFloat(0) != 0.0f;
                 continue;
             }
             if (ini->IsValue("action_button"))
             {
-                unsigned char const bit = (ini->GetValueFloat(0) != 0.0f) ? BUTTON_ACTION : 0;
-                m_ButtonBits = (unsigned char)((m_ButtonBits & ~BUTTON_ACTION) | bit);
+                m_ActionButton = ini->GetValueFloat(0) != 0.0f;
                 continue;
             }
             if (ini->IsValue("no_color_change"))
             {
-                unsigned char const bit = (ini->GetValueFloat(0) != 0.0f) ? BUTTON_NO_COLOR_CHANGE : 0;
-                m_ButtonBits = (unsigned char)((m_ButtonBits & ~BUTTON_NO_COLOR_CHANGE) | bit);
+                m_NoColorChange = ini->GetValueFloat(0) != 0.0f;
                 continue;
             }
             if (ini->IsValue("no_z_enable"))
@@ -320,15 +325,15 @@ void CNNButtonControl::Update()
     CWin3D::Update();
 
     // While pressed, the look and the parent follow the mouse off and back onto the button.
-    if ((m_ButtonBits & BUTTON_CAPTURED) != 0)
+    if (m_HoldsMouse)
     {
         Vector ray;
         Win3DCursorRay(&ray);
         if (HitTest(&ray))
         {
-            if ((m_ButtonBits & BUTTON_LIT_WHILE_PRESSED) == 0)
+            if (!Pressed)
             {
-                m_ButtonBits = (unsigned char)(m_ButtonBits | BUTTON_LIT_WHILE_PRESSED);
+                Pressed = true;
                 TellParent(WIN_NOTIFY_CAPTURED_ENTER);
                 if (m_Parent != nullptr)
                 {
@@ -337,9 +342,9 @@ void CNNButtonControl::Update()
                 }
             }
         }
-        else if ((m_ButtonBits & BUTTON_LIT_WHILE_PRESSED) != 0)
+        else if (Pressed)
         {
-            m_ButtonBits = (unsigned char)(m_ButtonBits & ~BUTTON_LIT_WHILE_PRESSED);
+            Pressed = false;
             TellParent(WIN_NOTIFY_CAPTURED_LEAVE);
             TellParent(WIN_NOTIFY_UNHIGHLIGHT);
         }
@@ -372,13 +377,12 @@ void CNNButtonControl::Draw()
         return;
     if (!HasFlag(WIN3D_VISIBLE))
         return;
-    if ((m_ButtonOptionBits & BUTTON_DRAW_WHILE_INACTIVE) == 0 && !HasFlag(WIN3D_ACTIVE))
+    if (!m_DrawInactive && !HasFlag(WIN3D_ACTIVE))
         return;
     if (m_Blink && m_BlinkPhase)
         return;
 
     DrawChildren();
-    bool const savedSelected = (m_ButtonBits & BUTTON_SELECTED) != 0;
 
     if (m_Spin)
         UpdateSpin();
@@ -387,19 +391,16 @@ void CNNButtonControl::Draw()
     ColorRGBA8 body = {0, 0, 0, 0};
     if (!HasFlag(WIN3D_ACTIVE))
     {
-        m_ButtonBits = (unsigned char)(m_ButtonBits & ~(BUTTON_SELECTED | BUTTON_LIT_WHILE_PRESSED));
+        Pressed = false;
         glow = {0x80, 0x80, 0x80, 0xff};
         body = {0x80, 0x80, 0x80, 0xff};
     }
-    else if ((m_ButtonBits & BUTTON_SELECTED) != 0 || ((m_ButtonOptionBits & BUTTON_LIGHT_WHILE_PRESSED) != 0 && (m_ButtonBits & BUTTON_LIT_WHILE_PRESSED) != 0))
+    else if (Selected || (LitWhilePressed && Pressed))
     {
         glow = {0xff, 0xff, 0x00, 0xff};
-        body = (m_ButtonBits & BUTTON_ACTION) != 0 ? s_ActionButtonSelectedColour
-                                                   : s_ButtonSelectedColour;
+        body = m_ActionButton ? s_ActionButtonSelectedColour : s_ButtonSelectedColour;
     }
-    else if ((m_ButtonBits & BUTTON_FOCUSED) != 0 ||
-             ((m_ButtonBits & BUTTON_HOVERED) != 0 &&
-              (m_ButtonOptionBits & BUTTON_PULSE_WHEN_HOVERED) != 0))
+    else if (m_Highlighted || (Hovered && PulseWhileHovered))
     {
         NNUIPulseBlend(&body);
         NNUIPulseBlend(&glow);
@@ -409,7 +410,7 @@ void CNNButtonControl::Draw()
         glow = g_NNPaletteCyan;
         body = g_NNPaletteCyan;
     }
-    if ((m_ButtonBits & BUTTON_NO_COLOR_CHANGE) != 0)
+    if (m_NoColorChange)
         body = {0xff, 0xff, 0xff, 0xff};
     if (m_UseColour)
     {
@@ -417,9 +418,9 @@ void CNNButtonControl::Draw()
         glow = m_Colour;
     }
 
-    if ((m_ButtonOptionBits & BUTTON_NO_MESH_RENDER) == 0)
+    if (!m_NoMeshRender)
     {
-        if (m_Spin && (m_ButtonBits & BUTTON_HOVERED) != 0)
+        if (m_Spin && Hovered)
         {
             if (HasInstance(this))
             {
@@ -434,7 +435,7 @@ void CNNButtonControl::Draw()
     }
 
     Win3DDisable(WIN3D_DEPTH_TEST);
-    if (((m_ButtonOptionBits & BUTTON_NO_MESH_RENDER) != 0 || m_Glow) && HasInstance(this))
+    if ((m_NoMeshRender || m_Glow) && HasInstance(this))
     {
         m_GlowARGB = ((unsigned long)glow.a << 24) |
                    ((unsigned long)glow.r << 16) |
@@ -445,7 +446,6 @@ void CNNButtonControl::Draw()
     }
     Win3DDisable(WIN3D_DEPTH_TEST);
 
-    m_ButtonBits = (unsigned char)((m_ButtonBits & ~BUTTON_SELECTED) | (savedSelected ? BUTTON_SELECTED : 0));
     PostDraw();
 }
 
@@ -456,7 +456,7 @@ void CNNButtonControl::UpdateSpin()
     if (m_SpinSpeed > 0.0f)
     {
         double const step = frame * m_SpinSpeed;
-        if ((m_ButtonBits & BUTTON_HOVERED) != 0)
+        if (Hovered)
         {
             m_SpinAngle = (float)(step + m_SpinAngle);
         }
@@ -494,8 +494,8 @@ void CNNButtonControl::MouseEnter(Vector const* /*ray*/)
         NNUIPulseReset();
         TellParent(WIN_NOTIFY_HIGHLIGHT);
     }
-    m_ButtonBits = (unsigned char)(m_ButtonBits | BUTTON_HOVERED);
-    if ((m_ButtonOptionBits & BUTTON_ENABLED) != 0)
+    Hovered = true;
+    if (Clickable)
         PlayUIRolloverSound();
 }
 
@@ -505,23 +505,24 @@ void CNNButtonControl::MouseLeave(Vector const* /*ray*/)
     if (m_ToolTipIDs != 0)
         NNToolTipHideGlobal();
     TellParent(WIN_NOTIFY_UNHIGHLIGHT);
-    m_ButtonBits = (unsigned char)(m_ButtonBits & ~BUTTON_HOVERED);
+    Hovered = false;
 }
 
 // Activates on the release over the button. A double click only tells the parent.
 // Retail: 0x0055b950
 bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
 {
-    if ((m_ButtonOptionBits & BUTTON_ENABLED) == 0)
+    if (!Clickable)
         return false;
     if (IsMouseHeldElsewhere())
         return false;
 
-    if ((m_ButtonBits & BUTTON_CAPTURED) != 0)
+    if (m_HoldsMouse)
     {
         if (event->Button != WIN3D_MOUSE_LEFT || event->Action != WIN3D_MOUSE_RELEASE)
             return false;
-        m_ButtonBits = (unsigned char)(m_ButtonBits & ~(BUTTON_CAPTURED | BUTTON_LIT_WHILE_PRESSED));
+        m_HoldsMouse = false;
+        Pressed = false;
         CWin3D::RemoveCapture(this);
 
         Vector ray;
@@ -530,13 +531,13 @@ bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
         if (!HitTest(&ray))
         {
             TellParent(WIN_NOTIFY_RELEASE);
-            m_ButtonBits = (unsigned char)(m_ButtonBits & ~BUTTON_HOVERED);
+            Hovered = false;
             return true;
         }
 
         PlayButtonClickSound(m_UISoundSlot, m_SoundName);
 
-        if ((m_ButtonBits & BUTTON_DOUBLE_CLICK) != 0)
+        if (m_DoubleClicked)
         {
             TellParent(WIN_NOTIFY_DOUBLE_CLICK);
             return true;
@@ -549,12 +550,10 @@ bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
         return false;
     if (event->Action != WIN3D_MOUSE_PRESS && event->Action != WIN3D_MOUSE_DOUBLE_CLICK)
         return false;
-    if (event->Action == WIN3D_MOUSE_DOUBLE_CLICK)
-        m_ButtonBits = (unsigned char)(m_ButtonBits | BUTTON_DOUBLE_CLICK);
-    else
-        m_ButtonBits = (unsigned char)(m_ButtonBits & ~BUTTON_DOUBLE_CLICK);
+    m_DoubleClicked = event->Action == WIN3D_MOUSE_DOUBLE_CLICK;
     TellParent(WIN_NOTIFY_PRESS);
-    m_ButtonBits = (unsigned char)(m_ButtonBits | BUTTON_CAPTURED | BUTTON_LIT_WHILE_PRESSED);
+    m_HoldsMouse = true;
+    Pressed = true;
     if (m_Parent != nullptr)
     {
         NNUIPulseReset();
@@ -599,29 +598,26 @@ intptr_t CNNButtonControl::SetProperty(int msg, uintptr_t value, uintptr_t extra
     switch (msg)
     {
     case WIN_PROP_LIT:
-        m_ButtonBits = (unsigned char)((m_ButtonBits & ~BUTTON_SELECTED) |
-                                       (value != 0 ? BUTTON_SELECTED : 0));
+        Selected = value != 0;
         return 0;
     case WIN_NOTIFY_HIGHLIGHT:
-        m_ButtonBits = (unsigned char)(m_ButtonBits | BUTTON_FOCUSED);
+        m_Highlighted = true;
         return 0;
     case WIN_NOTIFY_UNHIGHLIGHT:
-        m_ButtonBits = (unsigned char)(m_ButtonBits & ~BUTTON_FOCUSED);
+        m_Highlighted = false;
         return 0;
     case BUTTON_PROP_GET_COMMAND:
         *reinterpret_cast<int*>(value) = m_CommandID;
         return 0;
     case BUTTON_PROP_NO_MESH_RENDER:
-        m_ButtonOptionBits = (unsigned char)((m_ButtonOptionBits & ~BUTTON_NO_MESH_RENDER) |
-                                             (value != 0 ? BUTTON_NO_MESH_RENDER : 0));
+        m_NoMeshRender = value != 0;
         return 0;
     case WIN_PROP_COLOUR:
         m_Colour = *reinterpret_cast<ColorRGBA8 const*>(value);
         m_UseColour = extra == 1;
         return 0;
     case WIN_PROP_DRAW_INACTIVE:
-        m_ButtonOptionBits = (unsigned char)((m_ButtonOptionBits & ~BUTTON_DRAW_WHILE_INACTIVE) |
-                                             (value != 0 ? BUTTON_DRAW_WHILE_INACTIVE : 0));
+        m_DrawInactive = value != 0;
         return 0;
     case BUTTON_PROP_GLOW:
         m_Glow = value != 0;
@@ -695,9 +691,9 @@ void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
     }
 
     HalfExtents = *newHalfExtents;
-    m_ButtonOptionBits = (unsigned char)((m_ButtonOptionBits & ~BUTTON_NO_MESH_RENDER) | (noMeshRender ? BUTTON_NO_MESH_RENDER : 0));
-    m_ButtonBits = (unsigned char)((m_ButtonBits & ~BUTTON_ACTION) | (actionButton ? BUTTON_ACTION : 0));
-    m_ButtonBits = (unsigned char)((m_ButtonBits & ~BUTTON_NO_COLOR_CHANGE) | (noColorChange ? BUTTON_NO_COLOR_CHANGE : 0));
+    m_NoMeshRender = noMeshRender;
+    m_ActionButton = actionButton;
+    m_NoColorChange = noColorChange;
     m_NoZEnable = newNoZEnable;
     m_ToolTipIDs = newToolTipIDs;
     m_ToolTip2IDs = newToolTip2IDs;
@@ -873,17 +869,15 @@ void CNNToggleButtonControl::Update()
         }
     }
 
-    // As in CNNButtonControl::Update, but without a change of m_ButtonBits.
-    if ((m_ButtonBits & BUTTON_CAPTURED) != 0)
+    // As in CNNButtonControl::Update, but without a change of Pressed.
+    if (m_HoldsMouse)
     {
         Vector ray;
         Win3DCursorRayFromNearPlane(&ray);
 
-        bool const hit = HitTest(&ray);
-        unsigned char const bits = m_ButtonBits; // after HitTest, which can change them
-        if (hit)
+        if (HitTest(&ray))
         {
-            if ((bits & BUTTON_HOVERED) == 0)
+            if (!Hovered)
             {
                 TellParent(WIN_NOTIFY_CAPTURED_ENTER);
                 if (m_Parent != nullptr)
@@ -893,7 +887,7 @@ void CNNToggleButtonControl::Update()
                 }
             }
         }
-        else if ((bits & BUTTON_LIT_WHILE_PRESSED) != 0)
+        else if (Pressed)
         {
             TellParent(WIN_NOTIFY_CAPTURED_LEAVE);
             TellParent(WIN_NOTIFY_UNHIGHLIGHT);

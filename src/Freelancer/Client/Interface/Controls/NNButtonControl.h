@@ -16,29 +16,6 @@
 
 struct ButtonMontageTile;
 
-// CNNButtonControl::m_ButtonBits.
-enum ButtonBits : unsigned char
-{
-    BUTTON_HOVERED = 0x01,          // the mouse is over the button
-    BUTTON_FOCUSED = 0x02,          // between WIN_NOTIFY_HIGHLIGHT and WIN_NOTIFY_UNHIGHLIGHT
-    BUTTON_LIT_WHILE_PRESSED = 0x04,  // pressed, and the mouse is over the button
-    BUTTON_ACTION = 0x08,           // ini key "action_button"
-    BUTTON_CAPTURED = 0x10,         // pressed; the button holds the mouse
-    BUTTON_NO_COLOR_CHANGE = 0x20,    // ini key "no_color_change": drawn white
-    BUTTON_SELECTED = 0x40,
-    BUTTON_DOUBLE_CLICK = 0x80       // the press was a double click
-};
-
-// CNNButtonControl::m_ButtonOptionBits.
-enum ButtonOptionBits : unsigned char
-{
-    BUTTON_NO_MESH_RENDER = 0x01,      // ini key "no_mesh_render"
-    BUTTON_ENABLED = 0x02,
-    BUTTON_LIGHT_WHILE_PRESSED = 0x04, // yellow while pressed
-    BUTTON_PULSE_WHEN_HOVERED = 0x08,
-    BUTTON_DRAW_WHILE_INACTIVE = 0x10
-};
-
 class CNNButtonControl : public CWinControl
 {
 public:
@@ -67,19 +44,26 @@ public:
               bool newNoZEnable, int newToolTipIDs, int newToolTip2IDs,
               int newCommandID);
 
-    // For owners that set the state without SetProperty.
-    unsigned char GetButtonBits() const { return m_ButtonBits; }
-    void SetButtonBits(unsigned char value) { m_ButtonBits = value; }
-    unsigned char GetButtonOptionBits() const { return m_ButtonOptionBits; }
-    void SetButtonOptionBits(unsigned char value) { m_ButtonOptionBits = value; }
     void SetNoMeshRender(bool value) { SetProperty(BUTTON_PROP_NO_MESH_RENDER, value, 0); }
     void SetUseColour(bool value) { m_UseColour = value; }
     void SetColour(ColorRGBA8 const& colour) { m_Colour = colour; }
 
+    bool Selected;
+    bool Hovered;
+    bool Pressed;                    // and the mouse is over the button
+    bool Clickable;                  // otherwise it ignores the mouse buttons
+    bool LitWhilePressed;            // yellow while pressed
+    bool PulseWhileHovered;
+
 protected:
     int m_ToolTip2IDs;               // "tooltip2": tool tip of the second state, only for toggle buttons
-    unsigned char m_ButtonBits;      // ButtonBits
-    unsigned char m_ButtonOptionBits; // ButtonOptionBits
+    bool m_Highlighted;     // between WIN_NOTIFY_HIGHLIGHT and WIN_NOTIFY_UNHIGHLIGHT
+    bool m_HoldsMouse;      // pressed
+    bool m_DoubleClicked;   // the press was a double click
+    bool m_ActionButton;    // ini key "action_button"
+    bool m_NoColorChange;   // ini key "no_color_change": drawn white
+    bool m_NoMeshRender;    // ini key "no_mesh_render"
+    bool m_DrawInactive;    // draw it in grey when it is not active
     bool m_Spin;            // turns while the mouse is over it
     bool m_Blink;
     bool m_BlinkPhase;

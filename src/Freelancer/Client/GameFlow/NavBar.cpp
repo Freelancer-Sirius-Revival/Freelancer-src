@@ -453,7 +453,7 @@ void CNavBar::LayoutTabs(bool animate)
     {
         if (!button.RoomSwitch)
             continue;
-        if ((static_cast<CNNButtonControl*>(button.Control)->GetButtonBits() & BUTTON_SELECTED) != 0)
+        if (static_cast<CNNButtonControl*>(button.Control)->Selected)
         {
             selected = &button;
             if (lastRoom == nullptr)

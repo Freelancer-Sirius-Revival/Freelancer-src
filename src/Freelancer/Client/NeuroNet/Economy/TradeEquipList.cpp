@@ -47,12 +47,6 @@ namespace
     char const* const TRANSFER_SCROLL_BAR_MESH =
         "interface\\multiplayer\\trade\\TRADE_transscrollbar.3db";
 
-    // Replaces the bits of mask in old.
-    unsigned char MergeBits(unsigned char old, unsigned char bits, unsigned char mask)
-    {
-        return (unsigned char)(((bits ^ old) & mask) ^ old);
-    }
-
     int PointerField(void const* pointer)
     {
         return (int)reinterpret_cast<intptr_t>(pointer);
@@ -277,16 +271,10 @@ void CTradeEquipListLine::Show()
 // Retail: 0x004bee70
 void CTradeEquipListLine::SetHighlight(bool on)
 {
-    unsigned char const lightWhilePressed = (unsigned char)(on ? BUTTON_LIGHT_WHILE_PRESSED : 0);
-    unsigned char const pulseWhenHovered = (unsigned char)(on ? BUTTON_PULSE_WHEN_HOVERED : 0);
-    IconFrame->SetButtonOptionBits(
-        MergeBits(IconFrame->GetButtonOptionBits(), lightWhilePressed, BUTTON_LIGHT_WHILE_PRESSED));
-    IconFrame->SetButtonOptionBits(
-        MergeBits(IconFrame->GetButtonOptionBits(), pulseWhenHovered, BUTTON_PULSE_WHEN_HOVERED));
-    InfoFrame->SetButtonOptionBits(
-        MergeBits(InfoFrame->GetButtonOptionBits(), lightWhilePressed, BUTTON_LIGHT_WHILE_PRESSED));
-    InfoFrame->SetButtonOptionBits(
-        MergeBits(InfoFrame->GetButtonOptionBits(), pulseWhenHovered, BUTTON_PULSE_WHEN_HOVERED));
+    IconFrame->LitWhilePressed = on;
+    IconFrame->PulseWhileHovered = on;
+    InfoFrame->LitWhilePressed = on;
+    InfoFrame->PulseWhileHovered = on;
 }
 
 // Retail: 0x004bef00
@@ -324,14 +312,13 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
 
     Item = newItem;
     bool const selected = HasTradeMark(newItem);
-    unsigned char const selectedBit = selected ? BUTTON_SELECTED : 0;
-    IconFrame->SetButtonBits(MergeBits(IconFrame->GetButtonBits(), selectedBit, BUTTON_SELECTED));
-    InfoFrame->SetButtonBits(MergeBits(InfoFrame->GetButtonBits(), selectedBit, BUTTON_SELECTED));
+    IconFrame->Selected = selected;
+    InfoFrame->Selected = selected;
 
     unsigned layer;
     if (selected)
         layer = TRADE_SELECTED_ROW_DRAW_LAYER;
-    else if ((IconFrame->GetButtonBits() & BUTTON_HOVERED) != 0)
+    else if (IconFrame->Hovered)
         layer = TRADE_HOVERED_ROW_DRAW_LAYER;
     else
         layer = TRADE_ROW_DRAW_LAYER;

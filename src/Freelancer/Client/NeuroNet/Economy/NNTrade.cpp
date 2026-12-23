@@ -186,29 +186,17 @@ namespace
     // The frames of a row are highlighted together. The row moves to the draw layer of its state.
     void HighlightRow(CTradeEquipListLine* line, CNNButtonControl* button, bool hovered)
     {
-        unsigned char const litWhilePressed =
-            (unsigned char)(button->GetButtonBits() & BUTTON_LIT_WHILE_PRESSED);
-        unsigned char flags = line->IconFrame->GetButtonBits();
-        line->IconFrame->SetButtonBits(
-            (unsigned char)(((flags ^ litWhilePressed) & BUTTON_LIT_WHILE_PRESSED) ^ flags));
-        flags = line->InfoFrame->GetButtonBits();
-        line->InfoFrame->SetButtonBits(
-            (unsigned char)(((flags ^ litWhilePressed) & BUTTON_LIT_WHILE_PRESSED) ^ flags));
+        line->IconFrame->Pressed = button->Pressed;
+        line->InfoFrame->Pressed = button->Pressed;
+        line->IconFrame->Hovered = hovered;
+        line->InfoFrame->Hovered = hovered;
         unsigned layer;
-        if (hovered)
-        {
-            line->IconFrame->SetButtonBits((unsigned char)(line->IconFrame->GetButtonBits() | BUTTON_HOVERED));
-            line->InfoFrame->SetButtonBits((unsigned char)(line->InfoFrame->GetButtonBits() | BUTTON_HOVERED));
-            layer = TRADE_HOVERED_ROW_DRAW_LAYER;
-        }
-        else
-        {
-            line->IconFrame->SetButtonBits((unsigned char)(line->IconFrame->GetButtonBits() & ~BUTTON_HOVERED));
-            line->InfoFrame->SetButtonBits((unsigned char)(line->InfoFrame->GetButtonBits() & ~BUTTON_HOVERED));
-            layer = TRADE_ROW_DRAW_LAYER;
-        }
-        if ((line->IconFrame->GetButtonBits() & BUTTON_SELECTED) != 0)
+        if (line->IconFrame->Selected)
             layer = TRADE_SELECTED_ROW_DRAW_LAYER;
+        else if (hovered)
+            layer = TRADE_HOVERED_ROW_DRAW_LAYER;
+        else
+            layer = TRADE_ROW_DRAW_LAYER;
         line->IconFrame->DrawLayer = layer;
         line->IconMesh->DrawLayer = layer;
         line->InfoFrame->DrawLayer = layer;

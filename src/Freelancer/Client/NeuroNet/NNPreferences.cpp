@@ -1345,7 +1345,7 @@ void CNNPreferences::LeaveInterfacePage()
     for (int index = 0; index < PREF_OPTION_ROWS; ++index)
     {
         HideOptionRow(index);
-        m_OptToggle[index]->SetButtonOptionBits((unsigned char)(m_OptToggle[index]->GetButtonOptionBits() | BUTTON_ENABLED));
+        m_OptToggle[index]->Clickable = true;
     }
     m_VideoModeCycle->HideAndDeactivate();
     m_VideoTextFrame->HideAndDeactivate();
@@ -1461,7 +1461,7 @@ void CNNPreferences::GotoRequestedPage()
             for (int index = 0; index < (int)_countof(slide); ++index)
             {
                 CNNButtonControl* const button = m_PageButtons[slide[index]];
-                button->SetButtonOptionBits((unsigned char)(button->GetButtonOptionBits() & ~BUTTON_ENABLED));
+                button->Clickable = false;
             }
             LeaveCurrentPage();
             SavePerfOptions(PERF_OPTIONS_FILE);
@@ -2524,12 +2524,12 @@ void CNNPreferences::SetOptionRowGreyed(int index, bool greyed)
     if (greyed)
     {
         toggle->SetUseColour(true);
-        toggle->SetButtonOptionBits((unsigned char)(toggle->GetButtonOptionBits() & ~BUTTON_ENABLED));
+        toggle->Clickable = false;
     }
     else
     {
         toggle->SetUseColour(false);
-        toggle->SetButtonOptionBits((unsigned char)(toggle->GetButtonOptionBits() | BUTTON_ENABLED));
+        toggle->Clickable = true;
     }
     m_ScrollTextLeft[index]->SetTextColour(colour);
     m_ScrollTextRight[index]->SetTextColour(colour);
@@ -2668,7 +2668,7 @@ void CNNPreferences::RefreshRows(int id)
     {
         bool disabled = false;
         if (!m_SeedMode)
-            m_OptToggle[index]->SetButtonOptionBits((unsigned char)(m_OptToggle[index]->GetButtonOptionBits() | BUTTON_ENABLED));
+            m_OptToggle[index]->Clickable = true;
         row.ID = OPTION_FIELD_UNSET;
         row.Slider = false;
         row.DisabledInGame = false;
