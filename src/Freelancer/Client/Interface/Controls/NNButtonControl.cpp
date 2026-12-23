@@ -75,20 +75,6 @@ namespace
                INVALID_INSTANCE_INDEX;
     }
 
-    // Compared without case. Null when no tile has the name.
-    ButtonMontageTile* FindMontageTileForPath(char const* path)
-    {
-        if (!g_ButtonMontageLoaded)
-            LoadButtonMontage();
-        int const count = (int)g_ButtonMontageTiles.size();
-        for (int index = 0; index < count; ++index)
-        {
-            if (_stricmp(g_ButtonMontageTiles[index].Name.c_str(), path) == 0)
-                return &g_ButtonMontageTiles[index];
-        }
-        return nullptr;
-    }
-
     // Draws the icon, or the mesh when there is no icon.
     // Retail: 0x00559aa0
     void ButtonDrawBody(CNNButtonControl* button, ColorRGBA8 const& colour)
@@ -319,7 +305,7 @@ bool CNNButtonControl::Create(CWin3D* newParent, void* data)
                 m_ToolTip2IDs = (int)ini->GetValueFloat(0);
         }
 
-        MontageTile = FindMontageTileForPath(m_MeshPath);
+        MontageTile = FindButtonMontageTile(m_MeshPath);
     }
 
     // Also positions this control.
@@ -674,7 +660,7 @@ void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
     if (newMeshPath != nullptr)
     {
         strcpy(m_MeshPath, newMeshPath);
-        MontageTile = FindMontageTileForPath(m_MeshPath);
+        MontageTile = FindButtonMontageTile(m_MeshPath);
         // The scale of a tile is the icon's size, so no mesh is needed when it is set.
         if (MontageTile == nullptr || MontageTile->Scale == 0.0f)
             SetMesh(newMeshPath, 0);
