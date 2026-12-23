@@ -231,12 +231,6 @@ struct PayloadServerSetReputation
     unsigned int NameBSize;
     void* NameBBuffer;
     float Attitude;
-    // The masks of the flags; the constructor sets them and nothing changes them.
-    unsigned int MaskAffiliation;
-    unsigned int MaskNames;
-    unsigned int MaskDisplayName;
-    unsigned int MaskRelationsByte;
-    unsigned int MaskRelationsWord;
     std::vector< ::Reputation::Relation> Relations;
     // Not used in single player.
     unsigned char Flags;
