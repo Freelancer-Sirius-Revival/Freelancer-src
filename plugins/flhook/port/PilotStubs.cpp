@@ -4,6 +4,7 @@
 
 #include "Global.hpp"
 #include "DecompApi.hpp"
+#include "Features/TempBan.hpp"
 
 namespace
 {
@@ -96,6 +97,60 @@ namespace Hk::Ini
 	{
 	}
 } // namespace Hk::Ini
+
+// For the calls of a client (Hooks/ServerCalls.cpp): players, cargo, market.
+namespace Hk::Player
+{
+	// An empty hold: a failure would kick the player at the choice of the character.
+	cpp::result<const std::list<CARGO_INFO>, Error> EnumCargo(const std::variant<uint, std::wstring>&, int& iRemainingHoldSize)
+	{
+		NotPorted("Hk::Player::EnumCargo");
+		iRemainingHoldSize = 0;
+		return std::list<CARGO_INFO> {};
+	}
+
+	cpp::result<const uint, Error> GetShipValue(const std::variant<uint, std::wstring>&)
+	{
+		NotPorted("Hk::Player::GetShipValue");
+		return cpp::fail(Error::UnknownError);
+	}
+} // namespace Hk::Player
+
+namespace Hk::Client
+{
+	EquipmentType GetEqType(Archetype::Equipment*)
+	{
+		NotPorted("Hk::Client::GetEqType");
+		return ET_OTHER;
+	}
+} // namespace Hk::Client
+
+// For the calls of a client: characters.
+namespace Hk::Ini
+{
+	void CharacterSelect(CHARACTER_ID const, ClientId)
+	{
+		NotPorted("Hk::Ini::CharacterSelect");
+	}
+} // namespace Hk::Ini
+
+// For the calls of a client: administration (Features/TempBan.cpp, Features/Timers.cpp).
+bool TempBanManager::CheckIfTempBanned(ClientId)
+{
+	return false;
+}
+
+namespace
+{
+	CRITICAL_SECTION NewCriticalSection()
+	{
+		CRITICAL_SECTION section;
+		InitializeCriticalSection(&section);
+		return section;
+	}
+} // namespace
+CRITICAL_SECTION csIPResolve = NewCriticalSection();
+std::list<RESOLVE_IP> g_lstResolveIPs;
 
 // The admin commands of the console and of a socket.
 void CCmds::ExecuteCommandString(const std::wstring&)

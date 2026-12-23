@@ -457,6 +457,9 @@ void ProcessEvent(std::wstring text)
 	// {} placeholders broadcast its raw format string instead of the event.
 	CallPluginsBefore(HookedCall::FLHook__ProcessEvent, text);
 
+	// Decomp port: with debugMode the events are in the log too.
+	AddLog(LogType::Normal, LogLevel::Debug, "event: " + wstos(text));
+
 	for (auto& socket : lstSockets)
 	{
 		if (socket->csock.bEventMode)

@@ -1,212 +1,140 @@
 ﻿#include "Global.hpp"
 
+// Decomp port: the player and the object that the damage entry in progress hits, for the plugins.
 EXPORT uint g_DmgTo = 0;
 EXPORT uint g_DmgToSpaceId = 0;
-DamageList g_LastDmgList;
 
-bool g_NonGunHitsBase = false;
-float g_LastHitPts;
+namespace
+{
+	bool GetObjectType(uint spaceId, uint& type)
+	{
+		return pub::SpaceObj::GetType(spaceId, type) == 0;
+	}
+} // namespace
 
 /**************************************************************************************************************
 Called when a torp/missile/mine/wasp hits a ship
-return 0 -> pass on to server.dll
-return 1 -> suppress
+true -> the server leaves out the damage
 **************************************************************************************************************/
 
-FARPROC g_OldGuidedHit;
-
-int __stdcall GuidedHit(char* ecx, char* p1, DamageList* dmgList)
+bool IEngineHook::ExplosionHit(const DecompServerDamageArgs& args)
 {
-	auto [rval, skip] = CallPluginsBefore<int>(HookedCall::IEngine__GuidedHit, ecx, p1, dmgList);
+	auto* dmgList = static_cast<DamageList*>(args.Damage);
+	const uint spaceId = args.ObjectID;
+	const uint inflictorShip = dmgList->GetInflictorID();
+
+	auto [rval, skip] = CallPluginsBefore<int>(HookedCall::IEngine__GuidedHit, spaceId, inflictorShip, dmgList);
 	if (skip)
-		return rval;
+		return rval == 1;
 
 	TRY_HOOK
 	{
-		char* p;
-		memcpy(&p, ecx + 0x10, 4);
-		uint client;
-		memcpy(&client, p + 0xB4, 4);
-		uint spaceId;
-		memcpy(&spaceId, p + 0xB0, 4);
-
-		g_DmgTo = client;
-		g_DmgToSpaceId = spaceId;
+		const ClientId client = args.ClientID;
 		if (client)
 		{ // a player was hit
-			uint inflictorShip;
-			memcpy(&inflictorShip, p1 + 4, 4);
 			const auto clientInflictor = Hk::Client::GetClientIdByShip(inflictorShip);
 			if (clientInflictor.has_error())
-				return 0; // hit by npc
+				return false; // hit by npc
 
 			if (!AllowPlayerDamage(clientInflictor.value(), client))
-				return 1;
+				return true;
 
-			if (FLHookConfig::i()->general.changeCruiseDisruptorBehaviour && ((dmgList->get_cause() == DamageCause::CruiseDisrupter || dmgList->get_cause() == DamageCause::UnkDisrupter) &&
-				!ClientInfo[client].bCruiseActivated))
+			if (FLHookConfig::i()->general.changeCruiseDisruptorBehaviour &&
+			    (dmgList->GetCause() == DamageCause::CRUISE_DISRUPTER || dmgList->GetCause() == DamageCause::FUSE) && !ClientInfo[client].bCruiseActivated)
 			{
-				dmgList->set_cause(DamageCause::DummyDisrupter); // change to sth else, so client won't recognize it as a disruptor
+				dmgList->SetCause(DamageCause::DUMMY_DISRUPTER); // change to sth else, so client won't recognize it as a disruptor
 			}
 		}
 	}
 	CATCH_HOOK({})
 
-	return 0;
-}
-
-__declspec(naked) void Naked__GuidedHit()
-{
-	__asm {
-        mov eax, [esp+4]
-        mov edx, [esp+8]
-        push ecx
-        push edx
-        push eax
-        push ecx
-        call GuidedHit
-        pop ecx
-        cmp eax, 1
-        jnz go_ahead
-        mov edx, [esp] ; suppress
-        add esp, 0Ch
-        jmp edx
-go_ahead:
-        jmp [g_OldGuidedHit]
-	}
+	return false;
 }
 
 /**************************************************************************************************************
-Called when ship was damaged
-however you can't figure out here, which ship is being damaged, that's why i use
-the g_DmgTo variable...
+Called when the hull or a shield of a ship or solar gets damage
+true -> the server leaves out the damage
 **************************************************************************************************************/
 
-void __stdcall AddDamageEntry(
-    DamageList* dmgList, unsigned short subObjId, float hitPts, enum DamageEntry::SubObjFate fate)
+bool IEngineHook::AddDamageEntry_Before(DecompServerDamageArgs& args)
 {
-	if (CallPluginsBefore(HookedCall::IEngine__AddDamageEntry, dmgList, subObjId, hitPts, fate))
-		return;
+	auto* dmgList = static_cast<DamageList*>(args.Damage);
+	const ushort subObjId = static_cast<ushort>(args.SubObjectID);
+	const auto fate = DamageEntry::SubObjFate::NONE;
 
-	// check if we got damaged by a cd with changed behaviour
-	if (dmgList->get_cause() == DamageCause::DummyDisrupter)
-	{
-		// check if player should be protected (f.e. in a docking cut scene)
-		bool unk1 = false;
-		bool unk2 = false;
-		float unk;
-		pub::SpaceObj::GetInvincible(ClientInfo[g_DmgTo].ship, unk1, unk2, unk);
-		// if so, suppress the damage
-		if (unk1 && unk2)
-			return;
-	}
+	g_DmgTo = args.ClientID;
+	g_DmgToSpaceId = args.ObjectID;
 
-	if (g_NonGunHitsBase && (dmgList->get_cause() == DamageCause::CruiseDisrupter))
-	{
-		const float damage = g_LastHitPts - hitPts;
-		hitPts = g_LastHitPts - damage * FLHookConfig::i()->general.torpMissileBaseDamageMultiplier;
-		if (hitPts < 0)
-			hitPts = 0;
-	}
-
-	if (!dmgList->is_inflictor_a_player()) // npcs always do damage
-		dmgList->add_damage_entry(subObjId, hitPts, fate);
-	else if (g_DmgTo)
-	{
-		// lets see if player should do damage to other player
-		const auto dmgFrom = Hk::Client::GetClientIdByShip(dmgList->get_inflictor_id());
-		if (dmgFrom.has_value() && AllowPlayerDamage(dmgFrom.value(), g_DmgTo))
-			dmgList->add_damage_entry(subObjId, hitPts, fate);
-	}
-	else
-		dmgList->add_damage_entry(subObjId, hitPts, fate);
+	bool refused = CallPluginsBefore(HookedCall::IEngine__AddDamageEntry, dmgList, subObjId, args.HitPts, fate);
 
 	TRY_HOOK
 	{
-		g_LastDmgList = *dmgList; // save
-
-		// check for base kill (when hull health = 0)
-		if (hitPts == 0 && subObjId == 1)
+		// check if we got damaged by a cd with changed behaviour
+		if (!refused && dmgList->GetCause() == DamageCause::DUMMY_DISRUPTER)
 		{
-			uint type;
-			pub::SpaceObj::GetType(g_DmgToSpaceId, type);
-			const auto clientKiller = Hk::Client::GetClientIdByShip(dmgList->get_inflictor_id());
-			if (clientKiller.has_value() && type & (OBJ_DOCKING_RING | OBJ_STATION | OBJ_WEAPONS_PLATFORM))
-				BaseDestroyed(g_DmgToSpaceId, clientKiller.value());
+			// check if player should be protected (f.e. in a docking cut scene)
+			bool fromPlayers = false;
+			bool protect = false;
+			float hitPtsLimit = 0.0f;
+			pub::SpaceObj::GetInvincible(args.ObjectID, fromPlayers, protect, hitPtsLimit);
+			// if so, suppress the damage
+			refused = fromPlayers && protect;
 		}
 
-		if (g_DmgTo && subObjId == 1) // only save hits on the hull (subObjId=1)
+		uint type = 0;
+		if (!refused && subObjId == 1 && (dmgList->GetCause() == DamageCause::MISSILE_TORPEDO || dmgList->GetCause() == DamageCause::CRUISE_DISRUPTER) &&
+		    GetObjectType(args.ObjectID, type) && !(type & OBJ_SHIP_MASK))
 		{
-			ClientInfo[g_DmgTo].dmgLast = *dmgList;
+			const float damage = args.PreviousHitPts - args.HitPts;
+			args.HitPts = std::max(args.PreviousHitPts - damage * FLHookConfig::i()->general.torpMissileBaseDamageMultiplier, 0.0f);
+		}
+
+		// npcs always do damage; lets see if player should do damage to other player
+		if (!refused && dmgList->IsInflictorAPlayer() && args.ClientID)
+		{
+			const auto dmgFrom = Hk::Client::GetClientIdByShip(dmgList->GetInflictorID());
+			refused = dmgFrom.has_error() || !AllowPlayerDamage(dmgFrom.value(), args.ClientID);
 		}
 	}
 	CATCH_HOOK({})
 
-	CallPluginsAfter(HookedCall::IEngine__AddDamageEntry, dmgList, subObjId, hitPts, fate);
+	if (refused)
+	{
+		AddLog(LogType::Normal, LogLevel::Debug, std::format("damage refused(client={} object={} part={})", args.ClientID, args.ObjectID, subObjId));
+		g_DmgTo = 0;
+		g_DmgToSpaceId = 0;
+	}
+	return refused;
+}
+
+void IEngineHook::AddDamageEntry_After(const DecompServerDamageArgs& args)
+{
+	auto* dmgList = static_cast<DamageList*>(args.Damage);
+	const ushort subObjId = static_cast<ushort>(args.SubObjectID);
+	const auto fate = DamageEntry::SubObjFate::NONE;
+
+	TRY_HOOK
+	{
+		// check for base kill (when hull health = 0)
+		if (args.HitPts == 0 && subObjId == 1)
+		{
+			uint type = 0;
+			const auto clientKiller = Hk::Client::GetClientIdByShip(dmgList->GetInflictorID());
+			if (clientKiller.has_value() && GetObjectType(args.ObjectID, type) && type & (OBJ_DOCKING_RING | OBJ_STATION | OBJ_WEAPONS_PLATFORM))
+				BaseDestroyed(args.ObjectID, clientKiller.value());
+		}
+
+		if (args.ClientID && subObjId == 1) // only save hits on the hull (subObjId=1)
+		{
+			ClientInfo[args.ClientID].dmgLast = *dmgList;
+		}
+	}
+	CATCH_HOOK({})
+
+	CallPluginsAfter(HookedCall::IEngine__AddDamageEntry, dmgList, subObjId, args.HitPts, fate);
 
 	g_DmgTo = 0;
 	g_DmgToSpaceId = 0;
-}
-
-__declspec(naked) void Naked__AddDamageEntry()
-{
-	__asm {
-        push [esp+0Ch]
-        push [esp+0Ch]
-        push [esp+0Ch]
-        push ecx
-        call AddDamageEntry
-        mov eax, [esp]
-        add esp, 10h
-        jmp eax
-	}
-}
-
-/**************************************************************************************************************
-Called when ship was damaged
-**************************************************************************************************************/
-
-FARPROC g_OldDamageHit, g_OldDamageHit2;
-
-void __stdcall DamageHit(char* ecx)
-{
-	CallPluginsBefore(HookedCall::IEngine__DamageHit, ecx);
-
-	TRY_HOOK
-	{
-		char* p;
-		memcpy(&p, ecx + 0x10, 4);
-		uint client;
-		memcpy(&client, p + 0xB4, 4);
-		uint spaceId;
-		memcpy(&spaceId, p + 0xB0, 4);
-
-		g_DmgTo = client;
-		g_DmgToSpaceId = spaceId;
-	}
-	CATCH_HOOK({})
-}
-
-__declspec(naked) void Naked__DamageHit()
-{
-	__asm {
-        push ecx
-        push ecx
-        call DamageHit
-        pop ecx
-        jmp [g_OldDamageHit]
-	}
-}
-
-__declspec(naked) void Naked__DamageHit2()
-{
-	__asm {
-        push ecx
-        push ecx
-        call DamageHit
-        pop ecx
-        jmp [g_OldDamageHit2]
-	}
 }
 
 /**************************************************************************************************************
@@ -248,51 +176,3 @@ bool AllowPlayerDamage(ClientId client, ClientId clientTarget)
 
 	return true;
 }
-
-/**************************************************************************************************************
-**************************************************************************************************************/
-
-FARPROC g_OldNonGunWeaponHitsBase;
-
-void __stdcall NonGunWeaponHitsBaseBefore(const char* ECX, [[maybe_unused]] const char* p1, const DamageList* dmg)
-{
-	CSimple* simple;
-	memcpy(&simple, ECX + 0x10, 4);
-	g_LastHitPts = simple->get_hit_pts();
-
-	g_NonGunHitsBase = true;
-}
-
-void NonGunWeaponHitsBaseAfter()
-{
-	g_NonGunHitsBase = false;
-}
-
-ulong g_NonGunWeaponHitsBaseRetAddress;
-
-__declspec(naked) void Naked__NonGunWeaponHitsBase()
-{
-	__asm {
-        mov eax, [esp+4]
-        mov edx, [esp+8]
-        push ecx
-        push edx
-        push eax
-        push ecx
-        call NonGunWeaponHitsBaseBefore
-        pop ecx
-
-        mov eax, [esp]
-        mov [g_NonGunWeaponHitsBaseRetAddress], eax
-        lea eax, return_here
-        mov [esp], eax
-        jmp [g_OldNonGunWeaponHitsBase]
-return_here:
-        pushad
-        call NonGunWeaponHitsBaseAfter
-        popad
-        jmp [g_NonGunWeaponHitsBaseRetAddress]
-	}
-}
-
-///////////////////////////

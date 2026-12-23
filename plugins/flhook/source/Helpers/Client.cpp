@@ -159,7 +159,9 @@ namespace Hk::Client
 		if (!IsValidClientID(client))
 			return cpp::fail(Error::InvalidClientId);
 
-		return reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
+		// Decomp port: no name before a character is selected.
+		const wchar_t* name = Players.GetActiveCharacterName(client);
+		return name ? name : L"";
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -216,8 +218,9 @@ namespace Hk::Client
 
 	cpp::result<ClientId, Error> GetClientIdByShip(const ShipId ship)
 	{
+		// Decomp port: 0 is no ship; the clients without a ship have it.
 		if (auto foundClient = std::ranges::find_if(ClientInfo, [ship](const CLIENT_INFO& ci) { return ci.ship == ship; }); 
-			foundClient != ClientInfo.end())
+			ship && foundClient != ClientInfo.end())
 			return std::ranges::distance(ClientInfo.begin(), foundClient);
 
 		return cpp::fail(Error::InvalidShip);
@@ -274,7 +277,7 @@ namespace Hk::Client
 		std::string base;
 		base.resize(1024);
 		pub::GetBaseNickname(base.data(), base.capacity(), baseId);
-		base.resize(1024); // Without calling another core function will result in length not being updated
+		base.resize(strlen(base.c_str())); // Without calling another core function will result in length not being updated
 
 		if (base.empty())
 			return cpp::fail(Error::InvalidBase);
@@ -289,7 +292,7 @@ namespace Hk::Client
 		std::string system;
 		system.resize(1024);
 		pub::GetSystemNickname(system.data(), system.capacity(), systemId);
-		system.resize(1024); // Without calling another core function will result in length not being updated
+		system.resize(strlen(system.c_str())); // Without calling another core function will result in length not being updated
 
 		if (system.empty())
 			return cpp::fail(Error::InvalidSystem);

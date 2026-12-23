@@ -68,7 +68,12 @@
     <ClCompile Include="..\source\Helpers\Player.cpp" />
     <ClCompile Include="..\source\Helpers\Time.cpp" />
     <ClCompile Include="..\source\HkIChatServer.cpp" />
+    <ClCompile Include="..\source\HkIEngine.cpp" />
+    <ClCompile Include="..\source\HkIEngineDamage.cpp" />
+    <ClCompile Include="..\source\HkIEngineDeath.cpp" />
     <ClCompile Include="..\source\HkInit.cpp" />
+    <ClCompile Include="..\source\Hooks\SendComm.cpp" />
+    <ClCompile Include="..\source\Hooks\ServerCalls.cpp" />
     <ClCompile Include="..\source\Hooks\ServerHooks.cpp" />
     <ClCompile Include="..\source\Settings.cpp" />
     <ClCompile Include="..\source\Tools.cpp" />

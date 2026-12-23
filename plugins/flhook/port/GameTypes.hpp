@@ -50,6 +50,26 @@ using SStartupInfo = StartupInfo;
 using INI_Reader = INIReader;
 using CHARACTER_ID = CharacterID;
 
+// The original's names for the records of a client's calls.
+using SLoginInfo = LoginInfo;
+using EFLConnection = FLConnection;
+using SCreateCharacterInfo = CreateCharacterInfo;
+using SGFGoodSellInfo = GFGoodSellInfo;
+using SSPObjUpdateInfo = SPObjUpdateInfo;
+using SSPMunitionCollisionInfo = SPMunitionCollisionInfo;
+using XSetTarget = SetTargetInfo;
+using XActivateEquip = ActivateEquipInfo;
+using XActivateCruise = ActivateCruiseInfo;
+using XActivateThrusters = ActivateThrustersInfo;
+using XGoTradelane = GoTradelaneInfo;
+using XTractorObjects = TractorObjectsInfo;
+using XJettisonCargo = JettisonCargoInfo;
+using BestPathInfo = BestPathRequest;
+
+// The original's names for the answer of a dock.
+using DOCK_HOST_RESPONSE = DockHostResponse;
+constexpr DOCK_HOST_RESPONSE PROCEED_DOCK = DOCK_HOST_RESPONSE_PROCEED;
+
 // The SDK's export marker, which FLHook's classes use.
 #define EXPORT __declspec(dllexport)
 

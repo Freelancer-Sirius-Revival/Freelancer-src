@@ -33,6 +33,27 @@ namespace IServerImplHook
 	// True: the server drops the line.
 	bool SubmitChat_Before(DecompServerSubmitChatArgs& args);
 	void SubmitChat_After(const DecompServerSubmitChatArgs& args);
+
+	// What the BEFORE step of a client's call decides: the server acts, the server's action is left out,
+	// or the call ends there and FLHook runs no AFTER step.
+	enum class CallStep
+	{
+		Run,
+		Skip,
+		End
+	};
+
+	struct ClientCallSteps
+	{
+		uint hook;
+		const char* name;
+		CallStep (*before)(const char* name, const DecompServerCallArgs& args);
+		void (*after)(const DecompServerCallArgs& args);
+	};
+	extern const std::array<ClientCallSteps, 26> ClientCalls;
+	// True: the server leaves out its action.
+	bool ClientCall_Before(const ClientCallSteps& call, const DecompServerCallArgs& args);
+	void ClientCall_After(const ClientCallSteps& call, const DecompServerCallArgs& args);
 } // namespace IServerImplHook
 
 namespace IChatHook
@@ -40,6 +61,19 @@ namespace IChatHook
 	// True: the server does not send the message.
 	bool Deliver(const DecompServerChatDeliverArgs& args);
 } // namespace IChatHook
+
+// Decomp port: FLHook's handlers of damage, death, docking and call signs.
+namespace IEngineHook
+{
+	// True: the server leaves out the damage.
+	bool ExplosionHit(const DecompServerDamageArgs& args);
+	bool AddDamageEntry_Before(DecompServerDamageArgs& args);
+	void AddDamageEntry_After(const DecompServerDamageArgs& args);
+	void ShipDestroyed(DecompServerShipDestroyedArgs& args);
+	void DockCall_Before(const DecompServerDockArgs& args);
+	void DockCall_After(const DecompServerDockArgs& args);
+	void CallSign(DecompServerCallSignArgs& args);
+} // namespace IEngineHook
 
 bool AllowPlayerDamage(ClientId client, ClientId clientTarget);
 
@@ -87,16 +121,6 @@ namespace Hk
 	} // namespace Client
 } // namespace Hk
 
-// Death
-void Naked__ShipDestroyed();
-
-// Dmg
-void Naked__GuidedHit();
-void Naked__AddDamageEntry();
-void Naked__NonGunWeaponHitsBase();
-void Naked__AddDamageEntry();
-void Naked__DamageHit();
-void Naked__DamageHit2();
 void Naked__DisconnectPacketSent();
 
 // Timers
@@ -107,8 +131,6 @@ void ThreadResolver();
 void TimerCheckResolveResults();
 
 void BaseDestroyed(uint objectId, ClientId clientBy);
-
-extern HookEntry IServerImplEntries[73];
 
 // DataBaseMarket
 bool LoadBaseMarket();
@@ -193,7 +215,6 @@ inline auto* ToUShort(wchar_t* val)
 #define ADDR_UPDATE 0x1BAB4
 #define ADDR_STARTUP 0x1BABC
 #define ADDR_SHUTDOWN 0x1BAB8
-#define ADDR_ANTIdIEMSG 0x39124
 #define ADDR_DISCFENCR 0x6E10D
 #define ADDR_DISCFENCR2 0x6BFA6
 #define ADDR_CRCANTICHEAT 0x6FAF0
@@ -214,7 +235,6 @@ inline auto* ToUShort(wchar_t* val)
 #define ADDR_SRV_GETINSPECT 0x206C0     // 06D006C0
 #define ADDR_SRV_PLAYERDBMAXPLAYERSPATCH 0x64BC3
 #define ADDR_SRV_PLAYERDBMAXPLAYERS 0xB0264
-#define ADDR_SRV_REPARRAYFREE 0x7F3F0
 #define ADDR_COMMON_VFTABLE_POWER 0x1398F4
 #define ADDR_COMMON_VFTABLE_SCANNER 0x139920
 #define ADDR_COMMON_VFTABLE_LIGHT 0x13994C
@@ -407,6 +427,3 @@ class DebugTools : public Singleton<DebugTools>
 	DebugTools() = default;
 	void Init();
 };
-
-void DetourSendComm();
-void UnDetourSendComm();

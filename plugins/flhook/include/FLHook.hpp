@@ -709,9 +709,6 @@ DLL void UserCmd_SetChatFont(ClientId& client, const std::wstring& wscParam);
 DLL void PrintUserCmdText(ClientId client, const std::wstring& text);
 DLL void PrintLocalUserCmdText(ClientId client, const std::wstring& wscMsg, float fDistance);
 
-DLL extern bool g_NonGunHitsBase;
-DLL extern float g_LastHitPts;
-
 // namespaces
 namespace IServerImplHook
 {
