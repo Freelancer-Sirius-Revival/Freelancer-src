@@ -2489,6 +2489,7 @@ void SceneTick();
 
 // overlay.cpp
 void OverlayReadServerLog();
+void OverlayReadSecondLog();
 void ComposeOverlayInto(uint8_t* bgra, uint32_t width, uint32_t height);
 
 // fl_probe.cpp
