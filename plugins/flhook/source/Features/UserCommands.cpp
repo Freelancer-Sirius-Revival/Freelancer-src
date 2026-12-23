@@ -931,6 +931,10 @@ bool ProcessPluginCommand(ClientId& client, const std::wstring& originalCmdStrin
 
 bool UserCmd_Process(ClientId client, const std::wstring& cmd)
 {
+	// Decomp port: the commands need the name of the character.
+	if (!Players.GetActiveCharacterName(client))
+		return false;
+
 	auto [pluginRet, pluginSkip] = CallPluginsBefore<bool>(HookedCall::FLHook__UserCommand__Process, client, cmd);
 	if (pluginSkip)
 		return pluginRet;
