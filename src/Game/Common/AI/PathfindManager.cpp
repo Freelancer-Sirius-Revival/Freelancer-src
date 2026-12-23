@@ -56,7 +56,6 @@ void PathfindManager::ObstacleReaction::ResetState()
 PathfindManager::PathfindManager(IBehaviorManager* newOwner)
 {
     m_UserZoneActive = false;
-    m_NextDeflectionSlot = 0;
     m_Reaction.ResetState();
 
     m_AvoidRecordKind = AVOID_RECORD_NONE;

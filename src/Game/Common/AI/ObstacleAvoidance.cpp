@@ -735,10 +735,10 @@ namespace
 
 // Finds a point on the capsule around the obstacle, between the ship and point.
 // Retail: 0x062dbfb0
-int NudgeObstaclePathPoint(ObstacleAvoidance::Slot const& candidate, Vector const& point,
+int NudgeObstaclePathPoint(Capsule const& obstacle, Vector const& point,
                                        Transform const& ship, Vector* outPoint, bool checkHeading)
 {
-    Vector const midpoint = Add(candidate.Point, Scale(candidate.Direction, 0.5f));
+    Vector const midpoint = Add(obstacle.Start, Scale(obstacle.Axis, 0.5f));
     Vector const& shipPosition = ship.translation;
 
     Vector toShip = Sub(shipPosition, midpoint);
@@ -750,7 +750,7 @@ int NudgeObstaclePathPoint(ObstacleAvoidance::Slot const& candidate, Vector cons
     }
 
     Vector hitPoint0;
-    if (!RaySegmentCapsuleFirstHit(midpoint, toShip, candidate.Timer, candidate.Point, candidate.Direction, &hitPoint0))
+    if (!RaySegmentCapsuleFirstHit(midpoint, toShip, obstacle.Radius, obstacle.Start, obstacle.Axis, &hitPoint0))
         return PathfindManager::OBSTACLE_PHASE_PATH_CLEAR;
 
     Vector shipDirection = Sub(shipPosition, midpoint);
@@ -807,32 +807,32 @@ int NudgeObstaclePathPoint(ObstacleAvoidance::Slot const& candidate, Vector cons
     }
 
     Vector const rotatedDir = RotateTowardBySlerp(shipDirection, pointDir, NUDGE_SWING_ANGLE);
-    if (!RaySegmentCapsuleFirstHit(midpoint, rotatedDir, candidate.Timer, candidate.Point, candidate.Direction, outPoint))
+    if (!RaySegmentCapsuleFirstHit(midpoint, rotatedDir, obstacle.Radius, obstacle.Start, obstacle.Axis, outPoint))
         return PathfindManager::OBSTACLE_PHASE_PATH_CLEAR;
     return PathfindManager::OBSTACLE_PHASE_COMMITTED;
 }
 
-// Makes a capsule from the shape of candidate. Timer is its radius.
 // Retail: 0x062dbbe0
-bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& outSlot)
+Capsule CapsuleAround(IObjRW* object)
 {
-    Transform const& candXform = candidate->GetTransform();
+    Capsule capsule;
+    Transform const& objectXform = object->GetTransform();
     Vector minimum;
     Vector maximum;
-    if (candidate->GetArchetypeExtents(minimum, maximum) != 0)
+    if (object->GetArchetypeExtents(minimum, maximum) != 0)
     {
         // Without a box this is a sphere, at least as large as the atmosphere.
         float radius = 0.0f;
         Vector centre;
-        candidate->GetPhysicalRadius(radius, centre);
-        outSlot.Direction = {0.0f, 1.0f, 0.0f};
-        outSlot.Point = centre;
-        outSlot.Timer = radius;
+        object->GetPhysicalRadius(radius, centre);
+        capsule.Axis = {0.0f, 1.0f, 0.0f};
+        capsule.Start = centre;
+        capsule.Radius = radius;
         float range = 0.0f;
-        candidate->GetAtmosphereRange(range);
+        object->GetAtmosphereRange(range);
         if (range > radius)
-            outSlot.Timer = range;
-        return true;
+            capsule.Radius = range;
+        return capsule;
     }
 
     Vector sum;
@@ -852,40 +852,40 @@ bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& ou
     double across;
     if (extentX > extentY && extentX > extentZ)
     {
-        outSlot.Point.x = minimum.x;
-        outSlot.Point.y = localCentre.y;
-        outSlot.Point.z = localCentre.z;
-        outSlot.Direction.x = maximum.x - outSlot.Point.x;
-        outSlot.Direction.y = localCentre.y - outSlot.Point.y;
-        outSlot.Direction.z = localCentre.z - outSlot.Point.z;
+        capsule.Start.x = minimum.x;
+        capsule.Start.y = localCentre.y;
+        capsule.Start.z = localCentre.z;
+        capsule.Axis.x = maximum.x - capsule.Start.x;
+        capsule.Axis.y = localCentre.y - capsule.Start.y;
+        capsule.Axis.z = localCentre.z - capsule.Start.z;
         across = (extentY > extentZ) ? extentY : extentZ;
     }
     else if (extentY > extentX && extentY > extentZ)
     {
-        outSlot.Point.x = localCentre.x;
-        outSlot.Point.y = minimum.y;
-        outSlot.Point.z = localCentre.z;
-        outSlot.Direction.x = localCentre.x - outSlot.Point.x;
-        outSlot.Direction.y = maximum.y - outSlot.Point.y;
-        outSlot.Direction.z = localCentre.z - outSlot.Point.z;
+        capsule.Start.x = localCentre.x;
+        capsule.Start.y = minimum.y;
+        capsule.Start.z = localCentre.z;
+        capsule.Axis.x = localCentre.x - capsule.Start.x;
+        capsule.Axis.y = maximum.y - capsule.Start.y;
+        capsule.Axis.z = localCentre.z - capsule.Start.z;
         across = (extentX > extentZ) ? extentX : (double)extentZ;
     }
     else
     {
-        outSlot.Point.x = localCentre.x;
-        outSlot.Point.y = localCentre.y;
-        outSlot.Point.z = minimum.z;
-        outSlot.Direction.x = localCentre.x - outSlot.Point.x;
-        outSlot.Direction.y = localCentre.y - outSlot.Point.y;
-        outSlot.Direction.z = maximum.z - outSlot.Point.z;
+        capsule.Start.x = localCentre.x;
+        capsule.Start.y = localCentre.y;
+        capsule.Start.z = minimum.z;
+        capsule.Axis.x = localCentre.x - capsule.Start.x;
+        capsule.Axis.y = localCentre.y - capsule.Start.y;
+        capsule.Axis.z = maximum.z - capsule.Start.z;
         across = (extentX > extentY) ? extentX : (double)extentY;
     }
 
-    outSlot.Timer = (float)(across * 0.5);
+    capsule.Radius = (float)(across * 0.5);
 
-    outSlot.Point = TransformPoint(candXform, outSlot.Point);
-    outSlot.Direction = RotateVector(candXform.rotation, outSlot.Direction);
-    return true;
+    capsule.Start = TransformPoint(objectXform, capsule.Start);
+    capsule.Axis = RotateVector(objectXform.rotation, capsule.Axis);
+    return capsule;
 }
 
 namespace
@@ -907,9 +907,9 @@ namespace
         }
     }
 
-    Vector CapsuleMidpoint(ObstacleAvoidance::Slot const& slot)
+    Vector CapsuleMidpoint(Capsule const& capsule)
     {
-        return Add(Scale(slot.Direction, 0.5f), slot.Point);
+        return Add(Scale(capsule.Axis, 0.5f), capsule.Start);
     }
 
     double DistanceToTarget(Vector const& position, Vector const& target)
@@ -953,18 +953,9 @@ namespace
     }
 } // namespace
 
-ObstacleAvoidance::Slot& PathfindManager::DeflectionSlotFor(IObjRW* candidate)
-{
-    int const SLOT_COUNT = (int)(sizeof(m_DeflectionSlots) / sizeof(m_DeflectionSlots[0]));
-    m_NextDeflectionSlot = (unsigned)(((int)m_NextDeflectionSlot + 1) % SLOT_COUNT);
-    ObstacleAvoidance::Slot& slot = m_DeflectionSlots[m_NextDeflectionSlot];
-    ResolveObstacleCandidateSlot(candidate, slot);
-    return slot;
-}
-
 // Among the obstacles whose capsule contains the ship, the one nearest to the target.
 IObjRW* PathfindManager::FindDeflectionObstacle(Vector const& ship, Vector const& target, bool lookahead,
-                                                ObstacleAvoidance::Slot& bestSlot)
+                                                Capsule& bestCapsule)
 {
     ScanList const* solars = nullptr;
     m_Owner->GetSys()->Timers.GetOwnScanList(solars, OBSTACLE_SOLAR_TYPE_MASK);
@@ -999,8 +990,8 @@ IObjRW* PathfindManager::FindDeflectionObstacle(Vector const& ship, Vector const
             if ((type & typeMask) == 0)
                 continue;
 
-            ObstacleAvoidance::Slot& slot = DeflectionSlotFor(candidate);
-            float& radius = slot.Timer;
+            Capsule capsule = CapsuleAround(candidate);
+            float& radius = capsule.Radius;
             if (radius < MIN_CIRCUMVENT_RADIUS || radius > s_MaxCircumventRadius)
                 continue;
 
@@ -1009,26 +1000,23 @@ IObjRW* PathfindManager::FindDeflectionObstacle(Vector const& ship, Vector const
             float const minimum = (celestial && lookahead) ? MIN_CELESTIAL_MARGIN : MIN_OBSTACLE_MARGIN;
             float const margin = (double)minimum > scaled ? minimum : (float)scaled;
             radius = (float)(((double)margin + radius) + (double)m_CoastDistanceFrom300 * 0.5);
-            if (PointInCapsule(ship, radius, slot.Point, slot.Direction))
+            if (PointInCapsule(ship, radius, capsule.Start, capsule.Axis))
             {
-                double const distance = DistanceToTarget(CapsuleMidpoint(slot), target);
+                double const distance = DistanceToTarget(CapsuleMidpoint(capsule), target);
                 if (distance < (double)bestDistance)
                 {
                     bestDistance = (float)distance;
-                    bestSlot = slot;
+                    bestCapsule = capsule;
                     bestCandidate = candidate;
                 }
             }
-
-            // bestSlot has the whole radius, the slot in the list one without the margin.
-            radius = (float)((double)radius - margin);
         }
     }
     return bestCandidate;
 }
 
 // The ship flies straight to a distant target. For a near one it first turns away from the body.
-bool PathfindManager::TryCelestialEscape(IObjRW* obstacle, ObstacleAvoidance::Slot const& slot,
+bool PathfindManager::TryCelestialEscape(IObjRW* obstacle, Capsule const& capsule,
                                          Vector const& ship, bool lookahead, Vector& destination)
 {
     Vector const& position = obstacle->GetPosition();
@@ -1060,7 +1048,7 @@ bool PathfindManager::TryCelestialEscape(IObjRW* obstacle, ObstacleAvoidance::Sl
 
     m_Reaction.State = REACTION_ESCAPE;
     m_Reaction.InReaction = true;
-    Vector const towardBody = ObstacleRayDirection(ship, CapsuleMidpoint(slot));
+    Vector const towardBody = ObstacleRayDirection(ship, CapsuleMidpoint(capsule));
     m_Reaction.Heading.x = -towardBody.x;
     m_Reaction.Heading.y = -towardBody.y;
     m_Reaction.Heading.z = -towardBody.z;
@@ -1132,8 +1120,8 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
     if ((double)throttle < MIN_AVOID_THROTTLE)
         return OBSTACLE_PHASE_NO_OBSTACLE;
 
-    ObstacleAvoidance::Slot slot;
-    IObjRW* const obstacle = FindDeflectionObstacle(shipXform->translation, workingTarget, useLookahead, slot);
+    Capsule capsule;
+    IObjRW* const obstacle = FindDeflectionObstacle(shipXform->translation, workingTarget, useLookahead, capsule);
     if (obstacle == nullptr)
         return OBSTACLE_PHASE_NO_OBSTACLE;
 
@@ -1147,16 +1135,16 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
     unsigned type = 0;
     obstacle->GetType(type);
     bool const celestial = (type & CELESTIAL_BODY_MASK) != 0;
-    if (celestial && TryCelestialEscape(obstacle, slot, shipXform->translation, useLookahead, workingTarget))
+    if (celestial && TryCelestialEscape(obstacle, capsule, shipXform->translation, useLookahead, workingTarget))
         return OBSTACLE_PHASE_COMMITTED;
 
-    bool const inside = PointInCapsule(workingTarget, slot.Timer, slot.Point, slot.Direction);
+    bool const inside = PointInCapsule(workingTarget, capsule.Radius, capsule.Start, capsule.Axis);
     if (!inside && !ObstaclePathBlocked(obstacle, celestial, shipXform->translation, workingTarget))
         return OBSTACLE_PHASE_NO_OBSTACLE;
 
     Vector point;
     bool const checkHeading = inside && m_Reaction.CloseEncounter;
-    int const nudge = NudgeObstaclePathPoint(slot, workingTarget, *shipXform, &point, checkHeading);
+    int const nudge = NudgeObstaclePathPoint(capsule, workingTarget, *shipXform, &point, checkHeading);
     if (nudge != OBSTACLE_PHASE_COMMITTED)
         return (ObstaclePhase)nudge;
 

@@ -23,13 +23,12 @@ struct ObstacleAvoidance
 
     void ResetContact();
 
-    // A hit of a ray. PathfindManager keeps obstacle capsules in it: radius, start and vector of
-    // the segment.
+    // A hit of a ray.
     struct Slot
     {
         float Timer;        // in seconds, above 0 while the slot is in use
         Vector Point;
-        Vector Direction;
+        Vector Direction;   // the normal of the surface
     };
 
     IBehaviorManager* Owner;
@@ -75,13 +74,21 @@ bool ObstacleAvoidanceAverageActiveDirection(ObstacleAvoidance::Slot const* slot
 // Turns from towards to by the full angle, even past to. Returns to if both are almost parallel.
 Vector RotateTowardBySlerp(Vector const& from, Vector const& to, float angle);
 
-// Looks for a point beside the obstacle. candidate is a capsule. The result is a
-// PathfindManager::ObstaclePhase, 0 if outPoint can be used.
-int NudgeObstaclePathPoint(ObstacleAvoidance::Slot const& candidate, Vector const& point,
+// The space around an obstacle: all points within Radius of the line from Start to Start + Axis.
+struct Capsule
+{
+    float Radius;
+    Vector Start;
+    Vector Axis;
+};
+
+// Looks for a point beside the obstacle. The result is a PathfindManager::ObstaclePhase, 0 if
+// outPoint can be used.
+int NudgeObstaclePathPoint(Capsule const& obstacle, Vector const& point,
                                        Transform const& ship, Vector* outPoint, bool checkHeading);
 
-// The capsule of an obstacle: a ball, or the longest side of its box. Always true.
-bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& outSlot);
+// A ball, or a capsule along the longest side of the box of the object.
+Capsule CapsuleAround(IObjRW* object);
 
 // The throttle per axis that turns a ship from a to b, in world space. The largest of x and y is 1.
 // outAngle gets the angle between a and b in radians and can be null.

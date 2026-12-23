@@ -122,7 +122,6 @@ public:
 
     struct ObstacleReaction
     {
-        // m_DeflectionSlots stays.
         void ResetState();
 
         ReactionState State;
@@ -132,10 +131,9 @@ public:
     };
 
 private:
-    ObstacleAvoidance::Slot& DeflectionSlotFor(IObjRW* candidate);
     IObjRW* FindDeflectionObstacle(Vector const& ship, Vector const& target, bool lookahead,
-                                   ObstacleAvoidance::Slot& bestSlot);
-    bool TryCelestialEscape(IObjRW* obstacle, ObstacleAvoidance::Slot const& slot,
+                                   Capsule& bestCapsule);
+    bool TryCelestialEscape(IObjRW* obstacle, Capsule const& capsule,
                             Vector const& ship, bool lookahead, Vector& destination);
     void CommitDeflection(Transform const& ship, Vector const& point);
 
@@ -143,9 +141,6 @@ private:
     UserZone m_Zone;
     // The target of the ship, which it does not avoid. 0 for none.
     int m_AvoidExcludeID;
-    unsigned int m_NextDeflectionSlot;
-    // The slots have no value at first.
-    ObstacleAvoidance::Slot m_DeflectionSlots[8];
     ObstacleReaction m_Reaction;
     float m_BlendTimer;                          // in seconds
     Vector m_BlendStart;
