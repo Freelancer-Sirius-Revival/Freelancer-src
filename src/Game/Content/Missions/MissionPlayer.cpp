@@ -9,6 +9,8 @@
 #include "Server/Pub.h"
 #include "Resources/StringIDs.h"
 
+#include <vector>
+
 CMissionPlayer::CMissionPlayer(unsigned int playerID, CMissionObject* mission)
     : m_PlayerID(playerID)
     , m_Mission(mission)
@@ -74,7 +76,7 @@ void CMissionPlayer::SendObjectives()
         return;
     }
 
-    pub::Player::MissionObjective* sent = new pub::Player::MissionObjective[count];
+    std::vector<pub::Player::MissionObjective> sent(count);
     for (unsigned int slot = 0; slot < count; ++slot)
         sent[slot].Type = NN_OBJECTIVE_ACTIVE;
     unsigned int index = 0;
@@ -130,10 +132,9 @@ void CMissionPlayer::SendObjectives()
         ++index;
     }
 
-    pub::Player::SetMissionObjectives(m_PlayerID, m_Mission->ControllerID, sent, count,
+    pub::Player::SetMissionObjectives(m_PlayerID, m_Mission->ControllerID, sent.data(), count,
                                       m_Mission->MissionTitle, m_Mission->MissionType,
                                       m_Mission->MissionOffer);
-    delete[] sent;
 }
 
 // Retail: 0x06f1cea0

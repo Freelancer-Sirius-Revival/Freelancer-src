@@ -52,6 +52,11 @@ struct MissionDialog
     // Speaker name -> its lines in section order.
     std::map<FixedString<0x30>, std::vector<MissionDialogLine>, MissionDialogSpeakerLess> Speakers;
     CSystemInfo* System;                          // null when absent
+
+private:
+    // The ship or solar of a speaker or target, null when it is not there. "Player" is the player
+    // whose ship has the name, else the player with the id.
+    CContentSpaceObj* FindParticipant(FixedString<0x30> const& name, unsigned int playerID) const;
 };
 
 // By the id of the nickname; of two dialogs with one id the first is kept. Emptied when the
