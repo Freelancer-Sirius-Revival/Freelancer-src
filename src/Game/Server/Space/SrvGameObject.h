@@ -355,6 +355,14 @@ public:
     bool DamageHullScaled(float amount, bool armorReduces, DamageList& damage);
 
 private:
+    // false for a destroyed object and outside of a system.
+    bool CanAct() const;
+    // The fuse on this object, or null.
+    CServerFuse* FindFuse(IDString const& fuseID);
+    void SendFuse(unsigned int sourceID, IDString const& fuseID, unsigned short subObjID, float atT,
+                  float lifetime, bool lit);
+    float AskDeathFuseLifetime();
+
     bool CanBeLooted(DamageList const& damage) const;
     void QueueLootVisit(DamageList const& damage);
     bool GetDroppedDesc(CEquip* equip, DamageEntry::SubObjFate fate, DamageList const& damage,
