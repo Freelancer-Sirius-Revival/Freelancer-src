@@ -1,5 +1,5 @@
-// The base classes of the game objects in the client, and the references that an explosion
-// archetype holds.
+// The base classes of the game objects in the client, the references that an explosion archetype
+// holds, and the watch list of the HUD.
 //
 // Retail: freelancer.exe, Client\space\Gameobj.cpp.
 
@@ -876,6 +876,51 @@ void CClientSimpleGameobj::SetWatchListed(int, bool watch)
         GameobjWatchListAdd(this);
     else
         GameobjWatchListRemove(this);
+}
+
+// Helpers local to this file.
+namespace
+{
+    std::list<BaseWatcher> s_GameobjWatchList;
+
+    // Retail: 0x0045aa10
+    std::list<BaseWatcher>::iterator FindWatchedGameobj(IObjRW const* obj)
+    {
+        std::list<BaseWatcher>::iterator it = s_GameobjWatchList.begin();
+        for (; it != s_GameobjWatchList.end(); ++it)
+        {
+            if (WatchedObject(*it) == obj)
+                break;
+        }
+        return it;
+    }
+} // namespace
+
+// Retail: 0x0045a890
+void GameobjWatchListAdd(IObjRW* obj)
+{
+    if (FindWatchedGameobj(obj) != s_GameobjWatchList.end())
+        return;
+    // Common does not export the constructor of BaseWatcher that takes an object, so the object
+    // is set afterwards.
+    s_GameobjWatchList.emplace_back();
+    if (obj != nullptr)
+        s_GameobjWatchList.back().Set(static_cast<CWatchable const*>(obj));
+}
+
+// With null the first watcher goes whose object no longer exists.
+// Retail: 0x0045a990
+void GameobjWatchListRemove(IObjRW* obj)
+{
+    std::list<BaseWatcher>::iterator const it = FindWatchedGameobj(obj);
+    if (it == s_GameobjWatchList.end())
+        return;
+    s_GameobjWatchList.erase(it);
+}
+
+std::list<BaseWatcher> const& GameobjWatchList()
+{
+    return s_GameobjWatchList;
 }
 
 // Also loads the archetypes of the debris.

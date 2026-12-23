@@ -1,5 +1,4 @@
-// The game objects of shots, mines, countermeasures, missiles and loot, and the watch list of the
-// HUD.
+// The game objects of shots, mines, countermeasures, missiles and loot.
 //
 // Retail: freelancer.exe, Client\Space\Munition.cpp and Loot.cpp.
 
@@ -765,49 +764,4 @@ void CClientLootGameobj::Destroy(DestroyType destroyType)
         return;
     }
     m_Actions.Add(CAction_Explode::Create(m_TractoredExplosionArch, this, &GetPosition()));
-}
-
-// Helpers local to this file.
-namespace
-{
-    std::list<BaseWatcher> s_GameobjWatchList;
-
-    // Retail: 0x0045aa10
-    std::list<BaseWatcher>::iterator FindWatchedGameobj(IObjRW const* obj)
-    {
-        std::list<BaseWatcher>::iterator it = s_GameobjWatchList.begin();
-        for (; it != s_GameobjWatchList.end(); ++it)
-        {
-            if (WatchedObject(*it) == obj)
-                break;
-        }
-        return it;
-    }
-} // namespace
-
-// Retail: 0x0045a890
-void GameobjWatchListAdd(IObjRW* obj)
-{
-    if (FindWatchedGameobj(obj) != s_GameobjWatchList.end())
-        return;
-    // Common does not export the constructor of BaseWatcher that takes an object, so the object
-    // is set afterwards.
-    s_GameobjWatchList.emplace_back();
-    if (obj != nullptr)
-        s_GameobjWatchList.back().Set(static_cast<CWatchable const*>(obj));
-}
-
-// With null the first watcher goes whose object no longer exists.
-// Retail: 0x0045a990
-void GameobjWatchListRemove(IObjRW* obj)
-{
-    std::list<BaseWatcher>::iterator const it = FindWatchedGameobj(obj);
-    if (it == s_GameobjWatchList.end())
-        return;
-    s_GameobjWatchList.erase(it);
-}
-
-std::list<BaseWatcher> const& GameobjWatchList()
-{
-    return s_GameobjWatchList;
 }

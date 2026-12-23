@@ -323,7 +323,7 @@ namespace
         CSolar* const solar = ObjectCast<CSolar>(go->GetObject(), CObject::CLASS_SOLAR);
 
         CSolar::CreateParms parms;
-        parms.SetDefaults();
+        parms.SetEqObjDefaults();
         parms.VisitValue = 0;
         parms.ParentNicknameID = 0;
         parms.DestSystem = 0;

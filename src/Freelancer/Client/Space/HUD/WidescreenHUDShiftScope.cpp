@@ -1,6 +1,5 @@
 // Decomp-only: moves the windows in the corners to the edges of a wide screen. See
 // WidescreenHUDShiftScope.h.
-// here exists in retail.
 
 #include "WidescreenHUDShiftScope.h"
 

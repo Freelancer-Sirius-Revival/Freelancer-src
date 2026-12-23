@@ -45,7 +45,7 @@ DebrisArch::DebrisArch()
     AngularDrag = {0.0f, 0.0f, 0.0f};
 }
 
-// A second section with the same nickname is dropped. The warning says the opposite.
+// A second section with the same nickname is dropped with a warning.
 // Retail: 0x00530a20
 bool ReadDebrisArch(INIReader* reader, bool quiet)
 {
