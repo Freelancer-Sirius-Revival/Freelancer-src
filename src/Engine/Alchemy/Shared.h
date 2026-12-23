@@ -71,6 +71,15 @@ namespace AlchemyImpl
         }
     }
 
+    // *out receives a reference.
+    template <typename InterfaceType>
+    Genresult HandOut(const ComReference<InterfaceType>& object, InterfaceType** out)
+    {
+        *out = object.Pointer;
+        object.Pointer->AddRef();
+        return GR_OK;
+    }
+
     // ---- Particle / math helpers -------------------------------------------
     // Fades a quad out while its view changes from 30 to 10 degrees off edge-on; facing is 1 when
     // it is seen edge-on. False when it is not drawn at all.

@@ -39,13 +39,11 @@ namespace AlchemyImpl
     private:
         CFXMeshAppearancePropertySet* MeshProps() const
         {
-            return m_MeshPropertySet;
+            return static_cast<CFXMeshAppearancePropertySet*>(m_PropertySet);
         }
         static void EvictOldestParticle();
         void SetParticleTransform(IFxMesh* mesh, const Transform& world, const Vector& position,
                                   float phase);
-
-        CFXMeshAppearancePropertySet* m_MeshPropertySet; // m_PropertySet by its own type
     };
 
 } // namespace AlchemyImpl

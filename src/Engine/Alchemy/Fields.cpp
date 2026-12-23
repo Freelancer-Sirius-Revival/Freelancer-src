@@ -96,49 +96,29 @@ namespace AlchemyImpl
             {"SphereEmitter_MaxRadius", SPHERE_EMITTER_MAX_RADIUS_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 60.1f, NODE_PROPERTY_ROW_MAX},
             {nullptr, 0, 0, 0.0f, 1.0f},
         };
-
-        // *out receives a reference.
-        Genresult HandOutFieldRamp(INestedSingleRamp* ramp, INestedSingleRamp** out)
-        {
-            *out = ramp;
-            ramp->AddRef();
-            return GR_OK;
-        }
     } // namespace
 
     // ---- Field property sets ------------------------------------------------
 
-    CFXGravityFieldPropertySet::CFXGravityFieldPropertySet() : m_GravityRamp(nullptr)
+    CFXGravityFieldPropertySet::CFXGravityFieldPropertySet()
     {
-        MakeAnimatedSingleRamp(DEFAULT_GRAVITY, &m_GravityRamp);
+        MakeAnimatedSingleRamp(DEFAULT_GRAVITY, &m_GravityRamp.Pointer);
     }
 
-    CFXGravityFieldPropertySet::~CFXGravityFieldPropertySet()
+    CFXAirFieldPropertySet::CFXAirFieldPropertySet()
     {
-        ReleaseDescriptorSlot(m_GravityRamp);
-    }
-
-    CFXAirFieldPropertySet::CFXAirFieldPropertySet() : m_ApproachRamp(nullptr), m_MagnitudeRamp(nullptr)
-    {
-        MakeAnimatedSingleRamp(DEFAULT_AIR_APPROACH, &m_ApproachRamp);
-        MakeAnimatedSingleRamp(DEFAULT_AIR_MAGNITUDE, &m_MagnitudeRamp);
-    }
-
-    CFXAirFieldPropertySet::~CFXAirFieldPropertySet()
-    {
-        ReleaseDescriptorSlot(m_ApproachRamp);
-        ReleaseDescriptorSlot(m_MagnitudeRamp);
+        MakeAnimatedSingleRamp(DEFAULT_AIR_APPROACH, &m_ApproachRamp.Pointer);
+        MakeAnimatedSingleRamp(DEFAULT_AIR_MAGNITUDE, &m_MagnitudeRamp.Pointer);
     }
 
     // By default the attenuation falls from 1 to 0.001 between the node and the radius.
     // Retail: 0x06235f50
     CFXRadialFieldPropertySet::CFXRadialFieldPropertySet()
-        : MagnitudeRamp(nullptr), ApproachRamp(nullptr), RadiusRamp(nullptr), FalloffRamp(nullptr)
     {
-        MakeAnimatedSingleRamp(DEFAULT_RADIAL_MAGNITUDE, &MagnitudeRamp);
-        MakeAnimatedSingleRamp(DEFAULT_RADIAL_APPROACH, &ApproachRamp);
-        MakeAnimatedSingleRamp(DEFAULT_RADIAL_RADIUS, &RadiusRamp);
-        MakeRampSingleRamp(1.0f, &FalloffRamp);
+        MakeAnimatedSingleRamp(DEFAULT_RADIAL_MAGNITUDE, &MagnitudeRamp.Pointer);
+        MakeAnimatedSingleRamp(DEFAULT_RADIAL_APPROACH, &ApproachRamp.Pointer);
+        MakeAnimatedSingleRamp(DEFAULT_RADIAL_RADIUS, &RadiusRamp.Pointer);
+        MakeRampSingleRamp(1.0f, &FalloffRamp.Pointer);
         ComReference<IDAComponent> child;
         FalloffRamp->GetKeyValue(0, &child.Pointer);
         IRampSingle* const falloff = static_cast<IRampSingle*>(child.Pointer);
@@ -147,59 +127,30 @@ namespace AlchemyImpl
         falloff->SetMode(RAMP_MODE_EASE_OUT);
     }
 
-    // Retail: 0x062373c0
-    CFXRadialFieldPropertySet::~CFXRadialFieldPropertySet()
-    {
-        ReleaseDescriptorSlot(MagnitudeRamp);
-        ReleaseDescriptorSlot(ApproachRamp);
-        ReleaseDescriptorSlot(RadiusRamp);
-        ReleaseDescriptorSlot(FalloffRamp);
-    }
-
     CFXTurbulenceFieldPropertySet::CFXTurbulenceFieldPropertySet()
-        : m_ApproachRamp(nullptr), m_MagnitudeRamp(nullptr)
     {
-        MakeAnimatedSingleRamp(DEFAULT_TURBULENCE_APPROACH, &m_ApproachRamp);
-        MakeAnimatedSingleRamp(DEFAULT_TURBULENCE_MAGNITUDE, &m_MagnitudeRamp);
-    }
-
-    CFXTurbulenceFieldPropertySet::~CFXTurbulenceFieldPropertySet()
-    {
-        ReleaseDescriptorSlot(m_ApproachRamp);
-        ReleaseDescriptorSlot(m_MagnitudeRamp);
+        MakeAnimatedSingleRamp(DEFAULT_TURBULENCE_APPROACH, &m_ApproachRamp.Pointer);
+        MakeAnimatedSingleRamp(DEFAULT_TURBULENCE_MAGNITUDE, &m_MagnitudeRamp.Pointer);
     }
 
     // Retail: 0x06219a30
     CFXCollideFieldPropertySet::CFXCollideFieldPropertySet()
-        : m_ReflectRamp(nullptr), m_WidthRamp(nullptr), m_HeightRamp(nullptr)
     {
-        MakeAnimatedSingleRamp(DEFAULT_COLLIDE_REFLECT, &m_ReflectRamp);
-        MakeAnimatedSingleRamp(DEFAULT_COLLIDE_WIDTH, &m_WidthRamp);
-        MakeAnimatedSingleRamp(DEFAULT_COLLIDE_HEIGHT, &m_HeightRamp);
-    }
-
-    CFXCollideFieldPropertySet::~CFXCollideFieldPropertySet()
-    {
-        ReleaseDescriptorSlot(m_ReflectRamp);
-        ReleaseDescriptorSlot(m_WidthRamp);
-        ReleaseDescriptorSlot(m_HeightRamp);
+        MakeAnimatedSingleRamp(DEFAULT_COLLIDE_REFLECT, &m_ReflectRamp.Pointer);
+        MakeAnimatedSingleRamp(DEFAULT_COLLIDE_WIDTH, &m_WidthRamp.Pointer);
+        MakeAnimatedSingleRamp(DEFAULT_COLLIDE_HEIGHT, &m_HeightRamp.Pointer);
     }
 
     // Retail: 0x06212810
-    CFXDustFieldPropertySet::CFXDustFieldPropertySet() : m_RadiusRamp(nullptr)
+    CFXDustFieldPropertySet::CFXDustFieldPropertySet()
     {
-        MakeAnimatedSingleRamp(DEFAULT_DUST_RADIUS, &m_RadiusRamp);
-    }
-
-    CFXDustFieldPropertySet::~CFXDustFieldPropertySet()
-    {
-        ReleaseDescriptorSlot(m_RadiusRamp);
+        MakeAnimatedSingleRamp(DEFAULT_DUST_RADIUS, &m_RadiusRamp.Pointer);
     }
 
     // ---- CFXGravityField -------------------------------------------------
 
     CFXGravityField::CFXGravityField()
-        : CGenericFXObjectBase(IID_IFxField, "FxGravityField"), m_GravityPropertySet(nullptr), m_Gravity(0.0f)
+        : CGenericFXObjectBase(IID_IFxField, "FxGravityField"), m_Gravity(0.0f)
     {
         m_GravityStep.x = 0.0f;
         m_GravityStep.y = 0.0f;
@@ -209,9 +160,7 @@ namespace AlchemyImpl
     // Retail: 0x06223340
     void CFXGravityField::CreatePropertySet()
     {
-        CFXGravityFieldPropertySet* const set = new CFXGravityFieldPropertySet();
-        m_GravityPropertySet = set;
-        AdoptPropertySet(set);
+        AdoptPropertySet(new CFXGravityFieldPropertySet());
     }
 
     // Retail: 0x062234e0
@@ -219,7 +168,6 @@ namespace AlchemyImpl
     {
         CFXGravityField* const node = new CFXGravityField();
         node->InitNodeFromArchetype(this);
-        node->m_GravityPropertySet = m_GravityPropertySet;
         *out = node;
         return GR_OK;
     }
@@ -230,7 +178,7 @@ namespace AlchemyImpl
     {
         if (hash != GRAVITY_FIELD_GRAVITY_HASH)
             return GR_ALE_CREATE_FAIL;
-        return HandOutFieldRamp(m_GravityRamp, out);
+        return HandOut(m_GravityRamp, out);
     }
 
     // Retail: 0x06223d70
@@ -269,7 +217,7 @@ namespace AlchemyImpl
     // ---- CFXAirField -------------------------------------------------------
 
     CFXAirField::CFXAirField()
-        : CGenericFXObjectBase(IID_IFxField, "FxAirField"), m_AirPropertySet(nullptr),
+        : CGenericFXObjectBase(IID_IFxField, "FxAirField"),
           m_Magnitude(0.0f), m_Blend(0.0f)
     {
         m_WindVelocity.x = 0.0f;
@@ -280,9 +228,7 @@ namespace AlchemyImpl
     // Retail: 0x06214010
     void CFXAirField::CreatePropertySet()
     {
-        CFXAirFieldPropertySet* const set = new CFXAirFieldPropertySet();
-        m_AirPropertySet = set;
-        AdoptPropertySet(set);
+        AdoptPropertySet(new CFXAirFieldPropertySet());
     }
 
     // Retail: 0x062141c0
@@ -290,7 +236,6 @@ namespace AlchemyImpl
     {
         CFXAirField* const node = new CFXAirField();
         node->InitNodeFromArchetype(this);
-        node->m_AirPropertySet = m_AirPropertySet;
         node->m_WindVelocity = m_WindVelocity;
         *out = node;
         return GR_OK;
@@ -301,9 +246,9 @@ namespace AlchemyImpl
                                                                           INestedSingleRamp** out)
     {
         if (hash == AIR_FIELD_APPROACH_HASH)
-            return HandOutFieldRamp(m_ApproachRamp, out);
+            return HandOut(m_ApproachRamp, out);
         if (hash == AIR_FIELD_MAGNITUDE_HASH)
-            return HandOutFieldRamp(m_MagnitudeRamp, out);
+            return HandOut(m_MagnitudeRamp, out);
         return GR_ALE_CREATE_FAIL;
     }
 
@@ -345,7 +290,7 @@ namespace AlchemyImpl
     // ---- CFXRadialField ------------------------------------------------------
 
     CFXRadialField::CFXRadialField()
-        : CGenericFXObjectBase(IID_IFxField, "FxRadialField"), m_RadialPropertySet(nullptr),
+        : CGenericFXObjectBase(IID_IFxField, "FxRadialField"),
           m_Magnitude(0.0f), m_Blend(0.0f), m_DistScale(0.0f)
     {
         m_FieldOrigin.x = 0.0f;
@@ -356,9 +301,7 @@ namespace AlchemyImpl
     // Retail: 0x06236280
     void CFXRadialField::CreatePropertySet()
     {
-        CFXRadialFieldPropertySet* const set = new CFXRadialFieldPropertySet();
-        AdoptPropertySet(set);
-        m_RadialPropertySet = set;
+        AdoptPropertySet(new CFXRadialFieldPropertySet());
     }
 
     // Retail: 0x06236360
@@ -366,7 +309,6 @@ namespace AlchemyImpl
     {
         CFXRadialField* const node = new CFXRadialField();
         node->InitNodeFromArchetype(this);
-        node->m_RadialPropertySet = m_RadialPropertySet;
         *out = node;
         return GR_OK;
     }
@@ -377,7 +319,7 @@ namespace AlchemyImpl
     {
         if (hash != RADIAL_FIELD_ATTENUATION_HASH)
             return GR_ALE_CREATE_FAIL;
-        return HandOutFieldRamp(FalloffRamp, out);
+        return HandOut(FalloffRamp, out);
     }
 
     // Retail: 0x06236200
@@ -385,11 +327,11 @@ namespace AlchemyImpl
         unsigned long hash, INestedSingleRamp** out)
     {
         if (hash == RADIAL_FIELD_RADIUS_HASH)
-            return HandOutFieldRamp(RadiusRamp, out);
+            return HandOut(RadiusRamp, out);
         if (hash == RADIAL_FIELD_MAGNITUDE_HASH)
-            return HandOutFieldRamp(MagnitudeRamp, out);
+            return HandOut(MagnitudeRamp, out);
         if (hash == RADIAL_FIELD_APPROACH_HASH)
-            return HandOutFieldRamp(ApproachRamp, out);
+            return HandOut(ApproachRamp, out);
         return GR_ALE_CREATE_FAIL;
     }
 
@@ -437,7 +379,7 @@ namespace AlchemyImpl
     // ---- CFXTurbulenceField --------------------------------------------------
 
     CFXTurbulenceField::CFXTurbulenceField()
-        : CGenericFXObjectBase(IID_IFxField, "FxTurbulenceField"), m_TurbulencePropertySet(nullptr),
+        : CGenericFXObjectBase(IID_IFxField, "FxTurbulenceField"),
           m_Blend(0.0f), m_Magnitude(0.0f)
     {
     }
@@ -445,9 +387,7 @@ namespace AlchemyImpl
     // Retail: 0x0623d4b0
     void CFXTurbulenceField::CreatePropertySet()
     {
-        CFXTurbulenceFieldPropertySet* const set = new CFXTurbulenceFieldPropertySet();
-        m_TurbulencePropertySet = set;
-        AdoptPropertySet(set);
+        AdoptPropertySet(new CFXTurbulenceFieldPropertySet());
     }
 
     // Retail: 0x0623d640
@@ -455,7 +395,6 @@ namespace AlchemyImpl
     {
         CFXTurbulenceField* const node = new CFXTurbulenceField();
         node->InitNodeFromArchetype(this);
-        node->m_TurbulencePropertySet = m_TurbulencePropertySet;
         *out = node;
         return GR_OK;
     }
@@ -465,9 +404,9 @@ namespace AlchemyImpl
         unsigned long hash, INestedSingleRamp** out)
     {
         if (hash == TURBULENCE_FIELD_APPROACH_HASH)
-            return HandOutFieldRamp(m_ApproachRamp, out);
+            return HandOut(m_ApproachRamp, out);
         if (hash == TURBULENCE_FIELD_MAGNITUDE_HASH)
-            return HandOutFieldRamp(m_MagnitudeRamp, out);
+            return HandOut(m_MagnitudeRamp, out);
         return GR_ALE_CREATE_FAIL;
     }
 
@@ -507,7 +446,7 @@ namespace AlchemyImpl
     // ---- CFXCollideField -----------------------------------------------------
 
     CFXCollideField::CFXCollideField()
-        : CGenericFXObjectBase(IID_IFxField, "FxCollideField"), m_CollidePropertySet(nullptr),
+        : CGenericFXObjectBase(IID_IFxField, "FxCollideField"),
           m_Reflect(0.0f), m_UpdateDt(0.0f)
     {
         m_Normal = {0.0f, 0.0f, 0.0f};
@@ -518,9 +457,7 @@ namespace AlchemyImpl
     // Retail: 0x06219d30
     void CFXCollideField::CreatePropertySet()
     {
-        CFXCollideFieldPropertySet* const set = new CFXCollideFieldPropertySet();
-        m_CollidePropertySet = set;
-        AdoptPropertySet(set);
+        AdoptPropertySet(new CFXCollideFieldPropertySet());
     }
 
     // Retail: 0x06219e10
@@ -528,7 +465,6 @@ namespace AlchemyImpl
     {
         CFXCollideField* const node = new CFXCollideField();
         node->InitNodeFromArchetype(this);
-        node->m_CollidePropertySet = m_CollidePropertySet;
         *out = node;
         return GR_OK;
     }
@@ -549,11 +485,11 @@ namespace AlchemyImpl
         unsigned long hash, INestedSingleRamp** out)
     {
         if (hash == COLLIDE_FIELD_REFLECTIVITY_HASH || hash == COLLIDE_FIELD_REFLECTIVITY_ALIAS_HASH)
-            return HandOutFieldRamp(m_ReflectRamp, out);
+            return HandOut(m_ReflectRamp, out);
         if (hash == COLLIDE_FIELD_WIDTH_HASH || hash == COLLIDE_FIELD_WIDTH_ALIAS_HASH)
-            return HandOutFieldRamp(m_WidthRamp, out);
+            return HandOut(m_WidthRamp, out);
         if (hash == COLLIDE_FIELD_HEIGHT_HASH || hash == COLLIDE_FIELD_HEIGHT_ALIAS_HASH)
-            return HandOutFieldRamp(m_HeightRamp, out);
+            return HandOut(m_HeightRamp, out);
         return GR_ALE_CREATE_FAIL;
     }
 
@@ -624,7 +560,7 @@ namespace AlchemyImpl
     // ---- CFLDustField --------------------------------------------------------
 
     CFLDustField::CFLDustField()
-        : CGenericFXObjectBase(IID_IFxField, "FLDustField"), m_DustPropertySet(nullptr),
+        : CGenericFXObjectBase(IID_IFxField, "FLDustField"),
           m_Radius(0.0f), m_RadiusSq(0.0f)
     {
     }
@@ -632,9 +568,7 @@ namespace AlchemyImpl
     // Retail: 0x06212960
     void CFLDustField::CreatePropertySet()
     {
-        CFXDustFieldPropertySet* const set = new CFXDustFieldPropertySet();
-        m_DustPropertySet = set;
-        AdoptPropertySet(set);
+        AdoptPropertySet(new CFXDustFieldPropertySet());
     }
 
     // Retail: 0x06212b00
@@ -642,7 +576,6 @@ namespace AlchemyImpl
     {
         CFLDustField* const node = new CFLDustField();
         node->InitNodeFromArchetype(this);
-        node->m_DustPropertySet = m_DustPropertySet;
         *out = node;
         return GR_OK;
     }
@@ -653,7 +586,7 @@ namespace AlchemyImpl
     {
         if (hash != SPHERE_EMITTER_MAX_RADIUS_HASH)
             return GR_ALE_CREATE_FAIL;
-        return HandOutFieldRamp(m_RadiusRamp, out);
+        return HandOut(m_RadiusRamp, out);
     }
 
     // Retail: 0x062136f0

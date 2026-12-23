@@ -45,7 +45,7 @@ namespace AlchemyImpl
     } // namespace
 
     CFXParticleAppearance::CFXParticleAppearance()
-        : CGenericFXObjectBase(IID_IFxAppearance, "FxParticleAppearance"), m_ParticlePropertySet(nullptr)
+        : CGenericFXObjectBase(IID_IFxAppearance, "FxParticleAppearance")
     {
     }
 
@@ -53,11 +53,6 @@ namespace AlchemyImpl
     void CFXParticleAppearance::CreatePropertySet()
     {
         AdoptPropertySet(new CFXParticleAppearancePropertySet());
-    }
-
-    void CFXParticleAppearance::OnPropertySetChanged()
-    {
-        m_ParticlePropertySet = static_cast<CFXParticleAppearancePropertySet*>(m_PropertySet);
     }
 
     // Retail: 0x06232170
@@ -81,7 +76,6 @@ namespace AlchemyImpl
         if (node == nullptr)
             return GR_OUT_OF_MEMORY;
         node->InitAppearanceFromArchetype(this);
-        node->m_ParticlePropertySet = m_ParticlePropertySet;
         *out = node;
         return GR_OK;
     }
