@@ -167,7 +167,7 @@ private:
     CHardpointSummary m_Hardpoints;       // of the body
     PartCacheEntry m_Parts[PART_CACHE_ENTRIES];
     GFScriptSequence* m_OwnScript;      // the idle script
-    char* m_OwnScriptName;               // malloc'd
+    std::string m_OwnScriptName;         // also set when the script could not be created
     bool m_OwnScriptPlaying;            // Play was called
     CharacterScriptState m_ScriptState;
     int m_ActiveMotions;                 // motion handles that Thorn_Deformable holds
@@ -178,6 +178,9 @@ private:
     bool m_HasLastPose;
     bool m_SharedDeform;                // the body is the shared one
 
+    // Creates the idle script and plays it, unless another script controls the character.
+    void StartOwnScript(char const* scriptName, bool spatial);
+    void DestroyOwnScript();
     void Load(CharacterDesc const& desc);
     void LoadAccessory(int index, Accessory const& accessory);
     void ConnectAccessory(int index, Accessory const& accessory);

@@ -362,7 +362,6 @@ CCharacterObject::CCharacterObject(CRoomRuntime* owner, CharacterDesc const& des
     m_Hovered = false;
     m_DisplayName = nullptr;
     m_OwnScript = nullptr;
-    m_OwnScriptName = nullptr;
     m_OwnScriptPlaying = false;
     m_ScriptState = CHARACTER_SCRIPT_OWN;
     m_ActiveMotions = 0;
@@ -381,8 +380,6 @@ CCharacterObject::~CCharacterObject()
               "Character is being destroyed while still scripted, GAME IS ABOUT TO CRASH!!!\n");
     }
     // The script manager still owns the idle script.
-    if (m_OwnScript != nullptr)
-        MallocStrfree(&m_OwnScriptName);
     for (int index = 0; index < m_AccessoryCount; ++index)
     {
         if (m_AccessoryInstances[index] != -1)
@@ -519,14 +516,7 @@ void CCharacterObject::Load(CharacterDesc const& desc)
         MallocWstrcpy(&m_DisplayName, m_Props.NameWide);
 
     NoUpdate = true;
-    char const* const idleScript = m_Props.Script;
-    MallocStrcpy(&m_OwnScriptName, idleScript);
-    m_OwnScript = CreateOwnScript(idleScript, desc.ScriptSpatial);
-    if (m_ScriptState == CHARACTER_SCRIPT_OWN && m_OwnScript != nullptr)
-    {
-        m_OwnScript->Play();
-        m_OwnScriptPlaying = true;
-    }
+    StartOwnScript(m_Props.Script, desc.ScriptSpatial);
 
     // The idle script starts at a random time, so that characters do not move in step.
     if (m_OwnScript != nullptr)
@@ -735,20 +725,31 @@ void CCharacterObject::RestartOwnScript()
         m_OwnScriptPlaying = true;
         return;
     }
+    // A script that could not be created is not tried again.
     char const* const idleScript = m_Props.Script;
-    if (idleScript != nullptr && m_OwnScriptName != nullptr &&
-        _stricmp(idleScript, m_OwnScriptName) == 0)
-    {
+    if (idleScript != nullptr && _stricmp(idleScript, m_OwnScriptName.c_str()) == 0)
         return;
-    }
-    MallocStrcpy(&m_OwnScriptName, idleScript);
-    m_OwnScript = CreateOwnScript(idleScript, 0);
-    if (m_ScriptState != CHARACTER_SCRIPT_OWN)
-        return;
-    if (m_OwnScript == nullptr)
+    StartOwnScript(idleScript, false);
+}
+
+void CCharacterObject::StartOwnScript(char const* scriptName, bool spatial)
+{
+    m_OwnScriptName = scriptName != nullptr ? scriptName : "";
+    m_OwnScript = CreateOwnScript(scriptName, spatial);
+    if (m_OwnScript == nullptr || m_ScriptState != CHARACTER_SCRIPT_OWN)
         return;
     m_OwnScript->Play();
     m_OwnScriptPlaying = true;
+}
+
+void CCharacterObject::DestroyOwnScript()
+{
+    if (m_OwnScript == nullptr)
+        return;
+    g_GFScriptManager.DestroySequence(m_OwnScript);
+    m_OwnScript = nullptr;
+    m_OwnScriptPlaying = false;
+    m_OwnScriptName.clear();
 }
 
 // Retail: 0x00445340
@@ -808,26 +809,10 @@ GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, bool
 // Retail: 0x00445580
 void CCharacterObject::SetOwnScript(char const* scriptName, bool spatial)
 {
-    if (scriptName != nullptr && m_OwnScriptName != nullptr &&
-        _stricmp(scriptName, m_OwnScriptName) == 0)
-    {
+    if (scriptName != nullptr && _stricmp(scriptName, m_OwnScriptName.c_str()) == 0)
         return;
-    }
-    if (m_OwnScript != nullptr)
-    {
-        g_GFScriptManager.DestroySequence(m_OwnScript);
-        m_OwnScript = nullptr;
-        m_OwnScriptPlaying = false;
-        MallocStrfree(&m_OwnScriptName);
-    }
-    MallocStrcpy(&m_OwnScriptName, scriptName);
-    m_OwnScript = CreateOwnScript(scriptName, spatial);
-    if (m_ScriptState != CHARACTER_SCRIPT_OWN)
-        return;
-    if (m_OwnScript == nullptr)
-        return;
-    m_OwnScript->Play();
-    m_OwnScriptPlaying = true;
+    DestroyOwnScript();
+    StartOwnScript(scriptName, spatial);
 }
 
 // Retail: 0x00445a60
@@ -933,13 +918,7 @@ void CCharacterObject::TakeOverForScript(bool keepOwnScript)
 {
     if (!keepOwnScript)
     {
-        if (m_OwnScript != nullptr)
-        {
-            g_GFScriptManager.DestroySequence(m_OwnScript);
-            m_OwnScript = nullptr;
-            m_OwnScriptPlaying = false;
-            MallocStrfree(&m_OwnScriptName);
-        }
+        DestroyOwnScript();
         m_ScriptState = CHARACTER_SCRIPT_TAKEN_OVER;
     }
     NoUpdate = true;
@@ -956,7 +935,7 @@ void CCharacterObject::ResetScriptState(bool release)
     }
     m_OwnScript = nullptr;
     m_OwnScriptPlaying = false;
-    MallocStrfree(&m_OwnScriptName);
+    m_OwnScriptName.clear();
 }
 
 // Retail: 0x00445620
