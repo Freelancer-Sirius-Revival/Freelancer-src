@@ -1225,8 +1225,6 @@ bool CUIScrollTable::ProcessMessage(unsigned msg, unsigned scrollBar, unsigned e
             }
             return true;
         }
-        if (scrollBar == (unsigned)reinterpret_cast<uintptr_t>(m_ScrollBarH))
-            return true;
     }
     return CBaseRichTextWin::ProcessMessage(msg, scrollBar, extra);
 }

@@ -103,7 +103,6 @@ protected:
     int m_Pitch;
     IBigImage2* m_Image;
     CUIScroll* m_ScrollBarV;
-    CUIScroll* m_ScrollBarH;
     float m_ScrollBarWidth;
     float m_ScrollBarGap;
     bool m_LayoutDirty;
@@ -240,9 +239,6 @@ public:
 
 protected:
     int m_Caret;
-    // There is no selection: both always equal m_Caret.
-    int m_SelectionStart;
-    int m_SelectionEnd;
     bool m_CaretVisible;
     float m_CaretTimer;
     float m_CaretPeriod;

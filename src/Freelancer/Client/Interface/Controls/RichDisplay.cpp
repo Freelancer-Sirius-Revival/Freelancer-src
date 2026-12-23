@@ -119,7 +119,6 @@ CBaseRichTextWin::CBaseRichTextWin()
     m_ScrollX = 0;
     m_Trc.SetOriginV(0);
     m_Trc.SetOriginH(0);
-    m_ScrollBarH = nullptr;
     m_ScrollBarV = nullptr;
     m_AutoScrollbar = false;
     m_ScrollBarWidth = 0.02f;
@@ -407,39 +406,10 @@ void CBaseRichTextWin::DrawFrameLines()
 // Retail: 0x0057afd0
 bool CBaseRichTextWin::ProcessMessage(unsigned msg, unsigned scrollBar, unsigned extra)
 {
-    if (msg == WIN_MSG_SCROLL)
+    if (msg == WIN_MSG_SCROLL && scrollBar == (unsigned)reinterpret_cast<uintptr_t>(m_ScrollBarV))
     {
-        if (scrollBar == (unsigned)reinterpret_cast<uintptr_t>(m_ScrollBarV))
-        {
-            int const originX = m_ScrollX;
-            SetScrollOrigin(originX, (int)m_ScrollBarV->GetValue());
-            return true;
-        }
-        if (scrollBar == (unsigned)reinterpret_cast<uintptr_t>(m_ScrollBarH))
-        {
-            int originY;
-            switch (m_AlignMode)
-            {
-            case RICH_ALIGN_SCROLL:
-                originY = m_ScrollY;
-                break;
-            case RICH_ALIGN_TOP:
-                originY = 0;
-                break;
-            case RICH_ALIGN_MIDDLE:
-                originY = -((m_PixelHeight - m_LayoutHeight) / 2);
-                break;
-            case RICH_ALIGN_BOTTOM:
-                originY = m_LayoutHeight - m_PixelHeight;
-                break;
-            default:
-                // A mode that SetAlignMode does not know.
-                originY = (int)msg;
-                break;
-            }
-            SetScrollOrigin((int)m_ScrollBarH->GetValue(), originY);
-            return true;
-        }
+        SetScrollOrigin(m_ScrollX, (int)m_ScrollBarV->GetValue());
+        return true;
     }
     return CWinControl::ProcessMessage(msg, scrollBar, extra);
 }
@@ -509,8 +479,6 @@ void CBaseRichTextWin::SetScrollOrigin(int newScrollX, int newScrollY)
     m_SurfaceDirty = true;
     if (m_ScrollBarV != nullptr)
         m_ScrollBarV->SetValue((float)m_ScrollY);
-    if (m_ScrollBarH != nullptr)
-        m_ScrollBarH->SetValue((float)m_ScrollX);
 }
 
 // Retail: 0x00579970
@@ -661,15 +629,6 @@ void CBaseRichTextWin::SetNormSize(float width, float height)
         Transform placed = MultiplyTransforms(Placement, beside);
         m_ScrollBarV->SetTransform(&placed);
     }
-    if (m_ScrollBarH == nullptr)
-        return;
-
-    m_ScrollBarH->SetSize(m_NormWidth, m_ScrollBarWidth);
-    Transform below;
-    TransformSetIdentity(below);
-    below.translation.y = m_NormHeight;
-    Transform placed = MultiplyTransforms(Placement, below);
-    m_ScrollBarH->SetTransform(&placed);
 }
 
 // The bitmap has rounded sizes, so small changes of the pixel size do not need a new one.
@@ -1026,8 +985,6 @@ namespace
 // Retail: 0x0057b8d0
 CRichTextEditWin::CRichTextEditWin()
     : m_Caret(0)
-    , m_SelectionStart(0)
-    , m_SelectionEnd(0)
     , m_CaretVisible(true)
     , m_CaretTimer(CARET_BLINK_SECONDS)
     , m_CaretPeriod(CARET_BLINK_SECONDS)
@@ -1126,29 +1083,12 @@ void CRichTextEditWin::DrawCaret()
     if (!m_LayoutList.GetElementPos(m_Trc, index, posH, posV, caretHeight))
         return;
 
-    // Stays 0 for a mode that SetAlignMode does not know.
-    int offsetV = 0;
-    switch (m_AlignMode)
-    {
-    case RICH_ALIGN_SCROLL:
-        offsetV = m_ScrollY;
-        break;
-    case RICH_ALIGN_TOP:
-        offsetV = 0;
-        break;
-    case RICH_ALIGN_MIDDLE:
-        offsetV = -((m_PixelHeight - m_LayoutHeight) / 2);
-        break;
-    case RICH_ALIGN_BOTTOM:
-        offsetV = m_LayoutHeight - m_PixelHeight;
-        break;
-    default:
-        break;
-    }
-
-    posH -= m_ScrollX;
+    int scrollX = 0;
+    int scrollY = 0;
+    GetScrollOrigin(&scrollX, &scrollY);
+    posH -= scrollX;
     caretHeight = caretHeight * m_CaretHeightScale - CARET_INSET_PIXELS * 2.0f;
-    posV += CARET_INSET_PIXELS - offsetV;
+    posV += CARET_INSET_PIXELS - scrollY;
 
     if (posH < 0.0f || posH >= m_PixelWidth || posV >= m_PixelHeight || posV <= -caretHeight)
         return;
@@ -1201,143 +1141,139 @@ bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
     if (!HasFlag(WIN3D_ACTIVE))
         return false;
 
-    bool result = false;
     if (!record->KeyDown)
-        return result;
+        return false;
 
-    if (m_SelectionStart == m_SelectionEnd)
+    unsigned const key = record->Key;
+    if ((record->Modifiers & CONTROL_MODIFIER_MASK) != 0 && m_IMEBox == nullptr &&
+        EditByWord(key))
+        return true;
+
+    bool result = true;
+    switch (key)
     {
-        unsigned const key = record->Key;
-        if ((record->Modifiers & CONTROL_MODIFIER_MASK) != 0 && m_IMEBox == nullptr &&
-            EditByWord(key))
-            return true;
-
-        result = true;
-        switch (key)
+    case VK_BACK:
+        if (m_Caret > 0)
         {
-        case VK_BACK:
-            if (m_Caret > 0)
+            SetCaret(m_Caret - 1);
+            int const at = ClampedCellIndex(m_Caret);
+            m_Cells.erase(m_Cells.begin() + at);
+            RebuildDisplay();
+        }
+        break;
+    case VK_TAB:
+    case VK_INSERT:
+        // Not used by the text, so that the parent can use them.
+        if (m_IMEBox != nullptr)
+            return false;
+        result = false;
+        break;
+    case VK_RETURN:
+        if (m_IMEBox != nullptr)
+            m_IMEBox->HandleKey(key);
+        if (m_Parent != nullptr)
+            m_Parent->ProcessMessage(WIN_MSG_ENTER, (unsigned)reinterpret_cast<uintptr_t>(this), 0);
+        return true;
+    case VK_ESCAPE:
+        if (m_IMEBox != nullptr)
+            m_IMEBox->HandleKey(key);
+        if (m_Parent != nullptr)
+            m_Parent->ProcessMessage(WIN_MSG_ESCAPE, (unsigned)reinterpret_cast<uintptr_t>(this), 0);
+        return true;
+    case VK_END:
+        if (m_IMEBox != nullptr)
+            return false;
+        SetCaret((int)m_Cells.size());
+        break;
+    case VK_HOME:
+        if (m_IMEBox != nullptr)
+            return false;
+        SetCaret(0);
+        break;
+    case VK_LEFT:
+        if (m_IMEBox != nullptr)
+            return false;
+        SetCaret(m_Caret - 1);
+        break;
+    case VK_RIGHT:
+        if (m_IMEBox != nullptr)
+            return false;
+        SetCaret(m_Caret + 1);
+        break;
+    case VK_DELETE:
+        if (!m_Cells.empty())
+        {
+            int const at = ClampedCellIndex(m_Caret);
+            if (at != (int)m_Cells.size())
             {
-                SetCaret(m_Caret - 1);
-                int const at = ClampedCellIndex(m_Caret);
                 m_Cells.erase(m_Cells.begin() + at);
+                SetCaret(m_Caret);
                 RebuildDisplay();
             }
-            break;
-        case VK_TAB:
-        case VK_INSERT:
-            // Not used by the text, so that the parent can use them.
-            if (m_IMEBox != nullptr)
-                return false;
-            result = false;
-            break;
-        case VK_RETURN:
-            if (m_IMEBox != nullptr)
-                m_IMEBox->HandleKey(key);
-            if (m_Parent != nullptr)
-                m_Parent->ProcessMessage(WIN_MSG_ENTER, (unsigned)reinterpret_cast<uintptr_t>(this), 0);
-            return true;
-        case VK_ESCAPE:
-            if (m_IMEBox != nullptr)
-                m_IMEBox->HandleKey(key);
-            if (m_Parent != nullptr)
-                m_Parent->ProcessMessage(WIN_MSG_ESCAPE, (unsigned)reinterpret_cast<uintptr_t>(this), 0);
-            return true;
-        case VK_END:
-            if (m_IMEBox != nullptr)
-                return false;
-            SetCaret((int)m_Cells.size());
-            break;
-        case VK_HOME:
-            if (m_IMEBox != nullptr)
-                return false;
-            SetCaret(0);
-            break;
-        case VK_LEFT:
-            if (m_IMEBox != nullptr)
-                return false;
-            SetCaret(m_Caret - 1);
-            break;
-        case VK_RIGHT:
-            if (m_IMEBox != nullptr)
-                return false;
-            SetCaret(m_Caret + 1);
-            break;
-        case VK_DELETE:
-            if (!m_Cells.empty())
-            {
-                int const at = ClampedCellIndex(m_Caret);
-                if (at != (int)m_Cells.size())
-                {
-                    m_Cells.erase(m_Cells.begin() + at);
-                    SetCaret(m_Caret);
-                    RebuildDisplay();
-                }
-            }
-            break;
-        case 'B':
-            if (AllowsFormatKey(record, TEXT_ATTR_BOLD))
-                m_CurrentAttr.Packed ^= TEXT_ATTR_BOLD;
-            else
-                result = false;
-            break;
-        case 'I':
-            if (AllowsFormatKey(record, TEXT_ATTR_ITALIC))
-                m_CurrentAttr.Packed ^= TEXT_ATTR_ITALIC;
-            else
-                result = false;
-            break;
-        case 'U':
-            if (AllowsFormatKey(record, TEXT_ATTR_UNDERLINE))
-                m_CurrentAttr.Packed ^= TEXT_ATTR_UNDERLINE;
-            else
-                result = false;
-            break;
-        case VK_ADD:
-            if (AllowsFormatKey(record, TEXT_ATTR_FONT_MASK))
-            {
-                unsigned char const low = (unsigned char)(m_CurrentAttr.Packed & 0xff);
-                if ((low & TEXT_ATTR_FONT_MASK) < TEXT_ATTR_FONT_MASK)
-                {
-                    unsigned char const newLow =
-                        (unsigned char)((((low & TEXT_ATTR_FONT_MASK) + FONT_STYLE_STEP) & 0xffu) ^ (low & TEXT_ATTR_STYLE_MASK));
-                    m_CurrentAttr.Packed = (m_CurrentAttr.Packed & ~0xffu) | newLow;
-                }
-            }
-            else
-            {
-                result = false;
-            }
-            break;
-        case VK_SUBTRACT:
-            // The subtraction sets the low three bits; the xor puts the old ones back.
-            if (AllowsFormatKey(record, TEXT_ATTR_FONT_MASK))
-            {
-                unsigned char const low = (unsigned char)(m_CurrentAttr.Packed & 0xff);
-                if ((low & TEXT_ATTR_FONT_MASK) != 0)
-                {
-                    unsigned char const newLow = (unsigned char)(
-                        (((low & TEXT_ATTR_FONT_MASK) - 1) & 0xffu) ^ ((unsigned)(~low) & TEXT_ATTR_STYLE_MASK));
-                    m_CurrentAttr.Packed = (m_CurrentAttr.Packed & ~0xffu) | newLow;
-                }
-            }
-            else
-            {
-                result = false;
-            }
-            break;
-        default:
-            // Copying and pasting leave the key to others too.
-            if ((record->Modifiers & CONTROL_MODIFIER_MASK) != 0)
-            {
-                if (key == 'C')
-                    CopyToClipboard();
-                else if (key == 'V')
-                    PasteFromClipboard();
-            }
-            result = false;
-            break;
         }
+        break;
+    case 'B':
+        if (AllowsFormatKey(record, TEXT_ATTR_BOLD))
+            m_CurrentAttr.Packed ^= TEXT_ATTR_BOLD;
+        else
+            result = false;
+        break;
+    case 'I':
+        if (AllowsFormatKey(record, TEXT_ATTR_ITALIC))
+            m_CurrentAttr.Packed ^= TEXT_ATTR_ITALIC;
+        else
+            result = false;
+        break;
+    case 'U':
+        if (AllowsFormatKey(record, TEXT_ATTR_UNDERLINE))
+            m_CurrentAttr.Packed ^= TEXT_ATTR_UNDERLINE;
+        else
+            result = false;
+        break;
+    case VK_ADD:
+        if (AllowsFormatKey(record, TEXT_ATTR_FONT_MASK))
+        {
+            unsigned char const low = (unsigned char)(m_CurrentAttr.Packed & 0xff);
+            if ((low & TEXT_ATTR_FONT_MASK) < TEXT_ATTR_FONT_MASK)
+            {
+                unsigned char const newLow =
+                    (unsigned char)((((low & TEXT_ATTR_FONT_MASK) + FONT_STYLE_STEP) & 0xffu) ^ (low & TEXT_ATTR_STYLE_MASK));
+                m_CurrentAttr.Packed = (m_CurrentAttr.Packed & ~0xffu) | newLow;
+            }
+        }
+        else
+        {
+            result = false;
+        }
+        break;
+    case VK_SUBTRACT:
+        // The subtraction sets the low three bits; the xor puts the old ones back.
+        if (AllowsFormatKey(record, TEXT_ATTR_FONT_MASK))
+        {
+            unsigned char const low = (unsigned char)(m_CurrentAttr.Packed & 0xff);
+            if ((low & TEXT_ATTR_FONT_MASK) != 0)
+            {
+                unsigned char const newLow = (unsigned char)(
+                    (((low & TEXT_ATTR_FONT_MASK) - 1) & 0xffu) ^ ((unsigned)(~low) & TEXT_ATTR_STYLE_MASK));
+                m_CurrentAttr.Packed = (m_CurrentAttr.Packed & ~0xffu) | newLow;
+            }
+        }
+        else
+        {
+            result = false;
+        }
+        break;
+    default:
+        // Copying and pasting leave the key to others too.
+        if ((record->Modifiers & CONTROL_MODIFIER_MASK) != 0)
+        {
+            if (key == 'C')
+                CopyToClipboard();
+            else if (key == 'V')
+                PasteFromClipboard();
+        }
+        result = false;
+        break;
     }
 
     if (m_IMEBox != nullptr)
@@ -1434,8 +1370,7 @@ void CRichTextEditWin::InsertTypedChar(unsigned ch)
     if (m_FilterIsAllowList ? !inSet : inSet)
         ch = (ch & 0xffff0000) | (unsigned short)m_ReplacementChar;
 
-    if (m_SelectionStart == m_SelectionEnd &&
-        !(m_MaxLength != 0 && (unsigned)m_Cells.size() >= (unsigned)m_MaxLength))
+    if (m_MaxLength == 0 || (unsigned)m_Cells.size() < (unsigned)m_MaxLength)
     {
         RichEditCell cell;
         cell.Ch = (wchar_t)(ch & 0xffff);
@@ -1589,8 +1524,6 @@ void CRichTextEditWin::ClearText()
 {
     // The input box keeps its own copy of the text, so a new one is made.
     m_Cells.clear();
-    m_SelectionEnd = 0;
-    m_SelectionStart = 0;
     m_Caret = 0;
     RebuildDisplay();
     if (m_IMEBox != nullptr)
@@ -1628,10 +1561,7 @@ void CRichTextEditWin::SetText(wchar_t const* text, TextRenderAttributes const* 
         ++p;
     }
 
-    int const count = (int)m_Cells.size();
-    m_SelectionEnd = count;
-    m_SelectionStart = count;
-    m_Caret = count;
+    m_Caret = (int)m_Cells.size();
     RebuildDisplay();
 }
 
