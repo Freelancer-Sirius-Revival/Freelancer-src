@@ -39,8 +39,8 @@ ported").
 - Timers of the section `general`: `antiBaseIdle` and `antiCharMenuIdle` (seconds until an idle player
   is kicked), `antiF1` (delay of the way to the character menu), `disconnectDelay` (a ship stays in
   space this many milliseconds after its connection is lost; the account cannot log in again
-  until then), `disableNPCSpawns` (from this server load in milliseconds on, only the NPC
-  formations a mission or a story needs appear).
+  until then), `disableNPCSpawns` (from this server load in milliseconds on, no
+  random NPC encounters appear; `[SpacePop] random_encounters`).
 - Temporary bans (`tempban <player> <minutes>`): the account is refused at the login until the time is
   over. They end with the server.
 - The helpers for FLHook's plugins that read and change players: money, cargo, equipment, reputation,
