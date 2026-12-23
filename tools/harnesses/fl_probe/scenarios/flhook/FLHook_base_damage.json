@@ -2,6 +2,6 @@
     "general": {
         "consoleWindow": false,
         "debugMode": true,
-        "torpMissileBaseDamageMultiplier": 1000
+        "torpMissileBaseDamageMultiplier": 0.1
     }
 }
