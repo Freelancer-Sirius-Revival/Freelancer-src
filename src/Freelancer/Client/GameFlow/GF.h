@@ -19,9 +19,6 @@ void InitGameflowData();
 // Returns false when a hotspot was leaked.
 bool ShutdownGameflow();
 
-// Releases the engine-instance table. Nothing adds entries to it.
-void ResetEngineInstanceCache();
-
 // locationID 0 is the start room of the base. The text on arrival is shown unless fromIntro is set.
 // Always returns true.
 bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro);

@@ -257,6 +257,15 @@ namespace
         return DALib::g_Pipeline;
     }
 
+    // 24 or 53 bits; any other value changes nothing.
+    void SetFpuPrecision(int bits)
+    {
+        if (bits == 24)
+            _control87(_PC_24, _MCW_PC);
+        else if (bits == 53)
+            _control87(_PC_53, _MCW_PC);
+    }
+
     // Retail: 0x00424f30
     bool TryBeginFrame()
     {
@@ -272,14 +281,7 @@ namespace
 
         // Draw with the precision that Direct3D uses.
         if (g_FpuPrecisionFound != g_FpuPrecisionWanted)
-        {
-            if (g_FpuPrecisionFound == 24)
-                _control87(_PC_24, _MCW_PC);
-            else if (g_FpuPrecisionFound == 53)
-                _control87(_PC_53, _MCW_PC);
-            else
-                _control87(0, 0);
-        }
+            SetFpuPrecision(g_FpuPrecisionFound);
 
         if (g_RenderPostCreate)
             g_RenderFrameBegun = FramePipeline()->BeginScene() >= 0;
@@ -325,15 +327,8 @@ namespace
             SetFpuExceptionTrap(true);
 
         // Back to the precision of the rest of the game.
-        if (g_FpuPrecisionFound == g_FpuPrecisionWanted)
-            return;
-
-        if (g_FpuPrecisionWanted == 24)
-            _control87(_PC_24, _MCW_PC);
-        else if (g_FpuPrecisionWanted == 53)
-            _control87(_PC_53, _MCW_PC);
-        else
-            _control87(0, 0);
+        if (g_FpuPrecisionFound != g_FpuPrecisionWanted)
+            SetFpuPrecision(g_FpuPrecisionWanted);
     }
 
     // Retail: 0x00425140
@@ -362,14 +357,7 @@ namespace
         const unsigned int control = _control87(0, 0);
         g_FpuPrecisionFound = ((control & _MCW_PC) == _PC_24) ? 24 : 53;
         if (g_FpuPrecisionFound != g_FpuPrecisionWanted)
-        {
-            if (g_FpuPrecisionWanted == 24)
-                _control87(_PC_24, _MCW_PC);
-            else if (g_FpuPrecisionWanted == 53)
-                _control87(_PC_53, _MCW_PC);
-            else
-                _control87(0, 0);
-        }
+            SetFpuPrecision(g_FpuPrecisionWanted);
     }
 } // namespace
 

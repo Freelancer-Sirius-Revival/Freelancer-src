@@ -327,50 +327,47 @@ namespace
         SetUnhandledExceptionFilter(ClientCrashFilter);
     }
 
-    // DALib::g_FatalErrorFn: shows the message and ends the program.
-    // Retail: 0x005b08a0
-    void __cdecl ClientFatalError(unsigned int id, const char* text)
+    wchar_t const FATAL_ERROR_FALLBACK[] =
+        L"Freelancer has encountered a fatal error and will now terminate.\n";
+
+    // fallback is for a missing string.
+    template <size_t CAPACITY>
+    void LoadMessageText(wchar_t (&outText)[CAPACITY], unsigned int id, const wchar_t* fallback)
+    {
+        if (GetIDsStringWWithRawFallback(id, outText, (int)CAPACITY) == 0)
+            wcscpy(outText, fallback);
+    }
+
+    // Adds an empty line and the text; nothing for a null text.
+    template <size_t CAPACITY>
+    void AppendMessageDetail(wchar_t (&message)[CAPACITY], const char* text)
+    {
+        if (text == nullptr)
+            return;
+        wcscat(message, L"\n\n");
+        const size_t length = wcslen(message);
+        MultiByteToWideChar(CP_ACP, 0, text, -1, message + length, (int)(CAPACITY - length));
+    }
+
+    // Closes the display first, so the message is visible.
+    void ShowFatalMessage(const wchar_t* message, UINT icon)
     {
         wchar_t caption[0x100];
-        if (GetIDsStringWWithRawFallback(IDS_FREELANCER_FATAL_ERROR, caption, _countof(caption)) == 0)
-            wcscpy(caption, L"Freelancer Fatal Error");
-
-        wchar_t message[0x1000];
-        if (GetIDsStringWWithRawFallback(id, message, _countof(message)) == 0)
-            wcscpy(message, L"Freelancer has encountered a fatal error and will now terminate.\n");
-
-        if (text != nullptr)
-        {
-            wcscat(message, L"\n\n");
-            const size_t length = wcslen(message);
-            MultiByteToWideChar(CP_ACP, 0, text, -1, message + length,
-                                (int)(_countof(message) - length));
-        }
-
+        LoadMessageText(caption, IDS_FREELANCER_FATAL_ERROR, L"Freelancer Fatal Error");
         ShutdownRenderMgr(true);
         while (ShowCursor(TRUE) < 0)
         {
         }
-        MessageBoxW(g_ClientGlobals.Window, message, caption, MB_ICONWARNING | MB_SETFOREGROUND);
-        exit(1);
+        MessageBoxW(g_ClientGlobals.Window, message, caption, icon | MB_SETFOREGROUND);
     }
 
     // For DACOM_FatalError, which ends the program afterwards.
     void __cdecl ClientShowFatalError(const char* text)
     {
-        wchar_t caption[0x100];
-        if (GetIDsStringWWithRawFallback(IDS_FREELANCER_FATAL_ERROR, caption, _countof(caption)) == 0)
-            wcscpy(caption, L"Freelancer Fatal Error");
-
         wchar_t message[0x1000];
         if (MultiByteToWideChar(CP_ACP, 0, text, -1, message, _countof(message)) == 0)
-            wcscpy(message, L"Freelancer has encountered a fatal error and will now terminate.\n");
-
-        ShutdownRenderMgr(true);
-        while (ShowCursor(TRUE) < 0)
-        {
-        }
-        MessageBoxW(g_ClientGlobals.Window, message, caption, MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
+            wcscpy(message, FATAL_ERROR_FALLBACK);
+        ShowFatalMessage(message, MB_ICONERROR);
     }
 
     // DALib::g_CriticalWarningFn. "No" ends the program.
@@ -378,42 +375,28 @@ namespace
     bool __cdecl ClientCriticalWarning(unsigned int id, const char* text)
     {
         wchar_t caption[0x100];
-        if (GetIDsStringWWithRawFallback(IDS_FREELANCER_CRITICAL_WARNING, caption, _countof(caption)) == 0)
-            wcscpy(caption, L"Freelancer Critical Warning");
-
+        LoadMessageText(caption, IDS_FREELANCER_CRITICAL_WARNING, L"Freelancer Critical Warning");
         wchar_t message[0x1000];
-        if (GetIDsStringWWithRawFallback(id, message, _countof(message)) == 0)
-            wcscpy(message, L"Freelancer has encountered an unknown issue.\n");
+        LoadMessageText(message, id, L"Freelancer has encountered an unknown issue.\n");
+        AppendMessageDetail(message, text);
 
-        if (text != nullptr)
-        {
-            wcscat(message, L"\n\n");
-            const size_t length = wcslen(message);
-            MultiByteToWideChar(CP_ACP, 0, text, -1, message + length,
-                                (int)(_countof(message) - length));
-        }
-
-        int extraShows = 0;
+        // ShowCursor counts its calls, so each one is undone below.
+        int shows = 1;
         while (ShowCursor(TRUE) < 0)
         {
-            ++extraShows;
+            ++shows;
         }
 
-        const bool continueFlag =
-            MessageBoxW(g_ClientGlobals.Window, message, caption,
-                        MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND) == IDYES;
-        if (!continueFlag)
+        if (MessageBoxW(g_ClientGlobals.Window, message, caption,
+                        MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND) != IDYES)
         {
             ShutdownRenderMgr(true);
             exit(1);
         }
 
-        if (extraShows >= 0)
-        {
-            for (int count = extraShows + 1; count != 0; --count)
-                ShowCursor(FALSE);
-        }
-        return continueFlag;
+        for (; shows > 0; --shows)
+            ShowCursor(FALSE);
+        return true;
     }
 
     // EBUEula takes them as char*.
@@ -425,24 +408,6 @@ namespace
     typedef int(__cdecl* EBUEulaFn)(const char* regKey, char* eulaFile, char* warrantyFile,
                                      int checkFirstRun);
 
-    __declspec(noreturn) void EulaLoadFailureExit()
-    {
-        wchar_t caption[0x100];
-        if (GetIDsStringWWithRawFallback(IDS_FREELANCER_FATAL_ERROR, caption, _countof(caption)) == 0)
-            wcscpy(caption, L"Freelancer Fatal Error");
-
-        wchar_t message[0x1000];
-        if (GetIDsStringWWithRawFallback(IDS_ERR_EULA_MISSING, message, _countof(message)) == 0)
-            wcscpy(message, L"Freelancer has encountered a fatal error and will now terminate.\n");
-
-        ShutdownRenderMgr(true);
-        while (ShowCursor(TRUE) < 0)
-        {
-        }
-        MessageBoxW(g_ClientGlobals.Window, message, caption, MB_ICONWARNING | MB_SETFOREGROUND);
-        exit(1);
-    }
-
     // False when the player does not accept the licence.
     // Retail: 0x005b2d60
     bool RunEulaGate()
@@ -452,14 +417,14 @@ namespace
         {
             eula = LoadLibraryA("EBUEula.dll");
             if (eula == nullptr)
-                EulaLoadFailureExit();
+                ClientFatalError(IDS_ERR_EULA_MISSING, nullptr);
         }
 
         EBUEulaFn const eulaFn = reinterpret_cast<EBUEulaFn>(GetProcAddress(eula, "EBUEula"));
         if (eulaFn == nullptr)
         {
             FreeLibrary(eula);
-            EulaLoadFailureExit();
+            ClientFatalError(IDS_ERR_EULA_MISSING, nullptr);
         }
 
         char* const warranty =
@@ -586,6 +551,16 @@ namespace
         CoUninitialize();
     }
 } // namespace
+
+// Retail: 0x005b08a0
+__declspec(noreturn) void __cdecl ClientFatalError(unsigned int id, const char* text)
+{
+    wchar_t message[0x1000];
+    LoadMessageText(message, id, FATAL_ERROR_FALLBACK);
+    AppendMessageDetail(message, text);
+    ShowFatalMessage(message, MB_ICONWARNING);
+    exit(1);
+}
 
 namespace
 {

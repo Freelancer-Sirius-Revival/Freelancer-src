@@ -49,14 +49,9 @@ void CRoomButton::Set(unsigned location, int behavior)
 // Retail: 0x0044ced0
 void CRoomRuntime::BuildButtons()
 {
-    m_ControllerCount = 0;
-
     RoomData* const room = this->m_Room;
     for (RoomButtonInfo const* const info : room->Hotspots)
     {
-        // A modded room can have more buttons than the table holds.
-        if (m_ControllerCount >= (int)(sizeof(m_Controllers) / sizeof(m_Controllers[0])))
-            break;
         int const behavior = info->Behavior;
 
         CRoomButton* button = nullptr;
@@ -91,13 +86,12 @@ void CRoomRuntime::BuildButtons()
                   __FILE__, __LINE__, behavior);
             continue;
         }
-        m_Controllers[m_ControllerCount] = button;
+        m_Controllers.push_back(button);
 
         unsigned location = 0;
         if (!info->RoomSwitch.empty())
             location = MakeLocationID(m_BaseID, info->RoomSwitch.c_str());
-        m_Controllers[m_ControllerCount]->Set(location, behavior);
-        ++m_ControllerCount;
+        button->Set(location, behavior);
     }
 }
 

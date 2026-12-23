@@ -84,6 +84,8 @@ public:
     void OnButtonClicked(NavBarButton* button);
     // Plays the script that leads from one hotspot to the other, or moves the camera.
     void ActivateButton(NavBarButton* from, NavBarButton* to);
+    // A click. A hotspot with state_read first plays its transition from the current button.
+    void PressButton(NavBarButton* button);
     // Shows either the desk tab or the dealer tab.
     void ToggleDealerTabs(bool showDesk);
     // name is a script file. ScriptDone runs when it stops.
@@ -121,7 +123,15 @@ public:
     void SetReturnToDesk(bool value) { m_ReturnToDesk = value; }
 
 private:
-    bool IsFading() const { return m_FadingOut || m_FadingIn; }
+    // The change to another view of the room: out, then in.
+    enum FadeStep
+    {
+        FADE_NONE,
+        FADE_OUT,
+        FADE_IN
+    };
+
+    bool IsFading() const { return m_FadeStep != FADE_NONE; }
     bool CanUseBar() const;
     void UpdateButtonVisibility(bool barUp);
     void UpdateRoomTransition();
@@ -148,9 +158,8 @@ private:
 public:
     NavBarButton* Current;
 private:
-    bool m_FadingOut;
+    FadeStep m_FadeStep;
     float m_FadeTimer;
-    bool m_FadingIn;
     bool m_VirtualRoomPending;
     unsigned m_VirtualRoomLocation;
     bool m_ScriptRunning;
@@ -159,8 +168,7 @@ private:
     bool m_ReturnToDesk;
     CWinControl* m_ManeuverFrame;
     CWinControl* m_ManeuverTab;
-    CCharacterObject* m_PendingCharacter;
-    bool m_CharacterPending;
+    CCharacterObject* m_PendingCharacter; // clicked again when the room is shown
     CWinControl* m_ScaledBackground;
     NavBarButton* m_ClosingButton;
     NavBarButton* m_QueuedClose;

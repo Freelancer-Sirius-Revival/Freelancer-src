@@ -82,6 +82,9 @@ struct CWin3D;
 extern CWin3D* g_WinDebugRoot;
 
 bool InitializeEngine(const ClientCommandLine* commandLine);
+
+// Shows the string and, below it, the text (null for none), and ends the program.
+__declspec(noreturn) void __cdecl ClientFatalError(unsigned int id, const char* text);
 void OpenSpewLog();
 // The trap is off while a frame is drawn.
 void SetFpuExceptionTrap(bool enable);

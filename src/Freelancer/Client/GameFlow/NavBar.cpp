@@ -71,6 +71,41 @@ namespace
     int const ROOM_FADE_PENDING = 0x10000;
     int const TOOLTIP_ID_MASK = 0xffff;
 
+    // The dealers and their rooms, which can also be virtual rooms of another room.
+    struct DealerRoom
+    {
+        CharacterRole Role;
+        unsigned TabType;          // RoomHotspotBehavior
+        char const* Name;          // of the room
+        char const* DeskCamera;
+        char const* PlayerSetpoint;
+    };
+
+    DealerRoom const DEALER_ROOMS[] = {
+        {CHARACTER_ROLE_TRADER, HOTSPOT_START_DEALER, "Trader", "Camera_Trader_Desk", "Player_Trader"},
+        {CHARACTER_ROLE_EQUIPMENT_DEALER, HOTSPOT_START_EQUIP_DEALER, "Equipment", "Camera_Equip_Desk",
+         "Player_Equip"},
+        {CHARACTER_ROLE_SHIP_DEALER, HOTSPOT_START_SHIP_DEALER, "ShipDealer", "Camera_Ship_Desk",
+         "Player_Ship"},
+    };
+
+    // Null for any other room.
+    DealerRoom const* FindDealerRoom(char const* name)
+    {
+        for (DealerRoom const& dealer : DEALER_ROOMS)
+        {
+            if (_stricmp(name, dealer.Name) == 0)
+                return &dealer;
+        }
+        return nullptr;
+    }
+
+    void ShowDealerDesk(CRoomRuntime* room, DealerRoom const& dealer)
+    {
+        room->SnapCamera(dealer.DeskCamera);
+        PlacePlayerAtSetpoint(dealer.PlayerSetpoint);
+    }
+
     int const CONTROLS_PER_KIND = 9;
     int const ROOM_BUTTON_LAYOUT_LIMIT = 5;
     int const SERVICE_TAB_LAYOUT_LIMIT = 3;
@@ -315,9 +350,8 @@ CNavBar::CNavBar()
     , m_RoomControlNames()
     , m_ButtonControlNames()
     , Current(nullptr)
-    , m_FadingOut(false)
+    , m_FadeStep(FADE_NONE)
     , m_FadeTimer(0.0f)
-    , m_FadingIn(false)
     , m_VirtualRoomPending(false)
     , m_VirtualRoomLocation(0)
     , m_ScriptRunning(false)
@@ -327,7 +361,6 @@ CNavBar::CNavBar()
     , m_ManeuverFrame(nullptr)
     , m_ManeuverTab(nullptr)
     , m_PendingCharacter(nullptr)
-    , m_CharacterPending(false)
     , m_ScaledBackground(nullptr)
     , m_ClosingButton(nullptr)
     , m_QueuedClose(nullptr)
@@ -565,7 +598,7 @@ void CNavBar::Draw()
     // mouse.
     if (!GetClientMouseCursorDrawFlag())
         return;
-    if (m_FadingOut || m_FadingIn)
+    if (IsFading())
         return;
     if (HUDIsMousePickBlocked())
         return;
@@ -597,16 +630,13 @@ void CNavBar::Update()
         TryOpenRepair();
 
     // The click on a character waits until the room is shown.
-    if (m_CharacterPending && !IsFading() && CanUseBar())
+    if (m_PendingCharacter != nullptr && !IsFading() && CanUseBar())
     {
         CButtonMover::Finish();
-        if (m_PendingCharacter != nullptr)
-        {
-            int const point[2] = {0, 0};
-            m_PendingCharacter->OnHotspotClick(0, point);
-            m_PendingCharacter = nullptr;
-            m_CharacterPending = false;
-        }
+        // Cleared after the click, so that CharacterClicked does not change the room again.
+        int const point[2] = {0, 0};
+        m_PendingCharacter->OnHotspotClick(0, point);
+        m_PendingCharacter = nullptr;
     }
 
     if (!IsAnimating() && m_QueuedClose != nullptr)
@@ -729,14 +759,13 @@ void CNavBar::UpdateRoomTransition()
         m_FadeTimer = (float)elapsed;
         if (elapsed >= GetFadeDuration())
         {
-            if (m_FadingOut)
+            if (m_FadeStep == FADE_OUT)
             {
-                m_FadingOut = false;
                 CameraToDesk();
             }
-            else if (m_FadingIn)
+            else
             {
-                m_FadingIn = false;
+                m_FadeStep = FADE_NONE;
                 SetClientMouseCursorDrawFlag(true);
                 SelectRoomButton(Current);
             }
@@ -751,22 +780,9 @@ void CNavBar::UpdateRoomTransition()
     if (m_VirtualRoom.empty())
         return;
 
-    CRoomRuntime* const room = CurrentRoomRuntime();
-    if (_stricmp(m_VirtualRoom.c_str(), "Trader") == 0)
-    {
-        room->SnapCamera("Camera_Trader_Desk");
-        PlacePlayerAtSetpoint("Player_Trader");
-    }
-    if (_stricmp(m_VirtualRoom.c_str(), "Equipment") == 0)
-    {
-        room->SnapCamera("Camera_Equip_Desk");
-        PlacePlayerAtSetpoint("Player_Equip");
-    }
-    if (_stricmp(m_VirtualRoom.c_str(), "ShipDealer") == 0)
-    {
-        room->SnapCamera("Camera_Ship_Desk");
-        PlacePlayerAtSetpoint("Player_Ship");
-    }
+    DealerRoom const* const dealer = FindDealerRoom(m_VirtualRoom.c_str());
+    if (dealer != nullptr)
+        ShowDealerDesk(CurrentRoomRuntime(), *dealer);
 }
 
 // Retail: 0x0043ee80
@@ -798,37 +814,33 @@ intptr_t CNavBar::SetProperty(int msg, uintptr_t control, uintptr_t /*extra*/)
 
     // The click goes to the dealer when one stands in the room, so that the conversation comes
     // first.
-    if (!button->RoomSwitch)
+    for (DealerRoom const& dealer : DEALER_ROOMS)
     {
-        CharacterRole role = CHARACTER_ROLE_NONE;
-        if (button->Type == HOTSPOT_START_DEALER)
-            role = CHARACTER_ROLE_TRADER;
-        else if (button->Type == HOTSPOT_START_SHIP_DEALER)
-            role = CHARACTER_ROLE_SHIP_DEALER;
-        else if (button->Type == HOTSPOT_START_EQUIP_DEALER)
-            role = CHARACTER_ROLE_EQUIPMENT_DEALER;
-        if (role != CHARACTER_ROLE_NONE)
+        if (button->RoomSwitch || button->Type != dealer.TabType)
+            continue;
+        CCharacterObject* const character = CurrentRoomRuntime()->FindCharacterByRole(dealer.Role);
+        if (character != nullptr)
         {
-            CCharacterObject* const character =
-                CurrentRoomRuntime()->FindCharacterByRole(role);
-            if (character != nullptr)
-            {
-                int const point[2] = {0, 0};
-                character->OnHotspotClick(0, point);
-                return 1;
-            }
+            int const point[2] = {0, 0};
+            character->OnHotspotClick(0, point);
+            return 1;
         }
     }
 
-    if (button->Hotspot != nullptr && button->Hotspot->StateRead != 0)
-    {
-        if (Current == nullptr)
-            Current = button;
-        ActivateButton(Current, button);
-        return 1;
-    }
-    OnButtonClicked(button);
+    PressButton(button);
     return 1;
+}
+
+void CNavBar::PressButton(NavBarButton* button)
+{
+    if (button->Hotspot == nullptr || button->Hotspot->StateRead == 0)
+    {
+        OnButtonClicked(button);
+        return;
+    }
+    if (Current == nullptr)
+        Current = button;
+    ActivateButton(Current, button);
 }
 
 // Retail: 0x0043efd0
@@ -1040,7 +1052,7 @@ void CNavBar::SelectRoomButton(NavBarButton* button)
         control->SetUserData(control->GetUserData() | ROOM_FADE_PENDING);
         Current = button;
         SetFadeTarget(FADE_LEVEL_COVERED, 1.0f / GetFadeDuration());
-        m_FadingOut = true;
+        m_FadeStep = FADE_OUT;
         m_FadeTimer = 0.0f;
         CurrentRoomRuntime()->ClearCameraMoving();
         SetClientMouseCursorDrawFlag(false);
@@ -1068,22 +1080,10 @@ void CNavBar::CameraToDesk()
     if (hotspot != nullptr && !hotspot->RoomSwitch.empty())
     {
         char const* const targetRoom = hotspot->RoomSwitch.c_str();
-        if (_stricmp(targetRoom, "Trader") == 0)
+        DealerRoom const* const dealer = FindDealerRoom(targetRoom);
+        if (dealer != nullptr)
         {
-            room->SnapCamera("Camera_Trader_Desk");
-            PlacePlayerAtSetpoint("Player_Trader");
-            defaultCamera = false;
-        }
-        else if (_stricmp(targetRoom, "Equipment") == 0)
-        {
-            room->SnapCamera("Camera_Equip_Desk");
-            PlacePlayerAtSetpoint("Player_Equip");
-            defaultCamera = false;
-        }
-        else if (_stricmp(targetRoom, "ShipDealer") == 0)
-        {
-            room->SnapCamera("Camera_Ship_Desk");
-            PlacePlayerAtSetpoint("Player_Ship");
+            ShowDealerDesk(room, *dealer);
             defaultCamera = false;
         }
         else if (_stricmp(targetRoom, "Planetscape") != 0 && _stricmp(targetRoom, "Deck") != 0)
@@ -1096,7 +1096,7 @@ void CNavBar::CameraToDesk()
         room->SnapCamera("Camera_0");
 
     SetFadeTarget(FADE_LEVEL_CLEAR, 1.0f / GetFadeDuration());
-    m_FadingIn = true;
+    m_FadeStep = FADE_IN;
     m_FadeTimer = 0.0f;
 }
 
@@ -1516,16 +1516,8 @@ void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
     case HOTSPOT_FRONT_DESK:
     {
         // Closes the dealer and returns the camera to the desk.
-        char const* camera = "Camera_0";
-        if (m_VirtualRoom.size() != 0)
-        {
-            if (_stricmp(m_VirtualRoom.c_str(), "Trader") == 0)
-                camera = "Camera_Trader_Desk";
-            else if (_stricmp(m_VirtualRoom.c_str(), "Equipment") == 0)
-                camera = "Camera_Equip_Desk";
-            else if (_stricmp(m_VirtualRoom.c_str(), "ShipDealer") == 0)
-                camera = "Camera_Ship_Desk";
-        }
+        DealerRoom const* const dealer = FindDealerRoom(m_VirtualRoom.c_str());
+        char const* const camera = dealer != nullptr ? dealer->DeskCamera : "Camera_0";
         if (IsShownAndParented(Win3DFindByName("NN_Dealer")) &&
             IsShownAndParented(Win3DFindByName("NN_Inventory")))
             HUDPostCommand(USER_INVENTORY_CLOSE, false);
@@ -1634,19 +1626,18 @@ void __cdecl CNavBar::ScriptDone(void* bar, bool /*aborted*/)
 // Retail: 0x00441c70
 bool CNavBar::CharacterClicked(CCharacterObject* character, CharacterRole role)
 {
-    if (m_CharacterPending)
+    if (m_PendingCharacter != nullptr)
         return false;
     if (IsShownAndParented(Win3DFindByName("NN_Dealer")))
         return true;
 
     char const* roomName = nullptr;
-    if (role == CHARACTER_ROLE_EQUIPMENT_DEALER)
-        roomName = "Equipment";
-    else if (role == CHARACTER_ROLE_TRADER)
-        roomName = "Trader";
-    else if (role == CHARACTER_ROLE_SHIP_DEALER)
-        roomName = "ShipDealer";
-    else
+    for (DealerRoom const& dealer : DEALER_ROOMS)
+    {
+        if (dealer.Role == role)
+            roomName = dealer.Name;
+    }
+    if (roomName == nullptr)
         return false;
     if (_stricmp(m_VirtualRoom.c_str(), roomName) == 0)
         return false;
@@ -1666,16 +1657,8 @@ bool CNavBar::CharacterClicked(CCharacterObject* character, CharacterRole role)
         return false;
 
     // The click is not repeated when a change of room is already running.
-    m_CharacterPending = GetClientMouseCursorDrawFlag();
-    m_PendingCharacter = character;
-    if (found->Hotspot != nullptr && found->Hotspot->StateRead != 0)
-    {
-        if (Current == nullptr)
-            Current = found;
-        ActivateButton(Current, found);
-        return true;
-    }
-    OnButtonClicked(found);
+    m_PendingCharacter = GetClientMouseCursorDrawFlag() ? character : nullptr;
+    PressButton(found);
     return true;
 }
 
@@ -1752,10 +1735,9 @@ void CNavBar::DeleteRoomControls()
 void CNavBar::DestroyBar()
 {
     // The launch script may have deleted the bar already.
-    CWin3D* const found = Win3DFindByName("NavBar");
-    if (found == nullptr)
+    CNavBar* const bar = FindNavBar();
+    if (bar == nullptr)
         return;
-    CNavBar* const bar = static_cast<CNavBar*>(found);
     bar->DeleteScaledBackground();
     DeleteRoomControls();
     bar->Destroy();
@@ -1785,21 +1767,13 @@ void CNavBar::OpenButton(unsigned type)
         return;
     if (bar->CButtonMover::IsActive())
         bar->Finish();
-    std::list<NavBarButton>::iterator it;
-    for (it = bar->Buttons.begin(); it != bar->Buttons.end(); ++it)
+    for (NavBarButton& button : bar->Buttons)
     {
-        if (it->Type != type)
-            continue;
-        NavBarButton* const button = &*it;
-        if (button->Hotspot != nullptr && button->Hotspot->StateRead != 0)
+        if (button.Type == type)
         {
-            if (bar->Current == nullptr)
-                bar->Current = button;
-            bar->ActivateButton(bar->Current, button);
+            bar->PressButton(&button);
             return;
         }
-        bar->OnButtonClicked(button);
-        return;
     }
 }
 
@@ -1855,10 +1829,8 @@ bool CNavBar::HasServiceWindow()
 // Retail: 0x00442790
 bool CNavBar::IsBarAnimating()
 {
-    CWin3D* const found = Win3DFindByName("NavBar");
-    if (found == nullptr)
-        return false;
-    return static_cast<CNavBar*>(found)->IsAnimating();
+    CNavBar* const bar = FindNavBar();
+    return bar != nullptr && bar->IsAnimating();
 }
 
 // Retail: 0x004427e0

@@ -13,11 +13,10 @@ struct RenderMode;
 struct PerfOption
 {
     char const* Name;
-    int         IDsName;
-    int         IDsInfo;
-    float       Value;
-    float       Applied;        // the value of the last Apply; -1 for never
+    int         IDsName;        // 0 = not in the options menu
     void        (*Apply)(float);
+    float       Value = 0.f;
+    float       Applied = -1.f; // the value of the last Apply; -1 for never
 };
 
 PerfOption* FindPerfOption(char const* name);

@@ -148,15 +148,28 @@ namespace
         return true;
     }
 
-    // Cuts text at its first ':' and returns the text after it; null when there is none (text
-    // is then left as it is).
-    char* CutAtColon(char* text)
+    // Cuts the text up to the first ':' off rest and returns it. Null when there is no ':'; rest is
+    // then left as it is.
+    char* TakeField(char*& rest)
     {
-        char* const colon = strchr(text, ':');
+        char* const colon = strchr(rest, ':');
         if (colon == nullptr)
             return nullptr;
         *colon = '\0';
-        return colon + 1;
+        char* const field = rest;
+        rest = colon + 1;
+        return field;
+    }
+
+    // The server with the ServerSig and the ID of entry, or null.
+    ServerInfo* FindServerByKey(std::vector<ServerInfo>& servers, ServerInfo const& entry)
+    {
+        for (ServerInfo& server : servers)
+        {
+            if (server.ServerSig == entry.ServerSig && server.ID == entry.ID)
+                return &server;
+        }
+        return nullptr;
     }
 
     // A list server's game options record, "p1,p2,...:MaxPlayers:Password:AllowPvp:
@@ -164,50 +177,45 @@ namespace
     // fields before it) or the ID is -1.
     bool ParseServerRecord(char* record, ServerInfo* info)
     {
-        char* field = CutAtColon(record);
-        if (field == nullptr)
+        char* const ports = TakeField(record);
+        if (ports == nullptr)
             return false;
-
         // Split from the right, so Ports holds the list reversed.
-        char* comma = strrchr(record, ',');
+        char* comma = strrchr(ports, ',');
         while (comma != nullptr)
         {
             *comma = '\0';
             info->Ports.push_back((unsigned int)MsvcrtAtoi(comma + 1));
-            comma = strrchr(record, ',');
+            comma = strrchr(ports, ',');
         }
-        info->Ports.push_back((unsigned int)MsvcrtAtoi(record));
+        info->Ports.push_back((unsigned int)MsvcrtAtoi(ports));
 
-        char* next = CutAtColon(field);
-        if (next == nullptr)
+        char const* field = TakeField(record);
+        if (field == nullptr)
             return false;
         info->MaxPlayers = MsvcrtAtoi(field);
 
-        field = next;
-        next = CutAtColon(field);
-        if (next == nullptr)
+        field = TakeField(record);
+        if (field == nullptr)
             return false;
         info->Password = MsvcrtAtoi(field) != 0;
 
-        field = next;
-        next = CutAtColon(field);
-        if (next == nullptr)
+        field = TakeField(record);
+        if (field == nullptr)
             return false;
         info->AllowPvp = MsvcrtAtoi(field) != 0;
 
-        field = next;
-        next = CutAtColon(field);
-        if (next == nullptr)
+        field = TakeField(record);
+        if (field == nullptr)
             return false;
         info->AllowNewPlayers = MsvcrtAtoi(field) != 0;
 
-        field = next;
-        next = CutAtColon(field);
-        if (next == nullptr)
+        field = TakeField(record);
+        if (field == nullptr)
             return false;
         info->ServerSig = field;
 
-        info->ID = (unsigned int)MsvcrtAtoi(next);
+        info->ID = (unsigned int)MsvcrtAtoi(record);
         return info->ID != INVALID_SERVER_ID;
     }
 
@@ -240,34 +248,31 @@ namespace
     // by a wide string that becomes Description; false when a ':' is missing.
     bool ParseHostReply(char* data, ServerInfo& info)
     {
-        char* field = CutAtColon(data);
+        char const* field = TakeField(data);
         if (field == nullptr)
             return false;
-        info.AllowPvp = MsvcrtAtoi(data) != 0;
+        info.AllowPvp = MsvcrtAtoi(field) != 0;
 
-        char* next = CutAtColon(field);
-        if (next == nullptr)
+        field = TakeField(data);
+        if (field == nullptr)
             return false;
         info.AllowNewPlayers = MsvcrtAtoi(field) != 0;
 
-        field = next;
-        next = CutAtColon(field);
-        if (next == nullptr)
+        field = TakeField(data);
+        if (field == nullptr)
             return false;
         info.Version = (unsigned int)MsvcrtAtoi(field);
 
-        field = next;
-        next = CutAtColon(field);
-        if (next == nullptr)
+        field = TakeField(data);
+        if (field == nullptr)
             return false;
         info.ID = (unsigned int)MsvcrtAtoi(field);
 
-        field = next;
-        next = CutAtColon(field);
-        if (next == nullptr)
+        field = TakeField(data);
+        if (field == nullptr)
             return false;
         info.ServerSig = field;
-        info.Description = reinterpret_cast<wchar_t const*>(next);
+        info.Description = reinterpret_cast<wchar_t const*>(data);
         return true;
     }
 
@@ -599,15 +604,7 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* message)
             continue;
 
         // The entry with the same ID and ServerSig, appended when there is none.
-        ServerInfo* match = nullptr;
-        for (ServerInfo& server : m_Servers)
-        {
-            if (server.ID == info.ID && server.ServerSig == info.ServerSig)
-            {
-                match = &server;
-                break;
-            }
-        }
+        ServerInfo* match = FindServerByKey(m_Servers, info);
         if (match == nullptr)
         {
             m_Servers.push_back(info);
@@ -661,33 +658,19 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* response)
     RemovePendingDirect(info);
     RemoveRetryDirect(info);
 
-    for (ServerInfo& server : m_Servers)
-    {
-        if (server.ServerSig != info.ServerSig || server.ID != info.ID)
-            continue;
-
-        RefreshServer(server, info);
-        m_ServerListChanged = true;
-        return;
-    }
-
-    m_Servers.push_back(info);
+    ServerInfo* const known = FindServerByKey(m_Servers, info);
+    if (known != nullptr)
+        RefreshServer(*known, info);
+    else
+        m_Servers.push_back(info);
     m_ServerListChanged = true;
 }
 
 // Retail: 0x005a9990
 ServerWaitResult CLoginMgr::Connect(bool disconnectFirst)
 {
-    if (disconnectFirst && m_ConnectedFlag && GetPlayerConnectionID() != 0)
-    {
-        g_Server->DisConnect(GetPlayerConnectionID(), FLConnection::NONE);
-        g_ServerDisconnected = false;
-        g_ServerConnected = false;
-        m_LoginResponse = false;
-        m_CharacterInfoArrived = false;
-        Characters.Free();
-        m_CharacterSelectResponse = false;
-    }
+    if (disconnectFirst && m_ConnectedFlag)
+        Logout();
 
     m_ConnectedFlag = false;
 
@@ -905,16 +888,7 @@ ServerWaitResult CLoginMgr::CreateNewCharacter(CreateCharacterInfo const& info)
         return result;
     }
 
-    if (g_Server == nullptr)
-    {
-        return SERVER_WAIT_FAILED;
-    }
-
-    // RequestCharacterInfo's body again; its success becomes a refusal.
-    m_CharacterInfoArrived = false;
-    Characters.Free();
-    g_Server->CharacterInfoReq(GetPlayerConnectionID(), false);
-    result = WaitForServerResponse(&m_CharacterInfoArrived, SERVER_WAIT_DIALOG_SECONDS, SERVER_WAIT_LIMIT_SECONDS);
+    result = RequestCharacterInfo();
     if (result == SERVER_WAIT_ANSWERED)
     {
         result = SERVER_WAIT_NAME_REFUSED;
@@ -1066,18 +1040,6 @@ bool CLoginMgr::RequestServerList()
 // Helpers local to this file.
 namespace
 {
-    // The entry with entry's ServerSig and ID, or null. Only asked when that ServerSig is not
-    // empty.
-    ServerInfo* FindServerByKey(std::vector<ServerInfo>& servers, ServerInfo const& entry)
-    {
-        for (ServerInfo& server : servers)
-        {
-            if (server.ServerSig == entry.ServerSig && server.ID == entry.ID)
-                return &server;
-        }
-        return nullptr;
-    }
-
     // The match RemovePendingDirect / RemoveRetryDirect share.
     bool IsSameDirectServer(ServerInfo const& entry, ServerInfo const& server)
     {
@@ -1447,15 +1409,7 @@ bool CLoginMgr::SelectAutoCharacter()
 // Retail: 0x005ab1f0
 bool CLoginMgr::SelectCharacterByID(CharacterID const& charID)
 {
-    MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
-    while (Characters.Traverse(node, true))
-    {
-        if (node->Data->ID == charID)
-        {
-            return SelectCharacter(node->Data);
-        }
-    }
-    return SelectCharacter(nullptr);
+    return SelectCharacter(FindCharacterByID(charID));
 }
 
 // The reply flag alone decides whether to apply the selected character after the wait.

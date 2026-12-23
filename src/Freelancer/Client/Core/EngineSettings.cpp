@@ -29,14 +29,16 @@ namespace
     const int RP9_MAX_ANISOTROPY = 1;
     const int DEFAULT_MAX_ANISOTROPY = 16;
 
-    // Null when the DLL is not loaded.
-    template <typename SetterType>
-    SetterType FindSetter(char const* module, char const* name)
+    // Calls the exported function of an engine DLL. Does nothing when the DLL is not loaded.
+    template <typename SetterType, typename... Args>
+    void CallSetter(char const* module, char const* name, Args... args)
     {
         HMODULE const handle = GetModuleHandleA(module);
         if (handle == nullptr)
-            return nullptr;
-        return reinterpret_cast<SetterType>(GetProcAddress(handle, name));
+            return;
+        SetterType const setter = reinterpret_cast<SetterType>(GetProcAddress(handle, name));
+        if (setter != nullptr)
+            setter(args...);
     }
 
     bool s_MuteWhenInactive = true;
@@ -96,11 +98,8 @@ namespace
     {
         if (value == original)
             return;
-        decltype(&Rp9SetTextureStageDefault) const setter =
-            FindSetter<decltype(&Rp9SetTextureStageDefault)>("RP9.dll",
-                                                             "Rp9SetTextureStageDefault");
-        if (setter != nullptr)
-            setter(d3d8Type, (unsigned long)value);
+        CallSetter<decltype(&Rp9SetTextureStageDefault)>("RP9.dll", "Rp9SetTextureStageDefault",
+                                                         d3d8Type, (unsigned long)value);
     }
 
     const DecompExtended::Key ENGINE_KEYS[] = {
@@ -171,59 +170,34 @@ void UpdateAudioFocus(bool active)
     float const volume = InactiveVolume();
     long const offset = active || volume <= 0.0f || volume >= 1.0f
                             ? 0 : (long)std::round(2000.0 * std::log10(volume));
-    auto const effects = FindSetter<decltype(&SoundManagerSetFocusOffset)>(
-        "SoundManager.dll", "SoundManagerSetFocusOffset");
-    auto const music = FindSetter<decltype(&SoundStreamerSetFocusOffset)>(
-        "SoundStreamer.dll", "SoundStreamerSetFocusOffset");
-    if (effects != nullptr)
-        effects(offset);
-    if (music != nullptr)
-        music(offset);
+    CallSetter<decltype(&SoundManagerSetFocusOffset)>(
+        "SoundManager.dll", "SoundManagerSetFocusOffset", offset);
+    CallSetter<decltype(&SoundStreamerSetFocusOffset)>(
+        "SoundStreamer.dll", "SoundStreamerSetFocusOffset", offset);
 }
 
 void SendEngineSettings()
 {
-    decltype(&SoundManagerSetGlobalFocus) const soundFocus =
-        FindSetter<decltype(&SoundManagerSetGlobalFocus)>("SoundManager.dll",
-                                                          "SoundManagerSetGlobalFocus");
-    if (soundFocus != nullptr)
-        soundFocus(InactiveVolume() > 0.0f);
-    decltype(&SoundStreamerSetGlobalFocus) const streamFocus =
-        FindSetter<decltype(&SoundStreamerSetGlobalFocus)>("SoundStreamer.dll",
-                                                           "SoundStreamerSetGlobalFocus");
-    if (streamFocus != nullptr)
-        streamFocus(InactiveVolume() > 0.0f);
+    CallSetter<decltype(&SoundManagerSetGlobalFocus)>(
+        "SoundManager.dll", "SoundManagerSetGlobalFocus", InactiveVolume() > 0.0f);
+    CallSetter<decltype(&SoundStreamerSetGlobalFocus)>(
+        "SoundStreamer.dll", "SoundStreamerSetGlobalFocus", InactiveVolume() > 0.0f);
     UpdateAudioFocus(ClientAppIsActive());
-    decltype(&SoundManagerSetLoadWaves) const loadWaves =
-        FindSetter<decltype(&SoundManagerSetLoadWaves)>("SoundManager.dll",
-                                                        "SoundManagerSetLoadWaves");
-    if (loadWaves != nullptr)
-        loadWaves(s_LoadSoundEffects);
+    CallSetter<decltype(&SoundManagerSetLoadWaves)>(
+        "SoundManager.dll", "SoundManagerSetLoadWaves", s_LoadSoundEffects);
 
-    decltype(&RendCompSetSingleLodDistance) const lodDistance =
-        FindSetter<decltype(&RendCompSetSingleLodDistance)>("RendComp.dll",
-                                                            "RendCompSetSingleLodDistance");
-    if (lodDistance != nullptr)
-        lodDistance(s_SingleLodDrawDistance);
+    CallSetter<decltype(&RendCompSetSingleLodDistance)>(
+        "RendComp.dll", "RendCompSetSingleLodDistance", s_SingleLodDrawDistance);
 
     ApplyTextureStageDefault(D3D8_TSS_MAG_FILTER, s_TextureMagFilter, TEXTURE_FILTER_LINEAR);
     ApplyTextureStageDefault(D3D8_TSS_MIN_FILTER, s_TextureMinFilter, TEXTURE_FILTER_LINEAR);
     ApplyTextureStageDefault(D3D8_TSS_MIP_FILTER, g_RenderMipFilter, TEXTURE_FILTER_POINT);
     ApplyTextureStageDefault(D3D8_TSS_MAX_ANISOTROPY, s_MaxAnisotropy, RP9_MAX_ANISOTROPY);
-    decltype(&Rp9SetLogStreamSourceErrors) const logStreamSource =
-        FindSetter<decltype(&Rp9SetLogStreamSourceErrors)>("RP9.dll",
-                                                           "Rp9SetLogStreamSourceErrors");
-    if (logStreamSource != nullptr)
-        logStreamSource(s_LogStreamSourceErrors);
-    decltype(&Rp9SetAdapterIndex) const adapterIndex =
-        FindSetter<decltype(&Rp9SetAdapterIndex)>("RP9.dll", "Rp9SetAdapterIndex");
-    if (adapterIndex != nullptr)
-        adapterIndex((unsigned long)s_AdapterIndex);
-    decltype(&Rp9SetMultiSampleCount) const multiSampleCount =
-        FindSetter<decltype(&Rp9SetMultiSampleCount)>("RP9.dll", "Rp9SetMultiSampleCount");
-    if (multiSampleCount != nullptr)
-        multiSampleCount((unsigned long)s_MultiSampleCount);
-    decltype(&Rp9SetVSync) const vsync = FindSetter<decltype(&Rp9SetVSync)>("RP9.dll", "Rp9SetVSync");
-    if (vsync != nullptr)
-        vsync(s_VSync);
+    CallSetter<decltype(&Rp9SetLogStreamSourceErrors)>(
+        "RP9.dll", "Rp9SetLogStreamSourceErrors", s_LogStreamSourceErrors);
+    CallSetter<decltype(&Rp9SetAdapterIndex)>(
+        "RP9.dll", "Rp9SetAdapterIndex", (unsigned long)s_AdapterIndex);
+    CallSetter<decltype(&Rp9SetMultiSampleCount)>(
+        "RP9.dll", "Rp9SetMultiSampleCount", (unsigned long)s_MultiSampleCount);
+    CallSetter<decltype(&Rp9SetVSync)>("RP9.dll", "Rp9SetVSync", s_VSync);
 }

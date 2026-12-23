@@ -202,15 +202,25 @@ void IClientImpl::SendServerGFDestroyCharacter(unsigned int /*clientID*/, unsign
 {
 }
 
+namespace
+{
+    // The caller owns the record: some record types cannot be copied.
+    template <typename RecordType>
+    void ReadRecord(const unsigned char* data, unsigned int size, RecordType* outRecord)
+    {
+        MarshalBuffer buffer;
+        buffer.UseReadBuffer(data, (int)size);
+        outRecord->Unmarshal(&buffer);
+    }
+} // namespace
+
 // FLPACKET_SERVER_GFUPDATECHAR: the unmarshalled character into its room.
 // Retail: 0x00437640
 void IClientImpl::SendServerGFUpdateChar(unsigned int /*clientID*/, const unsigned char* data,
                                          unsigned int size)
 {
-    MarshalBuffer buffer;
-    buffer.UseReadBuffer(data, (int)size);
     CharacterProperties properties;
-    properties.Unmarshal(&buffer);
+    ReadRecord(data, size, &properties);
     UpsertClientLocationRoomCharacter(properties);
 }
 
@@ -226,10 +236,8 @@ void IClientImpl::SendServerGFCompleteCharList(unsigned int /*clientID*/, unsign
 void IClientImpl::SendServerGFScriptBehavior(unsigned int /*clientID*/, const unsigned char* data,
                                              unsigned int size)
 {
-    MarshalBuffer buffer;
-    buffer.UseReadBuffer(data, (int)size);
     ScriptBehavior behavior;
-    behavior.Unmarshal(&buffer);
+    ReadRecord(data, size, &behavior);
     UpsertClientLocationRoomScriptBehavior(behavior);
 }
 
@@ -253,10 +261,8 @@ void IClientImpl::SendServerGFCompleteScriptBehaviorList(unsigned int /*clientID
 void IClientImpl::SendServerGFUpdateAmbientScript(unsigned int /*clientID*/, const unsigned char* data,
                                                   unsigned int size)
 {
-    MarshalBuffer buffer;
-    buffer.UseReadBuffer(data, (int)size);
     AmbientScriptProperties properties;
-    properties.Unmarshal(&buffer);
+    ReadRecord(data, size, &properties);
     UpsertClientLocationRoomAmbientScript(properties);
 }
 
@@ -289,10 +295,8 @@ void IClientImpl::SendServerGFDestroyMissionComputer(unsigned int /*clientID*/, 
 void IClientImpl::SendServerGFUpdateMissionComputer(unsigned int /*clientID*/, const unsigned char* data,
                                                     unsigned int size)
 {
-    MarshalBuffer buffer;
-    buffer.UseReadBuffer(data, (int)size);
     MissionVendorProperties properties;
-    properties.Unmarshal(&buffer);
+    ReadRecord(data, size, &properties);
     UpsertClientLocationBaseMissionOffer(properties);
 }
 
@@ -308,10 +312,8 @@ void IClientImpl::SendServerGFCompleteMissionComputerList(unsigned int /*clientI
 void IClientImpl::SendServerGFMissionVendorAcceptance(unsigned int /*clientID*/, const unsigned char* data,
                                                       unsigned int size)
 {
-    MarshalBuffer buffer;
-    buffer.UseReadBuffer(data, (int)size);
     MissionVendorAcceptanceInfo acceptance;
-    acceptance.Unmarshal(&buffer);
+    ReadRecord(data, size, &acceptance);
     CNNMissionVendor::OnAcceptResult(acceptance);
 }
 
@@ -336,10 +338,8 @@ void IClientImpl::SendServerGFDestroyNewsBroadcast(unsigned int /*clientID*/, un
 void IClientImpl::SendServerGFUpdateNewsBroadcast(unsigned int /*clientID*/, const unsigned char* data,
                                                   unsigned int size)
 {
-    MarshalBuffer buffer;
-    buffer.UseReadBuffer(data, (int)size);
     NewsBroadcastProperties properties;
-    properties.Unmarshal(&buffer);
+    ReadRecord(data, size, &properties);
     UpsertClientLocationBaseNews(properties);
 }
 
@@ -434,17 +434,11 @@ void IClientImpl::SendServerMarkObj(unsigned int /*clientID*/, unsigned int obje
 {
     CClientGameobj* found = ClientObjDB_FindObject(objectID, ClientGameobjKind::SHIP);
     if (found == nullptr)
-    {
         found = ClientObjDB_FindObject(objectID, ClientGameobjKind::SOLAR);
-        if (found == nullptr)
-        {
-            found = ClientObjDB_FindObject(objectID, ClientGameobjKind::LOOT);
-            if (found == nullptr)
-            {
-                return;
-            }
-        }
-    }
+    if (found == nullptr)
+        found = ClientObjDB_FindObject(objectID, ClientGameobjKind::LOOT);
+    if (found == nullptr)
+        return;
     static_cast<CClientSimpleGameobj*>(found)->SetWatchListed(
         (int)GetPlayerConnectionID(), markType == MARK_OBJ_MARK);
 }
