@@ -5,7 +5,7 @@
 
 #pragma once
 
-// UPDATEOBJECT, FIREWEAPON, SETTARGET and TRACTOROBJECTS carry their argument record itself.
+// Every packet whose methods have one argument record carries that record itself.
 
 struct PayloadCommonChatMsg
 {
@@ -17,30 +17,6 @@ struct PayloadCommonChatMsg
     unsigned int SenderID;
     unsigned int Size;
     void* Buffer;              // owned by the packet
-};
-
-struct PayloadCommonActivateEquip
-{
-    unsigned int ObjectID;
-    unsigned char Activate;
-    unsigned short EquipID;
-};
-
-struct PayloadCommonActivateCruise
-{
-    unsigned int ObjectID;
-    unsigned char Activate;
-    // The instant flag of CEEngine::EngageCruise: an engaged cruise is charged at once, a
-    // disengaged one starts the disruption timer.
-    unsigned char DisruptCruise;
-};
-
-struct PayloadCommonGoTradelane
-{
-    unsigned int ObjectID;
-    unsigned int TradelaneRing1;
-    unsigned int TradelaneRing2;
-    unsigned char MidLane;    // enters without the approach
 };
 
 // To the client only the ship is sent and the rings are 0.
@@ -76,19 +52,6 @@ struct PayloadCommonPlayerTrade
     unsigned int EquipCount;    // as EquipArchID
     float EquipStatus;          // ADD_TRADE_EQUIP
     unsigned short EquipID;     // as EquipArchID
-};
-
-struct PayloadCommonJettisonCargo
-{
-    unsigned int ObjectID;
-    unsigned short ItemID;
-    unsigned int Count;
-};
-
-struct PayloadCommonActivateThrusters
-{
-    unsigned int ObjectID;
-    unsigned char Activate;
 };
 
 // The two texts are flattened FmtStrs.

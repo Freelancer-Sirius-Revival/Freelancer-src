@@ -129,15 +129,17 @@ public:
     PayloadCommonChatMsg Wire{};
 };
 
-using CCommonActivateEquipPacket = CLocalPacket<FLPACKET_COMMON_ACTIVATEEQUIP, PayloadCommonActivateEquip>;
+using CCommonActivateEquipPacket = CLocalPacket<FLPACKET_COMMON_ACTIVATEEQUIP, ActivateEquipInfo>;
 
 using CCommonSetTargetPacket = CLocalPacket<FLPACKET_COMMON_SETTARGET, SetTargetInfo>;
 
-using CCommonActivateCruisePacket = CLocalPacket<FLPACKET_COMMON_ACTIVATECRUISE, PayloadCommonActivateCruise>;
+// DisruptCruise is the instant flag of CEEngine::EngageCruise: an engaged cruise is charged at once, a
+// disengaged one starts the disruption timer.
+using CCommonActivateCruisePacket = CLocalPacket<FLPACKET_COMMON_ACTIVATECRUISE, ActivateCruiseInfo>;
 
-using CCommonActivateThrustersPacket = CLocalPacket<FLPACKET_COMMON_ACTIVATETHRUSTERS, PayloadCommonActivateThrusters>;
+using CCommonActivateThrustersPacket = CLocalPacket<FLPACKET_COMMON_ACTIVATETHRUSTERS, ActivateThrustersInfo>;
 
-using CCommonGoTradeLanePacket = CLocalPacket<FLPACKET_COMMON_GOTRADELANE, PayloadCommonGoTradelane>;
+using CCommonGoTradeLanePacket = CLocalPacket<FLPACKET_COMMON_GOTRADELANE, GoTradelaneInfo>;
 
 using CCommonStopTradeLanePacket = CLocalPacket<FLPACKET_COMMON_STOPTRADELANE, PayloadCommonStopTradelane>;
 
@@ -157,7 +159,7 @@ public:
 
 using CCommonSetVisitedStatePacket = CLocalBufferPacket<FLPACKET_COMMON_SET_VISITED_STATE>;
 
-using CCommonJettisonCargoPacket = CLocalPacket<FLPACKET_COMMON_JETTISONCARGO, PayloadCommonJettisonCargo>;
+using CCommonJettisonCargoPacket = CLocalPacket<FLPACKET_COMMON_JETTISONCARGO, JettisonCargoInfo>;
 
 using CCommonRequestBestPathPacket = CLocalBufferPacket<FLPACKET_COMMON_REQUEST_BEST_PATH>;
 
