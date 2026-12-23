@@ -451,8 +451,6 @@ SERVER_API int __cdecl InZones(unsigned int systemID, const Vector& position, fl
     query.center = position;
     query.radius = radius;
     SpatialQueryResult hits;
-    hits.Capacity = sizeof(hits.Items) / sizeof(hits.Items[0]);
-    hits.Count = 0;
     SpatialFill(tree, &query, &hits);
 
     for (unsigned int index = 0; index < hits.Count; ++index)
@@ -484,8 +482,6 @@ SERVER_API int __cdecl InZones(unsigned int systemID, const Transform& transform
     query.angleY = angleY;
     query.distance = distance;
     SpatialQueryResult hits;
-    hits.Capacity = sizeof(hits.Items) / sizeof(hits.Items[0]);
-    hits.Count = 0;
     SpatialFillFrustum(tree, &query, &hits);
 
     for (unsigned int index = 0; index < hits.Count; ++index)

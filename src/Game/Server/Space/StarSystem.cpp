@@ -575,8 +575,6 @@ unsigned int CStarSystem::ScanObjects(unsigned int* outIDs, unsigned int maxCoun
     sphere.center = *pos;
     sphere.radius = radius;
     SpatialQueryResult found;
-    found.Capacity = (unsigned)_countof(found.Items);
-    found.Count = 0;
     bucket->QuerySphere(&sphere, &found);
 
     for (unsigned int index = 0; index < found.Count; ++index)
@@ -640,8 +638,6 @@ void CStarSystem::UpdateNearShips(float step)
         return;
 
     SpatialQueryResult scan;
-    scan.Capacity = (unsigned)_countof(scan.Items);
-    scan.Count = 0;
 
     for (CObserver& view : m_Players)
     {

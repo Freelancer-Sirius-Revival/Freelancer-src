@@ -16,12 +16,14 @@ struct SpatialEntry
     float Radius;
 };
 
-// A query adds to the result and does not reset Count. Capacity needs a value before.
+// A query adds to the result and does not reset Count.
 struct SpatialQueryResult
 {
-    unsigned Capacity;
-    unsigned Count;
-    void* Items[0x800];
+    static constexpr unsigned MAX_ITEMS = 0x800;
+
+    unsigned Capacity = MAX_ITEMS;
+    unsigned Count = 0;
+    void* Items[MAX_ITEMS];
 
     // Null is left out, and so is everything after Capacity.
     void Append(void* object);

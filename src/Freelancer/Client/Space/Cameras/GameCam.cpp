@@ -483,8 +483,6 @@ namespace
         query.center = playerPos;
         query.radius = NAMED_ZONE_QUERY_RADIUS;
         SpatialQueryResult result;
-        result.Capacity = _countof(result.Items);
-        result.Count = 0;
         std::set<unsigned> inside;
         if (SpatialFill(system->GetZoneTree(), &query, &result) != 0)
         {
@@ -525,8 +523,6 @@ namespace
         query.center = playerPos;
         query.radius = SOLAR_QUERY_RADIUS;
         SpatialQueryResult result;
-        result.Capacity = _countof(result.Items);
-        result.Count = 0;
         if (bucket == nullptr || SpatialFill(bucket, &query, &result) == 0)
             return;
 
@@ -575,8 +571,6 @@ namespace
         query.center = playerPos;
         query.radius = ZONE_QUERY_RADIUS;
         SpatialQueryResult result;
-        result.Capacity = _countof(result.Items);
-        result.Count = 0;
         if (SpatialFill(zones, &query, &result) == 0)
             return;
 

@@ -1514,8 +1514,6 @@ namespace
         query.center = position;
         query.radius = ATMOSPHERE_QUERY_RADIUS;
         SpatialQueryResult found;
-        found.Capacity = sizeof(found.Items) / sizeof(found.Items[0]);
-        found.Count = 0;
         if ((unsigned)bucket->QuerySphere(&query, &found) == 0)
             return nullptr;
 

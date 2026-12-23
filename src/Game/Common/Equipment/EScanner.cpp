@@ -126,8 +126,6 @@ int ScanList::AddInRange(Vector const& pos, float range, IObjDB* db, unsigned ty
             sphere.center = pos;
             sphere.radius = range;
             SpatialQueryResult query;
-            query.Capacity = sizeof(query.Items) / sizeof(query.Items[0]);
-            query.Count = 0;
 
             if (bucket->QuerySphere(&sphere, &query) != 0)
             {

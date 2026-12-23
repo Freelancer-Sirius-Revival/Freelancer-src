@@ -456,8 +456,6 @@ namespace
         query.center = *cameraPos;
         query.radius = SPATIAL_UPDATE_RADIUS;
         SpatialQueryResult result;
-        result.Capacity = (unsigned)_countof(result.Items);
-        result.Count = 0;
         SpatialFill(spatial, &query, &result);
 
         for (unsigned index = 0; index < result.Count; ++index)
