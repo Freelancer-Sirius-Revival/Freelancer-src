@@ -1075,7 +1075,7 @@ void PlayerData::UpdateSavedCharacter(WrittenState const& written)
 // Writes name, rank, house and rep_group.
 void PlayerData::WriteSaveReputation(FILE* out, WrittenState& written) const
 {
-    written.Relations.resize(GlobalReputation::GroupCount());
+    written.Relations.resize(VIBE_RELATION_CAPACITY);
     unsigned int affiliation = NO_AFFILIATION;
     unsigned char relationCount = 0;
     FmtStr unusedNameA;

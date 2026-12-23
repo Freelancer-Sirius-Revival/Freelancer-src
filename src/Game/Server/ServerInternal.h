@@ -46,6 +46,9 @@ void PlayerDB_RemoveFromPlayerLists(unsigned int sessionID);
 
 // PubReputation.cpp. NO_VIBE_ID without a free id.
 unsigned int Server_VibeID_Alloc();
+// The room that Reputation::Vibe::Get needs for the relations, whose count is an unsigned char. A
+// character file can name a group in several `house` lines, so there can be more relations than groups.
+constexpr unsigned int VIBE_RELATION_CAPACITY = 256;
 
 // PlayerDB.cpp
 constexpr int ACCOUNT_NAME_FILE_CHARS = 1024;
