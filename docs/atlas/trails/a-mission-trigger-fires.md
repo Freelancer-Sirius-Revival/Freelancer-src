@@ -66,7 +66,7 @@ When a player enters a base, [[Server::IServerImpl::BaseEnter]] sends `BASE_ENTE
 
 :::excerpt CMissionScript::OnBaseEnter
 from: if \(m_NeedsObjectiveRenumber\)
-to: DispatchTriggerEvent\(Message::BASE_ENTER, baseEnter\);
+to: DispatchTriggerEvent\(Message::BASE_ENTER, &baseEnter\);
 :::
 
 ## Active trigger evaluation
