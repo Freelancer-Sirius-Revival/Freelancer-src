@@ -61,19 +61,12 @@ namespace
                 }
                 return matched;
             }
+            // Some characters fold to 0, so the ends are tested before the comparison.
             if (patternChar == '\0')
-            {
-                if (*name == '\0')
-                    return 1;
-                if (FoldUTFWildChar(patternChar) != FoldUTFWildChar(*name))
-                    return 0;
-            }
-            else if (patternChar != '?')
-            {
-                if (FoldUTFWildChar(patternChar) != FoldUTFWildChar(*name))
-                    return 0;
-            }
-            else if (*name == '\0')
+                return *name == '\0' ? 1 : 0;
+            if (*name == '\0')
+                return 0;
+            if (patternChar != '?' && FoldUTFWildChar(patternChar) != FoldUTFWildChar(*name))
                 return 0;
             patternChar = pattern[1];
             pattern = pattern + 1;
