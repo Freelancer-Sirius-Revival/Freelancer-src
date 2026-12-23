@@ -129,8 +129,6 @@ namespace
         DosDateTimeToFileTime((WORD)packed, (WORD)(packed >> 16), out);
     }
 
-    constexpr unsigned long ALL_FILES_MASK = 0x002A2E2A;
-
     constexpr unsigned long MAPPED_PAGE_SIZE = 0x1000;
 
     const char* FindUTFComponentEnd(const char* cursor)
@@ -150,18 +148,7 @@ UTFWalker::UTFWalker(bool largeNodes, const char* archivePath)
       m_ReadableSize(0), m_LastRecordOffset(0), m_DataSection(0), m_RootHandle(nullptr),
       m_Strings(nullptr), m_StringsReadable(0), m_SafeNameEnd(0), m_FreeCount(0), m_LastError(0)
 {
-    std::memset(&m_FirstBlock, 0, sizeof(m_FirstBlock));
     std::memset(m_ArchiveTimes, 0, sizeof(m_ArchiveTimes));
-}
-
-UTFWalker::~UTFWalker()
-{
-    while (m_FirstBlock.Next != nullptr)
-    {
-        UTFFindBlock* block = m_FirstBlock.Next;
-        m_FirstBlock.Next = block->Next;
-        delete block;
-    }
 }
 
 // Small records have no times of their own; they get those of the file.
@@ -338,34 +325,13 @@ int UTFWalker::FindFirst(const char* pattern, WIN32_FIND_DATAA* out, const UTFHa
         remaining = ReadUTFDword(node, UTF_SMALL_COUNT_OR_SIZE);
     }
 
-    UTFFindBlock* block = &m_FirstBlock;
     unsigned long index = 0;
-    unsigned long slotIndex = 0;
-    for (;;)
-    {
-        slotIndex = 0;
-        while (slotIndex < UTF_FIND_BLOCK_SLOTS && block->Slots[slotIndex].Next != nullptr)
-        {
-            ++slotIndex;
-            ++index;
-        }
-        if (slotIndex < UTF_FIND_BLOCK_SLOTS)
-            break;
-        if (block->Next == nullptr)
-        {
-            UTFFindBlock* added =
-                new (std::nothrow) UTFFindBlock{};
-            block->Next = added;
-            if (added == nullptr)
-            {
-                m_LastError = ERROR_OUT_OF_STRUCTURES;
-                return -1;
-            }
-        }
-        block = block->Next;
-    }
+    while (index < m_FindSlots.size() && m_FindSlots[index].Next != nullptr)
+        ++index;
+    if (index == m_FindSlots.size())
+        m_FindSlots.emplace_back();
 
-    UTFFindSlot* slot = &block->Slots[slotIndex];
+    UTFFindSlot* slot = &m_FindSlots[index];
     slot->Next = first;
     slot->Last = nullptr;
     std::strncpy(slot->Pattern, mask, MAX_PATH);
@@ -389,28 +355,15 @@ bool UTFWalker::FindNext(unsigned long id, WIN32_FIND_DATAA* out)
         m_LastError = ERROR_INVALID_HANDLE;
         return false;
     }
+    const char* mask = slot->Pattern;
+    const bool all = std::strcmp(mask, "*") == 0 || std::strcmp(mask, "*.*") == 0;
+    while (slot->Next != m_RootHandle->Node && !all &&
+           MatchUTFWildcard(RecordName(slot->Next), mask) == 0)
+        AdvanceSlot(slot);
     if (slot->Next == m_RootHandle->Node)
     {
         m_LastError = ERROR_NO_MORE_FILES;
         return false;
-    }
-    const char* mask = slot->Pattern;
-    const bool all = mask[0] == '*' &&
-                      (mask[1] == '\0' ||
-                       ReadUTFDword(reinterpret_cast<const unsigned char*>(mask), 0) == ALL_FILES_MASK);
-    if (!all && MatchUTFWildcard(RecordName(slot->Next), mask) == 0)
-    {
-        for (;;)
-        {
-            AdvanceSlot(slot);
-            if (slot->Next == m_RootHandle->Node)
-            {
-                m_LastError = ERROR_NO_MORE_FILES;
-                return false;
-            }
-            if (MatchUTFWildcard(RecordName(slot->Next), mask) != 0)
-                break;
-        }
     }
 
     const unsigned char* record = slot->Next;
@@ -644,16 +597,8 @@ UTFHandle* UTFWalker::AllocHandle(const unsigned char* node)
 
 UTFFindSlot* UTFWalker::SlotFromID(unsigned long id)
 {
-    unsigned long index = id - 1;
-    UTFFindBlock* block = &m_FirstBlock;
-    while (index >= UTF_FIND_BLOCK_SLOTS)
-    {
-        block = block->Next;
-        if (block == nullptr)
-            return nullptr;
-        index = index - UTF_FIND_BLOCK_SLOTS;
-    }
-    return &block->Slots[index];
+    const unsigned long index = id - 1;
+    return index < m_FindSlots.size() ? &m_FindSlots[index] : nullptr;
 }
 
 void UTFWalker::AdvanceSlot(UTFFindSlot* slot) const

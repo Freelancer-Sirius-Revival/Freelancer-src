@@ -176,6 +176,24 @@ int DACOM_API CMemFileSystem::GetFilePosition(unsigned long handle, unsigned lon
     return (int)m_MappedPos;
 }
 
+// Moves the data to a buffer with room for at least size bytes. False without memory for it.
+bool CMemFileSystem::GrowBuffer(unsigned long size)
+{
+    const unsigned long newSize = (size + VIEW_GROWTH_ROOM) & VIEW_PAGE_MASK;
+    void* const newView = VirtualAlloc(nullptr, newSize, MEM_COMMIT, PAGE_READWRITE);
+    if (newView == nullptr)
+        return false;
+    if (m_MappedView != nullptr)
+    {
+        std::memcpy(newView, m_MappedView, m_AllocSize);
+        VirtualFree(m_MappedView, 0, MEM_RELEASE);
+    }
+    m_MappedView = newView;
+    m_AllocSize = newSize;
+    m_MemFlags = m_MemFlags | MEM_FILE_VIRTUAL_ALLOC;
+    return true;
+}
+
 // Returns 1 even when a fixed buffer or lack of memory cuts the data: check bytesWritten.
 int DACOM_API CMemFileSystem::Write(unsigned long handle, const void* buffer, unsigned long size,
                      unsigned long* bytesWritten, const void* positionOverride)
@@ -195,24 +213,8 @@ int DACOM_API CMemFileSystem::Write(unsigned long handle, const void* buffer, un
             else
                 toWrite = m_AllocSize - m_MappedPos;
         }
-        else
-        {
-            const unsigned long newSize = (end + VIEW_GROWTH_ROOM) & VIEW_PAGE_MASK;
-            void* newView = VirtualAlloc(nullptr, newSize, MEM_COMMIT, PAGE_READWRITE);
-            if (newView == nullptr)
-                toWrite = 0;
-            else
-            {
-                if (m_MappedView != nullptr)
-                {
-                    std::memcpy(newView, m_MappedView, m_AllocSize);
-                    VirtualFree(m_MappedView, 0, MEM_RELEASE);
-                }
-                m_MappedView = newView;
-                m_AllocSize = newSize;
-                m_MemFlags = m_MemFlags | MEM_FILE_VIRTUAL_ALLOC;
-            }
-        }
+        else if (!GrowBuffer(end))
+            toWrite = 0;
     }
     if (toWrite != 0)
         std::memcpy(static_cast<char*>(m_MappedView) + m_MappedPos, buffer, toWrite);
@@ -234,19 +236,7 @@ int DACOM_API CMemFileSystem::SetEndOfFile(unsigned long)
     {
         if ((m_MemFlags & MEM_FILE_FIXED_SIZE) != 0)
             return 0;
-        const unsigned long newSize = (m_MappedPos + VIEW_GROWTH_ROOM) & VIEW_PAGE_MASK;
-        void* newView = VirtualAlloc(nullptr, newSize, MEM_COMMIT, PAGE_READWRITE);
-        if (newView != nullptr)
-        {
-            if (m_MappedView != nullptr)
-            {
-                std::memcpy(newView, m_MappedView, m_AllocSize);
-                VirtualFree(m_MappedView, 0, MEM_RELEASE);
-            }
-            m_MappedView = newView;
-            m_MemFlags = m_MemFlags | MEM_FILE_VIRTUAL_ALLOC;
-            m_AllocSize = newSize;
-        }
+        GrowBuffer(m_MappedPos);
     }
     m_LogicalSize = m_MappedPos;
     return 1;
