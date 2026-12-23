@@ -698,22 +698,12 @@ void __cdecl SpacePopSetAttackClamp(bool enabled)
     g_SpacePopAttackClamp = enabled;
 }
 
-// Retail: 0x06eeaee0
-Vector __cdecl SubtractVectors(Vector const& a, Vector const& b)
-{
-    Vector result;
-    result.z = a.z - b.z;
-    result.y = a.y - b.y;
-    result.x = a.x - b.x;
-    return result;
-}
-
 bool __cdecl SpacePopPositionIsExcluded(unsigned int systemID, Vector const& position)
 {
     for (SpacePopExclusionSphere const& sphere : SpacePopSpheresOfSystem(systemID))
     {
         Vector const center = {sphere.x, sphere.y, sphere.z};
-        Vector const delta = SubtractVectors(center, position);
+        Vector const delta = center - position;
         float const square = (float)(
             ((double)delta.z * delta.z + (double)delta.y * delta.y) +
             (double)delta.x * delta.x);

@@ -72,16 +72,6 @@ namespace
         return reader->GetValueFloat(0) != 0.0f;
     }
 
-    // Retail: 0x00423b30
-    Vector Add(Vector const& a, Vector const& b)
-    {
-        Vector out;
-        out.x = a.x + b.x;
-        out.y = a.y + b.y;
-        out.z = a.z + b.z;
-        return out;
-    }
-
     void PlaceAtHardpoint(Transform& xform, Transform const& hardpoint, Vector const& offset)
     {
         xform = hardpoint;
@@ -232,12 +222,12 @@ void CScrollControl::UpdateLayout()
         Vector const position = {CWin3D::Placement.translation.x, CWin3D::Placement.translation.y, CWin3D::Placement.translation.z};
         Vector const controlOffset = {Offset.x, Offset.y, Offset.z};
 
-        PlaceAtHardpoint(m_Back.Xform, m_Back.HP, Add(Add(m_Back.Offset, position), controlOffset));
-        PlaceAtHardpoint(m_Next.Xform, m_Next.HP, Add(Add(m_Next.Offset, position), controlOffset));
-        PlaceAtHardpoint(m_Prev.Xform, m_Prev.HP, Add(Add(m_Prev.Offset, position), controlOffset));
+        PlaceAtHardpoint(m_Back.Xform, m_Back.HP, m_Back.Offset + position + controlOffset);
+        PlaceAtHardpoint(m_Next.Xform, m_Next.HP, m_Next.Offset + position + controlOffset);
+        PlaceAtHardpoint(m_Prev.Xform, m_Prev.HP, m_Prev.Offset + position + controlOffset);
         PlaceAtHardpoint(m_ThumbStart, m_ThumbHP0,
-                         Add(Add(position, m_ThumbOffset0), controlOffset));
-        PlaceAtHardpoint(m_ThumbEnd, m_ThumbHP1, Add(Add(m_ThumbOffset1, position), controlOffset));
+                         position + m_ThumbOffset0 + controlOffset);
+        PlaceAtHardpoint(m_ThumbEnd, m_ThumbHP1, m_ThumbOffset1 + position + controlOffset);
     }
 
     PushInstanceMatrix(&m_Back.Holder, &m_Back.Xform);

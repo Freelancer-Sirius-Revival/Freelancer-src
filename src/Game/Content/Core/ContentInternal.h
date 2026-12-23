@@ -40,7 +40,6 @@ double __cdecl GetContentTimeDistance(double a, double b);
 
 class Vector;
 
-Vector __cdecl SubtractVectors(Vector const& a, Vector const& b);
 
 // The message router sets its timers on this controller.
 extern unsigned int g_SpaceSupportControllerID;

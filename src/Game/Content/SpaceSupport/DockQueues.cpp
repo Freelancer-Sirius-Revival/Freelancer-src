@@ -650,7 +650,7 @@ bool __cdecl IsShipAtDockPoint(unsigned int systemID, unsigned int shipID,
     case TERM_MOOR_MEDIUM:
     case TERM_MOOR_LARGE:
     {
-        Vector const delta = SubtractVectors(shipPosition, hardpoint);
+        Vector const delta = shipPosition - hardpoint;
         return ((double)delta.z * delta.z + (double)delta.y * delta.y) +
                    (double)delta.x * delta.x < BERTH_DOCK_DISTANCE_SQUARED;
     }

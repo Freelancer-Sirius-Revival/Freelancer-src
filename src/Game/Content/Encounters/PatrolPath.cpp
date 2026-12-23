@@ -39,16 +39,6 @@ namespace
 
     DecompExtended::Registration s_PatrolPathKeysRegistration(PATROL_PATH_KEYS);
 
-    // Retail: 0x06f0bb80
-    Vector AddVectors(Vector const& a, Vector const& b)
-    {
-        Vector result;
-        result.z = a.z + b.z;
-        result.y = a.y + b.y;
-        result.x = a.x + b.x;
-        return result;
-    }
-
     // The result decides where ships are placed: z is scaled with the unrounded reciprocal, x and
     // y with the rounded one.
     // Retail: 0x06f37d00
@@ -153,18 +143,18 @@ void PatrolPath::BuildPoints(std::vector<ZonePathLabel*> const& steps)
     for (size_t index = 1; index < steps.size(); ++index)
     {
         ZonePathLabel const& step = *steps[index];
-        bool const fromStart = LengthSquaredXZY(SubtractVectors(current, step.End)) >
-                               LengthSquaredXZY(SubtractVectors(current, step.Start));
+        bool const fromStart = LengthSquaredXZY(current - step.End) >
+                               LengthSquaredXZY(current - step.Start);
         Vector const& nearEnd = fromStart ? step.Start : step.End;
-        Points.push_back(DivideVector(AddVectors(current, nearEnd), 2.0f));
+        Points.push_back(DivideVector(current + nearEnd, 2.0f));
         current = fromStart ? step.End : step.Start;
     }
 
     // The two ends of a loop become one point.
-    Loop = LengthSquaredXZY(SubtractVectors(Points.front(), current)) < LOOP_DISTANCE_SQUARED;
+    Loop = LengthSquaredXZY(Points.front() - current) < LOOP_DISTANCE_SQUARED;
     if (Loop)
     {
-        Vector const sum = AddVectors(current, Points.front());
+        Vector const sum = current + Points.front();
         current.x = sum.x * 0.5f;
         current.y = sum.y * 0.5f;
         current.z = sum.z * 0.5f;

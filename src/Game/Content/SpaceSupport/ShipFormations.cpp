@@ -406,7 +406,7 @@ int __cdecl CountNpcShipsNear(CSystemInfo* system, SpaceObjPlacement const* plac
         {
             if (!(coneRange > 0.0f))
                 continue;
-            Vector const v = SubtractVectors(position, placement->Position);
+            Vector const v = position - placement->Position;
             float vx = v.x;
             float vy = v.y;
             float vz = v.z;

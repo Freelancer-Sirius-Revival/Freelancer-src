@@ -890,7 +890,7 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
             std::vector<CContentShipBase*>::iterator pick = candidates.begin() + index;
             Vector pickPosition;
             (*pick)->GetPosition(&pickPosition);
-            if (FidgetLengthSquared(SubtractVectors(playerPosition, pickPosition)) <
+            if (FidgetLengthSquared(playerPosition - pickPosition) <
                     (double)g_GcsFidgetRangeSquared &&
                 !IsFormationInCombat((*pick)->GetFormationID()))
             {

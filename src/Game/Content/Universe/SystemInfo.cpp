@@ -1328,7 +1328,7 @@ unsigned int CSystemInfo::PickPathDockTarget(std::vector<unsigned int> const& cl
             Matrix orientation;
             pub::SpaceObj::GetLocation(excludeID, excludePosition, orientation);
             pub::SpaceObj::GetLocation(id, objectPosition, orientation);
-            Vector const delta = SubtractVectors(objectPosition, excludePosition);
+            Vector const delta = objectPosition - excludePosition;
             distanceSq = ((double)delta.z * delta.z +
                           (double)delta.y * delta.y) +
                          (double)delta.x * delta.x;

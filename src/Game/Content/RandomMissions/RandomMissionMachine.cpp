@@ -414,7 +414,7 @@ namespace
             }
             else
             {
-                Vector const delta = SubtractVectors(position, center);
+                Vector const delta = position - center;
                 double const distanceSq = (double)delta.z * delta.z +
                                           (double)delta.y * delta.y +
                                           (double)delta.x * delta.x;
