@@ -942,13 +942,12 @@ int AsteroidFtol(double x)
     return (int)(long long)x;
 }
 
-// line: for the message when the lock fails.
-bool CliAsteroid::UploadMesh(VertexMemoryLock* desc, int line)
+bool CliAsteroid::UploadMesh(VertexMemoryLock& outLock)
 {
-    if (!m_Mesh.Upload(*desc))
+    if (!m_Mesh.Upload(outLock))
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
-              __FILE__, line,
+              __FILE__, __LINE__,
               "Vertex buffer copy in asteroid field failed");
         return false;
     }
@@ -993,6 +992,31 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
         return;
     if (m_TestPlacement)
         return;
+
+    IRenderPipeline* const pipe = DALib::g_Pipeline;
+    int savedAlphaRef = 0;
+    pipe->GetRenderState(D3DRS_ALPHAREF, &savedAlphaRef);
+    int savedZWrite = 0;
+    pipe->GetRenderState(D3DRS_ZWRITEENABLE, &savedZWrite);
+
+    // A transparent field has no lighting, only a white ambient light.
+    if (m_MaxAlpha < 1.0f)
+    {
+        pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
+        CEngineLight::ClearRegisteredList();
+        unsigned char const white[3] = {0xff, 0xff, 0xff};
+        EngineLightSetAmbientRGBBytes(white);
+    }
+
+    DrawCubes(cam);
+
+    pipe->SetRenderState(D3DRS_ALPHAREF, savedAlphaRef);
+    pipe->SetRenderState(D3DRS_ZWRITEENABLE, savedZWrite);
+}
+
+// The cubes in the view up to the fill distance. Stops when the vertices cannot be uploaded.
+void CliAsteroid::DrawCubes(CSpaceCamera* cam)
+{
     ICamera* const camera = AsCamera(cam);
     CmnAsteroid::AsteroidField* const cmn = m_CmnField;
 
@@ -1051,24 +1075,8 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
         }
     }
 
-    IRenderPipeline* const pipe = DALib::g_Pipeline;
-    int savedAlphaRef = 0;
-    pipe->GetRenderState(D3DRS_ALPHAREF, &savedAlphaRef);
-
-    bool blendState = m_MaxAlpha < 1.0f;
-    bool fading = m_MaxAlpha < 1.0f;
-
-    // A transparent field has no lighting, only a white ambient light.
-    int savedZWrite = 0;
-    pipe->GetRenderState(D3DRS_ZWRITEENABLE, &savedZWrite);
-    if (fading)
-    {
-        pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
-        CEngineLight::ClearRegisteredList();
-        unsigned char const white[3] = {0xff, 0xff, 0xff};
-        EngineLightSetAmbientRGBBytes(white);
-    }
-
+    bool const fading = m_MaxAlpha < 1.0f;
+    bool blendState = fading;
     D3DMATERIAL8 material = AsteroidMaterial(m_DiffuseColor, m_AmbientColor,
                                              GetGameOption(GAME_OPT_LIGHTING) != 0 && !fading);
 
@@ -1079,8 +1087,24 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
     unsigned long const playerCubeID =
         CmnAsteroid::ComputeCubeID(cmn->ClosestCubePos(camPos));
     bool playerCubeSeen = false;
-    bool first = true;
-    VertexMemoryLock desc = {};
+
+    // One upload for all cubes.
+    bool uploaded = false;
+    VertexMemoryLock lock = {};
+    auto const drawCubeAt = [&](Vector const& cubePos, Matrix const& orient, float alpha)
+    {
+        if (!uploaded && !UploadMesh(lock))
+            return false;
+        uploaded = true;
+
+        Transform cubeXform;
+        cubeXform.rotation = orient;
+        cubeXform.translation = cubePos;
+        SetAsteroidTransform(cubeXform, viewXform);
+        material.Diffuse.a = alpha;
+        m_Mesh.Draw(lock, material, blendState);
+        return true;
+    };
 
     for (int x = minX; x <= maxX; x += m_CubeSize)
     {
@@ -1125,33 +1149,16 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
                                                            freq))
                     continue;
 
-                // One upload for all cubes.
-                if (first)
-                {
-                    first = false;
-                    if (!UploadMesh(&desc, __LINE__))
-                        return;
-                }
-
-                Transform cubeXform;
-                cubeXform.rotation = orient;
-                cubeXform.translation = cubePos;
-                SetAsteroidTransform(cubeXform, viewXform);
-
                 // The last half cube fades out.
+                float alpha = m_MaxAlpha;
                 if (fadeStart < depth)
                 {
-                    float const alpha = (reach - depth) / halfCube * m_MaxAlpha;
-                    material.Diffuse.a = alpha;
+                    alpha *= (reach - depth) / halfCube;
                     if (alpha <= MIN_CUBE_ALPHA)
                         continue;
                 }
-                else
-                {
-                    material.Diffuse.a = m_MaxAlpha;
-                }
-
-                m_Mesh.Draw(desc, material, blendState);
+                if (!drawCubeAt(cubePos, orient, alpha))
+                    return;
             }
         }
     }
@@ -1169,20 +1176,10 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
                 CmnAsteroid::ComputeCubeOrientation(playerCubeID, &orient, cmn->GetRotations(),
                                                       freq))
             {
-                if (first && !UploadMesh(&desc, __LINE__))
-                    return;
-                Transform cubeXform;
-                cubeXform.rotation = orient;
-                cubeXform.translation = playerPos;
-                SetAsteroidTransform(cubeXform, viewXform);
-                material.Diffuse.a = m_MaxAlpha;
-                m_Mesh.Draw(desc, material, blendState);
+                drawCubeAt(playerPos, orient, m_MaxAlpha);
             }
         }
     }
-
-    pipe->SetRenderState(D3DRS_ALPHAREF, savedAlphaRef);
-    pipe->SetRenderState(D3DRS_ZWRITEENABLE, savedZWrite);
 }
 
 // The parts share the lighting. A transparent near field changes it, so it is computed again.

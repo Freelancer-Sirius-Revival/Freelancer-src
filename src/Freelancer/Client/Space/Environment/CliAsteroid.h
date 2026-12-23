@@ -110,8 +110,10 @@ private:
 
     void DrawNearField(CSpaceCamera* cam);
     // The parts of DrawNearField.
+    void DrawCubes(CSpaceCamera* cam);
     bool IsCubeExcluded(Vector const& cubePos, float& outEmptyFreq) const;
-    bool UploadMesh(VertexMemoryLock* desc, int line);
+    // Also sets the render states of the cubes.
+    bool UploadMesh(VertexMemoryLock& outLock);
 };
 
 // fieldINIRel: relative to DATA.
