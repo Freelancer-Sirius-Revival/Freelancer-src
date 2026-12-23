@@ -19,6 +19,7 @@
 #include <aviriff.h>
 #include <stddef.h>
 
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -188,7 +189,7 @@ private:
     IDirectSound* m_DirectSound;
     HWND m_Window;
     float m_Gain;
-    CRITICAL_SECTION m_Lock;
+    std::recursive_mutex m_Lock;
     std::vector<StreamingSound*> m_ActiveStreams;
     std::vector<StreamingSound*> m_PendingStreams;
     HANDLE m_WorkerThread;
