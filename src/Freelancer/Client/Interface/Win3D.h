@@ -174,6 +174,13 @@ public:
     // CWinControl::Show and Hide go through SetProperty instead.
     void ShowAndActivate() { Flags = (unsigned char)(Flags | WIN3D_ACTIVE | WIN3D_VISIBLE); }
     void HideAndDeactivate() { Flags = (unsigned char)(Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE)); }
+    void SetShown(bool shown)
+    {
+        if (shown)
+            ShowAndActivate();
+        else
+            HideAndDeactivate();
+    }
     void AssignFlag(Win3DFlags flag, bool on) { Flags = (unsigned char)((Flags & ~flag) | (on ? flag : 0)); }
 
     char const* ClassName;      // of the factory that created the window

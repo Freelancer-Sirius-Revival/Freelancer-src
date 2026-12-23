@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "Common/FixedString.h"
 #include "Common/ICliObjFactory.h"
 #include "ColorRGB.h"
 #include "Common/Graphics/ArchLod.h"
@@ -51,6 +52,9 @@ namespace Archetype
     public:
         CCliObjArchetype();
         ~CCliObjArchetype();
+        CCliObjArchetype(CCliObjArchetype const&) = delete;
+        // Copies every member but the reference count. The detail levels get their own list.
+        CCliObjArchetype& operator=(CCliObjArchetype const& other);
 
         void AddRef() override;
         void Release() override;
@@ -94,16 +98,17 @@ namespace Archetype
         int m_RefCount;
 
     private:
-        void* m_PendingLoad;
         std::vector<CliMaterialPathPair> m_MaterialPaths;
         std::vector<CliMaterialEntry*> m_ResolvedEntries;
         std::vector<CliDistanceRecord> m_DistanceRecords;
 
     protected:
-        unsigned char m_StateFlags;
+        bool m_CacheBuilt;
+        bool m_MaterialsRealized;
+        bool m_MaterialsHookedUp;
+        bool m_HitEffectsLoaded;
+        bool m_LODPickDone;
 
-        // Copies every member. m_LODHead gets its own copy of the list.
-        void AssignRootMembers(CCliObjArchetype const* src);
         bool BuildMaterialCache(bool applyNow);
     };
 
@@ -149,13 +154,13 @@ namespace Archetype
         // The icon of the nav map.
         char const* ShapeName() const
         {
-            return m_ShapeNameText;
+            return m_ShapeName.Data;
         }
 
     private:
         IDString m_OpenSound;        // open_sound
         IDString m_CloseSound;       // close_sound
-        char m_ShapeNameText[32];     // shape_name
+        FixedString<32> m_ShapeName;  // shape_name
         unsigned m_IDsInfo;           // infocard_ids / ids_info
         bool m_AnimatedTextures; // animated_textures
     };
@@ -397,14 +402,8 @@ namespace Archetype
         IDString FlashParticle;     // "flash_particle_name"
         float FlashRadius;           // "flash_radius"
 
-        unsigned LightAnimLength;
-
-        char LightAnim[0x20];       // "light_anim"
+        FixedString<32> LightAnim;  // "light_anim"
         IDString DryFireSound;      // "dry_fire_sound"
-
-    protected:
-        // Cuts a name that is too long; null empties it.
-        void AssignLightAnim(char const* text);
     };
 
     // Retail: freelancer.exe, class Archetype::CliEQGun.

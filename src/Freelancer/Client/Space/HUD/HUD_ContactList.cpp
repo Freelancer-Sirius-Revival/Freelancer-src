@@ -732,8 +732,8 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
 
     Vector const titlePos = {-0.189f, 0.043f, 0.0f};
     m_FormationTitle = CreateTextControl("FormationTitle", "PageHeader", &titlePos, nullptr, 0.269f,
-                                         0.015f, 1.7f, IDS_FORMATION, FONT_ALIGN_CENTER,
-                                         NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+                                         0.015f, IDS_FORMATION, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                         TEXT_ANCHOR_TOP_LEFT);
     m_FormationTitle->HideAndDeactivate();
 
     for (int index = 0; index < CONTACT_LIST_ROWS; ++index)
@@ -743,15 +743,15 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
         float const rowTop = ROW_TOP - index * ROW_STEP;
         Vector const rangePos = {-0.126f, rowTop + RANGE_ROW_OFFSET, 0.0f};
         m_RangeTexts[index] = CreateTextControl(controlName, "HudSmall", &rangePos, nullptr, 0.043f,
-                                                0.015f, 0.9f, NO_TEXT, FONT_ALIGN_CENTER,
-                                                NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+                                                0.015f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                                TEXT_ANCHOR_CENTER);
         m_RangeTexts[index]->SetClickable(true);
 
         _snprintf(controlName, sizeof(controlName), "ContactListNameText%d", index);
         Vector const namePos = {-0.107f, rowTop + NAME_ROW_OFFSET, 0.0f};
         m_NameTexts[index] = CreateTextControl(controlName, "HudSmall", &namePos, nullptr,
-                                               LABEL_SCALE, ROW_STEP, 0.9f, NO_TEXT,
-                                               FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+                                               LABEL_SCALE, ROW_STEP, NO_TEXT, FONT_ALIGN_START,
+                                               NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         m_NameTexts[index]->SetHomeOffset(namePos);
         m_NameTexts[index]->SetClickable(true);
         m_NameTexts[index]->SetMaxLines(1);

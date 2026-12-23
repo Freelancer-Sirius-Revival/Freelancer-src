@@ -36,7 +36,6 @@
 #include <stdint.h>
 #include <string.h>
 #include <wchar.h>
-#include <sstream>
 #include <string>
 #include <vector>
 
@@ -75,11 +74,6 @@ namespace
         RdlClear(rdl);
         LoadIDsIntoRdl(ids, rdl);
         RdlRemoveLastParagraph(rdl);
-    }
-
-    void SetButtonOffset(CUITextMsgButton* button, Vector const* offset)
-    {
-        button->SetOwnOffset(*offset);
     }
 } // namespace
 
@@ -202,7 +196,7 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
 
     m_StartingDesc->SetAutoScrollbar(true);
 
-    ShowSelection(true);
+    ShowSelection();
 
     m_CharacterName->Activate();
     m_CharacterName->SetMaxLength(_countof(m_Selection->Name) - 1);
@@ -232,20 +226,12 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
     m_Leaving = false;
     m_DataFrameHome = m_DataFrame->Placement.translation;
 
-    // Hidden until the page has moved in.
-    m_CharacterName->HideAndDeactivate();
-    m_BaseCostume->HideAndDeactivate();
-    m_NameLabel->HideAndDeactivate();
-    m_StartingDesc->HideAndDeactivate();
-    m_Title->HideAndDeactivate();
-
-    m_Back->SetSkipUpload(true);
-    m_SelectShip->SetSkipUpload(true);
+    SetMoving(true);
     return true;
 }
 
 // Retail: 0x00560c00
-void CPageCharacterCreate::ShowSelection(bool withCostume)
+void CPageCharacterCreate::ShowSelection()
 {
     m_CharacterName->ClearText();
     m_CharacterName->SetText(m_Selection->Name, nullptr);
@@ -268,17 +254,9 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
         m_StartingDesc->AppendParagraph();
         m_StartingDesc->AppendStyle(TEXT_STYLE_BODY);
         m_StartingDesc->AppendJustify(TEXT_JUSTIFY_CENTER);
-        {
-            std::wstringstream money;
-            money << package->Money << std::ends;
-            {
-                std::wstring const text = money.str();
-                CTextNode const node(text.c_str(), -1);
-                m_StartingDesc->AppendNode(node);
-            }
-            m_StartingDesc->AppendParagraph();
-            m_StartingDesc->AppendParagraph();
-        }
+        m_StartingDesc->AppendNode(CTextNode(std::to_wstring(package->Money).c_str(), -1));
+        m_StartingDesc->AppendParagraph();
+        m_StartingDesc->AppendParagraph();
 
         m_StartingDesc->AppendStyle(TEXT_STYLE_LIST);
         m_StartingDesc->AppendReference(m_ShipLabelText);
@@ -299,9 +277,6 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
             m_StartingDesc->AppendReference(m_PackageDescText);
         }
     }
-
-    if (!withCostume)
-        return;
 
     NewCharPilot const* const pilot = NewChar::g_TheDB->FindPilot(m_Selection->PilotID);
     if (pilot == nullptr)
@@ -358,9 +333,7 @@ void CPageCharacterCreate::Confirm()
     ServerWaitResult const code = g_LoginMgr.CreateNewCharacter(*m_Selection);
     if (code == SERVER_WAIT_ANSWERED)
     {
-        m_LeaveDirection = CHAR_CREATE_LEAVE_CREATED;
-        m_Leaving = true;
-        BeginLeave();
+        BeginLeave(CHAR_CREATE_LEAVE_CREATED);
         return;
     }
     if (code == SERVER_WAIT_NAME_REFUSED)
@@ -368,9 +341,7 @@ void CPageCharacterCreate::Confirm()
         CNNError::RunModal(IDS_ERR_CHARACTER_NAME_IN_USE, false, nullptr);
         return;
     }
-    m_LeaveDirection = CHAR_CREATE_LEAVE_FAILED;
-    m_Leaving = true;
-    BeginLeave();
+    BeginLeave(CHAR_CREATE_LEAVE_FAILED);
 }
 
 // The buttons store the name, Back too; Escape does not.
@@ -394,8 +365,7 @@ bool CPageCharacterCreate::ProcessMessage(unsigned msg, unsigned command, unsign
 
     if (back)
     {
-        m_LeaveDirection = CHAR_CREATE_LEAVE_BACK;
-        BeginLeave();
+        BeginLeave(CHAR_CREATE_LEAVE_BACK);
         return true;
     }
     if (confirm)
@@ -411,8 +381,7 @@ bool CPageCharacterCreate::OnEvent(unsigned msgID)
 {
     if (msgID == USER_CANCEL)
     {
-        m_LeaveDirection = CHAR_CREATE_LEAVE_BACK;
-        BeginLeave();
+        BeginLeave(CHAR_CREATE_LEAVE_BACK);
         return true;
     }
     return false;
@@ -432,27 +401,39 @@ bool CPageCharacterCreate::MouseEvent(Win3DMouseEvent const* event)
     return false;
 }
 
-// Retail: 0x00561b20
-void CPageCharacterCreate::BeginLeave()
+void CPageCharacterCreate::SetMoving(bool moving)
 {
+    m_CharacterName->SetShown(!moving);
+    m_BaseCostume->SetShown(!moving);
+    m_NameLabel->SetShown(!moving);
+    m_StartingDesc->SetShown(!moving);
+    m_Title->SetShown(!moving);
+
+    m_Back->SetSkipUpload(moving);
+    m_SelectShip->SetSkipUpload(moving);
+    m_CharacterName->SetToolTipEnabled(!moving);
+    m_Back->SetToolTipEnabled(!moving);
+    m_SelectShip->SetToolTipEnabled(!moving);
+}
+
+void CPageCharacterCreate::PlaceControls(double slideT)
+{
+    m_Back->SetOwnOffset({(float)slideT, 0.0f, 0.0f});
+    m_SelectShip->SetOwnOffset({(float)(-slideT), 0.0f, 0.0f});
+    Vector const framePosition = {m_DataFrameHome.x, (float)slideT + m_DataFrameHome.y,
+                                  m_DataFrameHome.z};
+    m_DataFrame->SetPosition(&framePosition);
+}
+
+// Retail: 0x00561b20
+void CPageCharacterCreate::BeginLeave(CharacterCreateLeave direction)
+{
+    m_LeaveDirection = direction;
     m_Leaving = true;
     m_SlideT = 0.0;
-
-    m_CharacterName->HideAndDeactivate();
-    m_BaseCostume->HideAndDeactivate();
-    m_NameLabel->HideAndDeactivate();
-    m_StartingDesc->HideAndDeactivate();
-    m_Title->HideAndDeactivate();
-
     m_Back->SetInteractive(false);
     m_SelectShip->SetInteractive(false);
-
-    m_Back->SetSkipUpload(true);
-    m_SelectShip->SetSkipUpload(true);
-    m_CharacterName->SetToolTipEnabled(false);
-    m_Back->SetToolTipEnabled(false);
-    m_SelectShip->SetToolTipEnabled(false);
-
+    SetMoving(true);
     PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
 }
 
@@ -460,8 +441,7 @@ void CPageCharacterCreate::BeginLeave()
 void CPageCharacterCreate::Update()
 {
     bool const hasName = m_CharacterName->GetTextDisplay().GetElementCount() != 0;
-    m_SelectShip->AssignFlag(WIN3D_ACTIVE, hasName);
-    m_SelectShip->SetInteractive(m_SelectShip->HasFlag(WIN3D_ACTIVE));
+    m_SelectShip->SetAvailable(hasName);
 
     if (m_SlideT <= SLIDE_IN_END && !m_Leaving)
     {
@@ -471,30 +451,12 @@ void CPageCharacterCreate::Update()
 
         if (m_SlideT < 0.0)
         {
-            Vector const backOffset = {(float)m_SlideT, 0.0f, 0.0f};
-            SetButtonOffset(m_Back, &backOffset);
-            Vector const shipOffset = {(float)(-m_SlideT), 0.0f, 0.0f};
-            SetButtonOffset(m_SelectShip, &shipOffset);
-            Vector const frameOffset = {0.0f, (float)m_SlideT, 0.0f};
-            Vector const framePosition = m_DataFrameHome + frameOffset;
-            m_DataFrame->SetPosition(&framePosition);
+            PlaceControls(m_SlideT);
         }
         else
         {
-            Vector const zero = {0.0f, 0.0f, 0.0f};
-            SetButtonOffset(m_Back, &zero);
-            SetButtonOffset(m_SelectShip, &zero);
-            m_DataFrame->SetPosition(&m_DataFrameHome);
-            m_CharacterName->ShowAndActivate();
-            m_BaseCostume->ShowAndActivate();
-            m_NameLabel->ShowAndActivate();
-            m_StartingDesc->ShowAndActivate();
-            m_Title->ShowAndActivate();
-            m_Back->SetSkipUpload(false);
-            m_SelectShip->SetSkipUpload(false);
-            m_CharacterName->SetToolTipEnabled(true);
-            m_Back->SetToolTipEnabled(true);
-            m_SelectShip->SetToolTipEnabled(true);
+            PlaceControls(0.0);
+            SetMoving(false);
             m_SlideT = SLIDE_SETTLED;
         }
 
@@ -504,40 +466,14 @@ void CPageCharacterCreate::Update()
 
     if (m_Leaving && m_LeaveDirection != CHAR_CREATE_LEAVE_NONE)
     {
-        double const dt = GetClientFrameTimeCapped();
-        m_SlideT = m_SlideT - dt * SLIDE_SPEED;
-        float const slide = (float)m_SlideT;
-
-        Vector const backOffset = {slide, 0.0f, 0.0f};
-        SetButtonOffset(m_Back, &backOffset);
-        Vector const shipOffset = {(float)(-m_SlideT), 0.0f, 0.0f};
-        SetButtonOffset(m_SelectShip, &shipOffset);
-
-        Vector const framePosition = {m_DataFrameHome.x, slide + m_DataFrameHome.y,
-                                      m_DataFrameHome.z};
-        m_DataFrame->SetPosition(&framePosition);
+        m_SlideT = m_SlideT - GetClientFrameTimeCapped() * SLIDE_SPEED;
+        PlaceControls(m_SlideT);
 
         if (m_SlideT <= SLIDE_OUT_HIDDEN)
         {
-            unsigned const direction = (unsigned)m_LeaveDirection;
-            if (direction > CHAR_CREATE_LEAVE_NAME_IN_USE)
-            {
-                if (m_LeaveDirection == CHAR_CREATE_LEAVE_BACK)
-                    m_Result = MENU_STATE_BACK_TO_CHARACTER_SELECT;
-            }
-            else if (direction == CHAR_CREATE_LEAVE_NAME_IN_USE)
-            {
-                CNNError::RunModal(IDS_ERR_CHARACTER_NAME_IN_USE, false, nullptr);
-                m_Result = MENU_STATE_BACK_TO_CHARACTER_SELECT;
-            }
-            else if (direction == CHAR_CREATE_LEAVE_CREATED)
-            {
-                m_Result = MENU_STATE_BACK_TO_CHARACTER_SELECT;
-            }
-            else if (direction == CHAR_CREATE_LEAVE_FAILED)
-            {
-                m_Result = MENU_STATE_SERVER_SELECT;
-            }
+            m_Result = m_LeaveDirection == CHAR_CREATE_LEAVE_FAILED
+                           ? MENU_STATE_SERVER_SELECT
+                           : MENU_STATE_BACK_TO_CHARACTER_SELECT;
             m_Leaving = false;
         }
     }

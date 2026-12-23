@@ -47,8 +47,6 @@ public:
     // The info card button stays hidden.
     void Show();
     void SetHighlight(bool on);
-    // ButtonBits of the frames of the icon and the text.
-    void SetFrameBits(unsigned char bits, bool on);
     // The row moves to the draw layer of its state: selected, hovered or neither.
     void UpdateDrawLayer();
     // newItem must stay valid while the row shows it.

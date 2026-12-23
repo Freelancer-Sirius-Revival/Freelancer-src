@@ -69,8 +69,7 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
 
     Vector textPosition = {0.0f, 0.033999994f, -1.0f};
     m_ExitText = CreateTextControl("ExitText", "PageHeader", &textPosition, nullptr, 0.36f, 0.03f,
-                                   1.5f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                                   TEXT_ANCHOR_CENTER);
+                                   NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
     float const ROW_STEP = 0.2f;
     float const ROW_ORIGIN = 0.22999999f;
@@ -91,7 +90,7 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
         sprintf(name, "ExitButtonText%d", index);
         Vector captionPosition = {row + CAPTION_OFFSET, -0.071f, -1.0f};
         m_ButtonText[index] = CreateTextControl(name, "ButtonText", &captionPosition, nullptr,
-                                                0.27f, 0.03f, 1.5f, NO_TEXT, FONT_ALIGN_CENTER,
+                                                0.27f, 0.03f, NO_TEXT, FONT_ALIGN_CENTER,
                                                 NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 

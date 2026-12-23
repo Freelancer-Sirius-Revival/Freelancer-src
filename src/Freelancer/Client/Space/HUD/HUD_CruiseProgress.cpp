@@ -59,8 +59,8 @@ bool CHUD_CruiseProgress::Create(CWin3D* newParent, void* data)
 {
     Vector const textPos = {-0.243f, -0.263f, 0.0f};
     m_CruiseProgressText = CreateTextControl("CruiseProgressText", "SubHeader", &textPos, nullptr,
-                                             0.485f, 0.04f, 0.9f, NO_TEXT, FONT_ALIGN_CENTER,
-                                             NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+                                             0.485f, 0.04f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                             TEXT_ANCHOR_TOP_LEFT);
 
     FontString* const text = m_CruiseProgressText->GetFontString();
     text->EnableMultiLine();

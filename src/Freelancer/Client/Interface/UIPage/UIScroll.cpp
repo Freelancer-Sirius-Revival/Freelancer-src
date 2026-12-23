@@ -178,7 +178,7 @@ void UIScrollClearShapes()
 // Retail: 0x00595420
 CUIScroll::CUIScroll()
     : m_Active(true)
-    , m_CustomColorFlag(false)
+    , m_Greyed(false)
     , m_Width(0.0f)
     , m_Height(0.0f)
     , m_ArrowSize(0.0f)
@@ -195,7 +195,6 @@ CUIScroll::CUIScroll()
     , m_DefaultPage(0.0f)
     , m_Horizontal(false)
 {
-    m_CustomColor = g_NNPaletteGrey;
     ScrollHitRect* const rects[5] = { &m_TopArrow, &m_BottomArrow, &m_TrackBefore, &m_TrackAfter,
                                        &m_Thumb };
     for (int index = 0; index < 5; ++index)
@@ -218,11 +217,7 @@ CUIScroll::CUIScroll()
         s_ScrollMidShape = ScrollShapeFind("HUD_slidertexmid");
     }
 
-    ColorRGBA8 const idleColor = g_NNPaletteCyan;
-    m_ArrowIdleColor = idleColor;
-    m_ArrowHotColor = idleColor;
-    m_BarIdleColor = idleColor;
-    m_BarHotColor = idleColor;
+    m_Color = g_NNPaletteCyan;
 
     m_HitRects.reserve(5);
     m_HitRects.push_back(&m_TopArrow);
@@ -446,20 +441,6 @@ void CUIScroll::SetSize(float width, float height)
     Relayout();
 }
 
-// Retail: 0x00595f30
-void CUIScroll::SetArrowColors(ColorRGBA8 const& idle, ColorRGBA8 const& hot)
-{
-    m_ArrowIdleColor = idle;
-    m_ArrowHotColor = hot;
-}
-
-// Retail: 0x00595f50
-void CUIScroll::SetBarColors(ColorRGBA8 const& idle, ColorRGBA8 const& hot)
-{
-    m_BarIdleColor = idle;
-    m_BarHotColor = hot;
-}
-
 // Retail: 0x005972d0
 void CUIScroll::SetScrollOffset(Vector const* offset)
 {
@@ -522,85 +503,79 @@ void CUIScroll::BeginDraw()
 }
 
 // Retail: 0x00596140
-void CUIScroll::DrawArrowVertical(ScrollHitRect const* rect, bool draw, bool up)
+void CUIScroll::DrawArrowVertical(ScrollHitRect const* rect, bool up)
 {
     Win3DBindTexture(s_ScrollArrowShape->GetGPUHandle(0));
-    if (draw)
+    if (rect->Hot)
     {
-        if (rect->Hot)
-        {
-            ColorRGBA8 pulse = {0, 0, 0, 0};
-            NNUIPulseBlendFrom(&pulse, m_BarHotColor);
-            Win3DColor4Ubv(pulse);
-        }
-        else
-        {
-            Win3DColor4Ubv(m_ArrowHotColor);
-        }
-        Win3DBegin(WIN3D_TRIANGLES);
-        float const midX = (rect->x1 + rect->x0) * 0.5f;
-        if (up)
-        {
-            Win3DTexCoord2f(1.0f, 1.0f);
-            Win3DVertex3f(rect->x1, rect->y1, 0.0f);
-            Win3DTexCoord2f(0.0f, 1.0f);
-            Win3DVertex3f(rect->x0, rect->y1, 0.0f);
-            Win3DTexCoord2f(1.0f, 0.0f);
-            Win3DVertex3f(midX, rect->y0, 0.0f);
-        }
-        else
-        {
-            Win3DTexCoord2f(0.0f, 1.0f);
-            Win3DVertex3f(rect->x0, rect->y0, 0.0f);
-            Win3DTexCoord2f(1.0f, 0.0f);
-            Win3DVertex3f(rect->x1, rect->y0, 0.0f);
-            Win3DTexCoord2f(1.0f, 1.0f);
-            Win3DVertex3f(midX, rect->y1, 0.0f);
-        }
-        Win3DEnd();
+        ColorRGBA8 pulse = {0, 0, 0, 0};
+        NNUIPulseBlendFrom(&pulse, m_Color);
+        Win3DColor4Ubv(pulse);
     }
-    Win3DColor4Ubv(rect->Hot ? m_BarIdleColor : m_ArrowIdleColor);
+    else
+    {
+        Win3DColor4Ubv(m_Color);
+    }
+    Win3DBegin(WIN3D_TRIANGLES);
+    float const midX = (rect->x1 + rect->x0) * 0.5f;
+    if (up)
+    {
+        Win3DTexCoord2f(1.0f, 1.0f);
+        Win3DVertex3f(rect->x1, rect->y1, 0.0f);
+        Win3DTexCoord2f(0.0f, 1.0f);
+        Win3DVertex3f(rect->x0, rect->y1, 0.0f);
+        Win3DTexCoord2f(1.0f, 0.0f);
+        Win3DVertex3f(midX, rect->y0, 0.0f);
+    }
+    else
+    {
+        Win3DTexCoord2f(0.0f, 1.0f);
+        Win3DVertex3f(rect->x0, rect->y0, 0.0f);
+        Win3DTexCoord2f(1.0f, 0.0f);
+        Win3DVertex3f(rect->x1, rect->y0, 0.0f);
+        Win3DTexCoord2f(1.0f, 1.0f);
+        Win3DVertex3f(midX, rect->y1, 0.0f);
+    }
+    Win3DEnd();
+    Win3DColor4Ubv(m_Color);
 }
 
 // Retail: 0x005962c0
-void CUIScroll::DrawArrowHorizontal(ScrollHitRect const* rect, bool draw, bool left)
+void CUIScroll::DrawArrowHorizontal(ScrollHitRect const* rect, bool left)
 {
     Win3DBindTexture(s_ScrollArrowShape->GetGPUHandle(0));
-    if (draw)
+    if (rect->Hot)
     {
-        if (rect->Hot)
-        {
-            ColorRGBA8 pulse = {0, 0, 0, 0};
-            NNUIPulseBlendFrom(&pulse, m_BarHotColor);
-            Win3DColor4Ubv(pulse);
-        }
-        else
-        {
-            Win3DColor4Ubv(m_ArrowHotColor);
-        }
-        Win3DBegin(WIN3D_TRIANGLES);
-        float const midY = (rect->y0 + rect->y1) * 0.5f;
-        if (left)
-        {
-            Win3DTexCoord2f(1.0f, 1.0f);
-            Win3DVertex3f(rect->x1, rect->y0, 0.0f);
-            Win3DTexCoord2f(0.0f, 1.0f);
-            Win3DVertex3f(rect->x1, rect->y1, 0.0f);
-            Win3DTexCoord2f(1.0f, 0.0f);
-            Win3DVertex3f(rect->x0, midY, 0.0f);
-        }
-        else
-        {
-            Win3DTexCoord2f(1.0f, 0.0f);
-            Win3DVertex3f(rect->x0, rect->y0, 0.0f);
-            Win3DTexCoord2f(1.0f, 1.0f);
-            Win3DVertex3f(rect->x0, rect->y1, 0.0f);
-            Win3DTexCoord2f(0.0f, 1.0f);
-            Win3DVertex3f(rect->x1, midY, 0.0f);
-        }
-        Win3DEnd();
+        ColorRGBA8 pulse = {0, 0, 0, 0};
+        NNUIPulseBlendFrom(&pulse, m_Color);
+        Win3DColor4Ubv(pulse);
     }
-    Win3DColor4Ubv(rect->Hot ? m_BarIdleColor : m_ArrowIdleColor);
+    else
+    {
+        Win3DColor4Ubv(m_Color);
+    }
+    Win3DBegin(WIN3D_TRIANGLES);
+    float const midY = (rect->y0 + rect->y1) * 0.5f;
+    if (left)
+    {
+        Win3DTexCoord2f(1.0f, 1.0f);
+        Win3DVertex3f(rect->x1, rect->y0, 0.0f);
+        Win3DTexCoord2f(0.0f, 1.0f);
+        Win3DVertex3f(rect->x1, rect->y1, 0.0f);
+        Win3DTexCoord2f(1.0f, 0.0f);
+        Win3DVertex3f(rect->x0, midY, 0.0f);
+    }
+    else
+    {
+        Win3DTexCoord2f(1.0f, 0.0f);
+        Win3DVertex3f(rect->x0, rect->y0, 0.0f);
+        Win3DTexCoord2f(1.0f, 1.0f);
+        Win3DVertex3f(rect->x0, rect->y1, 0.0f);
+        Win3DTexCoord2f(0.0f, 1.0f);
+        Win3DVertex3f(rect->x1, midY, 0.0f);
+    }
+    Win3DEnd();
+    Win3DColor4Ubv(m_Color);
 }
 
 // Retail: 0x00596450
@@ -609,50 +584,37 @@ void CUIScroll::Draw()
     if (GetGameOption(GAME_OPT_DRAW_SCROLL_BAR_CONTROLS) == 0)
         return;
 
-    if (m_CustomColorFlag)
-    {
-        m_ArrowIdleColor = m_CustomColor;
-        m_ArrowHotColor = m_CustomColor;
-        m_BarIdleColor = m_CustomColor;
-        m_BarHotColor = m_CustomColor;
-    }
-    else
-    {
-        m_ArrowIdleColor = g_NNPaletteCyan;
-        m_ArrowHotColor = g_NNPaletteCyan;
-        m_BarIdleColor = g_NNPaletteCyan;
-        m_BarHotColor = g_NNPaletteCyan;
-    }
+    m_Color = m_Greyed ? g_NNPaletteGrey : g_NNPaletteCyan;
     BeginDraw();
 
     if (m_Horizontal)
     {
-        DrawArrowHorizontal(&m_BottomArrow, true, false);
-        DrawArrowHorizontal(&m_TopArrow, true, true);
+        DrawArrowHorizontal(&m_BottomArrow, false);
+        DrawArrowHorizontal(&m_TopArrow, true);
     }
     else
     {
-        DrawArrowVertical(&m_BottomArrow, true, false);
-        DrawArrowVertical(&m_TopArrow, true, true);
-        Win3DColor4Ubv(m_ArrowIdleColor);
+        DrawArrowVertical(&m_BottomArrow, false);
+        DrawArrowVertical(&m_TopArrow, true);
+        Win3DColor4Ubv(m_Color);
         DrawTrackFrame(m_TrackAfter.x0, m_TrackBefore.y0, m_TrackAfter.x1, m_TrackAfter.y1);
     }
 
     if (m_Thumb.Hot && m_Active)
     {
         ColorRGBA8 pulse = {0, 0, 0, 0};
-        NNUIPulseBlendFrom(&pulse, m_BarHotColor);
+        NNUIPulseBlendFrom(&pulse, m_Color);
         Win3DColor4Ubv(pulse);
     }
     else
     {
-        Win3DColor4Ubv(m_ArrowHotColor);
+        Win3DColor4Ubv(m_Color);
     }
     if (m_Horizontal)
     {
         DrawThumbHorizontal(m_Thumb);
 
-        Win3DColor4Ubv(m_ArrowIdleColor);
+        Win3DColor4Ubv(m_Color);
         DrawTrackFrame(m_TrackBefore.x0, m_TrackAfter.y0, m_TrackAfter.x1, m_TrackAfter.y1);
     }
     else
@@ -859,13 +821,13 @@ void CUICycle::Draw()
     BeginDraw();
     if (m_Horizontal)
     {
-        DrawArrowHorizontal(&m_BottomArrow, true, false);
-        DrawArrowHorizontal(&m_TopArrow, true, true);
+        DrawArrowHorizontal(&m_BottomArrow, false);
+        DrawArrowHorizontal(&m_TopArrow, true);
     }
     else
     {
-        DrawArrowVertical(&m_BottomArrow, true, false);
-        DrawArrowVertical(&m_TopArrow, true, true);
+        DrawArrowVertical(&m_BottomArrow, false);
+        DrawArrowVertical(&m_TopArrow, true);
     }
     if (m_DragPart == SCROLL_PART_NONE)
         return;

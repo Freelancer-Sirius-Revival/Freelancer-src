@@ -407,7 +407,7 @@ namespace
     {
         Vector const position = {NAV_MAP_OBJECTIVE_PANEL_X - 0.686f, y, 0.0f};
         CNNTextControl* const text = map->CreateTextControl(
-            name, "NewsMission", &position, nullptr, 0.285f, 0.03f, 1.4f, NO_TEXT, FONT_ALIGN_START,
+            name, "NewsMission", &position, nullptr, 0.285f, 0.03f, NO_TEXT, FONT_ALIGN_START,
             NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         text->GetFontString()->EnableMultiLine();
         return text;
@@ -417,7 +417,7 @@ namespace
                                        unsigned ids)
     {
         CNNTextControl* const label = map->CreateTextControl(
-            name, "SubHeader", &position, nullptr, 0.132f, 0.03f, 1.9f, ids, FONT_ALIGN_START,
+            name, "SubHeader", &position, nullptr, 0.132f, 0.03f, ids, FONT_ALIGN_START,
             NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         label->Hide();
         return label;
@@ -688,7 +688,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
         {
             Vector const position = {-0.76f, 0.47f, 0.0f};
             m_MissionBriefingText = CreateTextControl(
-                "MissionBriefingText", "MissionObjective", &position, nullptr, 1.48f, 0.06f, 4.0f,
+                "MissionBriefingText", "MissionObjective", &position, nullptr, 1.48f, 0.06f,
                 IDS_MISSION_BRIEFING, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         }
         {
@@ -701,7 +701,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
         {
             Vector const position = {-0.76f, -0.418f, 0.0f};
             m_ContinueText = CreateTextControl(
-                "NavMapContinueText", "ButtonText", &position, nullptr, 1.51f, 0.03f, 3.0f,
+                "NavMapContinueText", "ButtonText", &position, nullptr, 1.51f, 0.03f,
                 IDS_DEALER_CONTINUE, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         }
         RegisterEvent(USER_CANCEL);
@@ -717,14 +717,14 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {g_NavMapSystemNameX, g_NavMapSystemNameY, 0.0f};
         m_SystemNameText = CreateTextControl("NavMapSystemName", "SubHeader", &position, nullptr,
-                                             0.549f, 0.06f, 2.2f, NO_TEXT, FONT_ALIGN_CENTER,
-                                             NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+                                             0.549f, 0.06f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                             TEXT_ANCHOR_TOP_LEFT);
     }
     {
         Vector const position = {-0.314f, -0.222f, 0.0f};
         m_DebugText = CreateTextControl("NavMapDebugText", "Normal", &position, nullptr, 0.64f,
-                                        0.06f, 2.2f, IDS_TELEPORT_TO, FONT_ALIGN_CENTER,
-                                        NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+                                        0.06f, IDS_TELEPORT_TO, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                        TEXT_ANCHOR_TOP_LEFT);
     }
     m_DebugText->SetColourOverride(g_NNPaletteAmber, true);
 
@@ -741,7 +741,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
                                  NAV_MAP_TELEPORT_BUTTON_Y + 0.015f, 0.0f};
         m_TeleportText = CreateTextControl(
             "NavMapTeleportText", "HudSmall", &position, nullptr,
-            2.0f * NAV_MAP_TELEPORT_BUTTON_HALF_WIDTH, 0.03f, 0.9f, NO_TEXT, FONT_ALIGN_CENTER,
+            2.0f * NAV_MAP_TELEPORT_BUTTON_HALF_WIDTH, 0.03f, NO_TEXT, FONT_ALIGN_CENTER,
             NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
     m_TeleportText->SetText(DecompStrings::Get(DecompStrings::NAV_MAP_TELEPORT));
@@ -750,8 +750,8 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {-0.314f, -0.222f, 0.0f};
         m_NoBestPathText = CreateTextControl("NavMapNoBestPathText", "Normal", &position, nullptr,
-                                             0.64f, 0.06f, 2.2f, IDS_NO_BEST_PATH,
-                                             FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+                                             0.64f, 0.06f, IDS_NO_BEST_PATH, FONT_ALIGN_CENTER,
+                                             NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
     m_NoBestPathText->SetColourOverride(g_NNPaletteAmber, true);
 
@@ -853,7 +853,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {NAV_MAP_INFO_PANEL_X + 0.36f, 0.256f, 0.0f};
         m_InfoTitle = CreateTextControl("NavMapInfoTitle", "Normal", &position, nullptr, 0.32f,
-                                        0.03f, 2.1f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                        0.03f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                         TEXT_ANCHOR_TOP_LEFT);
     }
 
@@ -867,7 +867,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {NAV_MAP_OBJECTIVE_PANEL_X - 0.659f, -0.209f, 0.0f};
         m_ClearAllWaypointsText = CreateTextControl(
-            "NavMapClearAllWaypointsText", "ButtonText", &position, nullptr, 0.288f, 0.03f, 1.9f,
+            "NavMapClearAllWaypointsText", "ButtonText", &position, nullptr, 0.288f, 0.03f,
             IDS_CLEAR_ALL_WAYPOINTS, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
     {
@@ -880,7 +880,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {NAV_MAP_INFO_PANEL_X + 0.397f, -0.206f, 0.0f};
         m_AbortMissionText = CreateTextControl(
-            "NavMapAbortMissionText", "ButtonText", &position, nullptr, 0.266f, 0.03f, 1.9f,
+            "NavMapAbortMissionText", "ButtonText", &position, nullptr, 0.266f, 0.03f,
             IDS_ABORT_MISSION, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
     m_AbortMissionButton->Hide();
@@ -895,8 +895,8 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {NAV_MAP_INFO_PANEL_X + 0.381f, -0.206f, 0.0f};
         m_AbortYesText = CreateTextControl("NavMapAbortYesText", "ButtonText", &position, nullptr,
-                                           0.132f, 0.03f, 1.9f, IDS_YES, FONT_ALIGN_CENTER,
-                                           NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+                                           0.132f, 0.03f, IDS_YES, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                           TEXT_ANCHOR_TOP_LEFT);
     }
     {
         Vector const halfExtents = {0.067f, 0.026f, 0.0f};
@@ -908,8 +908,8 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {NAV_MAP_INFO_PANEL_X + 0.55f, -0.206f, 0.0f};
         m_AbortNoText = CreateTextControl("NavMapAbortNoText", "ButtonText", &position, nullptr,
-                                          0.132f, 0.03f, 1.9f, IDS_NO, FONT_ALIGN_CENTER,
-                                          NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+                                          0.132f, 0.03f, IDS_NO, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                          TEXT_ANCHOR_TOP_LEFT);
     }
     m_AbortYesButton->Hide();
     m_AbortYesText->Hide();
@@ -946,7 +946,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {-0.274f, 0.266f, 0.0f};
         m_FilterTitle = CreateTextControl("NavMapFilterTitle", "Normal", &position, nullptr, 0.547f,
-                                          0.03f, 1.5f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                          0.03f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                           TEXT_ANCHOR_TOP_LEFT);
     }
 
@@ -957,8 +957,9 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
         Vector const position = {(float)index * g_NavMapGridSpacing + g_NavMapGridLetterStartX,
                                  g_NavMapGridLetterY, 0.0f};
         m_GridLetters[index] = CreateTextControl(name, "Normal", &position, nullptr, 0.08f, 0.03f,
-                                                 1.9f, (unsigned)(IDS_SECTOR_COLUMN_A + index), FONT_ALIGN_CENTER,
-                                                 NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+                                                 (unsigned)(IDS_SECTOR_COLUMN_A + index),
+                                                 FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                                 TEXT_ANCHOR_TOP_LEFT);
     }
     for (int index = 0; index < GRID_LABELS; ++index)
     {
@@ -967,8 +968,9 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
             g_NavMapGridNumberX,
             g_NavMapGridNumberStartY - (float)index * g_NavMapGridSpacing, 0.0f};
         m_GridNumbers[index] = CreateTextControl(name, "Normal", &position, nullptr, 0.032f, 0.03f,
-                                                 1.9f, (unsigned)(IDS_SECTOR_ROW_1 + index), FONT_ALIGN_CENTER,
-                                                 NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+                                                 (unsigned)(IDS_SECTOR_ROW_1 + index),
+                                                 FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                                 TEXT_ANCHOR_TOP_LEFT);
     }
 
     ColorRGBA8 legendColor = g_NNPaletteCyan;
@@ -983,8 +985,8 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {-0.159f, LEGEND_Y[index], 0.0f};
         m_LegendLabels[index] = CreateTextControl(
-            LEGEND_NAMES[index], "Normal", &position, nullptr, 0.53f, 0.03f, 2.2f,
-            LEGEND_IDS[index], FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+            LEGEND_NAMES[index], "Normal", &position, nullptr, 0.53f, 0.03f, LEGEND_IDS[index],
+            FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         m_LegendLabels[index]->Hide();
         m_LegendLabels[index]->SetColourOverride(legendColor, true);
     }
@@ -999,8 +1001,8 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {-0.133f, -0.229f, 0.0f};
         m_CloseInfocardText = CreateTextControl(
-            "NavMapCloseInfocardText", "ButtonText", &position, nullptr, 0.266f, 0.03f, 1.9f,
-            IDS_CLOSE, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+            "NavMapCloseInfocardText", "ButtonText", &position, nullptr, 0.266f, 0.03f, IDS_CLOSE,
+            FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
     m_CloseInfocardButton->HideAndDeactivate();
     m_CloseInfocardText->HideAndDeactivate();
@@ -1011,12 +1013,12 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
         float const y = 0.171f - (float)index * 0.03f;
         Vector const basePosition = {-0.259f, y, 0.0f};
         m_BaseTexts[index] = CreateTextControl(name, "ItemName", &basePosition, nullptr, 0.39f,
-                                               0.03f, 1.9f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
+                                               0.03f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                                TEXT_ANCHOR_TOP_LEFT);
         sprintf(name, "NavMapBaseSystemText%d", index);
         Vector const systemPosition = {0.019f, y, 0.0f};
         m_BaseSystemTexts[index] = CreateTextControl(name, "ItemName", &systemPosition, nullptr,
-                                                     0.21f, 0.03f, 1.9f, NO_TEXT, FONT_ALIGN_START,
+                                                     0.21f, 0.03f, NO_TEXT, FONT_ALIGN_START,
                                                      NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
     {
@@ -1027,13 +1029,13 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {-0.261f, 0.219f, 0.0f};
         m_BaseTitleText = CreateTextControl("NavMapBaseTitleText", "SubHeader", &position, nullptr,
-                                            0.279f, 0.03f, 1.9f, IDS_BASE_NAMES, FONT_ALIGN_START,
+                                            0.279f, 0.03f, IDS_BASE_NAMES, FONT_ALIGN_START,
                                             NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
     {
         Vector const position = {0.016f, 0.219f, 0.0f};
         m_SystemTitleText = CreateTextControl("NavMapSystemTitleText", "SubHeader", &position,
-                                              nullptr, 0.219f, 0.03f, 1.9f, IDS_SYSTEM_NAMES,
+                                              nullptr, 0.219f, 0.03f, IDS_SYSTEM_NAMES,
                                               FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
 

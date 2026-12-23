@@ -24,7 +24,7 @@ class CChatControl : public CWinControl  // retail: ChatControl
 {
 public:
     // The target that a row selects.
-    class CRowData : public CUIFastTableRefCounter  // retail: RowData
+    class CRowData : public UIFastTableRowData  // retail: RowData
     {
     public:
         CRowData()

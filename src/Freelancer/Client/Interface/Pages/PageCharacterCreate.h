@@ -34,7 +34,6 @@ enum CharacterCreateLeave : int
     CHAR_CREATE_LEAVE_NONE = 0,
     CHAR_CREATE_LEAVE_CREATED = 1,     // to the list of characters
     CHAR_CREATE_LEAVE_FAILED = 2,      // to the list of servers
-    CHAR_CREATE_LEAVE_NAME_IN_USE = 3, // not used
 };
 
 class CPageCharacterCreate : public UIPage::CMasterWin
@@ -83,11 +82,16 @@ private:
     RenderDisplayList m_TitleText;
 
 private:
-    // Fills the texts; withCostume also dresses the pilot.
-    void ShowSelection(bool withCostume);
+    // Fills the texts and dresses the pilot.
+    void ShowSelection();
     // Creates the character on the server and leaves the page, unless the name is empty or refused.
     void Confirm();
-    void BeginLeave();
+    // While the page moves, its texts are hidden and nothing has a tool tip.
+    void SetMoving(bool moving);
+    // slideT is 0 for the positions at rest.
+    void PlaceControls(double slideT);
+    // Starts the movement out and disables the buttons.
+    void BeginLeave(CharacterCreateLeave direction);
     void ReadNameIntoSelection();
 
     CPageCharacterCreate(CPageCharacterCreate const&) = delete;

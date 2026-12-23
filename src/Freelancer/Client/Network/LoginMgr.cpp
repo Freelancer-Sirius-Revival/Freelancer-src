@@ -1245,7 +1245,7 @@ bool CLoginMgr::PumpServerList()
 
 // Retail: 0x005aca40
 void CLoginMgr::GetFilteredServers(std::vector<ServerInfo*>& out, ServerCompareFn compare,
-                                   CServerFilter const* filter)
+                                   bool ascending, CServerFilter const& filter)
 {
     out.clear();
     size_t const count = m_Servers.size();
@@ -1253,13 +1253,14 @@ void CLoginMgr::GetFilteredServers(std::vector<ServerInfo*>& out, ServerCompareF
     for (size_t index = 0; index < count; ++index)
     {
         ServerInfo* const server = &m_Servers[index];
-        if (filter == nullptr || filter->Match(*server))
+        if (filter.Match(*server))
             out.push_back(server);
     }
     // VC6's std::sort as Vc6Sort.h reimplements it, so that servers with equal keys keep the
     // order VC6's sort gives them.
-    if (compare != nullptr)
-        Vc6Sort::Sort(out.data(), out.data() + out.size(), compare);
+    Vc6Sort::Sort(out.data(), out.data() + out.size(),
+                  [compare, ascending](ServerInfo const* a, ServerInfo const* b)
+                  { return ascending ? compare(*a, *b) : compare(*b, *a); });
 }
 
 // Retail: 0x005ac010

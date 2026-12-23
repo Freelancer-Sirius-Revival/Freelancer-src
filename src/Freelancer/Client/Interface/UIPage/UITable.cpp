@@ -197,9 +197,7 @@ void CUITable::Layout(unsigned rowStart, unsigned rowCount, unsigned colStart, u
 // Retail: 0x00598490
 bool CUITable::Create(CWin3D* newParent, void* data)
 {
-    CWin3D::Reparent(this, newParent);
-    Win3DRegister(this);
-    Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    CWin3D::Create(newParent, nullptr);
     if (data != nullptr)
     {
         UIPayloadTable const* const table = static_cast<UIPayloadTable const*>(data);

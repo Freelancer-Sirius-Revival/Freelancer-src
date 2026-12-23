@@ -57,7 +57,7 @@ namespace
     {
         Transform transform;
         TransformSetIdentity(transform);
-        transform.translation = self->Offset + self->Placement.translation;
+        transform.translation = self->OffsetPosition();
         DALib::g_Engine->SetInstanceMatrix(self->GetMeshHolder().EngineInstance, &transform);
         DALib::g_Engine->UpdateInstance(self->GetMeshHolder().EngineInstance, 0, 0.0f);
     }
@@ -123,34 +123,14 @@ CNNStaticControl::~CNNStaticControl()
 // Retail: 0x005896b0
 void CNNStaticControl::SetPosition(Vector const* newPosition)
 {
-    Vector placed;
-    if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
-    {
-        Vector attach;
-        GetAttachPosition(&attach);
-        placed.x = attach.x + newPosition->x;
-        placed.y = attach.y + newPosition->y;
-        placed.z = attach.z + newPosition->z;
-    }
-    else
-    {
-        placed = *newPosition;
-    }
+    Vector attach;
+    GetAttachPosition(&attach);
+    Vector const placed = *newPosition + attach;
     Placement.translation = placed;
 
     if (HasInstance(this))
     {
-        Vector instance;
-        if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
-        {
-            instance.x = Placement.translation.x + Offset.x;
-            instance.y = Placement.translation.y + Offset.y;
-            instance.z = Placement.translation.z + Offset.z;
-        }
-        else
-        {
-            instance = Placement.translation;
-        }
+        Vector const instance = OffsetPosition();
         DALib::g_Engine->SetInstancePosition(m_MeshHolder.EngineInstance, &instance);
         DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
     }
@@ -181,9 +161,7 @@ void CNNStaticControl::SetOrientation(Matrix const* newOrientation)
 // Retail: 0x00587fc0
 bool CNNStaticControl::Create(CWin3D* newParent, void* data)
 {
-    CWin3D::Reparent(this, newParent);
-    Win3DRegister(this);
-    Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    CWin3D::Create(newParent, nullptr);
 
     INIReader* const ini = static_cast<INIReader*>(data);
     if (ini != nullptr)
@@ -218,15 +196,7 @@ bool CNNStaticControl::Create(CWin3D* newParent, void* data)
                     continue;
                 }
                 strcpy(m_HardpointName, ini->GetValueString());
-                MatrixSetIdentity(m_AttachXform.rotation);
-                m_AttachXform.translation = {0.0f, 0.0f, 0.0f};
-                if (newParent == nullptr)
-                    continue;
-                CWinControl* const parentControl = newParent->AsWinControl();
-                if (parentControl == nullptr)
-                    continue;
-                m_Attached = parentControl->GetHardpointTransform(ini->GetValueString(),
-                                                                 &m_AttachXform);
+                m_Attached = AttachToHardpoint(m_HardpointName);
                 continue;
             }
             if (ini->IsValue("no_z_enable"))
@@ -523,9 +493,10 @@ void CNNStaticControl::ShowToolTip()
     }
     else
     {
-        info.WorldPos[0] = Placement.translation.x + Offset.x;
-        info.WorldPos[1] = Offset.y + Placement.translation.y;
-        info.WorldPos[2] = Offset.z + Placement.translation.z;
+        Vector const position = OffsetPosition();
+        info.WorldPos[0] = position.x;
+        info.WorldPos[1] = position.y;
+        info.WorldPos[2] = position.z;
     }
     info.HalfExtents[0] = HalfExtents.x;
     info.HalfExtents[1] = HalfExtents.y;
@@ -634,14 +605,7 @@ void CNNStaticControl::Init(char const* newMeshPath, Vector const* newOffset, ch
     if (hardpoint != nullptr)
     {
         strcpy(m_HardpointName, hardpoint);
-        MatrixSetIdentity(m_AttachXform.rotation);
-        m_AttachXform.translation = {0.0f, 0.0f, 0.0f};
-        if (m_Parent != nullptr)
-        {
-            CWinControl* const parentControl = m_Parent->AsWinControl();
-            if (parentControl != nullptr)
-                m_Attached = parentControl->GetHardpointTransform(hardpoint, &m_AttachXform);
-        }
+        m_Attached = AttachToHardpoint(hardpoint);
     }
 
     m_NoZEnable = newNoZEnable;

@@ -37,7 +37,6 @@
 #include <wchar.h>
 #include <algorithm>
 #include <functional>
-#include <sstream>
 #include <string>
 #include <vector>
 
@@ -85,211 +84,87 @@ namespace
         IDS_TIP_SERVER_PLAYERS, IDS_TIP_SERVER_VERSION, IDS_TIP_SERVER_ON_LAN,
         IDS_TIP_SERVER_OPTIONS};
     // Used when the registry has none.
-    float const DEFAULT_COLUMN_EDGES[SERVER_COLUMN_COUNT] = {0.0f,         0.371596009f, 0.553894997f,
-                                          0.664525986f, 0.756824017f, 0.875788987f,
-                                          0.992121994f, 1.06441998f};
+    float const DEFAULT_COLUMN_EDGES[SERVER_COLUMN_COUNT] = {0.0f,         0.371596f, 0.553895f,
+                                          0.664526f, 0.756824f, 0.875789f,
+                                          0.992122f, 1.06442f};
 
-    // The compare functions return true when a comes before b.
+    // The compare functions return true when a comes before b in ascending order.
 
     // Retail: 0x00565e50
-    bool CompareNameAsc(ServerInfo const* a, ServerInfo const* b)
+    bool CompareName(ServerInfo const& a, ServerInfo const& b)
     {
-        return _wcsicoll(a->Name.c_str(), b->Name.c_str()) < 0;
+        return _wcsicoll(a.Name.c_str(), b.Name.c_str()) < 0;
     }
 
     // Retail: 0x00565db0
-    bool CompareAddressAsc(ServerInfo const* a, ServerInfo const* b)
+    bool CompareAddress(ServerInfo const& a, ServerInfo const& b)
     {
-        return (unsigned)a->IpAddress < (unsigned)b->IpAddress;
+        return (unsigned)a.IpAddress < (unsigned)b.IpAddress;
     }
 
     // Servers with a login of this player come first, the latest login at the top, then the others
     // by name.
     // Retail: 0x00565dd0
-    bool CompareKnownAsc(ServerInfo const* a, ServerInfo const* b)
+    bool CompareKnown(ServerInfo const& a, ServerInfo const& b)
     {
-        bool const knownA = g_LoginMgr.IsKnownLogin(*a);
-        bool const knownB = g_LoginMgr.IsKnownLogin(*b);
+        bool const knownA = g_LoginMgr.IsKnownLogin(a);
+        bool const knownB = g_LoginMgr.IsKnownLogin(b);
+        if (knownA != knownB)
+            return knownA;
         if (knownA)
-        {
-            if (!knownB)
-                return true;
-            unsigned const timeA = g_LoginMgr.GetLoginTime(*a);
-            unsigned const timeB = g_LoginMgr.GetLoginTime(*b);
-            return timeA > timeB;
-        }
-        if (knownB)
-            return false;
-        return a->Name < b->Name;
+            return g_LoginMgr.GetLoginTime(a) > g_LoginMgr.GetLoginTime(b);
+        return a.Name < b.Name;
     }
 
     // Unsigned, so that the pings -1 and -2 (not known, no answer) come last.
     // Retail: 0x00565e90
-    bool ComparePingAsc(ServerInfo const* a, ServerInfo const* b)
+    bool ComparePing(ServerInfo const& a, ServerInfo const& b)
     {
-        return (unsigned)a->Ping < (unsigned)b->Ping;
+        return (unsigned)a.Ping < (unsigned)b.Ping;
     }
 
     // Retail: 0x00565eb0
-    bool ComparePlayersAsc(ServerInfo const* a, ServerInfo const* b)
+    bool ComparePlayers(ServerInfo const& a, ServerInfo const& b)
     {
-        if (a->PlayerCount != b->PlayerCount)
-            return (unsigned)a->PlayerCount < (unsigned)b->PlayerCount;
-        return (unsigned)a->MaxPlayers < (unsigned)b->MaxPlayers;
+        if (a.PlayerCount != b.PlayerCount)
+            return (unsigned)a.PlayerCount < (unsigned)b.PlayerCount;
+        return (unsigned)a.MaxPlayers < (unsigned)b.MaxPlayers;
     }
 
     // Retail: 0x00565ee0
-    bool CompareVersionAsc(ServerInfo const* a, ServerInfo const* b)
+    bool CompareVersion(ServerInfo const& a, ServerInfo const& b)
     {
-        return a->Version < b->Version;
+        return a.Version < b.Version;
     }
 
     // Retail: 0x00565f00
-    bool CompareLanAsc(ServerInfo const* a, ServerInfo const* b)
+    bool CompareLan(ServerInfo const& a, ServerInfo const& b)
     {
-        if (a->Lan)
-        {
-            if (!b->Lan)
-                return true;
-        }
-        else if (b->Lan)
-        {
-            return false;
-        }
-        return std::less<ServerInfo const*>()(a, b);
+        if (a.Lan != b.Lan)
+            return a.Lan;
+        return std::less<ServerInfo const*>()(&a, &b);
     }
 
     // Servers with a password first, then those that allow PvP.
     // Retail: 0x00565f30
-    bool CompareLockAsc(ServerInfo const* a, ServerInfo const* b)
+    bool CompareLock(ServerInfo const& a, ServerInfo const& b)
     {
-        if (a->Password)
-        {
-            if (!b->Password)
-                return true;
-        }
-        else if (b->Password)
-        {
-            return false;
-        }
-        if (a->AllowPvp)
-        {
-            if (!b->AllowPvp)
-                return true;
-        }
-        else if (b->AllowPvp)
-        {
-            return false;
-        }
-        return std::less<ServerInfo const*>()(a, b);
+        if (a.Password != b.Password)
+            return a.Password;
+        if (a.AllowPvp != b.AllowPvp)
+            return a.AllowPvp;
+        return std::less<ServerInfo const*>()(&a, &b);
     }
 
-    // Retail: 0x00566030
-    bool CompareNameDesc(ServerInfo const* a, ServerInfo const* b)
-    {
-        return _wcsicoll(a->Name.c_str(), b->Name.c_str()) > 0;
-    }
-
-    // Retail: 0x00565fa0
-    bool CompareAddressDesc(ServerInfo const* a, ServerInfo const* b)
-    {
-        return (unsigned)b->IpAddress < (unsigned)a->IpAddress;
-    }
-
-    // Retail: 0x00565fc0
-    bool CompareKnownDesc(ServerInfo const* a, ServerInfo const* b)
-    {
-        bool const knownA = g_LoginMgr.IsKnownLogin(*a);
-        bool const knownB = g_LoginMgr.IsKnownLogin(*b);
-        if (knownA)
-        {
-            if (!knownB)
-                return false;
-            unsigned const timeA = g_LoginMgr.GetLoginTime(*a);
-            unsigned const timeB = g_LoginMgr.GetLoginTime(*b);
-            return timeA < timeB;
-        }
-        if (knownB)
-            return true;
-        return a->Name > b->Name;
-    }
-
-    // Retail: 0x00566070
-    bool ComparePingDesc(ServerInfo const* a, ServerInfo const* b)
-    {
-        return (unsigned)b->Ping < (unsigned)a->Ping;
-    }
-
-    // Retail: 0x00566090
-    bool ComparePlayersDesc(ServerInfo const* a, ServerInfo const* b)
-    {
-        if (b->PlayerCount != a->PlayerCount)
-            return (unsigned)b->PlayerCount < (unsigned)a->PlayerCount;
-        return (unsigned)b->MaxPlayers < (unsigned)a->MaxPlayers;
-    }
-
-    // Retail: 0x005660c0
-    bool CompareVersionDesc(ServerInfo const* a, ServerInfo const* b)
-    {
-        return b->Version < a->Version;
-    }
-
-    // Retail: 0x005660e0
-    bool CompareLanDesc(ServerInfo const* a, ServerInfo const* b)
-    {
-        if (a->Lan)
-        {
-            if (!b->Lan)
-                return false;
-        }
-        else if (b->Lan)
-        {
-            return true;
-        }
-        return std::less<ServerInfo const*>()(b, a);
-    }
-
-    // Retail: 0x00566110
-    bool CompareLockDesc(ServerInfo const* a, ServerInfo const* b)
-    {
-        if (a->Password)
-        {
-            if (!b->Password)
-                return false;
-        }
-        else if (b->Password)
-        {
-            return true;
-        }
-        if (a->AllowPvp)
-        {
-            if (!b->AllowPvp)
-                return false;
-        }
-        else if (b->AllowPvp)
-        {
-            return true;
-        }
-        return std::less<ServerInfo const*>()(b, a);
-    }
-
-    ServerCompareFn const ASCENDING_COMPARE[SERVER_COLUMN_COUNT] = {
-        CompareNameAsc,    CompareAddressAsc, CompareKnownAsc,  ComparePingAsc,
-        ComparePlayersAsc, CompareVersionAsc, CompareLanAsc, CompareLockAsc};
-    ServerCompareFn const DESCENDING_COMPARE[SERVER_COLUMN_COUNT] = {
-        CompareNameDesc,    CompareAddressDesc, CompareKnownDesc,  ComparePingDesc,
-        ComparePlayersDesc, CompareVersionDesc, CompareLanDesc, CompareLockDesc};
+    ServerCompareFn const COLUMN_COMPARE[SERVER_COLUMN_COUNT] = {
+        CompareName,    CompareAddress, CompareKnown, ComparePing,
+        ComparePlayers, CompareVersion, CompareLan,   CompareLock};
 } // namespace
 
 // Retail: 0x00571280
 CPageServerSelect::CServerRowData::CServerRowData(ServerInfo const& source)
 {
     Info = source;
-}
-
-// Retail: 0x005725e0
-CPageServerSelect::CServerRowData::~CServerRowData()
-{
 }
 
 // Retail: 0x0056d510
@@ -324,8 +199,6 @@ CPageServerSelect::CPageServerSelect()
     , m_GraySkull(nullptr)
     , m_BlueLock(nullptr)
     , m_BlueSkull(nullptr)
-    , m_ServerConnectImage(nullptr)
-    , m_ServerNoConnectImage(nullptr)
     , m_ListRequested(false)
     , m_SortColumn(SERVER_COLUMN_KNOWN_LOGIN)
     , m_Ascending{true, true, true, true, true, true, true, true}
@@ -339,20 +212,13 @@ CPageServerSelect::~CPageServerSelect()
 {
 }
 
-// Retail: 0x0056daa0
-bool CPageServerSelect::SaveEdges()
-{
-    return m_Edges.SaveToKey(SERVER_TABLE_KEY);
-}
-
 // Retail: 0x0056d8f0
 void CPageServerSelect::Destroy()
 {
     UnregisterEvent(USER_CANCEL);
     if (m_ServerTable != nullptr)
     {
-        m_ServerTable->GetEdges(&m_Edges);
-        SaveEdges();
+        m_ServerTable->StoreEdges(SERVER_TABLE_KEY);
         m_ServerTable->GetDeviceTRC()->DestroyImage(m_UpPip);
         m_ServerTable->GetDeviceTRC()->DestroyImage(m_DownPip);
         m_ServerTable->GetDeviceTRC()->DestroyImage(m_Locked);
@@ -361,8 +227,6 @@ void CPageServerSelect::Destroy()
         m_ServerTable->GetDeviceTRC()->DestroyImage(m_GraySkull);
         m_ServerTable->GetDeviceTRC()->DestroyImage(m_BlueLock);
         m_ServerTable->GetDeviceTRC()->DestroyImage(m_BlueSkull);
-        m_Refresh->GetDeviceTRC()->DestroyImage(m_ServerConnectImage);
-        m_Refresh->GetDeviceTRC()->DestroyImage(m_ServerNoConnectImage);
     }
     UIPage::CMasterWin::Destroy();
 
@@ -437,10 +301,6 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
         m_ServerTable->GetDeviceTRC()->CreateImage("interface\\intro\\images\\BlueLocked.bmp");
     m_BlueSkull =
         m_ServerTable->GetDeviceTRC()->CreateImage("interface\\intro\\images\\BlueSkull.bmp");
-    m_ServerConnectImage =
-        m_Refresh->GetDeviceTRC()->CreateImage("interface\\intro\\images\\MULTI_ServerConnect.bmp");
-    m_ServerNoConnectImage = m_Refresh->GetDeviceTRC()->CreateImage(
-        "interface\\intro\\images\\MULTI_ServerNoConnect.bmp");
 
     m_Connect->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_CONNECT_TO_SERVER;
     m_MainMenu->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_BACK_TO_MAIN_MENU;
@@ -453,16 +313,6 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
     LoadIDs(m_TextYes, IDS_SERVER_SELECT_YES);
     LoadIDs(m_TextNo, IDS_SERVER_SELECT_NO);
-    RdlClear(m_PingUnknown);
-    {
-        CTextNode const node(L"????", -1);
-        RdlAppendClone(m_PingUnknown, node);
-    }
-    RdlClear(m_PingNone);
-    {
-        CTextNode const node(L"-", -1);
-        RdlAppendClone(m_PingNone, node);
-    }
     LoadIDs(m_DetailsHeader, IDS_SERVER_DESCRIPTION);
     LoadIDs(m_DetailsPassword, IDS_SERVER_REQUIRES_PASSWORD_CONNECT);
     LoadIDs(m_DetailsNoNewPlayers, IDS_ACCOUNT_CREATION_DISABLED_SERVER);
@@ -487,7 +337,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
     ColorRGBA8 const chromeColor = g_HUDChromeColorRGBA;
     m_ServerTable->SetFrameColor(chromeColor);
-    m_ServerTable->SetGrabDistance(0.00400000019f);
+    m_ServerTable->SetGrabDistance(0.004f);
     m_ServerTable->SetResizable(false, true);
     m_ServerTable->SetLayoutFlag(true);
     m_ServerTable->SetHeaderRows(1);
@@ -495,8 +345,6 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_ServerTable->SetRowHighlights(false);
     m_ServerTable->SetCellMargins(2, 2);
 
-    m_ServerScroll->SetArrowColors(chromeColor, chromeColor);
-    m_ServerScroll->SetBarColors(chromeColor, chromeColor);
     m_ServerScroll->SetRange(
         0.0f, (float)(unsigned)(m_ServerTable->GetRowEdges().size() - 1));
     m_ServerScroll->SetPage(
@@ -506,7 +354,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_ServerScroll->HideAndDeactivate();
     m_ServerDetails->SetAutoScrollbar(true);
 
-    RestoreTableEdges();
+    m_ServerTable->RestoreEdges(SERVER_TABLE_KEY, DEFAULT_COLUMN_EDGES, SERVER_COLUMN_COUNT);
 
     // A page file can have another number of columns.
     if (m_ServerTable->GetColEdges().size() == SERVER_COLUMN_COUNT)
@@ -522,7 +370,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_SubTitle->AppendContent(g_InternetServerList ? m_SubTitleInternet : m_SubTitleLan);
     m_Refresh->SetInteractive(true);
 
-    EmptyRowsFrom(1);
+    m_ServerTable->ClearRowsFrom(1);
     RefreshDetailsText();
 
     m_ListServerStatus->SetAlignMode(RICH_ALIGN_MIDDLE);
@@ -543,17 +391,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_SlideT = SLIDE_IN_START;
     m_Leaving = false;
     m_LeaveDirection = SERVER_SELECT_LEAVE_NONE;
-    m_ServerTable->HideAndDeactivate();
-    m_ServerScroll->HideAndDeactivate();
-    m_Legend->HideAndDeactivate();
-    m_ServerDetails->HideAndDeactivate();
-    m_Title->HideAndDeactivate();
-    m_SubTitle->HideAndDeactivate();
-    m_ListServerStatus->HideAndDeactivate();
-    m_Connect->SetSkipUpload(true);
-    m_MainMenu->SetSkipUpload(true);
-    m_SetFilter->SetSkipUpload(true);
-    m_Refresh->SetSkipUpload(true);
+    SetMoving(true);
     m_InfoBoxHome = m_ServerInfoBox->Placement.translation;
     m_SelectBoxHome = m_ServerSelectBox->Placement.translation;
     return true;
@@ -577,9 +415,9 @@ void CPageServerSelect::CreateVersionText()
     }
     float const height =
         (float)(unsigned)normalFont->GetLineHeight() * 0.002f;
-    Vector const position = {0.319999993f, -0.349999994f, -1.0f};
-    versionText->Init("Normal", &position, nullptr, 0.25f, height, 1.0f,
-                      NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    Vector const position = {0.32f, -0.35f, -1.0f};
+    versionText->Init("Normal", &position, nullptr, 0.25f, height, NO_TEXT, FONT_ALIGN_CENTER,
+                      NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     wchar_t format[0x100];
     GetIDsStringWWithRawFallback((unsigned)g_VersionFormatIds, format, _countof(format));
     unsigned const versionWord = HIWORD((unsigned)g_ClientGlobals.PackedVersion);
@@ -589,71 +427,36 @@ void CPageServerSelect::CreateVersionText()
     m_Version->HideAndDeactivate();
 }
 
-void CPageServerSelect::RestoreTableEdges()
-{
-    if (!m_Edges.LoadFromKey(SERVER_TABLE_KEY))
-    {
-        m_ServerTable->GetEdges(&m_Edges);
-        size_t const count = std::min<size_t>(m_Edges.Cols.size(), SERVER_COLUMN_COUNT);
-        std::copy_n(DEFAULT_COLUMN_EDGES, count, m_Edges.Cols.begin());
-    }
-    m_ServerTable->SetEdges(&m_Edges);
-}
-
 void CPageServerSelect::FillHeaderRow()
 {
     for (unsigned column = 0; column < SERVER_COLUMN_COUNT; ++column)
-        SetCell(0, column, &m_ColumnHeaders[column], false, false);
+    {
+        bool const sorted = column == m_SortColumn;
+        m_ServerTable->SetCellText(
+            0, column, sorted ? TEXT_STYLE_COLUMN_HEADER_SORTED : TEXT_STYLE_COLUMN_HEADER,
+            TEXT_JUSTIFY_CENTER, m_ColumnHeaders[column],
+            sorted ? (m_Ascending[column] ? m_DownPip : m_UpPip) : nullptr);
+    }
     m_ServerTable->GetRow(0)->Hoverable = false;
 }
 
 // Retail: 0x0056f180
-void CPageServerSelect::SetCell(unsigned row, unsigned column, RenderDisplayList const* content,
-                               bool versionMatch, bool selected)
+void CPageServerSelect::SetCell(unsigned row, unsigned column, RenderDisplayList const& content,
+                                bool versionMatch, bool selected)
 {
-    UIFastTableCell* cell = nullptr;
-    if (!m_ServerTable->GetCell(row, column, &cell))
-        return;
-    RdlClear(cell->Source);
+    unsigned short const styleID =
+        selected ? TEXT_STYLE_ROW_SELECTED : (versionMatch ? TEXT_STYLE_ROW : TEXT_STYLE_DISABLED);
+    TextJustify const justify =
+        column == SERVER_COLUMN_NAME ? TEXT_JUSTIFY_LEFT : TEXT_JUSTIFY_CENTER;
+    m_ServerTable->SetCellText(row, column, styleID, justify, content);
+}
 
-    bool sortArrow = false;
-    if (row == 0)
-    {
-        if (column == m_SortColumn)
-        {
-            CStyleNode const style(TEXT_STYLE_COLUMN_HEADER_SORTED);
-            RdlAppendClone(cell->Source, style);
-            sortArrow = true;
-        }
-        else
-        {
-            CStyleNode const style(TEXT_STYLE_COLUMN_HEADER);
-            RdlAppendClone(cell->Source, style);
-        }
-        CJustifyNode const justify(TEXT_JUSTIFY_CENTER);
-        RdlAppendClone(cell->Source, justify);
-    }
-    else
-    {
-        unsigned short const styleID =
-            selected ? TEXT_STYLE_ROW_SELECTED
-                     : (!versionMatch ? TEXT_STYLE_DISABLED : TEXT_STYLE_ROW);
-        {
-            CStyleNode const style(styleID);
-            RdlAppendClone(cell->Source, style);
-        }
-        CJustifyNode const justify(column == SERVER_COLUMN_NAME ? TEXT_JUSTIFY_LEFT : TEXT_JUSTIFY_CENTER);
-        RdlAppendClone(cell->Source, justify);
-    }
-
-    RdlAppendCopy(cell->Source, *content);
-
-    if (sortArrow)
-    {
-        CImageNode const arrow(m_Ascending[column] ? m_DownPip : m_UpPip);
-        RdlAppendClone(cell->Source, arrow);
-    }
-    m_ServerTable->InvalidateCell(row, column);
+void CPageServerSelect::SetCell(unsigned row, unsigned column, std::wstring const& text,
+                                bool versionMatch, bool selected)
+{
+    RenderDisplayList content;
+    RdlAppendClone(content, CTextNode(text.c_str(), -1));
+    SetCell(row, column, content, versionMatch, selected);
 }
 
 // Retail: 0x0056f610
@@ -688,12 +491,9 @@ void CPageServerSelect::RefreshListStatus()
 // Retail: 0x0056fdf0
 void CPageServerSelect::RebuildTable()
 {
-    ServerCompareFn compare = nullptr;
-    if (m_SortColumn < SERVER_COLUMN_COUNT)
-        compare = m_Ascending[m_SortColumn] ? ASCENDING_COMPARE[m_SortColumn]
-                                              : DESCENDING_COMPARE[m_SortColumn];
     std::vector<ServerInfo*> servers;
-    g_LoginMgr.GetFilteredServers(servers, compare, &m_Filter);
+    g_LoginMgr.GetFilteredServers(servers, COLUMN_COMPARE[m_SortColumn], m_Ascending[m_SortColumn],
+                                  m_Filter);
     m_ServerTable->ClearSelection();
 
     int const serverCount = (int)servers.size();
@@ -703,10 +503,7 @@ void CPageServerSelect::RebuildTable()
     m_ServerScroll->SetPage((float)visibleRows);
     m_ServerScroll->SetStep(1.0f);
     m_FirstVisible = (int)m_ServerScroll->GetValue();
-    if (serverCount > visibleRows && !m_Leaving)
-        m_ServerScroll->ShowAndActivate();
-    else
-        m_ServerScroll->HideAndDeactivate();
+    m_ServerScroll->SetShown(serverCount > visibleRows && !m_Leaving);
 
     int row = 1;
     for (int index = m_FirstVisible; index < serverCount; ++index, ++row)
@@ -718,7 +515,12 @@ void CPageServerSelect::RebuildTable()
             m_ServerTable->SelectRow((unsigned)row);
     }
 
-    EmptyRowsFrom(row);
+    m_ServerTable->ClearRowsFrom((unsigned)row);
+}
+
+CPageServerSelect::CServerRowData const* CPageServerSelect::GetRowData(unsigned row)
+{
+    return static_cast<CServerRowData const*>(m_ServerTable->GetRow(row)->Payload.get());
 }
 
 // Retail: 0x00570040
@@ -729,73 +531,40 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
         server->Version == (unsigned)g_ClientGlobals.PackedVersion;
     bool const selected = server->ID == m_SelectedServerID;
 
-    {
-        RenderDisplayList text;
-        CTextNode const node(server->Address.c_str(), -1);
-        RdlAppendClone(text, node);
-        SetCell(row, SERVER_COLUMN_ADDRESS, &text, versionMatch, selected);
-    }
+    SetCell(row, SERVER_COLUMN_ADDRESS, server->Address, versionMatch, selected);
 
-    {
-        int const ping = server->Ping;
-        if (ping == SERVER_PING_PENDING || ping == SERVER_PING_NO_ANSWER)
-        {
-            RenderDisplayList text;
-            CRDLRefNode const ref(ping == SERVER_PING_PENDING ? m_PingUnknown : m_PingNone);
-            RdlAppendClone(text, ref);
-            SetCell(row, SERVER_COLUMN_PING, &text, versionMatch, selected);
-        }
-        else
-        {
-            std::wstringstream stream;
-            stream << (unsigned)ping << std::ends;
-            std::wstring const pingText = stream.str();
-            RenderDisplayList text;
-            CTextNode const node(pingText.c_str(), -1);
-            RdlAppendClone(text, node);
-            SetCell(row, SERVER_COLUMN_PING, &text, versionMatch, selected);
-        }
-    }
+    if (server->Ping == SERVER_PING_PENDING)
+        SetCell(row, SERVER_COLUMN_PING, L"????", versionMatch, selected);
+    else if (server->Ping == SERVER_PING_NO_ANSWER)
+        SetCell(row, SERVER_COLUMN_PING, L"-", versionMatch, selected);
+    else
+        SetCell(row, SERVER_COLUMN_PING, std::to_wstring((unsigned)server->Ping), versionMatch,
+                selected);
 
-    SetCell(row, SERVER_COLUMN_KNOWN_LOGIN, g_LoginMgr.IsKnownLogin(*server) ? &m_TextYes : &m_TextNo, versionMatch,
-            selected);
+    SetCell(row, SERVER_COLUMN_KNOWN_LOGIN,
+            g_LoginMgr.IsKnownLogin(*server) ? m_TextYes : m_TextNo, versionMatch, selected);
+    SetCell(row, SERVER_COLUMN_NAME, server->Name, versionMatch, selected);
+    SetCell(row, SERVER_COLUMN_PLAYERS,
+            std::to_wstring((unsigned)server->PlayerCount) + L"/" +
+                std::to_wstring((unsigned)server->MaxPlayers),
+            versionMatch, selected);
 
     {
         RenderDisplayList text;
-        CTextNode const node(server->Name.c_str(), -1);
-        RdlAppendClone(text, node);
-        SetCell(row, SERVER_COLUMN_NAME, &text, versionMatch, selected);
-    }
-
-    {
-        std::wstringstream stream;
-        stream << (unsigned)server->PlayerCount << L"/"
-               << (unsigned)server->MaxPlayers << std::ends;
-        std::wstring const playersText = stream.str();
-        RenderDisplayList text;
-        CTextNode const node(playersText.c_str(), -1);
-        RdlAppendClone(text, node);
-        SetCell(row, SERVER_COLUMN_PLAYERS, &text, versionMatch, selected);
-    }
-
-    {
-        std::wstringstream stream;
-        stream << (unsigned long)((server->Version >> 24) & 0xff) << L"."
-               << (unsigned long)((server->Version >> 16) & 0xff) << std::ends;
-        RenderDisplayList text;
-        if (server->Version != (unsigned)g_ClientGlobals.PackedVersion)
+        if (!versionMatch)
         {
             TextRenderAttributes const attrs = PackTextAttributes(0, 0, 0, 0, OTHER_VERSION_COLOR);
             CTRANode const tra(attrs, TEXT_ATTR_COLOR_MASK, 0);
             RdlAppendClone(text, tra);
         }
-        std::wstring const versionText = stream.str();
+        std::wstring const versionText = std::to_wstring((server->Version >> 24) & 0xff) + L"." +
+                                         std::to_wstring((server->Version >> 16) & 0xff);
         CTextNode const node(versionText.c_str(), -1);
         RdlAppendClone(text, node);
-        SetCell(row, SERVER_COLUMN_VERSION, &text, versionMatch, selected);
+        SetCell(row, SERVER_COLUMN_VERSION, text, versionMatch, selected);
     }
 
-    SetCell(row, SERVER_COLUMN_LAN, server->Lan ? &m_TextYes : &m_TextNo, versionMatch, selected);
+    SetCell(row, SERVER_COLUMN_LAN, server->Lan ? m_TextYes : m_TextNo, versionMatch, selected);
 
     {
         RenderDisplayList icons;
@@ -809,16 +578,13 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
             CImageNode const image(selected ? m_Skull : (versionMatch ? m_BlueSkull : m_GraySkull));
             RdlAppendClone(icons, image);
         }
-        SetCell(row, SERVER_COLUMN_FLAGS, &icons, versionMatch, selected);
+        SetCell(row, SERVER_COLUMN_FLAGS, icons, versionMatch, selected);
     }
 
-    // The payload now holds the only reference.
     UIFastTableRow* const rowRecord = m_ServerTable->GetRow(row);
     rowRecord->Selectable = true;
     rowRecord->Hoverable = true;
-    CServerRowData* const data = new CServerRowData(*server);
-    rowRecord->Payload.Assign(data);
-    data->Release();
+    rowRecord->Payload = std::make_shared<CServerRowData>(*server);
 }
 
 // Retail: 0x005714d0
@@ -830,8 +596,7 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned value, unsigned ex
         PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
         if (value == SERVER_CMD_MAIN_MENU)
         {
-            BeginLeave();
-            m_LeaveDirection = SERVER_SELECT_LEAVE_BACK;
+            BeginLeave(SERVER_SELECT_LEAVE_BACK);
             return false;
         }
         if (value == SERVER_CMD_SET_FILTER)
@@ -852,7 +617,7 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned value, unsigned ex
             // Not while a request for the list is running.
             if (g_LoginMgr.GetServerListPage() != 0)
                 return false;
-            EmptyRowsFrom(1);
+            m_ServerTable->ClearRowsFrom(1);
             RefreshDetailsText();
             m_ServerDetails->SetScrollOrigin(0, 0);
             g_LoginMgr.ResetServerLists();
@@ -923,8 +688,7 @@ void CPageServerSelect::ShowSelectedRow()
     unsigned selectedRow = 0;
     if (!m_ServerTable->GetSelectedRow(&selectedRow))
         return;
-    CServerRowData* const data =
-        static_cast<CServerRowData*>(m_ServerTable->GetRow(selectedRow)->Payload.Object);
+    CServerRowData const* const data = GetRowData(selectedRow);
     if (data == nullptr)
         return;
     ShowServerDetails(&data->Info, data->Info.ID != previousID);
@@ -932,8 +696,7 @@ void CPageServerSelect::ShowSelectedRow()
     FillRow(selectedRow, &data->Info);
     for (unsigned row = 1; row < m_ServerTable->GetRowEdges().size(); ++row)
     {
-        CServerRowData* const other =
-            static_cast<CServerRowData*>(m_ServerTable->GetRow(row)->Payload.Object);
+        CServerRowData const* const other = GetRowData(row);
         if (other != nullptr && other->Info.ID == previousID)
         {
             FillRow(row, &other->Info);
@@ -949,8 +712,7 @@ void CPageServerSelect::ConnectToSelectedServer()
         return;
     if (!ConnectToServer(server))
         return;
-    BeginLeave();
-    m_LeaveDirection = SERVER_SELECT_LEAVE_CONNECT;
+    BeginLeave(SERVER_SELECT_LEAVE_CONNECT);
 }
 
 ServerInfo const* CPageServerSelect::GetSelectedServer()
@@ -958,8 +720,7 @@ ServerInfo const* CPageServerSelect::GetSelectedServer()
     unsigned selectedRow = 0;
     if (m_ServerTable->GetSelectedRow(&selectedRow))
     {
-        CServerRowData* const data =
-            static_cast<CServerRowData*>(m_ServerTable->GetRow(selectedRow)->Payload.Object);
+        CServerRowData const* const data = GetRowData(selectedRow);
         if (data == nullptr)
             return nullptr;
         return &data->Info;
@@ -967,27 +728,6 @@ ServerInfo const* CPageServerSelect::GetSelectedServer()
     if (m_SelectedServerID == NO_SELECTED_SERVER)
         return nullptr;
     return g_LoginMgr.FindServer(m_SelectedServerID);
-}
-
-// Retail: 0x00571b50
-void CPageServerSelect::ClearRow(unsigned row)
-{
-    for (unsigned column = 0; column < m_ServerTable->GetColEdges().size(); ++column)
-        m_ServerTable->ClearCell(row, column);
-    UIFastTableRow* const rowRecord = m_ServerTable->GetRow(row);
-    if (rowRecord != nullptr && rowRecord->Payload.Object != nullptr)
-        rowRecord->Payload.Reset();
-}
-
-void CPageServerSelect::EmptyRowsFrom(int firstRow)
-{
-    int const rowCount = (int)m_ServerTable->GetRowEdges().size();
-    for (int row = firstRow; row < rowCount; ++row)
-    {
-        ClearRow((unsigned)row);
-        m_ServerTable->GetRow((unsigned)row)->Selectable = false;
-        m_ServerTable->GetRow((unsigned)row)->Hoverable = false;
-    }
 }
 
 // Retail: 0x00571bd0
@@ -1044,28 +784,15 @@ void CPageServerSelect::SetToolTipsEnabled(bool enabled)
 }
 
 // Retail: 0x00571fc0
-void CPageServerSelect::BeginLeave()
+void CPageServerSelect::BeginLeave(ServerSelectLeave direction)
 {
+    m_LeaveDirection = direction;
     m_Leaving = true;
     m_SlideT = 0.0;
-    m_ServerTable->HideAndDeactivate();
-    m_ServerScroll->HideAndDeactivate();
-    m_Legend->HideAndDeactivate();
-    m_ServerDetails->HideAndDeactivate();
-    m_Title->HideAndDeactivate();
-    m_SubTitle->HideAndDeactivate();
-    m_ListServerStatus->HideAndDeactivate();
-    m_Version->HideAndDeactivate();
-    m_Connect->SetInteractive(false);
-    m_MainMenu->SetInteractive(false);
-    m_SetFilter->SetInteractive(false);
-    m_Refresh->SetInteractive(false);
-    m_Connect->SetSkipUpload(true);
-    m_MainMenu->SetSkipUpload(true);
-    m_SetFilter->SetSkipUpload(true);
-    m_Refresh->SetSkipUpload(true);
+    for (CUITextMsgButton* button : GetButtons())
+        button->SetInteractive(false);
+    SetMoving(true);
     PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
-    SetToolTipsEnabled(false);
 }
 
 // Retail: 0x00572100
@@ -1104,20 +831,12 @@ void CPageServerSelect::Update()
     if (!m_ListRequested)
         m_ListRequested = g_LoginMgr.RequestServerList();
 
-    if ((!(m_SlideT <= SLIDE_IN_END) || m_Leaving) && (!m_Leaving || m_LeaveDirection == SERVER_SELECT_LEAVE_NONE))
-    {
-        UpdateServerList();
-    }
-
-    if (m_SlideT <= SLIDE_IN_END && !m_Leaving)
-    {
-        SlideIn();
-    }
-
-    if (m_Leaving && m_LeaveDirection != SERVER_SELECT_LEAVE_NONE)
-    {
+    if (m_Leaving)
         SlideOut();
-    }
+    else if (m_SlideT <= SLIDE_IN_END)
+        SlideIn();
+    else
+        UpdateServerList();
 
     CWin3D::Update();
 }
@@ -1137,17 +856,9 @@ void CPageServerSelect::UpdateServerList()
     bool const otherVersion =
         selectedServer != nullptr &&
         selectedServer->Version != (unsigned)g_ClientGlobals.PackedVersion;
-    if ((!m_ServerTable->GetSelectedRow(&selectedRow) && m_SelectedServerID == NO_SELECTED_SERVER) ||
-        otherVersion)
-    {
-        m_Connect->Flags &= ~WIN3D_ACTIVE;
-        m_Connect->SetInteractive(false);
-    }
-    else
-    {
-        m_Connect->Flags |= WIN3D_ACTIVE;
-        m_Connect->SetInteractive(true);
-    }
+    bool const hasSelection = m_ServerTable->GetSelectedRow(&selectedRow) ||
+                              m_SelectedServerID != NO_SELECTED_SERVER;
+    m_Connect->SetAvailable(hasSelection && !otherVersion);
 }
 
 void CPageServerSelect::SlideIn()
@@ -1159,29 +870,12 @@ void CPageServerSelect::SlideIn()
 
     if (m_SlideT <= 0.0)
     {
-        PlaceSlidingControls();
+        PlaceControls(m_SlideT);
     }
     else
     {
-        Vector zeroOffset = {0.0f, 0.0f, 0.0f};
-        m_MainMenu->SetOwnOffset(zeroOffset);
-        m_SetFilter->SetOwnOffset(zeroOffset);
-        m_Connect->SetOwnOffset(zeroOffset);
-        m_Refresh->SetOwnOffset(zeroOffset);
-        m_ServerInfoBox->SetPosition(&m_InfoBoxHome);
-        m_ServerSelectBox->SetPosition(&m_SelectBoxHome);
-        m_ServerTable->ShowAndActivate();
-        m_Legend->ShowAndActivate();
-        m_ServerDetails->ShowAndActivate();
-        m_Title->ShowAndActivate();
-        m_SubTitle->ShowAndActivate();
-        m_ListServerStatus->ShowAndActivate();
-        m_Version->ShowAndActivate();
-        m_Connect->SetSkipUpload(false);
-        m_MainMenu->SetSkipUpload(false);
-        m_SetFilter->SetSkipUpload(false);
-        m_Refresh->SetSkipUpload(false);
-        SetToolTipsEnabled(true);
+        PlaceControls(0.0);
+        SetMoving(false);
         m_SlideT = SLIDE_SETTLED;
     }
 
@@ -1192,18 +886,15 @@ void CPageServerSelect::SlideIn()
 void CPageServerSelect::SlideOut()
 {
     m_SlideT = m_SlideT - GetClientFrameTimeCapped() * SLIDE_SPEED;
-    PlaceSlidingControls();
+    PlaceControls(m_SlideT);
 
     if (!(m_SlideT <= SLIDE_OUT_HIDDEN))
         return;
 
-    m_MainMenu->HideAndDeactivate();
-    m_SetFilter->HideAndDeactivate();
-    m_Connect->HideAndDeactivate();
-    m_Refresh->HideAndDeactivate();
+    for (CUITextMsgButton* button : GetButtons())
+        button->HideAndDeactivate();
     m_ServerInfoBox->HideAndDeactivate();
     m_ServerSelectBox->HideAndDeactivate();
-    m_Version->HideAndDeactivate();
     if (m_LeaveDirection == SERVER_SELECT_LEAVE_CONNECT)
     {
         Result = MENU_STATE_LOGIN;
@@ -1216,10 +907,32 @@ void CPageServerSelect::SlideOut()
     m_Leaving = false;
 }
 
-void CPageServerSelect::PlaceSlidingControls()
+std::array<CUITextMsgButton*, 4> CPageServerSelect::GetButtons() const
 {
-    Vector right = {(float)m_SlideT, 0.0f, 0.0f};
-    Vector left = {(float)(-m_SlideT), 0.0f, 0.0f};
+    return {m_Connect, m_MainMenu, m_SetFilter, m_Refresh};
+}
+
+void CPageServerSelect::SetMoving(bool moving)
+{
+    m_ServerTable->SetShown(!moving);
+    m_Legend->SetShown(!moving);
+    m_ServerDetails->SetShown(!moving);
+    m_Title->SetShown(!moving);
+    m_SubTitle->SetShown(!moving);
+    m_ListServerStatus->SetShown(!moving);
+    m_Version->SetShown(!moving);
+    // RebuildTable shows it when the list is long enough.
+    if (moving)
+        m_ServerScroll->HideAndDeactivate();
+    for (CUITextMsgButton* button : GetButtons())
+        button->SetSkipUpload(moving);
+    SetToolTipsEnabled(!moving);
+}
+
+void CPageServerSelect::PlaceControls(double slideT)
+{
+    Vector const right = {(float)slideT, 0.0f, 0.0f};
+    Vector const left = {(float)(-slideT), 0.0f, 0.0f};
     m_MainMenu->SetOwnOffset(right);
     m_SetFilter->SetOwnOffset(right);
     m_Connect->SetOwnOffset(left);

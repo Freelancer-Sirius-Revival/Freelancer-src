@@ -188,8 +188,8 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
     }
     {
         Vector const position = {x - 0.003f, y + 0.471f, z};
-        CreateTextControl("NewsTitle", "PageHeader", &position, nullptr, 1.22f, 0.03f, 2.0f,
-                          IDS_NEWS, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+        CreateTextControl("NewsTitle", "PageHeader", &position, nullptr, 1.22f, 0.03f, IDS_NEWS,
+                          FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
     m_MaterialGroup = MiscUtilLoadMaterialLibrary(VIDEO_SCREEN_MESH);
     {
@@ -240,8 +240,8 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
         {
             m_HeadlinePositions[row] = rowPos + Vector{-0.045f, 0.036f, 0.0f};
             m_Headlines[row] = CreateTextControl(
-                name, "NewsMission", &m_HeadlinePositions[row], nullptr, 0.475f, 0.03f, 1.5f,
-                NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+                name, "NewsMission", &m_HeadlinePositions[row], nullptr, 0.475f, 0.03f, NO_TEXT,
+                FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         }
         {
             FontString* const text = m_Headlines[row]->GetFontString();
@@ -257,7 +257,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {x + 0.105f, y - 0.342f, z};
         m_Ticker = CreateTextControl("NewsTicker", s_NewsTickerStyle, &position, nullptr, 1.35f,
-                                     0.03f, 2.7f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
+                                     0.03f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                      TEXT_ANCHOR_CENTER);
     }
     {
@@ -270,7 +270,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
     sprintf(name, "NewsStoryHeadline");
     {
         Vector const position = {x + 0.02f, y - 0.006f, z};
-        m_StoryHeadline = CreateTextControl(name, "Normal", &position, nullptr, 1.18f, 0.03f, 1.8f,
+        m_StoryHeadline = CreateTextControl(name, "Normal", &position, nullptr, 1.18f, 0.03f,
                                             NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                             TEXT_ANCHOR_CENTER);
     }

@@ -20,8 +20,6 @@ CWinObject::CWinObject()
     m_MeshHolder.GetInstanceColor().Ambient.g = 1.0f;
     m_MeshHolder.GetInstanceColor().Ambient.r = 1.0f;
     m_MeshHolder.SetAnimOrArchIndex(-1);
-    m_TintRGBA = {0, 0, 0, 0};
-    m_DrawFlags = (unsigned char)(m_DrawFlags & 0xf8);
 }
 
 // Retail: 0x004c9230

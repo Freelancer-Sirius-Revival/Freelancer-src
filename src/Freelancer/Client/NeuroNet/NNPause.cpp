@@ -168,7 +168,7 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
 
     Vector const titlePosition = {-0.000000014901161f, 0.22000001f, -1.0f};
     m_Title = CreateTextControl("PauseTitle", "PageHeader", &titlePosition, nullptr, 0.35f, 0.03f,
-                                2.7f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+                                NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
     int const count = ChooseButtonActions();
 
@@ -195,15 +195,15 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
         if (index == count - 1)
         {
             CWireButtonControl* const wire = m_ButtonBox[index];
-            wire->SetFlushFlags(WIRE2_FLUSH_BATCHERS);
+            wire->FlushLines = true;
         }
 
         sprintf(name, "PauseButtonText%d", index);
         float const textY = rowY + 0.005f;
         Vector const textPosition = {0.000000010244548f, textY, -1.0f};
         m_ButtonText[index] = CreateTextControl(name, "ButtonText", &textPosition, nullptr, 0.27f,
-                                                0.03f, 1.5f, NO_TEXT, FONT_ALIGN_CENTER,
-                                                NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+                                                0.03f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                                TEXT_ANCHOR_CENTER);
     }
 
     for (int index = count; index < MAX_BUTTONS; ++index)

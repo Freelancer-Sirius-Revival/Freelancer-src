@@ -3,7 +3,6 @@
 // Retail: freelancer.exe, Client\cmn\EngineLight.cpp.
 
 #include "EngineLight.h"
-#include "Common/ClientMath.h"
 
 #include "Common/Csys.h"
 #include "Common/INIReader.h"
@@ -397,22 +396,6 @@ void CEngineLight::SetConeAngle(float degreesFullAngle)
     m_D3d.Falloff = 1.f;
     m_D3d.Phi = degreesFullAngle * DEGREES_TO_RADIANS_FLOAT;
     m_D3d.Theta = m_D3d.Phi * 0.5f;
-}
-
-// Retail: 0x00411d60
-void ScaleVec3(float* out, float const* v, float scalar)
-{
-    // out can be v.
-    out[0] = scalar * v[0];
-    out[1] = scalar * v[1];
-    out[2] = scalar * v[2];
-}
-
-// Retail: 0x00411c50
-void PackNibbleByte(unsigned int* out, int hi, unsigned int lo)
-{
-    unsigned int const shifted = (unsigned int)hi << 4;
-    *out = ((shifted ^ lo) & 0xf) ^ shifted;
 }
 
 // Retail: 0x00411bc0

@@ -4,9 +4,14 @@
 
 #include "TypeSelect.h"
 
+#include "Core/Globals.h"
 #include "Core/RenderMgr.h"
 #include "Core/FrameTimer.h"
 #include "Common/Fonts/IDsRdl.h"
+#include "Common/Fonts/IDsStrings.h"
+#include "Interface/Controls/NNStaticControl.h"
+#include "Interface/Controls/NNTextControl.h"
+#include "Interface/WinFactory.h"
 #include "Network/LoginMgr.h"
 #include "Interface/UISounds.h"
 #include "MenuNavState.h"
@@ -14,10 +19,14 @@
 #include "NeuroNet/Chat/ChatInit.h"
 
 #include "Common/DecompExtended.h"
+#include "Decomp/DecompStrings.h"
+#include "Decomp/DecompVersion.h"
 #include "Resources/StringIDs.h"
 
 #include <mmsystem.h>
+#include <stdio.h>
 #include <string.h>
+#include <wchar.h>
 
 namespace
 {
@@ -51,15 +60,46 @@ namespace
 
     DecompExtended::Registration s_TypeSelectKeysRegistration(TYPE_SELECT_KEYS);
 
-    float const COLUMN_REST_DISTANCE = 0.455000013f;
+    // Place of the pictures of the buttons, from top to bottom, and size of the buttons.
+    float const MAIN_COLUMN_POS_X = -0.33f;
+    float const MAIN_COLUMN_POS_Z = -1.0f;
+    float const MAIN_COLUMN_POS_Y0 = 0.155f;
+    float const MAIN_COLUMN_POS_Y_STEP = 0.0815f;
+    float const MAIN_COLUMN_BOX_WIDTH = 0.25f;
+    // The part that lights up and takes the click. With the height of the font instead, the boxes
+    // would overlap at a high resolution.
+    float const MAIN_COLUMN_BOX_HEIGHT = 0.03f;
+
+    float const VERSION_POS_X = 0.32f;
+    float const VERSION_POS_Y = -0.35f;
+    float const VERSION_POS_Z = -1.0f;
+
+    char const FRONT_BUTTON_MESH[] = "Interface\\NeuroNet\\Inventory\\FRONT_button.cmp";
+
+    struct MainColumnSlot
+    {
+        unsigned LabelIDs;
+        MenuState Command;
+    };
+
+    MainColumnSlot const MAIN_COLUMN_SLOTS[CTypeSelect::BUTTON_COUNT] = {
+        {IDS_NEW_GAME, MENU_STATE_NEW_GAME},
+        {IDS_LOAD_GAME, MENU_STATE_LOAD_GAME},
+        {IDS_MAIN_MENU_MULTIPLAYER, MENU_STATE_MULTIPLAYER},
+        {IDS_OPTIONS, MENU_STATE_OPTIONS},
+        {IDS_EXIT, MENU_STATE_EXIT},
+    };
+
+    float const COLUMN_REST_DISTANCE = 0.455f;
     float const SLIDE_X = -COLUMN_REST_DISTANCE;
-    float const COLUMN_TOP_Y = 0.172499999f;
-    float const COLUMN_STEP_Y = 0.0822000017f;
+    float const COLUMN_TOP_Y = 0.1725f;
+    float const COLUMN_STEP_Y = 0.0822f;
     float const COLUMN_Z = -1.0f;
 
     // m_AnimTime goes from SLIDE_IN_START to SLIDE_IN_END while the buttons move in, and from
     // SLIDE_OUT_START to SLIDE_OUT_HIDDEN while they move out.
     constexpr double SLIDE_SPEED = 1.5;
+    constexpr double SLIDE_IN_START = -2.0;
     constexpr double SLIDE_IN_MAX_FRAME_SECONDS = 0.5;
     constexpr double SLIDE_IN_END = 1.0;
     constexpr double SLIDE_OUT_START = 0.35;
@@ -162,18 +202,80 @@ bool CTypeSelect::ProbeMultiplayerAvailable()
 // Retail: 0x005668f0
 bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
 {
-    m_AnimTime = 1.0;
-    CWin3D::Reparent(this, newParent);
-    Win3DRegister(this);
-    Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    NextState = MENU_STATE_NONE;
+    m_PendingCommand = MENU_STATE_NONE;
+    m_Animating = false;
+    m_AnimTime = SLIDE_IN_START;
+    CWin3D::Create(newParent, nullptr);
+
+    BuildColumn();
+    BuildVersion();
 
     m_Buttons[MULTIPLAYER_BUTTON].SetEnabled(ProbeMultiplayerAvailable());
     m_PollIntervalMs = 1000;
     m_LastPollMs = timeGetTime();
+    RegisterEvent(USER_CANCEL);
     return true;
 }
 
-// Deletes the children that MenuNavState created. The buttons are members.
+void CTypeSelect::BuildColumn()
+{
+    Vector const zeroVector = {0.0f, 0.0f, 0.0f};
+    for (unsigned index = 0; index < BUTTON_COUNT; ++index)
+    {
+        CNNStaticControl* const picture =
+            static_cast<CNNStaticControl*>(WinFactoryCreate("bImg", "StaticControl", this, nullptr));
+        m_Statics[index] = picture;
+        if (picture == nullptr)
+            continue;
+        Vector const offset = {MAIN_COLUMN_POS_X,
+                               MAIN_COLUMN_POS_Y0 - (float)index * MAIN_COLUMN_POS_Y_STEP,
+                               MAIN_COLUMN_POS_Z};
+        picture->Init(FRONT_BUTTON_MESH, &offset, nullptr, &zeroVector, false, false, false, true,
+                      true, false, true, 0, 0, false, &zeroVector);
+        if (!MainMenuEntryShown(MAIN_COLUMN_SLOTS[index].Command))
+            picture->HideAndDeactivate();
+    }
+
+    for (unsigned index = 0; index < BUTTON_COUNT; ++index)
+    {
+        MainColumnSlot const& slot = MAIN_COLUMN_SLOTS[index];
+        CTextMsgButton& button = m_Buttons[index];
+        wchar_t caption[0x40];
+        GetIDsStringWWithRawFallback(slot.LabelIDs, caption, _countof(caption));
+        button.Init(this, caption, MAIN_COLUMN_BOX_WIDTH, MAIN_COLUMN_BOX_HEIGHT, slot.Command);
+        button.SetHorizontalAlign(FONT_ALIGN_CENTER);
+        if (!MainMenuEntryShown(slot.Command))
+            button.HideAndDeactivate();
+    }
+}
+
+void CTypeSelect::BuildVersion()
+{
+    CNNTextControl* const versionText =
+        static_cast<CNNTextControl*>(WinFactoryCreate("Version", "TextControl", this, nullptr));
+    m_Version = versionText;
+    if (versionText == nullptr)
+        return;
+    Vector const versionPos = {VERSION_POS_X, VERSION_POS_Y, VERSION_POS_Z};
+    versionText->Init("Normal", &versionPos, nullptr, MAIN_COLUMN_BOX_WIDTH, MAIN_COLUMN_BOX_HEIGHT,
+                      NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+
+    wchar_t format[0x100];
+    GetIDsStringWWithRawFallback((unsigned)g_VersionFormatIds, format, _countof(format));
+    // The game's version is in the high word.
+    unsigned const versionWord = HIWORD((unsigned)g_ClientGlobals.PackedVersion);
+    wchar_t text[0x100];
+    swprintf(text, _countof(text), format, HIBYTE(versionWord), LOBYTE(versionWord));
+    // The version of the decomp follows.
+    size_t const gameVersionLength = wcslen(text);
+    swprintf(text + gameVersionLength, _countof(text) - gameVersionLength,
+             DecompStrings::Get(DecompStrings::MENU_VERSION_SUFFIX), DecompVersion::MAJOR,
+             DecompVersion::MINOR);
+    versionText->SetText(text);
+}
+
+// Deletes the pictures and the version line. The buttons are members.
 // Retail: 0x00566ab0
 void CTypeSelect::Destroy()
 {
@@ -184,22 +286,15 @@ void CTypeSelect::Destroy()
     while (child != nullptr)
     {
         CWin3D* const next = child->GetNextSibling();
-        char classCopy[32];
-        classCopy[0] = '\0';
-        if (child->ClassName != nullptr)
-        {
-            size_t length = strlen(child->ClassName);
-            if (length >= sizeof(classCopy))
-                length = sizeof(classCopy) - 1;
-            memcpy(classCopy, child->ClassName, length);
-            classCopy[length] = '\0';
-        }
         child->Destroy();
-        if (memcmp(classCopy, "StaticControl", sizeof("StaticControl")) == 0)
-            delete child;
         child = next;
     }
 
+    for (CWin3D*& picture : m_Statics)
+    {
+        delete picture;
+        picture = nullptr;
+    }
     delete m_Version;
     m_Version = nullptr;
     CWin3D::Unregister(this);

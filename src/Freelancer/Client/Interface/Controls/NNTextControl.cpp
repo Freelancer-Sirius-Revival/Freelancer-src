@@ -70,11 +70,6 @@ namespace
     constexpr float MIN_TEXT_DEPTH = 0.001f;
     constexpr unsigned INACTIVE_TEXT_COLOUR = 0xff808080;
 
-    float TextDepth(CNNTextControl const* self)
-    {
-        return self->Offset.z + self->Placement.translation.z;
-    }
-
     // The values are float bits.
     void TrimFromBits(float* trim, uintptr_t bits)
     {
@@ -132,7 +127,7 @@ CNNTextControl::~CNNTextControl()
 
 // Retail: 0x0058a110
 void CNNTextControl::Init(char const* styleName, Vector const* position, char const* hardpoint,
-                         float width, float height, float, unsigned ids,
+                         float width, float height, unsigned ids,
                          int justification,
                          int textToolTipIDs, bool topLeftAnchor)
 {
@@ -150,17 +145,7 @@ void CNNTextControl::Init(char const* styleName, Vector const* position, char co
     if (hardpoint != nullptr)
     {
         strcpy(m_HardpointName, hardpoint);
-        MatrixSetIdentity(m_AttachXform.rotation);
-        m_AttachXform.translation.z = 0.0f;
-        m_AttachXform.translation.y = 0.0f;
-        m_AttachXform.translation.x = 0.0f;
-        CWin3D* const parentWin = GetParent();
-        if (parentWin != nullptr)
-        {
-            CWinControl* const parentControl = parentWin->AsWinControl();
-            if (parentControl != nullptr)
-                parentControl->GetHardpointTransform(hardpoint, &m_AttachXform);
-        }
+        AttachToHardpoint(hardpoint);
     }
 
     m_Height = height;
@@ -193,17 +178,8 @@ bool CNNTextControl::Create(CWin3D* newParent, void* data)
             }
             else if (ini->IsValue("hardpoint"))
             {
-                MatrixSetIdentity(m_AttachXform.rotation);
-                m_AttachXform.translation.z = 0.0f;
-                m_AttachXform.translation.y = 0.0f;
-                m_AttachXform.translation.x = 0.0f;
-                if (newParent != nullptr)
-                {
-                    CWinControl* const parentControl = newParent->AsWinControl();
-                    if (parentControl != nullptr)
-                        parentControl->GetHardpointTransform(ini->GetValueString(),
-                                                             &m_AttachXform);
-                }
+                // Does not set m_HardpointName.
+                AttachToHardpoint(ini->GetValueString());
             }
             else if (ini->IsValue("width"))
             {
@@ -247,13 +223,11 @@ bool CNNTextControl::HitTest(Vector const* ray)
 
     float const halfWidth = m_Width * 0.5f;
     float const halfHeight = m_Height * 0.5f;
-    float const centreX = Placement.translation.x + Offset.x + halfWidth;
-    float const centreY = Placement.translation.y + Offset.y - halfHeight;
-    float const centreZ = Placement.translation.z + Offset.z;
-
     Vector const halfExtents = {halfWidth, halfHeight, 0.0f};
-    Transform xform = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
-                       {centreX, centreY, centreZ}};
+    Transform xform;
+    MatrixSetIdentity(xform.rotation);
+    // Offset is the upper left corner of the text.
+    xform.translation = OffsetPosition() + Vector{halfWidth, -halfHeight, 0.0f};
     if (!Win3DRayHitsAABBHalfExtents(&halfExtents, &xform, ray))
         return false;
 
@@ -263,9 +237,9 @@ bool CNNTextControl::HitTest(Vector const* ray)
         info.IDs = m_TextToolTipIDs;
         info.IDsAlt = m_TextToolTipIDs;
         info.Live = true;
-        info.WorldPos[0] = centreX;
-        info.WorldPos[1] = centreY;
-        info.WorldPos[2] = centreZ;
+        info.WorldPos[0] = xform.translation.x;
+        info.WorldPos[1] = xform.translation.y;
+        info.WorldPos[2] = xform.translation.z;
         info.HalfExtents[0] = halfWidth;
         info.HalfExtents[1] = halfHeight;
         NNToolTipFeedHover(&info);
@@ -428,14 +402,14 @@ void CNNTextControl::StoreTextIDs(unsigned ids)
 // Retail: 0x0058a530
 void CNNTextControl::StoreText(wchar_t const* text)
 {
-    m_FontString->SetScale(m_Width, TextDepth(this));
+    m_FontString->SetScale(m_Width, OffsetPosition().z);
     m_FontString->SetText(text);
 }
 
 // Retail: 0x0058a580
 void CNNTextControl::SetNumberText(char const* format)
 {
-    m_FontString->SetScale(m_Width, TextDepth(this));
+    m_FontString->SetScale(m_Width, OffsetPosition().z);
     m_FontString->SetNumberText(format);
 }
 
@@ -458,7 +432,7 @@ void CNNTextControl::SetFontByName(char const* styleName)
 void CNNTextControl::SetWidth(float newWidth)
 {
     m_Width = newWidth;
-    m_FontString->SetScale(m_Width, TextDepth(this));
+    m_FontString->SetScale(m_Width, OffsetPosition().z);
 }
 
 // Retail: 0x0058ad70
@@ -482,16 +456,10 @@ void CNNTextControl::SetPosition(Vector const* newPosition)
         attach.y += m_Height * 0.5f;
     }
 
-    Vector placed = {newPosition->x, newPosition->y, newPosition->z};
-    if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
-    {
-        placed.x += attach.x;
-        placed.y += attach.y;
-        placed.z += attach.z;
-    }
+    Vector const placed = *newPosition + attach;
     CWinControl::SetPosition(&placed); // the position is final here
     if (m_Width > 0.0f)
-        m_FontString->SetScale(m_Width, TextDepth(this));
+        m_FontString->SetScale(m_Width, OffsetPosition().z);
 }
 
 // Retail: 0x0058a7f0
@@ -512,7 +480,7 @@ void CNNTextControl::Draw()
     if (m_Typewriter)
         ShowTypedText();
 
-    Vector const world = Placement.translation + Offset;
+    Vector const world = OffsetPosition();
     m_FontString->SetScale(m_Width, world.z);
     if (m_FontString->ChildCount() == 0)
         return;
@@ -577,8 +545,7 @@ void CNNTextControl::ShowTypedText()
         EndTyping();
     }
     std::wstring const typed = m_PendingText.substr(0, (size_t)m_TypedCount);
-    float const typedDepth = Placement.translation.z + Offset.z;
-    m_FontString->SetScale(m_Width, typedDepth);
+    m_FontString->SetScale(m_Width, OffsetPosition().z);
     m_FontString->SetText(typed.c_str());
 }
 
@@ -632,9 +599,7 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t value, uintptr_t extra)
             local.x = local.x - m_Width * 0.5f;
             local.y = m_Height * 0.5f + local.y;
         }
-        // Without WIN_POSITION_ADD_OFFSET the attachment is ignored.
-        Vector const position =
-            (m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0 ? local + Offset : Offset;
+        Vector const position = local + Offset;
         CWinControl::SetPosition(&position);
         return 0;
     }

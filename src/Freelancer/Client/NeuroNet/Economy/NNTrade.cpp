@@ -367,27 +367,27 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
 
     FormatTradeWidgetName("TitleText");
     m_TitleText = CreateTextControl(g_TradeWidgetName, "PageHeader", &zero, "hp_title_text", 0.172f,
-                                    0.051f, 2.0f, IDS_TRADE, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                    0.051f, IDS_TRADE, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                     TEXT_ANCHOR_CENTER);
 
     FormatTradeWidgetName("PlayerName");
     m_PlayerName = CreateTextControl(g_TradeWidgetName, "TradePlayerName", &zero, "hp_player_name",
-                                     0.415f, 0.039f, 2.0f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                     0.415f, 0.039f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                      TEXT_ANCHOR_CENTER);
     FormatTradeWidgetName("TargetName");
     m_TargetName = CreateTextControl(g_TradeWidgetName, "TradePlayerName", &zero, "hp_target_name",
-                                     0.415f, 0.039f, 2.0f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                     0.415f, 0.039f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                      TEXT_ANCHOR_CENTER);
     m_PlayerName->SetText(GetPlayerCharacterName());
     m_TargetName->SetText(TARGET_NAME_PLACEHOLDER);
 
     FormatTradeWidgetName("PlayerAcceptedText");
     m_PlayerAcceptedText = CreateTextControl(g_TradeWidgetName, "SubHeader", &zero,
-                                             "hp_player_accepted", 0.415f, 0.029f, 1.5f, NO_TEXT,
+                                             "hp_player_accepted", 0.415f, 0.029f, NO_TEXT,
                                              FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     FormatTradeWidgetName("TargetAcceptedText");
     m_TargetAcceptedText = CreateTextControl(g_TradeWidgetName, "SubHeader", &zero,
-                                             "hp_target_accepted", 0.415f, 0.029f, 1.5f, NO_TEXT,
+                                             "hp_target_accepted", 0.415f, 0.029f, NO_TEXT,
                                              FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     m_PlayerAcceptedText->SetTextIDs(IDS_TRADE_NOT_ACCEPTED);
     m_PlayerAcceptedText->SetTextColour(TradeColour(0xff, 0, 0, 0xc0));
@@ -405,7 +405,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     FormatTradeWidgetName("PlayerCargoText");
     CreateTextControl(
         g_TradeWidgetName, "SubHeader", &zero, "hp_player_cargo_text",
-        m_PlayerCargoFull->HalfExtents.x + m_PlayerCargoFull->HalfExtents.x, 0.051f, 1.25f,
+        m_PlayerCargoFull->HalfExtents.x + m_PlayerCargoFull->HalfExtents.x, 0.051f,
         IDS_TRADE_CARGO, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
     FormatTradeWidgetName("PlayerCargoBarFull");
@@ -427,7 +427,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     FormatTradeWidgetName("TargetCargoText");
     CreateTextControl(
         g_TradeWidgetName, "SubHeader", &zero, "hp_traget_cargo_text",
-        m_TargetCargoFull->HalfExtents.x + m_TargetCargoFull->HalfExtents.x, 0.051f, 1.25f,
+        m_TargetCargoFull->HalfExtents.x + m_TargetCargoFull->HalfExtents.x, 0.051f,
         IDS_TRADE_CARGO, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
     FormatTradeWidgetName("TargetCargoBarFull");
@@ -448,8 +448,8 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
 
     FormatTradeWidgetName("QuantTitTxt");
     m_QuantityTitle = CreateTextControl(g_TradeWidgetName, "ItemName", &zero, "hp_quantity_title",
-                                        0.415f, 0.051f, 1.5f, NO_TEXT, FONT_ALIGN_CENTER,
-                                        NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+                                        0.415f, 0.051f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                        TEXT_ANCHOR_CENTER);
 
     FormatTradeWidgetName("QuantFrame");
     m_QuantityFrame = CreateStaticControl(
@@ -463,7 +463,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     m_QuantityText = CreateTextControl(
         g_TradeWidgetName, "ItemName", &numberAt, "hp_quantity_number_frame",
         m_QuantityFrame->HalfExtents.x + m_QuantityFrame->HalfExtents.x,
-        m_QuantityFrame->HalfExtents.y, 1.5f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+        m_QuantityFrame->HalfExtents.y, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
         TEXT_ANCHOR_CENTER);
     SetQuantity(0);
 
@@ -497,8 +497,8 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     m_AcceptTradeText = CreateTextControl(
         g_TradeWidgetName, "ButtonText", &zero, "hp_center_trade_accept",
         m_AcceptTradeFrame->HalfExtents.x + m_AcceptTradeFrame->HalfExtents.x,
-        m_AcceptTradeFrame->HalfExtents.y + m_AcceptTradeFrame->HalfExtents.y, 2.0f,
-        IDS_ACCEPT_TRADE, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+        m_AcceptTradeFrame->HalfExtents.y + m_AcceptTradeFrame->HalfExtents.y, IDS_ACCEPT_TRADE,
+        FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
     CreateItemCard(m_PlayerCard, PLAYER_CARD);
     CreateItemCard(m_TargetCard, TARGET_CARD);
@@ -703,7 +703,7 @@ void CNNTrade::CreateItemCard(TradeItemCard& card, TradeCardLayout const& layout
 
     FormatTradeWidgetName(layout.TitleName);
     card.Title = CreateTextControl(g_TradeWidgetName, "SubHeader", &layout.TitleAt, layout.TitleHP,
-                                   0.255f, 0.01f, 1.5f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
+                                   0.255f, 0.01f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                    TEXT_ANCHOR_CENTER);
     card.Title->Hide();
 
@@ -1201,9 +1201,11 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t control, uintptr_t scrollValue
         // The frames of a row are highlighted together.
         if (line != nullptr && sender != line->InfoCard)
         {
-            unsigned char const bits = static_cast<CNNButtonControl*>(sender)->GetButtonBits();
-            line->SetFrameBits(BUTTON_LIT_WHILE_PRESSED, (bits & BUTTON_LIT_WHILE_PRESSED) != 0);
-            line->SetFrameBits(BUTTON_HOVERED, msg == WIN_NOTIFY_HIGHLIGHT);
+            bool const pressed = static_cast<CNNButtonControl*>(sender)->Pressed;
+            line->IconFrame->Pressed = pressed;
+            line->InfoFrame->Pressed = pressed;
+            line->IconFrame->Hovered = msg == WIN_NOTIFY_HIGHLIGHT;
+            line->InfoFrame->Hovered = msg == WIN_NOTIFY_HIGHLIGHT;
             line->UpdateDrawLayer();
         }
         return 0;

@@ -343,13 +343,14 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
         unsigned char const index = ReadPlaceholderIndex(source);
         int const variant = ReadPlaceholderVariant(source);
 
+        FmtStr::Val const* const val = FindVal(index, code);
+        if (val == nullptr)
+            continue;
+
         switch (code)
         {
         case L's':
         {
-            FmtStr::Val const* val = FindVal(index, code);
-            if (val == nullptr)
-                break;
             unsigned const ids = val->Value;
             if (ids == SKIPPED_SPACE_IDS)
                 break;
@@ -359,9 +360,6 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
 
         case L'd':
         {
-            FmtStr::Val const* val = FindVal(index, code);
-            if (val == nullptr)
-                break;
             FormatGroupedNumber(number, (int)val->Value, 0x1f);
             size_t const length = wcslen(number);
             if (cursor + length < end)
@@ -374,9 +372,6 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
 
         case L'S':
         {
-            FmtStr::Val const* val = FindVal(index, code);
-            if (val == nullptr)
-                break;
             Universe::ISystem const* system =
                 Universe::GetSystem(val->Value);
             if (system == nullptr)
@@ -387,9 +382,6 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
 
         case L'B':
         {
-            FmtStr::Val const* val = FindVal(index, code);
-            if (val == nullptr)
-                break;
             Universe::IBase const* base =
                 Universe::GetBase(val->Value);
             if (base == nullptr)
@@ -400,9 +392,6 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
 
         case L'R':
         {
-            FmtStr::Val const* val = FindVal(index, code);
-            if (val == nullptr)
-                break;
             MiscUtilAppendRepInstanceName((int)val->Value,
                                           &cursor, end);
             break;
@@ -410,9 +399,6 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
 
         case L'F':
         {
-            FmtStr::Val const* val = FindVal(index, code);
-            if (val == nullptr)
-                break;
             unsigned const name =
                 Reputation::GetName(val->Value);
             if (name == 0xffffffff)
@@ -433,9 +419,6 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
 
         case L'G':
         {
-            FmtStr::Val const* val = FindVal(index, code);
-            if (val == nullptr)
-                break;
             CGoodInfo const* good =
                 GoodList::FindByID(val->Value);
             if (good == nullptr)
@@ -446,9 +429,6 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
 
         case L'N':
         {
-            FmtStr::Val const* val = FindVal(index, code);
-            if (val == nullptr)
-                break;
             FmtStr::NavMarker const* marker = val->Marker;
             if (marker == nullptr)
                 break;
@@ -458,17 +438,13 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
 
         case L'Z':
         {
-            FmtStr::Val const* val = FindVal(index, code);
-            if (val == nullptr)
-                break;
             AppendZoneName(&cursor, end, val->Value, variant);
             break;
         }
 
         case L'!':
         {
-            FmtStr::Val const* val = FindVal(index, code);
-            if (val == nullptr || val->Subtree == nullptr)
+            if (val->Subtree == nullptr)
                 break;
             int const written = val->Subtree->Sprintf(cursor, (int)(end - cursor));
             cursor += written;
@@ -478,9 +454,6 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
         case L'I':
         case L'L':
         {
-            FmtStr::Val const* val = FindVal(index, code);
-            if (val == nullptr)
-                break;
             unsigned const id = val->Value;
             if (id >= TYPE_NAME_COUNT)
                 break;

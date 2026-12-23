@@ -61,8 +61,8 @@ bool CNNError::Create(CWin3D* newParent, void* data)
         ERROR_FRAME_MESH, &framePosition, nullptr, &zero, &zero);
 
     Vector textPosition = {0.0f, 0.0f, -1.0f};
-    m_Text = CreateTextControl("Text", "SubHeader", &textPosition, nullptr, 0.53f, 0.1335f, 1.25f,
-                               NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    m_Text = CreateTextControl("Text", "SubHeader", &textPosition, nullptr, 0.53f, 0.1335f, NO_TEXT,
+                               FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     FontString* const textFont = m_Text->GetFontString();
     textFont->EnableMultiLine();
 
@@ -73,14 +73,13 @@ bool CNNError::Create(CWin3D* newParent, void* data)
                                            WIRE_EDGE_DEFAULT);
 
     Vector okayPosition = {-0.023f, -0.09f, -1.0f};
-    CreateTextControl("ErrorOkayText", "ButtonText", &okayPosition, nullptr, 0.158f,
-                      0.06f, 1.25f, IDS_OK, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                      TEXT_ANCHOR_CENTER);
+    CreateTextControl("ErrorOkayText", "ButtonText", &okayPosition, nullptr, 0.158f, 0.06f, IDS_OK,
+                      FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
     Vector titlePosition = {-0.231f, 0.117f, -1.0f};
     m_Title = CreateTextControl("ErrorDialogTitle", "PageHeader", &titlePosition, nullptr, 0.45f,
-                                0.06f, 1.2f, IDS_NEURAL_NET_PROPERTIES, FONT_ALIGN_CENTER,
-                                NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+                                0.06f, IDS_NEURAL_NET_PROPERTIES, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                TEXT_ANCHOR_TOP_LEFT);
     FontString* const titleFont = m_Title->GetFontString();
     titleFont->EnableMultiLine();
 

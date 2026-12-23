@@ -81,7 +81,7 @@ namespace
     CNNTextControl* CreatePageButtonText(CNNLoadSave* window, char const* name, float y)
     {
         Vector const position = {BUTTON_X, y, CONTROL_DEPTH};
-        return window->CreateTextControl(name, "ButtonText", &position, nullptr, 0.27f, 0.03f, 1.0f,
+        return window->CreateTextControl(name, "ButtonText", &position, nullptr, 0.27f, 0.03f,
                                          NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                          TEXT_ANCHOR_CENTER);
     }
@@ -89,9 +89,8 @@ namespace
     CNNTextControl* CreateInfoText(CNNLoadSave* window, char const* name, float y)
     {
         Vector const position = {-0.32f, y, CONTROL_DEPTH};
-        return window->CreateTextControl(name, "Normal", &position, nullptr, 0.25f, 0.02f, 1.0f,
-                                         NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
-                                         TEXT_ANCHOR_CENTER);
+        return window->CreateTextControl(name, "Normal", &position, nullptr, 0.25f, 0.02f, NO_TEXT,
+                                         FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 } // namespace
 
@@ -156,8 +155,7 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
 
     Vector const titlePosition = {0.145f, 0.25f, CONTROL_DEPTH};
     m_Title = CreateTextControl("LoadSave_Title", "PageHeader", &titlePosition, nullptr, 0.27f,
-                                0.03f, 1.0f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                                TEXT_ANCHOR_CENTER);
+                                0.03f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     m_Title->SetTextIDs(IDS_LOAD_SAVE_TITLE);
 
     // Save and Load share a place.
@@ -263,7 +261,7 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
 
         Vector const descripTextPosition = {-0.009f, 0.204f, CONTROL_DEPTH};
         m_DescripText = CreateTextControl("LoadSave_DescripText", "ListText", &descripTextPosition,
-                                          nullptr, 0.27f, 0.03f, 1.0f, NO_TEXT, FONT_ALIGN_START,
+                                          nullptr, 0.27f, 0.03f, NO_TEXT, FONT_ALIGN_START,
                                           NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         m_DescripText->SetTextIDs(IDS_SAVE_GAME_DESCRIPTION);
     }

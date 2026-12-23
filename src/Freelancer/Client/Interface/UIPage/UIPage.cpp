@@ -12,17 +12,17 @@
 
 #include "Common/Csys.h"
 #include "DACOM/DACOM.h"
-#include "Decomp/BitCast.h"
 #include "X86Math/X86Math.h"
 
+#include <iterator>
 #include <math.h>
 #include <string.h>
 #include <utility>
 
 namespace
 {
-    // -1e-08f, added to the depth of the page.
-    unsigned const MASTER_WIN_DEPTH_BIAS_BITS = 0xb22bcc77;
+    // Added to the depth of the page.
+    float const MASTER_WIN_DEPTH_BIAS = -1e-08f;
 } // namespace
 
 bool g_UIPageLayoutFrames = false;
@@ -88,35 +88,17 @@ namespace UIPage
     // Retail: 0x00591900
     char const* CPage::GetWidgetName(unsigned index)
     {
-        std::map<std::string, CWin3D*>::iterator it = m_Widgets.begin();
-        while (it != m_Widgets.end())
-        {
-            unsigned const remaining = index;
-            --index;
-            if (remaining == 0)
-                break;
-            ++it;
-        }
-        if (it == m_Widgets.end())
+        if (index >= m_Widgets.size())
             return nullptr;
-        return it->first.c_str();
+        return std::next(m_Widgets.begin(), index)->first.c_str();
     }
 
     // Retail: 0x00591980
     CWin3D* CPage::GetWidget(unsigned index)
     {
-        std::map<std::string, CWin3D*>::iterator it = m_Widgets.begin();
-        while (it != m_Widgets.end())
-        {
-            unsigned const remaining = index;
-            --index;
-            if (remaining == 0)
-                break;
-            ++it;
-        }
-        if (it == m_Widgets.end())
+        if (index >= m_Widgets.size())
             return nullptr;
-        return it->second;
+        return std::next(m_Widgets.begin(), index)->second;
     }
 
     // Retail: 0x005919f0
@@ -203,9 +185,7 @@ namespace UIPage
     // Retail: 0x00591cd0
     bool CMasterWin::Create(CWin3D* newParent, void* /*payload*/)
     {
-        CWin3D::Reparent(this, newParent);
-        Win3DRegister(this);
-        Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
+        CWin3D::Create(newParent, nullptr);
 
         if (m_PageData == nullptr)
             return false;
@@ -232,7 +212,7 @@ namespace UIPage
         frame.rotation.e[2][2] = 1.0f;
         frame.translation.x = 0.0f;
         frame.translation.y = 0.0f;
-        frame.translation.z = BitCast<float>(MASTER_WIN_DEPTH_BIAS_BITS) + topLeft.z;
+        frame.translation.z = MASTER_WIN_DEPTH_BIAS + topLeft.z;
 
         m_PageObject = CreatePage(m_PageData, &frame, this);
         return m_PageObject != nullptr;

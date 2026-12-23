@@ -84,9 +84,7 @@ bool CUIWinObject::Create(CWin3D* newParent, void* payload)
     if (!m_MeshHolder.LoadFromPath(meshPath, nullptr, false))
         return false;
 
-    CWin3D::Reparent(this, newParent);
-    Win3DRegister(this);
-    Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    CWin3D::Create(newParent, nullptr);
     return true;
 }
 

@@ -31,19 +31,19 @@ namespace
 
     float const FILTER_DATA_X = 0.28f + FILTER_LABEL_X + 0.03f;
 
-    constexpr float FILTER_ROW_HEIGHT = 0.0299999993f;
+    constexpr float FILTER_ROW_HEIGHT = 0.03f;
 
     // In the order of ServerFilterRow.
     ServerFilterRowDesc const SERVER_FILTER_ROWS[SERVER_FILTER_ROW_COUNT] = {
-        {0.119999997f, 0.0f, -0.200000003f, FILTER_LABEL_X, 0.119999997f, true, IDS_FILTER_PING,
+        {0.12f, 0.0f, -0.2f, FILTER_LABEL_X, 0.12f, true, IDS_FILTER_PING,
          IDS_TIP_FILTER_PING},
-        {0.0599999987f, 0.0f, -0.200000003f, FILTER_LABEL_X, FILTER_DATA_X, false, IDS_FILTER_KNOWN,
+        {0.06f, 0.0f, -0.2f, FILTER_LABEL_X, FILTER_DATA_X, false, IDS_FILTER_KNOWN,
          IDS_TIP_FILTER_KNOWN},
-        {0.0f, 0.0f, -0.200000003f, FILTER_LABEL_X, FILTER_DATA_X, false, IDS_FILTER_VERSION,
+        {0.0f, 0.0f, -0.2f, FILTER_LABEL_X, FILTER_DATA_X, false, IDS_FILTER_VERSION,
          IDS_TIP_FILTER_VERSION},
-        {-0.0599999987f, 0.0f, -0.200000003f, FILTER_LABEL_X, FILTER_DATA_X, false, IDS_FILTER_PASSWORD,
+        {-0.06f, 0.0f, -0.2f, FILTER_LABEL_X, FILTER_DATA_X, false, IDS_FILTER_PASSWORD,
          IDS_TIP_FILTER_PASSWORD},
-        {-0.119999997f, 0.0f, -0.200000003f, FILTER_LABEL_X, FILTER_DATA_X, false, IDS_FILTER_LAN,
+        {-0.12f, 0.0f, -0.2f, FILTER_LABEL_X, FILTER_DATA_X, false, IDS_FILTER_LAN,
          IDS_TIP_FILTER_LAN},
     };
 
@@ -81,7 +81,7 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
     Vector const* const dialogOffset = &dialog->Offset;
 
     Vector const checkOffset = {desc.x, desc.y, desc.z};
-    Vector const checkHalfExtents = {0.0120000001f, 0.0120000001f, 0.0f};
+    Vector const checkHalfExtents = {0.012f, 0.012f, 0.0f};
     _snprintf(name, sizeof(name), "FilterCheck%d", s_ServerFilterRowCounter);
     Check = dialog->CreateToggleButtonControl(BUTTON_FLAGS_NONE, name, CHECK_MESH, CHECK_ALT_MESH,
                                               CHECK_SOUND, nullptr, &checkOffset, nullptr,
@@ -102,7 +102,7 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
     Vector const labelOffset = *dialogOffset + Vector{desc.LabelX, middleY, desc.z};
     Label->SetAttachOffset(&labelOffset);
 
-    Label->SetNormSize(desc.Editable ? 0.280000001f : 0.379999995f, FILTER_ROW_HEIGHT);
+    Label->SetNormSize(desc.Editable ? 0.28f : 0.38f, FILTER_ROW_HEIGHT);
 
     Label->GetToolTipHoverInfo()->IDsAlt = desc.ToolTipIDs;
     Label->SetToolTipEnabled(true);
@@ -119,7 +119,7 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
             WinFactoryCreate(name, "RichTextEditWin", dialog, nullptr));
         Vector const dataOffset = *dialogOffset + Vector{desc.DataX, middleY, desc.z};
         Edit->SetAttachOffset(&dataOffset);
-        Edit->SetNormSize(0.100000001f, FILTER_ROW_HEIGHT);
+        Edit->SetNormSize(0.1f, FILTER_ROW_HEIGHT);
         Edit->SetFixedStyle(true);
         Edit->SetIMEEnabled(false);
         {
@@ -193,7 +193,7 @@ bool CServerFilterDialog::Create(CWin3D* newParent, void* data)
     Offset.z = -1.0f;
     SetMesh(BACK_PLANE_MESH, nullptr);
 
-    Vector const backgroundOffset = {Offset.x, Offset.y, Offset.z + 0.00999999978f};
+    Vector const backgroundOffset = {Offset.x, Offset.y, Offset.z + 0.01f};
     Vector const zeroHalfExtents = {0.0f, 0.0f, 0.0f};
     Vector const backgroundStartYpr = {0.0f, 0.0f, 0.0f};
     CreateStaticControl(
@@ -204,9 +204,9 @@ bool CServerFilterDialog::Create(CWin3D* newParent, void* data)
     m_Backup = *m_Target;
 
     m_Title = static_cast<CRichTextWin*>(WinFactoryCreate("FilterTitle", "RichTextWin", this, nullptr));
-    Vector const titleOffset = {Offset.x + -0.150000006f, Offset.y + 0.189999998f, Offset.z};
+    Vector const titleOffset = {Offset.x + -0.15f, Offset.y + 0.19f, Offset.z};
     m_Title->SetAttachOffset(&titleOffset);
-    m_Title->SetNormSize(0.300000012f, 0.0399999991f);
+    m_Title->SetNormSize(0.3f, 0.04f);
     {
         RenderDisplayList text;
         LoadIDsIntoRdl(IDS_SELECT_FILTER_OPTIONS, text);
@@ -216,14 +216,14 @@ bool CServerFilterDialog::Create(CWin3D* newParent, void* data)
         m_Title->AppendContent(text);
     }
 
-    Vector const cancelOffset = {0.224999994f, 0.174999997f, -1.0f};
-    Vector const cancelHalfExtents = {0.0199999996f, 0.0199999996f, 0.0f};
+    Vector const cancelOffset = {0.225f, 0.175f, -1.0f};
+    Vector const cancelHalfExtents = {0.02f, 0.02f, 0.0f};
     m_CancelButton = CreateButtonControl(
         BUTTON_FLAGS_NONE, "FilterCancel", CANCEL_MESH, nullptr, SELECT_SOUND, nullptr,
         &cancelOffset, nullptr, &cancelHalfExtents, IDS_TIP_CLOSE, NO_TOOL_TIP, NO_COMMAND);
 
-    Vector const okOffset = {0.0f, -0.170000002f, -1.0f};
-    Vector const okHalfExtents = {0.0500000007f, 0.0170000009f, 0.0f};
+    Vector const okOffset = {0.0f, -0.17f, -1.0f};
+    Vector const okHalfExtents = {0.05f, 0.017f, 0.0f};
     m_OkButton = CreateRichTextWireButtonControl(WIRE_FLAGS_NONE, "FilterOk", SELECT_SOUND,
                                                  &okOffset, &okHalfExtents, IDS_TIP_ACCEPT, IDS_OK,
                                                  NO_COMMAND, WIRE_EDGE_DEFAULT);

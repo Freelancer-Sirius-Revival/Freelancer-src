@@ -26,26 +26,6 @@ CServerFilter::CServerFilter()
 {
 }
 
-// Retail: 0x00562930
-CServerFilter& CServerFilter::operator=(CServerFilter const& other)
-{
-    FilterPing = other.FilterPing;
-    FilterKnown = other.FilterKnown;
-    FilterVersion = other.FilterVersion;
-    FilterAllowNewPlayers = other.FilterAllowNewPlayers;
-    FilterPassword = other.FilterPassword;
-    FilterLan = other.FilterLan;
-    PingMin = other.PingMin;
-    PingMax = other.PingMax;
-    KnownLogin = other.KnownLogin;
-    VersionMin = other.VersionMin;
-    VersionMax = other.VersionMax;
-    AllowNewPlayers = other.AllowNewPlayers;
-    Password = other.Password;
-    Lan = other.Lan;
-    return *this;
-}
-
 // An unknown ping is negative, so as an unsigned value it is above every limit.
 // Retail: 0x00562990
 bool CServerFilter::Match(ServerInfo const& server) const

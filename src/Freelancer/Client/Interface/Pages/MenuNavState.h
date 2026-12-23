@@ -103,4 +103,7 @@ void MenuNavConsumeIntroModeRequest(); // moves the request into the latch
 // [MainMenu] version_format_ids of decomp_extended.ini.
 extern int g_VersionFormatIds;
 
+// [MainMenu] show_single_player_buttons and show_multiplayer_button.
+bool MainMenuEntryShown(MenuState command);
+
 IEnvironment* GetIntroFocusState();

@@ -13,6 +13,8 @@
 #include "Interface/UIPage/UIPage.h"
 #include "Interface/UIPage/UIPageDesc.h"
 
+#include <array>
+
 enum MenuState : int;
 class CUIFastTable;
 class CUIRichTextWin;
@@ -66,11 +68,10 @@ enum CharacterSelectColumn : int
 class CPageCharacterSelect : public UIPage::CMasterWin  // retail: PageCharacterSelect
 {
 public:
-    class CCharacterRowData : public CUIFastTableRefCounter
+    class CCharacterRowData : public UIFastTableRowData
     {
     public:
         explicit CCharacterRowData(CharacterID const& source);
-        ~CCharacterRowData() override;
 
         CharacterID ID;
     };
@@ -128,7 +129,6 @@ private:
     CharacterID m_SelectedCharacter;
     bool m_CharacterChosen;          // the selected character is being loaded
     int m_FirstVisible;                        // first shown character of the sorted list
-    UIFastTableEdges m_Edges;                 // stored in the registry
     Vector m_CharacterBoxHome;               // position at rest
     Vector m_MotdBoxHome;
     Vector m_DetailsBoxHome;
@@ -139,33 +139,34 @@ private:
     bool m_IntroBaseLeft;            // answer to m_LoadRequested
 
 private:
-    // Stores the edges in HKCU\Software\Microsoft\Microsoft Games\Freelancer\1.0\CharacterTable.
-    bool SaveEdges();
-    // The stored edges, or the default ones for the columns.
-    void RestoreTableEdges();
-    // Sets the text of a cell. In row 0, the header, the sorted column gets the arrow.
-    void SetCell(unsigned row, unsigned column, RenderDisplayList const* content, bool enabled,
-                 bool selected);
+    // The column that sorts the table gets the arrow.
     void FillHeaderRow();
+    // Set the text of a cell below the header.
+    void SetCell(unsigned row, unsigned column, RenderDisplayList const& content, bool selected);
+    void SetCell(unsigned row, unsigned column, std::wstring const& text, bool selected);
     // Name, description and restrictions of the server.
     void ShowServerDetails();
     // Fills the visible rows with the sorted characters.
     void RebuildTable();
     void FillRow(unsigned row, CharacterSet::CharacterInfo const* character);
+    // Null for an empty row.
+    CCharacterRowData const* GetRowData(unsigned row);
     void SelectClickedRow();
     void DeleteSelectedCharacter();
-    void DisableToolTips();
-    void ClearRow(unsigned row);
     // Load and Delete need a selected character, New a free place in the account.
     void UpdateButtons();
     // Shows the server's message again when it has changed.
     void RefreshMotd();
-    // Starts the movement out. The caller sets m_LeaveDirection.
-    void BeginLeave();
+    // Starts the movement out and disables the buttons.
+    void BeginLeave(CharacterSelectLeave direction);
     void SlideIn();
     void SlideOut();
     void FinishLeave();
-    void SetButtonOffset(Vector const& offset);
+    std::array<CUITextMsgButton*, 5> GetButtons() const;
+    // While the page moves, its texts are hidden and nothing has a tool tip.
+    void SetMoving(bool moving);
+    // slideT is 0 for the positions at rest.
+    void PlaceControls(double slideT);
 
     CPageCharacterSelect(CPageCharacterSelect const&) = delete;
     CPageCharacterSelect& operator=(CPageCharacterSelect const&) = delete;

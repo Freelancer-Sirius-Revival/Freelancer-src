@@ -24,9 +24,8 @@ class CServerFilter;
 struct ServerInfo;
 struct ServerCharSelectVerifiedInfo;
 
-// The comparator GetFilteredServers sorts with ("A before B"): one of PageServerSelect's column
-// comparators, ascending or descending.
-typedef bool (*ServerCompareFn)(ServerInfo const* a, ServerInfo const* b);
+// True when a comes before b in ascending order.
+typedef bool (*ServerCompareFn)(ServerInfo const& a, ServerInfo const& b);
 
 // The values ServerInfo::Ping holds before a round trip is known.
 enum ServerPing : int
@@ -184,9 +183,9 @@ public:
     // The Gun's queue and Update, DispatchMsgs(-1), PingServers; true once a second at most
     // while m_ServerListChanged is set, which it then clears.
     bool PumpServerList();
-    // The result borrows entries from m_Servers. Both filter and compare are optional.
+    // The result borrows entries from m_Servers. The descending order swaps a and b.
     void GetFilteredServers(std::vector<ServerInfo*>& out, ServerCompareFn compare,
-                            CServerFilter const* filter);
+                            bool ascending, CServerFilter const& filter);
     // Erase the first m_PendingDirectServers entry with EnumInFlight set that matches server
     // (same ServerSig and ID when ServerSig is not empty, else same Address and Port when Port
     // is not zero); m_InFlightDirectEnums - 1.

@@ -62,8 +62,6 @@ public:
     // Negative lines scroll toward the minimum.
     void ScrollByWheel(int lines);
     void SetSize(float width, float height);
-    void SetArrowColors(ColorRGBA8 const& idle, ColorRGBA8 const& hot);
-    void SetBarColors(ColorRGBA8 const& idle, ColorRGBA8 const& hot);
     // Does not update m_InverseLayout.
     void SetScrollOffset(Vector const* offset);
 
@@ -71,7 +69,7 @@ public:
     // Has no effect on the thumb before the next Relayout.
     void SetPageField(float page) { m_Page = page; }
     void SetActiveField(bool active) { m_Active = active; }
-    void SetCustomColorField(bool customColor) { m_CustomColorFlag = customColor; }
+    void SetCustomColorField(bool customColor) { m_Greyed = customColor; }
 
     float GetValue() const { return m_Value; }
     // Has no effect before the next Relayout.
@@ -86,10 +84,8 @@ protected:
         SCROLL_PART_DOWN = 1     // or right
     };
 
-    // Without draw it only sets the texture and the colour.
-    void DrawArrowVertical(ScrollHitRect const* rect, bool draw, bool up);
-    // As DrawArrowVertical.
-    void DrawArrowHorizontal(ScrollHitRect const* rect, bool draw, bool left);
+    void DrawArrowVertical(ScrollHitRect const* rect, bool up);
+    void DrawArrowHorizontal(ScrollHitRect const* rect, bool left);
     void BeginDraw();
     // One step per frame when m_RepeatTimer has run out.
     void RepeatHeldArrow();
@@ -99,8 +95,7 @@ protected:
     Vector RayToLocal(Vector const* ray) const;
 
     bool m_Active;                     // takes input
-    bool m_CustomColorFlag;                // m_CustomColor replaces all colours
-    ColorRGBA8 m_CustomColor;
+    bool m_Greyed;                     // drawn in grey, but it still takes input
     float m_Width;
     float m_Height;
     ScrollHitRect m_TopArrow;          // or left
@@ -122,10 +117,7 @@ protected:
     bool m_Dragging;
     float m_DragOffset;
     Transform m_InverseLayout;          // inverse of Placement
-    ColorRGBA8 m_ArrowIdleColor;
-    ColorRGBA8 m_ArrowHotColor;
-    ColorRGBA8 m_BarIdleColor;
-    ColorRGBA8 m_BarHotColor;
+    ColorRGBA8 m_Color;                 // what the mouse is on pulses from it
     Vector m_ScrollOffset;
     float m_DefaultPage;                // see SCROLL_PROP_SET_RANGE
     bool m_Horizontal;

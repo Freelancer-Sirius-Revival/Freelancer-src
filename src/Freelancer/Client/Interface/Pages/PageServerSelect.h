@@ -13,6 +13,8 @@
 #include "Interface/UIPage/UIPage.h"
 #include "Interface/UIPage/UIPageDesc.h"
 
+#include <array>
+
 enum MenuState : int;
 class CUIFastTable;
 class CUIRichTextWin;
@@ -53,11 +55,10 @@ enum ServerSelectColumn : int
 class CPageServerSelect : public UIPage::CMasterWin  // retail: PageServerSelect
 {
 public:
-    class CServerRowData : public CUIFastTableRefCounter  // retail: ServerRowData
+    class CServerRowData : public UIFastTableRowData  // retail: ServerRowData
     {
     public:
         explicit CServerRowData(ServerInfo const& source);
-        ~CServerRowData() override;
 
         ServerInfo Info;
     };
@@ -103,8 +104,6 @@ private:
     RenderDisplayList m_ColumnHeaders[SERVER_COLUMN_COUNT];
     RenderDisplayList m_DetailsHeader;
     RenderDisplayList m_DetailsRestricted;
-    RenderDisplayList m_PingUnknown;           // for a ping that is not known yet
-    RenderDisplayList m_PingNone;              // for a server that does not answer
     RenderDisplayList m_TextYes;
     RenderDisplayList m_TextNo;
     // The server needs a password.
@@ -129,43 +128,38 @@ private:
     CTextRenderContext::CTextImage* m_GraySkull;     // for a server of another version
     CTextRenderContext::CTextImage* m_BlueLock;
     CTextRenderContext::CTextImage* m_BlueSkull;
-    // Loaded but not drawn.
-    CTextRenderContext::CTextImage* m_ServerConnectImage;
-    CTextRenderContext::CTextImage* m_ServerNoConnectImage;
     bool m_ListRequested;            // g_LoginMgr has accepted the request for the list
     unsigned m_SortColumn;
     bool m_Ascending[SERVER_COLUMN_COUNT];
     CServerFilter m_Filter;
     unsigned m_SelectedServerID;               // -1 = none
     IGunConnection::ConnectStatus m_ListStatus;
-    UIFastTableEdges m_Edges;                 // stored in the registry
 
-    // Stores the edges in HKCU\Software\Microsoft\Microsoft Games\Freelancer\1.0\ServerTable.
-    bool SaveEdges();
     // Shows the version of the game.
     void CreateVersionText();
-    // The stored edges, or the default ones for the columns.
-    void RestoreTableEdges();
-    // Sets the text of a cell. In row 0, the header, the sorted column gets the arrow.
-    void SetCell(unsigned row, unsigned column, RenderDisplayList const* content,
-                 bool versionMatch, bool selected);
+    // The column that sorts the table gets the arrow.
     void FillHeaderRow();
+    // Set the text of a cell below the header.
+    void SetCell(unsigned row, unsigned column, RenderDisplayList const& content,
+                 bool versionMatch, bool selected);
+    void SetCell(unsigned row, unsigned column, std::wstring const& text, bool versionMatch,
+                 bool selected);
     // Removes the details of a server.
     void RefreshDetailsText();
     void RefreshListStatus();
     // Fills the visible rows with the filtered and sorted servers.
     void RebuildTable();
     void FillRow(unsigned row, ServerInfo const* server);
-    void ClearRow(unsigned row);
-    void EmptyRowsFrom(int firstRow);
+    // Null for an empty row.
+    CServerRowData const* GetRowData(unsigned row);
     // Shows the details of the selected server and stores its id.
     void ShowSelectedRow();
     // newServer scrolls to the top.
     void ShowServerDetails(ServerInfo const* server, bool newServer);
     // The legend never has one.
     void SetToolTipsEnabled(bool enabled);
-    // Starts the movement out. The caller sets m_LeaveDirection.
-    void BeginLeave();
+    // Starts the movement out and disables the buttons.
+    void BeginLeave(ServerSelectLeave direction);
     // Asks for the password if the server needs one. False for a server of another version, when
     // the player cancels, or when the connection fails.
     bool ConnectToServer(ServerInfo const* server);
@@ -176,7 +170,11 @@ private:
     void UpdateServerList();
     void SlideIn();
     void SlideOut();
-    void PlaceSlidingControls();
+    std::array<CUITextMsgButton*, 4> GetButtons() const;
+    // While the page moves, its texts are hidden and nothing has a tool tip.
+    void SetMoving(bool moving);
+    // slideT is 0 for the positions at rest.
+    void PlaceControls(double slideT);
 
     CPageServerSelect(CPageServerSelect const&) = delete;
     CPageServerSelect& operator=(CPageServerSelect const&) = delete;

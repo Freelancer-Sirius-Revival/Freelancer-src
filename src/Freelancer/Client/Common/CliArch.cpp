@@ -52,24 +52,9 @@ namespace Archetype
     // Types and helpers local to this file.
     namespace
     {
-        // The bits of m_StateFlags.
-        enum CliObjStateFlags : unsigned char
-        {
-            CLI_OBJ_FLAG_CACHE_BUILT = 0x01,
-            CLI_OBJ_FLAG_MATERIALS_REALIZED = 0x02,
-            CLI_OBJ_FLAG_ENGINE_SIDE = 0x04,
-            CLI_OBJ_FLAG_HIT_EFFECTS_LOADED = 0x08,
-            CLI_OBJ_FLAG_LOD_PICK_DONE = 0x10,
-        };
-
         CCliShipArchetype* AsCliShip(ICliObj* companion)
         {
             return static_cast<CCliShipArchetype*>(companion);
-        }
-
-        CCliSolarArchetype* AsCliSolar(ICliObj* companion)
-        {
-            return static_cast<CCliSolarArchetype*>(companion);
         }
 
         // Selects every detail level in turn, from the last to the first, because the engine hooks
@@ -181,8 +166,11 @@ namespace Archetype
         , m_LODPick(NO_LOD_DISTANCE)
         , m_BoundRoot(nullptr)
         , m_RefCount(0)
-        , m_PendingLoad(nullptr)
-        , m_StateFlags(0)
+        , m_CacheBuilt(false)
+        , m_MaterialsRealized(false)
+        , m_MaterialsHookedUp(false)
+        , m_HitEffectsLoaded(false)
+        , m_LODPickDone(false)
     {
         m_EnvmapMaterial.Clear();
     }
@@ -304,39 +292,37 @@ namespace Archetype
     }
 
     // Retail: 0x004086c0
-    void CCliObjArchetype::AssignRootMembers(CCliObjArchetype const* src)
+    CCliObjArchetype& CCliObjArchetype::operator=(CCliObjArchetype const& other)
     {
+        if (this == &other)
+            return *this;
+
         // Each companion frees its own LOD list.
-        if (m_LODHead != src->m_LODHead)
-        {
-            FreeLODList(m_LODHead);
-            m_LODHead = CloneLODList(src->m_LODHead);
-        }
-        m_DistanceRender = src->m_DistanceRender;
-        m_LODPick = src->m_LODPick;
-        m_EnvmapMaterial.Value = src->m_EnvmapMaterial.Value;
-        m_BoundRoot = src->m_BoundRoot;
-        m_RefCount = src->m_RefCount;
-        m_PendingLoad = src->m_PendingLoad;
+        FreeLODList(m_LODHead);
+        m_LODHead = CloneLODList(other.m_LODHead);
+        m_DistanceRender = other.m_DistanceRender;
+        m_LODPick = other.m_LODPick;
+        m_EnvmapMaterial = other.m_EnvmapMaterial;
+        m_BoundRoot = other.m_BoundRoot;
 
-        m_MaterialPaths = src->m_MaterialPaths;
-        m_ResolvedEntries = src->m_ResolvedEntries;
-        m_DistanceRecords = src->m_DistanceRecords;
+        m_MaterialPaths = other.m_MaterialPaths;
+        m_ResolvedEntries = other.m_ResolvedEntries;
+        m_DistanceRecords = other.m_DistanceRecords;
 
-        m_StateFlags = src->m_StateFlags;
+        m_CacheBuilt = other.m_CacheBuilt;
+        m_MaterialsRealized = other.m_MaterialsRealized;
+        m_MaterialsHookedUp = other.m_MaterialsHookedUp;
+        m_HitEffectsLoaded = other.m_HitEffectsLoaded;
+        m_LODPickDone = other.m_LODPickDone;
+        return *this;
     }
 
     // Retail: 0x00406970
     void CCliObjArchetype::Inherit(ICliObj* donor)
     {
         CCliObjArchetype* src = static_cast<CCliObjArchetype*>(donor);
-        int savedRef = m_RefCount;
-
-        // CopyLODChain leaves the list empty.
-        AssignRootMembers(src);
-
-        m_RefCount = savedRef;
-
+        *this = *src;
+        // Leaves the list empty.
         CopyLODChain(&m_LODHead, src->m_LODHead);
     }
 
@@ -374,10 +360,10 @@ namespace Archetype
     // Retail: 0x00407100
     bool CCliObjArchetype::BuildMaterialCache(bool applyNow)
     {
-        if ((m_StateFlags & CLI_OBJ_FLAG_CACHE_BUILT) != 0)
+        if (m_CacheBuilt)
             return true;
 
-        m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_CACHE_BUILT);
+        m_CacheBuilt = true;
 
         bool const forceApply = applyNow;
 
@@ -396,7 +382,7 @@ namespace Archetype
             m_ResolvedEntries.push_back(rootEntry);
 
         if (applyNow)
-            m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_MATERIALS_REALIZED);
+            m_MaterialsRealized = true;
 
         return true;
     }
@@ -405,16 +391,16 @@ namespace Archetype
     // Retail: 0x00407320
     void CCliObjArchetype::RealizeMaterials()
     {
-        if ((m_StateFlags & CLI_OBJ_FLAG_MATERIALS_REALIZED) == 0)
+        if (!m_MaterialsRealized)
         {
-            m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_MATERIALS_REALIZED);
+            m_MaterialsRealized = true;
             for (CliMaterialEntry* const entry : m_ResolvedEntries)
                 ForceRealizeMaterialEntry(entry);
         }
 
-        if ((m_StateFlags & CLI_OBJ_FLAG_ENGINE_SIDE) == 0)
+        if (!m_MaterialsHookedUp)
         {
-            m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_ENGINE_SIDE);
+            m_MaterialsHookedUp = true;
             if (m_BoundRoot->IsLoaded())
                 HookUpEngineMaterials(m_BoundRoot->EngineIndex);
         }
@@ -424,22 +410,24 @@ namespace Archetype
     // Retail: 0x00406d20
     void CCliObjArchetype::ReleaseResources()
     {
-        if ((m_StateFlags & CLI_OBJ_FLAG_CACHE_BUILT) != 0)
+        if (m_CacheBuilt)
         {
             for (CliMaterialEntry*& entry : m_ResolvedEntries)
                 ReleaseMaterialEntrySlot(&entry);
             m_ResolvedEntries.clear();
-            m_StateFlags = (unsigned char)(m_StateFlags & ~(CLI_OBJ_FLAG_CACHE_BUILT | CLI_OBJ_FLAG_MATERIALS_REALIZED));
+            m_CacheBuilt = false;
+            m_MaterialsRealized = false;
         }
 
         ReleaseHitEffects();
-        m_StateFlags = (unsigned char)(m_StateFlags & ~(CLI_OBJ_FLAG_ENGINE_SIDE | CLI_OBJ_FLAG_LOD_PICK_DONE));
+        m_MaterialsHookedUp = false;
+        m_LODPickDone = false;
     }
 
     // Retail: 0x004074f0
     void CCliObjArchetype::LoadHitEffects()
     {
-        m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_HIT_EFFECTS_LOADED);
+        m_HitEffectsLoaded = true;
         for (CliDistanceRecord& record : m_DistanceRecords)
             record.Apply();
     }
@@ -447,12 +435,12 @@ namespace Archetype
     // Retail: 0x00407530
     void CCliObjArchetype::ReleaseHitEffects()
     {
-        if ((m_StateFlags & CLI_OBJ_FLAG_HIT_EFFECTS_LOADED) == 0)
+        if (!m_HitEffectsLoaded)
             return;
 
         for (CliDistanceRecord& record : m_DistanceRecords)
             record.ClearLiveEffects();
-        m_StateFlags = (unsigned char)(m_StateFlags & ~CLI_OBJ_FLAG_HIT_EFFECTS_LOADED);
+        m_HitEffectsLoaded = false;
     }
 
     // Helpers local to this file.
@@ -487,28 +475,28 @@ namespace Archetype
     // Retail: 0x00407380
     unsigned long CCliObjArchetype::Load(int)
     {
-        if ((m_StateFlags & CLI_OBJ_FLAG_CACHE_BUILT) == 0)
+        if (!m_CacheBuilt)
         {
             if (BuildMaterialCache(true))
                 RealizeMaterials();
         }
 
-        if ((m_StateFlags & CLI_OBJ_FLAG_HIT_EFFECTS_LOADED) == 0)
+        if (!m_HitEffectsLoaded)
             LoadHitEffects();
 
-        if ((m_StateFlags & CLI_OBJ_FLAG_LOD_PICK_DONE) != 0)
+        if (m_LODPickDone)
             return 1;
 
         if (!m_BoundRoot->IsLoaded())
         {
-            m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_LOD_PICK_DONE);
+            m_LODPickDone = true;
             return 1;
         }
 
         if (m_LODHead == nullptr)
         {
             m_LODPick = NO_LOD_DISTANCE;
-            m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_LOD_PICK_DONE);
+            m_LODPickDone = true;
             return 1;
         }
 
@@ -518,7 +506,7 @@ namespace Archetype
             solarOrShip = true;
 
         m_LODPick = ComputeLODPick(m_BoundRoot->EngineIndex, m_LODHead, nullptr, solarOrShip);
-        m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_LOD_PICK_DONE);
+        m_LODPickDone = true;
         return 1;
     }
 
@@ -629,35 +617,14 @@ namespace Archetype
         CamVerticalTurnUpAngle = src->CamVerticalTurnUpAngle;
         CamVerticalTurnDownAngle = src->CamVerticalTurnDownAngle;
         CamTurnLookAhead = src->CamTurnLookAhead;
-        if (src->CameraOffsetX != CameraOffsetX || src->CameraOffsetY != CameraOffsetY)
-        {
-            CameraOffsetX = src->CameraOffsetX;
-            CameraOffsetY = src->CameraOffsetY;
-        }
+        CameraOffsetX = src->CameraOffsetX;
+        CameraOffsetY = src->CameraOffsetY;
     }
 
     // Retail: 0x00407990
     void CCliShipArchetype::Inherit(ICliObj* donor)
     {
-        CCliShipArchetype* donorShip = AsCliShip(donor);
-        int savedRef = m_RefCount;
-
-        AssignRootMembers(donorShip);
-
-        BayDoorsOpenSnd.ID = donorShip->BayDoorsOpenSnd.ID;
-        BayDoorsCloseSnd.ID = donorShip->BayDoorsCloseSnd.ID;
-        CockpitINI.Value = donorShip->CockpitINI.Value;
-        PilotMesh.ID = donorShip->PilotMesh.ID;
-        CameraOffsetX = donorShip->CameraOffsetX;
-        CameraOffsetY = donorShip->CameraOffsetY;
-        CamAngularAccel = donorShip->CamAngularAccel;
-        CamAngularSlerp = donorShip->CamAngularSlerp;
-        CamHorizontalTurnAngle = donorShip->CamHorizontalTurnAngle;
-        CamVerticalTurnUpAngle = donorShip->CamVerticalTurnUpAngle;
-        CamVerticalTurnDownAngle = donorShip->CamVerticalTurnDownAngle;
-        CamTurnLookAhead = donorShip->CamTurnLookAhead;
-
-        m_RefCount = savedRef;
+        *this = *static_cast<CCliShipArchetype const*>(donor);
     }
 
     CCliSolarArchetype::CCliSolarArchetype()
@@ -666,16 +633,7 @@ namespace Archetype
     {
         m_OpenSound.Clear();
         m_CloseSound.Clear();
-        memset(m_ShapeNameText, 0, sizeof(m_ShapeNameText));
-
-        char const* src = "DEFAULT_TEXTURE";
-        unsigned len = 0;
-        while (src[len] != '\0')
-            len += 1;
-        if (len > sizeof(m_ShapeNameText) - 1)
-            len = sizeof(m_ShapeNameText) - 1;
-        memcpy(m_ShapeNameText, src, len);
-        m_ShapeNameText[len] = '\0';
+        m_ShapeName = "DEFAULT_TEXTURE";
     }
 
     // An empty shape_name replaces the default.
@@ -687,18 +645,7 @@ namespace Archetype
 
         if (reader->IsValue("shape_name"))
         {
-            char const* text = reader->GetValueString();
-            if (text == nullptr)
-            {
-                m_ShapeNameText[0] = '\0';
-                return true;
-            }
-
-            unsigned len = 0;
-            while (text[len] != '\0' && len < sizeof(m_ShapeNameText) - 1)
-                len += 1;
-            memcpy(m_ShapeNameText, text, len);
-            m_ShapeNameText[len] = '\0';
+            m_ShapeName = reader->GetValueString();
             return true;
         }
 
@@ -732,24 +679,7 @@ namespace Archetype
     // Retail: 0x00407d20
     void CCliSolarArchetype::Inherit(ICliObj* donor)
     {
-        CCliSolarArchetype* donorSolar = AsCliSolar(donor);
-        int savedRef = m_RefCount;
-
-        AssignRootMembers(donorSolar);
-
-        m_OpenSound = donorSolar->m_OpenSound;
-        m_CloseSound = donorSolar->m_CloseSound;
-
-        unsigned len = 0;
-        while (len < sizeof(m_ShapeNameText) - 1 && donorSolar->m_ShapeNameText[len] != '\0')
-            len += 1;
-        memcpy(m_ShapeNameText, donorSolar->m_ShapeNameText, len);
-        m_ShapeNameText[len] = '\0';
-
-        m_IDsInfo = donorSolar->m_IDsInfo;
-        m_AnimatedTextures = donorSolar->m_AnimatedTextures;
-
-        m_RefCount = savedRef;
+        *this = *static_cast<CCliSolarArchetype const*>(donor);
     }
 
     // Helpers local to this file.
@@ -818,15 +748,7 @@ namespace Archetype
     // Retail: 0x00407fc0
     void CCliProjArchetype::Inherit(ICliObj* donor)
     {
-        CCliProjArchetype* src = static_cast<CCliProjArchetype*>(donor);
-        int savedRef = m_RefCount;
-
-        AssignRootMembers(src);
-        m_ConstEffectDelay = src->m_ConstEffectDelay;
-        m_ConstEffect.ID = src->m_ConstEffect.ID;
-        m_OneShotSound.ID = src->m_OneShotSound.ID;
-
-        m_RefCount = savedRef;
+        *this = *static_cast<CCliProjArchetype const*>(donor);
     }
 
     CCliEQAttachedFXArchetype::CCliEQAttachedFXArchetype()
@@ -869,23 +791,13 @@ namespace Archetype
     // Retail: 0x0040b7f0
     void CCliEQAttachedFXArchetype::Inherit(ICliObj* donor)
     {
-        CCliEQAttachedFXArchetype* src = static_cast<CCliEQAttachedFXArchetype*>(donor);
-        int savedRef = m_RefCount;
-
-        AssignRootMembers(src);
-        m_Particles.ID = src->m_Particles.ID;
-        m_UseThrottle = src->m_UseThrottle;
-
-        m_RefCount = savedRef;
+        *this = *static_cast<CCliEQAttachedFXArchetype const*>(donor);
     }
 
     // Retail: 0x00408ae0
     void CCliAsteroidArchetype::Inherit(ICliObj* donor)
     {
-        CCliAsteroidArchetype* src = static_cast<CCliAsteroidArchetype*>(donor);
-        int savedRef = m_RefCount;
-        AssignRootMembers(src);
-        m_RefCount = savedRef;
+        *this = *static_cast<CCliAsteroidArchetype const*>(donor);
     }
 
     CCliDynamicAsteroidArchetype::CCliDynamicAsteroidArchetype()
@@ -913,12 +825,7 @@ namespace Archetype
     // Retail: 0x00408d20
     void CCliDynamicAsteroidArchetype::Inherit(ICliObj* donor)
     {
-        CCliDynamicAsteroidArchetype* src = static_cast<CCliDynamicAsteroidArchetype*>(donor);
-        int savedRef = m_RefCount;
-        AssignRootMembers(src);
-        m_ParticleEffect.ID = src->m_ParticleEffect.ID;
-        m_HasParticleEffect = src->m_HasParticleEffect;
-        m_RefCount = savedRef;
+        *this = *static_cast<CCliDynamicAsteroidArchetype const*>(donor);
     }
 
     CCliTractorArchetype::CCliTractorArchetype()
@@ -966,26 +873,15 @@ namespace Archetype
         CCliObjArchetype::Redefine(donor);
 
         CCliTractorArchetype* src = static_cast<CCliTractorArchetype*>(donor);
-        if (src->m_Color[0] != m_Color[0] || src->m_Color[1] != m_Color[1] || src->m_Color[2] != m_Color[2])
-        {
-            m_Color[0] = src->m_Color[0];
-            m_Color[1] = src->m_Color[1];
-            m_Color[2] = src->m_Color[2];
-        }
+        m_Color[0] = src->m_Color[0];
+        m_Color[1] = src->m_Color[1];
+        m_Color[2] = src->m_Color[2];
     }
 
     // Retail: 0x0040b4c0
     void CCliTractorArchetype::Inherit(ICliObj* donor)
     {
-        CCliTractorArchetype* src = static_cast<CCliTractorArchetype*>(donor);
-        int savedRef = m_RefCount;
-        AssignRootMembers(src);
-        m_Color[0] = src->m_Color[0];
-        m_Color[1] = src->m_Color[1];
-        m_Color[2] = src->m_Color[2];
-        m_OperatingEffect.ID = src->m_OperatingEffect.ID;
-        m_CompleteSound.ID = src->m_CompleteSound.ID;
-        m_RefCount = savedRef;
+        *this = *static_cast<CCliTractorArchetype const*>(donor);
     }
 
     CCliEQThrusterArchetype::CCliEQThrusterArchetype()
@@ -1039,12 +935,7 @@ namespace Archetype
     // Retail: 0x0040a190
     void CCliEQThrusterArchetype::Inherit(ICliObj* donor)
     {
-        CCliEQThrusterArchetype* src = static_cast<CCliEQThrusterArchetype*>(donor);
-        int savedRef = m_RefCount;
-        AssignRootMembers(src);
-        m_Particles.ID = src->m_Particles.ID;
-        m_HPParticles.Value = src->m_HPParticles.Value;
-        m_RefCount = savedRef;
+        *this = *static_cast<CCliEQThrusterArchetype const*>(donor);
     }
 
     // Retail: 0x0040a9e0
@@ -1151,71 +1042,23 @@ namespace Archetype
         CCliObjArchetype::Redefine(donor);
 
         CCliEQLightArchetype* src = static_cast<CCliEQLightArchetype*>(donor);
-        if (!(src->Color.r == Color.r) || !(src->Color.g == Color.g) ||
-            !(src->Color.b == Color.b))
-        {
-            Color.r = src->Color.r;
-            Color.g = src->Color.g;
-            Color.b = src->Color.b;
-        }
-        if (!(src->GlowColor.r == GlowColor.r) || !(src->GlowColor.g == GlowColor.g) ||
-            !(src->GlowColor.b == GlowColor.b))
-        {
-            GlowColor.r = src->GlowColor.r;
-            GlowColor.g = src->GlowColor.g;
-            GlowColor.b = src->GlowColor.b;
-        }
-        if (!(src->MinColor.r == MinColor.r) || !(src->MinColor.g == MinColor.g) ||
-            !(src->MinColor.b == MinColor.b))
-        {
-            MinColor.r = src->MinColor.r;
-            MinColor.g = src->MinColor.g;
-            MinColor.b = src->MinColor.b;
-        }
-        if (!(src->AvgDelay == AvgDelay))
-            AvgDelay = src->AvgDelay;
-        if (!(src->Intensity == Intensity))
-            Intensity = src->Intensity;
-        if (!(src->BulbSize == BulbSize))
-            BulbSize = src->BulbSize;
-        if (!(src->GlowSize == GlowSize))
-            GlowSize = src->GlowSize;
-        if (!(src->BlinkDuration == BlinkDuration))
-            BlinkDuration = src->BlinkDuration;
-        if (!(src->FlareConeCos[0] == FlareConeCos[0]) ||
-            !(src->FlareConeCos[1] == FlareConeCos[1]))
-        {
-            FlareConeCos[0] = src->FlareConeCos[0];
-            FlareConeCos[1] = src->FlareConeCos[1];
-        }
-        if (!(src->LightsourceCone == LightsourceCone))
-            LightsourceCone = src->LightsourceCone;
+        Color = src->Color;
+        GlowColor = src->GlowColor;
+        MinColor = src->MinColor;
+        AvgDelay = src->AvgDelay;
+        Intensity = src->Intensity;
+        BulbSize = src->BulbSize;
+        GlowSize = src->GlowSize;
+        BlinkDuration = src->BlinkDuration;
+        FlareConeCos[0] = src->FlareConeCos[0];
+        FlareConeCos[1] = src->FlareConeCos[1];
+        LightsourceCone = src->LightsourceCone;
     }
 
     // Retail: 0x0040b0a0
     void CCliEQLightArchetype::Inherit(ICliObj* donor)
     {
-        CCliEQLightArchetype* src = static_cast<CCliEQLightArchetype*>(donor);
-        int savedRef = m_RefCount;
-        AssignRootMembers(src);
-        Color.r = src->Color.r;
-        Color.g = src->Color.g;
-        Color.b = src->Color.b;
-        GlowColor.r = src->GlowColor.r;
-        GlowColor.g = src->GlowColor.g;
-        GlowColor.b = src->GlowColor.b;
-        MinColor.r = src->MinColor.r;
-        MinColor.g = src->MinColor.g;
-        MinColor.b = src->MinColor.b;
-        BulbSize = src->BulbSize;
-        GlowSize = src->GlowSize;
-        AvgDelay = src->AvgDelay;
-        BlinkDuration = src->BlinkDuration;
-        Intensity = src->Intensity;
-        FlareConeCos[0] = src->FlareConeCos[0];
-        FlareConeCos[1] = src->FlareConeCos[1];
-        LightsourceCone = src->LightsourceCone;
-        m_RefCount = savedRef;
+        *this = *static_cast<CCliEQLightArchetype const*>(donor);
     }
 
     CCliInternalFXArchetype::CCliInternalFXArchetype()
@@ -1266,25 +1109,15 @@ namespace Archetype
 
         CCliInternalFXArchetype* src = static_cast<CCliInternalFXArchetype*>(donor);
         m_UseSound.ID = src->m_UseSound.ID;
-        if (!(src->m_InsideSoundCone == m_InsideSoundCone))
-            m_InsideSoundCone = src->m_InsideSoundCone;
-        if (!(src->m_OutsideSoundCone == m_OutsideSoundCone))
-            m_OutsideSoundCone = src->m_OutsideSoundCone;
-        if (!(src->m_OutsideConeAttenuation == m_OutsideConeAttenuation))
-            m_OutsideConeAttenuation = src->m_OutsideConeAttenuation;
+        m_InsideSoundCone = src->m_InsideSoundCone;
+        m_OutsideSoundCone = src->m_OutsideSoundCone;
+        m_OutsideConeAttenuation = src->m_OutsideConeAttenuation;
     }
 
     // Retail: 0x0040bb90
     void CCliInternalFXArchetype::Inherit(ICliObj* donor)
     {
-        CCliInternalFXArchetype* src = static_cast<CCliInternalFXArchetype*>(donor);
-        int savedRef = m_RefCount;
-        AssignRootMembers(src);
-        m_UseSound.ID = src->m_UseSound.ID;
-        m_InsideSoundCone = src->m_InsideSoundCone;
-        m_OutsideSoundCone = src->m_OutsideSoundCone;
-        m_OutsideConeAttenuation = src->m_OutsideConeAttenuation;
-        m_RefCount = savedRef;
+        *this = *static_cast<CCliInternalFXArchetype const*>(donor);
     }
 
     // Retail: 0x004083a0
@@ -1340,9 +1173,7 @@ namespace Archetype
     // Retail: 0x004081c0
     unsigned long CCliMunitionArchetype::Load(int loadMode)
     {
-        bool skipEffectRebuild =
-            ((m_StateFlags & CLI_OBJ_FLAG_CACHE_BUILT) != 0) &&
-            ((m_StateFlags & CLI_OBJ_FLAG_HIT_EFFECTS_LOADED) != 0);
+        bool const skipEffectRebuild = m_CacheBuilt && m_HitEffectsLoaded;
 
         unsigned long result = CCliObjArchetype::Load(loadMode);
 
@@ -1371,20 +1202,7 @@ namespace Archetype
     // Retail: 0x00408520
     void CCliMunitionArchetype::Inherit(ICliObj* donor)
     {
-        CCliMunitionArchetype* src = static_cast<CCliMunitionArchetype*>(donor);
-        int savedRef = m_RefCount;
-
-        AssignRootMembers(src);
-
-        m_ConstEffectDelay = src->m_ConstEffectDelay;
-        m_ConstEffect.ID = src->m_ConstEffect.ID;
-        m_OneShotSound.ID = src->m_OneShotSound.ID;
-        m_HPTrailParent.Value = src->m_HPTrailParent.Value;
-
-        m_HitEffectIDs = src->m_HitEffectIDs;
-        m_LiveEffects = src->m_LiveEffects;
-
-        m_RefCount = savedRef;
+        *this = *static_cast<CCliMunitionArchetype const*>(donor);
     }
 
     // The materials of a shield are never applied.
@@ -1425,11 +1243,7 @@ namespace Archetype
     // Retail: 0x0040c860
     void CCliRepairDroidArchetype::Inherit(ICliObj* donor)
     {
-        CCliRepairDroidArchetype* src = static_cast<CCliRepairDroidArchetype*>(donor);
-        int savedRef = m_RefCount;
-        AssignRootMembers(src);
-        m_ActiveEffect.ID = src->m_ActiveEffect.ID;
-        m_RefCount = savedRef;
+        *this = *static_cast<CCliRepairDroidArchetype const*>(donor);
     }
 
     CCliShieldGeneratorArchetype::CCliShieldGeneratorArchetype()
@@ -1483,14 +1297,7 @@ namespace Archetype
     // Retail: 0x00409c80
     void CCliShieldGeneratorArchetype::Inherit(ICliObj* donor)
     {
-        CCliShieldGeneratorArchetype* src = static_cast<CCliShieldGeneratorArchetype*>(donor);
-        int savedRef = m_RefCount;
-        AssignRootMembers(src);
-        m_CollapseParticle.ID = src->m_CollapseParticle.ID;
-        m_CollapseSound.ID = src->m_CollapseSound.ID;
-        m_RebuiltSound.ID = src->m_RebuiltSound.ID;
-        m_ShieldHitEffects = src->m_ShieldHitEffects;
-        m_RefCount = savedRef;
+        *this = *static_cast<CCliShieldGeneratorArchetype const*>(donor);
     }
 
     // Retail: 0x00409fb0
@@ -1513,26 +1320,8 @@ namespace Archetype
     {
         FlashParticle.Clear();
         FlashRadius = 4.0f;
-        LightAnimLength = 0;
-        LightAnim[0] = 0;
+        LightAnim.Clear();
         DryFireSound.Clear();
-    }
-
-    void CCliLauncherArchetype::AssignLightAnim(char const* text)
-    {
-        if (text == nullptr)
-        {
-            LightAnimLength = 0;
-            LightAnim[0] = 0;
-            return;
-        }
-
-        unsigned len = (unsigned)strlen(text);
-        if (len >= sizeof(LightAnim))
-            len = sizeof(LightAnim) - 1;
-        memcpy(LightAnim, text, len);
-        LightAnim[len] = 0;
-        LightAnimLength = len;
     }
 
     // Retail: 0x0040a4d0
@@ -1549,7 +1338,7 @@ namespace Archetype
 
         if (reader->IsValue("light_anim"))
         {
-            AssignLightAnim(reader->GetValueString());
+            LightAnim = reader->GetValueString();
             return true;
         }
 
@@ -1575,32 +1364,22 @@ namespace Archetype
         CCliObjArchetype::Redefine(donor);
 
         CCliLauncherArchetype* src = static_cast<CCliLauncherArchetype*>(donor);
-        if (!(src->FlashRadius == FlashRadius))
-            FlashRadius = src->FlashRadius;
-        if (strcmp(src->LightAnim, LightAnim) != 0)
-            AssignLightAnim(src->LightAnim);
+        FlashRadius = src->FlashRadius;
+        LightAnim = src->LightAnim;
         FlashParticle.ID = src->FlashParticle.ID;
     }
 
     // Retail: 0x0040a720
     void CCliLauncherArchetype::Inherit(ICliObj* donor)
     {
-        CCliLauncherArchetype* src = static_cast<CCliLauncherArchetype*>(donor);
-        int savedRef = m_RefCount;
-        AssignRootMembers(src);
-        FlashParticle.ID = src->FlashParticle.ID;
-        FlashRadius = src->FlashRadius;
-        AssignLightAnim(src->LightAnim);
-        DryFireSound.ID = src->DryFireSound.ID;
-        m_RefCount = savedRef;
+        *this = *static_cast<CCliLauncherArchetype const*>(donor);
     }
 
     // Also loads the projectile, unless this launcher was loaded before.
     // Retail: 0x0040a3b0
     unsigned long CCliLauncherArchetype::Load(int loadMode)
     {
-        bool const wasLoaded = (m_StateFlags & CLI_OBJ_FLAG_CACHE_BUILT) != 0 &&
-                                (m_StateFlags & CLI_OBJ_FLAG_HIT_EFFECTS_LOADED) != 0;
+        bool const wasLoaded = m_CacheBuilt && m_HitEffectsLoaded;
 
         unsigned long const result = CCliObjArchetype::Load(loadMode);
         if (wasLoaded)
@@ -1640,15 +1419,7 @@ namespace Archetype
     // Retail: 0x0040a8a0
     void CCliGunArchetype::Inherit(ICliObj* donor)
     {
-        CCliGunArchetype* src = static_cast<CCliGunArchetype*>(donor);
-        int savedRef = m_RefCount;
-        AssignRootMembers(src);
-        FlashParticle.ID = src->FlashParticle.ID;
-        FlashRadius = src->FlashRadius;
-        AssignLightAnim(src->LightAnim);
-        DryFireSound.ID = src->DryFireSound.ID;
-        m_TurretSound.ID = src->m_TurretSound.ID;
-        m_RefCount = savedRef;
+        *this = *static_cast<CCliGunArchetype const*>(donor);
     }
 
     IDString CCliEngineArchetype::* const CCliEngineArchetype::SOUND_CUES[] = {
@@ -1833,55 +1604,18 @@ namespace Archetype
         CCliObjArchetype::Redefine(donor);
 
         CCliEngineArchetype* src = static_cast<CCliEngineArchetype*>(donor);
-        if (src->m_RumblePitchRange[0] != m_RumblePitchRange[0] ||
-            src->m_RumblePitchRange[1] != m_RumblePitchRange[1])
-        {
-            m_RumblePitchRange[0] = src->m_RumblePitchRange[0];
-            m_RumblePitchRange[1] = src->m_RumblePitchRange[1];
-        }
-        if (src->m_RumbleAttenRange[0] != m_RumbleAttenRange[0] ||
-            src->m_RumbleAttenRange[1] != m_RumbleAttenRange[1])
-        {
-            m_RumbleAttenRange[0] = src->m_RumbleAttenRange[0];
-            m_RumbleAttenRange[1] = src->m_RumbleAttenRange[1];
-        }
-        if (src->m_CharacterPitchRange[0] != m_CharacterPitchRange[0] ||
-            src->m_CharacterPitchRange[1] != m_CharacterPitchRange[1])
-        {
-            m_CharacterPitchRange[0] = src->m_CharacterPitchRange[0];
-            m_CharacterPitchRange[1] = src->m_CharacterPitchRange[1];
-        }
+        m_RumblePitchRange[0] = src->m_RumblePitchRange[0];
+        m_RumblePitchRange[1] = src->m_RumblePitchRange[1];
+        m_RumbleAttenRange[0] = src->m_RumbleAttenRange[0];
+        m_RumbleAttenRange[1] = src->m_RumbleAttenRange[1];
+        m_CharacterPitchRange[0] = src->m_CharacterPitchRange[0];
+        m_CharacterPitchRange[1] = src->m_CharacterPitchRange[1];
     }
 
     // Retail: 0x004094e0
     void CCliEngineArchetype::Inherit(ICliObj* donor)
     {
-        CCliEngineArchetype* src = static_cast<CCliEngineArchetype*>(donor);
-        int savedRef = m_RefCount;
-        AssignRootMembers(src);
-        m_InsideSoundCone = src->m_InsideSoundCone;
-        m_OutsideSoundCone = src->m_OutsideSoundCone;
-        m_OutsideConeAttenuation = src->m_OutsideConeAttenuation;
-        m_RumbleSound.ID = src->m_RumbleSound.ID;
-        m_RumblePitchRange[0] = src->m_RumblePitchRange[0];
-        m_RumblePitchRange[1] = src->m_RumblePitchRange[1];
-        m_RumbleAttenRange[0] = src->m_RumbleAttenRange[0];
-        m_RumbleAttenRange[1] = src->m_RumbleAttenRange[1];
-        m_CharacterStartSound.ID = src->m_CharacterStartSound.ID;
-        m_CharacterLoopSound.ID = src->m_CharacterLoopSound.ID;
-        m_CharacterPitchRange[0] = src->m_CharacterPitchRange[0];
-        m_CharacterPitchRange[1] = src->m_CharacterPitchRange[1];
-        m_EngineKillSound.ID = src->m_EngineKillSound.ID;
-        m_CruiseStartSound.ID = src->m_CruiseStartSound.ID;
-        m_CruiseLoopSound.ID = src->m_CruiseLoopSound.ID;
-        m_CruiseStopSound.ID = src->m_CruiseStopSound.ID;
-        m_CruiseDisruptSound.ID = src->m_CruiseDisruptSound.ID;
-        m_CruiseBackfireSound.ID = src->m_CruiseBackfireSound.ID;
-        m_FlameEffect.ID = src->m_FlameEffect.ID;
-        m_TrailEffect.ID = src->m_TrailEffect.ID;
-        m_TrailEffectPlayer.ID = src->m_TrailEffectPlayer.ID;
-        m_CruiseDisruptEffect.ID = src->m_CruiseDisruptEffect.ID;
-        m_RefCount = savedRef;
+        *this = *static_cast<CCliEngineArchetype const*>(donor);
     }
 
     // Retail: 0x0040bd90
@@ -2031,36 +1765,7 @@ namespace Archetype
     // Retail: 0x0040c4d0
     void CCliTradeLaneArchetype::Inherit(ICliObj* donor)
     {
-        CCliTradeLaneArchetype* src = static_cast<CCliTradeLaneArchetype*>(donor);
-        int savedRef = m_RefCount;
-        AssignRootMembers(src);
-        PlayerEnter = src->PlayerEnter;
-        PlayerTravel = src->PlayerTravel;
-        PlayerSplash = src->PlayerSplash;
-        PlayerExit = src->PlayerExit;
-        PlayerDisrupt = src->PlayerDisrupt;
-        ShipEnter = src->ShipEnter;
-        ShipTravel = src->ShipTravel;
-        ShipSplash = src->ShipSplash;
-        ShipExit = src->ShipExit;
-        ShipDisrupt = src->ShipDisrupt;
-        RingActive = src->RingActive;
-        RingShield = src->RingShield;
-        RingTube = src->RingTube;
-        RingActiveStart = src->RingActiveStart;
-        RingActiveLoop = src->RingActiveLoop;
-        RingActiveEnd = src->RingActiveEnd;
-        SecsBeforeEnter = src->SecsBeforeEnter;
-        SecsBeforeExit = src->SecsBeforeExit;
-        SecsBeforeSplash = src->SecsBeforeSplash;
-        ActivationStart = src->ActivationStart;
-        ActivationEnd = src->ActivationEnd;
-        SpinAccel = src->SpinAccel;
-        SpinMax = src->SpinMax;
-        EffectRefCount = src->EffectRefCount;
-        for (int i = 0; i < EFFECT_COUNT; ++i)
-            Effects[i] = src->Effects[i];
-        m_RefCount = savedRef;
+        *this = *static_cast<CCliTradeLaneArchetype const*>(donor);
     }
 
     // A lane without an effect for the player uses the one for ships.

@@ -636,8 +636,8 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {-0.418f, 0.256f, 0.0f};
         m_Title = CreateTextControl("PlayerInfoTitle", "PageHeader", &position, nullptr, 0.836f,
-                                    0.03f, 1.65f, IDS_CURRENT_INFORMATION, FONT_ALIGN_CENTER,
-                                    NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+                                    0.03f, IDS_CURRENT_INFORMATION, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                    TEXT_ANCHOR_TOP_LEFT);
     }
     {
         Vector const position = {-0.409f, 0.208f, 0.0f};

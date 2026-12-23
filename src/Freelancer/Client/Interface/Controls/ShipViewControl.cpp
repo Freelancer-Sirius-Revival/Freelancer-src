@@ -136,11 +136,6 @@ namespace
         return DALib::g_Pipeline;
     }
 
-    void SetIdentity9(Matrix* m)
-    {
-        MatrixSetIdentity(*m);
-    }
-
     void BuildYprOrientation(Matrix* m, Vector const* ypr)
     {
         HUDMatrixRotationY(m, ypr->x * DEGREES_TO_RADIANS_FLOAT);
@@ -336,7 +331,7 @@ CShipViewControl::CShipViewControl()
     m_ViewOffset = {0.0f, 0.0f, 0.0f};
     m_ViewSize = {0.0f, 0.0f, 0.0f};
     m_AttachPos = {0.0f, 0.0f, 0.0f};
-    SetIdentity9(&m_ObjectOrientation);
+    MatrixSetIdentity(m_ObjectOrientation);
 
     m_RotSpeed = {0.0f, 0.0f, 0.0f};
     m_RotAccum.x = 0.0f;
@@ -433,20 +428,8 @@ bool CShipViewControl::Create(CWin3D* newParent, void* data)
         }
         else if (ini->IsValue("hardpoint"))
         {
-            SetIdentity9(&m_AttachXform.rotation);
-            m_AttachXform.translation.z = 0.0f;
-            m_AttachXform.translation.y = 0.0f;
-            m_AttachXform.translation.x = 0.0f;
-            if (newParent != nullptr)
-            {
-                CWinControl* const parentControl = newParent->AsWinControl();
-                if (parentControl != nullptr)
-                {
-                    parentControl->GetHardpointTransform(ini->GetValueString(),
-                                                         &m_AttachXform);
-                    m_AttachPos = m_AttachXform.translation;
-                }
-            }
+            AttachToHardpoint(ini->GetValueString());
+            m_AttachPos = m_AttachXform.translation;
         }
         if (ini->IsValue("show_rect"))
             ini->GetValueFloat(0);
@@ -484,19 +467,8 @@ void CShipViewControl::Init(Vector const* newRotSpeed, Vector const* newOffset, 
     m_ViewSize = *newViewSize;
     if (hardpoint != nullptr)
     {
-        SetIdentity9(&m_AttachXform.rotation);
-        m_AttachXform.translation.z = 0.0f;
-        m_AttachXform.translation.y = 0.0f;
-        m_AttachXform.translation.x = 0.0f;
-        if (m_Parent != nullptr)
-        {
-            CWinControl* const parentControl = m_Parent->AsWinControl();
-            if (parentControl != nullptr)
-            {
-                parentControl->GetHardpointTransform(hardpoint, &m_AttachXform);
-                m_AttachPos = m_AttachXform.translation;
-            }
-        }
+        AttachToHardpoint(hardpoint);
+        m_AttachPos = m_AttachXform.translation;
     }
 }
 
@@ -824,7 +796,7 @@ void CShipViewControl::SetInstance(long newInstance, bool fixedDistance)
         m_FramingRadius = s_FixedCameraDistance;
 
     m_ZoomOffset = 0.0f;
-    PlaceCamera(1);
+    PlaceCamera();
     m_ScreenRect[3] = 0;
     m_ScreenRect[2] = 0;
     m_ScreenRect[1] = 0;
@@ -832,7 +804,7 @@ void CShipViewControl::SetInstance(long newInstance, bool fixedDistance)
 }
 
 // Retail: 0x00585630
-void CShipViewControl::PlaceCamera(int placeMode)
+void CShipViewControl::PlaceCamera()
 {
     if (m_Instance == -1)
         return;
@@ -843,30 +815,16 @@ void CShipViewControl::PlaceCamera(int placeMode)
         m_FramedReach = std::max<float>(
             m_FramingRadius / tanf(m_FovY * DEGREES_TO_RADIANS_FLOAT), MIN_FRAMED_REACH);
 
-    Transform eye;
-    Vector focus;
-    if (placeMode == 1)
+    Transform const& instance = *DALib::g_Engine->GetInstanceTransform(m_Instance);
+    Vector const focus = TransformPoint(instance, m_Center);
+
+    // Turned by -90 degrees about x.
+    Transform eye = instance;
+    for (int row = 0; row < 3; ++row)
     {
-        // Turned by -90 degrees about x.
-        eye = *DALib::g_Engine->GetInstanceTransform(m_Instance);
-        for (int row = 0; row < 3; ++row)
-        {
-            float const y = eye.rotation.e[row][1];
-            eye.rotation.e[row][1] = -eye.rotation.e[row][2];
-            eye.rotation.e[row][2] = y;
-        }
-        Vector centerVec = m_Center;
-        focus = TransformPoint(*DALib::g_Engine->GetInstanceTransform(m_Instance), centerVec);
-    }
-    else if (placeMode == 0)
-    {
-        eye = *DALib::g_Engine->GetInstanceTransform(m_Instance);
-        Vector centerVec = m_Center;
-        focus = TransformPoint(eye, centerVec);
-    }
-    else
-    {
-        return;
+        float const y = eye.rotation.e[row][1];
+        eye.rotation.e[row][1] = -eye.rotation.e[row][2];
+        eye.rotation.e[row][2] = y;
     }
 
     Vector const back = {eye.rotation.e[0][2], eye.rotation.e[1][2], eye.rotation.e[2][2]};
@@ -925,7 +883,7 @@ bool CShipViewControl::LoadMesh(char const* path, char const* materialPath, bool
     delta.z = extentCentre.z - framed.translation.z;
     Vector const local = InverseRotateVector(framed.rotation, delta);
     Transform placed;
-    SetIdentity9(&placed.rotation);
+    MatrixSetIdentity(placed.rotation);
     placed.translation = local;
     DALib::g_Engine->SetInstanceMatrix(m_ShipHolder.EngineInstance, &placed);
     DALib::g_Engine->UpdateInstance(m_ShipHolder.EngineInstance, 0, 0.0f);
@@ -952,24 +910,8 @@ bool CShipViewControl::LoadShip(IDString const* newShipID, bool fixedDistance, b
 // Retail: 0x00585bd0
 void CShipViewControl::SelectInstance(long newSelection, bool /*flag*/)
 {
-    if (newSelection == -1)
-        return;
-    m_SelInstance = newSelection;
-    float radius;
-    Vector centre;
-    DALib::g_Engine->GetInstanceExtent(newSelection, INSTANCE_EXTENT_SUBTREE, &radius, &centre);
-    const ArchetypeIndex arch = DALib::g_Engine->GetInstanceArchetype(newSelection);
-    if (arch == -1)
-        return;
-    float box[6];
-    box[0] = 0.0f;
-    box[1] = 0.0f;
-    box[2] = 0.0f;
-    box[3] = 0.0f;
-    box[4] = 0.0f;
-    box[5] = 0.0f;
-    DALib::g_Renderer->GetBounds(arch, 1.0f, box);
-    DALib::g_Engine->ReleaseHandle(arch);
+    if (newSelection != -1)
+        m_SelInstance = newSelection;
 }
 
 // Retail: 0x00585cd0
@@ -1279,67 +1221,29 @@ void CShipViewControl::BuildHardpointList()
         return;
 
     CHardpointSummary const* const summary = m_Visuals->GetSummary();
-    std::vector<ShipViewHPEntry> collected;
-    if (summary != nullptr)
+    if (summary == nullptr)
+        return;
+
+    for (int index = 0; index < summary->GetCount(); ++index)
     {
-        for (int index = 0; index < summary->GetCount(); ++index)
-        {
-            summary->GetInfo(index);
-            char const* const name = summary->GetName(index);
-            CollectHPTypes(name);
-            if (m_HPTypes.empty())
-                continue;
-            int const bestRow = FindCaptionRow();
-            if (bestRow < 0)
-                continue;
-            int const bestType = SHIP_VIEW_HP_TYPE_CAPTIONS[bestRow].HPType;
-            ShipViewHPEntry entry;
-            entry.IDs = SHIP_VIEW_HP_TYPE_CAPTIONS[bestRow].IDs;
-            entry.Name = name;
-            entry.SortKey = bestRow;
-            entry.Group = HPTypeGroup(bestType);
-            entry.ClassValue = ShipViewHPTypeClass(bestType);
-            collected.push_back(entry);
-        }
+        summary->GetInfo(index);
+        char const* const name = summary->GetName(index);
+        CollectHPTypes(name);
+        if (m_HPTypes.empty())
+            continue;
+        int const bestRow = FindCaptionRow();
+        if (bestRow < 0)
+            continue;
+        int const bestType = SHIP_VIEW_HP_TYPE_CAPTIONS[bestRow].HPType;
+        ShipViewHPEntry entry;
+        entry.IDs = SHIP_VIEW_HP_TYPE_CAPTIONS[bestRow].IDs;
+        entry.Name = name;
+        entry.SortKey = bestRow;
+        entry.Group = HPTypeGroup(bestType);
+        entry.ClassValue = ShipViewHPTypeClass(bestType);
+        m_HPList.push_back(entry);
     }
-
-    // Descending, because the list is filled from the end.
-    std::vector<int> order;
-    int const collectedCount = (int)collected.size();
-    for (int index = 0; index < collectedCount; ++index)
-        order.push_back(index);
-    int const last = collectedCount - 1;
-    bool sorted = true;
-    do
-    {
-        if (last <= 0)
-            break;
-        sorted = true;
-        for (int index = 0; index < last; ++index)
-        {
-            ShipViewHPEntry const& left = collected[(size_t)order[index]];
-            ShipViewHPEntry const& right = collected[(size_t)order[index + 1]];
-            if (!IsListedBefore(left, right))
-                continue;
-
-            int const swapped = order[index];
-            order[index] = order[index + 1];
-            order[index + 1] = swapped;
-            sorted = false;
-        }
-    } while (!sorted);
-
-    for (int index = last; index >= 0; --index)
-    {
-        ShipViewHPEntry const& source = collected[(size_t)order[index]];
-        ShipViewHPEntry copy;
-        copy.IDs = source.IDs;
-        copy.Name = source.Name;
-        copy.SortKey = 0;
-        copy.Group = source.Group;
-        copy.ClassValue = source.ClassValue;
-        m_HPList.push_back(copy);
-    }
+    std::stable_sort(m_HPList.begin(), m_HPList.end(), IsListedBefore);
 }
 
 // Retail: 0x00587050

@@ -18,9 +18,8 @@ public:
     CNNTextControl();
     ~CNNTextControl() override;
 
-    // fontScale is not used.
     void Init(char const* styleName, Vector const* position, char const* hardpoint,
-              float width, float height, float fontScale, unsigned ids, int justification,
+              float width, float height, unsigned ids, int justification,
               int textToolTipIDs, bool topLeftAnchor);
 
     // format is a printf format for the numbers of the text (FontString::SetNumberText).

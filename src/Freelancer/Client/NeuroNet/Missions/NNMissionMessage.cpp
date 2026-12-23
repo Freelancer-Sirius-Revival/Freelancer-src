@@ -227,12 +227,11 @@ bool CNNMissionMessage::Create(CWin3D*, void* data)
         titleIDs = 0;
     Vector const titlePosition = {-0.417f, 0.258f, 0.0f};
     m_Title = CreateTextControl("MissionMessageTitle", "PageHeader", &titlePosition, nullptr,
-                                0.837f, 0.06f, 1.5f, titleIDs, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                0.837f, 0.06f, titleIDs, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                 TEXT_ANCHOR_TOP_LEFT);
 
     Vector const answerExtents = {0.1f, 0.026f, 0.0f};
     float const captionHeight = 0.03f;
-    float const captionFontScale = 1.9f;
 
     if (m_Kind == MISSION_MESSAGE_POP_UP)
     {
@@ -248,7 +247,7 @@ bool CNNMissionMessage::Create(CWin3D*, void* data)
                 IDS_TIP_MISSION_OFFER_ACCEPT, NO_COMMAND, WIRE_EDGE_DEFAULT);
             Vector const captionPosition = {-0.33f, -0.187f, 0.0f};
             CreateTextControl("MMYesText", BUTTON_TEXT_STYLE, &captionPosition, nullptr, 0.198f,
-                              captionHeight, captionFontScale, IDS_YES, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                              captionHeight, IDS_YES, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                               TEXT_ANCHOR_TOP_LEFT);
         }
         if ((s_NNMissionMessageButtons & POP_UP_BUTTON_NO) != 0)
@@ -259,7 +258,7 @@ bool CNNMissionMessage::Create(CWin3D*, void* data)
                 IDS_TIP_MISSION_OFFER_DECLINE, NO_COMMAND, WIRE_EDGE_DEFAULT);
             Vector const captionPosition = {-0.098f, -0.187f, 0.0f};
             CreateTextControl("MMNoText", BUTTON_TEXT_STYLE, &captionPosition, nullptr, 0.198f,
-                              captionHeight, captionFontScale, IDS_NO, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                              captionHeight, IDS_NO, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                               TEXT_ANCHOR_TOP_LEFT);
         }
         if ((s_NNMissionMessageButtons & POP_UP_BUTTON_LATER) != 0)
@@ -270,7 +269,7 @@ bool CNNMissionMessage::Create(CWin3D*, void* data)
                 IDS_TIP_MISSION_OFFER_POSTPONE, NO_COMMAND, WIRE_EDGE_DEFAULT);
             Vector const captionPosition = {0.132f, -0.187f, 0.0f};
             CreateTextControl("MMLaterText", BUTTON_TEXT_STYLE, &captionPosition, nullptr, 0.198f,
-                              captionHeight, captionFontScale, IDS_LATER, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                              captionHeight, IDS_LATER, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                               TEXT_ANCHOR_TOP_LEFT);
         }
         if ((s_NNMissionMessageButtons & POP_UP_BUTTON_CLOSE) != 0)
@@ -284,7 +283,7 @@ bool CNNMissionMessage::Create(CWin3D*, void* data)
                                                  NO_COMMAND, WIRE_EDGE_DEFAULT);
             Vector const captionPosition = {-0.109f, -0.187f, 0.0f};
             CreateTextControl("MMOkText", BUTTON_TEXT_STYLE, &captionPosition, nullptr, 0.195f,
-                              captionHeight, captionFontScale, IDS_OK, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                              captionHeight, IDS_OK, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                               TEXT_ANCHOR_TOP_LEFT);
         }
     }
@@ -299,15 +298,15 @@ bool CNNMissionMessage::Create(CWin3D*, void* data)
         Vector const dropTextPosition = {-0.313f, -0.187f, 0.0f};
         CreateTextControl(
             "DropCargoText", BUTTON_TEXT_STYLE, &dropTextPosition, nullptr, 0.26f, captionHeight,
-            captionFontScale, IDS_DROP_CARGO, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+            IDS_DROP_CARGO, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         Vector const cancelPosition = {0.18f, -0.209f, 0.0f};
         m_CancelButton = CreateWireButtonControl(
             WIRE_FLAGS_NONE, "DCCancelButton", SELECT_SOUND, &cancelPosition, &extents,
             IDS_TIP_DONT_DROP_REQUESTED_CARGO, NO_COMMAND, WIRE_EDGE_DEFAULT);
         Vector const cancelTextPosition = {0.05f, -0.187f, 0.0f};
-        CreateTextControl("DCCancelText", BUTTON_TEXT_STYLE, &cancelTextPosition,
-                          nullptr, 0.26f, captionHeight, captionFontScale, IDS_CANCEL,
-                          FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+        CreateTextControl("DCCancelText", BUTTON_TEXT_STYLE, &cancelTextPosition, nullptr, 0.26f,
+                          captionHeight, IDS_CANCEL, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                          TEXT_ANCHOR_TOP_LEFT);
 
         ShowScannerName();
     }

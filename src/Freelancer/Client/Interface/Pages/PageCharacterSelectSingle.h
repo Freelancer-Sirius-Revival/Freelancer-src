@@ -120,8 +120,9 @@ private:
     // Fills both lists without Restart.fl.
     void RefillLists();
     void DeleteSelectedCharacter();
-    // Hides all but the images and the boxes.
-    void HideControls();
+    // While the page moves, only the images of the buttons and the boxes are shown.
+    void SetMoving(bool moving);
+    void ShowButtonImages(bool show);
     void SetControlsActive(bool active);
     void PlaceBoxes();
     // Starts the movement out.

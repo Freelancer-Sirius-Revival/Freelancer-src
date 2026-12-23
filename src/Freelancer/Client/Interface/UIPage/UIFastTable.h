@@ -11,61 +11,17 @@
 
 #include "X86Math/X86Math.h"
 
+#include <memory>
 #include <vector>
 
 class CUIScroll;
 
-// The base of the row payloads. Starts with one reference.
+// The base of the row payloads: what the owner of a table keeps for each row.
 //
 // Retail: freelancer.exe, class UIFastTable::RefCounter
-class CUIFastTableRefCounter
+struct UIFastTableRowData
 {
-public:
-    CUIFastTableRefCounter()
-        : m_RefCount(1)
-    {
-    }
-
-    virtual ~CUIFastTableRefCounter();
-
-    void AddRef()
-    {
-        ++m_RefCount;
-    }
-
-    // Deletes the object with the last reference and returns the number that is left.
-    unsigned Release();
-
-private:
-    unsigned m_RefCount;
-
-    CUIFastTableRefCounter(CUIFastTableRefCounter const&) = delete;
-    CUIFastTableRefCounter& operator=(CUIFastTableRefCounter const&) = delete;
-};
-
-// A counted pointer to a payload.
-class UIFastTableRefPtr
-{
-public:
-    UIFastTableRefPtr()
-        : Object(nullptr)
-    {
-    }
-
-    UIFastTableRefPtr(UIFastTableRefPtr const& other);
-
-    ~UIFastTableRefPtr();
-
-    // The old object is released first: assigning a pointer to itself deletes the object when this
-    // was its last reference.
-    UIFastTableRefPtr& operator=(UIFastTableRefPtr const& other);
-
-    // Adds a reference, unless raw is already held. Returns raw.
-    CUIFastTableRefCounter* Assign(CUIFastTableRefCounter* raw);
-
-    void Reset();
-
-    CUIFastTableRefCounter* Object;
+    virtual ~UIFastTableRowData() = default;
 };
 
 struct UIFastTableCell
@@ -104,7 +60,7 @@ struct UIFastTableRow
     bool Selectable; // needs Hoverable too
     bool RowLine;    // line above the row
     unsigned GroupID;          // adjacent rows of one group are outlined together, 0 = none
-    UIFastTableRefPtr Payload;
+    std::shared_ptr<UIFastTableRowData> Payload;
 };
 
 struct RegKeyStack;
@@ -181,6 +137,12 @@ public:
     void SetRowHighlights(bool quads);
     bool ClearCell(unsigned row, unsigned column);
     bool GetCell(unsigned row, unsigned column, UIFastTableCell** outCell);
+    // Replaces the text of a cell by content in a style and an alignment, followed by endImage.
+    void SetCellText(unsigned row, unsigned column, unsigned short styleID, TextJustify justify,
+                     RenderDisplayList const& content,
+                     CTextRenderContext::CTextImage* endImage = nullptr);
+    // Removes texts and payloads. The mouse cannot select the rows any more.
+    void ClearRowsFrom(unsigned firstRow);
     // Call it after a change of the cell's text.
     void InvalidateCell(unsigned row, unsigned column);
     void SetCellSpanToEnd(unsigned row, unsigned column, bool span);
@@ -193,6 +155,10 @@ public:
     void GetEdges(UIFastTableEdges* out);
     // Has no effect when the numbers of rows or columns or the first column edge differ.
     void SetEdges(UIFastTableEdges const* in);
+    // The edges that StoreEdges has written to the registry. Without them the columns get
+    // defaultColumns, an array of columnCount edges.
+    void RestoreEdges(char const* keyName, float const* defaultColumns, unsigned columnCount);
+    void StoreEdges(char const* keyName);
     void ClearSelection();
     bool SelectRow(unsigned row);
     bool GetSelectedRow(unsigned* outRow);

@@ -838,7 +838,7 @@ void CommChannel::Appearance(CObject* speakerObject, Costume speakerCostume, uns
     }
     m_CommText->ShowAndActivate();
     Vector const textPos = {-0.51f, 0.229f, -1.0f};
-    m_CommText->Init("Normal", &textPos, nullptr, 0.129f, 0.06f, 1.0f, NO_TEXT, FONT_ALIGN_CENTER,
+    m_CommText->Init("Normal", &textPos, nullptr, 0.129f, 0.06f, NO_TEXT, FONT_ALIGN_CENTER,
                      NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     FontString* const font = m_CommText->GetFontString();
     font->EnableMultiLine();
@@ -1305,9 +1305,7 @@ CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_Light(nullptr), m_LowEndComm
     memset(&m_MaleOffset, 0, sizeof(m_MaleOffset));
     memset(&m_FemaleOffset, 0, sizeof(m_FemaleOffset));
 
-    CWin3D::Reparent(this, nullptr);
-    Win3DRegister(this);
-    Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    CWin3D::Create(nullptr, nullptr);
     m_Camera.ZNear = 1.4f;
     m_Camera.ZFar = 50.0f;
 

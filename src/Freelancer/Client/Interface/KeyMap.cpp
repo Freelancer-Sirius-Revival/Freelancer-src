@@ -77,16 +77,6 @@ namespace
         return USER_NONE;
     }
 
-    KeyCmd* FindKeyCmdByNicknameID(unsigned nicknameID)
-    {
-        for (KeyCmd& cmd : s_KeyCmds)
-        {
-            if (cmd.NicknameID == nicknameID)
-                return &cmd;
-        }
-        return nullptr;
-    }
-
     // Of several modifiers only the last one counts.
     // Retail: 0x005765b0
     bool ParseKeyValue(INIReader& reader, KeyBinding* outBinding)
@@ -305,7 +295,7 @@ bool LoadUserKeyMapINI(char const* path)
         {
             if (reader.IsValue("nickname"))
             {
-                cmd = FindKeyCmdByNicknameID(ResolveNicknameID(reader.GetValueString()));
+                cmd = FindKeyCmdByID(ResolveNicknameID(reader.GetValueString()));
             }
             else if (reader.IsValue("key") && cmd != nullptr)
             {
@@ -392,7 +382,7 @@ char const* EnsureUserKeyMapPath()
 // Retail: 0x00577ef0
 KeyCmd* FindKeyCmdByNickname(char const* nickname)
 {
-    return FindKeyCmdByNicknameID(ResolveNicknameID(nickname));
+    return FindKeyCmdByID(ResolveNicknameID(nickname));
 }
 
 // Retail: 0x00577e10
@@ -428,7 +418,12 @@ bool KeyMapFindAltBinding(unsigned nicknameID, KeyBindingLookup* out)
 // Retail: 0x00577ec0
 KeyCmd* FindKeyCmdByID(unsigned nicknameID)
 {
-    return FindKeyCmdByNicknameID(nicknameID);
+    for (KeyCmd& cmd : s_KeyCmds)
+    {
+        if (cmd.NicknameID == nicknameID)
+            return &cmd;
+    }
+    return nullptr;
 }
 
 // Retail: 0x00575dc0
@@ -448,7 +443,7 @@ unsigned KeyMapGetModifierState()
 bool UpdateKeyCmdBinding(unsigned nicknameID, int newVirtualKey, unsigned newModifiers,
                          int oldVirtualKey, unsigned oldModifiers)
 {
-    KeyCmd* cmd = FindKeyCmdByNicknameID(nicknameID);
+    KeyCmd* cmd = FindKeyCmdByID(nicknameID);
     if (cmd == nullptr)
         return false;
 
@@ -927,7 +922,7 @@ bool KeyMapFindActiveBinding(unsigned nicknameID, KeyBindingLookup* out)
 // Retail: 0x005784a0
 bool KeyMapIsCommandHeld(unsigned nicknameID)
 {
-    KeyCmd* const cmd = FindKeyCmdByNicknameID(nicknameID);
+    KeyCmd* const cmd = FindKeyCmdByID(nicknameID);
     if (cmd == nullptr)
         return false;
 

@@ -9,6 +9,7 @@
 #include "Core/FrameTimer.h"
 #include "Common/Fonts/IDsRdl.h"
 #include "Common/Fonts/IDsStrings.h"
+#include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Interface/LoadingScreen.h"
 #include "Network/LoginMgr.h"
@@ -20,6 +21,7 @@
 #include "Interface/UIPage/UIRichTextWin.h"
 #include "Interface/UIPage/UIScroll.h"
 #include "Interface/UIPage/UITextMsgButton.h"
+#include "Interface/WinFactory.h"
 #include "MenuNavState.h"
 #include "NeuroNet/Chat/ChatInit.h"
 
@@ -61,6 +63,24 @@ namespace
     // The big box moves further than the buttons and from the other side.
     constexpr double BIG_BOX_SLIDE_FACTOR = -1.5;
 
+    char const FRONT_BUTTON_MESH[] = "Interface\\NeuroNet\\Inventory\\FRONT_button.cmp";
+    char const SHORT_OPTIONS_BOX[] = "Interface\\NeuroNet\\Inventory\\FRONT_shortoptions_box.cmp";
+    char const INFO_WINDOW_MESH[] = "Interface\\LoadSave\\FRONT_infowindow.cmp";
+
+    struct SingleSelectStatic
+    {
+        char const* Nickname;
+        char const* Mesh;
+        Vector Offset;
+    };
+
+    SingleSelectStatic const SINGLE_SELECT_STATICS[CPageCharacterSelectSingle::STATIC_COUNT] = {
+        {"bImg", FRONT_BUTTON_MESH, {-0.348f, 0.195f, -1.0f}},
+        {"bImg", FRONT_BUTTON_MESH, {-0.349f, 0.1105f, -1.0f}},
+        {"bImg", FRONT_BUTTON_MESH, {-0.349f, 0.03f, -1.0f}},
+        {"bigBox", SHORT_OPTIONS_BOX, {0.02f, -0.02f, -0.98f}},
+        {"smallBox", INFO_WINDOW_MESH, {-0.35f, -0.197f, -1.0f}},
+    };
     // The data of a list item is its CharacterInfo*.
     int InfoToItemData(CharacterSet::CharacterInfo* info)
     {
@@ -143,17 +163,18 @@ void CPageCharacterSelectSingle::Destroy()
 {
     HideAndDeactivate();
 
-    // The page owns the static controls of BuildStatics, m_PageObject the other children.
+    // m_PageObject owns the children that are not from BuildStatics.
     CWin3D* child = m_ChildHead;
     while (child != nullptr)
     {
         CWin3D* const next = child->GetNextSibling();
-        FixedString<32> classCopy;
-        classCopy = child->ClassName;
         child->Destroy();
-        if (memcmp(classCopy.Data, "StaticControl", sizeof("StaticControl")) == 0)
-            delete child;
         child = next;
+    }
+    for (int index = 0; index < STATIC_COUNT; ++index)
+    {
+        delete StaticSlot(index);
+        StaticSlot(index) = nullptr;
     }
 
     UIPage::CMasterWin::Destroy();
@@ -174,6 +195,32 @@ void CPageCharacterSelectSingle::Destroy()
     m_LocationLabel = nullptr;
     m_ShipLabel = nullptr;
     m_ScreenTitle = nullptr;
+}
+
+CWin3D*& CPageCharacterSelectSingle::StaticSlot(int index)
+{
+    if (index < BUTTON_IMAGE_COUNT)
+        return m_ButtonImages[index];
+    if (index == BIG_BOX_SLOT)
+        return m_BigBox;
+    return m_SmallBox;
+}
+
+// Call it before the page is created. The page owns the images.
+void CPageCharacterSelectSingle::BuildStatics()
+{
+    Vector const zero = {0.0f, 0.0f, 0.0f};
+    for (int index = 0; index < STATIC_COUNT; ++index)
+    {
+        SingleSelectStatic const& slot = SINGLE_SELECT_STATICS[index];
+        CWin3D* const created = WinFactoryCreate(slot.Nickname, "StaticControl", this, nullptr);
+        StaticSlot(index) = created;
+        if (index < BUTTON_IMAGE_COUNT && created == nullptr)
+            continue;
+        static_cast<CNNStaticControl*>(created)->Init(slot.Mesh, &slot.Offset, nullptr, &zero, false,
+                                                      false, false, true, true, false, true, 0, 0,
+                                                      false, &zero);
+    }
 }
 
 // Retail: 0x0056b330
@@ -200,9 +247,6 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
 
     RegisterEvent(USER_CANCEL);
 
-    ColorRGBA8 const chromeColor = g_HUDChromeColorRGBA;
-    m_CharScroll->SetArrowColors(chromeColor, chromeColor);
-    m_CharScroll->SetBarColors(chromeColor, chromeColor);
     m_CharScroll->SetPage((float)VISIBLE_SAVE_ROWS);
     m_CharScroll->SetStep(1.0f);
 
@@ -231,7 +275,7 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
 
     ShowDetails(nullptr);
 
-    HideControls();
+    SetMoving(true);
 
     LoadIDs(m_MoneyLabelText, IDS_CREDITS_COLON);
     LoadIDs(m_RankLabelText, IDS_CHARACTER_LEVEL);
@@ -263,10 +307,7 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
 // Retail: 0x0056bd10
 void CPageCharacterSelectSingle::UpdateScrollVisibility()
 {
-    if (m_CharSelDesc->ItemCount - VISIBLE_SAVE_ROWS >= 1)
-        m_CharScroll->ShowAndActivate();
-    else
-        m_CharScroll->HideAndDeactivate();
+    m_CharScroll->SetShown(m_CharSelDesc->ItemCount > VISIBLE_SAVE_ROWS);
 }
 
 // Retail: 0x0056bd40
@@ -288,10 +329,8 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
         m_CharacterLocation->ClearContent();
         m_CharacterLocation->AppendStyle(TEXT_STYLE_PAGE_LABEL);
         m_CharacterLocation->AppendContent(dash);
-        m_LoadCharacter->Flags &= ~WIN3D_ACTIVE;
-        m_DeleteCharacter->Flags &= ~WIN3D_ACTIVE;
-        m_LoadCharacter->SetInteractive(false);
-        m_DeleteCharacter->SetInteractive(false);
+        m_LoadCharacter->SetAvailable(false);
+        m_DeleteCharacter->SetAvailable(false);
         return;
     }
 
@@ -346,29 +385,30 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
         m_CharacterLocation->AppendContent(locationText);
     }
 
-    m_LoadCharacter->Flags |= WIN3D_ACTIVE;
-    m_DeleteCharacter->Flags |= WIN3D_ACTIVE;
-    m_LoadCharacter->SetInteractive(true);
-    m_DeleteCharacter->SetInteractive(true);
+    m_LoadCharacter->SetAvailable(true);
+    m_DeleteCharacter->SetAvailable(true);
 }
 
-void CPageCharacterSelectSingle::HideControls()
+void CPageCharacterSelectSingle::SetMoving(bool moving)
 {
-    m_CharacterMoney->HideAndDeactivate();
-    m_CharacterRank->HideAndDeactivate();
-    m_CharacterLocation->HideAndDeactivate();
-    m_CharacterShip->HideAndDeactivate();
-    m_LoadCharacter->HideAndDeactivate();
-    m_DeleteCharacter->HideAndDeactivate();
-    m_MainMenu->HideAndDeactivate();
-    m_CharScroll->HideAndDeactivate();
-    m_CharSelDesc->HideAndDeactivate();
-    m_CharSelTime->HideAndDeactivate();
-    m_MoneyLabel->HideAndDeactivate();
-    m_RankLabel->HideAndDeactivate();
-    m_LocationLabel->HideAndDeactivate();
-    m_ShipLabel->HideAndDeactivate();
-    m_ScreenTitle->HideAndDeactivate();
+    CWin3D* const controls[] = {m_CharacterMoney, m_CharacterRank, m_CharacterLocation,
+                                m_CharacterShip,  m_LoadCharacter, m_DeleteCharacter,
+                                m_MainMenu,       m_CharSelDesc,   m_CharSelTime,
+                                m_MoneyLabel,     m_RankLabel,     m_LocationLabel,
+                                m_ShipLabel,      m_ScreenTitle};
+    for (CWin3D* control : controls)
+        control->SetShown(!moving);
+    if (moving)
+        m_CharScroll->HideAndDeactivate();
+    else
+        UpdateScrollVisibility();
+    ShowButtonImages(moving);
+}
+
+void CPageCharacterSelectSingle::ShowButtonImages(bool show)
+{
+    for (CWin3D* image : m_ButtonImages)
+        image->SetShown(show);
 }
 
 void CPageCharacterSelectSingle::SetControlsActive(bool active)
@@ -376,20 +416,14 @@ void CPageCharacterSelectSingle::SetControlsActive(bool active)
     m_CharScroll->AssignFlag(WIN3D_ACTIVE, active);
     m_CharSelDesc->AssignFlag(WIN3D_ACTIVE, active);
     m_CharSelTime->AssignFlag(WIN3D_ACTIVE, active);
-    m_MainMenu->AssignFlag(WIN3D_ACTIVE, active);
-    m_LoadCharacter->AssignFlag(WIN3D_ACTIVE, active);
-    m_DeleteCharacter->AssignFlag(WIN3D_ACTIVE, active);
-    m_MainMenu->SetInteractive(active);
-    m_LoadCharacter->SetInteractive(active);
-    m_DeleteCharacter->SetInteractive(active);
+    m_MainMenu->SetAvailable(active);
+    m_LoadCharacter->SetAvailable(active);
+    m_DeleteCharacter->SetAvailable(active);
 }
 
 void CPageCharacterSelectSingle::BeginLeave(CharacterSelectSingleLeave direction)
 {
-    HideControls();
-    m_ButtonImages[0]->ShowAndActivate();
-    m_ButtonImages[1]->ShowAndActivate();
-    m_ButtonImages[2]->ShowAndActivate();
+    SetMoving(true);
     m_CharSelDesc->Selectable = false;
     m_CharSelTime->Selectable = false;
     m_LoadCharacter->SetInteractive(false);
@@ -622,24 +656,7 @@ void CPageCharacterSelectSingle::Update()
             Vector const home = {0.0f, 0.0f, 0.0f};
             m_BigBox->SetPosition(&home);
             m_SmallBox->SetPosition(&home);
-            m_CharacterMoney->ShowAndActivate();
-            m_CharacterRank->ShowAndActivate();
-            m_CharacterLocation->ShowAndActivate();
-            m_CharacterShip->ShowAndActivate();
-            m_LoadCharacter->ShowAndActivate();
-            m_DeleteCharacter->ShowAndActivate();
-            m_MainMenu->ShowAndActivate();
-            UpdateScrollVisibility();
-            m_CharSelDesc->ShowAndActivate();
-            m_CharSelTime->ShowAndActivate();
-            m_MoneyLabel->ShowAndActivate();
-            m_RankLabel->ShowAndActivate();
-            m_LocationLabel->ShowAndActivate();
-            m_ShipLabel->ShowAndActivate();
-            m_ScreenTitle->ShowAndActivate();
-            m_ButtonImages[0]->HideAndDeactivate();
-            m_ButtonImages[1]->HideAndDeactivate();
-            m_ButtonImages[2]->HideAndDeactivate();
+            SetMoving(false);
             m_SlideT = SLIDE_SETTLED;
         }
         else
@@ -658,9 +675,7 @@ void CPageCharacterSelectSingle::Update()
 
         if (m_SlideT < SLIDE_OUT_HIDDEN)
         {
-            m_ButtonImages[0]->HideAndDeactivate();
-            m_ButtonImages[1]->HideAndDeactivate();
-            m_ButtonImages[2]->HideAndDeactivate();
+            ShowButtonImages(false);
             m_Leaving = false;
             if (m_LeaveDirection == CHAR_SELECT_SINGLE_LEAVE_LOAD)
                 m_LoadRequested = true;

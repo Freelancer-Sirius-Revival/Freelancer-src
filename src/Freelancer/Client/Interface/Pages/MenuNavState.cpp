@@ -12,8 +12,6 @@
 #include "NeuroNet/Chat/MsgWin.h"
 #include "Network/ConnectFlow.h"
 #include "DACOM/DACOM.h"
-#include "Decomp/DecompStrings.h"
-#include "Decomp/DecompVersion.h"
 #include "Core/DataConfigProgress.h"
 #include "Common/Graphics/FadeToBlack.h"
 #include "Common/Fonts/FontImp.h"
@@ -27,8 +25,6 @@
 #include "Network/LoginMgr.h"
 #include "Common/Audio/ClientSoundArch.h"
 #include "NeuroNet/NNPreferences.h"
-#include "Interface/Controls/NNStaticControl.h"
-#include "Interface/Controls/NNTextControl.h"
 #include "PageAccountSelect.h"
 #include "PageCharacterCreate.h"
 #include "PageCharacterSelect.h"
@@ -48,8 +44,6 @@
 #include "Interface/Win3D.h"
 #include "Interface/Win3DEngineSubmit.h"
 #include "Common/Graphics/OpenGL.h"
-#include "Interface/WinFactory.h"
-#include "Interface/WinControl.h"
 
 #include "GameFlow/GF.h"
 #include "GameFlow/NavBar.h"
@@ -77,48 +71,16 @@ int g_VersionFormatIds = IDS_VERSION_FORMAT;
 
 namespace
 {
-    // Place of the entries of the main menu, from top to bottom.
-    float const MAIN_COLUMN_POS_X = -0.330000013f;
-    float const MAIN_COLUMN_POS_Z = -1.0f;
-    float const MAIN_COLUMN_POS_Y0 = 0.155000001f;
-    float const MAIN_COLUMN_POS_Y_STEP = 0.081500001f;
-    float const MAIN_COLUMN_BOX_WIDTH = 0.25f;
-    // The part that lights up and takes the click. With the height of the font instead, the boxes
-    // would overlap at a high resolution.
-    float const MAIN_COLUMN_BOX_HEIGHT = 0.03f;
-
     // Longest step of the scene, the scripts and the room objects.
     constexpr double MAX_SCENE_FRAME_SECONDS = 0.2;
     constexpr double MILLISECONDS_PER_SECOND = 1000.0;
     constexpr double SECONDS_PER_MILLISECOND = 0.001;
-
-    float const VERSION_POS_X = 0.319999993f;
-    float const VERSION_POS_Y = -0.349999994f;
-    float const VERSION_POS_Z = -1.0f;
-
-    char const FRONT_BUTTON_MESH[] = "Interface\\NeuroNet\\Inventory\\FRONT_button.cmp";
-    char const SHORT_OPTIONS_BOX[] = "Interface\\NeuroNet\\Inventory\\FRONT_shortoptions_box.cmp";
-    char const INFO_WINDOW_MESH[] = "Interface\\LoadSave\\FRONT_infowindow.cmp";
 
     char const PAGE_SERVER_SELECT[] = "Interface\\intro\\PAGE_ServerSelect.page";
     char const PAGE_ACCOUNT_SELECT[] = "Interface\\intro\\PAGE_AccountSelect.page";
     char const PAGE_CHARACTER_SELECT[] = "Interface\\intro\\PAGE_CharacterSelect.page";
     char const PAGE_CHARACTER_CREATE[] = "Interface\\intro\\PAGE_CharacterCreate.page";
     char const PAGE_CHAR_SELECT_SINGLE[] = "Interface\\intro\\PAGE_CharSelectSingle.page";
-
-    struct MainColumnSlot
-    {
-        unsigned LabelIDs;
-        MenuState Command;
-    };
-
-    MainColumnSlot const MAIN_COLUMN_SLOTS[CTypeSelect::BUTTON_COUNT] = {
-        {IDS_NEW_GAME, MENU_STATE_NEW_GAME},
-        {IDS_LOAD_GAME, MENU_STATE_LOAD_GAME},
-        {IDS_MAIN_MENU_MULTIPLAYER, MENU_STATE_MULTIPLAYER},
-        {IDS_OPTIONS, MENU_STATE_OPTIONS},
-        {IDS_EXIT, MENU_STATE_EXIT},
-    };
 
     // [MainMenu] show_single_player_buttons, show_multiplayer_button.
     bool s_ShowSinglePlayerButtons = true;
@@ -156,15 +118,6 @@ namespace
     };
 
     DecompExtended::Registration s_MainMenuKeysRegistration(MAIN_MENU_KEYS);
-
-    bool MainColumnSlotShown(MenuState command)
-    {
-        if (command == MENU_STATE_NEW_GAME || command == MENU_STATE_LOAD_GAME)
-            return s_ShowSinglePlayerButtons;
-        if (command == MENU_STATE_MULTIPLAYER)
-            return s_ShowMultiplayerButton;
-        return true;
-    }
 
     // Returns N of IntroN_Base. The pick at startup counts only with three bases and
     // new_intro_each_visit off.
@@ -214,47 +167,15 @@ namespace
         SetFadeTarget(0.0f, 1.0f / GetFadeDuration());
         SetClientLocationNoServerNotify(false);
     }
-
-    struct SingleSelectStatic
-    {
-        char const* Nickname;
-        char const* Mesh;
-        Vector Offset;
-    };
-
-    SingleSelectStatic const SINGLE_SELECT_STATICS[CPageCharacterSelectSingle::STATIC_COUNT] = {
-        {"bImg", FRONT_BUTTON_MESH, {-0.34799999f, 0.19499999f, -1.0f}},
-        {"bImg", FRONT_BUTTON_MESH, {-0.34900001f, 0.11050000f, -1.0f}},
-        {"bImg", FRONT_BUTTON_MESH, {-0.34900001f, 0.029999999f, -1.0f}},
-        {"bigBox", SHORT_OPTIONS_BOX, {0.019999999f, -0.019999999f, -0.98000002f}},
-        {"smallBox", INFO_WINDOW_MESH, {-0.34999999f, -0.19699999f, -1.0f}},
-    };
 } // namespace
 
-CWin3D*& CPageCharacterSelectSingle::StaticSlot(int index)
+bool MainMenuEntryShown(MenuState command)
 {
-    if (index < BUTTON_IMAGE_COUNT)
-        return m_ButtonImages[index];
-    if (index == BIG_BOX_SLOT)
-        return m_BigBox;
-    return m_SmallBox;
-}
-
-// Call it before the page is created. The page owns the images.
-void CPageCharacterSelectSingle::BuildStatics()
-{
-    Vector const zero = {0.0f, 0.0f, 0.0f};
-    for (int index = 0; index < STATIC_COUNT; ++index)
-    {
-        SingleSelectStatic const& slot = SINGLE_SELECT_STATICS[index];
-        CWin3D* const created = WinFactoryCreate(slot.Nickname, "StaticControl", this, nullptr);
-        StaticSlot(index) = created;
-        if (index < BUTTON_IMAGE_COUNT && created == nullptr)
-            continue;
-        static_cast<CNNStaticControl*>(created)->Init(slot.Mesh, &slot.Offset, nullptr, &zero, false,
-                                                      false, false, true, true, false, true, 0, 0,
-                                                      false, &zero);
-    }
+    if (command == MENU_STATE_NEW_GAME || command == MENU_STATE_LOAD_GAME)
+        return s_ShowSinglePlayerButtons;
+    if (command == MENU_STATE_MULTIPLAYER)
+        return s_ShowMultiplayerButton;
+    return true;
 }
 
 void MenuNavState::ReleaseActivePage()
@@ -467,77 +388,10 @@ void MenuNavState::EnterMainMenu()
     }
 
     SetClientMouseCursorDrawFlag(true);
-    if (ActivePage != nullptr)
-    {
-        ActivePage->Destroy();
-        ActivePage = nullptr;
-    }
+    ReleaseActivePage();
 
     CTypeSelect& column = GetTypeSelect();
-    column.NextState = MENU_STATE_NONE;
-    column.SetAnimating(false);
-    column.SetPendingCommand(MENU_STATE_NONE);
     column.Create(nullptr, nullptr);
-
-    float const boxHeight = MAIN_COLUMN_BOX_HEIGHT;
-
-    for (int index = 0; index < (int)CTypeSelect::BUTTON_COUNT; ++index)
-    {
-        CWin3D* const created = WinFactoryCreate("bImg", "StaticControl", &column, nullptr);
-        column.SetStatic(index, created);
-        if (created == nullptr)
-            continue;
-        float const posY =
-            MAIN_COLUMN_POS_Y0 - (float)index * MAIN_COLUMN_POS_Y_STEP;
-        Vector const offset = {MAIN_COLUMN_POS_X, posY, MAIN_COLUMN_POS_Z};
-        Vector const zeroVector = {0.0f, 0.0f, 0.0f};
-        static_cast<CNNStaticControl*>(created)->Init(FRONT_BUTTON_MESH, &offset, nullptr,
-                                                      &zeroVector, false, false, false, true, true,
-                                                      false, true, 0, 0, false, &zeroVector);
-        if (!MainColumnSlotShown(MAIN_COLUMN_SLOTS[index].Command))
-            created->HideAndDeactivate();
-    }
-
-    for (int index = 0; index < (int)CTypeSelect::BUTTON_COUNT; ++index)
-    {
-        wchar_t caption[0x40];
-        GetIDsStringWWithRawFallback(MAIN_COLUMN_SLOTS[index].LabelIDs, caption, _countof(caption));
-        column.GetButtons()[index].Init(&column, caption, MAIN_COLUMN_BOX_WIDTH, boxHeight,
-                                   MAIN_COLUMN_SLOTS[index].Command);
-        // A hidden entry keeps its place.
-        if (!MainColumnSlotShown(MAIN_COLUMN_SLOTS[index].Command))
-            column.GetButtons()[index].HideAndDeactivate();
-    }
-    for (int index = 0; index < (int)CTypeSelect::BUTTON_COUNT; ++index)
-    {
-        column.GetButtons()[index].SetHorizontalAlign(FONT_ALIGN_CENTER);
-    }
-    column.SetAnimTime(CTypeSelect::SLIDE_IN_START);
-
-    CWin3D* const versionWin = WinFactoryCreate("Version", "TextControl", &column, nullptr);
-    column.SetVersion(versionWin);
-    if (versionWin != nullptr)
-    {
-        CNNTextControl* const versionText = static_cast<CNNTextControl*>(versionWin);
-        Vector const versionPos = {VERSION_POS_X, VERSION_POS_Y, VERSION_POS_Z};
-        versionText->Init("Normal", &versionPos, nullptr, MAIN_COLUMN_BOX_WIDTH, boxHeight, 1.0f,
-                          NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-
-        wchar_t format[0x100];
-        GetIDsStringWWithRawFallback((unsigned)g_VersionFormatIds, format, _countof(format));
-        // The game's version is in the high word.
-        unsigned const versionWord = HIWORD((unsigned)g_ClientGlobals.PackedVersion);
-        wchar_t text[0x100];
-        swprintf(text, _countof(text), format, HIBYTE(versionWord), LOBYTE(versionWord));
-        // The version of the decomp follows.
-        size_t const gameVersionLength = wcslen(text);
-        swprintf(text + gameVersionLength, _countof(text) - gameVersionLength,
-                 DecompStrings::Get(DecompStrings::MENU_VERSION_SUFFIX), DecompVersion::MAJOR,
-                 DecompVersion::MINOR);
-        versionText->SetText(text);
-    }
-
-    column.RegisterEvent(USER_CANCEL);
     ActivePage = &column;
     GetPageCharacterSelect().SetCurrentCharacter(g_NoCharacterID);
 }

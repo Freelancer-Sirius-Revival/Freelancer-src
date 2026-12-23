@@ -61,7 +61,7 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
 
     Vector const textPosition = base + Vector{TEXT_OFFSET_X, ROW_OFFSET_Y, 0.0f};
     m_Text = CreateTextControl("Confirm_delTxt", payload->Style, &textPosition, nullptr, 0.4f,
-                               0.12f, 1.0f, IDS_ACCEPT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                               0.12f, IDS_ACCEPT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                TEXT_ANCHOR_CENTER);
 
     FontString* const font = m_Text->GetFontString();
@@ -77,12 +77,10 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
     m_NoBox = CreateWireButtonControl(WIRE_FLAGS_NONE, "Confirm_delBtnNo", nullptr, &noPosition,
                                       &buttonExtents, NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
 
-    CreateTextControl("Confirm_delBtnYesText", "ButtonText", &yesPosition, nullptr,
-                      0.27f, 0.03f, 1.0f, IDS_YES, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                      TEXT_ANCHOR_CENTER);
-    CreateTextControl("Confirm_delBtnNoText", "ButtonText", &noPosition, nullptr, 0.27f,
-                      0.03f, 1.0f, IDS_NO, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                      TEXT_ANCHOR_CENTER);
+    CreateTextControl("Confirm_delBtnYesText", "ButtonText", &yesPosition, nullptr, 0.27f, 0.03f,
+                      IDS_YES, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    CreateTextControl("Confirm_delBtnNoText", "ButtonText", &noPosition, nullptr, 0.27f, 0.03f,
+                      IDS_NO, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
     DrawLayer = NN_LAYER_DIALOG;
     DrawSubLayer = 7;

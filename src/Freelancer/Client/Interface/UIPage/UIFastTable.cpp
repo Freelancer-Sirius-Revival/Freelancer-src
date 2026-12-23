@@ -26,6 +26,8 @@
 #include <wchar.h>
 #include <windows.h>
 
+#include <algorithm>
+
 namespace
 {
     ColorRGBA8 const UI_FAST_TABLE_FRAME_RGBA = {0x00, 0xff, 0x00, 0xff};
@@ -51,77 +53,6 @@ namespace
 CWinfactory<CUIFastTable> g_UIFastTableFactory("UIFastTable");
 
 CWinfactory<CUIScrollTable> g_UIScrollTableFactory("UIScrollTable");
-
-// Retail: 0x00467ee0
-CUIFastTableRefCounter::~CUIFastTableRefCounter()
-{
-}
-
-// Retail: 0x00599980
-unsigned CUIFastTableRefCounter::Release()
-{
-    if (m_RefCount > 0)
-        --m_RefCount;
-    if (m_RefCount != 0)
-        return m_RefCount;
-    m_RefCount = 1;
-    delete this;
-    return 0;
-}
-
-// Retail: 0x005999d0
-UIFastTableRefPtr::UIFastTableRefPtr(UIFastTableRefPtr const& other)
-    : Object(nullptr)
-{
-    Object = other.Object;
-    if (Object != nullptr)
-        Object->AddRef();
-}
-
-UIFastTableRefPtr::~UIFastTableRefPtr()
-{
-    Reset();
-}
-
-// Retail: 0x00590400
-UIFastTableRefPtr& UIFastTableRefPtr::operator=(UIFastTableRefPtr const& other)
-{
-    if (Object != nullptr)
-    {
-        Object->Release();
-        Object = nullptr;
-    }
-    Object = other.Object;
-    if (Object != nullptr)
-        Object->AddRef();
-    return *this;
-}
-
-// Retail: 0x00575520
-CUIFastTableRefCounter* UIFastTableRefPtr::Assign(CUIFastTableRefCounter* raw)
-{
-    if (Object == raw)
-        return Object;
-
-    if (Object != nullptr)
-    {
-        Object->Release();
-        Object = nullptr;
-    }
-    Object = raw;
-    if (raw != nullptr)
-        raw->AddRef();
-    return Object;
-}
-
-// Retail: 0x00599a60
-void UIFastTableRefPtr::Reset()
-{
-    if (Object == nullptr)
-        return;
-    Object->Release();
-    Object = nullptr;
-}
 
 UIFastTableTip::UIFastTableTip()
 {
@@ -250,6 +181,34 @@ bool CUIFastTable::GetCell(unsigned row, unsigned column, UIFastTableCell** outC
         return false;
     *outCell = &m_Cells[index];
     return true;
+}
+
+void CUIFastTable::SetCellText(unsigned row, unsigned column, unsigned short styleID,
+                               TextJustify justify, RenderDisplayList const& content,
+                               CTextRenderContext::CTextImage* endImage)
+{
+    UIFastTableCell* cell = nullptr;
+    if (!GetCell(row, column, &cell))
+        return;
+    RdlClear(cell->Source);
+    RdlAppendClone(cell->Source, CStyleNode(styleID));
+    RdlAppendClone(cell->Source, CJustifyNode(justify));
+    RdlAppendCopy(cell->Source, content);
+    if (endImage != nullptr)
+        RdlAppendClone(cell->Source, CImageNode(endImage));
+    InvalidateCell(row, column);
+}
+
+void CUIFastTable::ClearRowsFrom(unsigned firstRow)
+{
+    for (unsigned row = firstRow; row < m_RowEdges.size(); ++row)
+    {
+        for (unsigned column = 0; column < m_ColEdges.size(); ++column)
+            ClearCell(row, column);
+        m_Rows[row].Payload.reset();
+        m_Rows[row].Selectable = false;
+        m_Rows[row].Hoverable = false;
+    }
 }
 
 // Retail: 0x0058cdb0
@@ -433,6 +392,26 @@ void CUIFastTable::SetEdges(UIFastTableEdges const* in)
     m_RowEdges = in->Rows;
     if (!m_RowEdges.empty() && !m_ColEdges.empty())
         MarkDirty(true, true);
+}
+
+void CUIFastTable::RestoreEdges(char const* keyName, float const* defaultColumns,
+                                unsigned columnCount)
+{
+    UIFastTableEdges edges;
+    if (!edges.LoadFromKey(keyName))
+    {
+        GetEdges(&edges);
+        size_t const count = std::min<size_t>(edges.Cols.size(), columnCount);
+        std::copy_n(defaultColumns, count, edges.Cols.begin());
+    }
+    SetEdges(&edges);
+}
+
+void CUIFastTable::StoreEdges(char const* keyName)
+{
+    UIFastTableEdges edges;
+    GetEdges(&edges);
+    edges.SaveToKey(keyName);
 }
 
 // Retail: 0x0058d4a0
@@ -1071,35 +1050,20 @@ bool CUIFastTable::MouseEvent(Win3DMouseEvent const* event)
             return true;
 
         unsigned const row = m_HoveredRow;
-        if (row >= m_RowEdges.size() || !m_Rows[row].Selectable || !m_Rows[row].Hoverable)
-            return true;
-
-        bool const changed = !(m_Selected && m_SelectedRow == row);
-        m_SelectedRow = row;
-        m_Selected = true;
-        unsigned const self = (unsigned)reinterpret_cast<uintptr_t>(this);
-        if (m_Parent != nullptr && changed)
-            m_Parent->ProcessMessage(WIN_MSG_SELECTION_CHANGED, self, row);
-        if (m_Parent != nullptr)
-            m_Parent->ProcessMessage(WIN_MSG_DOUBLE_CLICK, self, row);
+        if (SelectRow(row) && m_Parent != nullptr)
+        {
+            m_Parent->ProcessMessage(WIN_MSG_DOUBLE_CLICK,
+                                     (unsigned)reinterpret_cast<uintptr_t>(this), row);
+        }
         return true;
     }
 
     if (event->Action == WIN3D_MOUSE_PRESS)
     {
-        unsigned const self = (unsigned)reinterpret_cast<uintptr_t>(this);
         if (m_Hovered)
         {
-            unsigned const row = m_HoveredRow;
-            if (row < m_RowEdges.size() && m_Rows[row].Selectable && m_Rows[row].Hoverable)
-            {
-                bool const changed = !(m_Selected && m_SelectedRow == row);
-                m_SelectedRow = row;
-                m_Selected = true;
-                if (m_Parent != nullptr && changed)
-                    m_Parent->ProcessMessage(WIN_MSG_SELECTION_CHANGED, self, row);
+            if (SelectRow(m_HoveredRow))
                 return true;
-            }
         }
         else if (m_DragArmed)
         {
@@ -1108,7 +1072,7 @@ bool CUIFastTable::MouseEvent(Win3DMouseEvent const* event)
             return true;
         }
         if (m_Parent != nullptr)
-            m_Parent->ProcessMessage(WIN_MSG_PRESS, self,
+            m_Parent->ProcessMessage(WIN_MSG_PRESS, (unsigned)reinterpret_cast<uintptr_t>(this),
                                      (m_HoverRow << PRESS_ROW_SHIFT) | m_HoverColumn);
         return true;
     }
@@ -1225,8 +1189,6 @@ bool CUIScrollTable::ProcessMessage(unsigned msg, unsigned scrollBar, unsigned e
             }
             return true;
         }
-        if (scrollBar == (unsigned)reinterpret_cast<uintptr_t>(m_ScrollBarH))
-            return true;
     }
     return CBaseRichTextWin::ProcessMessage(msg, scrollBar, extra);
 }

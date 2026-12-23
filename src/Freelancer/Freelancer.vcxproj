@@ -230,7 +230,6 @@
     <ClInclude Include="Client\Common\Audio\ClientSoundArch.h" />
     <ClInclude Include="Client\Common\Graphics\EngineLight.h" />
     <ClInclude Include="Client\Common\Graphics\GameLight.h" />
-    <ClInclude Include="Client\Common\ClientMath.h" />
     <ClInclude Include="Client\Common\Graphics\GraphLibrary.h" />
     <ClInclude Include="Client\Common\MiscUtil.h" />
     <ClInclude Include="Client\Common\Graphics\ShapeDB.h" />

@@ -59,9 +59,6 @@ namespace
     // Updated by USER_MOVE.
     Vector s_MouseRay = {0.0f, 0.0f, -1.0f};
 
-    // Win3DDrawAll draws nothing while it is positive. Nothing sets it.
-    int s_DrawSuppressCount = 0;
-
     // [Hud] other_buttons_through_windows.
     bool s_OtherButtonsThroughWindows = false;
 
@@ -698,113 +695,72 @@ bool Win3DDispatchKey(HUDCmdRecord const* record)
     return handled;
 }
 
-// Retail: 0x0059dd80
-CWin3D* Win3DPick(Vector const* ray)
+namespace
 {
-    CWin3D* best = nullptr;
-    int bestDepth = -1;
-    for (CWin3D* const object : s_Registry)
+    bool IsVisibleWithParents(CWin3D const* object)
     {
-        if (object == nullptr)
-            continue;
-        unsigned char const objectFlags = object->Flags;
-        if ((objectFlags & WIN3D_ACTIVE) == 0 || (objectFlags & WIN3D_VISIBLE) == 0 ||
-            (objectFlags & WIN3D_PICKABLE) == 0)
-            continue;
-
-        bool visibleChain = true;
-        for (CWin3D* walk = object; walk != nullptr; walk = walk->GetParent())
+        for (CWin3D const* walk = object; walk != nullptr; walk = walk->GetParent())
         {
             if (!walk->HasFlag(WIN3D_VISIBLE))
-            {
-                visibleChain = false;
-                break;
-            }
+                return false;
         }
-        if (!visibleChain)
-            continue;
-
-        int depth = object->GetHitPriority();
-        if (depth == 0)
-        {
-            for (CWin3D* walk = object; walk != nullptr; walk = walk->GetParent())
-                ++depth;
-        }
-        if (depth > bestDepth)
-        {
-            if (HitTestWidescreen(object, ray))
-            {
-                best = object;
-                bestDepth = depth;
-            }
-            continue;
-        }
-        if (depth != bestDepth)
-            continue;
-        if (!(object->Placement.translation.z > best->Placement.translation.z))
-            continue;
-        if (HitTestWidescreen(object, ray))
-        {
-            best = object;
-            bestDepth = depth;
-        }
+        return true;
     }
-    return best;
-}
 
-// Retail: 0x0059de50
-CWin3D* Win3DPickWithin(CWin3D* capture, Vector const* ray)
-{
-    CWin3D* best = nullptr;
-    int bestDepth = -1;
-    for (CWin3D* const object : s_Registry)
+    // Its own hit priority, or the number of objects from it up to the root.
+    int GetPickDepth(CWin3D* object)
     {
-        if (object == nullptr)
-            continue;
-        unsigned char const objectFlags = object->Flags;
-        if ((objectFlags & WIN3D_ACTIVE) == 0 || (objectFlags & WIN3D_VISIBLE) == 0 ||
-            (objectFlags & WIN3D_PICKABLE) == 0)
-            continue;
-        if (!object->IsDescendantOf(capture) && object != capture)
-            continue;
-
         int depth = object->GetHitPriority();
         if (depth == 0)
         {
             for (CWin3D* walk = object; walk != nullptr; walk = walk->GetParent())
                 ++depth;
         }
-        if (depth > bestDepth)
+        return depth;
+    }
+
+    // Of two objects under the mouse the deeper one is picked, at the same depth the nearer one.
+    // capture limits the search to an object and its descendants, unless it is null.
+    CWin3D* PickObject(CWin3D* capture, Vector const* ray)
+    {
+        CWin3D* best = nullptr;
+        int bestDepth = -1;
+        for (CWin3D* const object : s_Registry)
         {
-            bool visibleChain = true;
-            for (CWin3D* walk = object; walk != nullptr; walk = walk->GetParent())
-            {
-                if (!walk->HasFlag(WIN3D_VISIBLE))
-                {
-                    visibleChain = false;
-                    break;
-                }
-            }
-            if (!visibleChain)
+            if (object == nullptr)
+                continue;
+            if (!object->HasFlag(WIN3D_ACTIVE) || !object->HasFlag(WIN3D_PICKABLE) ||
+                !IsVisibleWithParents(object))
+                continue;
+            if (capture != nullptr && object != capture && !object->IsDescendantOf(capture))
+                continue;
+
+            int const depth = GetPickDepth(object);
+            if (depth < bestDepth)
+                continue;
+            if (depth == bestDepth &&
+                !(object->Placement.translation.z > best->Placement.translation.z))
                 continue;
             if (HitTestWidescreen(object, ray))
             {
                 best = object;
                 bestDepth = depth;
             }
-            continue;
         }
-        if (depth != bestDepth)
-            continue;
-        if (!(object->Placement.translation.z > best->Placement.translation.z))
-            continue;
-        if (HitTestWidescreen(object, ray))
-        {
-            best = object;
-            bestDepth = depth;
-        }
+        return best;
     }
-    return best;
+} // namespace
+
+// Retail: 0x0059dd80
+CWin3D* Win3DPick(Vector const* ray)
+{
+    return PickObject(nullptr, ray);
+}
+
+// Retail: 0x0059de50
+CWin3D* Win3DPickWithin(CWin3D* capture, Vector const* ray)
+{
+    return PickObject(capture, ray);
 }
 
 // Retail: 0x0059df40
@@ -926,9 +882,6 @@ void Win3DEndDraw()
 // Retail: 0x0059e300
 void Win3DDrawAll()
 {
-    if (s_DrawSuppressCount > 0)
-        return;
-
     // Decomp-only: see Win3DUpdateAll.
     WidescreenHUDShiftScope const baseScope(0.0f, false);
 

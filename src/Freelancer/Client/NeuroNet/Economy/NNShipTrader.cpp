@@ -211,9 +211,9 @@ void CNNShipTrader::CreateShipRow(int row, ShipOffer const& offer)
     {
         sprintf(name, "ShipTraderShipName%d", row);
         Vector const position = {0.97f, -0.167f - rowStep, 0.0f};
-        m_ShipNames[row] = CreateTextControl(name, "ItemName", &position, nullptr, 0.264f,
-                                             0.03f, 1.6f, (unsigned)offer.NameIDs, FONT_ALIGN_START,
-                                             NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+        m_ShipNames[row] = CreateTextControl(name, "ItemName", &position, nullptr, 0.264f, 0.03f,
+                                             (unsigned)offer.NameIDs, FONT_ALIGN_START, NO_TOOL_TIP,
+                                             TEXT_ANCHOR_TOP_LEFT);
     }
 
     float const classY = -0.195f - rowStep;
@@ -221,17 +221,17 @@ void CNNShipTrader::CreateShipRow(int row, ShipOffer const& offer)
         sprintf(name, "ShipTraderShipClass%d", row);
         Vector const position = {0.97f, classY, 0.0f};
         m_ShipClassTexts[row] = CreateTextControl(
-            name, "ItemName", &position, nullptr, 0.15f, 0.03f, 1.6f,
-            (unsigned)s_ShipTraderClassIDs[offer.ShipClass], FONT_ALIGN_START,
-            NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+            name, "ItemName", &position, nullptr, 0.15f, 0.03f,
+            (unsigned)s_ShipTraderClassIDs[offer.ShipClass], FONT_ALIGN_START, NO_TOOL_TIP,
+            TEXT_ANCHOR_TOP_LEFT);
     }
 
     {
         sprintf(name, "ShipTraderShipPrice%d", row);
         Vector const position = {1.078f, classY, 0.0f};
-        m_ShipPrices[row] = CreateTextControl(name, "ItemName", &position, nullptr, 0.153f,
-                                              0.03f, 1.6f, (unsigned)offer.NameIDs, FONT_ALIGN_END,
-                                              NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+        m_ShipPrices[row] = CreateTextControl(name, "ItemName", &position, nullptr, 0.153f, 0.03f,
+                                              (unsigned)offer.NameIDs, FONT_ALIGN_END, NO_TOOL_TIP,
+                                              TEXT_ANCHOR_TOP_LEFT);
         wchar_t priceText[0x100];
         FormatGroupedNumber(priceText, offer.Price, -1);
         m_ShipPrices[row]->SetText(priceText);
@@ -249,7 +249,7 @@ void CNNShipTrader::CreateCurrentShipControls()
     {
         Vector const position = {0.235f, -0.085f, 0.0f};
         CreateTextControl("ShipTraderCurrentShipText", "PageHeader", &position, nullptr, 0.41f,
-                          0.03f, 1.6f, IDS_PLAYER_SHIP, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                          0.03f, IDS_PLAYER_SHIP, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                           TEXT_ANCHOR_CENTER);
     }
     Archetype::CShipArchetype const* const ship = Archetype::GetShip(playerShipArchID);
@@ -291,9 +291,9 @@ void CNNShipTrader::CreateCurrentShipControls()
 
     {
         Vector const position = {0.135f, -0.167f, 0.0f};
-        CreateTextControl("ShipTraderCurrentShipName", "ItemName", &position, nullptr,
-                          0.26f, 0.03f, 1.6f, (unsigned)ship->IDsName, FONT_ALIGN_START,
-                          NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+        CreateTextControl("ShipTraderCurrentShipName", "ItemName", &position, nullptr, 0.26f, 0.03f,
+                          (unsigned)ship->IDsName, FONT_ALIGN_START, NO_TOOL_TIP,
+                          TEXT_ANCHOR_TOP_LEFT);
     }
 
     m_CurrentShipClass = ship->ShipClass;
@@ -301,17 +301,16 @@ void CNNShipTrader::CreateCurrentShipControls()
         m_CurrentShipClass = 0;
     {
         Vector const position = {0.135f, -0.198f, 0.0f};
-        CreateTextControl("ShipTraderCurrentShipClass", "ItemName", &position, nullptr,
-                          0.146f, 0.03f, 1.6f,
-                          (unsigned)s_ShipTraderClassIDs[m_CurrentShipClass],
+        CreateTextControl("ShipTraderCurrentShipClass", "ItemName", &position, nullptr, 0.146f,
+                          0.03f, (unsigned)s_ShipTraderClassIDs[m_CurrentShipClass],
                           FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
 
     int const shipValue = NNShipResaleValue(playerShipArchID, true);
     Vector const position = {0.258f, -0.198f, 0.0f};
     CWinControl* const priceControl = CreateTextControl(
-        "ShipTraderCurrentShipPrice", "ItemName", &position, nullptr, 0.14f, 0.03f, 1.6f,
-        IDS_BLANK, FONT_ALIGN_END, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+        "ShipTraderCurrentShipPrice", "ItemName", &position, nullptr, 0.14f, 0.03f, IDS_BLANK,
+        FONT_ALIGN_END, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     wchar_t valueText[0x100];
     FormatGroupedNumber(valueText, shipValue, -1);
     priceControl->SetText(valueText);
@@ -366,14 +365,14 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {0.647f, -0.031f, 0.0f};
         m_ViewName = CreateTextControl("ShipTraderViewName", "PageHeader", &position, nullptr,
-                                       0.367f, 0.03f, 1.6f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                       0.367f, 0.03f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                        TEXT_ANCHOR_CENTER);
     }
     {
         Vector const position = {0.647f, -0.07f, 0.0f};
         m_ViewClass = CreateTextControl("ShipTraderViewClass", "SubHeader", &position, nullptr,
-                                        0.367f, 0.03f, 1.6f, NO_TEXT, FONT_ALIGN_CENTER,
-                                        NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+                                        0.367f, 0.03f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                        TEXT_ANCHOR_CENTER);
     }
 
     {
@@ -386,7 +385,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {0.64f, -0.465f, 0.0f};
         m_BuyText = CreateTextControl("ShipTraderBuytext", "ButtonText", &position, nullptr, 0.198f,
-                                      0.03f, 1.6f, IDS_SELECT_SHIP, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                      0.03f, IDS_SELECT_SHIP, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                       TEXT_ANCHOR_CENTER);
     }
 
@@ -409,7 +408,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {0.23f, -0.137f, 0.0f};
         m_PlayerCash = CreateTextControl("PlayerCash", "Normal", &position, nullptr, 0.413f, 0.03f,
-                                         1.6f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                         NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                          TEXT_ANCHOR_CENTER);
         wchar_t cashText[0x100];
         FormatGroupedNumber(cashText, (int)GetPlayerCredits(), IDS_CREDITS_DOLLAR);
@@ -418,7 +417,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
 
     {
         Vector const position = {1.07f, -0.085f, 0.0f};
-        CreateTextControl("ShipTraderTitle", "PageHeader", &position, nullptr, 0.422f, 0.03f, 1.6f,
+        CreateTextControl("ShipTraderTitle", "PageHeader", &position, nullptr, 0.422f, 0.03f,
                           IDS_DEALER_SHIPS, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
@@ -433,7 +432,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {0.645f, -0.061f, 0.0f};
         m_WelcomeText = CreateTextControl("WelcomeText", "SubHeader", &position, nullptr, 0.37f,
-                                          0.06f, 1.6f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                          0.06f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                           TEXT_ANCHOR_CENTER);
         MakeMultiLine(m_WelcomeText);
     }
@@ -449,7 +448,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {0.657f, -0.217f, 0.0f};
         m_WelcomeHelp = CreateTextControl("WelcomeHelp", "Normal", &position, nullptr, 0.35f, 0.06f,
-                                          1.4f, IDS_SHIP_DEALER_BROWSE_HELP, FONT_ALIGN_START,
+                                          IDS_SHIP_DEALER_BROWSE_HELP, FONT_ALIGN_START,
                                           NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         MakeMultiLine(m_WelcomeHelp);
     }
@@ -474,7 +473,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {0.657f, -0.438f, 0.0f};
         m_ErrorHelp = CreateTextControl("ErrorHelp", "Normal", &position, nullptr, 0.37f, 0.06f,
-                                        1.4f, IDS_ERR_TRADE_IN_VALUE_TOO_LOW, FONT_ALIGN_START,
+                                        IDS_ERR_TRADE_IN_VALUE_TOO_LOW, FONT_ALIGN_START,
                                         NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         m_ErrorHelp->Hide();
         MakeMultiLine(m_ErrorHelp);

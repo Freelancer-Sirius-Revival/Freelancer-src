@@ -50,11 +50,6 @@ namespace
     char const* const TRANSFER_SCROLL_BAR_MESH =
         "interface\\multiplayer\\trade\\TRADE_transscrollbar.3db";
 
-    unsigned char WithBits(unsigned char old, unsigned char bits, bool on)
-    {
-        return (unsigned char)(on ? old | bits : old & ~bits);
-    }
-
     int PointerField(void const* pointer)
     {
         return (int)reinterpret_cast<intptr_t>(pointer);
@@ -225,7 +220,7 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     iconAt.z = base.z;
     FormatTradeWidgetName("ItemName");
     ItemName = parent->CreateTextControl(g_TradeWidgetName, "ItemName", &iconAt, nullptr, 0.23f,
-                                         0.066f, 1.5f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
+                                         0.066f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                          TEXT_ANCHOR_CENTER);
 
     iconAt.x = base.x + 0.03f;
@@ -233,7 +228,7 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     iconAt.z = base.z;
     FormatTradeWidgetName("ItemCount");
     ItemCount = parent->CreateTextControl(g_TradeWidgetName, "ItemName", &iconAt, nullptr, 0.19f,
-                                          0.025f, 1.5f, NO_TEXT, FONT_ALIGN_END, NO_TOOL_TIP,
+                                          0.025f, NO_TEXT, FONT_ALIGN_END, NO_TOOL_TIP,
                                           TEXT_ANCHOR_CENTER);
 
     FormatTradeWidgetName("CargoBar");
@@ -279,23 +274,18 @@ void CTradeEquipListLine::Show()
 // Retail: 0x004bee70
 void CTradeEquipListLine::SetHighlight(bool on)
 {
-    unsigned char const bits = BUTTON_LIGHT_WHILE_PRESSED | BUTTON_PULSE_WHEN_HOVERED;
-    IconFrame->SetButtonOptionBits(WithBits(IconFrame->GetButtonOptionBits(), bits, on));
-    InfoFrame->SetButtonOptionBits(WithBits(InfoFrame->GetButtonOptionBits(), bits, on));
-}
-
-void CTradeEquipListLine::SetFrameBits(unsigned char bits, bool on)
-{
-    IconFrame->SetButtonBits(WithBits(IconFrame->GetButtonBits(), bits, on));
-    InfoFrame->SetButtonBits(WithBits(InfoFrame->GetButtonBits(), bits, on));
+    IconFrame->LitWhilePressed = on;
+    IconFrame->PulseWhileHovered = on;
+    InfoFrame->LitWhilePressed = on;
+    InfoFrame->PulseWhileHovered = on;
 }
 
 void CTradeEquipListLine::UpdateDrawLayer()
 {
     unsigned layer = TRADE_ROW_DRAW_LAYER;
-    if ((IconFrame->GetButtonBits() & BUTTON_SELECTED) != 0)
+    if (IconFrame->Selected)
         layer = TRADE_SELECTED_ROW_DRAW_LAYER;
-    else if ((IconFrame->GetButtonBits() & BUTTON_HOVERED) != 0)
+    else if (IconFrame->Hovered)
         layer = TRADE_HOVERED_ROW_DRAW_LAYER;
     IconFrame->DrawLayer = layer;
     IconMesh->DrawLayer = layer;
@@ -340,7 +330,9 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
     ItemCount->SetText(countText);
 
     Item = newItem;
-    SetFrameBits(BUTTON_SELECTED, HasTradeMark(newItem));
+    bool const selected = HasTradeMark(newItem);
+    IconFrame->Selected = selected;
+    InfoFrame->Selected = selected;
     UpdateDrawLayer();
     InUse = true;
 }
