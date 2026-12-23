@@ -8,6 +8,7 @@
 #include "BaseDB.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
+#include "Core/IDLists.h"
 #include "GenericScripts.h"
 #include "Core/ContentRef.h"
 #include "RandomMissions/RandomMissionDB.h"
@@ -140,6 +141,45 @@ CContentBase::CContentBase(unsigned int baseID)
 {
 }
 
+// Helpers local to this file.
+namespace
+{
+    BaseFaction ReadBaseFaction(INIReader* reader)
+    {
+        BaseFaction faction;
+        faction.Weight = -1.0f;
+        while (reader->ReadValue())
+        {
+            if (reader->IsValue("faction"))
+            {
+                pub::Reputation::GetReputationGroup(faction.Group, reader->GetValueString());
+            }
+            else if (reader->IsValue("weight"))
+            {
+                faction.Weight = reader->GetValueFloat(0);
+            }
+            else if (reader->IsValue("mission_type"))
+            {
+                bool const enabled = pub::SinglePlayer() ? g_BaseMissionTypesInSinglePlayer
+                                                         : g_BaseMissionTypesInMultiplayer;
+                if (!enabled)
+                    continue;
+                BaseMissionType missionType;
+                missionType.Type = "DestroyMission";
+                missionType.MinDifficulty = reader->GetValueFloat(1);
+                missionType.MaxDifficulty = reader->GetValueFloat(2);
+                missionType.Weight = reader->IsValueEmpty(3) ? 1.0f : reader->GetValueFloat(3);
+                faction.MissionTypes.push_back(missionType);
+            }
+            else if (reader->IsValue("npc"))
+            {
+                AppendUnique(&faction.Npcs, CreateID(reader->GetValueString()));
+            }
+        }
+        return faction;
+    }
+} // namespace
+
 // Retail: 0x06eab350
 void CContentBase::LoadFactions(INIReader* reader)
 {
@@ -153,63 +193,11 @@ void CContentBase::LoadFactions(INIReader* reader)
             ReadCommINIData(*reader);
     }
 
-    if (!reader->ReadHeader())
-        return;
-    do
+    while (reader->ReadHeader() && !reader->IsHeader("mBase"))
     {
         if (reader->IsHeader("BaseFaction"))
-        {
-            BaseFaction faction;
-            float weight = -1.0f;
-            while (reader->ReadValue())
-            {
-                if (reader->IsValue("faction"))
-                {
-                    pub::Reputation::GetReputationGroup(faction.Group, reader->GetValueString());
-                }
-                else if (reader->IsValue("weight"))
-                {
-                    weight = reader->GetValueFloat(0);
-                }
-                else if (reader->IsValue("mission_type"))
-                {
-                    BaseMissionType missionType;
-                    missionType.Type = "DestroyMission";
-                    missionType.MinDifficulty = reader->GetValueFloat(1);
-                    missionType.MaxDifficulty = reader->GetValueFloat(2);
-                    float typeWeight = 1.0f;
-                    if (!reader->IsValueEmpty(3))
-                        typeWeight = reader->GetValueFloat(3);
-                    bool enabled = pub::SinglePlayer() ? g_BaseMissionTypesInSinglePlayer
-                                                        : g_BaseMissionTypesInMultiplayer;
-                    if (enabled)
-                    {
-                        missionType.Weight = typeWeight;
-                        faction.MissionTypes.push_back(missionType);
-                    }
-                }
-                else if (reader->IsValue("npc"))
-                {
-                    unsigned int npcID = CreateID(reader->GetValueString());
-                    std::vector<unsigned int>::iterator it = faction.Npcs.begin();
-                    for (; it != faction.Npcs.end(); ++it)
-                    {
-                        if (*it == npcID)
-                            break;
-                    }
-                    if (it == faction.Npcs.end())
-                        faction.Npcs.push_back(npcID);
-                }
-            }
-            BaseFaction element(faction);
-            element.Weight = weight;
-            Factions.push_back(element);
-        }
-        else if (reader->IsHeader("mBase"))
-        {
-            return;
-        }
-    } while (reader->ReadHeader());
+            Factions.push_back(ReadBaseFaction(reader));
+    }
 }
 
 // Finds the [MBase] section of this base. The next ReadHeader returns the section after it.
@@ -589,8 +577,24 @@ void CContentBase::GetCommoditiesInDemand(std::vector<BaseCommodity>* out) const
     }
 }
 
-// Reserved placements are skipped. A character the player already sees in the role is reused
-// with its offer.
+// Helpers local to this file.
+namespace
+{
+    // True when the placement is reserved, or when the player already sees a character in the
+    // role. The character then gets one more use and keeps its offer.
+    bool FillsFixture(BaseRoomState& state, CBaseFixture const& fixture, unsigned int playerID)
+    {
+        if (state.HasLock(playerID, fixture.Placement))
+            return true;
+        BarCharacterList::iterator character;
+        if (!state.FindCharacter(fixture.Role, playerID, &character))
+            return false;
+        ++character->UseCount;
+        state.CharacterRefs.push_back(character);
+        return true;
+    }
+} // namespace
+
 // Retail: 0x06eaa3e0
 void CContentBase::OnPlayerEnter(unsigned int playerID)
 {
@@ -604,51 +608,18 @@ void CContentBase::OnPlayerEnter(unsigned int playerID)
             if (fixture != nullptr)
                 fixture->AddRef();
 
-            bool skip = false;
-            std::map<unsigned int, BaseRoomState>::iterator stateIt =
-                RoomStates.find(room.RoomID);
-            if (stateIt != RoomStates.end())
-            {
-                BaseRoomState& state = stateIt->second;
-                if (state.HasLock(playerID, fixture->Placement))
-                {
-                    skip = true;
-                }
-                else
-                {
-                    for (BarCharacterList::iterator it = state.Characters.begin();
-                         it != state.Characters.end(); ++it)
-                    {
-                        if (_stricmp(fixture->Role.Data, it->Role.Data) != 0 ||
-                            playerID != it->PlayerID)
-                            continue;
-
-                        ++it->UseCount;
-                        state.CharacterRefs.push_back(it);
-                        skip = true;
-                        break;
-                    }
-                }
-            }
-
-            if (skip)
+            BaseRoomState* state = FindRoomState(room.RoomID);
+            if (state != nullptr && FillsFixture(*state, *fixture, playerID))
                 continue;
 
             BaseNpc const* npc = fixture->Npc;
-            BarCharacterDesc desc;
-            desc.PlayerID = playerID;
-            desc.Affiliation = npc->Desc.Affiliation;
-            desc.IndividualName = npc->Desc.IndividualName;
-            desc.Appearance.CopyFrom(&npc->Desc.Appearance);
-            desc.Voice = npc->Desc.Voice;
-            desc.RoomID = room.RoomID;
-            desc.Placement = fixture->Placement;
+            BarCharacterDesc desc(npc->Desc, playerID, room.RoomID, fixture->Placement);
             desc.Role = fixture->Role.Data;
             desc.Fidget = fixture->Fidget.Data;
             desc.Nickname = npc->Desc.Nickname;
 
             BarCharacterList::iterator character = AddBarCharacter(&desc);
-            RoomStates.find(room.RoomID)->second.CharacterRefs.push_back(character);
+            RoomStates[room.RoomID].CharacterRefs.push_back(character);
 
             BarOffer offer;
             npc->ChooseOffer(&offer, FindContentPlayerState(playerID));

@@ -19,7 +19,7 @@
 #include "Common/ScriptBehavior.h"
 #include "Server/Pub.h"
 
-#include <cstdint>
+#include <algorithm>
 #include <cstdlib>
 #include <cstring>
 #include <utility>
@@ -52,33 +52,6 @@ namespace
         float Weight;
     };
 
-    // The end when the weights add up to 0.
-    // Retail: 0x06eace60
-    template <typename ChoiceType>
-    typename std::vector<ChoiceType>::const_iterator PickWeighted(std::vector<ChoiceType> const& choices)
-    {
-        double sum = 0.0;
-        for (ChoiceType const& choice : choices)
-        {
-            sum += choice.Weight;
-        }
-        float const sumF = (float)sum;
-        if (sum == 0.0)
-            return choices.end();
-
-        float const pick = (float)((double)rand() *
-                                              (double)(1.0f / 32768.0f) * sumF);
-        double running = 0.0;
-        for (typename std::vector<ChoiceType>::const_iterator it = choices.begin();
-             it != choices.end(); ++it)
-        {
-            running += it->Weight;
-            if (pick <= running)
-                return it;
-        }
-        return choices.end();
-    }
-
     // Does not call rand for a single value.
     template <typename T>
     typename std::vector<T>::const_iterator PickRandom(std::vector<T> const& values)
@@ -91,6 +64,35 @@ namespace
         return values.begin() + RandomIndex(count);
     }
 
+    // Draws again until a value fits. At least one must.
+    template <typename T, typename FitsType>
+    T const& PickFitting(std::vector<T> const& values, FitsType fits)
+    {
+        std::vector<T const*> candidates;
+        candidates.reserve(values.size());
+        for (T const& value : values)
+            candidates.push_back(&value);
+
+        typename std::vector<T const*>::const_iterator pick = PickRandom(candidates);
+        while (!fits(**pick))
+        {
+            candidates.erase(pick);
+            pick = PickRandom(candidates);
+        }
+        return **pick;
+    }
+
+    // False when the player has less than price.
+    bool TakeCash(unsigned int playerID, int price)
+    {
+        int cash = 0;
+        pub::Player::InspectCash(playerID, cash);
+        if ((unsigned int)cash < (unsigned int)price)
+            return false;
+        pub::Player::AdjustCash(playerID, -price);
+        return true;
+    }
+
     // base minus the feeling of reputation towards group. The feeling is 0 for an unknown
     // group.
     // Retail: 0x06f50ea0
@@ -99,6 +101,19 @@ namespace
         float feeling = 0.0f;
         pub::Reputation::GetReputation(reputation, group, feeling);
         return base - feeling;
+    }
+
+    // Case-sensitive. False without a list.
+    bool HasRole(std::vector<RTCScriptRole> const* roles, FixedString<32> const& name)
+    {
+        if (roles == nullptr)
+            return false;
+        for (RTCScriptRole const& role : *roles)
+        {
+            if (strcmp(role.Role.Data, name.Data) == 0)
+                return true;
+        }
+        return false;
     }
 } // namespace
 
@@ -165,6 +180,19 @@ BarCharacterDesc::BarCharacterDesc()
     Role.Clear();
     Fidget.Clear();
     Nickname.Clear();
+}
+
+BarCharacterDesc::BarCharacterDesc(NpcCharacterDesc const& npc, unsigned int playerID,
+                                   unsigned int roomID, int placement)
+    : BarCharacterDesc()
+{
+    PlayerID = playerID;
+    Affiliation = npc.Affiliation;
+    IndividualName = npc.IndividualName;
+    Appearance.CopyFrom(&npc.Appearance);
+    Voice = npc.Voice;
+    RoomID = roomID;
+    Placement = placement;
 }
 
 BarCharacter::BarCharacter()
@@ -258,21 +286,15 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter* character)
     switch (Kind)
     {
     case BAR_OFFER_KNOW:
-    {
-        int cash = (int)reinterpret_cast<intptr_t>(state);
-        pub::Player::InspectCash(state->GetPlayerID(), cash);
-        if ((unsigned int)cash < (unsigned int)Know->Price)
+        if (!TakeCash(state->GetPlayerID(), Know->Price))
             return false;
-        pub::Player::AdjustCash(state->GetPlayerID(), -Know->Price);
         state->AddRumor((unsigned int)Know->InfoIDs);
         return true;
-    }
 
     case BAR_OFFER_MISSION:
     {
         CBarMissionOffer* missionOffer = static_cast<CBarMissionOffer*>(Object);
         BarMissionOfferData const* data = &missionOffer->GetData();
-        FmtStr unused;
         if (state->GetGroupLiveMission() == 0)
         {
             unsigned int controller = pub::Controller::Create(
@@ -292,11 +314,8 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter* character)
     case BAR_OFFER_BRIBE:
     {
         CBarBribeOffer* bribe = static_cast<CBarBribeOffer*>(Object);
-        int cash = (int)reinterpret_cast<intptr_t>(character);
-        pub::Player::InspectCash(state->GetPlayerID(), cash);
-        if ((unsigned int)cash < (unsigned int)bribe->Price)
+        if (!TakeCash(state->GetPlayerID(), bribe->Price))
             return false;
-        pub::Player::AdjustCash(state->GetPlayerID(), -bribe->Price);
         ApplyFactionReputationChange(state->GetReputation(), bribe->Discount, bribe->Group,
                                      true);
         RefreshMissionVendorOffers(state);
@@ -380,11 +399,9 @@ BarCharacterList::iterator CContentBase::AddBarCharacter(BarCharacterDesc const*
 {
     BarCharacter character;
     character.Create(desc);
-    std::map<unsigned int, BaseRoomState>::iterator state =
-        RoomStates.insert(std::pair<unsigned int const, BaseRoomState>(desc->RoomID,
-                                                                        BaseRoomState())).first;
-    state->second.Characters.push_front(character);
-    return state->second.Characters.begin();
+    BarCharacterList& characters = RoomStates[desc->RoomID].Characters;
+    characters.push_front(character);
+    return characters.begin();
 }
 
 // Retail: 0x06ea94c0
@@ -394,23 +411,12 @@ void CContentBase::RemoveBarCharacter(int /*sceneID*/, BarCharacterList::iterato
     if (--character->UseCount != 0)
         return;
 
-    if (keepRoles != nullptr)
-    {
-        for (RTCScriptRole const& keptRole : *keepRoles)
-        {
-            if (strcmp(keptRole.Role.Data, character->Role.Data) == 0)
-                return;
-        }
-    }
+    if (HasRole(keepRoles, character->Role))
+        return;
 
     BaseRoomState& state = RoomStates.find(character->RoomID)->second;
     if (character->Offer.Kind != BAR_OFFER_NONE)
-    {
-        if (character->Behavior != NO_BASE_DB_HANDLE)
-            pub::GF::CharacterBehaviorDestroy(&character->Behavior);
-        pub::GF::CharacterSetBehavior(character->CharacterID, NO_BASE_DB_HANDLE);
-        character->Behavior = NO_BASE_DB_HANDLE;
-    }
+        character->SetBehavior(NO_BASE_DB_HANDLE);
     unsigned int characterID = character->CharacterID;
     pub::GF::CharacterDestroy(&characterID);
     state.Characters.erase(character);
@@ -419,30 +425,8 @@ void CContentBase::RemoveBarCharacter(int /*sceneID*/, BarCharacterList::iterato
 // Retail: 0x06eac2f0
 void BarScene::Release(std::vector<RTCScriptRole> const* keepRoles)
 {
-    bool keepFirst = false;
-    // Case-sensitive.
-    if (keepRoles != nullptr && keepRoles->begin() != keepRoles->end() &&
-        Characters.begin() != Characters.end())
-    {
-        BarCharacterList::iterator first = *Characters.begin();
-        for (RTCScriptRole const& keptRole : *keepRoles)
-        {
-            if (strcmp(first->Role.Data, keptRole.Role.Data) == 0)
-            {
-                keepFirst = true;
-                break;
-            }
-        }
-    }
-
-    if (Characters.begin() != Characters.end() && !keepFirst)
-    {
-        BarCharacter& first = **Characters.begin();
-        if (first.Behavior != NO_BASE_DB_HANDLE)
-            pub::GF::CharacterBehaviorDestroy(&first.Behavior);
-        pub::GF::CharacterSetBehavior(first.CharacterID, NO_BASE_DB_HANDLE);
-        first.Behavior = NO_BASE_DB_HANDLE;
-    }
+    if (!Characters.empty() && !HasRole(keepRoles, Characters.front()->Role))
+        Characters.front()->SetBehavior(NO_BASE_DB_HANDLE);
 
     for (BarCharacterList::iterator character : Characters)
         Base->RemoveBarCharacter(SceneID, character, keepRoles);
@@ -472,6 +456,64 @@ void BarScene::Release(std::vector<RTCScriptRole> const* keepRoles)
     Placements.clear();
 }
 
+// Helpers local to this file.
+namespace
+{
+    // The description of the scene without its characters.
+    void DescribeBarScene(CharacterEncounter const& script, unsigned int playerID,
+                          unsigned int controllerID, CharacterBehaviorDescription* behavior)
+    {
+        behavior->Autoplay = (unsigned char)script.Autoplay;
+        behavior->LocationID = (int)script.LocationID;
+        behavior->RtcID = script.SequenceID;
+        behavior->GenericScript = 0;
+        behavior->BindSingleCharacter = 0;
+        behavior->ApplySpatial = 1;
+
+        behavior->AppendText(script.FindActionText(ENCOUNTER_ACTION_WALKUP), SCRIPT_ENTRY_PLAIN);
+        behavior->AppendText(script.FindActionText(ENCOUNTER_ACTION_GREET), SCRIPT_ENTRY_PLAIN);
+        behavior->AppendText(script.FindActionText(ENCOUNTER_ACTION_ACTION), SCRIPT_ENTRY_PLAIN);
+        behavior->AppendText(script.FindActionText(ENCOUNTER_ACTION_OFFER), SCRIPT_ENTRY_PLAIN);
+        behavior->AppendText(script.FindActionText(ENCOUNTER_ACTION_DECISION), SCRIPT_ENTRY_OFFER);
+        behavior->AppendText(script.FindActionText(ENCOUNTER_ACTION_ACCEPT), SCRIPT_ENTRY_ACCEPT);
+        behavior->AppendText(script.FindActionText(ENCOUNTER_ACTION_DECLINE), SCRIPT_ENTRY_DECLINE);
+
+        bool const hasOffer = script.FindActionText(ENCOUNTER_ACTION_OFFER) != nullptr;
+        behavior->StartRoomLocationID = script.StartRoomLocationID;
+        behavior->IDArrayCount = 0;
+        behavior->RelocateLocationID = script.RelocateLocationID;
+        behavior->NameFmtStr.BeginMadLib((unsigned int)script.MissionTextID);
+        behavior->DialogType = hasOffer ? DIALOG_MISSION : DIALOG_STORY;
+        behavior->Filter = playerID;
+        behavior->OfferID = controllerID;
+        behavior->OfferKind = pub::Controller::MISSION_OFFER_CONTROLLER;
+    }
+
+    // A role without its own character must already be in the room.
+    std::vector<RTCScriptRole const*> CollectSceneRoles(CharacterEncounter const& script,
+                                                        BaseRoomState& roomState,
+                                                        unsigned int playerID)
+    {
+        std::vector<RTCScriptRole const*> roles;
+        roles.reserve(script.Roles.size());
+        for (RTCScriptRole const& role : script.Roles)
+        {
+            BarCharacterList::iterator present;
+            if (role.Character == nullptr &&
+                (role.Role.Length == 0 || !roomState.FindCharacter(role.Role, playerID, &present)))
+            {
+                g_Fdump(FDUMP_ERROR,
+                        "%s(%d) : *** ERROR: [Char] %s of a scene in room 0x%08x is not in "
+                        "specific_npc.ini and not in the room; the character is left out\n",
+                        __FILE__, __LINE__, role.Role.Data, script.LocationID);
+                continue;
+            }
+            roles.push_back(&role);
+        }
+        return roles;
+    }
+} // namespace
+
 // The roles are handled in reverse order, so the behavior of the first one knows all
 // characters.
 // Retail: 0x06ea9640
@@ -488,98 +530,34 @@ int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int 
     g_BarSceneBases.insert(std::pair<int const, CContentBase*>(sceneID, this));
 
     CharacterBehaviorDescription behavior;
-    behavior.Autoplay = (unsigned char)script->Autoplay;
-    behavior.LocationID = (int)script->LocationID;
-    behavior.RtcID = script->SequenceID;
-    behavior.GenericScript = 0;
-    behavior.BindSingleCharacter = 0;
-    behavior.ApplySpatial = 1;
+    DescribeBarScene(*script, playerID, controllerID, &behavior);
 
-    behavior.AppendText(script->FindActionText(ENCOUNTER_ACTION_WALKUP), SCRIPT_ENTRY_PLAIN);
-    behavior.AppendText(script->FindActionText(ENCOUNTER_ACTION_GREET), SCRIPT_ENTRY_PLAIN);
-    behavior.AppendText(script->FindActionText(ENCOUNTER_ACTION_ACTION), SCRIPT_ENTRY_PLAIN);
-    behavior.AppendText(script->FindActionText(ENCOUNTER_ACTION_OFFER), SCRIPT_ENTRY_PLAIN);
-    behavior.AppendText(script->FindActionText(ENCOUNTER_ACTION_DECISION), SCRIPT_ENTRY_OFFER);
-    behavior.AppendText(script->FindActionText(ENCOUNTER_ACTION_ACCEPT), SCRIPT_ENTRY_ACCEPT);
-    behavior.AppendText(script->FindActionText(ENCOUNTER_ACTION_DECLINE), SCRIPT_ENTRY_DECLINE);
-
-    behavior.StartRoomLocationID = script->StartRoomLocationID;
-    behavior.IDArrayCount = 0;
-    behavior.RelocateLocationID = script->RelocateLocationID;
-    behavior.NameFmtStr.BeginMadLib((unsigned int)script->MissionTextID);
-    behavior.DialogType = script->FindActionText(ENCOUNTER_ACTION_OFFER) != nullptr ? DIALOG_MISSION : DIALOG_STORY;
-    behavior.Filter = playerID;
-    behavior.OfferID = controllerID;
-    behavior.OfferKind = pub::Controller::MISSION_OFFER_CONTROLLER;
-
-    BaseRoomState* roomState =
-        &RoomStates.insert(std::pair<unsigned int const, BaseRoomState>(script->LocationID,
-                                                                         BaseRoomState()))
-             .first->second;
-
-    scene.Placements.reserve(script->ReservedSpots.size());
+    BaseRoomState& roomState = RoomStates[script->LocationID];
     for (int spot : script->ReservedSpots)
-    {
-        roomState->AddLock(playerID, spot);
-        scene.Placements.push_back(spot);
-    }
+        roomState.AddLock(playerID, spot);
+    scene.Placements.assign(script->ReservedSpots.begin(), script->ReservedSpots.end());
 
-    // A role without its own character must already be in the room.
-    std::vector<RTCScriptRole const*> roles;
-    roles.reserve(script->Roles.size());
-    for (RTCScriptRole const& role : script->Roles)
-    {
-        BarCharacterList::iterator present;
-        if (role.Character == nullptr &&
-            (role.Role.Length == 0 || !roomState->FindCharacter(role.Role, playerID, &present)))
-        {
-            g_Fdump(FDUMP_ERROR,
-                    "%s(%d) : *** ERROR: [Char] %s of a scene in room 0x%08x is not in "
-                    "specific_npc.ini and not in the room; the character is left out\n",
-                    __FILE__, __LINE__, role.Role.Data, script->LocationID);
-            continue;
-        }
-        roles.push_back(&role);
-    }
-
+    std::vector<RTCScriptRole const*> const roles =
+        CollectSceneRoles(*script, roomState, playerID);
     for (int index = (int)roles.size() - 1; index >= 0; --index)
     {
-        RTCScriptRole const* role = roles[index];
+        RTCScriptRole const& role = *roles[index];
         BarCharacterList::iterator character;
-        bool found = false;
-        if (role->Role.Length != 0)
-            found = roomState->FindCharacter(role->Role, playerID, &character);
-
-        if (found)
+        if (role.Role.Length != 0 && roomState.FindCharacter(role.Role, playerID, &character))
         {
             ++character->UseCount;
-            behavior.StringArray[index] = character->Role.Data;
-            behavior.IDArray[index] = character->CharacterID;
         }
         else
         {
-            BarCharacterDesc desc;
-            NpcCharacterDesc const* npc = role->Character;
-            desc.PlayerID = playerID;
-            desc.IndividualName = npc->IndividualName;
-            desc.Affiliation = npc->Affiliation;
-            desc.Appearance.CopyFrom(&npc->Appearance);
-            desc.RoomID = script->LocationID;
-            desc.Voice = npc->Voice;
-            desc.Placement = role->Spot;
-            desc.Role = role->Role.Data;
-            desc.Fidget = role->Fidget.c_str();
-
-            BarCharacter newCharacter;
-            newCharacter.Create(&desc);
-            behavior.StringArray[index] = role->Role.Data;
-            behavior.IDArray[index] = newCharacter.CharacterID;
-            BaseRoomState& state = RoomStates[script->LocationID];
-            state.Characters.push_front(newCharacter);
-            character = state.Characters.begin();
+            BarCharacterDesc desc(*role.Character, playerID, script->LocationID, role.Spot);
+            desc.Role = role.Role.Data;
+            desc.Fidget = role.Fidget.c_str();
+            character = AddBarCharacter(&desc);
         }
-
+        behavior.StringArray[index] = character->Role.Data;
+        behavior.IDArray[index] = character->CharacterID;
         ++behavior.IDArrayCount;
+
         if (index == 0)
         {
             // The first character plays the scene and loses its offer.
@@ -634,92 +612,21 @@ bool CContentBase::FindBarCharacter(BarCharacterList::iterator* outCharacter,
     return false;
 }
 
-// The kind is drawn first, with only the strongest rumor counted; a rumor is then drawn among
-// all that fit.
-// Retail: 0x06ea8370
-void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
+// Helpers local to this file.
+namespace
 {
-    out->Kind = BAR_OFFER_NONE;
-    std::vector<BarOfferChoice> choices;
-    choices.reserve(5);
-
-    bool missionsEnabled;
-    if (!pub::SinglePlayer() && g_BaseMissionTypesInMultiplayer)
-        missionsEnabled = true;
-    else
-        missionsEnabled = pub::SinglePlayer() && g_BaseMissionTypesInSinglePlayer;
-    if (missionsEnabled && !Missions.empty())
+    // The offer stays empty when the player has no ship or no mission can be created.
+    void MakeMissionOffer(BaseNpc const& npc, CContentPlayerState* player, BarOffer* out)
     {
-        BarOfferChoice choice;
-        choice.Kind = BAR_OFFER_MISSION;
-        choice.Weight = MISSION_OFFER_WEIGHT;
-        choices.push_back(choice);
-    }
-
-    float feeling = 0.0f;
-    int reputation = player->GetReputation();
-    pub::Reputation::GetReputation(reputation, Desc.Affiliation, feeling);
-
-    for (BaseNpcBribe const& bribe : Bribes)
-    {
-        if (!bribe.IsOffered(player))
-            continue;
-
-        BarOfferChoice choice;
-        choice.Kind = BAR_OFFER_BRIBE;
-        choice.Weight = BRIBE_OFFER_WEIGHT;
-        choices.push_back(choice);
-        break;
-    }
-
-    for (BaseNpcKnow const& know : Knows)
-    {
-        if (!know.IsOffered(player, feeling))
-            continue;
-
-        BarOfferChoice choice;
-        choice.Kind = BAR_OFFER_KNOW;
-        choice.Weight = KNOW_OFFER_WEIGHT;
-        choices.push_back(choice);
-        break;
-    }
-
-    unsigned int bestRumor = 0;
-    for (BaseNpcRumor const& rumor : Rumors)
-    {
-        unsigned int weight = (unsigned int)rumor.GetWeight(player, feeling);
-        if (weight > bestRumor)
-            bestRumor = weight;
-    }
-    if (bestRumor != 0)
-    {
-        BarOfferChoice choice;
-        choice.Kind = BAR_OFFER_RUMOR;
-        choice.Weight = (float)(int)bestRumor;
-        choices.push_back(choice);
-    }
-
-    if (choices.empty())
-        return;
-
-    std::vector<BarOfferChoice>::const_iterator chosen = PickWeighted(choices);
-    if (chosen == choices.end())
-        return;
-
-    switch (chosen->Kind)
-    {
-    case BAR_OFFER_MISSION:
-    {
-        std::vector<BaseNpcMission>::const_iterator mission = PickRandom(Missions);
-        unsigned int playerID = player->GetPlayerID();
+        std::vector<BaseNpcMission>::const_iterator mission = PickRandom(npc.Missions);
         unsigned int shipID = 0;
-        pub::Player::GetShipID(playerID, shipID);
-        if (mission == Missions.end() || shipID == 0)
-            break;
+        pub::Player::GetShipID(player->GetPlayerID(), shipID);
+        if (mission == npc.Missions.end() || shipID == 0)
+            return;
 
         BarMissionOfferData offerData;
         if (CreateBarMissionOffer(&*mission, player, player->GetBaseRecord()->BaseID,
-                                  Desc.Affiliation, &offerData))
+                                  npc.Desc.Affiliation, &offerData))
         {
             out->Kind = BAR_OFFER_MISSION;
             out->Object = new CBarMissionOffer(&offerData);
@@ -729,73 +636,96 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
             offerData.Loader->ReleaseMission(offerData.Mission);
             offerData.Loader->Release();
         }
-        break;
     }
-    case BAR_OFFER_BRIBE:
+
+    void MakeBribeOffer(BaseNpc const& npc, CContentPlayerState* player, BarOffer* out)
     {
-        // Draws again until a bribe fits. At least one does, else the kind could not be drawn.
-        std::vector<BaseNpcBribe> candidates(Bribes);
-        std::vector<BaseNpcBribe>::const_iterator pick = PickRandom(candidates);
-        while (!pick->IsOffered(player))
-        {
-            candidates.erase(candidates.begin() + (pick - candidates.cbegin()));
-            pick = PickRandom(candidates);
-        }
+        BaseNpcBribe const& pick = PickFitting(
+            npc.Bribes, [player](BaseNpcBribe const& bribe) { return bribe.IsOffered(player); });
 
         CBarBribeOffer* bribe = new CBarBribeOffer;
-        out->Object = bribe;
-        bribe->Discount = GetFeelingShortfall(player->GetReputation(), pick->Group,
+        bribe->Discount = GetFeelingShortfall(player->GetReputation(), pick.Group,
                                               g_BarBribeTargetReputation);
-        double const cost = (double)(unsigned int)pick->Cost;
-        bribe->Price = (int)(cost * bribe->Discount * BRIBE_PRICE_FACTOR);
-        bribe->Price = (int)RoundRmMoney((unsigned int)bribe->Price);
-        bribe->Group = pick->Group;
-        bribe->TextIDs = pick->TextIDs;
+        double const cost = (double)(unsigned int)pick.Cost;
+        int const price = (int)(cost * bribe->Discount * BRIBE_PRICE_FACTOR);
+        bribe->Price = (int)RoundRmMoney((unsigned int)price);
+        bribe->Group = pick.Group;
+        bribe->TextIDs = pick.TextIDs;
         GetFactionHostileGroups(bribe->Group, bribe->IDs, CBarBribeOffer::HOSTILE_GROUP_COUNT);
+        out->Object = bribe;
         out->Kind = BAR_OFFER_BRIBE;
-        break;
     }
-    case BAR_OFFER_KNOW:
+
+    // The offer has no rumor when the weights add up to 0.
+    void MakeRumorOffer(BaseNpc const& npc, CContentPlayerState* player, float feeling,
+                        BarOffer* out)
     {
-        // As for bribes. Of equal entries the first one in Knows is used.
-        std::vector<BaseNpcKnow> candidates(Knows);
-        std::vector<BaseNpcKnow>::const_iterator pick = PickRandom(candidates);
-        while (!pick->IsOffered(player, feeling))
+        std::vector<BarRumorChoice> choices;
+        choices.reserve(npc.Rumors.size());
+        for (BaseNpcRumor const& rumor : npc.Rumors)
         {
-            candidates.erase(candidates.begin() + (pick - candidates.cbegin()));
-            pick = PickRandom(candidates);
+            unsigned int const weight = (unsigned int)rumor.GetWeight(player, feeling);
+            if (weight != 0)
+                choices.push_back({&rumor, (float)(double)weight});
         }
-        std::vector<BaseNpcKnow>::const_iterator match = Knows.begin();
-        for (; match != Knows.end(); ++match)
-        {
-            if (match->Price == pick->Price && match->InfoIDs == pick->InfoIDs &&
-                match->OfferIDs == pick->OfferIDs && match->RepLevel == pick->RepLevel)
-                break;
-        }
-        out->Know = Knows.data() + (match - Knows.begin());
+        std::vector<BarRumorChoice>::iterator const picked =
+            PickByWeight(choices, &BarRumorChoice::Weight);
+        out->Rumor = picked != choices.end() ? picked->Rumor : nullptr;
+        out->Kind = BAR_OFFER_RUMOR;
+    }
+} // namespace
+
+// The kind is drawn first, with only the strongest rumor counted; a rumor is then drawn among
+// all that fit.
+// Retail: 0x06ea8370
+void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
+{
+    out->Kind = BAR_OFFER_NONE;
+
+    float feeling = 0.0f;
+    pub::Reputation::GetReputation(player->GetReputation(), Desc.Affiliation, feeling);
+    auto const bribeFits = [player](BaseNpcBribe const& bribe) { return bribe.IsOffered(player); };
+    auto const knowFits = [player, feeling](BaseNpcKnow const& know)
+    {
+        return know.IsOffered(player, feeling);
+    };
+
+    std::vector<BarOfferChoice> choices;
+    bool const missionsEnabled = pub::SinglePlayer() ? g_BaseMissionTypesInSinglePlayer
+                                                     : g_BaseMissionTypesInMultiplayer;
+    if (missionsEnabled && !Missions.empty())
+        choices.push_back({BAR_OFFER_MISSION, MISSION_OFFER_WEIGHT});
+    if (std::any_of(Bribes.begin(), Bribes.end(), bribeFits))
+        choices.push_back({BAR_OFFER_BRIBE, BRIBE_OFFER_WEIGHT});
+    if (std::any_of(Knows.begin(), Knows.end(), knowFits))
+        choices.push_back({BAR_OFFER_KNOW, KNOW_OFFER_WEIGHT});
+
+    unsigned int bestRumor = 0;
+    for (BaseNpcRumor const& rumor : Rumors)
+        bestRumor = (std::max)(bestRumor, (unsigned int)rumor.GetWeight(player, feeling));
+    if (bestRumor != 0)
+        choices.push_back({BAR_OFFER_RUMOR, (float)(int)bestRumor});
+
+    std::vector<BarOfferChoice>::iterator const chosen =
+        PickByWeight(choices, &BarOfferChoice::Weight);
+    if (chosen == choices.end())
+        return;
+
+    switch (chosen->Kind)
+    {
+    case BAR_OFFER_MISSION:
+        MakeMissionOffer(*this, player, out);
+        break;
+    case BAR_OFFER_BRIBE:
+        MakeBribeOffer(*this, player, out);
+        break;
+    case BAR_OFFER_KNOW:
+        out->Know = &PickFitting(Knows, knowFits);
         out->Kind = BAR_OFFER_KNOW;
         break;
-    }
     case BAR_OFFER_RUMOR:
-    {
-        std::vector<BarRumorChoice> rumorChoices;
-        rumorChoices.reserve(Rumors.size());
-        for (BaseNpcRumor const& rumor : Rumors)
-        {
-            int weight = rumor.GetWeight(player, feeling);
-            if (weight == 0)
-                continue;
-
-            BarRumorChoice choice;
-            choice.Rumor = &rumor;
-            choice.Weight = (float)(double)(unsigned int)weight;
-            rumorChoices.push_back(choice);
-        }
-        std::vector<BarRumorChoice>::const_iterator rumor = PickWeighted(rumorChoices);
-        out->Rumor = (rumor != rumorChoices.end()) ? rumor->Rumor : nullptr;
-        out->Kind = BAR_OFFER_RUMOR;
+        MakeRumorOffer(*this, player, feeling, out);
         break;
-    }
     default:
         break;
     }
