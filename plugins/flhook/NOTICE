@@ -37,7 +37,7 @@ port/DecompApi.hpp/.cpp the decomp's host table: log, chat (SubmitChat, SendChat
 port/CharacterText.hpp/.cpp the text of character files, read and written through the server
 port/DecompHost.cpp    the plugin's exports (DecompPluginAttach, DecompPluginDetach) and the hook
                        functions that call FLHook's handlers
-project/FLHook.vcxproj, plugins/afk/AFK.vcxproj, FLHook.sln, Directory.Build.props,
+project/FLHook.vcxproj, the .vcxproj of each plugin, FLHook.sln, Directory.Build.props,
 Directory.Build.targets, vcpkg.json, vcpkg_install.cmd, triplets/x86-windows-decomp.cmake,
 .gitignore              the build
 README.md, NOTICE
@@ -303,5 +303,7 @@ source/HkInit.cpp
   - DamageList::inflictorPlayerId to the decomp's InflictorOwner.
 plugins/afk/Afk.cpp
   - Bug fix: /back removed the first away player from the list instead of the caller.
+plugins/sound_manager/SoundManager.cpp
+  - The login record's name follows the decomp's.
 plugins/condata/Condata.cpp, plugins/misc_commands/MiscCommands.cpp (not compiled yet)
   - The callers of GetInspect and LightFuse follow the changed helpers.
