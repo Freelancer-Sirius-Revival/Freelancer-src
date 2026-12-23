@@ -16,6 +16,7 @@
 bool PumpMessages(int* exitCode)
 {
     static bool s_QuitRetrieved = false;
+    static int s_QuitCode = 0;
 
     MouseDispatchEvents();
     MSG msg;
@@ -23,9 +24,9 @@ bool PumpMessages(int* exitCode)
     {
         if (!GetMessageA(&msg, nullptr, 0, 0))
         {
-            *exitCode = (int)msg.wParam;
+            s_QuitCode = (int)msg.wParam;
             s_QuitRetrieved = true;
-            return false;
+            break;
         }
 
         IMEFocus* const ime = IMEFocus::GetSingleton();
@@ -37,5 +38,7 @@ bool PumpMessages(int* exitCode)
             DispatchMessageA(&msg);
         }
     }
+    if (s_QuitRetrieved)
+        *exitCode = s_QuitCode;
     return !s_QuitRetrieved;
 }
