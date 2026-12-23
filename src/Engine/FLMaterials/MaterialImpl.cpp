@@ -805,7 +805,7 @@ Genresult __thiscall CMaterialImpl::InitializeFromDescriptor(void* /*desc*/)
 }
 
 // Retail: 0x066fad90
-Genresult __thiscall CMaterialImpl::ApplyInitialRenderStates(void* /*param1*/)
+Genresult __thiscall CMaterialImpl::ApplyInitialRenderStates(void* /*unused*/)
 {
     return GR_OK;
 }

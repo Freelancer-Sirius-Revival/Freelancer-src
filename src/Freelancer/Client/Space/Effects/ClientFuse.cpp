@@ -273,7 +273,7 @@ int CStartCameraParticlesAction::Load()
 {
     m_EffectArch = FindEffectArch(&m_Effect.ID);
     if (m_EffectArch != nullptr)
-        m_EffectArch->AddRef(0);
+        m_EffectArch->AddRef();
     return CFuseAction::Load();
 }
 
@@ -403,7 +403,7 @@ int CStartEffectAction::Load()
 {
     m_EffectArch = FindEffectArch(&m_Effect.ID);
     if (m_EffectArch != nullptr)
-        m_EffectArch->AddRef(0);
+        m_EffectArch->AddRef();
     return CFuseAction::Load();
 }
 

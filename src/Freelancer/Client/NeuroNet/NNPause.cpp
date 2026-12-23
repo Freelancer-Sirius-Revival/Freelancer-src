@@ -260,22 +260,22 @@ void CNNPause::Draw()
 }
 
 // Retail: 0x004a70a0
-bool CNNPause::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
+bool CNNPause::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
 {
     if (msg == WIN_MSG_CONFIRM_ANSWER)
-        SetProperty(WIN_MSG_CONFIRM_ANSWER, param2, param3);
+        SetProperty(WIN_MSG_CONFIRM_ANSWER, value, extra);
     return false;
 }
 
 // Retail: 0x004a7130
-intptr_t CNNPause::SetProperty(int msg, uintptr_t param2, uintptr_t)
+intptr_t CNNPause::SetProperty(int msg, uintptr_t value, uintptr_t)
 {
     if (msg == WIN_NOTIFY_CLICK)
     {
         int index = 0;
         while (index < MAX_BUTTONS)
         {
-            if (param2 == reinterpret_cast<uintptr_t>(m_ButtonBox[index]))
+            if (value == reinterpret_cast<uintptr_t>(m_ButtonBox[index]))
                 break;
             ++index;
         }
@@ -284,7 +284,7 @@ intptr_t CNNPause::SetProperty(int msg, uintptr_t param2, uintptr_t)
         DoAction(m_ButtonAction[index]);
         return 0;
     }
-    if (msg != WIN_MSG_CONFIRM_ANSWER || param2 != CNNConfirm::CONFIRM_ANSWER_YES)
+    if (msg != WIN_MSG_CONFIRM_ANSWER || value != CNNConfirm::CONFIRM_ANSWER_YES)
         return 0;
 
     HUDPostCommand(USER_EXIT_GAME, false);

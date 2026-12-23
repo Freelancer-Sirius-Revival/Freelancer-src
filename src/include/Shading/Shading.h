@@ -259,8 +259,8 @@ struct ITextureLibrary2 : IDAComponent
                                              float v1) = 0;
     // On an error *out is the empty frame {nullptr, 0, 0, 1, 1}.
     virtual Genresult DACOM_API GetTextureFrame(void* tex, int frame, TextureFrame* out) = 0;
-    // The format of the record's first texture. param2 is ignored.
-    virtual Genresult DACOM_API GetGroupPixelFormat(void* record, void* param2, int* outFormat) = 0;
+    // The format of the record's first texture.
+    virtual Genresult DACOM_API GetGroupPixelFormat(void* record, void* unused, int* outFormat) = 0;
     // The rate is in frames per second.
     virtual Genresult DACOM_API SetTileRate(void* record, float value) = 0;
     virtual Genresult DACOM_API GetTileRate(void* record, float* out) = 0;
@@ -368,13 +368,13 @@ struct IMaterialLibrary : IDAComponent
 {
     // key is a MaterialMapRuleKey. A new rule comes before the older ones.
     virtual Genresult DACOM_API AddMapRule(int key, const char* pattern, const char* typeName) = 0;
-    // Finds a rule by its pattern text. param3 is ignored.
-    virtual Genresult DACOM_API FindMapRule(int key, const char* pattern, void* param3,
+    // Finds a rule by its pattern text. outTypeSize is ignored.
+    virtual Genresult DACOM_API FindMapRule(int key, const char* pattern, void* outTypeSize,
                                             char* outType) = 0;
     // Writes the type of the first rule that matches. Fails, without writing outType, when none
-    // does. param3 is ignored.
+    // does. outTypeSize is ignored.
     virtual Genresult DACOM_API RemapType(const char* name, const char* type,
-                                          void* param3, char* outType) = 0;
+                                          void* outTypeSize, char* outType) = 0;
     virtual Genresult DACOM_API RemoveMapRule(int key, const char* pattern) = 0;
     virtual Genresult DACOM_API AllocateGroup(unsigned long* outID) = 0;
     // groupIDOut is an unsigned long* or null. With it the materials of the file become a new
@@ -489,8 +489,8 @@ struct IMatAnimLibrary : IDAComponent
     virtual void* DACOM_API LoadAnimationGroup(IFileSystem* fileSystem) = 0;
     // groupHandle can be null or -1.
     virtual Genresult DACOM_API UnloadAnimationGroup(void* groupHandle) = 0;
-    // Uses only the CRC. param1 is ignored. The caller releases the instance.
-    virtual Genresult DACOM_API CreateAnimationInstance(int param1, const NameKey* query,
+    // Uses only the CRC. The caller releases the instance.
+    virtual Genresult DACOM_API CreateAnimationInstance(int unused, const NameKey* query,
                                                         IImaInstance** outInstance) = 0;
     // Only for filter -1; dt is in seconds.
     virtual Genresult DACOM_API TickAnimationInstances(int filter, float dt) = 0;

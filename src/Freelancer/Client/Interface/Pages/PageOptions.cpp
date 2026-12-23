@@ -40,7 +40,7 @@ bool CPageOptions::Create(CWin3D* newParent, void* /*Payload*/)
 }
 
 // Retail: 0x005736a0
-bool CPageOptions::ProcessMessage(unsigned msg, unsigned command, unsigned /*param3*/)
+bool CPageOptions::ProcessMessage(unsigned msg, unsigned command, unsigned /*extra*/)
 {
     if (msg != WIN_MSG_COMMAND)
         return msg == WIN_MSG_DOUBLE_CLICK;

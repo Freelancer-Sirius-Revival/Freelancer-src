@@ -51,7 +51,7 @@ public:
     void Update() override;
     void Draw() override;
     // Returns 0 for every message.
-    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
+    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t extra) override;
 
     bool OnEvent(unsigned msgID) override;
 

@@ -239,14 +239,14 @@ void CFirstPersonCamera::Update(float deltaSeconds)
 
 // Draw the world first and the HUD last. The cockpit mesh has its own depth range.
 // Retail: 0x00518420
-void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned param2)
+void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned unused)
 {
     CSpaceCamera* const space = SpaceCameraOf(this);
 
     if (!IsWatcherLive(m_Watched))
         return;
 
-    CGameCamera::DrawScene(layerFlags, param2);
+    CGameCamera::DrawScene(layerFlags, unused);
 
     const float applied = FindPerfOption("cockpit")->Applied;
 
@@ -296,7 +296,7 @@ void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned param2)
         space->SetNearFar(savedNear, savedFar);
     }
 
-    CHUDCamera::DrawScene(layerFlags, param2);
+    CHUDCamera::DrawScene(layerFlags, unused);
 
     space->EnvFXEndCockpitPass();
 }

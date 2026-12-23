@@ -151,7 +151,7 @@ void CNNRolloverControl::LoadRolloverTable()
 }
 
 // Retail: 0x004b5700
-bool CNNRolloverControl::ProcessMessage(unsigned msg, unsigned /*param2*/, unsigned /*param3*/)
+bool CNNRolloverControl::ProcessMessage(unsigned msg, unsigned /*value*/, unsigned /*extra*/)
 {
     if (msg != WIN_MSG_HIDE)
         return false;

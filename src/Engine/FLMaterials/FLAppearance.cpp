@@ -370,15 +370,15 @@ namespace
         Genresult DACOM_API DrawBackdrop(void* camera, InstanceIndex extra) override;
         Genresult DACOM_API DrawStarsphere(void* camera, InstanceIndex extra) override;
         Genresult DACOM_API DrawFadingShadows(void* camera, void* instances, void* instanceCount,
-                                              void* param4) override;
+                                              void* unused) override;
         Genresult DACOM_API DrawFixedShadows(void* camera, void* instances, void* instanceCount,
-                                             void* param4) override;
+                                             void* unused) override;
         Genresult DACOM_API CountVisibleGeometry(void* camera, InstanceIndex instance,
                                                  void* outCount) override;
 
         Genresult DrawShadowLike(bool fadeAlpha, bool scaleQuad,
                                  bool addExtent, bool useBounds, void* camera,
-                                 void* shadowInstances, void* shadowCount, void* param8);
+                                 void* shadowInstances, void* shadowCount);
 
     private:
         IEngine* m_Engine;
@@ -797,9 +797,8 @@ namespace
     Genresult CFLAppearance::DrawShadowLike(bool fadeAlpha, bool scaleQuad,
                                                 bool addExtent, bool useBounds,
                                                 void* camera, void* shadowInstances,
-                                                void* shadowCount, void* param8)
+                                                void* shadowCount)
     {
-        (void)param8;
         unsigned long ability = 0;
         PipelineQueryDeviceAbility(m_Pipeline, Render::DEVICE_ABILITY_DEPTH_BIAS, &ability);
         if (ability == 0)
@@ -925,7 +924,7 @@ namespace
             interfaces.Manager->UnlockVertexMemory(&lockOut);
             if (writer.Written != 0)
                 PipelineDrawPrimitiveVB(interfaces.Pipeline, D3DPT_TRIANGLELIST, lockOut.Listing.VertexBuffer, lockOut.Listing.BaseVertex,
-                    (unsigned long)writer.Written, nullptr);
+                    (unsigned long)writer.Written);
         }
         return GR_OK;
     }
@@ -971,19 +970,19 @@ namespace
 
     // Update the shared quad scale with height and ignore the draw result.
     Genresult DACOM_API CFLAppearance::DrawFadingShadows(void* camera, void* instances,
-                                                             void* instanceCount, void* param4)
+                                                             void* instanceCount, void* /*unused*/)
     {
         DrawShadowLike(s_FadingShadowFadeAlpha, s_FadingShadowScaleQuad, s_FadingShadowAddExtent,
-                       s_FadingShadowUseBounds, camera, instances, instanceCount, param4);
+                       s_FadingShadowUseBounds, camera, instances, instanceCount);
         return GR_OK;
     }
 
     // Keep the last quad scale and ignore the draw result.
     Genresult DACOM_API CFLAppearance::DrawFixedShadows(void* camera, void* instances,
-                                                            void* instanceCount, void* param4)
+                                                            void* instanceCount, void* /*unused*/)
     {
         DrawShadowLike(s_FixedShadowFadeAlpha, s_FixedShadowScaleQuad, s_FixedShadowAddExtent,
-                       s_FixedShadowUseBounds, camera, instances, instanceCount, param4);
+                       s_FixedShadowUseBounds, camera, instances, instanceCount);
         return GR_OK;
     }
 

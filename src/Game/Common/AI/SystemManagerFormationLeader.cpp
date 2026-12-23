@@ -523,7 +523,7 @@ void FormationLeaderState::SyncFormationLeader()
             if (formationLeader->IsDying())
             {
                 IObjRW* const ship = m_Owner->OwnerObject();
-                static_cast<IObjAffect*>(ship)->PlayShipVoice(SHIP_VOICE_FORMATION_LOST, 0);
+                static_cast<IObjAffect*>(ship)->PlayShipVoice(SHIP_VOICE_FORMATION_LOST);
                 SetFormationLeader(nullptr);
                 m_ReleaseRequested = 0;
                 return;
@@ -535,7 +535,7 @@ void FormationLeaderState::SyncFormationLeader()
         m_LeaderExitGateIDValid == 0)
     {
         IObjRW* const ship = m_Owner->OwnerObject();
-        static_cast<IObjAffect*>(ship)->PlayShipVoice(SHIP_VOICE_FORMATION_LOST, 0);
+        static_cast<IObjAffect*>(ship)->PlayShipVoice(SHIP_VOICE_FORMATION_LOST);
     }
 
     SetFormationLeader(nullptr);

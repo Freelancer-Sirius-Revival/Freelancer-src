@@ -776,7 +776,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
 
 // While the panel is open, the window with the recent messages is hidden.
 // Retail: 0x00467f10
-bool CChatControl::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
+bool CChatControl::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
 {
     if (msg == WIN_MSG_SHOW)
     {
@@ -808,7 +808,7 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned param2, unsigned param3
         return true;
     }
 
-    CUIScrollTable* const list = reinterpret_cast<CUIScrollTable*>((uintptr_t)param2);
+    CUIScrollTable* const list = reinterpret_cast<CUIScrollTable*>((uintptr_t)value);
     bool const ownList = list == m_BroadcastList || list == m_PrivateList;
 
     if (msg == WIN_MSG_SELECTION_CHANGED && ownList)
@@ -840,8 +840,8 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned param2, unsigned param3
         // The header sorts by its column; a second click reverses the order.
         if (list != m_PrivateList)
             return true;
-        unsigned const column = param3 & PRESS_COLUMN_MASK;
-        if ((param3 & PRESS_ROW_MASK) != 0 || column >= PRIVATE_COLUMNS)
+        unsigned const column = extra & PRESS_COLUMN_MASK;
+        if ((extra & PRESS_ROW_MASK) != 0 || column >= PRIVATE_COLUMNS)
             return true;
         if (column == m_SortColumn)
             m_SortAscending[column] = !m_SortAscending[column];
@@ -853,16 +853,16 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned param2, unsigned param3
     if (msg == WIN_MSG_DOUBLE_CLICK && ownList)
         return true;
 
-    return CWinControl::ProcessMessage(msg, param2, param3);
+    return CWinControl::ProcessMessage(msg, value, extra);
 }
 
 // Retail: 0x00468220
-intptr_t CChatControl::SetProperty(int msg, uintptr_t control, uintptr_t param3)
+intptr_t CChatControl::SetProperty(int msg, uintptr_t control, uintptr_t extra)
 {
     if (msg == WIN_NOTIFY_CLICK && reinterpret_cast<CWinControl*>(control) == m_BtnCCClose)
     {
         NNMainButtonOnModalOpen();
         return 1;
     }
-    return CWinControl::SetProperty(msg, control, param3);
+    return CWinControl::SetProperty(msg, control, extra);
 }

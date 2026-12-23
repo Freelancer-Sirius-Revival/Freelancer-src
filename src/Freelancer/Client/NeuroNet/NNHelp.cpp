@@ -727,10 +727,10 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
 }
 
 // Retail: 0x00475430
-bool CNNHelp::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
+bool CNNHelp::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
 {
     if (msg != WIN_MSG_HIDE)
-        return CWinControl::ProcessMessage(msg, param2, param3);
+        return CWinControl::ProcessMessage(msg, value, extra);
 
     CWin3D::Reparent(this, nullptr);
     CWin3D::DeleteTree(this);

@@ -699,9 +699,9 @@ int CNNShipTrader::FindRow(CWinControl const* sender) const
 }
 
 // Retail: 0x004b85f0
-intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t param2, uintptr_t)
+intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t control, uintptr_t /*extra*/)
 {
-    CWinControl* const sender = reinterpret_cast<CWinControl*>(param2);
+    CWinControl* const sender = reinterpret_cast<CWinControl*>(control);
     switch (msg)
     {
     case WIN_NOTIFY_CLICK:

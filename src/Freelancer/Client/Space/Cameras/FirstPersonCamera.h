@@ -17,7 +17,7 @@ struct CFirstPersonCamera : CHUDCamera
     void Attach(IObjRW* object) override;
     void Deactivate() override;
     void Update(float deltaSeconds) override;
-    void DrawScene(unsigned layerFlags, unsigned param2) override;
+    void DrawScene(unsigned layerFlags, unsigned unused) override;
 
 private:
     Vector m_CockpitHPPosition;        // the hardpoint "HpCockpit" in the frame of the ship

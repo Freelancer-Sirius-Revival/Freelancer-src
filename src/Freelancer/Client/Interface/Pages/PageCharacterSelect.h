@@ -41,7 +41,7 @@ enum CharacterSelectLeave
     CHAR_SELECT_LEAVE_NEW = 2          // to the page for a new character
 };
 
-// param2 of WIN_MSG_COMMAND.
+// value of WIN_MSG_COMMAND.
 enum CharacterSelectCommand
 {
     CHAR_SELECT_CMD_BACK = 0x3e9,       // button "Back"
@@ -81,7 +81,7 @@ public:
     bool Create(CWin3D* newParent, void* payload) override;
     void Destroy() override;
     void Update() override;
-    bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
+    bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
     // USER_CANCEL connects again and goes to the list of servers.
     bool OnEvent(unsigned msgID) override;
 

@@ -80,6 +80,6 @@ namespace Archetype
         // `script =`
         virtual std::list<std::string>& GetScripts() = 0;
         // Always "".
-        virtual char const* GetUnusedString(void* param1) const = 0;
+        virtual char const* GetUnusedString() const = 0;
     };
 }

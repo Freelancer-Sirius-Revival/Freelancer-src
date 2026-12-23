@@ -187,7 +187,7 @@ public:
     bool HitTest(Vector const* ray) override;
     void Update() override;
     void Draw() override;
-    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t param3) override;
+    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t extra) override;
 
     void OnMoveFinished() override;
 

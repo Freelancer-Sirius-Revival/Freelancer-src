@@ -16,9 +16,9 @@ struct RpTextureHandle;
 // Where a BigImage can read its pixels from.
 struct IBigImageSource : IDAComponent
 {
-    // The meaning of param4 is not known; BigImage passes 0.
+    // BigImage passes 0 for unused.
     virtual Genresult DACOM_API CopyPixels(unsigned long format, void* buffer,
-                                           unsigned long pitch, int param4) = 0;
+                                           unsigned long pitch, int unused) = 0;
     virtual Genresult DACOM_API GetSize(unsigned long* width, unsigned long* height) = 0;
     virtual Genresult DACOM_API GetFormat(unsigned long* format) = 0;
 };

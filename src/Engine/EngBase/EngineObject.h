@@ -288,8 +288,8 @@ public:
     const Matrix* DACOM_API GetInstanceOrientation(InstanceIndex instance) override;
     void DACOM_API SetInstanceMatrix(InstanceIndex instance, const Transform* matrix) override;
     const Transform* DACOM_API GetInstanceTransform(InstanceIndex instance) override;
-    float* DACOM_API GetIdentityMatrix(void* param1) override;
-    float* DACOM_API GetIdentityMatrix2(void* param1) override;
+    float* DACOM_API GetIdentityMatrix(void* unused) override;
+    float* DACOM_API GetIdentityMatrix2(void* unused) override;
     void DACOM_API SetTransformUser(InstanceIndex instance, unsigned long user) override;
     unsigned long DACOM_API GetTransformUser(InstanceIndex instance) override;
     bool DACOM_API CreateJoint(InstanceIndex parent, InstanceIndex child,

@@ -112,7 +112,7 @@ Genresult DACOM_API CMaterialLibrary::AddMapRule(int key, const char* pattern, c
 }
 
 // Retail: 0x06ecd360
-Genresult DACOM_API CMaterialLibrary::FindMapRule(int key, const char* pattern, void* /*param3*/,
+Genresult DACOM_API CMaterialLibrary::FindMapRule(int key, const char* pattern, void* /*outTypeSize*/,
                                                   char* outType)
 {
     for (size_t index = 0; index < m_MapRules.size(); ++index)
@@ -128,7 +128,7 @@ Genresult DACOM_API CMaterialLibrary::FindMapRule(int key, const char* pattern, 
 }
 
 Genresult DACOM_API CMaterialLibrary::RemapType(const char* name, const char* type,
-                                                void* /*param3*/, char* outType)
+                                                void* /*outTypeSize*/, char* outType)
 {
     for (size_t index = 0; index < m_MapRules.size(); ++index)
     {

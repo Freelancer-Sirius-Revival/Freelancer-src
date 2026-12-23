@@ -278,12 +278,12 @@ bool CServerFilterDialog::KeyEvent(unsigned key, unsigned char* modifiers)
 
 // Enter applies the filter, and the dialog stays open.
 // Retail: 0x00563630
-bool CServerFilterDialog::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
+bool CServerFilterDialog::ProcessMessage(unsigned msg, unsigned control, unsigned extra)
 {
     if (msg == WIN_MSG_ENTER)
     {
         CRichTextEditWin* const data = m_Rows[SERVER_FILTER_PING].Edit;
-        if (reinterpret_cast<uintptr_t>(data) == (uintptr_t)param2)
+        if (reinterpret_cast<uintptr_t>(data) == (uintptr_t)control)
         {
             if (data != nullptr)
                 data->Deactivate(false);
@@ -297,11 +297,11 @@ bool CServerFilterDialog::ProcessMessage(unsigned msg, unsigned param2, unsigned
         Close();
         return true;
     }
-    return CWinControl::ProcessMessage(msg, param2, param3);
+    return CWinControl::ProcessMessage(msg, control, extra);
 }
 
 // Retail: 0x005636d0
-intptr_t CServerFilterDialog::SetProperty(int msg, uintptr_t control, uintptr_t param3)
+intptr_t CServerFilterDialog::SetProperty(int msg, uintptr_t control, uintptr_t extra)
 {
     if (msg == WIN_NOTIFY_CLICK)
     {
@@ -323,7 +323,7 @@ intptr_t CServerFilterDialog::SetProperty(int msg, uintptr_t control, uintptr_t 
         ReadControls();
         return 0;
     }
-    return CWinControl::SetProperty(msg, control, param3);
+    return CWinControl::SetProperty(msg, control, extra);
 }
 
 // Retail: 0x005637b0

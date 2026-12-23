@@ -18,10 +18,10 @@ public:
     // Closes the window when the scanner cannot stay open.
     void Update() override;
     // WIN_MSG_HIDE closes the window.
-    bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
-    // INV_SCANNER_PROP_SET_CARGO takes the cargo list in param2 and the archetype of the ship in
-    // param3.
-    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
+    bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
+    // INV_SCANNER_PROP_SET_CARGO takes the cargo list in value and the archetype of the ship in
+    // extra.
+    intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
     // shipArchID is the archetype of the scanned ship. The list is copied.
     void SetCargo(EquipDescList const* cargo, unsigned shipArchID)
     {

@@ -913,7 +913,7 @@ void CHUD_ContactList::UpdateInactive()
 
 // A click on a filter button or a row. A double click on a row also opens the view of the target.
 // Retail: 0x004cfdf0
-intptr_t CHUD_ContactList::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CHUD_ContactList::SetProperty(int msg, uintptr_t control, uintptr_t scrollValue)
 {
     if (msg == WIN_NOTIFY_CLICK)
     {
@@ -921,31 +921,31 @@ intptr_t CHUD_ContactList::SetProperty(int msg, uintptr_t param2, uintptr_t para
         {
             return 0;
         }
-        if (param2 == reinterpret_cast<uintptr_t>(m_ImportantButton))
+        if (control == reinterpret_cast<uintptr_t>(m_ImportantButton))
         {
             m_FilterMode = CONTACT_FILTER_IMPORTANT;
             m_Dirty = true;
             return 1;
         }
-        if (param2 == reinterpret_cast<uintptr_t>(m_ShipsButton))
+        if (control == reinterpret_cast<uintptr_t>(m_ShipsButton))
         {
             m_FilterMode = CONTACT_FILTER_SHIPS;
             m_Dirty = true;
             return 1;
         }
-        if (param2 == reinterpret_cast<uintptr_t>(m_SolarButton))
+        if (control == reinterpret_cast<uintptr_t>(m_SolarButton))
         {
             m_FilterMode = CONTACT_FILTER_SOLARS;
             m_Dirty = true;
             return 1;
         }
-        if (param2 == reinterpret_cast<uintptr_t>(m_AllButton))
+        if (control == reinterpret_cast<uintptr_t>(m_AllButton))
         {
             m_FilterMode = CONTACT_FILTER_ALL;
             m_Dirty = true;
             return 1;
         }
-        if (param2 == reinterpret_cast<uintptr_t>(m_LootButton))
+        if (control == reinterpret_cast<uintptr_t>(m_LootButton))
         {
             m_FilterMode = CONTACT_FILTER_LOOT;
             m_Dirty = true;
@@ -953,9 +953,9 @@ intptr_t CHUD_ContactList::SetProperty(int msg, uintptr_t param2, uintptr_t para
         }
         for (int row = 0; row < CONTACT_LIST_ROWS; ++row)
         {
-            if (param2 == reinterpret_cast<uintptr_t>(m_Icons[row]) ||
-                param2 == reinterpret_cast<uintptr_t>(m_RangeTexts[row]) ||
-                param2 == reinterpret_cast<uintptr_t>(m_NameTexts[row]))
+            if (control == reinterpret_cast<uintptr_t>(m_Icons[row]) ||
+                control == reinterpret_cast<uintptr_t>(m_RangeTexts[row]) ||
+                control == reinterpret_cast<uintptr_t>(m_NameTexts[row]))
             {
                 SelectEntry((int)m_ScrollPos + row);
                 PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
@@ -969,9 +969,9 @@ intptr_t CHUD_ContactList::SetProperty(int msg, uintptr_t param2, uintptr_t para
         // With g_TargetPanelAlwaysWireframe the contact list stays open.
         for (int row = 0; row < CONTACT_LIST_ROWS; ++row)
         {
-            if (param2 != reinterpret_cast<uintptr_t>(m_Icons[row]) &&
-                param2 != reinterpret_cast<uintptr_t>(m_RangeTexts[row]) &&
-                param2 != reinterpret_cast<uintptr_t>(m_NameTexts[row]))
+            if (control != reinterpret_cast<uintptr_t>(m_Icons[row]) &&
+                control != reinterpret_cast<uintptr_t>(m_RangeTexts[row]) &&
+                control != reinterpret_cast<uintptr_t>(m_NameTexts[row]))
                 continue;
 
             SelectEntry((int)m_ScrollPos + row);
@@ -984,9 +984,9 @@ intptr_t CHUD_ContactList::SetProperty(int msg, uintptr_t param2, uintptr_t para
     }
     if (msg == WIN_NOTIFY_SCROLL_VALUE)
     {
-        if (!HUDIsMousePickBlocked() && param2 == reinterpret_cast<uintptr_t>(m_Scroll))
+        if (!HUDIsMousePickBlocked() && control == reinterpret_cast<uintptr_t>(m_Scroll))
         {
-            m_ScrollPos = (unsigned)param3;
+            m_ScrollPos = (unsigned)scrollValue;
         }
         return 0;
     }

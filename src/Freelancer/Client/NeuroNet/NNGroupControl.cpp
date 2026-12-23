@@ -301,7 +301,7 @@ bool CNNGroupControl::Create(CWin3D* newParent, void*)
 
 // Hiding also removes the window from its parent.
 // Retail: 0x00462a40
-bool CNNGroupControl::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
+bool CNNGroupControl::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
 {
     if (msg == WIN_MSG_SHOW)
     {
@@ -318,7 +318,7 @@ bool CNNGroupControl::ProcessMessage(unsigned msg, unsigned param2, unsigned par
         RefreshRequestDisplay();
         return true;
     }
-    return CWinControl::ProcessMessage(msg, param2, param3);
+    return CWinControl::ProcessMessage(msg, value, extra);
 }
 
 // Requests expire only while the window is hidden. The server is told about expired trade requests.
@@ -358,10 +358,10 @@ void CNNGroupControl::Update()
 
 // Closing the window keeps the requests.
 // Retail: 0x00462bd0
-intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t control, uintptr_t param3)
+intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t control, uintptr_t extra)
 {
     if (msg != WIN_NOTIFY_CLICK)
-        return CWinControl::SetProperty(msg, control, param3);
+        return CWinControl::SetProperty(msg, control, extra);
 
     CWinControl* const clicked = reinterpret_cast<CWinControl*>(control);
     if (clicked == m_BtnAccept)
@@ -403,14 +403,14 @@ intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t control, uintptr_t para
     if (clicked == m_BtnDecline)
     {
         if (m_ShownFrom.ID == CHAT_ID_NONE.ID)
-            return CWinControl::SetProperty(msg, control, param3);
+            return CWinControl::SetProperty(msg, control, extra);
         if (m_ShownShipID != 0)
             g_Server->StopTradeRequest(m_ShownFrom.GetPlayerID());
         m_Requests.erase(m_Requests.begin());
         RefreshRequestDisplay();
         if (m_Requests.empty())
             NNMainButtonOnModalOpen();
-        return CWinControl::SetProperty(msg, control, param3);
+        return CWinControl::SetProperty(msg, control, extra);
     }
 
     if (clicked == m_BtnLeave)
@@ -430,7 +430,7 @@ intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t control, uintptr_t para
 
     if (clicked == m_BtnClose)
         NNMainButtonOnModalOpen();
-    return CWinControl::SetProperty(msg, control, param3);
+    return CWinControl::SetProperty(msg, control, extra);
 }
 
 // Shows the oldest request. While the window is hidden, the main button shows that there is one.

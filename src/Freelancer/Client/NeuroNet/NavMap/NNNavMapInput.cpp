@@ -435,9 +435,9 @@ bool CNNNavMap::HandleFilterClick(CWinControl const* source)
 
 // Clicks do nothing while the side panels slide; the other messages are handled.
 // Retail: 0x00493680
-intptr_t CNNNavMap::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CNNNavMap::SetProperty(int msg, uintptr_t control, uintptr_t scrollValue)
 {
-    CWinControl const* const source = reinterpret_cast<CWinControl const*>(param2);
+    CWinControl const* const source = reinterpret_cast<CWinControl const*>(control);
     if (msg == WIN_NOTIFY_HIGHLIGHT || msg == WIN_NOTIFY_UNHIGHLIGHT)
     {
         for (int row = 0; row < OBJECTIVE_ROWS; ++row)
@@ -456,13 +456,13 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     {
         if (source == m_ObjectiveScroll)
         {
-            m_ObjectiveFirstRow = (int)param3;
+            m_ObjectiveFirstRow = (int)scrollValue;
             RefreshObjectives();
             return 1;
         }
         if (source == m_BaseListScroll)
         {
-            m_BaseListFirstRow = (int)param3;
+            m_BaseListFirstRow = (int)scrollValue;
             RefreshBaseList();
             return 1;
         }

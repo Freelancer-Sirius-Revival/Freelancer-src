@@ -56,8 +56,8 @@ public:
     bool Create(CWin3D* newParent, void* data) override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
     bool KeyEvent(unsigned key, unsigned char* modifiers) override;
-    bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
-    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t param3) override;
+    bool ProcessMessage(unsigned msg, unsigned control, unsigned extra) override;
+    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t extra) override;
 
 private:
     CWinControl* m_OkButton;

@@ -28,7 +28,7 @@ struct CharSelectSingleEntry
     std::wstring Time;
 };
 
-// param2 of WIN_MSG_COMMAND.
+// value of WIN_MSG_COMMAND.
 enum CharSelectSingleCommand
 {
     CHAR_SELECT_SINGLE_CMD_DELETE = 0x3002,
@@ -62,7 +62,7 @@ public:
     bool Create(CWin3D* newParent, void* payload) override;
     void Destroy() override;
     void Update() override;
-    bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
+    bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
     // USER_CANCEL goes back to the main menu.
     bool OnEvent(unsigned msgID) override;
 

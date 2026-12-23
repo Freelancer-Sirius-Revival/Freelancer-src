@@ -405,7 +405,7 @@ void CBaseRichTextWin::DrawFrameLines()
 }
 
 // Retail: 0x0057afd0
-bool CBaseRichTextWin::ProcessMessage(unsigned msg, unsigned scrollBar, unsigned param3)
+bool CBaseRichTextWin::ProcessMessage(unsigned msg, unsigned scrollBar, unsigned extra)
 {
     if (msg == WIN_MSG_SCROLL)
     {
@@ -441,15 +441,15 @@ bool CBaseRichTextWin::ProcessMessage(unsigned msg, unsigned scrollBar, unsigned
             return true;
         }
     }
-    return CWinControl::ProcessMessage(msg, scrollBar, param3);
+    return CWinControl::ProcessMessage(msg, scrollBar, extra);
 }
 
 // Retail: 0x0057ebb0
-intptr_t CBaseRichTextWin::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CBaseRichTextWin::SetProperty(int msg, uintptr_t value, uintptr_t extra)
 {
     if (msg != WIN_PROP_OFFSET)
-        return CWinControl::SetProperty(msg, param2, param3);
-    SetAttachOffset(reinterpret_cast<Vector const*>(param2));
+        return CWinControl::SetProperty(msg, value, extra);
+    SetAttachOffset(reinterpret_cast<Vector const*>(value));
     return 1;
 }
 

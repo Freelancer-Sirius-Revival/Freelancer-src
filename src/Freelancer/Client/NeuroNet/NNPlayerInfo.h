@@ -56,8 +56,8 @@ public:
     // Requests fresh statistics once a second. Does nothing while the HUD is hidden.
     void Draw() override;
     // WIN_MSG_HIDE deletes this object.
-    bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
-    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t param3) override;
+    bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
+    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t scrollValue) override;
 
     // Lists the factions that the player has met, without those of the story.
     void OnPlayerStats(PlayerStatsHeader const* stats, PlayerStatsShipKills const* shipKills,

@@ -1194,7 +1194,7 @@ void CNNNavMap::UpdateScreenRect()
     m_Camera.ZNear = sceneCamera->ZNear;
     m_Camera.ZFar = sceneCamera->ZFar;
     m_Camera.SetHalfFovX(sceneCamera->HalfFovXDeg);
-    m_Camera.SetViewportEx(viewport, 1);
+    m_Camera.SetViewport(viewport);
 }
 
 // Returns true when a marker has moved.

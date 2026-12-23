@@ -45,7 +45,7 @@ public:
     // Adds Offset. A missing hardpoint gives the identity without Offset.
     bool GetHardpointTransform(char const* name, Transform* outXform) override;
     // Returns 0 for every message. WIN_MSG_HIDE deletes this object.
-    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
+    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t scrollValue) override;
 
     bool OnEvent(unsigned msgID) override;
 

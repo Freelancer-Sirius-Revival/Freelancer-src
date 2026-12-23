@@ -420,9 +420,9 @@ namespace
     char s_WarrantyFile[] = "..\\Warranty.rtf";
 
     // The licence dialog of EBUEula.dll, a third-party DLL. An answer of 0 means that the player
-    // did not accept.
+    // did not accept. With checkFirstRun it is shown only until the player has accepted once.
     typedef int(__cdecl* EBUEulaFn)(const char* regKey, char* eulaFile, char* warrantyFile,
-                                     int param4);
+                                     int checkFirstRun);
 
     __declspec(noreturn) void EulaLoadFailureExit()
     {

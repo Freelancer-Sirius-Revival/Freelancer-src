@@ -714,7 +714,7 @@ unsigned long DACOM_API CSoundArchetype::GetDurationMs()
 }
 
 // Retail: 0x06ee15f0
-Genresult DACOM_API CSoundArchetype::SetSamples(void* /*param1*/, void* /*param2*/)
+Genresult DACOM_API CSoundArchetype::SetSamples(void* /*unusedA*/, void* /*unusedB*/)
 {
     Fdump(FDUMP_ERROR, __LINE__, "SoundManager: function set_samples() not supported.\n");
     return GR_OK;
@@ -2850,8 +2850,8 @@ unsigned long DACOM_API CSoundManager::GetArchetypeChannels(int id)
 }
 
 // Retail: 0x06ee5670
-Genresult DACOM_API CSoundManager::SetArchetypeSamples(void* /*param1*/, void* /*param2*/,
-                                                       void* /*param3*/)
+Genresult DACOM_API CSoundManager::SetArchetypeSamples(void* /*unusedA*/, void* /*unusedB*/,
+                                                       void* /*unusedC*/)
 {
     // Not supported: no lookup.
     Fdump(FDUMP_ERROR, __LINE__, "SoundManager: set_samples() not supported.");

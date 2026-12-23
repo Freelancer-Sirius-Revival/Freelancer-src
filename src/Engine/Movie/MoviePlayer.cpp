@@ -337,11 +337,11 @@ void MoviePlayer::HandleGraphEvents()
         return;
     }
     long code = 0;
-    LONG_PTR param1 = 0;
-    LONG_PTR param2 = 0;
-    while (m_Events->GetEvent(&code, &param1, &param2, 0) >= 0)
+    LONG_PTR firstEventParam = 0;
+    LONG_PTR secondEventParam = 0;
+    while (m_Events->GetEvent(&code, &firstEventParam, &secondEventParam, 0) >= 0)
     {
-        m_Events->FreeEventParams(code, param1, param2);
+        m_Events->FreeEventParams(code, firstEventParam, secondEventParam);
         if (code == EC_COMPLETE || code == EC_USERABORT)
         {
             Stop();

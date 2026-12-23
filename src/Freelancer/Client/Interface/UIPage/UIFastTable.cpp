@@ -1211,7 +1211,7 @@ void CUIScrollTable::SetScrollBarGap(float gap)
 }
 
 // Retail: 0x0058f8b0
-bool CUIScrollTable::ProcessMessage(unsigned msg, unsigned scrollBar, unsigned param3)
+bool CUIScrollTable::ProcessMessage(unsigned msg, unsigned scrollBar, unsigned extra)
 {
     if (msg == WIN_MSG_SCROLL)
     {
@@ -1228,5 +1228,5 @@ bool CUIScrollTable::ProcessMessage(unsigned msg, unsigned scrollBar, unsigned p
         if (scrollBar == (unsigned)reinterpret_cast<uintptr_t>(m_ScrollBarH))
             return true;
     }
-    return CBaseRichTextWin::ProcessMessage(msg, scrollBar, param3);
+    return CBaseRichTextWin::ProcessMessage(msg, scrollBar, extra);
 }

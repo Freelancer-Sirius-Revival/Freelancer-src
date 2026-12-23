@@ -1796,7 +1796,7 @@ Genresult __thiscall CAtmosphereMaterial::InitializeFromDescriptor(void* /*desc*
     return GR_OK;
 }
 
-Genresult __thiscall CMaterial::ApplyInitialRenderStates(void* param1)
+Genresult __thiscall CMaterial::ApplyInitialRenderStates(void* /*unused*/)
 {
     return GR_OK;
 }

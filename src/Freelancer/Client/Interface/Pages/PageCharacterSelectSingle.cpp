@@ -403,26 +403,26 @@ void CPageCharacterSelectSingle::BeginLeave(CharacterSelectSingleLeave direction
 
 // The answer to the question about the deletion comes as WIN_MSG_CONFIRM_ANSWER.
 // Retail: 0x0056c360
-bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
+bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
 {
     if (msg == WIN_MSG_COMMAND)
     {
         PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
-        if (param2 == CHAR_SELECT_SINGLE_CMD_LOAD)
+        if (value == CHAR_SELECT_SINGLE_CMD_LOAD)
         {
             if (m_Leaving)
                 return true;
             BeginLeave(CHAR_SELECT_SINGLE_LEAVE_LOAD);
             return true;
         }
-        if (param2 == CHAR_SELECT_SINGLE_CMD_MAIN_MENU)
+        if (value == CHAR_SELECT_SINGLE_CMD_MAIN_MENU)
         {
             if (m_Leaving)
                 return true;
             BeginLeave(CHAR_SELECT_SINGLE_LEAVE_MAIN_MENU);
             return true;
         }
-        if (param2 == CHAR_SELECT_SINGLE_CMD_DELETE)
+        if (value == CHAR_SELECT_SINGLE_CMD_DELETE)
         {
             if (m_DeletePending)
             {
@@ -445,7 +445,7 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned param2, u
             NNConfirmOpenFormatted(this, NNLoadSaveEntryText(selected), nullptr);
             return true;
         }
-        if (param2 != CHAR_SELECT_SINGLE_CMD_CONFIRM_NO)
+        if (value != CHAR_SELECT_SINGLE_CMD_CONFIRM_NO)
             return false;
 
         if (!m_DeletePending)
@@ -458,8 +458,8 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned param2, u
 
     if (msg == WIN_MSG_PRESS)
     {
-        // param3 is the row. A click on one list selects the row in both.
-        int const row = (int)param3;
+        // extra is the row. A click on one list selects the row in both.
+        int const row = (int)extra;
         if (row >= -1 && row < m_CharSelDesc->ItemCount)
             m_CharSelDesc->SelectedIndex = row;
         if (row >= -1 && row < m_CharSelTime->ItemCount)
@@ -470,12 +470,12 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned param2, u
 
     if (msg == WIN_MSG_CONFIRM_ANSWER)
     {
-        if (param2 == 0)
+        if (value == 0)
         {
             ProcessMessage(WIN_MSG_COMMAND, CHAR_SELECT_SINGLE_CMD_CONFIRM_NO, 0);
             return true;
         }
-        if (param2 == 1)
+        if (value == 1)
         {
             ProcessMessage(WIN_MSG_COMMAND, CHAR_SELECT_SINGLE_CMD_DELETE, 0);
             return true;

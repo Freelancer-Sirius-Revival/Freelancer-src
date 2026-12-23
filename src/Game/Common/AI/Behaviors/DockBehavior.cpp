@@ -211,7 +211,7 @@ int CDockBehavior::Update()
         else if (!m_LaneDisruptedNotified)
         {
             m_LaneDisruptedNotified = true;
-            static_cast<IObjAffect*>(owner)->PlayShipVoice(SHIP_VOICE_TRADE_LANE_DISRUPTED, 0);
+            static_cast<IObjAffect*>(owner)->PlayShipVoice(SHIP_VOICE_TRADE_LANE_DISRUPTED);
         }
     }
 
@@ -402,7 +402,7 @@ void CDockBehavior::RecomputeApproach()
         double const distSq = dx * dx + dy * dy + dz * dz;
         if (s_DockRequestRangeSq > 0.0f && !(distSq < s_DockRequestRangeSq))
         {
-            ObjAffectOf(m_OwnerContext)->PlayShipVoice(SHIP_VOICE_DOCK_TOO_FAR, 0);
+            ObjAffectOf(m_OwnerContext)->PlayShipVoice(SHIP_VOICE_DOCK_TOO_FAR);
             nextState = DOCK_STATE_FAILED;
         }
     }

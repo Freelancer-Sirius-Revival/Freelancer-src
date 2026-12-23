@@ -26,9 +26,9 @@ public:
     Genresult DACOM_API Initialize() override;
 
     Genresult DACOM_API AddMapRule(int key, const char* pattern, const char* typeName) override;
-    Genresult DACOM_API FindMapRule(int key, const char* pattern, void* param3,
+    Genresult DACOM_API FindMapRule(int key, const char* pattern, void* outTypeSize,
                                     char* outType) override;
-    Genresult DACOM_API RemapType(const char* name, const char* type, void* param3,
+    Genresult DACOM_API RemapType(const char* name, const char* type, void* outTypeSize,
                                   char* outType) override;
     Genresult DACOM_API RemoveMapRule(int key, const char* pattern) override;
     Genresult DACOM_API AllocateGroup(unsigned long* outID) override;

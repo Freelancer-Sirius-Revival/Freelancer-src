@@ -113,24 +113,24 @@ void CNNConfirm::Draw()
 }
 
 // Retail: 0x004887d0
-bool CNNConfirm::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
+bool CNNConfirm::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
 {
     if (msg == WIN_MSG_ESCAPE || msg == WIN_MSG_ENTER)
-        SetProperty((int)msg, param2, param3);
+        SetProperty((int)msg, value, extra);
     return false;
 }
 
 // Retail: 0x00488800
-intptr_t CNNConfirm::SetProperty(int msg, uintptr_t param2, uintptr_t)
+intptr_t CNNConfirm::SetProperty(int msg, uintptr_t control, uintptr_t /*extra*/)
 {
     if (msg == WIN_NOTIFY_CLICK)
     {
-        if (param2 == reinterpret_cast<uintptr_t>(m_YesBox))
+        if (control == reinterpret_cast<uintptr_t>(m_YesBox))
         {
             Answer(CONFIRM_ANSWER_YES);
             return 0;
         }
-        if (param2 == reinterpret_cast<uintptr_t>(m_NoBox))
+        if (control == reinterpret_cast<uintptr_t>(m_NoBox))
         {
             Answer(CONFIRM_ANSWER_NO);
             return 0;

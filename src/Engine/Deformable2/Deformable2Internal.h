@@ -252,9 +252,9 @@ struct CDeformable final : CAggregatedComponent<CDeformable, IDeformable, IEngin
     Genresult InitializeFromDescriptor(EngineComponentDesc* desc);
 
     Genresult DACOM_API Create(void** outInstance, DeformPartTable* parts, void* forwardSink, void* sinkContext,
-                                void* param5) override;
+                                void* unused) override;
     Genresult DACOM_API CreateAlias(void** outInstance, DeformPartTable* parts, void* forwardSink, void* sinkContext,
-                                      void* param5) override;
+                                      void* unused) override;
     Genresult DACOM_API Destroy(void* instance) override;
     Genresult DACOM_API Play(void* instance, int* out, void* animScript, const char* animName,
                              void* startTime, void* blendDuration, void* speed, void* weight,
@@ -539,7 +539,7 @@ class CDeformInstance : public IChannelSink
 public:
     void DACOM_API OnKeys(unsigned long channelKey, void* context,
                           ChannelKeyBatch* batch) override;
-    void DACOM_API OnOpaqueNotification(void* param1, void* param2) override;
+    void DACOM_API OnOpaqueNotification(void* argumentA, void* argumentB) override;
     void DACOM_API OnLoop(unsigned long channelKey, Transform* xform,
                           void* context) override;
 

@@ -140,7 +140,7 @@ struct IMaterial : IDAComponent
     virtual const char* __thiscall ClassName() = 0;
     virtual ~IMaterial() noexcept(false) {}
     virtual Genresult __thiscall InitializeFromDescriptor(void* desc) = 0;
-    virtual Genresult __thiscall ApplyInitialRenderStates(void* param1) = 0;
+    virtual Genresult __thiscall ApplyInitialRenderStates(void* unused) = 0;
     virtual Genresult __thiscall Setup() = 0;
     virtual bool __thiscall ValueWithinDeclaredRange(unsigned long index,
                                                      const ShadingPropertyRecord* entry,

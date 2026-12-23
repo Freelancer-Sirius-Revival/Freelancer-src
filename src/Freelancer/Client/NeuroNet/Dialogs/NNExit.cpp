@@ -138,14 +138,14 @@ void CNNExit::Draw()
 }
 
 // Retail: 0x00471cb0
-intptr_t CNNExit::SetProperty(int msg, uintptr_t param2, uintptr_t)
+intptr_t CNNExit::SetProperty(int msg, uintptr_t control, uintptr_t /*extra*/)
 {
     if (msg == WIN_NOTIFY_CLICK)
     {
         int index = 0;
         while (index < EXIT_BUTTON_COUNT)
         {
-            if (param2 == reinterpret_cast<uintptr_t>(m_ButtonBox[index]))
+            if (control == reinterpret_cast<uintptr_t>(m_ButtonBox[index]))
                 break;
             ++index;
         }

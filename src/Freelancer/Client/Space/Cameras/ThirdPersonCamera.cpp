@@ -631,7 +631,7 @@ void CThirdPersonCamera::Deactivate()
     DerivedDeactivate();
 }
 
-void CThirdPersonCamera::DrawScene(unsigned layerFlags, unsigned param2)
+void CThirdPersonCamera::DrawScene(unsigned layerFlags, unsigned unused)
 {
-    DrawSceneAndHUD(layerFlags, param2);
+    DrawSceneAndHUD(layerFlags, unused);
 }

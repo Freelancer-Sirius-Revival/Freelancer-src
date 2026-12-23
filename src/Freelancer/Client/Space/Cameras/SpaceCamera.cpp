@@ -135,7 +135,7 @@ void CSpaceCamera::SetNearFar(float zNear, float zFar)
 
 // viewRect4: inclusive pixel edges. The horizontal angle stays.
 // Retail: 0x0040fd60
-bool CSpaceCamera::SetViewport(const int* viewRect4)
+void CSpaceCamera::SetViewport(const int* viewRect4)
 {
     Viewport[VIEW_RECT_LEFT] = viewRect4[VIEW_RECT_LEFT];
     Viewport[VIEW_RECT_TOP] = viewRect4[VIEW_RECT_TOP];
@@ -152,13 +152,6 @@ bool CSpaceCamera::SetViewport(const int* viewRect4)
     ScreenCenterY = (float)Viewport[VIEW_RECT_TOP] + HalfHeight;
 
     RebuildProjection();
-    return true;
-}
-
-// Retail: 0x0040fb80
-void CSpaceCamera::SetViewportEx(const int* viewRect4, int)
-{
-    SetViewport(viewRect4);
 }
 
 // Retail: 0x0040f150

@@ -121,7 +121,7 @@ bool CNNOfferDialog::Create(CWin3D*, void* data)
 }
 
 // Retail: 0x004a6590
-intptr_t CNNOfferDialog::SetProperty(int msg, uintptr_t control, uintptr_t)
+intptr_t CNNOfferDialog::SetProperty(int msg, uintptr_t control, uintptr_t /*extra*/)
 {
     if (msg != WIN_NOTIFY_CLICK)
         return 0;

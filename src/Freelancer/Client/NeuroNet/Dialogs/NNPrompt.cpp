@@ -207,13 +207,13 @@ bool CNNPrompt::OnEvent(unsigned msgID)
 
 // Enter means Yes even in a prompt with two choices.
 // Retail: 0x00473240
-bool CNNPrompt::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
+bool CNNPrompt::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
 {
     PromptAnswer answer = PROMPT_ANSWER_CANCEL;
     if (msg == WIN_MSG_ENTER)
         answer = PROMPT_ANSWER_YES;
     else if (msg != WIN_MSG_ESCAPE)
-        return CWinControl::ProcessMessage(msg, param2, param3);
+        return CWinControl::ProcessMessage(msg, value, extra);
 
     CopyEditText();
     if (m_Result != nullptr)
@@ -223,12 +223,12 @@ bool CNNPrompt::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
 }
 
 // Retail: 0x00473420
-intptr_t CNNPrompt::SetProperty(int msg, uintptr_t param2, uintptr_t)
+intptr_t CNNPrompt::SetProperty(int msg, uintptr_t control, uintptr_t /*extra*/)
 {
     if (msg != WIN_NOTIFY_CLICK)
         return 0;
 
-    if (param2 == reinterpret_cast<uintptr_t>(m_PromptExit))
+    if (control == reinterpret_cast<uintptr_t>(m_PromptExit))
     {
         CopyEditText();
         if (m_Result != nullptr)
@@ -237,13 +237,13 @@ intptr_t CNNPrompt::SetProperty(int msg, uintptr_t param2, uintptr_t)
         return 0;
     }
 
-    if (param2 == reinterpret_cast<uintptr_t>(m_PromptNo))
+    if (control == reinterpret_cast<uintptr_t>(m_PromptNo))
     {
         CopyEditText();
         if (m_Result != nullptr)
             *m_Result = (m_Mode == PROMPT_MODE_CHOICE) ? PROMPT_ANSWER_SECOND_CHOICE : PROMPT_ANSWER_CANCEL;
     }
-    else if (param2 == reinterpret_cast<uintptr_t>(m_PromptYes))
+    else if (control == reinterpret_cast<uintptr_t>(m_PromptYes))
     {
         CopyEditText();
         if (m_Mode == PROMPT_MODE_CHOICE)

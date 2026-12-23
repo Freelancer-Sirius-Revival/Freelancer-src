@@ -229,7 +229,7 @@ bool CWinControl::MouseEvent(Win3DMouseEvent const* event)
 }
 
 // Retail: 0x005a0840
-bool CWinControl::ProcessMessage(unsigned msg, unsigned /*param2*/, unsigned /*param3*/)
+bool CWinControl::ProcessMessage(unsigned msg, unsigned /*value*/, unsigned /*extra*/)
 {
     if (msg == WIN_MSG_SHOW)
     {
@@ -244,16 +244,6 @@ bool CWinControl::ProcessMessage(unsigned msg, unsigned /*param2*/, unsigned /*p
         return true;
     }
     return false;
-}
-
-// Retail: 0x0053aaa0
-void CWinControl::DataViewSlot0(unsigned /*param1*/, unsigned /*param2*/)
-{
-}
-
-// Retail: 0x0053e4a0
-void CWinControl::DataViewSlot1(unsigned /*param1*/)
-{
 }
 
 // Retail: 0x0059fd10
@@ -506,25 +496,25 @@ void CWinControl::GetAttachPosition(Vector* outPosition)
 }
 
 // Retail: 0x005a13c0
-intptr_t CWinControl::SetProperty(int msg, uintptr_t param2, uintptr_t /*param3*/)
+intptr_t CWinControl::SetProperty(int msg, uintptr_t value, uintptr_t /*extra*/)
 {
     switch (msg)
     {
     case WIN_PROP_HIDE:
-        if (param2 == 1)
+        if (value == 1)
             HideAndDeactivate();
         else
             ShowAndActivate();
         return 1;
     case WIN_PROP_DISABLE:
-        Flags = (unsigned char)((Flags & ~WIN3D_ACTIVE) | (param2 == 0 ? 1 : 0));
+        Flags = (unsigned char)((Flags & ~WIN3D_ACTIVE) | (value == 0 ? 1 : 0));
         return 1;
     case WIN_PROP_TOOL_TIP:
-        m_ToolTipIDs = (int)param2;
+        m_ToolTipIDs = (int)value;
         return 1;
     case WIN_PROP_OFFSET:
     {
-        Offset = *reinterpret_cast<Vector const*>(param2);
+        Offset = *reinterpret_cast<Vector const*>(value);
         if (m_MeshHolder.EngineInstance == INVALID_INSTANCE_INDEX)
             return 0;
 
@@ -546,7 +536,7 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t param2, uintptr_t /*param3*
         if (m_MeshHolder.EngineInstance != INVALID_INSTANCE_INDEX)
         {
             Transform xform;
-            xform.rotation = *reinterpret_cast<Matrix const*>(param2);
+            xform.rotation = *reinterpret_cast<Matrix const*>(value);
             xform.translation.x = Placement.translation.x + Offset.x;
             xform.translation.y = Placement.translation.y + Offset.y;
             xform.translation.z = Placement.translation.z + Offset.z;

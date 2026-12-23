@@ -25,9 +25,9 @@ public:
     // Shows the target, else the base or the place in space.
     bool Create(CWin3D* newParent, void* data) override;
     // WIN_MSG_HIDE deletes this object.
-    bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
+    bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
     // Returns 1 only for the close button.
-    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t param3) override;
+    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t extra) override;
 
     // An unknown object shows only its type.
     void ShowObjectInfo(IObjRW* object);

@@ -552,7 +552,7 @@ void CNNMissionVendor::Update()
 
 // The board stays open until the server has answered.
 // Retail: 0x0048c460
-intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t control, uintptr_t scrollValue)
 {
     switch (msg)
     {
@@ -563,9 +563,9 @@ intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t param2, uintptr_t para
     }
     case WIN_NOTIFY_SCROLL_VALUE:
     {
-        if (param2 == PointerArg(m_SummaryScroll) && (int)param3 != m_ScrollOffset)
+        if (control == PointerArg(m_SummaryScroll) && (int)scrollValue != m_ScrollOffset)
         {
-            m_ScrollOffset = (int)param3;
+            m_ScrollOffset = (int)scrollValue;
             RefreshRows();
         }
         return 0;
@@ -580,27 +580,27 @@ intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t param2, uintptr_t para
                 m_Hovered = m_ScrollOffset + row;
             else if (m_Hovered == m_ScrollOffset + row)
                 m_Hovered = -1;
-            if (param2 == PointerArg(m_IconFrames[row]) ||
-                param2 == PointerArg(m_SummaryBoxes[row]))
+            if (control == PointerArg(m_IconFrames[row]) ||
+                control == PointerArg(m_SummaryBoxes[row]))
                 break;
         }
         if (row == MISSION_VENDOR_ROWS)
             return 0;
-        if (param2 != PointerArg(m_IconFrames[row]))
+        if (control != PointerArg(m_IconFrames[row]))
             m_IconFrames[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
-        if (param2 != PointerArg(m_SummaryBoxes[row]))
+        if (control != PointerArg(m_SummaryBoxes[row]))
             m_SummaryBoxes[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
         return 0;
     }
     case WIN_NOTIFY_CLICK:
     {
-        if (param2 == PointerArg(m_CloseButton))
+        if (control == PointerArg(m_CloseButton))
         {
             CNavBar::CloseBarService(false);
             CWin3D::DeleteTree(this);
             return 0;
         }
-        if (param2 == PointerArg(m_AcceptButton))
+        if (control == PointerArg(m_AcceptButton))
         {
             if (m_Selected < 0)
                 return 0;
@@ -614,8 +614,8 @@ intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t param2, uintptr_t para
         m_Clicked = -1;
         for (int row = 0; row < MISSION_VENDOR_ROWS; ++row)
         {
-            if (param2 == PointerArg(m_IconFrames[row]) ||
-                param2 == PointerArg(m_SummaryBoxes[row]))
+            if (control == PointerArg(m_IconFrames[row]) ||
+                control == PointerArg(m_SummaryBoxes[row]))
             {
                 m_Clicked = row;
                 break;

@@ -749,7 +749,7 @@ EffectArch* FindEffectArch(unsigned const* nicknameID)
 }
 
 // Retail: 0x0040e960
-void EffectArch::AddRef(unsigned /*param1*/)
+void EffectArch::AddRef()
 {
     if (VisEffect != nullptr)
         VisEffect->AddRef();

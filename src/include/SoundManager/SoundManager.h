@@ -66,7 +66,7 @@ struct ISoundArchetype : IDAComponent
     virtual unsigned long DACOM_API GetChannelCount() = 0;
     virtual unsigned long DACOM_API GetDurationMs() = 0;
     // Not supported.
-    virtual Genresult DACOM_API SetSamples(void* param1, void* param2) = 0;
+    virtual Genresult DACOM_API SetSamples(void* unusedA, void* unusedB) = 0;
     virtual Genresult DACOM_API SetGain(float gain) = 0;
     virtual bool DACOM_API IsReady() = 0;
     // Returns *end.
@@ -250,6 +250,6 @@ struct ISoundManager : IDAComponent
     virtual float DACOM_API GetArchetypeGain(int id) = 0;
     virtual unsigned long DACOM_API GetArchetypeChannels(int id) = 0;
     // Not supported; returns GR_OK.
-    virtual Genresult DACOM_API SetArchetypeSamples(void* param1, void* param2, void* param3) = 0;
+    virtual Genresult DACOM_API SetArchetypeSamples(void* unusedA, void* unusedB, void* unusedC) = 0;
     virtual bool DACOM_API GetArchetypeReady(int id) = 0;
 };

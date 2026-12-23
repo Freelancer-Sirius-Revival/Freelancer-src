@@ -1606,7 +1606,7 @@ int CClientShipGameobj::StopTradelane()
 
 // Only for the player's ship.
 // Retail: 0x00547250
-int CClientShipGameobj::PlayShipVoice(int notice, int)
+int CClientShipGameobj::PlayShipVoice(int notice)
 {
     if (GetPlayerObjRW() != this)
         return 0;

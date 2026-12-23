@@ -889,7 +889,7 @@ public:
 
     // Returns -1 although the patch is rebuilt with the next draw.
     // Retail: 0x06c2c360
-    int DACOM_API RequestRebuild(void* /*param1*/) override
+    int DACOM_API RequestRebuild(void* /*unused*/) override
     {
         m_Flags |= SPHERE_REBUILD_REQUESTED;
         return -1;

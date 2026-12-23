@@ -100,13 +100,13 @@ namespace
         pos[0] = batch.Saved[0].Pos.x;
         pos[1] = batch.Saved[0].Pos.y;
         pos[2] = batch.Saved[0].Pos.z;
-        batch.PosCursor.Advance(0);
+        batch.PosCursor.Advance();
         *reinterpret_cast<unsigned*>(batch.ColorCursor.Ptr) = batch.Saved[0].Color;
-        batch.ColorCursor.Advance(0);
+        batch.ColorCursor.Advance();
         float* const uv = reinterpret_cast<float*>(batch.UVCursor.Ptr);
         uv[0] = batch.Saved[0].u;
         uv[1] = batch.Saved[0].v;
-        batch.UVCursor.Advance(0);
+        batch.UVCursor.Advance();
         ++batch.Count;
     }
 
@@ -154,7 +154,7 @@ BillboardVertexCursor::BillboardVertexCursor(int stride)
 }
 
 // Retail: 0x00552b10
-void BillboardVertexCursor::Advance(int /*param1*/)
+void BillboardVertexCursor::Advance()
 {
     Ptr += Stride;
 }

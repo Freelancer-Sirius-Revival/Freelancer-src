@@ -38,7 +38,7 @@ public:
     ~CNNOfferDialog() override;
 
     bool Create(CWin3D* newParent, void* data) override;
-    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t param3) override;
+    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t extra) override;
 
     bool OnEvent(unsigned msgID) override;
 

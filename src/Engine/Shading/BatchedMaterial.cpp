@@ -339,7 +339,7 @@ Genresult __thiscall CBatchedMaterial::InitializeFromDescriptor(void* desc)
     return GR_OK;
 }
 
-Genresult __thiscall CBatchedMaterial::ApplyInitialRenderStates(void* param1)
+Genresult __thiscall CBatchedMaterial::ApplyInitialRenderStates(void* /*unused*/)
 {
     return GR_OK;
 }

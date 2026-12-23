@@ -1394,7 +1394,7 @@ namespace
         {
             m_OperatingEffect = FindEffectArch(&operating->ID);
             if (m_OperatingEffect != nullptr)
-                m_OperatingEffect->AddRef(1);
+                m_OperatingEffect->AddRef();
         }
         IDString const* const complete = &comp->GetCompleteSound();
         if (!complete->IsEmpty())
@@ -1714,7 +1714,7 @@ namespace
         if (!cruiseDisruptID->IsEmpty())
         {
             m_CruiseDisruptEffect = FindEffectArch(&cruiseDisruptID->ID);
-            m_CruiseDisruptEffect->AddRef(0);
+            m_CruiseDisruptEffect->AddRef();
         }
 
         AttachExhaustEffects();

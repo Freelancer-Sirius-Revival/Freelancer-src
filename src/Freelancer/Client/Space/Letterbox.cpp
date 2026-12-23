@@ -165,7 +165,7 @@ void UpdateLetterbox(CSpaceCamera* cam, float deltaSeconds)
 
     const ViewRect view = RectToViewRect(GetLetterboxBounds());
 
-    cam->SetViewportEx(&view.Left, 0);
+    cam->SetViewport(&view.Left);
 }
 
 // Keeps the horizontal angle.

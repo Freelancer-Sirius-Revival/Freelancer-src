@@ -20,7 +20,7 @@ class CUITextMsgButton;
 class CUIWinDeform;
 class CUIWinObject;
 
-// param2 of WIN_MSG_COMMAND.
+// value of WIN_MSG_COMMAND.
 enum CharacterCreateCommand
 {
     CHAR_CREATE_CMD_BACK = 0x300c,
@@ -49,7 +49,7 @@ public:
     void Update() override;
     void Draw() override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
-    bool ProcessMessage(unsigned msg, unsigned command, unsigned param3) override;
+    bool ProcessMessage(unsigned msg, unsigned command, unsigned extra) override;
     bool OnEvent(unsigned msgID) override;
 
     MenuState GetResult() const;

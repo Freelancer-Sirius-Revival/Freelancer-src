@@ -111,7 +111,7 @@ class CObjectProp;
 
 // SnapCamera, TrackCamera and TrackScriptCamera move the camera of the room to the cameras of its
 // ini file. This function is called when a movement ends.
-typedef void(__cdecl* RoomCameraDoneCallback)(void* context, void* param2, bool param3);
+typedef void(__cdecl* RoomCameraDoneCallback)(void* context, bool aborted);
 
 // The player's ship plays the landing script in the next room that starts its scenes.
 void RoomControlSetLandingPending(bool value);
@@ -258,7 +258,6 @@ private:
     float m_CameraFromZFar{};
     RoomCameraDoneCallback m_CameraDone{};
     void* m_CameraDoneContext{};
-    void* m_CameraDoneB{};
     // Number of the last Camera_Track_<n> of TrackScriptCamera.
     int m_TrackCameraIndex;
 
@@ -296,14 +295,13 @@ public:
 
     void ClearCameraMoving();
 
-    // Activates every button with this location or behaviour. Does nothing unless param2 is 3.
-    void NotifyControllers(int param1, int param2, int buttonType);
+    // Activates every button with this location or behaviour.
+    void NotifyControllers(int buttonType);
     bool SnapCamera(char const* cameraName);
-    bool TrackCamera(char const* cameraName, RoomCameraDoneCallback done, void* doneContext,
-                     void* param4);
+    bool TrackCamera(char const* cameraName, RoomCameraDoneCallback done, void* doneContext);
     void UpdateCameraMove(float delta);
     bool TrackScriptCamera(bool stepForward, RoomCameraDoneCallback done, void* doneContext,
-                           void* param4, bool repeatIfThere);
+                           bool repeatIfThere);
 
     // The next Update looks for a start script.
     void RequestCharacterScripts();

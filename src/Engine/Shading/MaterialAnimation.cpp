@@ -452,7 +452,7 @@ Genresult DACOM_API CMaterialAnimation::UnloadAnimationGroup(void* groupHandle)
 
 // The caller releases the instance.
 // Retail: 0x06ec7190
-Genresult DACOM_API CMaterialAnimation::CreateAnimationInstance(int /*param1*/,
+Genresult DACOM_API CMaterialAnimation::CreateAnimationInstance(int /*unused*/,
                                                                 const NameKey* query,
                                                                 IImaInstance** outInstance)
 {

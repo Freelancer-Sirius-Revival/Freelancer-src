@@ -840,20 +840,20 @@ void CScrollControl::RefreshAttachment()
 
 // Only a new range notifies the parent, not a new value.
 // Retail: 0x005831b0
-intptr_t CScrollControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CScrollControl::SetProperty(int msg, uintptr_t value, uintptr_t extra)
 {
     switch (msg)
     {
     case WIN_PROP_OFFSET:
     {
-        Offset = *reinterpret_cast<Vector const*>(param2);
+        Offset = *reinterpret_cast<Vector const*>(value);
         UpdateLayout();
         return 0;
     }
     case SCROLL_PROP_SET_RANGE:
     {
-        int const first = (int)param2;
-        int const second = (int)param3;
+        int const first = (int)value;
+        int const second = (int)extra;
         MinRange = first;
         MaxRange = second;
         if (first > second)
@@ -872,7 +872,7 @@ intptr_t CScrollControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3
     case SCROLL_PROP_SET_VALUE:
     {
         // With an empty range only the lower limit applies.
-        m_Value = (int)param2;
+        m_Value = (int)value;
         if (m_Value < MinRange)
             m_Value = MinRange;
         if (m_Value > MaxRange && MaxRange > MinRange)
@@ -887,13 +887,13 @@ intptr_t CScrollControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3
     case SCROLL_PROP_GET_VALUE:
         return m_Value;
     case SCROLL_PROP_SET_PAGE:
-        m_PageSize = (int)param2;
-        m_Step = (param3 != 0) ? (int)param3 : 1;
+        m_PageSize = (int)value;
+        m_Step = (extra != 0) ? (int)extra : 1;
         return 0;
     case SCROLL_PROP_GET_PAGE:
         return m_PageSize;
     default:
-        return CWinControl::SetProperty(msg, param2, param3);
+        return CWinControl::SetProperty(msg, value, extra);
     }
 }
 

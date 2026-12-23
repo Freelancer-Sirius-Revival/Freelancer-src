@@ -607,7 +607,7 @@ Genresult __thiscall CEyeMaterialImpl::InitializeFromDescriptor(void* /*desc*/)
 }
 
 // Retail: 0x06600ba0
-Genresult __thiscall CEyeMaterialImpl::ApplyInitialRenderStates(void* /*param1*/)
+Genresult __thiscall CEyeMaterialImpl::ApplyInitialRenderStates(void* /*unused*/)
 {
     return GR_OK;
 }

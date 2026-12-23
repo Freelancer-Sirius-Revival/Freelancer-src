@@ -97,8 +97,8 @@ public:
     void Draw() override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
     bool KeyEvent(unsigned key, unsigned char* modifiers) override;
-    bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
-    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
+    bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
+    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t scrollValue) override;
 
     // Sets the graphics options from the score of the machine.
     static bool SeedGraphicsDefaults();
@@ -276,7 +276,7 @@ private:
     void SetToggleOption(int id, int value, int row);
     void UpdateDirty(int id, float value);
     void ShowRowTip(int row);
-    void ProbeModes(int param1);
+    void ProbeModes();
     void ShowConfirmDialog(bool show);
     void CancelChanges();
     void MarkKeyMapDirtyAndReload();

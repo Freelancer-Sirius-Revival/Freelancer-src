@@ -90,7 +90,7 @@ public:
     Genresult DACOM_API SetFrameRect(void* record, int index, float u0, float v0, float u1,
                                      float v1) override;
     Genresult DACOM_API GetTextureFrame(void* tex, int frame, TextureFrame* out) override;
-    Genresult DACOM_API GetGroupPixelFormat(void* record, void* param2, int* outFormat) override;
+    Genresult DACOM_API GetGroupPixelFormat(void* record, void* unused, int* outFormat) override;
     Genresult DACOM_API SetTileRate(void* record, float value) override;
     Genresult DACOM_API GetTileRate(void* record, float* out) override;
     Genresult DACOM_API GetFrameCount(void* record, int* out) override;

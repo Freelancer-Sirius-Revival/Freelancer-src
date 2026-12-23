@@ -500,7 +500,7 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
         viewRect[VIEW_RECT_TOP] = 0;
         viewRect[VIEW_RECT_RIGHT] = (int)g_RenderSurfaceWidth - 1;
         viewRect[VIEW_RECT_BOTTOM] = (int)g_RenderSurfaceHeight - 1;
-        Win3DGetCamera()->SetViewportEx(viewRect, 1);
+        Win3DGetCamera()->SetViewport(viewRect);
     }
     if (g_ClientGlobals.CurrentState != nullptr)
     {

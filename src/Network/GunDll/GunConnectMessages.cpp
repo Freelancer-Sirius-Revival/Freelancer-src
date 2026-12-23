@@ -474,9 +474,9 @@ CGunConnectEvMsg::~CGunConnectEvMsg()
 }
 
 // Retail: 0x1000d7d0
-HRESULT __stdcall CGunConnectEvMsg::Init(unsigned long param1, int timeIn)
+HRESULT __stdcall CGunConnectEvMsg::Init(unsigned long unused, int timeIn)
 {
-    (void)param1;
+    (void)unused;
     if (GetDocument() != nullptr)
         return GUN_E_READONLY;
     m_Ready = 1;
@@ -538,9 +538,9 @@ CGunDisconnectEvMsg::~CGunDisconnectEvMsg()
 }
 
 // Retail: 0x1000d960
-HRESULT __stdcall CGunDisconnectEvMsg::Init(unsigned long param1)
+HRESULT __stdcall CGunDisconnectEvMsg::Init(unsigned long unused)
 {
-    (void)param1;
+    (void)unused;
     if (GetDocument() != nullptr)
         return GUN_E_READONLY;
     m_Ready = 1;
@@ -589,9 +589,9 @@ CGunConnectFailedEvMsg::~CGunConnectFailedEvMsg()
 }
 
 // Retail: 0x1000da90
-HRESULT __stdcall CGunConnectFailedEvMsg::Init(unsigned long param1)
+HRESULT __stdcall CGunConnectFailedEvMsg::Init(unsigned long unused)
 {
-    (void)param1;
+    (void)unused;
     if (GetDocument() != nullptr)
         return GUN_E_READONLY;
     m_Ready = 1;

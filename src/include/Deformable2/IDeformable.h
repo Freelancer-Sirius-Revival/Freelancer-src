@@ -66,10 +66,10 @@ struct IDeformable : IDAComponent
     // Writes the number of the loaded LODs and their fractions to parts. sinkContext is used for
     // each Play without one.
     virtual Genresult DACOM_API Create(void** outInstance, DeformPartTable* parts, void* forwardSink,
-                                       void* sinkContext, void* param5) = 0;
+                                       void* sinkContext, void* unused) = 0;
     virtual Genresult DACOM_API CreateAlias(void** outInstance, DeformPartTable* parts,
                                             void* forwardSink, void* sinkContext,
-                                            void* param5) = 0;
+                                            void* unused) = 0;
     virtual Genresult DACOM_API Destroy(void* instance) = 0;
     // Starts an animation on the root bone. *out is its handle or -1. The numbers are passed as
     // the bits of a float. A negative heading keeps the present one.

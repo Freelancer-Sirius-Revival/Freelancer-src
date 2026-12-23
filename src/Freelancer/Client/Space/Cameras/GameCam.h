@@ -51,7 +51,7 @@ struct CGameCamera : CSpaceCamera
     virtual void Update(float deltaSeconds);
     virtual bool FilterCommand(SpaceCommand* command);
     virtual bool HandleCommand(SpaceCommand* command);
-    virtual void DrawScene(unsigned layerFlags, unsigned param2);
+    virtual void DrawScene(unsigned layerFlags, unsigned unused);
     // The sound environment the frame uses: CLIENT_AUDIO_MODE_HUD in CHUDCamera and the four
     // cockpit cameras, CLIENT_AUDIO_MODE_SPACE in CGameCamera and the cameras built on it.
     virtual ClientAudioMode GetSoundMode();
@@ -111,7 +111,7 @@ struct CHUDCamera : CGameCamera, CEventHandler
     // Offers the command to the HUD elements unless a NeuroNet window is open.
     bool FilterCommand(SpaceCommand* command) override;
     bool HandleCommand(SpaceCommand* command) override;
-    void DrawScene(unsigned layerFlags, unsigned param2) override;
+    void DrawScene(unsigned layerFlags, unsigned unused) override;
     ClientAudioMode GetSoundMode() override;
     bool OnEvent(unsigned msgID) override;
 
@@ -127,7 +127,7 @@ public:
 
 protected:
     // Draws the scene, then the HUD in front of it.
-    void DrawSceneAndHUD(unsigned layerFlags, unsigned param2);
+    void DrawSceneAndHUD(unsigned layerFlags, unsigned unused);
 };
 
 inline CSpaceCamera* SpaceCameraOf(CGameCamera* cam) { return cam; }

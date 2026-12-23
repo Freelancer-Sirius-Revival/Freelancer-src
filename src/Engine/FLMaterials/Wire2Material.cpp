@@ -87,7 +87,7 @@ Genresult __thiscall CWire2Material::InitializeFromDescriptor(void* /*desc*/)
 }
 
 // Retail: 0x066fc060
-Genresult __thiscall CWire2Material::ApplyInitialRenderStates(void* /*param1*/)
+Genresult __thiscall CWire2Material::ApplyInitialRenderStates(void* /*unused*/)
 {
     PipelineApplyRsTable(m_Pipeline, RS_UNLIT_BLEND);
     PipelineSetTextureStageTexture(m_Pipeline, 0, nullptr);

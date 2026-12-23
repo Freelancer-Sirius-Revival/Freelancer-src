@@ -102,7 +102,7 @@ struct IRenderPipeline : IDAComponent
     // pitch is in bytes. A level that the setting TEXTURE_LOD leaves out is ignored.
     virtual Genresult DACOM_API SetTextureLevelData(RpTextureHandle* handle, int level, int srcW, int srcH,
                                                     unsigned int pitch, unsigned int* srcFormat,
-                                                    const void* pixels, void* param8,
+                                                    const void* pixels, void* unused,
                                                     void* palette) = 0;
     // A level of another size is scaled without smoothing.
     virtual Genresult DACOM_API BlitTexture(RpTextureHandle* dstHandle, int dstLevel, RpTextureHandle* srcHandle, int srcLevel) = 0;
@@ -120,21 +120,19 @@ struct IRenderPipeline : IDAComponent
     // Checks that the device can draw with the current states.
     virtual Genresult DACOM_API VerifyState() = 0;
     virtual Genresult DACOM_API DrawPrimitive(unsigned long prim, unsigned int fvf, const void* verts,
-                                              unsigned int count, void* param5) = 0;
-    // param7 is not used.
+                                              unsigned int count, void* unused) = 0;
     virtual Genresult DACOM_API DrawIndexedPrimitiveUp(unsigned long prim, unsigned int fvf,
                                                        const void* verts, unsigned int vertCount,
                                                        const void* indices,
                                                        unsigned int indexCount,
-                                                       unsigned long param7) = 0;
+                                                       unsigned long unused) = 0;
     virtual Genresult DACOM_API DrawPrimitiveVB(unsigned long prim, void* vb, unsigned int startVertex,
-                                                unsigned int count, void* param5) = 0;
-    // param7 is not used.
+                                                unsigned int count, void* unused) = 0;
     virtual Genresult DACOM_API DrawIndexedPrimitiveVB(unsigned long prim, void* vb,
                                                        unsigned int baseVertex, unsigned int numVerts,
                                                        const void* indices,
                                                        unsigned int indexCount,
-                                                       unsigned long param7) = 0;
+                                                       unsigned long unused) = 0;
     virtual Genresult DACOM_API AddLight(void* handle) = 0;
     virtual Genresult DACOM_API RemoveLight(void* handle) = 0;
     virtual Genresult DACOM_API UpdateLight(void* handle) = 0;
@@ -223,9 +221,8 @@ struct IRPIndexBuffer : IDAComponent
     virtual Genresult DACOM_API LockIB(void* handle, unsigned int* offset, void** out,
                                        unsigned int count) = 0;
     virtual Genresult DACOM_API UnlockIB(void* handle) = 0;
-    // param3 and param4 are not used.
     virtual Genresult DACOM_API SelectIB(void* handle, unsigned int baseVertexIndex,
-                                         unsigned int param3, unsigned int param4) = 0;
+                                         unsigned int unusedA, unsigned int unusedB) = 0;
     // In indices.
     virtual Genresult DACOM_API GetIBCapacity(void* handle, unsigned int* outCapacity) = 0;
     virtual Genresult DACOM_API IsIBValid(void* handle) = 0;

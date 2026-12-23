@@ -660,7 +660,7 @@ Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexB
         manager->UnlockVertexMemory(&lockOut);
         if (validVertexCount > 0)
             PipelineDrawPrimitiveVB(pipeline, wire2 ? D3DPT_TRIANGLELIST : D3DPT_LINELIST, lockOut.Listing.VertexBuffer,
-                lockOut.Listing.BaseVertex, validVertexCount, nullptr);
+                lockOut.Listing.BaseVertex, validVertexCount);
     }
     MeshFinalizeIteration(mesh);
     return GR_OK;

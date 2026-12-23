@@ -154,7 +154,7 @@ private:
     // Creates one entry per hardpoint.
     void BuildHardpointArrays();
     // After a launch script the mission briefing follows.
-    static void __cdecl OnScriptStopped(void* shipPtr, void* param2, bool param3);
+    static void __cdecl OnScriptStopped(void* shipPtr, bool aborted);
 
     CObjectShip(CObjectShip const&) = delete;
     CObjectShip& operator=(CObjectShip const&) = delete;

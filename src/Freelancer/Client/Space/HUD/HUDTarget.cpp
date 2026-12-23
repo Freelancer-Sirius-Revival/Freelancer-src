@@ -1043,7 +1043,7 @@ void CHUDTarget::OnViewObjectChanged()
 
 // The clicks on the buttons.
 // Retail: 0x004e19e0
-intptr_t CHUDTarget::SetProperty(int msg, uintptr_t control, uintptr_t param3)
+intptr_t CHUDTarget::SetProperty(int msg, uintptr_t control, uintptr_t extra)
 {
     if (msg == WIN_NOTIFY_CLICK)
     {
@@ -1101,7 +1101,7 @@ intptr_t CHUDTarget::SetProperty(int msg, uintptr_t control, uintptr_t param3)
             }
         }
     }
-    return CHUDTargetBase::SetProperty(msg, control, param3);
+    return CHUDTargetBase::SetProperty(msg, control, extra);
 }
 
 void CHUDTarget::HailFromRadioKey()

@@ -267,7 +267,7 @@ void CTypeSelect::Draw()
 }
 
 // Retail: 0x00566bd0
-bool CTypeSelect::ProcessMessage(unsigned msg, unsigned command, unsigned /*param3*/)
+bool CTypeSelect::ProcessMessage(unsigned msg, unsigned command, unsigned /*extra*/)
 {
     if (msg != WIN_MSG_COMMAND)
         return false;

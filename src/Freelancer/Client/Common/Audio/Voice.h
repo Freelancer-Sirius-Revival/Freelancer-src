@@ -76,7 +76,7 @@ public:
     char const* GetName() const override { return m_ID.GetString(); }
     CVoiceMsg* FindMessage(unsigned int msgID) override;
     std::list<std::string>& GetScripts() override { return m_Scripts; }
-    char const* GetUnusedString(void* /*param1*/) const override { return ""; }
+    char const* GetUnusedString() const override { return ""; }
 
     void ResolveScriptFile();
 

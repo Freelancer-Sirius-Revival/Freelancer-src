@@ -620,7 +620,7 @@ void CNNNews::Update()
 }
 
 // Retail: 0x004a4d60
-intptr_t CNNNews::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CNNNews::SetProperty(int msg, uintptr_t control, uintptr_t scrollValue)
 {
     switch (msg)
     {
@@ -633,10 +633,10 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     case WIN_NOTIFY_HIGHLIGHT:
     case WIN_NOTIFY_UNHIGHLIGHT:
     {
-        if (msg == WIN_NOTIFY_SCROLL_VALUE && param2 == PointerArg(m_Scroll) &&
-            (int)param3 != m_ScrollOffset)
+        if (msg == WIN_NOTIFY_SCROLL_VALUE && control == PointerArg(m_Scroll) &&
+            (int)scrollValue != m_ScrollOffset)
         {
-            m_ScrollOffset = (int)param3;
+            m_ScrollOffset = (int)scrollValue;
             RefreshRows();
         }
 
@@ -648,22 +648,22 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
                 m_Hovered = item;
             else if (m_Hovered == item)
                 m_Hovered = -1;
-            if (param2 == PointerArg(m_IconFrames[row]) ||
-                param2 == PointerArg(m_HeadlineBoxes[row]))
+            if (control == PointerArg(m_IconFrames[row]) ||
+                control == PointerArg(m_HeadlineBoxes[row]))
                 break;
         }
         if (row == NEWS_ROWS)
             return 0;
 
-        if (param2 != PointerArg(m_IconFrames[row]))
+        if (control != PointerArg(m_IconFrames[row]))
             m_IconFrames[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
-        if (param2 != PointerArg(m_HeadlineBoxes[row]))
+        if (control != PointerArg(m_HeadlineBoxes[row]))
             m_HeadlineBoxes[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
         return 0;
     }
     case WIN_NOTIFY_CLICK:
     {
-        if (param2 == PointerArg(m_CloseButton))
+        if (control == PointerArg(m_CloseButton))
         {
             CNavBar::CloseBarService(false);
             CWin3D::DeleteTree(this);
@@ -674,8 +674,8 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         m_Clicked = -1;
         for (int row = 0; row < NEWS_ROWS; ++row)
         {
-            if (param2 == PointerArg(m_IconFrames[row]) ||
-                param2 == PointerArg(m_HeadlineBoxes[row]))
+            if (control == PointerArg(m_IconFrames[row]) ||
+                control == PointerArg(m_HeadlineBoxes[row]))
             {
                 m_Clicked = row;
                 break;

@@ -34,7 +34,7 @@ struct UIPayloadTextMsgButton
     float Right;
     float Bottom;
     wchar_t* CaptionUTF16;
-    int Command;             // param2 of WIN_MSG_COMMAND
+    int Command;             // value of WIN_MSG_COMMAND
     int CaptionID;           // string id of the text, 0 = CaptionUTF16
     // Path of the mesh, "<default>", or null for none ("<none>").
     char* StyleName;

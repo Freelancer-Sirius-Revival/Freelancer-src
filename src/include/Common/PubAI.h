@@ -107,7 +107,7 @@ struct CContentCallback  // retail: ContentCallback
     // retail: scan_state_change
     SHARED_INLINE_API virtual void ScanStateChange(bool scanning) {}
     // retail: combat_state_notification
-    SHARED_INLINE_API virtual void CombatStateNotification(CSNType type, Uint param1, Uint param2) {}
+    SHARED_INLINE_API virtual void CombatStateNotification(CSNType type, Uint objectID, Uint targetID) {}
     // retail: combat_drift_event
     SHARED_INLINE_API virtual void CombatDriftEvent() {}
     // retail: get_creation_type

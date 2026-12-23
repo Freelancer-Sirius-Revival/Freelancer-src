@@ -82,7 +82,7 @@ public:
     float DACOM_API GetGain() override;
     unsigned long DACOM_API GetChannelCount() override;
     unsigned long DACOM_API GetDurationMs() override;
-    Genresult DACOM_API SetSamples(void* param1, void* param2) override;
+    Genresult DACOM_API SetSamples(void* unusedA, void* unusedB) override;
     Genresult DACOM_API SetGain(float gain) override;
     bool DACOM_API IsReady() override;
     Genresult DACOM_API GetLoopRange(unsigned long* start, unsigned long* end) override;
@@ -239,7 +239,7 @@ public:
     unsigned long DACOM_API GetArchetypeFrames(int id) override;
     float DACOM_API GetArchetypeGain(int id) override;
     unsigned long DACOM_API GetArchetypeChannels(int id) override;
-    Genresult DACOM_API SetArchetypeSamples(void* param1, void* param2, void* param3) override;
+    Genresult DACOM_API SetArchetypeSamples(void* unusedA, void* unusedB, void* unusedC) override;
     bool DACOM_API GetArchetypeReady(int id) override;
 
     Genresult DACOM_API GetInstanceStatus(int index, SoundInstanceStatus* out) override;

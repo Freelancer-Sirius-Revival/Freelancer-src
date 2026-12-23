@@ -889,9 +889,9 @@ void CNNPreferences::RequestPage(PrefPage page)
 
 // Tooltips also work during a page change and while a prompt is open.
 // Retail: 0x004ac0a0
-intptr_t CNNPreferences::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CNNPreferences::SetProperty(int msg, uintptr_t control, uintptr_t scrollValue)
 {
-    CWin3D* const source = reinterpret_cast<CWin3D*>(param2);
+    CWin3D* const source = reinterpret_cast<CWin3D*>(control);
 
     if (msg == WIN_NOTIFY_TEXT_HOVER || msg == WIN_NOTIFY_HOVER)
         ShowControlTip(source);
@@ -910,7 +910,7 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t param2, uintptr_t param3
 
     if (msg == WIN_NOTIFY_SCROLL_VALUE)
     {
-        HandleSliderChange(source, (int)param3);
+        HandleSliderChange(source, (int)scrollValue);
         return 0;
     }
 
@@ -2396,7 +2396,7 @@ void CNNPreferences::ShowRowTip(int row)
 
 // Gives each available mode its position in the resolution control.
 // Retail: 0x004b2440
-void CNNPreferences::ProbeModes(int)
+void CNNPreferences::ProbeModes()
 {
     unsigned long videoMemory = 0;
     DALib::g_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_VIDEO_MEMORY, &videoMemory);
@@ -3175,7 +3175,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
         m_CycleIndex[index] = NOT_IN_CYCLE;
     }
     m_ModeCount = 0;
-    ProbeModes(-1);
+    ProbeModes();
 
     m_InGame = data == nullptr;
     m_CurGroup = 0;

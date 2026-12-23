@@ -64,7 +64,7 @@ public:
     void Update() override;
     void Draw() override;
     void ShowToolTip() override;
-    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
+    intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
 
     void Init(Vector const* newOffset, Vector const* newHalfExtents, bool alwaysWhite,
               bool newNoZEnable, int newToolTipIDs, unsigned newEdgeMask);
@@ -121,7 +121,7 @@ public:
     void MouseLeave(Vector const* ray) override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
     void ShowToolTip() override;
-    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
+    intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
 
     // Posts the command, if there is one, and sends WIN_NOTIFY_CLICK to the parent.
     virtual void Activate();

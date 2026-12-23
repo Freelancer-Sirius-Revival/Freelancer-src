@@ -75,7 +75,7 @@ public:
     void HideExpandedControls(bool hide) override;
 
     bool MouseEvent(Win3DMouseEvent const* event) override;
-    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t param3) override;
+    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t extra) override;
 
     // Next step of the animation.
     void OnMoveFinished() override;

@@ -567,7 +567,7 @@ void CNNCommodityByBase::RefreshRows()
 
 // A click on a row shows the base on the nav map.
 // Retail: 0x0046f550
-intptr_t CNNCommodityByBase::SetProperty(int msg, uintptr_t control, uintptr_t param3)
+intptr_t CNNCommodityByBase::SetProperty(int msg, uintptr_t control, uintptr_t scrollValue)
 {
     if (msg != WIN_NOTIFY_CLICK)
     {
@@ -575,7 +575,7 @@ intptr_t CNNCommodityByBase::SetProperty(int msg, uintptr_t control, uintptr_t p
             return 0;
         if (control == reinterpret_cast<uintptr_t>(m_Scroll))
         {
-            m_FirstRow = (int)param3;
+            m_FirstRow = (int)scrollValue;
             RefreshRows();
             return 1;
         }

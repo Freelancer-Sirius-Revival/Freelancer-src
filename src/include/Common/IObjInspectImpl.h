@@ -149,7 +149,7 @@ struct IObjAffect
 
     virtual int StopTradelane() = 0;
 
-    virtual int PlayShipVoice(int notice, int param2) = 0;
+    virtual int PlayShipVoice(int notice) = 0;
     // notice is a ShipVoiceNotice. The server does not support it.
 
     virtual int LaunchComplete(unsigned baseObjID) = 0;

@@ -312,7 +312,7 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
 
 // A click on the icon or the text of a row toggles its check box.
 // Retail: 0x004b3530
-intptr_t CNNRepair::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CNNRepair::SetProperty(int msg, uintptr_t control, uintptr_t extra)
 {
     switch (msg)
     {
@@ -322,9 +322,9 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         int row = 0;
         for (; row < REPAIR_ROWS; ++row)
         {
-            if (param2 == PointerArg(m_CheckBoxFrames[row]) ||
-                param2 == PointerArg(m_IconFrames[row]) ||
-                param2 == PointerArg(m_TextAreas[row]) || param2 == PointerArg(m_CheckBoxes[row]))
+            if (control == PointerArg(m_CheckBoxFrames[row]) ||
+                control == PointerArg(m_IconFrames[row]) ||
+                control == PointerArg(m_TextAreas[row]) || control == PointerArg(m_CheckBoxes[row]))
                 break;
         }
         if (row == REPAIR_ROWS)
@@ -334,13 +334,13 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         else if (m_Hovered == row)
             m_Hovered = NO_ROW;
         // The controls of a row are highlighted together.
-        if (param2 != PointerArg(m_CheckBoxFrames[row]))
+        if (control != PointerArg(m_CheckBoxFrames[row]))
             m_CheckBoxFrames[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
-        if (param2 != PointerArg(m_CheckBoxes[row]))
+        if (control != PointerArg(m_CheckBoxes[row]))
             m_CheckBoxes[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
-        if (param2 != PointerArg(m_IconFrames[row]))
+        if (control != PointerArg(m_IconFrames[row]))
             m_IconFrames[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
-        if (param2 != PointerArg(m_TextAreas[row]))
+        if (control != PointerArg(m_TextAreas[row]))
             m_TextAreas[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
         return 0;
     }
@@ -354,23 +354,23 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     }
     case WIN_NOTIFY_TOGGLED:
     {
-        // param3 is 0 for a checked box.
+        // extra is 0 for a checked box.
         for (int row = 0; row < REPAIR_ROWS; ++row)
         {
-            if (param2 != PointerArg(m_CheckBoxes[row]))
+            if (control != PointerArg(m_CheckBoxes[row]))
                 continue;
             unsigned const index = (unsigned)(m_ScrollOffset + row);
             if (index < m_Items.size())
-                m_Items[index].Selected = param3 == 0;
+                m_Items[index].Selected = extra == 0;
         }
         ShowTotalCost();
         return 0;
     }
     case WIN_NOTIFY_SCROLL_VALUE:
     {
-        if (param2 != PointerArg(m_Scroll))
+        if (control != PointerArg(m_Scroll))
             return 0;
-        m_ScrollOffset = (int)param3;
+        m_ScrollOffset = (int)extra;
         RefreshRows();
         return 0;
     }
@@ -378,20 +378,20 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     {
         for (int row = 0; row < REPAIR_ROWS; ++row)
         {
-            if (param2 != PointerArg(m_IconFrames[row]) && param2 != PointerArg(m_TextAreas[row]))
+            if (control != PointerArg(m_IconFrames[row]) && control != PointerArg(m_TextAreas[row]))
                 continue;
             bool const secondState = m_CheckBoxes[row]->IsInSecondState();
             m_CheckBoxes[row]->SetSecondState(!secondState);
             SetProperty(WIN_NOTIFY_TOGGLED, PointerArg(m_CheckBoxes[row]), !secondState);
             return 0;
         }
-        if (param2 == PointerArg(m_OkButton))
+        if (control == PointerArg(m_OkButton))
         {
             DoRepair();
             NNVoiceEnqueue(NN_VOICE_REPAIR_COMPLETE_ID, false);
             return 0;
         }
-        if (param2 == PointerArg(m_CancelButton))
+        if (control == PointerArg(m_CancelButton))
         {
             HideAndDeactivate();
             CWin3D::Reparent(this, nullptr);
@@ -399,7 +399,7 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             CWin3D::DeleteTree(this);
             return 0;
         }
-        if (param2 != PointerArg(m_ToggleChecks))
+        if (control != PointerArg(m_ToggleChecks))
             return 0;
 
         for (RepairItem& item : m_Items)

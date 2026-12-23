@@ -1583,7 +1583,7 @@ void CGameCamera::UpdateClearColor()
 
 // During a jump only the tunnel and the player's ship are drawn.
 // Retail: 0x0051c200
-void CGameCamera::DrawScene(unsigned layerFlags, unsigned /*param2*/)
+void CGameCamera::DrawScene(unsigned layerFlags, unsigned /*unused*/)
 {
     CSpaceCamera* cam = this;
     ICamera* const camera = AsCamera(cam);
@@ -1665,17 +1665,17 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned /*param2*/)
 
 // The HUD is drawn over the scene, so the depth is cleared first.
 // Retail: 0x0051b250
-void CHUDCamera::DrawSceneAndHUD(unsigned layerFlags, unsigned param2)
+void CHUDCamera::DrawSceneAndHUD(unsigned layerFlags, unsigned unused)
 {
     if (!CameraHasWatchedObject(this))
         return;
 
-    CGameCamera::DrawScene(layerFlags, param2);
+    CGameCamera::DrawScene(layerFlags, unused);
 
     if (GetGameOption(GAME_OPT_HUD) != 0)
         ClearWin3DBuffers(WIN3D_CLEAR_DEPTH);
 
-    CHUDCamera::DrawScene(layerFlags, param2);
+    CHUDCamera::DrawScene(layerFlags, unused);
 }
 
 // Draws the suns before the cockpit. Inside a nebula they are hidden.

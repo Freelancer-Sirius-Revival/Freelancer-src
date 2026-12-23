@@ -244,7 +244,7 @@ int CGotoBehavior::RunTick()
 
         if (self->Iface->IsPlayer() && IsDestinationMoving())
         {
-            ObjAffectOf(m_OwnerContext)->PlayShipVoice(SHIP_VOICE_GOTO_TARGET_MOVING, 0);
+            ObjAffectOf(m_OwnerContext)->PlayShipVoice(SHIP_VOICE_GOTO_TARGET_MOVING);
             return EndGoto(BEHAVIOR_UPDATE_ABORTED);
         }
 
@@ -341,7 +341,7 @@ int CGotoBehavior::EndWithLostDestination(AITarget* self)
     m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, pub::AI::DIRECTIVE_RESULT_FAILED);
 
     if (self->Iface->IsPlayer())
-        ObjAffectOf(m_OwnerContext)->PlayShipVoice(SHIP_VOICE_GOTO_TARGET_LOST, 0);
+        ObjAffectOf(m_OwnerContext)->PlayShipVoice(SHIP_VOICE_GOTO_TARGET_LOST);
 
     return EndGoto(BEHAVIOR_UPDATE_ABORTED);
 }

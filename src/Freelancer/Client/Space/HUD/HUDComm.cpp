@@ -1143,7 +1143,7 @@ void CommChannel::WindowTick(float dt, CGameCamera* cam)
     int projected[4];
     int const* const screen = HUDProjectScreenRect(projected, &upper, &lower);
     int viewRect[4] = {screen[0], screen[1], screen[2], screen[3]};
-    cam->SetViewportEx(viewRect, 1);
+    cam->SetViewport(viewRect);
 
     if (!m_Window.Open)
     {

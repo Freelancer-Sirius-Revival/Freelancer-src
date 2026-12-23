@@ -56,8 +56,8 @@ public:
     void UpdateInactive() override;
     void Draw() override;
     // WIN_MSG_SCROLL comes from the scroll bars.
-    bool ProcessMessage(unsigned msg, unsigned scrollBar, unsigned param3) override;
-    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
+    bool ProcessMessage(unsigned msg, unsigned scrollBar, unsigned extra) override;
+    intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
 
     // Builds m_LayoutList and sets m_LayoutHeight. The result is not used.
     virtual bool Relayout();

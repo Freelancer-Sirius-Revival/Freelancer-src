@@ -1311,32 +1311,32 @@ void CNNTrade::ClickRow(CTradeEquipListLine* line, CWinControl const* control)
 
 // The server answers the close button with the end of the trade, which sends WIN_MSG_HIDE.
 // Retail: 0x004c2d50
-intptr_t CNNTrade::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CNNTrade::SetProperty(int msg, uintptr_t control, uintptr_t scrollValue)
 {
-    CWinControl* const control = reinterpret_cast<CWinControl*>(param2);
+    CWinControl* const sender = reinterpret_cast<CWinControl*>(control);
 
     if (msg == WIN_NOTIFY_HIGHLIGHT || msg == WIN_NOTIFY_UNHIGHLIGHT)
     {
         // The owner data of a button is its row.
-        CTradeEquipListLine* const line = static_cast<CTradeEquipListLine*>(control->GetOwnerData());
-        if (line != nullptr && control != line->InfoCard)
-            HighlightRow(line, static_cast<CNNButtonControl*>(control), msg == WIN_NOTIFY_HIGHLIGHT);
+        CTradeEquipListLine* const line = static_cast<CTradeEquipListLine*>(sender->GetOwnerData());
+        if (line != nullptr && sender != line->InfoCard)
+            HighlightRow(line, static_cast<CNNButtonControl*>(sender), msg == WIN_NOTIFY_HIGHLIGHT);
         return 0;
     }
 
     if (msg == WIN_NOTIFY_SCROLL_VALUE)
     {
         // The owner data of a scroll bar is its list.
-        if (control == m_QuantityBar)
+        if (sender == m_QuantityBar)
         {
-            if (m_Quantity != (int)param3)
-                SetQuantity((int)param3);
+            if (m_Quantity != (int)scrollValue)
+                SetQuantity((int)scrollValue);
             return 0;
         }
-        CTradeEquipList* const list = static_cast<CTradeEquipList*>(control->GetOwnerData());
-        if (list != nullptr && list->TopIndex != (int)param3)
+        CTradeEquipList* const list = static_cast<CTradeEquipList*>(sender->GetOwnerData());
+        if (list != nullptr && list->TopIndex != (int)scrollValue)
         {
-            list->TopIndex = (int)param3;
+            list->TopIndex = (int)scrollValue;
             list->Refresh();
         }
         return 0;
@@ -1365,16 +1365,16 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     if (msg != WIN_NOTIFY_CLICK)
         return 0;
 
-    if (control == m_TradeClose)
+    if (sender == m_TradeClose)
     {
         g_Server->TerminateTrade(GetPlayerConnectionID(), TRADE_END_CANCELLED);
         m_TradeClose->Disable();
         return 0;
     }
 
-    if (control == m_PlayerCardClose || control == m_TargetCardClose)
+    if (sender == m_PlayerCardClose || sender == m_TargetCardClose)
     {
-        CTradeEquipList* const list = (control == m_PlayerCardClose) ? m_PlayerList : m_TargetList;
+        CTradeEquipList* const list = (sender == m_PlayerCardClose) ? m_PlayerList : m_TargetList;
         ShowInfoCard(list, false);
         if (list->SelectedItem != nullptr)
         {
@@ -1385,27 +1385,27 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         return 0;
     }
 
-    if (control == m_QuantityAccept)
+    if (sender == m_QuantityAccept)
     {
         AcceptQuantity();
         return 0;
     }
 
-    if (control == m_QuantityReject)
+    if (sender == m_QuantityReject)
     {
         CloseQuantityPanel(m_SelectedItem);
         return 0;
     }
 
-    if (control == m_AcceptTradeFrame)
+    if (sender == m_AcceptTradeFrame)
     {
         SetPlayerAccepted(true);
         g_Server->AcceptTrade(GetPlayerConnectionID(), true);
         return 0;
     }
 
-    CTradeEquipListLine* const line = static_cast<CTradeEquipListLine*>(control->GetOwnerData());
+    CTradeEquipListLine* const line = static_cast<CTradeEquipListLine*>(sender->GetOwnerData());
     if (line != nullptr && line->IsInUse())
-        ClickRow(line, control);
+        ClickRow(line, sender);
     return 0;
 }

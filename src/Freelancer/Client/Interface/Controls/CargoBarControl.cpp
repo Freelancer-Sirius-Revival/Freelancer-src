@@ -24,7 +24,7 @@ CWinfactory<CCargoBarControl> g_CargoBarControlFactory("CargoBarControl");
 
 namespace
 {
-    // The part of param2 that holds RENDER_ARG_NO_WIRE_RENDER: no border.
+    // The part of value that holds RENDER_ARG_NO_WIRE_RENDER: no border.
     uintptr_t const RENDER_FLAGS_HIGH_WORD = 0xffff0000;
 
     void SetIdentity9(Matrix* m)
@@ -418,39 +418,39 @@ bool CCargoBarControl::HitTest(Vector const* ray)
 
 // WIN_PROP_DISABLE hides the bar but leaves it active.
 // Retail: 0x0055fb00
-intptr_t CCargoBarControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CCargoBarControl::SetProperty(int msg, uintptr_t value, uintptr_t extra)
 {
     switch (msg)
     {
     case WIN_PROP_HIDE:
-        if (param2 != 0)
+        if (value != 0)
             HideAndDeactivate();
         else
             ShowAndActivate();
         break;
     case WIN_PROP_DISABLE:
-        m_Show = param2 == 0;
+        m_Show = value == 0;
         break;
     case WIN_PROP_TOOL_TIP:
-        m_ToolTipIDs = (int)param2;
-        m_ToolTip = param2 != 0;
+        m_ToolTipIDs = (int)value;
+        m_ToolTip = value != 0;
         break;
     case WIN_PROP_RENDER_FLAGS:
-        m_Border = (param2 & RENDER_FLAGS_HIGH_WORD) == 0;
+        m_Border = (value & RENDER_FLAGS_HIGH_WORD) == 0;
         break;
     case WIN_NOTIFY_HIGHLIGHT:
     case WIN_NOTIFY_UNHIGHLIGHT:
         break;
     case BAR_PROP_COLOUR:
-        m_Color = UnpackRGBA((unsigned long)param2);
+        m_Color = UnpackRGBA((unsigned long)value);
         break;
     case BAR_PROP_FILL:
-        m_Capacity = (float)(unsigned)param2;
-        m_Used = (float)(unsigned)param3;
+        m_Capacity = (float)(unsigned)value;
+        m_Used = (float)(unsigned)extra;
         break;
     case BAR_PROP_SEGMENTS:
-        m_TailSegment = (float)(unsigned)param2;
-        m_HeadSegment = (float)(unsigned)param3;
+        m_TailSegment = (float)(unsigned)value;
+        m_HeadSegment = (float)(unsigned)extra;
         break;
     default:
         break;

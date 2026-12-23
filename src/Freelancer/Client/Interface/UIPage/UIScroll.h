@@ -46,7 +46,7 @@ public:
     void MouseLeave(Vector const* ray) override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
     // WIN_PROP_OFFSET, SCROLL_PROP_SET_RANGE, SCROLL_PROP_SET_VALUE and SCROLL_PROP_GET_VALUE.
-    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
+    intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
 
     // Places the arrows, the track and the thumb.
     void Relayout();

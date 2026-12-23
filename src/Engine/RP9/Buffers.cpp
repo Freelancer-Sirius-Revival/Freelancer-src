@@ -291,7 +291,7 @@ Genresult DACOM_API CDirectX9::UnlockIB(void* handle)
 // The buffer is bound at the next draw call. Removing the selection returns E_FAIL.
 // Retail: 0x06d13bce
 Genresult DACOM_API CDirectX9::SelectIB(void* handle, unsigned int baseVertexIndex,
-                                        unsigned int /*param3*/, unsigned int /*param4*/)
+                                        unsigned int /*unusedA*/, unsigned int /*unusedB*/)
 {
     const unsigned long ready = m_DeviceReady;
     if ((ready & DEVICE_READY_BUFFERS) == 0)

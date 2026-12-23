@@ -197,11 +197,10 @@ CCharacterObject* CreateCharacterObject(CharacterProperties const& props, CharPl
                                         bool scriptSpatial, Csys const& frame);
 
 // Plays the behaviour behaviorKey of the room with black bars. callback runs when it stops and gets
-// callbackA.
+// context.
 void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* room,
                                   CharPlaceInfo const* placement, unsigned behaviorKey,
-                                  void(__cdecl* callback)(void*, void*, bool),
-                                  void* callbackA);
+                                  void(__cdecl* callback)(void* context, bool aborted), void* context);
 
 // Nothing happens when the current room has no such setpoint.
 void PlacePlayerAtSetpoint(char const* setpointName);

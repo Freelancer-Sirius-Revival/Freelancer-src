@@ -852,11 +852,11 @@ void DACOM_API CDeformInstance::OnKeys(unsigned long channelKey, void* context,
 }
 
 // Retail: 0x065f5290
-void DACOM_API CDeformInstance::OnOpaqueNotification(void* param1, void* param2)
+void DACOM_API CDeformInstance::OnOpaqueNotification(void* argumentA, void* argumentB)
 {
     if (m_ForwardSink == nullptr)
         return;
-    m_ForwardSink->OnOpaqueNotification(param1, param2);
+    m_ForwardSink->OnOpaqueNotification(argumentA, argumentB);
 }
 
 // The next round starts at the right height and only turned about Y.

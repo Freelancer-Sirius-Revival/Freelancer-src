@@ -27,7 +27,7 @@ public:
               int command);
 
 private:
-    int m_Command; // a MenuState, param2 of WIN_MSG_COMMAND
+    int m_Command; // a MenuState, value of WIN_MSG_COMMAND
 };
 
 // New Game, Load Game, Multiplayer, Options and Exit.
@@ -45,7 +45,7 @@ public:
     void Destroy() override;
     void Update() override;
     void Draw() override;
-    bool ProcessMessage(unsigned msg, unsigned command, unsigned param3) override;
+    bool ProcessMessage(unsigned msg, unsigned command, unsigned extra) override;
 
     // USER_CANCEL asks whether to leave the game.
     bool OnEvent(unsigned msgID) override;

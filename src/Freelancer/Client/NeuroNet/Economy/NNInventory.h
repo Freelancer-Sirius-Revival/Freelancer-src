@@ -49,11 +49,11 @@ enum
 // The property ids of the inventory windows.
 enum NNInventoryProperty
 {
-    INV_PROP_SHOW_SHIP_PACKAGE = 0x13,   // param2 is the good id of the package
-    INV_PROP_SET_TRADE_MODE = 0x47,      // param2 is an NNTradeMode
-    // param2 is the argument of the callback param3.
+    INV_PROP_SHOW_SHIP_PACKAGE = 0x13,   // value is the good id of the package
+    INV_PROP_SET_TRADE_MODE = 0x47,      // value is an NNTradeMode
+    // extra is the callback, value its argument.
     INV_PROP_OPEN = 0x48,
-    // param2 is the EquipDescList of the scanned ship, param3 its archetype id.
+    // value is the EquipDescList of the scanned ship, extra its archetype id.
     INV_SCANNER_PROP_SET_CARGO = 0x49,
     INV_SCANNER_PROP_SHOW = 0x4a,
     INV_PROP_LOCATION_LEFT = 0x4b,         // the player left the location
@@ -72,8 +72,8 @@ public:
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void Draw() override;
-    bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
-    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
+    bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
+    intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
 
     void SetTradeMode(NNTradeMode mode) { SetProperty(INV_PROP_SET_TRADE_MODE, (uintptr_t)mode, 0); }
     // resultFn is called once with resultArg when the window closes.

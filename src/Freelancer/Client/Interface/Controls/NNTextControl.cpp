@@ -616,13 +616,13 @@ void CNNTextControl::SetDrawColour()
 // A new text ends the typewriter's text. Setting the typewriter starts it again from the first
 // character.
 // Retail: 0x0058b360
-intptr_t CNNTextControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CNNTextControl::SetProperty(int msg, uintptr_t value, uintptr_t extra)
 {
     switch (msg)
     {
     case WIN_PROP_OFFSET:
     {
-        Offset = *reinterpret_cast<Vector const*>(param2);
+        Offset = *reinterpret_cast<Vector const*>(value);
         if (m_MeshHolder.EngineInstance == INVALID_INSTANCE_INDEX)
             return 0;
         Vector local;
@@ -639,13 +639,13 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3
         return 0;
     }
     case WIN_PROP_LIT:
-        m_Highlighted = param2 != 0;
+        m_Highlighted = value != 0;
         return 0;
     case TEXT_PROP_SET_TEXT:
-        StoreText(reinterpret_cast<wchar_t const*>(param2));
+        StoreText(reinterpret_cast<wchar_t const*>(value));
         break;
     case TEXT_PROP_SET_IDS:
-        StoreTextIDs((unsigned)param2);
+        StoreTextIDs((unsigned)value);
         break;
     case TEXT_PROP_GET_TEXT:
         return reinterpret_cast<intptr_t>(m_FontString->GetText());
@@ -654,15 +654,15 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3
     case TEXT_PROP_GET_LINE_COUNT:
         return m_LineCount;
     case TEXT_PROP_TRIM:
-        TrimFromBits(&m_TrimLeft, param2);
-        TrimFromBits(&m_TrimRight, param3);
+        TrimFromBits(&m_TrimLeft, value);
+        TrimFromBits(&m_TrimRight, extra);
         return 0;
     case TEXT_PROP_CLICKABLE:
-        m_Clickable = param2 != 0;
+        m_Clickable = value != 0;
         return 0;
     case WIN_PROP_COLOUR:
-        m_ColourOverride = param3 == 1;
-        m_OverrideColour = *reinterpret_cast<ColorRGBA8 const*>(param2);
+        m_ColourOverride = extra == 1;
+        m_OverrideColour = *reinterpret_cast<ColorRGBA8 const*>(value);
         return 0;
     case TEXT_PROP_TYPEWRITER:
     {
@@ -671,23 +671,23 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3
         m_TypedCount = 1;
         m_TypeElapsed = 0.0f;
         m_PendingText.clear();
-        if (param2 == 1)
+        if (value == 1)
         {
             m_Typewriter = true;
-            m_TypeInterval = (unsigned)param3 * SECONDS_PER_MILLISECOND;
+            m_TypeInterval = (unsigned)extra * SECONDS_PER_MILLISECOND;
         }
         return 0;
     }
     case WIN_PROP_BLINK:
         m_Blink = false;
-        if (param2 != 0)
+        if (value != 0)
         {
             m_Blink = true;
             m_ColourOverride = true;
         }
         return 0;
     default:
-        return CWinControl::SetProperty(msg, param2, param3);
+        return CWinControl::SetProperty(msg, value, extra);
     }
 
     m_PendingText.clear();
@@ -826,28 +826,28 @@ void CNNEditControl::ReportText(wchar_t const* text, bool enter)
 
 // A length of 0 keeps the old limit.
 // Retail: 0x0058c030
-intptr_t CNNEditControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CNNEditControl::SetProperty(int msg, uintptr_t value, uintptr_t extra)
 {
     switch (msg)
     {
     case TEXT_PROP_SET_TEXT:
         m_CursorShown = false;
-        return CNNTextControl::SetProperty(msg, param2, param3);
+        return CNNTextControl::SetProperty(msg, value, extra);
     case EDIT_PROP_EDITABLE:
-        if (param2 == 0)
+        if (value == 0)
         {
             m_Editable = false;
             RemoveCursor();
             return 1;
         }
         m_Editable = true;
-        if (param3 != 0)
-            m_MaxLength = (int)param3;
+        if (extra != 0)
+            m_MaxLength = (int)extra;
         return 1;
     case EDIT_PROP_DIGITS_ONLY:
-        m_DigitsOnly = (param2 & 1) != 0;
+        m_DigitsOnly = (value & 1) != 0;
         return 1;
     default:
-        return CNNTextControl::SetProperty(msg, param2, param3);
+        return CNNTextControl::SetProperty(msg, value, extra);
     }
 }

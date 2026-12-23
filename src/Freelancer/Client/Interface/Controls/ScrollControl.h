@@ -55,7 +55,7 @@ public:
     void MouseLeave(Vector const* ray) override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
     void RefreshAttachment() override;
-    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
+    intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
     void AddAttachOffset(Vector const* delta) override;
 
     // Moves the thumb to the current value. With an empty range or a value outside it the thumb

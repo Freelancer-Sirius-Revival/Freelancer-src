@@ -60,8 +60,8 @@ public:
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void UpdateInactive() override;
-    bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
-    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t param3) override;
+    bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
+    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t extra) override;
 
     void SetChannelTable(ChatChannelTable* table);
     static void ShowControl(CWin3D* control);

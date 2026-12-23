@@ -83,11 +83,7 @@ struct CSpaceCamera : ICamera
     void SetFovY(float fovYDeg);
 
     // viewRect4: ViewRectEdge. The aspect comes from the rectangle, the horizontal angle stays.
-    // Always true.
-    bool SetViewport(const int* viewRect4);
-
-    // SetViewport. param2 is not used.
-    void SetViewportEx(const int* viewRect4, int param2);
+    void SetViewport(const int* viewRect4);
 
     void SetNearFar(float zNear, float zFar);
 

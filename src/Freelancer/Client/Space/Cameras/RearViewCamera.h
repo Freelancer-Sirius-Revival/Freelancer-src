@@ -13,7 +13,7 @@ struct CRearViewCamera : CHUDCamera
     char const* GetName() override;
     void Deactivate() override;
     void Update(float deltaSeconds) override;
-    void DrawScene(unsigned layerFlags, unsigned param2) override;
+    void DrawScene(unsigned layerFlags, unsigned unused) override;
 
 private:
     Vector m_ViewPosition;  // [RearViewCamera] view_position, in metres in the frame of the view

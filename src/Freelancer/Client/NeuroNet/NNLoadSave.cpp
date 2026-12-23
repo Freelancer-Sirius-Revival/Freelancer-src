@@ -398,11 +398,11 @@ void CNNLoadSave::Draw()
 }
 
 // Retail: 0x00486c50
-bool CNNLoadSave::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
+bool CNNLoadSave::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
 {
     // Returns false for every message.
     if (msg == WIN_MSG_PRESS || msg == WIN_MSG_DOUBLE_CLICK || msg == WIN_MSG_CONFIRM_ANSWER || msg == WIN_MSG_ESCAPE || msg == WIN_MSG_ENTER)
-        SetProperty((int)msg, param2, param3);
+        SetProperty((int)msg, value, extra);
     return false;
 }
 
@@ -536,11 +536,11 @@ void CNNLoadSave::HandleButtonClick(uintptr_t button)
 }
 
 // Retail: 0x00486ca0
-intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t value, uintptr_t extra)
 {
     if ((unsigned)msg > WIN_MSG_CONFIRM_ANSWER)
     {
-        int const row = (int)param3;
+        int const row = (int)extra;
         switch ((unsigned)msg)
         {
         case WIN_MSG_PRESS:
@@ -570,7 +570,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 
     if (msg == WIN_MSG_CONFIRM_ANSWER)
     {
-        HandleConfirmAnswer(param2 == CNNConfirm::CONFIRM_ANSWER_YES);
+        HandleConfirmAnswer(value == CNNConfirm::CONFIRM_ANSWER_YES);
         m_ConfirmMode = LOAD_SAVE_CONFIRM_NONE;
         if (m_DescripEdit != nullptr)
             m_DescripEdit->Activate();
@@ -582,11 +582,11 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     switch (msg)
     {
     case WIN_NOTIFY_CLICK:
-        HandleButtonClick(param2);
+        HandleButtonClick(value);
         return 0;
     case WIN_NOTIFY_HIGHLIGHT:
     {
-        CWinControl* const caption = ButtonTextFor(param2);
+        CWinControl* const caption = ButtonTextFor(value);
         if (caption == nullptr || !caption->HasFlag(WIN3D_ACTIVE))
             return 0;
         caption->SetBlink(true);
@@ -594,7 +594,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     }
     case WIN_NOTIFY_UNHIGHLIGHT:
     {
-        CWinControl* const caption = ButtonTextFor(param2);
+        CWinControl* const caption = ButtonTextFor(value);
         if (caption == nullptr || !caption->HasFlag(WIN3D_ACTIVE))
             return 0;
         caption->SetBlink(false);
@@ -602,8 +602,8 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         return 0;
     }
     case WIN_NOTIFY_SCROLL_VALUE:
-        m_NameList.FirstVisible = (int)param3;
-        m_TimeList.FirstVisible = (int)param3;
+        m_NameList.FirstVisible = (int)extra;
+        m_TimeList.FirstVisible = (int)extra;
         return 0;
     default:
         return 0;

@@ -3034,7 +3034,7 @@ Genresult DACOM_API CDirectX9::VerifyState()
 
 // Retail: 0x06d1067f
 Genresult DACOM_API CDirectX9::DrawPrimitive(unsigned long prim, unsigned int fvf, const void* verts,
-                                            unsigned int count, void* /*param5*/)
+                                            unsigned int count, void* /*unused*/)
 {
     const Genresult ready = NeedBuffers(
         "draw_primitive() called outside of create_buffers/destroy_buffers", __FILE__, __LINE__);
@@ -3059,9 +3059,9 @@ Genresult DACOM_API CDirectX9::DrawPrimitive(unsigned long prim, unsigned int fv
 Genresult DACOM_API CDirectX9::DrawIndexedPrimitiveUp(unsigned long prim, unsigned int fvf,
                                                      const void* verts, unsigned int vertCount,
                                                      const void* indices, unsigned int indexCount,
-                                                     unsigned long param7)
+                                                     unsigned long unused)
 {
-    (void)param7;
+    (void)unused;
     const Genresult ready = NeedBuffers(
         "draw_indexed_primitive() called outside of create_buffers/destroy_buffers", __FILE__, __LINE__);
     if (ready != GR_OK)
@@ -3084,7 +3084,7 @@ Genresult DACOM_API CDirectX9::DrawIndexedPrimitiveUp(unsigned long prim, unsign
 
 // Retail: 0x06d10c89
 Genresult DACOM_API CDirectX9::DrawPrimitiveVB(unsigned long prim, void* vb, unsigned int startVertex,
-                                              unsigned int count, void* /*param5*/)
+                                              unsigned int count, void* /*unused*/)
 {
     const Genresult ready = NeedBuffers(
         "draw_primitive_vb() called outside of create_buffers/destroy_buffers", __FILE__, __LINE__);
@@ -3107,9 +3107,9 @@ Genresult DACOM_API CDirectX9::DrawPrimitiveVB(unsigned long prim, void* vb, uns
 Genresult DACOM_API CDirectX9::DrawIndexedPrimitiveVB(unsigned long prim, void* vb,
                                                      unsigned int baseVertex, unsigned int numVerts,
                                                      const void* indices, unsigned int indexCount,
-                                                     unsigned long param7)
+                                                     unsigned long unused)
 {
-    (void)param7;
+    (void)unused;
     const Genresult ready = NeedBuffers(
         "draw_indexed_primitive_vb() called outside of create_buffers/destroy_buffers", __FILE__, __LINE__);
     if (ready != GR_OK)

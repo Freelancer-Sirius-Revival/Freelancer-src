@@ -152,7 +152,7 @@ enum UITableTipMode
 class CUIFastTable : public CBaseRichTextWin
 {
 public:
-    // param3 of WIN_MSG_PRESS: row << PRESS_ROW_SHIFT | column.
+    // extra of WIN_MSG_PRESS: row << PRESS_ROW_SHIFT | column.
     static constexpr unsigned PRESS_ROW_SHIFT = 16;
     static constexpr unsigned PRESS_COLUMN_MASK = 0xffff;
     static constexpr unsigned PRESS_ROW_MASK = 0xffff0000;
@@ -295,7 +295,7 @@ public:
     ~CUIScrollTable() override;
 
     bool Create(CWin3D* newParent, void* data) override;
-    bool ProcessMessage(unsigned msg, unsigned scrollBar, unsigned param3) override;
+    bool ProcessMessage(unsigned msg, unsigned scrollBar, unsigned extra) override;
 
     // The first fixedRows rows do not scroll. The scroll bar is hidden when all items fit.
     void SetItemCount(unsigned itemCount, unsigned fixedRows);

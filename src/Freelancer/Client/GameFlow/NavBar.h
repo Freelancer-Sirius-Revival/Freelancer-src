@@ -47,7 +47,7 @@ public:
     // Writes the [NavBar] section.
     void SaveINI(FILE* file) override;
     // Handles WIN_NOTIFY_CLICK of a button; control is the button's control.
-    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t param3) override;
+    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t extra) override;
 
     // Creates the buttons of the room that was entered.
     virtual void OnLocationEntered();
@@ -69,8 +69,7 @@ public:
     // Creates the buttons again from the hotspots of the room.
     void Rebuild();
     // Null when all controls of its kind are in use.
-    NavBarButton* AddButton(unsigned type, bool param2, bool roomSwitch,
-                             char const* name, char const* idsName);
+    NavBarButton* AddButton(unsigned type, bool roomSwitch, char const* name, char const* idsName);
     // The first call starts the fade to black; the second one enters the room.
     void SelectRoomButton(NavBarButton* button);
     // Moves the camera to the desk of the selected room and fades in.
@@ -90,7 +89,7 @@ public:
     // name is a script file. ScriptDone runs when it stops.
     void StartScript(char const* name, bool fade, bool letterbox);
     // Called when a script or a camera movement stops.
-    static void __cdecl ScriptDone(void* bar, void* param2, bool param3);
+    static void __cdecl ScriptDone(void* bar, bool aborted);
     // Returns true when the bar handles the click.
     bool CharacterClicked(CCharacterObject* character, CharacterRole role);
     // Replaces the background of the window that opens.

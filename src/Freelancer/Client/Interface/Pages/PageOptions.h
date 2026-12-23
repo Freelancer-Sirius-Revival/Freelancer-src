@@ -12,7 +12,7 @@
 enum MenuState : int;
 class CWinControl;
 
-// param2 of WIN_MSG_COMMAND.
+// value of WIN_MSG_COMMAND.
 enum OptionsCommand
 {
     OPTIONS_CMD_MAIN_MENU = 0x300c
@@ -26,7 +26,7 @@ public:
 
     bool Create(CWin3D* newParent, void* payload) override;
 
-    bool ProcessMessage(unsigned msg, unsigned command, unsigned param3) override;
+    bool ProcessMessage(unsigned msg, unsigned command, unsigned extra) override;
 
     MenuState Result;
     CWinControl* Preferences;

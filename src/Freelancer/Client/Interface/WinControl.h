@@ -33,115 +33,115 @@ class CWireStaticControl;
 // ...); derived classes have further ids.
 enum WinControlProperty
 {
-    WIN_PROP_HIDE = 1,            // param2 == 1 hides, others show
-    WIN_PROP_DISABLE = 2,         // param2 != 0 disables
-    WIN_PROP_TOOL_TIP = 3,         // param2 = string id
-    WIN_PROP_OFFSET = 6,          // param2 = Vector const*; does not move the children
-    WIN_PROP_ORIENTATION = 8,     // param2 = Matrix const* for the mesh
+    WIN_PROP_HIDE = 1,            // value == 1 hides, others show
+    WIN_PROP_DISABLE = 2,         // value != 0 disables
+    WIN_PROP_TOOL_TIP = 3,         // value = string id
+    WIN_PROP_OFFSET = 6,          // value = Vector const*; does not move the children
+    WIN_PROP_ORIENTATION = 8,     // value = Matrix const* for the mesh
     WIN_PROP_GET_INSTANCE = 10,    // returns the engine instance of the mesh
 };
 
 // Property ids of CNNTextControl and CNNEditControl.
 enum WinTextProperty
 {
-    TEXT_PROP_SET_TEXT = 0x1d,      // param2 = wchar_t const*
-    TEXT_PROP_SET_IDS = 0x1e,       // param2 = string id
+    TEXT_PROP_SET_TEXT = 0x1d,      // value = wchar_t const*
+    TEXT_PROP_SET_IDS = 0x1e,       // value = string id
     TEXT_PROP_GET_TEXT = 0x1f,      // returns the text
     TEXT_PROP_GET_LENGTH = 0x20,    // returns the number of characters
     TEXT_PROP_GET_LINE_COUNT = 0x21,
-    TEXT_PROP_TRIM = 0x23,         // param2, param3 = left and right, as float bits
-    TEXT_PROP_CLICKABLE = 0x24,    // param2 != 0
-    TEXT_PROP_TYPEWRITER = 0x50,   // param2 == 1 switches on, param3 = milliseconds per character
+    TEXT_PROP_TRIM = 0x23,         // value, extra = left and right, as float bits
+    TEXT_PROP_CLICKABLE = 0x24,    // value != 0
+    TEXT_PROP_TYPEWRITER = 0x50,   // value == 1 switches on, extra = milliseconds per character
 };
 
 // Property ids of CNNEditControl.
 enum WinEditProperty
 {
-    // param2 == 0 makes it read-only. param3 is the new maximum length, 0 keeps the old one.
+    // value == 0 makes it read-only. extra is the new maximum length, 0 keeps the old one.
     EDIT_PROP_EDITABLE = 0x43,
-    EDIT_PROP_DIGITS_ONLY = 0x44,   // param2 & 1
+    EDIT_PROP_DIGITS_ONLY = 0x44,   // value & 1
 };
 
 // Property ids of CNNStaticControl.
 enum WinStaticProperty
 {
-    STATIC_PROP_SET_ROLL = 0x0d,        // param2 = float bits
+    STATIC_PROP_SET_ROLL = 0x0d,        // value = float bits
     STATIC_PROP_GET_ROLL = 0x0e,
     STATIC_PROP_SET_PITCH = 0x0f,
     STATIC_PROP_GET_PITCH = 0x10,
     STATIC_PROP_SET_YAW = 0x11,
     STATIC_PROP_GET_YAW = 0x12,
-    STATIC_PROP_SET_INSTANCE = 0x17,    // param2 = engine instance; resets the angles
-    STATIC_PROP_COLOURS = 0x18,        // param2 = colour of the mesh, param3 = of the wires
-    STATIC_PROP_ENABLE_ROTATION = 0x1c, // param2 == 1; others also reset the orientation
-    STATIC_PROP_FORCE_RADIUS = 0x4d,    // param2 = unsigned
+    STATIC_PROP_SET_INSTANCE = 0x17,    // value = engine instance; resets the angles
+    STATIC_PROP_COLOURS = 0x18,        // value = colour of the mesh, extra = of the wires
+    STATIC_PROP_ENABLE_ROTATION = 0x1c, // value == 1; others also reset the orientation
+    STATIC_PROP_FORCE_RADIUS = 0x4d,    // value = unsigned
 };
 
 // Property ids of the buttons.
 enum WinButtonProperty
 {
-    BUTTON_PROP_GET_COMMAND = 0x2e,     // *param2 = command
-    BUTTON_TOGGLE_PROP_GET_STATE = 0x2f,       // *param2 = in the second state (bool)
-    BUTTON_TOGGLE_PROP_SET_STATE = 0x30,       // param2 == 0 selects the second state
-    // param2, param3 = sound names of the two states, null keeps the old one.
+    BUTTON_PROP_GET_COMMAND = 0x2e,     // *value = command
+    BUTTON_TOGGLE_PROP_GET_STATE = 0x2f,       // *value = in the second state (bool)
+    BUTTON_TOGGLE_PROP_SET_STATE = 0x30,       // value == 0 selects the second state
+    // value, extra = sound names of the two states, null keeps the old one.
     BUTTON_TOGGLE_PROP_SOUNDS = 0x31,
-    BUTTON_PROP_NO_MESH_RENDER = 0x32,   // param2 != 0
-    BUTTON_PROP_GLOW = 0x35,           // param2 != 0
-    BUTTON_PROP_SPIN = 0x36,           // param2 == 1
+    BUTTON_PROP_NO_MESH_RENDER = 0x32,   // value != 0
+    BUTTON_PROP_GLOW = 0x35,           // value != 0
+    BUTTON_PROP_SPIN = 0x36,           // value == 1
 };
 
 // Property ids of CCargoBarControl.
 enum WinCargoBarProperty
 {
-    BAR_PROP_COLOUR = 0x3f,            // param2 = PackRGBA value
-    BAR_PROP_FILL = 0x40,              // param2 = capacity, param3 = used
-    BAR_PROP_SEGMENTS = 0x41,          // param2 = last segment, param3 = first segment
+    BAR_PROP_COLOUR = 0x3f,            // value = PackRGBA value
+    BAR_PROP_FILL = 0x40,              // value = capacity, extra = used
+    BAR_PROP_SEGMENTS = 0x41,          // value = last segment, extra = first segment
 };
 
 // Property ids of CScrollControl and CUIScroll.
 enum WinScrollProperty
 {
-    SCROLL_PROP_SET_RANGE = 0x37,   // param2 = minimum, param3 = maximum
+    SCROLL_PROP_SET_RANGE = 0x37,   // value = minimum, extra = maximum
     SCROLL_PROP_SET_VALUE = 0x38,
     SCROLL_PROP_GET_MAX = 0x39,     // only CScrollControl
     SCROLL_PROP_GET_MIN = 0x3a,     // only CScrollControl
     SCROLL_PROP_GET_VALUE = 0x3b,
-    // Only CScrollControl. param2 = page size, param3 = step of the buttons (0 = 1).
+    // Only CScrollControl. value = page size, extra = step of the buttons (0 = 1).
     SCROLL_PROP_SET_PAGE = 0x3c,
     SCROLL_PROP_GET_PAGE = 0x3d,    // only CScrollControl
 };
 
-// param2 and param3 of WIN_PROP_RENDER_FLAGS: two flags in the 16-bit halves of each.
+// value and extra of WIN_PROP_RENDER_FLAGS: two flags in the 16-bit halves of each.
 enum WinRenderFlagsArg
 {
-    RENDER_ARG_NO_MESH_RENDER = 0x1,       // param2
-    RENDER_ARG_NO_WIRE_RENDER = 0x10000,   // param2
-    RENDER_ARG_NO_Z_ENABLE = 0x1,          // param3
-    RENDER_ARG_NO_COLORING = 0x10000,     // param3
+    RENDER_ARG_NO_MESH_RENDER = 0x1,       // value
+    RENDER_ARG_NO_WIRE_RENDER = 0x10000,   // value
+    RENDER_ARG_NO_Z_ENABLE = 0x1,          // extra
+    RENDER_ARG_NO_COLORING = 0x10000,     // extra
 };
 
 // Property ids of several controls.
 enum WinSharedProperty
 {
-    // param2 != 0 shows the control as selected.
+    // value != 0 shows the control as selected.
     WIN_PROP_LIT = 0x0c,
     // WinRenderFlagsArg. CNNStaticControl uses all flags, CCargoBarControl only
     // RENDER_ARG_NO_WIRE_RENDER, which hides its border.
     WIN_PROP_RENDER_FLAGS = 0x19,
-    // param2 = ColorRGBA8 const*; param3 == 1 uses it in place of the normal colour.
+    // value = ColorRGBA8 const*; extra == 1 uses it in place of the normal colour.
     WIN_PROP_COLOUR = 0x33,
-    // param2 != 0 draws a disabled control too.
+    // value != 0 draws a disabled control too.
     WIN_PROP_DRAW_INACTIVE = 0x34,
     // Closes a NeuroNet panel without a call of its close callback.
     WIN_PROP_CLOSE_FROM_OUTSIDE = 0x4e,
-    WIN_PROP_BLINK = 0x51,         // param2 != 0
+    WIN_PROP_BLINK = 0x51,         // value != 0
 };
 
-// Sent by a control to SetProperty of its parent. param2 is the control unless noted.
+// Sent by a control to SetProperty of its parent. value is the control unless noted.
 enum WinControlNotify
 {
-    WIN_NOTIFY_SHIP_VIEW_PICK = 0x15,   // CShipViewControl: param2 = engine instance
-    // CShipViewControl: an item was dropped on the hardpoint with the name param2.
+    WIN_NOTIFY_SHIP_VIEW_PICK = 0x15,   // CShipViewControl: value = engine instance
+    // CShipViewControl: an item was dropped on the hardpoint; value = its name.
     WIN_NOTIFY_SHIP_VIEW_DROP = 0x16,
     WIN_NOTIFY_STATIC_CLICK = 0x1a,     // CNNStaticControl: left button
     WIN_NOTIFY_STATIC_DOUBLE_CLICK = 0x1b, // CNNStaticControl: left button
@@ -156,21 +156,14 @@ enum WinControlNotify
     WIN_NOTIFY_CAPTURED_ENTER = 0x2b,  // the mouse came back to it
     WIN_NOTIFY_HIGHLIGHT = 0x2c,      // show the look under the mouse
     WIN_NOTIFY_UNHIGHLIGHT = 0x2d,    // end it
-    // CNNToggleButtonControl: param3 = the new state. The number is that of
+    // CNNToggleButtonControl: extra = the new state. The number is that of
     // BUTTON_TOGGLE_PROP_SET_STATE.
     WIN_NOTIFY_TOGGLED = 0x30,
-    WIN_NOTIFY_SCROLL_VALUE = 0x3e,    // param3 = the new value
-    WIN_NOTIFY_EDIT_CHANGED = 0x45,    // CNNEditControl: param2 = the text, null when it is empty
+    WIN_NOTIFY_SCROLL_VALUE = 0x3e,    // extra = the new value
+    WIN_NOTIFY_EDIT_CHANGED = 0x45,    // CNNEditControl: value = the text, null when it is empty
     WIN_NOTIFY_TEXT_HOVER = 0x46,      // CNNTextControl
     // Asked before the tool tip of the control is shown. Non-zero suppresses it.
     WIN_NOTIFY_TOOL_TIP = 0x4f,
-};
-
-// The original interface has two functions of unknown name. They do nothing.
-struct IDataViewOwner
-{
-    virtual void DataViewSlot0(unsigned param1, unsigned param2) = 0;
-    virtual void DataViewSlot1(unsigned param1) = 0;
 };
 
 // Sets x and y from the size of the mesh.
@@ -254,7 +247,7 @@ constexpr int NO_TOOL_TIP = 0;             // string id
 constexpr int NO_COMMAND = 0;              // a click tells the parent
 constexpr int WIRE_EDGE_DEFAULT = 0;       // all four edges
 
-class CWinControl : public CWin3D, public IDataViewOwner  // retail: WinControl
+class CWinControl : public CWin3D  // retail: WinControl
 {
 public:
     CWinControl();
@@ -268,11 +261,7 @@ public:
     void Destroy() override;
     void Draw() override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
-    bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
-
-    // IDataViewOwner
-    void DataViewSlot0(unsigned param1, unsigned param2) override;
-    void DataViewSlot1(unsigned param1) override;
+    bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
 
     // Reads [BaseFrame] of the file, then creates a child for each further section, with the class
     // of its class_name.
@@ -292,9 +281,9 @@ public:
     virtual void PostDraw();
     virtual void GetAttachOrientation(Matrix* outOrientation);
     virtual void GetAttachPosition(Vector* outPosition);
-    // Sets or gets a property, or receives the notification of a child. param2 and param3 depend on
-    // msg.
-    virtual intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3);
+    // Sets or gets a property, or receives the notification of a child. msg decides what value and
+    // extra are.
+    virtual intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra);
 
     // Typed access to the properties. A control without the property ignores the call.
     void SetVisible(bool visible) { SetProperty(WIN_PROP_HIDE, visible ? 0 : 1, 0); }

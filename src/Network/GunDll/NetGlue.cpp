@@ -325,13 +325,13 @@ bool __stdcall CNetClientGlue::CCallbacks::OnReceiveFilter(unsigned char** data,
 }
 
 // Retail: 0x100082f0
-void __stdcall CNetClientGlue::CCallbacks::Slot5(unsigned long param1, unsigned long param2,
-                                                     unsigned long param3, unsigned long param4)
+void __stdcall CNetClientGlue::CCallbacks::Slot5(unsigned long unusedA, unsigned long unusedB,
+                                                     unsigned long unusedC, unsigned long unusedD)
 {
-    (void)param1;
-    (void)param2;
-    (void)param3;
-    (void)param4;
+    (void)unusedA;
+    (void)unusedB;
+    (void)unusedC;
+    (void)unusedD;
 }
 
 // Retail: 0x10008300

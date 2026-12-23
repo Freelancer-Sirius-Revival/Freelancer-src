@@ -1629,9 +1629,9 @@ Genresult DACOM_API CTextureLibrary::TickAllPlayback(int filter, float deltaSeco
 }
 
 // Retail: 0x06ec3780
-Genresult DACOM_API CTextureLibrary::GetGroupPixelFormat(void* record, void* param2, int* outFormat)
+Genresult DACOM_API CTextureLibrary::GetGroupPixelFormat(void* record, void* unused, int* outFormat)
 {
-    (void)param2;
+    (void)unused;
     TextureEntry* entry = static_cast<TextureEntry*>(record);
     if (entry != nullptr && !entry->Frames.empty())
     {

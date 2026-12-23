@@ -435,7 +435,7 @@ void CNNInventory::Close()
 }
 
 // Retail: 0x0047ade0
-bool CNNInventory::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
+bool CNNInventory::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
 {
     if (msg == WIN_MSG_HIDE)
     {
@@ -445,7 +445,7 @@ bool CNNInventory::ProcessMessage(unsigned msg, unsigned param2, unsigned param3
 
     if (msg == WIN_MSG_SHOW)
     {
-        CWinControl::ProcessMessage(WIN_MSG_SHOW, param2, param3);
+        CWinControl::ProcessMessage(WIN_MSG_SHOW, value, extra);
         if (Dealer != nullptr)
             Dealer->ShowAndActivate();
         Update();
@@ -462,7 +462,7 @@ bool CNNInventory::ProcessMessage(unsigned msg, unsigned param2, unsigned param3
         return true;
     }
 
-    return CWinControl::ProcessMessage(msg, param2, param3);
+    return CWinControl::ProcessMessage(msg, value, extra);
 }
 
 // Retail: 0x004795f0
@@ -1707,13 +1707,13 @@ bool CNNInventory::ShowItemToolTip(CWinControl* control)
 }
 
 // Retail: 0x00479d10
-intptr_t CNNInventory::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CNNInventory::SetProperty(int msg, uintptr_t value, uintptr_t extra)
 {
     switch (msg)
     {
     case WIN_NOTIFY_TOOL_TIP:
     {
-        CWinControl* const control = reinterpret_cast<CWinControl*>(param2);
+        CWinControl* const control = reinterpret_cast<CWinControl*>(value);
         if (control == m_FullCargoBar)
         {
             ShowCargoBarToolTip();
@@ -1726,7 +1726,7 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     case WIN_NOTIFY_UNHIGHLIGHT:
     {
         // The button and the view of a row are highlighted together.
-        CWinControl* const control = reinterpret_cast<CWinControl*>(param2);
+        CWinControl* const control = reinterpret_cast<CWinControl*>(value);
         int row = 0;
         for (; row < NN_INVENTORY_ROWS; ++row)
         {
@@ -1754,49 +1754,49 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     }
 
     case WIN_NOTIFY_SHIP_VIEW_PICK:
-        SelectHardpoint(m_Ship.ShipView->GetHardpointOfInstance((long)param2));
+        SelectHardpoint(m_Ship.ShipView->GetHardpointOfInstance((long)value));
         if (Dealer != nullptr)
             Dealer->ClearSelection();
         break;
 
     case WIN_NOTIFY_SHIP_VIEW_DROP:
         if (IsPlayerDocked())
-            DropOnHardpoint(reinterpret_cast<char const*>(param2));
+            DropOnHardpoint(reinterpret_cast<char const*>(value));
         break;
 
     case INV_PROP_SHOW_SHIP_PACKAGE:
         if (Dealer != nullptr)
-            Dealer->ShowShipPackage((unsigned)param2);
+            Dealer->ShowShipPackage((unsigned)value);
         break;
 
     case INV_PROP_SET_TRADE_MODE:
         if (Dealer != nullptr)
         {
-            Dealer->TradeMode = (NNTradeMode)param2;
+            Dealer->TradeMode = (NNTradeMode)value;
         }
         break;
 
     case INV_PROP_OPEN:
-        // param2 is the argument of the callback param3.
-        Open(reinterpret_cast<void*>(param2), reinterpret_cast<NNInventoryResultFn>(param3));
+        // extra is the callback, value its argument.
+        Open(reinterpret_cast<void*>(value), reinterpret_cast<NNInventoryResultFn>(extra));
         break;
 
     case WIN_NOTIFY_EDIT_CHANGED:
     {
-        wchar_t const* const text = reinterpret_cast<wchar_t const*>(param2);
+        wchar_t const* const text = reinterpret_cast<wchar_t const*>(value);
         if (text == nullptr)
         {
             m_QuantityControl[JETTISON_SLIDER]->SetScrollValue(1);
             break;
         }
-        int value = 0;
-        swscanf(text, L"%d", &value);
-        if (value < 1)
+        int number = 0;
+        swscanf(text, L"%d", &number);
+        if (number < 1)
             m_JettisonQuantity = 1;
-        else if (value > m_JettisonMaxQuantity)
+        else if (number > m_JettisonMaxQuantity)
             m_JettisonQuantity = m_JettisonMaxQuantity;
         else
-            m_JettisonQuantity = value;
+            m_JettisonQuantity = number;
         swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", m_JettisonQuantity);
         if (_wcsicmp(text, m_TextScratch) != 0)
             m_QuantityControl[JETTISON_EDIT]->SetText(m_TextScratch);
@@ -1806,16 +1806,16 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 
     case WIN_NOTIFY_SCROLL_VALUE:
     {
-        CWinControl* const slider = reinterpret_cast<CWinControl*>(param2);
+        CWinControl* const slider = reinterpret_cast<CWinControl*>(value);
         if (slider == m_InventoryScroll)
         {
-            m_FirstRow = (int)param3;
+            m_FirstRow = (int)extra;
             break;
         }
         if (slider != m_QuantityControl[JETTISON_SLIDER])
             break;
 
-        m_JettisonQuantity = (int)param3;
+        m_JettisonQuantity = (int)extra;
         if (m_JettisonQuantity < 0)
             m_JettisonQuantity = 0;
         swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", m_JettisonQuantity);
@@ -1826,7 +1826,7 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     case WIN_NOTIFY_STATIC_CLICK:
     case WIN_NOTIFY_CLICK:
     {
-        CWinControl* const control = reinterpret_cast<CWinControl*>(param2);
+        CWinControl* const control = reinterpret_cast<CWinControl*>(value);
         if (control == m_CloseButton)
         {
             NNMainButtonOnModalOpen();
@@ -1912,8 +1912,7 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     EquipDesc* const item = GetSelectedItem();
     Dealer->ClearSelection();
     Dealer->m_Ship.ShipView->SelectEquipDesc(item, true);
-    Dealer->m_Ship.ShipView->SelectInstance(m_Ship.ShipView->GetSelInstance(), false,
-                                          (int)item->ArchID);
+    Dealer->m_Ship.ShipView->SelectInstance(m_Ship.ShipView->GetSelInstance(), false);
     return 0;
 }
 

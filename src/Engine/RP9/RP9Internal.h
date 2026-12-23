@@ -337,7 +337,7 @@ public:
                                       int* outLevels) override;
     Genresult DACOM_API SetTextureLevelData(RpTextureHandle* handle, int level, int srcW, int srcH,
                                             unsigned int pitch, unsigned int* srcFormat,
-                                            const void* pixels, void* param8,
+                                            const void* pixels, void* unused,
                                             void* palette) override;
     Genresult DACOM_API BlitTexture(RpTextureHandle* dstHandle, int dstLevel, RpTextureHandle* srcHandle, int srcLevel) override;
     Genresult DACOM_API BeginScene() override;
@@ -353,17 +353,17 @@ public:
     Genresult DACOM_API GetTextureStageTexture(int stage, RpTextureHandle** outHandle) override;
     Genresult DACOM_API VerifyState() override;
     Genresult DACOM_API DrawPrimitive(unsigned long prim, unsigned int fvf, const void* verts,
-                                      unsigned int count, void* param5) override;
+                                      unsigned int count, void* unused) override;
     Genresult DACOM_API DrawIndexedPrimitiveUp(unsigned long prim, unsigned int fvf,
                                                const void* verts, unsigned int vertCount,
                                                const void* indices, unsigned int indexCount,
-                                               unsigned long param7) override;
+                                               unsigned long unused) override;
     Genresult DACOM_API DrawPrimitiveVB(unsigned long prim, void* vb, unsigned int startVertex,
-                                        unsigned int count, void* param5) override;
+                                        unsigned int count, void* unused) override;
     Genresult DACOM_API DrawIndexedPrimitiveVB(unsigned long prim, void* vb,
                                                unsigned int baseVertex, unsigned int numVerts,
                                                const void* indices, unsigned int indexCount,
-                                               unsigned long param7) override;
+                                               unsigned long unused) override;
     Genresult DACOM_API AddLight(void* handle) override;
     Genresult DACOM_API RemoveLight(void* handle) override;
     Genresult DACOM_API UpdateLight(void* handle) override;
@@ -388,8 +388,8 @@ public:
     Genresult DACOM_API LockIB(void* handle, unsigned int* offset, void** out,
                                unsigned int count) override;
     Genresult DACOM_API UnlockIB(void* handle) override;
-    Genresult DACOM_API SelectIB(void* handle, unsigned int baseVertexIndex, unsigned int param3,
-                                 unsigned int param4) override;
+    Genresult DACOM_API SelectIB(void* handle, unsigned int baseVertexIndex, unsigned int unusedA,
+                                 unsigned int unusedB) override;
     Genresult DACOM_API GetIBCapacity(void* handle, unsigned int* outCapacity) override;
     Genresult DACOM_API IsIBValid(void* handle) override;
 

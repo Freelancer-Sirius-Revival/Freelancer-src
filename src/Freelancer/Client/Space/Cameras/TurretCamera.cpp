@@ -401,7 +401,7 @@ void CTurretCamera::Deactivate()
     DerivedDeactivate();
 }
 
-void CTurretCamera::DrawScene(unsigned layerFlags, unsigned param2)
+void CTurretCamera::DrawScene(unsigned layerFlags, unsigned unused)
 {
-    DrawSceneAndHUD(layerFlags, param2);
+    DrawSceneAndHUD(layerFlags, unused);
 }

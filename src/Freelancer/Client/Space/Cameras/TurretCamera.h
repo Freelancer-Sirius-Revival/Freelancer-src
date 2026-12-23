@@ -15,7 +15,7 @@ struct CTurretCamera : CHUDCamera
     bool Activate(int const* viewRect4) override;
     void Deactivate() override;
     void Update(float deltaSeconds) override;
-    void DrawScene(unsigned layerFlags, unsigned param2) override;
+    void DrawScene(unsigned layerFlags, unsigned unused) override;
     bool OnEvent(unsigned msgID) override;
 
 private:

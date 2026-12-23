@@ -284,7 +284,7 @@ bool CGameCamera::Activate(int const* viewRect4)
 void CGameCamera::ApplyViewport(int const* viewRect4)
 {
     // The viewport no longer has the bars, so the letterbox must set them again.
-    CSpaceCamera::SetViewportEx(viewRect4, 0);
+    CSpaceCamera::SetViewport(viewRect4);
     ForgetLetterboxCamera();
 }
 
@@ -343,7 +343,7 @@ void CHUDCamera::DerivedDeactivate()
 }
 
 // Retail: 0x0051daa0
-void CHUDCamera::DrawScene(unsigned layerFlags, unsigned param2)
+void CHUDCamera::DrawScene(unsigned layerFlags, unsigned /*unused*/)
 {
     if (WatchedObject(m_Watched) == nullptr)
         return;

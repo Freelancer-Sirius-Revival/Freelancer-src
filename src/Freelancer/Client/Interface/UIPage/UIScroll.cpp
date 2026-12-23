@@ -810,21 +810,21 @@ bool CUIScroll::MouseEvent(Win3DMouseEvent const* event)
 }
 
 // Retail: 0x00597350
-intptr_t CUIScroll::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CUIScroll::SetProperty(int msg, uintptr_t value, uintptr_t extra)
 {
     switch (msg)
     {
     case WIN_PROP_OFFSET:
     {
-        SetScrollOffset(reinterpret_cast<Vector const*>(param2));
+        SetScrollOffset(reinterpret_cast<Vector const*>(value));
         InvertAffineTransform(Placement, m_InverseLayout);
         return 1;
     }
     case SCROLL_PROP_SET_RANGE:
     {
         // The integer maximum is included. A range that fits into the page hides the bar.
-        int const minimum = (int)param2;
-        int maximum = (int)param3;
+        int const minimum = (int)value;
+        int maximum = (int)extra;
         m_Page = m_DefaultPage;
         if (maximum - minimum < m_Page)
         {
@@ -842,14 +842,14 @@ intptr_t CUIScroll::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         return 1;
     }
     case SCROLL_PROP_SET_VALUE:
-        m_Value = (float)(int)param2;
+        m_Value = (float)(int)value;
         ClampValues();
         Relayout();
         return 1;
     case SCROLL_PROP_GET_VALUE:
         return (int)m_Value;
     default:
-        return CWinControl::SetProperty(msg, param2, param3);
+        return CWinControl::SetProperty(msg, value, extra);
     }
 }
 

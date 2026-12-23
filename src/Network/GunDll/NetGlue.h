@@ -139,8 +139,8 @@ public:
         void __stdcall OnBeforeSend(CGunEndpoint* endpoint, DWORD** handleOut, unsigned char** data,
                                     unsigned long* size, unsigned long capacity, CGunDP8Client* client) override;
         bool __stdcall OnReceiveFilter(unsigned char** data, unsigned long* size, unsigned long context) override;
-        void __stdcall Slot5(unsigned long param1, unsigned long param2, unsigned long param3,
-                                 unsigned long param4) override;
+        void __stdcall Slot5(unsigned long unusedA, unsigned long unusedB, unsigned long unusedC,
+                                 unsigned long unusedD) override;
         void __stdcall OnSendComplete(unsigned long result, unsigned long asyncHandle, unsigned long sendTime,
                                       unsigned long headerWord, unsigned long context) override;
         void __stdcall OnTerminateSession(unsigned long reason, CGunRecordReader* terminateData,

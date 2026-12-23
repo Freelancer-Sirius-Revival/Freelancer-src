@@ -204,7 +204,7 @@ public:
     void SetPosition(Vector const* newPosition) override;
     bool Create(CWin3D* newParent, void* data) override;
     // WIN_MSG_SHOW opens the map; WIN_MSG_HIDE closes and deletes it.
-    bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
+    bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
 
     // During a briefing USER_CANCEL continues the mission and sends WIN_MSG_HIDE.
     bool OnEvent(unsigned msgID) override;
@@ -212,7 +212,7 @@ public:
     // Starts a drag in the zoomed view, opens the info card on a double click and the object tools
     // on a release, or teleports.
     bool MouseEvent(Win3DMouseEvent const* event) override;
-    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
+    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t scrollValue) override;
     // The base of the object of the current system with this id, 0 for none.
     unsigned ObjectBaseID(unsigned objectID);
     void ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsigned baseID);

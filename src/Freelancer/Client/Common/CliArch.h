@@ -41,7 +41,7 @@ namespace Archetype
         // Null when there is none.
         EffectArch* Activate();
         void ClearLiveEffects();
-        void Apply(unsigned param1);
+        void Apply();
     };
 
     // The base class, also used for archetypes without keys of their own.
@@ -63,7 +63,7 @@ namespace Archetype
         unsigned long Load(int loadMode) override;
         void RealizeMaterials() override;
         void ReleaseResources() override;
-        void LoadHitEffects(unsigned param1) override;
+        void LoadHitEffects() override;
         void ReleaseHitEffects() override;
 
         bool PreloadMaterials(bool applyNow) { return BuildMaterialCache(applyNow); }
@@ -324,7 +324,7 @@ namespace Archetype
 
     protected:
         void ReleaseLiveEffects();
-        void RebuildLiveEffects(unsigned param1);
+        void RebuildLiveEffects();
 
     private:
         CacheString m_HPTrailParent;
@@ -365,7 +365,7 @@ namespace Archetype
         bool Read(INIReader* reader) override;
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
-        void LoadHitEffects(unsigned param1) override;
+        void LoadHitEffects() override;
         void ReleaseHitEffects() override;
 
         // An effect of shield_hit_effects for a hit at this distance, or null.

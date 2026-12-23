@@ -614,13 +614,13 @@ void CPageCharacterSelect::FillRow(unsigned row, CharacterSet::CharacterInfo con
 }
 
 // Retail: 0x00569670
-bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
+bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
 {
     if (msg == WIN_MSG_COMMAND)
     {
         PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
         CharacterSelectLeave direction = CHAR_SELECT_LEAVE_NONE;
-        switch (param2)
+        switch (value)
         {
         case CHAR_SELECT_CMD_BACK:
             direction = CHAR_SELECT_LEAVE_BACK;
@@ -638,7 +638,7 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned param2, unsigne
             break;
         case CHAR_SELECT_CMD_DELETE:
         {
-            unsigned selectedRow = param2;
+            unsigned selectedRow = value;
             if (!m_CharacterTable->GetSelectedRow(&selectedRow))
                 return true;
 
@@ -664,7 +664,7 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned param2, unsigne
 
     if (msg == WIN_MSG_SELECTION_CHANGED)
     {
-        if ((uintptr_t)param2 != reinterpret_cast<uintptr_t>(m_CharacterTable))
+        if ((uintptr_t)value != reinterpret_cast<uintptr_t>(m_CharacterTable))
             return false;
         SelectClickedRow();
         UpdateButtons();
@@ -673,12 +673,12 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned param2, unsigne
 
     if (msg == WIN_MSG_CONFIRM_ANSWER)
     {
-        if (param2 == 0)
+        if (value == 0)
         {
             ProcessMessage(WIN_MSG_COMMAND, CHAR_SELECT_CMD_CONFIRM_NO, 0);
             return true;
         }
-        if (param2 != 1)
+        if (value != 1)
             return true;
         DeleteSelectedCharacter();
         RebuildTable();
@@ -689,10 +689,10 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned param2, unsigne
     if (msg == WIN_MSG_PRESS)
     {
         // A click on a column header sorts by the column, or changes the direction.
-        if ((uintptr_t)param2 != reinterpret_cast<uintptr_t>(m_CharacterTable))
+        if ((uintptr_t)value != reinterpret_cast<uintptr_t>(m_CharacterTable))
             return false;
-        unsigned const column = param3 & CUIFastTable::PRESS_COLUMN_MASK;
-        if ((param3 & CUIFastTable::PRESS_ROW_MASK) != 0 || column >= CHARACTER_COLUMN_COUNT)
+        unsigned const column = extra & CUIFastTable::PRESS_COLUMN_MASK;
+        if ((extra & CUIFastTable::PRESS_ROW_MASK) != 0 || column >= CHARACTER_COLUMN_COUNT)
             return false;
         if (column == m_SortColumn)
             m_Ascending[column] = !m_Ascending[column];
@@ -705,7 +705,7 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned param2, unsigne
 
     if (msg == WIN_MSG_DOUBLE_CLICK)
     {
-        if ((uintptr_t)param2 != reinterpret_cast<uintptr_t>(m_CharacterTable))
+        if ((uintptr_t)value != reinterpret_cast<uintptr_t>(m_CharacterTable))
             return false;
         BeginLeave();
         m_LeaveDirection = CHAR_SELECT_LEAVE_LOAD;

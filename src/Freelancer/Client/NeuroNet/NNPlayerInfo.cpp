@@ -371,13 +371,13 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
 }
 
 // Retail: 0x004a80e0
-intptr_t CNNPlayerInfo::SetProperty(int msg, uintptr_t control, uintptr_t param3)
+intptr_t CNNPlayerInfo::SetProperty(int msg, uintptr_t control, uintptr_t scrollValue)
 {
     if (msg == WIN_NOTIFY_SCROLL_VALUE)
     {
         if (control != reinterpret_cast<uintptr_t>(m_Scroll))
             return 0;
-        m_FirstRow = (int)param3;
+        m_FirstRow = (int)scrollValue;
         return 1;
     }
     if (msg != WIN_NOTIFY_CLICK)
@@ -418,10 +418,10 @@ intptr_t CNNPlayerInfo::SetProperty(int msg, uintptr_t control, uintptr_t param3
 }
 
 // Retail: 0x00475430
-bool CNNPlayerInfo::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
+bool CNNPlayerInfo::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
 {
     if (msg != WIN_MSG_HIDE)
-        return CWinControl::ProcessMessage(msg, param2, param3);
+        return CWinControl::ProcessMessage(msg, value, extra);
 
     CWin3D::Reparent(this, nullptr);
     CWin3D::DeleteTree(this);

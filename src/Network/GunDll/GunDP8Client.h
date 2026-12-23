@@ -93,8 +93,8 @@ public:
     // May replace the data that was received. The glue does not.
     virtual bool __stdcall OnReceiveFilter(unsigned char** data, unsigned long* size, unsigned long context) = 0;
     // Never called.
-    virtual void __stdcall Slot5(unsigned long param1, unsigned long param2,
-                                     unsigned long param3, unsigned long param4) = 0;
+    virtual void __stdcall Slot5(unsigned long unusedA, unsigned long unusedB,
+                                     unsigned long unusedC, unsigned long unusedD) = 0;
     // result is a GunSendResult.
     virtual void __stdcall OnSendComplete(unsigned long result, unsigned long asyncHandle, unsigned long sendTime,
                                           unsigned long headerWord, unsigned long context) = 0;
@@ -117,7 +117,7 @@ public:
     // Always 2.
     virtual unsigned long __stdcall GetKind() = 0;
     virtual unsigned long __stdcall GetLocalPlayerID() = 0;
-    virtual HRESULT __stdcall Close(unsigned long param1) = 0;
+    virtual HRESULT __stdcall Close(unsigned long unused) = 0;
     virtual HRESULT __stdcall GetSendQueueInfo(DWORD* messages, DWORD* bytes, unsigned long priority) = 0;
     virtual HRESULT __stdcall HandleEvent(Gun2::GUNQueueMessage* item, unsigned long context) = 0;
     virtual HRESULT __stdcall CancelEnum(DWORD handle) = 0;
@@ -175,7 +175,7 @@ public:
     void* __stdcall GetGlue() override;
     unsigned long __stdcall GetKind() override;
     unsigned long __stdcall GetLocalPlayerID() override;
-    HRESULT __stdcall Close(unsigned long param1) override;
+    HRESULT __stdcall Close(unsigned long unused) override;
     HRESULT __stdcall GetSendQueueInfo(DWORD* messages, DWORD* bytes, unsigned long priority) override;
     HRESULT __stdcall HandleEvent(Gun2::GUNQueueMessage* item, unsigned long context) override;
     HRESULT __stdcall CancelEnum(DWORD handle) override;

@@ -376,13 +376,13 @@ void CNNMainButton::Draw()
 }
 
 // Retail: 0x0045d550
-intptr_t CNNMainButton::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CNNMainButton::SetProperty(int msg, uintptr_t value, uintptr_t extra)
 {
     if (msg == WIN_NOTIFY_TOOL_TIP && (CButtonScaler::IsActive() || CButtonMover::IsActive()))
     {
         return 1;
     }
-    return CWinControl::SetProperty(msg, param2, param3);
+    return CWinControl::SetProperty(msg, value, extra);
 }
 
 // Retail: 0x0045cae0

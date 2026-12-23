@@ -507,11 +507,9 @@ void CRoomRuntime::ClearCameraMoving()
 }
 
 // Retail: 0x0044d240
-void CRoomRuntime::NotifyControllers(int /*param1*/, int param2, int buttonType)
+void CRoomRuntime::NotifyControllers(int buttonType)
 {
     if (buttonType == -1)
-        return;
-    if (param2 != 3)
         return;
     for (int index = 0; index < m_ControllerCount; ++index)
     {
@@ -620,7 +618,7 @@ bool CRoomRuntime::SnapCamera(char const* cameraName)
 // Does nothing during another movement, or when the camera is already there.
 // Retail: 0x0044ba60
 bool CRoomRuntime::TrackCamera(char const* cameraName, RoomCameraDoneCallback done,
-                               void* doneContext, void* param4)
+                               void* doneContext)
 {
     if (m_CameraMoving)
         return false;
@@ -636,7 +634,6 @@ bool CRoomRuntime::TrackCamera(char const* cameraName, RoomCameraDoneCallback do
     m_CameraFromZFar = SetCameraMoveEnds(info);
     m_CameraDone = done;
     m_CameraDoneContext = doneContext;
-    m_CameraDoneB = param4;
 
     // The camera is already there.
     if (CameraMoveNear(m_CameraToPos.x, m_CameraFromPos.x, CAMERA_POS_EPS) &&
@@ -675,7 +672,7 @@ void CRoomRuntime::UpdateCameraMove(float delta)
         ApplyRoomCameraFrame(orient, &m_CameraToPos, m_CameraToHalfFovX,
                              m_CameraToZNear, m_CameraToZFar);
         if (m_CameraDone != nullptr)
-            m_CameraDone(m_CameraDoneContext, m_CameraDoneB, false);
+            m_CameraDone(m_CameraDoneContext, false);
         return;
     }
 
@@ -705,13 +702,13 @@ bool CRoomRuntime::OnEvent(unsigned msgID)
     ApplyRoomCameraFrame(orient, &m_CameraToPos, m_CameraToHalfFovX, m_CameraToZNear,
                          m_CameraToZFar);
     if (m_CameraDone != nullptr)
-        m_CameraDone(m_CameraDoneContext, m_CameraDoneB, false);
+        m_CameraDone(m_CameraDoneContext, false);
     return true;
 }
 
 // Retail: 0x0044bfd0
 bool CRoomRuntime::TrackScriptCamera(bool stepForward, RoomCameraDoneCallback done,
-                                     void* doneContext, void* param4, bool repeatIfThere)
+                                     void* doneContext, bool repeatIfThere)
 {
     // Moves to the next or the previous of the cameras Camera_Track_1, Camera_Track_2, ... With
     // repeatIfThere a camera at the current position is skipped once.
@@ -722,8 +719,8 @@ bool CRoomRuntime::TrackScriptCamera(bool stepForward, RoomCameraDoneCallback do
     {
         m_TrackCameraIndex = 1;
         if (repeatIfThere && IsCameraAt(FIRST_TRACK))
-            return TrackScriptCamera(stepForward, done, doneContext, param4, false);
-        return TrackCamera(FIRST_TRACK, done, doneContext, param4);
+            return TrackScriptCamera(stepForward, done, doneContext, false);
+        return TrackCamera(FIRST_TRACK, done, doneContext);
     }
 
     if (stepForward)
@@ -731,14 +728,14 @@ bool CRoomRuntime::TrackScriptCamera(bool stepForward, RoomCameraDoneCallback do
         m_TrackCameraIndex += 1;
         sprintf(name, "Camera_Track_%d", m_TrackCameraIndex);
         if (repeatIfThere && IsCameraAt(name))
-            return TrackScriptCamera(stepForward, done, doneContext, param4, false);
-        if (TrackCamera(name, done, doneContext, param4))
+            return TrackScriptCamera(stepForward, done, doneContext, false);
+        if (TrackCamera(name, done, doneContext))
             return true;
         // After the last camera follows the first one.
         m_TrackCameraIndex = 1;
         if (repeatIfThere && IsCameraAt(FIRST_TRACK))
-            return TrackScriptCamera(stepForward, done, doneContext, param4, false);
-        return TrackCamera(FIRST_TRACK, done, doneContext, param4);
+            return TrackScriptCamera(stepForward, done, doneContext, false);
+        return TrackCamera(FIRST_TRACK, done, doneContext);
     }
 
     m_TrackCameraIndex -= 1;
@@ -757,8 +754,8 @@ bool CRoomRuntime::TrackScriptCamera(bool stepForward, RoomCameraDoneCallback do
 
     sprintf(name, "Camera_Track_%d", m_TrackCameraIndex);
     if (repeatIfThere && IsCameraAt(name))
-        return TrackScriptCamera(false, done, doneContext, param4, false);
-    return TrackCamera(name, done, doneContext, param4);
+        return TrackScriptCamera(false, done, doneContext, false);
+    return TrackCamera(name, done, doneContext);
 }
 
 // Retail: 0x0044ad70

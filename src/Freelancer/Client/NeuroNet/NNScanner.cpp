@@ -149,7 +149,7 @@ void CNNScanner::Update()
 }
 
 // Retail: 0x004b7180
-bool CNNScanner::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
+bool CNNScanner::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
 {
     if (msg == WIN_MSG_HIDE)
     {
@@ -157,15 +157,15 @@ bool CNNScanner::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
         Close();
         return true;
     }
-    return CNNInventory::ProcessMessage(msg, param2, param3);
+    return CNNInventory::ProcessMessage(msg, value, extra);
 }
 
 // Retail: 0x004b7050
-intptr_t CNNScanner::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CNNScanner::SetProperty(int msg, uintptr_t value, uintptr_t extra)
 {
     if (msg == WIN_NOTIFY_CLICK)
     {
-        if (param2 == reinterpret_cast<uintptr_t>(m_CloseButton))
+        if (value == reinterpret_cast<uintptr_t>(m_CloseButton))
         {
             ProcessMessage(WIN_MSG_HIDE, 0, 0);
             return 1;
@@ -173,9 +173,9 @@ intptr_t CNNScanner::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     }
     else if (msg == INV_SCANNER_PROP_SET_CARGO)
     {
-        m_Ship.ShipArchID = (unsigned)param3;
+        m_Ship.ShipArchID = (unsigned)extra;
         m_ScannedCargo.Clear();
-        EquipDescList const* const source = reinterpret_cast<EquipDescList const*>(param2);
+        EquipDescList const* const source = reinterpret_cast<EquipDescList const*>(value);
         if (source != &m_ScannedCargo)
             m_ScannedCargo = *source;
         Update();
@@ -185,7 +185,7 @@ intptr_t CNNScanner::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         ShowAndActivate();
     }
 
-    return CNNInventory::SetProperty(msg, param2, param3);
+    return CNNInventory::SetProperty(msg, value, extra);
 }
 
 // Retail: 0x004b6c50

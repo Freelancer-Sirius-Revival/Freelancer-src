@@ -349,9 +349,9 @@ HRESULT __stdcall CGunDP8Client::Connect(const char* host, GunHostPort hostPort,
 // Cancels all operations and closes DirectPlay without waiting for the server. Then posts a
 // TERMINATE_SESSION, also without a DirectPlay object.
 // Retail: 0x100302e0
-HRESULT __stdcall CGunDP8Client::Close(unsigned long param1)
+HRESULT __stdcall CGunDP8Client::Close(unsigned long unused)
 {
-    (void)param1;
+    (void)unused;
     HRESULT result = S_OK;
     if (m_DirectPlay != nullptr)
     {

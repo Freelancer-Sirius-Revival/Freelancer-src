@@ -98,7 +98,7 @@ void CRearViewCamera::Deactivate()
     DerivedDeactivate();
 }
 
-void CRearViewCamera::DrawScene(unsigned layerFlags, unsigned param2)
+void CRearViewCamera::DrawScene(unsigned layerFlags, unsigned unused)
 {
-    DrawSceneAndHUD(layerFlags, param2);
+    DrawSceneAndHUD(layerFlags, unused);
 }

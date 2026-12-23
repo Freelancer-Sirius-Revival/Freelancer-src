@@ -195,7 +195,7 @@ public:
     ~CGunConnectEvMsg() override;
     HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
     HRESULT __stdcall Parse() override;
-    HRESULT __stdcall Init(unsigned long param1, int timeIn);
+    HRESULT __stdcall Init(unsigned long unused, int timeIn);
 
 private:
     int m_Time;
@@ -210,7 +210,7 @@ public:
     ~CGunDisconnectEvMsg() override;
     HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
     HRESULT __stdcall Parse() override;
-    HRESULT __stdcall Init(unsigned long param1);
+    HRESULT __stdcall Init(unsigned long unused);
 };
 
 // <ConnectFailedEv />
@@ -222,7 +222,7 @@ public:
     ~CGunConnectFailedEvMsg() override;
     HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
     HRESULT __stdcall Parse() override;
-    HRESULT __stdcall Init(unsigned long param1);
+    HRESULT __stdcall Init(unsigned long unused);
 };
 
 // <HostData Cx="0x%x" ><HostData >...</HostData> </HostData>

@@ -641,13 +641,13 @@ void CNNButtonControl::ShowToolTip()
 }
 
 // Retail: 0x0055bc30
-intptr_t CNNButtonControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CNNButtonControl::SetProperty(int msg, uintptr_t value, uintptr_t extra)
 {
     switch (msg)
     {
     case WIN_PROP_LIT:
         m_ButtonBits = (unsigned char)((m_ButtonBits & ~BUTTON_SELECTED) |
-                                       (param2 != 0 ? BUTTON_SELECTED : 0));
+                                       (value != 0 ? BUTTON_SELECTED : 0));
         return 0;
     case WIN_NOTIFY_HIGHLIGHT:
         m_ButtonBits = (unsigned char)(m_ButtonBits | BUTTON_FOCUSED);
@@ -656,31 +656,31 @@ intptr_t CNNButtonControl::SetProperty(int msg, uintptr_t param2, uintptr_t para
         m_ButtonBits = (unsigned char)(m_ButtonBits & ~BUTTON_FOCUSED);
         return 0;
     case BUTTON_PROP_GET_COMMAND:
-        *reinterpret_cast<int*>(param2) = m_CommandID;
+        *reinterpret_cast<int*>(value) = m_CommandID;
         return 0;
     case BUTTON_PROP_NO_MESH_RENDER:
         m_ButtonOptionBits = (unsigned char)((m_ButtonOptionBits & ~BUTTON_NO_MESH_RENDER) |
-                                             (param2 != 0 ? BUTTON_NO_MESH_RENDER : 0));
+                                             (value != 0 ? BUTTON_NO_MESH_RENDER : 0));
         return 0;
     case WIN_PROP_COLOUR:
-        m_Colour = *reinterpret_cast<ColorRGBA8 const*>(param2);
-        m_UseColour = param3 == 1;
+        m_Colour = *reinterpret_cast<ColorRGBA8 const*>(value);
+        m_UseColour = extra == 1;
         return 0;
     case WIN_PROP_DRAW_INACTIVE:
         m_ButtonOptionBits = (unsigned char)((m_ButtonOptionBits & ~BUTTON_DRAW_WHILE_INACTIVE) |
-                                             (param2 != 0 ? BUTTON_DRAW_WHILE_INACTIVE : 0));
+                                             (value != 0 ? BUTTON_DRAW_WHILE_INACTIVE : 0));
         return 0;
     case BUTTON_PROP_GLOW:
-        m_Glow = param2 != 0;
+        m_Glow = value != 0;
         return 0;
     case BUTTON_PROP_SPIN:
-        m_Spin = param2 == 1;
+        m_Spin = value == 1;
         return 0;
     case WIN_PROP_BLINK:
-        m_Blink = param2 != 0;
+        m_Blink = value != 0;
         return 0;
     default:
-        return CWinControl::SetProperty(msg, param2, param3);
+        return CWinControl::SetProperty(msg, value, extra);
     }
 }
 
@@ -1032,13 +1032,13 @@ bool CNNToggleButtonControl::MouseEvent(Win3DMouseEvent const* event)
 
 // Setting the state does not notify the parent.
 // Retail: 0x0055cf90
-intptr_t CNNToggleButtonControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CNNToggleButtonControl::SetProperty(int msg, uintptr_t value, uintptr_t extra)
 {
     switch (msg)
     {
     case WIN_PROP_OFFSET:
     {
-        Offset = *reinterpret_cast<Vector const*>(param2);
+        Offset = *reinterpret_cast<Vector const*>(value);
         if (HasInstance(this))
         {
             Vector placed;
@@ -1055,28 +1055,28 @@ intptr_t CNNToggleButtonControl::SetProperty(int msg, uintptr_t param2, uintptr_
             DALib::g_Engine->SetInstancePosition(m_ToggleMesh.EngineInstance, &placed);
             DALib::g_Engine->UpdateInstance(m_ToggleMesh.EngineInstance, 0, 0.0f);
         }
-        return CNNButtonControl::SetProperty(msg, param2, param3);
+        return CNNButtonControl::SetProperty(msg, value, extra);
     }
     case BUTTON_TOGGLE_PROP_GET_STATE:
-        *reinterpret_cast<bool*>(param2) = m_SecondState;
+        *reinterpret_cast<bool*>(value) = m_SecondState;
         return 0;
     case BUTTON_TOGGLE_PROP_SET_STATE:
-        m_SecondState = param2 == 0;
+        m_SecondState = value == 0;
         return 0;
     case BUTTON_TOGGLE_PROP_SOUNDS:
-        if (param2 != 0)
+        if (value != 0)
         {
-            m_SoundState0.assign(reinterpret_cast<char const*>(param2));
+            m_SoundState0.assign(reinterpret_cast<char const*>(value));
             m_UISoundSlotState0 = FindUISoundSlot(m_SoundState0.c_str());
         }
-        if (param3 != 0)
+        if (extra != 0)
         {
-            m_SoundState1.assign(reinterpret_cast<char const*>(param3));
+            m_SoundState1.assign(reinterpret_cast<char const*>(extra));
             m_UISoundSlotState1 = FindUISoundSlot(m_SoundState1.c_str());
         }
         return 0;
     default:
-        return CNNButtonControl::SetProperty(msg, param2, param3);
+        return CNNButtonControl::SetProperty(msg, value, extra);
     }
 }
 

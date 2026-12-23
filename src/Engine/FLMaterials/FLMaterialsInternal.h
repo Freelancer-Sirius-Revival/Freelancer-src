@@ -110,7 +110,7 @@ public:
     Genresult DACOM_API SetParameterValue(unsigned long index,
                                           const ShadingPropertyValue* value) override;
     Genresult __thiscall InitializeFromDescriptor(void* desc) override;
-    Genresult __thiscall ApplyInitialRenderStates(void* param1) override;
+    Genresult __thiscall ApplyInitialRenderStates(void* unused) override;
     Genresult __thiscall Setup() override;
     bool __thiscall ValueWithinDeclaredRange(unsigned long index,
                                              const ShadingPropertyRecord* entry,
@@ -477,7 +477,7 @@ public:
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
     Genresult __thiscall InitializeFromDescriptor(void* desc) override;
-    Genresult __thiscall ApplyInitialRenderStates(void* param1) override;
+    Genresult __thiscall ApplyInitialRenderStates(void* unused) override;
     Genresult __thiscall StoreParameterValue(unsigned long index,
                                              const ShadingPropertyRecord* entry,
                                              const ShadingPropertyValue* value) override;

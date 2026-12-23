@@ -46,7 +46,7 @@ public:
     void RefreshAttachment() override;
     void GetAttachOrientation(Matrix* outOrientation) override;
     void GetAttachPosition(Vector* outPosition) override;
-    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
+    intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
 
     void SetCapacity(float value) { m_Capacity = value; }
     void SetUsed(float value) { m_Used = value; }

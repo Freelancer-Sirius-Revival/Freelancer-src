@@ -24,11 +24,10 @@ inline Genresult PipelineSetModelview(IRenderPipeline* pipeline, const Transform
 }
 
 inline Genresult PipelineDrawPrimitiveVB(IRenderPipeline* pipeline, unsigned long prim, void* vb,
-                                          unsigned long startVertex, unsigned long count,
-                                          void* param6)
+                                          unsigned long startVertex, unsigned long count)
 {
     return pipeline->DrawPrimitiveVB(prim, vb, (unsigned int)startVertex,
-                                     (unsigned int)count, param6);
+                                     (unsigned int)count, nullptr);
 }
 
 inline Genresult PipelineSetPerspective(IRenderPipeline* pipeline, float fovDeg, float aspect,

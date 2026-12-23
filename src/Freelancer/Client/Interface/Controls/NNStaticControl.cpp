@@ -387,7 +387,7 @@ void CNNStaticControl::Draw()
         Vector const behind = {0.0f, 0.0f, WINDOW_DEPTH};
         m_MeshHolder.SetPosition(&behind);
         DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
-        m_Camera.SetViewportEx(rect, 1);
+        m_Camera.SetViewport(rect);
         CSpaceCamera const* const sceneCamera = Win3DGetCamera();
         m_Camera.ZNear = sceneCamera->ZNear;
         m_Camera.ZFar = sceneCamera->ZFar;
@@ -536,39 +536,48 @@ void CNNStaticControl::ShowToolTip()
 
 // The angles are radians as float bits. Setting one also sets its start angle.
 // Retail: 0x00589050
-intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t value, uintptr_t extra)
 {
     switch (msg)
     {
     case STATIC_PROP_SET_ROLL:
+    {
+        float const angle = BitCast<float>(value);
         if (HasInstance(this))
-            TurnInstanceAngle(this, 0, 1, m_CurRoll, BitCast<float>(param2));
-        m_CurRoll = BitCast<float>(param2);
-        m_StartYpr.z = BitCast<float>(param2);
+            TurnInstanceAngle(this, 0, 1, m_CurRoll, angle);
+        m_CurRoll = angle;
+        m_StartYpr.z = angle;
         return 0;
+    }
     case STATIC_PROP_GET_ROLL:
         return BitCast<intptr_t>(m_CurRoll);
     case STATIC_PROP_SET_PITCH:
+    {
+        float const angle = BitCast<float>(value);
         if (HasInstance(this))
-            TurnInstanceAngle(this, 1, 2, m_CurPitch, BitCast<float>(param2));
-        m_CurPitch = BitCast<float>(param2);
-        m_StartYpr.y = BitCast<float>(param2);
+            TurnInstanceAngle(this, 1, 2, m_CurPitch, angle);
+        m_CurPitch = angle;
+        m_StartYpr.y = angle;
         return 0;
+    }
     case STATIC_PROP_GET_PITCH:
         return BitCast<intptr_t>(m_CurPitch);
     case STATIC_PROP_SET_YAW:
+    {
+        float const angle = BitCast<float>(value);
         if (HasInstance(this))
-            TurnInstanceAngle(this, 2, 0, m_CurYaw, BitCast<float>(param2));
-        m_CurYaw = BitCast<float>(param2);
-        m_StartYpr.x = BitCast<float>(param2);
+            TurnInstanceAngle(this, 2, 0, m_CurYaw, angle);
+        m_CurYaw = angle;
+        m_StartYpr.x = angle;
         return 0;
+    }
     case STATIC_PROP_GET_YAW:
         return BitCast<intptr_t>(m_CurYaw);
     case STATIC_PROP_SET_INSTANCE:
     {
         // The control takes over the instance.
         m_MeshHolder.ReleaseWithAnim();
-        m_MeshHolder.EngineInstance = param2;
+        m_MeshHolder.EngineInstance = value;
         m_StartYpr = {0.0f, 0.0f, 0.0f};
         m_CurRoll = 0.0f;
         m_CurPitch = 0.0f;
@@ -579,19 +588,19 @@ intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t param2, uintptr_t para
     }
     case STATIC_PROP_COLOURS:
         m_UseColours = true;
-        m_MeshColour = *reinterpret_cast<ColorRGBA8 const*>(param2);
-        m_WireColour = *reinterpret_cast<ColorRGBA8 const*>(param3);
+        m_MeshColour = *reinterpret_cast<ColorRGBA8 const*>(value);
+        m_WireColour = *reinterpret_cast<ColorRGBA8 const*>(extra);
         return 0;
     case WIN_PROP_RENDER_FLAGS:
-        // param2 holds NO_MESH_RENDER and NO_WIRE_RENDER, param3 NO_Z_ENABLE and NO_COLORING.
-        m_NoMeshRender = (param2 & RENDER_FLAGS_LOW_WORD) != 0;
-        m_NoWireRender = (param2 >> RENDER_FLAGS_HIGH_WORD_SHIFT) != 0;
-        m_NoZEnable = (param3 & RENDER_FLAGS_LOW_WORD) != 0;
-        m_NoColoring = (param3 >> RENDER_FLAGS_HIGH_WORD_SHIFT) != 0;
+        // value holds NO_MESH_RENDER and NO_WIRE_RENDER, extra NO_Z_ENABLE and NO_COLORING.
+        m_NoMeshRender = (value & RENDER_FLAGS_LOW_WORD) != 0;
+        m_NoWireRender = (value >> RENDER_FLAGS_HIGH_WORD_SHIFT) != 0;
+        m_NoZEnable = (extra & RENDER_FLAGS_LOW_WORD) != 0;
+        m_NoColoring = (extra >> RENDER_FLAGS_HIGH_WORD_SHIFT) != 0;
         return 0;
     case STATIC_PROP_ENABLE_ROTATION:
     {
-        m_EnableRotation = param2 == 1;
+        m_EnableRotation = value == 1;
         if (m_EnableRotation)
             return 0;
         Matrix const identity = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f};
@@ -599,10 +608,10 @@ intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t param2, uintptr_t para
         return 0;
     }
     case STATIC_PROP_FORCE_RADIUS:
-        m_ForceRadius = (float)(unsigned long long)(unsigned)param2;
+        m_ForceRadius = (float)(unsigned long long)(unsigned)value;
         return 0;
     default:
-        return CWinControl::SetProperty(msg, param2, param3);
+        return CWinControl::SetProperty(msg, value, extra);
     }
 }
 

@@ -66,7 +66,7 @@ public:
     void Update() override;
     void UpdateInactive() override;
     void Draw() override;
-    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t param3) override;
+    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t extra) override;
 
     bool OnEvent(unsigned msgID) override;
 

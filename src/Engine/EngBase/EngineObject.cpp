@@ -509,16 +509,16 @@ const Transform* DACOM_API CEngineObject::GetInstanceTransform(InstanceIndex ins
 
 // Returns the translation of the identity transform, not its matrix.
 // Retail: 0x06621c30
-float* DACOM_API CEngineObject::GetIdentityMatrix(void* param1)
+float* DACOM_API CEngineObject::GetIdentityMatrix(void* unused)
 {
-    (void)param1;
+    (void)unused;
     return &g_IdentityTransform.translation.x;
 }
 
 // Retail: 0x06621c30
-float* DACOM_API CEngineObject::GetIdentityMatrix2(void* param1)
+float* DACOM_API CEngineObject::GetIdentityMatrix2(void* unused)
 {
-    (void)param1;
+    (void)unused;
     return &g_IdentityTransform.translation.x;
 }
 

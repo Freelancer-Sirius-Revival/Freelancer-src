@@ -970,7 +970,7 @@ bool CHUD_Status::MouseEvent(Win3DMouseEvent const* event)
 
 // A click on a row switches the weapon on or off.
 // Retail: 0x004db1c0
-intptr_t CHUD_Status::SetProperty(int msg, uintptr_t control, uintptr_t param3)
+intptr_t CHUD_Status::SetProperty(int msg, uintptr_t control, uintptr_t extra)
 {
     if (msg == WIN_NOTIFY_CLICK)
     {
@@ -1001,12 +1001,12 @@ intptr_t CHUD_Status::SetProperty(int msg, uintptr_t control, uintptr_t param3)
     {
         if (!HUDIsMousePickBlocked() && control == reinterpret_cast<uintptr_t>(m_WeaponListScroll))
         {
-            m_WeaponTopRow = (int)param3;
+            m_WeaponTopRow = (int)extra;
             m_RefreshTimer = s_RefreshSeconds;
         }
     }
 
-    return CHUDTargetBase::SetProperty(msg, control, param3);
+    return CHUDTargetBase::SetProperty(msg, control, extra);
 }
 
 // Helpers local to this file.

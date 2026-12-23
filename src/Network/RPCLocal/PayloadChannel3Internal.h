@@ -45,7 +45,7 @@ void Fill(CClientSetManeuverPacket& packet, const SetManeuverInfo& info);
 void Fill(CClientRequestEventPacket& packet, RequestEventType eventType, unsigned int shipID, unsigned int targetID,
           unsigned int secondID, bool noTimeout);
 void Fill(CClientRequestCancelPacket& packet, RequestEventType eventType, unsigned int shipID, unsigned int targetID,
-          unsigned long param4);
+          unsigned long unusedValue);
 void Fill(CClientCommCompletePacket& packet, unsigned int senderID, unsigned int receiverID,
           unsigned int msgID, CommResult result);
 void Fill(CClientCreateNewCharacterPacket& packet, const CreateCharacterInfo& info);

@@ -595,7 +595,7 @@ void IBehaviorManager::UpdateCurrentBehaviorCruise(bool on)
         return;
     }
 
-    ObjAffectOf(OwnerObject())->PlayShipVoice(SHIP_VOICE_CRUISE_BLOCKED, 0);
+    ObjAffectOf(OwnerObject())->PlayShipVoice(SHIP_VOICE_CRUISE_BLOCKED);
 }
 
 // In level camera mode the input is turned into ship space. m_LastCommandedDirection keeps the

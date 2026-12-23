@@ -130,7 +130,7 @@ namespace
     }
 
     // Retail: 0x00445d30
-    void __cdecl OnBehaviorScriptStopped(void* context, void* /*param2*/, bool /*param3*/)
+    void __cdecl OnBehaviorScriptStopped(void* context, bool /*aborted*/)
     {
         OpenRoleDealer(static_cast<CCharacterObject*>(context)->GetRole());
     }
@@ -800,7 +800,6 @@ GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, bool
     sequence->SetPriority(0);
     sequence->SetCallback(nullptr);
     sequence->SetCallbackContext(nullptr);
-    sequence->SetCallbackB(nullptr);
     if (placementName != nullptr)
         sequence->SetName(placementName);
     return sequence;
@@ -1134,8 +1133,7 @@ CCharacterObject* CreateCharacterObject(CharacterProperties const& props, CharPl
 // Retail: 0x00435dd0
 void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* room,
                                   CharPlaceInfo const* placement, unsigned behaviorKey,
-                                  void(__cdecl* callback)(void*, void*, bool),
-                                  void* callbackA)
+                                  GFScriptSequence::StopCallback callback, void* context)
 {
     unsigned const roomID = (room != nullptr) ? room->GetRoomID() : 0;
     char const* const placementName = (placement != nullptr) ? placement->Name : nullptr;
@@ -1194,10 +1192,9 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
     sequence->SetName(placementName);
     sequence->SetPriority(0);
     sequence->SetCallback(callback);
-    sequence->SetCallbackB(nullptr);
     sequence->SetDuckAmbient(true);
     sequence->SetDuckMusic(true);
-    sequence->SetCallbackContext(callbackA);
+    sequence->SetCallbackContext(context);
     sequence->SetLocation(behavior->RelocateLocationID);
     sequence->SetSkippable(behavior->GenericScript != 0);
     sequence->SetRTCID(behavior->RTCID);

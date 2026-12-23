@@ -26,8 +26,8 @@ namespace PhySys
         // Retail: 0x06289340
         ~CPhySurfaceManager() override {}
 
-        void get_all_ledges_within_radius(const float* center3, float radius, void* param3,
-                                          void* param4, void* param5,
+        void get_all_ledges_within_radius(const float* center3, float radius, void* rootLedge,
+                                          void* otherObject, void* otherSingleLedge,
                                           IVP_SurfaceManager_OutList* outList) override;
         void get_all_terminal_ledges(IVP_SurfaceManager_OutList* outList) override;
         void insert_all_ledges_hitting_ray(IVP_Ray_Solver* raySolver, IVP_Real_Object* realObject) override;
@@ -78,11 +78,12 @@ namespace
 } // namespace
 
 // Retail: 0x06285f10
-void PhySys::CPhySurfaceManager::get_all_ledges_within_radius(const float* center3, float radius, void* param3,
-                                                             void* param4, void* param5,
+void PhySys::CPhySurfaceManager::get_all_ledges_within_radius(const float* center3, float radius, void* rootLedge,
+                                                             void* otherObject, void* otherSingleLedge,
                                                              IVP_SurfaceManager_OutList* outList)
 {
-    IVP_SurfaceManager_Polygon::get_all_ledges_within_radius(center3, radius, param3, param4, param5, outList);
+    IVP_SurfaceManager_Polygon::get_all_ledges_within_radius(center3, radius, rootLedge, otherObject,
+                                                             otherSingleLedge, outList);
     PhySys_DropDetachedLedges(m_Owner, outList);
 }
 

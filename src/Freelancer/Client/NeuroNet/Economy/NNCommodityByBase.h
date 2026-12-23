@@ -70,7 +70,7 @@ public:
     bool Create(CWin3D* newParent, void* data) override;
     // Closes the window when another one opens.
     void Update() override;
-    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t param3) override;
+    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t scrollValue) override;
 
     bool OnEvent(unsigned msgID) override;
 

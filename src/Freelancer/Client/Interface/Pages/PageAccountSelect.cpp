@@ -222,7 +222,7 @@ void CPageAccountSelect::Update()
 
 // Only the buttons make a sound.
 // Retail: 0x00573010
-bool CPageAccountSelect::ProcessMessage(unsigned msg, unsigned command, unsigned /*param3*/)
+bool CPageAccountSelect::ProcessMessage(unsigned msg, unsigned command, unsigned /*extra*/)
 {
     if (msg == WIN_MSG_COMMAND)
     {

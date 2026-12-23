@@ -103,7 +103,7 @@ public:
     void Update() override;
 
     // Returns 0 for a message that it does not handle.
-    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
+    intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
 
     void SetQuantity(int count);
 
@@ -112,7 +112,7 @@ public:
     void ShowErrorText(unsigned ids, int formatValue);
 
     // Resets the quantity and the selection of the partner.
-    void SelectDealerRow(int row, int param2);
+    void SelectDealerRow(int row);
 
     // The client computes the new credits and sends the loadout and state of the new ship.
     void BuyShip();

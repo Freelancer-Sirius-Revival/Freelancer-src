@@ -609,7 +609,6 @@ void CObjectShip::PlayLaunchScript()
     sequence->SetTransition(true);
     sequence->SetCallback(&CObjectShip::OnScriptStopped);
     sequence->SetCallbackContext(this);
-    sequence->SetCallbackB(nullptr);
     sequence->Play();
     m_ScriptState = SHIP_SCRIPT_LAUNCHING;
     RequestGameflowLaunch();
@@ -631,14 +630,13 @@ void CObjectShip::PlayLandingScript(char const* script)
     sequence->SetPriority(1);
     sequence->SetCallback(&CObjectShip::OnScriptStopped);
     sequence->SetCallbackContext(this);
-    sequence->SetCallbackB(nullptr);
     sequence->SetPropsToRoom(true);
     sequence->Play();
     m_ScriptState = SHIP_SCRIPT_LANDING;
 }
 
 // Retail: 0x00448270
-void __cdecl CObjectShip::OnScriptStopped(void* shipPtr, void* /*param2*/, bool /*param3*/)
+void __cdecl CObjectShip::OnScriptStopped(void* shipPtr, bool /*aborted*/)
 {
     CObjectShip* const ship = static_cast<CObjectShip*>(shipPtr);
     if (ship->m_ScriptState == SHIP_SCRIPT_NONE)

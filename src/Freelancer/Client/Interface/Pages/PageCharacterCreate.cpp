@@ -375,7 +375,7 @@ void CPageCharacterCreate::Confirm()
 
 // The buttons store the name, Back too; Escape does not.
 // Retail: 0x00561630
-bool CPageCharacterCreate::ProcessMessage(unsigned msg, unsigned command, unsigned /*param3*/)
+bool CPageCharacterCreate::ProcessMessage(unsigned msg, unsigned command, unsigned /*extra*/)
 {
     bool back = false;
     bool confirm = false;

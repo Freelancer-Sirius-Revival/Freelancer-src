@@ -76,7 +76,7 @@ Choose a name only when the code and its callers show the purpose. Until then, u
 
 - field: its offset in the original, `Field_0x10`, with a comment on which code writes and reads it
 - virtual function: its index in the interface, `Slot5`
-- parameter: its position, `param2`
+- parameter: what the function does with it (`flags`, `offset`), or `unused` when nothing reads it
 
 Padding bytes of a packet or file record are `Pad_0x10`. A value that is sent or stored but never read starts with `Unused` (`UnusedZero`, `UnusedFlag`).
 

@@ -518,7 +518,7 @@ void CShipViewControl::Draw()
     EngineLightApplyList(m_Lights, (unsigned)m_LightCount, AsCamera(&m_Camera), nullptr);
 
     m_Camera.SetFovY(m_FovY);
-    m_Camera.SetViewportEx(m_ScreenRect, 1);
+    m_Camera.SetViewport(m_ScreenRect);
     int savedViewport[4];
     Win3DGetViewport(WIN3D_QUERY_VIEWPORT, savedViewport);
     ICamera* const viewCamera = AsCamera(&m_Camera);
@@ -950,7 +950,7 @@ bool CShipViewControl::LoadShip(IDString const* newShipID, bool fixedDistance, b
 }
 
 // Retail: 0x00585bd0
-void CShipViewControl::SelectInstance(long newSelection, bool /*flag*/, int /*param3*/)
+void CShipViewControl::SelectInstance(long newSelection, bool /*flag*/)
 {
     if (newSelection == -1)
         return;
@@ -1178,7 +1178,7 @@ void CShipViewControl::ComputeScreenRect(Vector const* position, bool setCamera)
     if (!setCamera)
         return;
 
-    m_Camera.SetViewportEx(m_ScreenRect, 1);
+    m_Camera.SetViewport(m_ScreenRect);
     m_Camera.ZNear = PREVIEW_Z_NEAR;
     m_Camera.ZFar = PREVIEW_Z_FAR;
 }

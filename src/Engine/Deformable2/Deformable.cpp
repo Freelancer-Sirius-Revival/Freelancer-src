@@ -93,7 +93,7 @@ CDeformable::CDeformable()
 
 // Retail: 0x065f1e50
 Genresult DACOM_API CDeformable::Create(void** outInstance, DeformPartTable* parts, void* forwardSink, void* sinkContext,
-                                        void* /*param5*/)
+                                        void* /*unused*/)
 {
     if (parts->Count <= 0)
         return GR_INVALID_PARMS;
@@ -112,9 +112,9 @@ Genresult DACOM_API CDeformable::Create(void** outInstance, DeformPartTable* par
 
 // Retail: 0x065f1860
 Genresult DACOM_API CDeformable::CreateAlias(void** outInstance, DeformPartTable* parts, void* forwardSink,
-                                                   void* sinkContext, void* param5)
+                                                   void* sinkContext, void* unused)
 {
-    return Create(outInstance, parts, forwardSink, sinkContext, param5);
+    return Create(outInstance, parts, forwardSink, sinkContext, unused);
 }
 
 // Helpers local to this file.

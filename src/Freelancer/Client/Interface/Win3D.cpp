@@ -410,7 +410,7 @@ bool CWin3D::CharEvent(unsigned /*WParam*/, unsigned /*LParam*/)
 }
 
 // Retail: 0x004b50e0
-bool CWin3D::ProcessMessage(unsigned /*msg*/, unsigned /*param2*/, unsigned /*param3*/)
+bool CWin3D::ProcessMessage(unsigned /*msg*/, unsigned /*value*/, unsigned /*extra*/)
 {
     return false;
 }
@@ -569,7 +569,7 @@ void Win3DSetViewportSize(int width, int height)
     viewRect[1] = 0;
     viewRect[2] = width - 1;
     viewRect[3] = height - 1;
-    Win3DGetCamera()->SetViewportEx(viewRect, 1);
+    Win3DGetCamera()->SetViewport(viewRect);
 }
 
 // Retail: 0x0059daa0
@@ -808,14 +808,14 @@ CWin3D* Win3DPickWithin(CWin3D* capture, Vector const* ray)
 }
 
 // Retail: 0x0059df40
-bool Win3DBroadcast(unsigned msg, unsigned param2, unsigned param3)
+bool Win3DBroadcast(unsigned msg, unsigned value, unsigned extra)
 {
     bool handled = false;
     for (CWin3D* const object : s_Registry)
     {
         if (object == nullptr)
             continue;
-        handled = object->ProcessMessage(msg, param2, param3);
+        handled = object->ProcessMessage(msg, value, extra);
         if (handled)
             break;
     }

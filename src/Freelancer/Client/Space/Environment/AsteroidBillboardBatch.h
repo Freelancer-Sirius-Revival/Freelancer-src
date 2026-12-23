@@ -22,8 +22,8 @@ struct BillboardVertexCursor
 {
     explicit BillboardVertexCursor(int stride);
 
-    // To the next vertex. The argument is not used.
-    void Advance(int param1);
+    // To the next vertex.
+    void Advance();
 
     unsigned char* Ptr;
     int Stride;

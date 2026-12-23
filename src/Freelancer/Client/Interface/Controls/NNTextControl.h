@@ -58,7 +58,7 @@ public:
 
     virtual void Draw() override;
 
-    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
+    intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
 
     // The characters appear one after the other, msPerCharacter milliseconds apart.
     void SetTypewriter(bool on, int msPerCharacter)
@@ -152,7 +152,7 @@ public:
     void Update() override;
     // Enter, Backspace and characters.
     bool KeyEvent(unsigned key, unsigned char* modifiers) override;
-    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
+    intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
 
     void RemoveCursor();
 

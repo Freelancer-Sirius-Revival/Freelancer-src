@@ -96,7 +96,7 @@ public:
     // dpConnect: shows the damage of the player's ship.
     bool LoadShip(IDString const* shipID, bool fixedDistance, bool dpConnect);
     // -1 changes nothing.
-    void SelectInstance(long newSelection, bool flag, int param3);
+    void SelectInstance(long newSelection, bool flag);
     // These three only clear the selected instance.
     void SelectHPClass(int hpClass, Archetype::CEquipmentArchetype const* weapon,
                        Archetype::CEquipmentArchetype const* shield, bool flag);

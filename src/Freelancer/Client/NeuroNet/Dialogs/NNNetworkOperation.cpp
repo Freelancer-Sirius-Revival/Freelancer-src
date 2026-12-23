@@ -95,7 +95,7 @@ bool CNNNetworkOperation::KeyEvent(unsigned key, unsigned char* modifiers)
 }
 
 // Retail: 0x00472390
-intptr_t CNNNetworkOperation::SetProperty(int /*msg*/, uintptr_t /*param2*/, uintptr_t /*param3*/)
+intptr_t CNNNetworkOperation::SetProperty(int /*msg*/, uintptr_t /*value*/, uintptr_t /*extra*/)
 {
     return 0;
 }

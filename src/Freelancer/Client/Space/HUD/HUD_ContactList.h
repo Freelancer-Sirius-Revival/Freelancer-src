@@ -96,7 +96,7 @@ public:
     void UpdateInactive() override;
     void Draw() override;
     // Clicks, double clicks and scrolling.
-    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
+    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t scrollValue) override;
 
     // Next and previous target.
     bool OnEvent(unsigned msgID) override;

@@ -1182,33 +1182,33 @@ void CNNDealer::TradeSelection()
 }
 
 // Retail: 0x004822a0
-intptr_t CNNDealer::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CNNDealer::SetProperty(int msg, uintptr_t value, uintptr_t extra)
 {
     switch (msg)
     {
     case WIN_NOTIFY_HIGHLIGHT:
     case WIN_NOTIFY_UNHIGHLIGHT:
-        return CNNInventory::SetProperty(msg, param2, param3);
+        return CNNInventory::SetProperty(msg, value, extra);
 
     case WIN_NOTIFY_SHIP_VIEW_PICK:
-        SelectHardpoint(m_Ship.ShipView->GetHardpointOfInstance((long)param2));
+        SelectHardpoint(m_Ship.ShipView->GetHardpointOfInstance((long)value));
         return 0;
 
     case WIN_NOTIFY_SHIP_VIEW_DROP:
-        DropOnShipView(reinterpret_cast<char const*>(param2));
+        DropOnShipView(reinterpret_cast<char const*>(value));
         return 0;
 
     case WIN_NOTIFY_SCROLL_VALUE:
     {
-        CWinControl* const slider = reinterpret_cast<CWinControl*>(param2);
+        CWinControl* const slider = reinterpret_cast<CWinControl*>(value);
         if (slider == m_InventoryScroll)
         {
-            m_FirstRow = (int)param3;
+            m_FirstRow = (int)extra;
             return 0;
         }
         if (slider != m_QuantitySlider)
             return 0;
-        Quantity = (int)param3;
+        Quantity = (int)extra;
         if (Quantity < 0)
             Quantity = 0;
         ShowQuantityText();
@@ -1217,20 +1217,20 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 
     case WIN_NOTIFY_EDIT_CHANGED:
     {
-        wchar_t const* const text = reinterpret_cast<wchar_t const*>(param2);
+        wchar_t const* const text = reinterpret_cast<wchar_t const*>(value);
         if (text == nullptr)
         {
             m_QuantitySlider->SetScrollValue(1);
             return 0;
         }
-        int value = 1; // when the text has no number
-        swscanf(text, L"%d", &value);
-        if (value < 1)
+        int number = 1; // when the text has no number
+        swscanf(text, L"%d", &number);
+        if (number < 1)
             Quantity = 1;
-        else if (value > m_TransferItemMaxCount)
+        else if (number > m_TransferItemMaxCount)
             Quantity = m_TransferItemMaxCount;
         else
-            Quantity = value;
+            Quantity = number;
         swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", Quantity);
         if (_wcsicmp(text, m_TextScratch) != 0)
             m_QuantityEdit->SetText(m_TextScratch);
@@ -1241,7 +1241,7 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     case WIN_NOTIFY_STATIC_CLICK:
     case WIN_NOTIFY_CLICK:
     {
-        CWinControl* const control = reinterpret_cast<CWinControl*>(param2);
+        CWinControl* const control = reinterpret_cast<CWinControl*>(value);
         if (control == m_CloseButton)
         {
             NNMainButtonOnModalOpen();
@@ -1276,7 +1276,7 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             if (control != m_ItemButton[row] && control != m_ItemView[row] &&
                 control != m_ItemGoodDeal[row])
                 continue;
-            SelectDealerRow(row, 1);
+            SelectDealerRow(row);
             m_ShowShipInfoCard = false;
             if (Inventory != nullptr)
                 Inventory->ClearSelection();
@@ -1302,7 +1302,7 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         }
         if (control == m_Ship.InfoText)
         {
-            SelectDealerRow(NO_ROW, 1);
+            SelectDealerRow(NO_ROW);
             m_ShowShipInfoCard = true;
         }
         return 0;
@@ -1346,7 +1346,7 @@ void CNNDealer::ShowErrorText(unsigned ids, int formatValue)
 }
 
 // Retail: 0x00482120
-void CNNDealer::SelectDealerRow(int row, int /*param2*/)
+void CNNDealer::SelectDealerRow(int row)
 {
     SelectRow(row);
 

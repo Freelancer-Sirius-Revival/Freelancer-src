@@ -488,7 +488,7 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
         if (health != 1.0f && (double)progress >= LANE_DISRUPTION_PROGRESS)
         {
             if (TradelaneObj()->IsPlayer())
-                TradelaneObj()->PlayShipVoice(SHIP_VOICE_TRADE_LANE_DISRUPTED, 0);
+                TradelaneObj()->PlayShipVoice(SHIP_VOICE_TRADE_LANE_DISRUPTED);
 
             RequestExit();
             return;

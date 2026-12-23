@@ -140,7 +140,6 @@ GFScriptSequence::GFScriptSequence()
       m_Transition(false),
       m_Callback(nullptr),
       m_CallbackContext(nullptr),
-      m_CallbackB(nullptr),
       m_RTCID(0),
       m_Location(0),
       m_Stopped(true),
@@ -378,7 +377,7 @@ void GFScriptSequence::Setup()
 
 // When the player goes to another location, nothing of the room is restored.
 // Retail: 0x004554c0
-void GFScriptSequence::StopPlayback(bool param1)
+void GFScriptSequence::StopPlayback(bool aborted)
 {
     if (m_Stopped)
         return;
@@ -454,7 +453,7 @@ void GFScriptSequence::StopPlayback(bool param1)
     if (m_RTCID != 0)
         g_Server->RTCDone(GetPlayerConnectionID(), m_RTCID);
     if (m_Callback != nullptr)
-        m_Callback(m_CallbackContext, m_CallbackB, param1);
+        m_Callback(m_CallbackContext, aborted);
 }
 
 // The answer of the server can arrive during MissionResponse, so the dialog can be closed already.

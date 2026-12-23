@@ -287,12 +287,12 @@ void CWireStaticControl::ShowToolTip()
 }
 
 // Retail: 0x005a3b00
-intptr_t CWireStaticControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CWireStaticControl::SetProperty(int msg, uintptr_t value, uintptr_t extra)
 {
     switch (msg)
     {
     case WIN_PROP_LIT:
-        m_WireState = (unsigned char)((m_WireState & ~WIRE_LIT) | ((param2 != 0) ? WIRE_LIT : 0));
+        m_WireState = (unsigned char)((m_WireState & ~WIRE_LIT) | ((value != 0) ? WIRE_LIT : 0));
         return 0;
     case WIN_NOTIFY_HIGHLIGHT:
         m_WireState = (unsigned char)(m_WireState | WIRE_FOCUSED);
@@ -301,21 +301,21 @@ intptr_t CWireStaticControl::SetProperty(int msg, uintptr_t param2, uintptr_t pa
         m_WireState = (unsigned char)(m_WireState & ~WIRE_FOCUSED);
         return 0;
     case WIN_PROP_COLOUR:
-        m_Colour = *reinterpret_cast<ColorRGBA8 const*>(param2);
-        m_UseColour = param3 == 1;
+        m_Colour = *reinterpret_cast<ColorRGBA8 const*>(value);
+        m_UseColour = extra == 1;
         return 0;
     case WIN_PROP_DRAW_INACTIVE:
         m_WireState = (unsigned char)(m_WireState & ~WIRE_DRAW_INACTIVE);
-        if (param2 != 0)
+        if (value != 0)
             m_WireState = (unsigned char)(m_WireState | WIRE_DRAW_INACTIVE);
         return 0;
     case WIN_PROP_BLINK:
         m_Blink = false;
-        if (param2 != 0)
+        if (value != 0)
             m_Blink = true;
         return 0;
     default:
-        return CWinControl::SetProperty(msg, param2, param3);
+        return CWinControl::SetProperty(msg, value, extra);
     }
 }
 
@@ -475,14 +475,14 @@ void CWireButtonControl::ShowToolTip()
 }
 
 // Retail: 0x005a4690
-intptr_t CWireButtonControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CWireButtonControl::SetProperty(int msg, uintptr_t value, uintptr_t extra)
 {
     if (msg == BUTTON_PROP_GET_COMMAND)
     {
-        *reinterpret_cast<int*>(param2) = m_CommandID;
+        *reinterpret_cast<int*>(value) = m_CommandID;
         return 0;
     }
-    return CWireStaticControl::SetProperty(msg, param2, param3);
+    return CWireStaticControl::SetProperty(msg, value, extra);
 }
 
 // Retail: 0x005a3e50

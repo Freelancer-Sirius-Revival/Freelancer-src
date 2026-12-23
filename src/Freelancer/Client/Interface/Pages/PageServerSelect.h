@@ -19,7 +19,7 @@ class CUIRichTextWin;
 class CUIScroll;
 class CUITextMsgButton;
 
-// param2 of WIN_MSG_COMMAND.
+// value of WIN_MSG_COMMAND.
 enum ServerSelectCommand
 {
     SERVER_CMD_MAIN_MENU = 0x3e9,
@@ -68,7 +68,7 @@ public:
     bool Create(CWin3D* newParent, void* payload) override;
     void Destroy() override;
     void Update() override;
-    bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
+    bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
     // USER_CANCEL goes back to the main menu.
     bool OnEvent(unsigned msgID) override;
 

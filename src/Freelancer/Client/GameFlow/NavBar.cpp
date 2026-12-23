@@ -773,7 +773,7 @@ void CNavBar::UpdateRoomTransition()
 }
 
 // Retail: 0x0043ee80
-intptr_t CNavBar::SetProperty(int msg, uintptr_t control, uintptr_t /*param3*/)
+intptr_t CNavBar::SetProperty(int msg, uintptr_t control, uintptr_t /*extra*/)
 {
     if (msg != WIN_NOTIFY_CLICK)
         return 0;
@@ -919,18 +919,16 @@ void CNavBar::Rebuild()
         if (hotspot->TargetVirtualRoom != nullptr && hotspot->RoomSwitch != nullptr)
         {
             unsigned const location = MakeLocationID(CurrentBaseID(), hotspot->RoomSwitch);
-            button = AddButton(location, false, true, hotspot->TargetVirtualRoom, hotspot->Name);
+            button = AddButton(location, true, hotspot->TargetVirtualRoom, hotspot->Name);
         }
         else if (hotspot->RoomSwitch != nullptr)
         {
-            bool const thisRoom = strcmp(hotspot->RoomSwitch, data->Nickname) == 0;
             unsigned const location = MakeLocationID(CurrentBaseID(), hotspot->RoomSwitch);
-            button = AddButton(location, thisRoom, true, hotspot->RoomSwitch, hotspot->Name);
+            button = AddButton(location, true, hotspot->RoomSwitch, hotspot->Name);
         }
         else
         {
-            button = AddButton((unsigned)hotspot->Behavior, false, false, hotspot->Name,
-                               hotspot->Name);
+            button = AddButton((unsigned)hotspot->Behavior, false, hotspot->Name, hotspot->Name);
         }
         if (button == nullptr)
             continue;
@@ -949,7 +947,7 @@ void CNavBar::Rebuild()
             strcmp(m_VirtualRoom.c_str(), "Planetscape") == 0)
         {
             if (GetPlayerShipArchetypeID() != 0)
-                AddButton(HOTSPOT_LAUNCH, false, false, "IDS_HOTSPOT_LAUNCH", "IDS_HOTSPOT_LAUNCH");
+                AddButton(HOTSPOT_LAUNCH, false, "IDS_HOTSPOT_LAUNCH", "IDS_HOTSPOT_LAUNCH");
         }
     }
 
@@ -958,8 +956,8 @@ void CNavBar::Rebuild()
 }
 
 // Retail: 0x0043f8e0
-NavBarButton* CNavBar::AddButton(unsigned type, bool /*param2*/, bool roomSwitch,
-                                 char const* name, char const* idsName)
+NavBarButton* CNavBar::AddButton(unsigned type, bool roomSwitch, char const* name,
+                                 char const* idsName)
 {
     if (strcmp(name, "Cityscape") == 0 || strcmp(name, "Deck") == 0 ||
         strcmp(name, "Planetscape") == 0 || strcmp(name, "IDS_HOTSPOT_DECK") == 0 ||
@@ -1238,7 +1236,7 @@ void CNavBar::OnScaleFinished()
         NNMainButtonOnModalOpen();
         CRoomRuntime* const room = CurrentRoomRuntime();
         if (room != nullptr)
-            room->NotifyControllers(-1, 3, (int)button->Type);
+            room->NotifyControllers((int)button->Type);
         return;
     }
     case HOTSPOT_REPAIR:
@@ -1377,7 +1375,7 @@ void CNavBar::OnButtonClicked(NavBarButton* button)
             m_VirtualRoomPending = true;
             m_VirtualRoomLocation = GetClientLocationCurrentRoom();
         }
-        room->NotifyControllers(-1, 3, (int)button->Type);
+        room->NotifyControllers((int)button->Type);
         NotifyServiceWindows();
         return;
     }
@@ -1448,7 +1446,7 @@ void CNavBar::OnButtonClicked(NavBarButton* button)
     {
         if (IsShownAndParented(Win3DFindByName("NN_Inventory")))
             HUDPostCommand(USER_INVENTORY_CLOSE, false);
-        room->NotifyControllers(-1, 3, (int)button->Type);
+        room->NotifyControllers((int)button->Type);
         return;
     }
     }
@@ -1494,7 +1492,7 @@ void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
         // A camera movement from an earlier click may still run; its end opens the dealer. The same
         // below.
         if (room->IsCameraMoving() ||
-            room->TrackCamera("Camera_Track_1", &CNavBar::ScriptDone, this, nullptr))
+            room->TrackCamera("Camera_Track_1", &CNavBar::ScriptDone, this))
         {
             SetClientMouseCursorDrawFlag(false);
             ToggleDealerTabs(true);
@@ -1516,7 +1514,7 @@ void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
             camera = "Camera_Trader_Wide";
         room->SetCameraMoveSkippable(true);
         if (!room->IsCameraMoving() &&
-            !room->TrackCamera(camera, &CNavBar::ScriptDone, this, nullptr))
+            !room->TrackCamera(camera, &CNavBar::ScriptDone, this))
         {
             OnButtonClicked(Current);
             return;
@@ -1546,7 +1544,7 @@ void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
         NotifyServiceWindow("NN_ShipTrader");
         room->SetCameraMoveSkippable(true);
         room->ClearCameraMoving();
-        if (!room->TrackCamera(camera, &CNavBar::ScriptDone, this, nullptr))
+        if (!room->TrackCamera(camera, &CNavBar::ScriptDone, this))
         {
             OnButtonClicked(Current);
             return;
@@ -1560,7 +1558,7 @@ void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
     case HOTSPOT_MOVE_LEFT:
     {
         room->SetCameraMoveSkippable(false);
-        if (room->TrackScriptCamera(false, &CNavBar::ScriptDone, this, nullptr, true))
+        if (room->TrackScriptCamera(false, &CNavBar::ScriptDone, this, true))
             return;
         OnButtonClicked(Current);
         return;
@@ -1629,14 +1627,13 @@ void CNavBar::StartScript(char const* name, bool fade, bool letterbox)
     sequence->SetPriority(1);
     sequence->SetCallback(&CNavBar::ScriptDone);
     sequence->SetCallbackContext(this);
-    sequence->SetCallbackB(nullptr);
     sequence->Play();
     SetClientMouseCursorDrawFlag(false);
 }
 
 // Runs the action of the selected button.
 // Retail: 0x00441c40
-void __cdecl CNavBar::ScriptDone(void* bar, void* /*param2*/, bool /*param3*/)
+void __cdecl CNavBar::ScriptDone(void* bar, bool /*aborted*/)
 {
     CNavBar* const self = static_cast<CNavBar*>(bar);
     self->m_ScriptRunning = false;

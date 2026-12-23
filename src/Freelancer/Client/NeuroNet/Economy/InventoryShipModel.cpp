@@ -48,7 +48,7 @@ void InventoryShipModel::Clear()
     if (ShipView != nullptr)
     {
         ShipView->SelectGood(0, false);
-        ShipView->SelectInstance(-1, false, 0);
+        ShipView->SelectInstance(-1, false);
     }
 }
 
@@ -316,7 +316,7 @@ bool InventoryShipModel::ShowItem(EquipDesc const* item, bool flag, NNItemFilter
     if (item == nullptr)
     {
         ShipView->SelectGood(0, false);
-        ShipView->SelectInstance(-1, false, 0);
+        ShipView->SelectInstance(-1, false);
         return true;
     }
 
@@ -326,19 +326,19 @@ bool InventoryShipModel::ShowItem(EquipDesc const* item, bool flag, NNItemFilter
         Archetype::CEquipmentArchetype const* shield = nullptr;
         int const hpClass = ShipViewEquipDescHPClass(item, &weapon, &shield);
         ShipView->SelectHPClass(hpClass, weapon, shield, flag);
-        ShipView->SelectInstance(-1, false, 0);
+        ShipView->SelectInstance(-1, false);
         return true;
     }
 
     if (item->IsInternal())
     {
         ShipView->SelectGood(0, flag);
-        ShipView->SelectInstance(-1, false, 0);
+        ShipView->SelectInstance(-1, false);
         return true;
     }
 
     ShipView->SelectEquipDesc(item, flag);
-    ShipView->SelectInstance(ShipView->GetInstanceOnHardpoint(item->Hardpoint.Value), true, 0);
+    ShipView->SelectInstance(ShipView->GetInstanceOnHardpoint(item->Hardpoint.Value), true);
     return true;
 }
 

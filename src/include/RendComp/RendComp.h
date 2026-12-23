@@ -36,7 +36,7 @@ struct IRenderer2 : IDAComponent
 
     // lod is a distance.
     virtual int DACOM_API QueryGeometry(ArchetypeIndex id, float lod, void* queryMode, void* flags,
-                                        void* param5, int* out, void* param7) = 0;
+                                        void* unusedA, int* out, void* unusedB) = 0;
     virtual int DACOM_API GetBounds(ArchetypeIndex id, float lod, float* out) = 0;
     virtual int DACOM_API GetCentroid(ArchetypeIndex id, float lod, void* out) = 0;
     virtual int DACOM_API RenderInstance(void* camera, InstanceIndex inst, float threshold, unsigned long flags,
@@ -58,15 +58,15 @@ struct IRenderer2 : IDAComponent
                                               float farDistance) = 0;
     // lodIndex is the number of the level.
     virtual int DACOM_API QueryGeometryAtLOD(ArchetypeIndex id, void* lodIndex, void* queryMode,
-                                             void* flags, void* param5, int* out, void* param7) = 0;
-    virtual int DACOM_API SetArchetypeRootLODSelection(ArchetypeIndex id, void* param2,
+                                             void* flags, void* unusedA, int* out, void* unusedB) = 0;
+    virtual int DACOM_API SetArchetypeRootLODSelection(ArchetypeIndex id, void* unused,
                                                        unsigned long flags) = 0;
     // The selection belongs to the archetype and so changes all its instances.
-    virtual int DACOM_API SetInstanceRootLODSelection(InstanceIndex id, void* param2,
+    virtual int DACOM_API SetInstanceRootLODSelection(InstanceIndex id, void* unused,
                                                       void* flags) = 0;
-    virtual int DACOM_API GetArchetypeRootLODSelection(ArchetypeIndex key, void* param2,
+    virtual int DACOM_API GetArchetypeRootLODSelection(ArchetypeIndex key, void* unused,
                                                        unsigned long* out) = 0;
-    virtual int DACOM_API GetInstanceRootLODSelection(InstanceIndex id, void* param2,
+    virtual int DACOM_API GetInstanceRootLODSelection(InstanceIndex id, void* unused,
                                                       unsigned long* out) = 0;
 };
 
@@ -134,7 +134,7 @@ struct ISphereMesh : IDAComponent
     virtual int DACOM_API GetMaxTessellationLevel(int* out) = 0;
     virtual int DACOM_API SetRadius(float value) = 0;
     virtual int DACOM_API GetRadius(float* out) = 0;
-    virtual int DACOM_API RequestRebuild(void* param1) = 0;
+    virtual int DACOM_API RequestRebuild(void* unused) = 0;
     virtual int DACOM_API GetMaterialCount(int* outCount) = 0;
     virtual int DACOM_API SetMaterial(int index, IMaterial* material) = 0;
     virtual int DACOM_API GetMaterial(int index, IMaterial** out) = 0;

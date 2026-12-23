@@ -49,9 +49,9 @@ struct GFScriptSequence
     void StartEntry(int index);
     // Saves the camera of the room, loads the animations and fades out the background sounds.
     void Setup();
-    // Restores the room unless the sequence moves the player to another location. param1 goes to
-    // the callback.
-    void StopPlayback(bool param1);
+    // Restores the room unless the sequence moves the player to another location. aborted goes to
+    // the callback; it is set when the sequence is deleted before its end.
+    void StopPlayback(bool aborted);
     // The server has answered a group offer.
     void OnMissionOfferAnswered();
     static void __cdecl OnOfferAnswer(void* context, OfferAnswer answer);
@@ -81,7 +81,7 @@ struct GFScriptSequence
         std::string Name;
     };
 
-    typedef void(__cdecl* StopCallback)(void* context, void* param2, bool param3);
+    typedef void(__cdecl* StopCallback)(void* context, bool aborted);
 
     void SetBindMode(ScriptBindMode bindMode) { m_BindMode = bindMode; }
     void SetLoop(bool loop) { m_Loop = loop; }
@@ -100,8 +100,7 @@ struct GFScriptSequence
     void SetSkippable(bool skippable) { m_Skippable = skippable; }
     void SetTransition(bool transition) { m_Transition = transition; }
     void SetCallback(StopCallback callback) { m_Callback = callback; }
-    void SetCallbackContext(void* callbackA) { m_CallbackContext = callbackA; }
-    void SetCallbackB(void* callbackB) { m_CallbackB = callbackB; }
+    void SetCallbackContext(void* context) { m_CallbackContext = context; }
     void SetRTCID(unsigned rtcID) { m_RTCID = rtcID; }
     void SetLocation(unsigned location) { m_Location = location; }
     // A null objName is "".
@@ -139,10 +138,9 @@ private:
     // The option skip_transition_scripts skips the sequence. Set for scripts on entering a room,
     // launching and dealers.
     bool m_Transition;
-    // Called with m_CallbackContext, m_CallbackB and the argument of StopPlayback.
+    // Called with m_CallbackContext and the argument of StopPlayback.
     StopCallback m_Callback;
     void* m_CallbackContext;
-    void* m_CallbackB;
     // When not 0, the server is told that this script has ended.
     unsigned m_RTCID;
     unsigned m_Location;             // where the player goes at the end, 0 = nowhere

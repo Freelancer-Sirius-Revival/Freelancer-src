@@ -460,7 +460,7 @@ BOOL CFLServerApp::InitInstance()
         }
     }
     typedef int (__cdecl* EbuEulaFn)(const char* registryKey, const char* eulaPath,
-        const char* warrantyPath, int flag);
+        const char* warrantyPath, int checkFirstRun);
     EbuEulaFn ebuEula = (EbuEulaFn)GetProcAddress(eulaModule, "EBUEula");
     if (ebuEula == NULL)
     {

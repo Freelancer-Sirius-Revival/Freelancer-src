@@ -131,8 +131,7 @@ namespace Archetype
         }
 
         // An id without an effect is skipped.
-        void ResolveEffects(std::vector<unsigned> const& effectIDs, unsigned param1,
-                            std::vector<EffectArch*>& effects)
+        void ResolveEffects(std::vector<unsigned> const& effectIDs, std::vector<EffectArch*>& effects)
         {
             ReleaseEffects(effects);
             effects.reserve(effectIDs.size());
@@ -141,7 +140,7 @@ namespace Archetype
                 EffectArch* const effect = FindEffectArch(&effectID);
                 if (effect == nullptr)
                     continue;
-                effect->AddRef(param1);
+                effect->AddRef();
                 effects.push_back(effect);
             }
         }
@@ -170,9 +169,9 @@ namespace Archetype
     }
 
     // Retail: 0x00555860
-    void CliDistanceRecord::Apply(unsigned param1)
+    void CliDistanceRecord::Apply()
     {
-        ResolveEffects(EffectIDs, param1, LiveEffects);
+        ResolveEffects(EffectIDs, LiveEffects);
     }
 
     // Retail: 0x004068d0
@@ -438,11 +437,11 @@ namespace Archetype
     }
 
     // Retail: 0x004074f0
-    void CCliObjArchetype::LoadHitEffects(unsigned param1)
+    void CCliObjArchetype::LoadHitEffects()
     {
         m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_HIT_EFFECTS_LOADED);
         for (CliDistanceRecord& record : m_DistanceRecords)
-            record.Apply(param1);
+            record.Apply();
     }
 
     // Retail: 0x00407530
@@ -495,7 +494,7 @@ namespace Archetype
         }
 
         if ((m_StateFlags & CLI_OBJ_FLAG_HIT_EFFECTS_LOADED) == 0)
-            LoadHitEffects(0);
+            LoadHitEffects();
 
         if ((m_StateFlags & CLI_OBJ_FLAG_LOD_PICK_DONE) != 0)
             return 1;
@@ -1319,9 +1318,9 @@ namespace Archetype
         ReleaseEffects(m_LiveEffects);
     }
 
-    void CCliMunitionArchetype::RebuildLiveEffects(unsigned param1)
+    void CCliMunitionArchetype::RebuildLiveEffects()
     {
-        ResolveEffects(m_HitEffectIDs, param1, m_LiveEffects);
+        ResolveEffects(m_HitEffectIDs, m_LiveEffects);
     }
 
     // Retail: 0x00408a70
@@ -1348,7 +1347,7 @@ namespace Archetype
         unsigned long result = CCliObjArchetype::Load(loadMode);
 
         if (!skipEffectRebuild)
-            RebuildLiveEffects((unsigned)loadMode);
+            RebuildLiveEffects();
 
         return result;
     }
@@ -1495,11 +1494,11 @@ namespace Archetype
     }
 
     // Retail: 0x00409fb0
-    void CCliShieldGeneratorArchetype::LoadHitEffects(unsigned param1)
+    void CCliShieldGeneratorArchetype::LoadHitEffects()
     {
-        CCliObjArchetype::LoadHitEffects(param1);
+        CCliObjArchetype::LoadHitEffects();
         for (CliDistanceRecord& record : m_ShieldHitEffects)
-            record.Apply(param1);
+            record.Apply();
     }
 
     // Retail: 0x0040a010
@@ -2091,7 +2090,7 @@ namespace Archetype
                     Effects[slot] = fx;
                 }
                 if (Effects[slot] != nullptr)
-                    Effects[slot]->AddRef(0);
+                    Effects[slot]->AddRef();
                 slot += 1;
             }
         }

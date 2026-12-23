@@ -1473,7 +1473,7 @@ void CHUDTargetBase::SetViewportToHitBox(float screenShift)
     viewport[1] = (int)(top + heightInset);
     viewport[2] = (int)(shiftedRight - widthInset);
     viewport[3] = (int)(bottom - widthInset);
-    m_ViewCamera.SetViewportEx(viewport, 1);
+    m_ViewCamera.SetViewport(viewport);
 }
 
 // Parts that are gone stay hidden.
@@ -1823,7 +1823,7 @@ void CHUDTargetBase::Draw()
 }
 
 // Retail: 0x004e7950
-intptr_t CHUDTargetBase::SetProperty(int msg, uintptr_t control, uintptr_t /*param3*/)
+intptr_t CHUDTargetBase::SetProperty(int msg, uintptr_t control, uintptr_t /*extra*/)
 {
     if (msg == WIN_NOTIFY_CLICK && control == reinterpret_cast<uintptr_t>(m_ToggleButton))
     {

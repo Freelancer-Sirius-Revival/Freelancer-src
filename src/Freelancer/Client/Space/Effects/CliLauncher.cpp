@@ -815,7 +815,7 @@ CCliLauncherFX::CCliLauncherFX(CEquip* equip, CClientGameobj* host)
         m_ConstEffectArch = FindEffectArch(&constEffect->ID);
         if (m_ConstEffectArch != nullptr)
         {
-            m_ConstEffectArch->AddRef(1);
+            m_ConstEffectArch->AddRef();
         }
         else
         {
@@ -838,7 +838,7 @@ CCliLauncherFX::CCliLauncherFX(CEquip* equip, CClientGameobj* host)
     // The sparks of a disabled launcher.
     m_DefaultEffectArch = FindEffectArch(&MULTI_SPARKS02_ID);
     if (m_DefaultEffectArch != nullptr)
-        m_DefaultEffectArch->AddRef(1);
+        m_DefaultEffectArch->AddRef();
 }
 
 // Retail: 0x0052d570

@@ -106,7 +106,7 @@ void CUIWinDeform::SetTransform(Transform const* newXform)
     rect[1] = (int)y1;
     rect[2] = (int)x2;
     rect[3] = (int)y2;
-    Camera.SetViewportEx(rect, 1);
+    Camera.SetViewport(rect);
 }
 
 // Retail: 0x0059b8a0

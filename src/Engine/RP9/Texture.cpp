@@ -310,7 +310,7 @@ Genresult DACOM_API CDirectX9::GetTextureDim(RpTextureHandle* handle, unsigned i
 // Retail: 0x06d0ea78
 Genresult DACOM_API CDirectX9::SetTextureLevelData(RpTextureHandle* handle, int level, int srcW, int srcH,
                                                    unsigned int pitch, unsigned int* srcFormat,
-                                                   const void* pixels, void* /*param8*/,
+                                                   const void* pixels, void* /*unused*/,
                                                    void* palette)
 {
     if (m_Device == nullptr)

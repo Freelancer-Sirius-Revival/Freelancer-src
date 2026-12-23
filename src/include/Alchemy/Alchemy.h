@@ -121,7 +121,7 @@ struct IAlchemy : IFxNodeLibrary
     // cookie is the camera shared by the draw calls for this subtree.
     virtual Genresult DACOM_API DrawNodes(void* cookie, IDAComponent* startNode) = 0;
     virtual Genresult DACOM_API GetDrawCookie() = 0;
-    virtual Genresult DACOM_API CreateNamedNode(const char* name, void* param2) = 0;
+    virtual Genresult DACOM_API CreateNamedNode(const char* name, void* unused) = 0;
     virtual Genresult DACOM_API AttachNode(IDAComponent* parent, IDAComponent* child) = 0;
     virtual Genresult DACOM_API AttachNodeFiltered(void* filterArgument, IDAComponent* child) = 0;
     virtual Genresult DACOM_API DetachNode(IDAComponent* node) = 0;

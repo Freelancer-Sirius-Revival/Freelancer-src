@@ -506,7 +506,7 @@ int CSrvGameObject::GetFormationFollowerCount() { return 0; }
 int CSrvGameObject::ToggleThrusters(bool, int) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef350
-int CSrvGameObject::PlayShipVoice(int, int) { return OBJ_RESULT_NOT_SUPPORTED; }
+int CSrvGameObject::PlayShipVoice(int) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef360
 int CSrvGameObject::RequestEvent(RequestEventType, unsigned const*, unsigned const*, bool, CRequestCB*)

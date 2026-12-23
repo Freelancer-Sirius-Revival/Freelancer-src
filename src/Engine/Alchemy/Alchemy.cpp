@@ -348,7 +348,7 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x06201d60
-    Genresult DACOM_API CAlchemy::CreateNamedNode(const char* name, void* /*param2*/)
+    Genresult DACOM_API CAlchemy::CreateNamedNode(const char* name, void* /*unused*/)
     {
         // Of no use for the caller: the node is not handed out and is never freed.
         CFXNode* const node = new (std::nothrow) CFXNode();

@@ -822,19 +822,19 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
 }
 
 // Retail: 0x005714d0
-bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
+bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
 {
     unsigned const tableID = (unsigned)reinterpret_cast<uintptr_t>(m_ServerTable);
     if (msg == WIN_MSG_COMMAND)
     {
         PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
-        if (param2 == SERVER_CMD_MAIN_MENU)
+        if (value == SERVER_CMD_MAIN_MENU)
         {
             BeginLeave();
             m_LeaveDirection = SERVER_SELECT_LEAVE_BACK;
             return false;
         }
-        if (param2 == SERVER_CMD_SET_FILTER)
+        if (value == SERVER_CMD_SET_FILTER)
         {
             // False after a WM_QUIT.
             SetToolTipsEnabled(false);
@@ -847,7 +847,7 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned param2, unsigned p
             RebuildTable();
             return false;
         }
-        if (param2 == SERVER_CMD_REFRESH)
+        if (value == SERVER_CMD_REFRESH)
         {
             // Not while a request for the list is running.
             if (g_LoginMgr.GetServerListPage() != 0)
@@ -859,7 +859,7 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned param2, unsigned p
             g_LoginMgr.RequestServerList();
             return false;
         }
-        if (param2 != SERVER_CMD_CONNECT)
+        if (value != SERVER_CMD_CONNECT)
             return false;
 
         ConnectToSelectedServer();
@@ -869,9 +869,9 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned param2, unsigned p
     if (msg == WIN_MSG_PRESS)
     {
         // A click on a column header sorts by the column, or changes the direction.
-        if (param2 != tableID || (param3 & CUIFastTable::PRESS_ROW_MASK) != 0)
+        if (value != tableID || (extra & CUIFastTable::PRESS_ROW_MASK) != 0)
             return false;
-        unsigned const column = param3 & CUIFastTable::PRESS_COLUMN_MASK;
+        unsigned const column = extra & CUIFastTable::PRESS_COLUMN_MASK;
         if (column >= SERVER_COLUMN_COUNT)
             return false;
         if (column == m_SortColumn)
@@ -885,7 +885,7 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned param2, unsigned p
 
     if (msg == WIN_MSG_SELECTION_CHANGED)
     {
-        if (param2 != tableID)
+        if (value != tableID)
             return false;
         ShowSelectedRow();
         return true;
@@ -893,7 +893,7 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned param2, unsigned p
 
     if (msg == WIN_MSG_DOUBLE_CLICK)
     {
-        if (param2 != tableID)
+        if (value != tableID)
             return false;
         ConnectToSelectedServer();
         return true;

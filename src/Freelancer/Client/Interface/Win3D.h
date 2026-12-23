@@ -71,17 +71,17 @@ struct Win3DMouseEvent
 // Messages between windows. Some panels pass them on to SetProperty with the same number.
 enum Win3DMessage : unsigned
 {
-    // A button was clicked; param2 is its command.
+    // A button was clicked; value is its command.
     WIN_MSG_COMMAND = 0x3004,
-    // A dialog was closed; param2 is 1 for yes.
+    // A dialog was closed; value is 1 for yes.
     WIN_MSG_CONFIRM_ANSWER = 0x3006,
-    // Another row of a table was selected; param2 is the table, param3 the row.
+    // Another row of a table was selected; value is the table, extra the row.
     WIN_MSG_SELECTION_CHANGED = 0x300d,
     WIN_MSG_PRESS = 0xf001,            // on a row or cell
     WIN_MSG_DOUBLE_CLICK = 0xf002,      // on a row
     WIN_MSG_ESCAPE = 0xf003,           // in an edit box
     WIN_MSG_ENTER = 0xf004,            // in an edit box
-    WIN_MSG_SCROLL = 0xf005,           // param2 is the scroll bar
+    WIN_MSG_SCROLL = 0xf005,           // value is the scroll bar
     WIN_MSG_SHOW = 0xef01,             // show at the position of the parent
     WIN_MSG_HIDE = 0xef02,             // hide; the NeuroNet panels close
 };
@@ -142,7 +142,7 @@ struct CWin3D : public LinkTree<CWin3D>  // retail: Win3D
     // wParam and lParam of a WM_CHAR.
     virtual bool CharEvent(unsigned wParam, unsigned lParam);
     // Returns true when it handles the message.
-    virtual bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3);
+    virtual bool ProcessMessage(unsigned msg, unsigned value, unsigned extra);
     virtual int GetHitPriority();
 
     // In the order of DrawLayer, then z.
@@ -225,7 +225,7 @@ CWin3D* Win3DPick(Vector const* ray);
 // Only capture and the windows below it.
 CWin3D* Win3DPickWithin(CWin3D* capture, Vector const* ray);
 // Sends the message to all windows until one handles it.
-bool Win3DBroadcast(unsigned msg, unsigned param2, unsigned param3);
+bool Win3DBroadcast(unsigned msg, unsigned value, unsigned extra);
 void Win3DSetHover(CWin3D* object);
 // Updates all windows; once per frame.
 void Win3DUpdateAll(double deltaSeconds);

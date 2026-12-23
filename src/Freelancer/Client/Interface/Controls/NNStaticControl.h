@@ -27,7 +27,7 @@ public:
     void Draw() override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
     void ShowToolTip() override;
-    intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
+    intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
 
     void Init(char const* newMeshPath, Vector const* newOffset, char const* hardpoint,
               Vector const* newHalfExtents, bool newNoZEnable, bool newZClear,

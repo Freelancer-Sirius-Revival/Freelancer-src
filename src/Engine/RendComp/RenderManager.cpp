@@ -156,7 +156,7 @@ public:
     int DACOM_API Notify(float seconds) override;
 
     int DACOM_API QueryGeometry(ArchetypeIndex id, float lod, void* queryMode, void* flags,
-                                void* param5, int* out, void* param7) override;
+                                void* unusedA, int* out, void* unusedB) override;
     int DACOM_API GetBounds(ArchetypeIndex id, float lod, float* out) override;
     int DACOM_API GetCentroid(ArchetypeIndex id, float lod, void* out) override;
     int DACOM_API RenderInstance(void* camera, InstanceIndex inst, float threshold, unsigned long flags, const Transform* xform,
@@ -176,13 +176,13 @@ public:
     int DACOM_API SetInstanceLODRange(InstanceIndex inst, int index, float nearDistance,
                                       float farDistance) override;
     int DACOM_API QueryGeometryAtLOD(ArchetypeIndex id, void* lodIndex, void* queryMode,
-                                     void* flags, void* param5, int* out, void* param7) override;
-    int DACOM_API SetArchetypeRootLODSelection(ArchetypeIndex id, void* param2,
+                                     void* flags, void* unusedA, int* out, void* unusedB) override;
+    int DACOM_API SetArchetypeRootLODSelection(ArchetypeIndex id, void* unused,
                                                unsigned long flags) override;
-    int DACOM_API SetInstanceRootLODSelection(InstanceIndex id, void* param2, void* flags) override;
-    int DACOM_API GetArchetypeRootLODSelection(ArchetypeIndex key, void* param2,
+    int DACOM_API SetInstanceRootLODSelection(InstanceIndex id, void* unused, void* flags) override;
+    int DACOM_API GetArchetypeRootLODSelection(ArchetypeIndex key, void* unused,
                                                unsigned long* out) override;
-    int DACOM_API GetInstanceRootLODSelection(InstanceIndex id, void* param2,
+    int DACOM_API GetInstanceRootLODSelection(InstanceIndex id, void* unused,
                                               unsigned long* out) override;
 
 private:
@@ -662,7 +662,7 @@ int DACOM_API CRenderManager::Notify(float seconds)
 }
 
 int DACOM_API CRenderManager::QueryGeometry(ArchetypeIndex id, float lod, void* queryMode,
-                                            void* flags, void* /*param5*/, int* out, void* /*param7*/)
+                                            void* flags, void* /*unusedA*/, int* out, void* /*unusedB*/)
 {
     FLODSet* set = FindSet(id);
     if (set == nullptr)
@@ -913,7 +913,7 @@ int DACOM_API CRenderManager::SetInstanceLODRange(InstanceIndex inst, int index,
 
 // Retail: 0x06c332b0
 int DACOM_API CRenderManager::QueryGeometryAtLOD(ArchetypeIndex id, void* lodIndex, void* queryMode,
-                                                 void* flags, void* /*param5*/, int* out, void* /*param7*/)
+                                                 void* flags, void* /*unusedA*/, int* out, void* /*unusedB*/)
 {
     FLODSet* set = FindSet(id);
     if (set == nullptr)
@@ -927,7 +927,7 @@ int DACOM_API CRenderManager::QueryGeometryAtLOD(ArchetypeIndex id, void* lodInd
 }
 
 // Retail: 0x06c33890
-int DACOM_API CRenderManager::SetArchetypeRootLODSelection(ArchetypeIndex id, void* /*param2*/,
+int DACOM_API CRenderManager::SetArchetypeRootLODSelection(ArchetypeIndex id, void* /*unused*/,
                                                            unsigned long flags)
 {
     FLODSet* set = FindSet(id);
@@ -938,17 +938,17 @@ int DACOM_API CRenderManager::SetArchetypeRootLODSelection(ArchetypeIndex id, vo
 }
 
 // Retail: 0x06c33900
-int DACOM_API CRenderManager::SetInstanceRootLODSelection(InstanceIndex id, void* param2,
+int DACOM_API CRenderManager::SetInstanceRootLODSelection(InstanceIndex id, void* unused,
                                                           void* flags)
 {
     const ArchetypeIndex arch = InstanceArchetype(id);
     if (arch == INVALID_ARCHETYPE_INDEX)
         return -1;
-    return SetArchetypeRootLODSelection(arch, param2, (unsigned long)((uintptr_t)flags));
+    return SetArchetypeRootLODSelection(arch, unused, (unsigned long)((uintptr_t)flags));
 }
 
 // Retail: 0x06c33950
-int DACOM_API CRenderManager::GetArchetypeRootLODSelection(ArchetypeIndex key, void* /*param2*/,
+int DACOM_API CRenderManager::GetArchetypeRootLODSelection(ArchetypeIndex key, void* /*unused*/,
                                                            unsigned long* out)
 {
     *out = 0;
@@ -961,13 +961,13 @@ int DACOM_API CRenderManager::GetArchetypeRootLODSelection(ArchetypeIndex key, v
 }
 
 // Retail: 0x06c339c0
-int DACOM_API CRenderManager::GetInstanceRootLODSelection(InstanceIndex id, void* param2,
+int DACOM_API CRenderManager::GetInstanceRootLODSelection(InstanceIndex id, void* unused,
                                                           unsigned long* out)
 {
     const ArchetypeIndex arch = InstanceArchetype(id);
     if (arch == INVALID_ARCHETYPE_INDEX)
         return -1;
-    return GetArchetypeRootLODSelection(arch, param2, out);
+    return GetArchetypeRootLODSelection(arch, unused, out);
 }
 
 // Retail: 0x06c32350

@@ -92,8 +92,8 @@ struct EffectArch
     EffectArch(EffectArch const&) = delete;
     EffectArch& operator=(EffectArch const&) = delete;
 
-    // Also adds a use to the visual effect and the sound. The parameter is not used.
-    void AddRef(unsigned param1);
+    // Also adds a use to the visual effect and the sound.
+    void AddRef();
 
     void Release();
 
