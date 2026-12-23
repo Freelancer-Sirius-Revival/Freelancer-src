@@ -186,7 +186,6 @@ CSoundStreamer::CSoundStreamer()
     : m_DirectSound(nullptr), m_Window(nullptr), m_Gain(1.0f),
       m_WorkerThread(nullptr), m_ThreadFlags(0), m_WakeEvent(nullptr)
 {
-    InitializeCriticalSection(&m_Lock);
     m_WakeEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
 }
 
@@ -204,7 +203,6 @@ CSoundStreamer::~CSoundStreamer()
     }
     CloseDeviceCom();
     CloseHandle(m_WakeEvent);
-    DeleteCriticalSection(&m_Lock);
 }
 
 // A null driver lets ACM choose the decoder. OpenAcmStream failures include the file name.
@@ -333,10 +331,11 @@ void CSoundStreamer::ShutdownDevice()
         return;
     s_Streamer = nullptr;
 
-    EnterCriticalSection(&m_Lock);
-    for (StreamingSound* const stream : m_ActiveStreams)
-        stream->Stop();
-    LeaveCriticalSection(&m_Lock);
+    {
+        const std::lock_guard<std::recursive_mutex> guard(m_Lock);
+        for (StreamingSound* const stream : m_ActiveStreams)
+            stream->Stop();
+    }
 
     if (m_WorkerThread != nullptr)
     {
@@ -346,14 +345,15 @@ void CSoundStreamer::ShutdownDevice()
         m_WorkerThread = nullptr;
     }
 
-    EnterCriticalSection(&m_Lock);
-    for (StreamingSound* const stream : m_ActiveStreams)
-        delete stream;
-    m_ActiveStreams.clear();
-    for (StreamingSound* const stream : m_PendingStreams)
-        delete stream;
-    m_PendingStreams.clear();
-    LeaveCriticalSection(&m_Lock);
+    {
+        const std::lock_guard<std::recursive_mutex> guard(m_Lock);
+        for (StreamingSound* const stream : m_ActiveStreams)
+            delete stream;
+        m_ActiveStreams.clear();
+        for (StreamingSound* const stream : m_PendingStreams)
+            delete stream;
+        m_PendingStreams.clear();
+    }
 
     if (m_DirectSound != nullptr)
     {
@@ -368,10 +368,9 @@ void CSoundStreamer::ShutdownDevice()
 // Retail: 0x06ef3790
 void CSoundStreamer::MovePendingActive()
 {
-    EnterCriticalSection(&m_Lock);
+    const std::lock_guard<std::recursive_mutex> guard(m_Lock);
     MoveStreams(m_ActiveStreams, m_PendingStreams, false);
     MoveStreams(m_PendingStreams, m_ActiveStreams, true);
-    LeaveCriticalSection(&m_Lock);
 }
 
 // Refills the streams with less than 120 ms buffered. Gives one extra fill to the least buffered of
@@ -381,7 +380,7 @@ void CSoundStreamer::FillActiveStreams()
     // x87 (/arch:IA32): the double locals are exact widenings, the float locals (rate,
     // threshold, bestBuffered) are rounded to float, and each multiply / divide rounds
     // once.
-    EnterCriticalSection(&m_Lock);
+    const std::lock_guard<std::recursive_mutex> guard(m_Lock);
     StreamingSound* emptiest = nullptr;
     float bestBuffered = EXTRA_FILL_MAX_BUFFERED_SECONDS;
     const float threshold = LOW_BUFFER_PERIODS * PUMP_PERIOD_SECONDS;
@@ -430,7 +429,6 @@ void CSoundStreamer::FillActiveStreams()
         }
         emptiest->Fill(want);
     }
-    LeaveCriticalSection(&m_Lock);
 }
 
 // The worker thread: fills the active streams every 40 ms.
@@ -502,9 +500,10 @@ void* DACOM_API CSoundStreamer::CreateStream(const char* path, IDAComponent* fil
     if ((flags & STREAM_CREATE_PLAY) != 0)
         stream->Start();
 
-    EnterCriticalSection(&m_Lock);
-    m_PendingStreams.push_back(stream);
-    LeaveCriticalSection(&m_Lock);
+    {
+        const std::lock_guard<std::recursive_mutex> guard(m_Lock);
+        m_PendingStreams.push_back(stream);
+    }
 
     if (ownedFs != nullptr)
         ownedFs->Release();
@@ -519,10 +518,9 @@ Genresult DACOM_API CSoundStreamer::DestroyStream(void* handle)
         return 0;
     // A handle in neither list is left alone.
     StopStream(stream);
-    EnterCriticalSection(&m_Lock);
+    const std::lock_guard<std::recursive_mutex> guard(m_Lock);
     DeleteFromList(m_ActiveStreams, stream);
     DeleteFromList(m_PendingStreams, stream);
-    LeaveCriticalSection(&m_Lock);
     return 1;
 }
 
@@ -542,9 +540,8 @@ Genresult DACOM_API CSoundStreamer::StartStream(void* handle)
     if (stream == nullptr || m_WorkerThread == nullptr)
         return 0;
     stream->Start();
-    EnterCriticalSection(&m_Lock);
+    const std::lock_guard<std::recursive_mutex> guard(m_Lock);
     stream->Pump();
-    LeaveCriticalSection(&m_Lock);
     return 1;
 }
 
@@ -559,7 +556,7 @@ void __cdecl SoundStreamerSetFocusOffset(long offset)
 // The decoder thread can move streams between lists and recreate their buffers.
 void CSoundStreamer::SetFocusOffset(long offset)
 {
-    EnterCriticalSection(&m_Lock);
+    const std::lock_guard<std::recursive_mutex> guard(m_Lock);
     if (StreamingSound::FocusOffset != offset)
     {
         StreamingSound::FocusOffset = offset;
@@ -568,7 +565,6 @@ void CSoundStreamer::SetFocusOffset(long offset)
         for (StreamingSound* const stream : m_PendingStreams)
             stream->ApplyBufferVolume();
     }
-    LeaveCriticalSection(&m_Lock);
 }
 
 Genresult DACOM_API CSoundStreamer::SetVolume(void* handle, long volume)

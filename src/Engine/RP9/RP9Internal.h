@@ -73,8 +73,6 @@ struct Rp9VB
     unsigned long Count;
     unsigned long Used;    // byte offset of the next dynamic lock
     void* Locked;          // mapped address, null while unlocked
-    Rp9VB* Next;
-    Rp9VB* Prev;
     unsigned long LockStartVertex; // in vertices
     IDirect3DVertexBuffer9* GPU;
 };
@@ -87,8 +85,6 @@ struct Rp9IB
     unsigned long Flags;
     IDirect3DIndexBuffer9* GPU;
     void* LockedBits;
-    Rp9IB* Next;
-    Rp9IB* Prev;
     unsigned long Cursor;    // next dynamic lock, in 16-bit indices
     unsigned long Capacity;  // number of 16-bit indices
 };
@@ -97,20 +93,6 @@ struct Rp9IB
 // buffer of a format or the selected vertex buffer.
 Rp9IB* const SCRATCH_IB = reinterpret_cast<Rp9IB*>((INT_PTR)-1);
 Rp9VB* const SHARED_VB = reinterpret_cast<Rp9VB*>((INT_PTR)-1);
-
-struct Rp9VBList
-{
-    Rp9VB* First;
-    Rp9VB* Last;
-    unsigned long Count;
-};
-
-struct Rp9IBList
-{
-    Rp9IB* First;
-    Rp9IB* Last;
-    unsigned long Count;
-};
 
 enum Rp9SwapFlag
 {
@@ -204,12 +186,14 @@ struct Rp9PipelineTransforms
     Rp9TransformCache Projection;
 };
 
-// A texture format class and its formats, best first.
-struct FormatClassNode
+// The size of a pixel and the bits of its channels.
+struct FormatBits
 {
-    unsigned int Key;
-    unsigned int Count;
-    unsigned int* Values;
+    int Bpp;
+    int Red;
+    int Green;
+    int Blue;
+    int Alpha;
 };
 
 // The light records are global variables in StateCache.cpp.
@@ -472,18 +456,12 @@ public:
     unsigned long StageCount();
     int PipelineStateValue(int id);
 
-    FormatClassNode* FindFormatClass(unsigned int key);
-    FormatClassNode* FindOrInsertFormatClass(unsigned int key);
-    void ClearFormatCatalog();
-    void ClearFormatClassCandidates(FormatClassNode* node);
-    void AppendFormatCandidate(FormatClassNode* node, unsigned int value);
-    unsigned int ResolvePixelFormatByComponents(unsigned int bpp, unsigned int rBits,
-                                                unsigned int gBits, unsigned int bBits,
-                                                unsigned int alphaBits);
+    unsigned int FindPixelFormat(const FormatBits& bits);
     unsigned int FormatClassKeyFromPfID(unsigned int pfID);
+    void AddFormatToClass(unsigned int key, const FormatBits& bits);
     void AddDefaultFormatClasses();
     void ApplyFormatClassLine(char* line);
-    void PopulateFormatCatalog();
+    void LoadFormatClasses();
 
 private:
     // The section name of the AggregatedComponentDesc (or "RenderPipeline") is strcpy'd here;
@@ -503,9 +481,8 @@ private:
     unsigned long m_VBPoolBytes;
     // Rp9DeviceReadyFlag bits.
     unsigned long m_DeviceReady;
-    FormatClassNode* m_FormatCatalogBegin;
-    FormatClassNode* m_FormatCatalogEnd;
-    FormatClassNode* m_FormatCatalogCap;
+    // The formats of each texture format class, best first. The key is a FOURCC code.
+    std::map<unsigned int, std::vector<unsigned int>> m_FormatClasses;
     std::vector<Rp9Adapter> m_Adapters;
     unsigned long m_AdapterIndex;
     unsigned long m_DeviceType;
@@ -533,8 +510,9 @@ private:
     D3DVIEWPORT9 m_ViewportCache = {};
     unsigned char m_DepthRangeValid;
     unsigned char m_ViewportRectValid;
-    Rp9VBList m_VBList = {};
-    Rp9IBList m_IBList = {};
+    // The buffers that the caller created, for the device reset.
+    std::vector<Rp9VB*> m_VertexBuffers;
+    std::vector<Rp9IB*> m_IndexBuffers;
     // D3D9 only. D3D8 keeps the BaseVertexIndex of SetIndices as device state; D3D9 takes it as
     // an argument of every DrawIndexedPrimitive. This is the value the last successful flush of
     // the index stream gave the D3D8 device (0 after create/reset, as D3D8's default).

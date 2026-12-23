@@ -7,6 +7,7 @@
 #include "Render/Slots.h"
 #include "EyeMaterial.h"
 #include "Render/ICamera.h"
+#include "Render/RenderPipeline.h"
 #include "Decomp/MsvcrtCompat.h"
 #include "X86Math/X86Math.h"
 
@@ -57,32 +58,6 @@ bool CVmeshWrapper::GetBoundSphere(float* outRadius, Vector* outCenter)
     return true;
 }
 
-// Types local to this file.
-namespace
-{
-    // Restores a render state at the end of the scope.
-    struct SavedRenderState
-    {
-        IRenderPipeline* Pipeline;
-        D3DRENDERSTATETYPE State;
-        int Old;
-
-        SavedRenderState(IRenderPipeline* pipeline, D3DRENDERSTATETYPE state)
-            : Pipeline(pipeline)
-            , State(state)
-            , Old(0)
-        {
-            Pipeline->GetRenderState(State, &Old);
-        }
-        ~SavedRenderState()
-        {
-            Pipeline->SetRenderState(State, Old);
-        }
-        SavedRenderState(const SavedRenderState&) = delete;
-        SavedRenderState& operator=(const SavedRenderState&) = delete;
-    };
-} // namespace
-
 // Each vertex has up to four bones, whose matrices are the world matrices from number 1 on.
 // Retail: 0x065fdd10
 bool CVmeshWrapper::Draw(ICamera* camera, DeformPart* part)
@@ -110,12 +85,9 @@ bool CVmeshWrapper::Draw(ICamera* camera, DeformPart* part)
         } while (worldIndex - 1 < holder->GetBindCursor());
     }
 
-    SavedRenderState softwareVertexProcessing(g_Pipeline, D3DRS_SOFTWAREVERTEXPROCESSING);
-    g_Pipeline->SetRenderState(D3DRS_SOFTWAREVERTEXPROCESSING, TRUE);
-    SavedRenderState indexedVertexBlend(g_Pipeline, D3DRS_INDEXEDVERTEXBLENDENABLE);
-    g_Pipeline->SetRenderState(D3DRS_INDEXEDVERTEXBLENDENABLE, TRUE);
-    SavedRenderState vertexBlend(g_Pipeline, D3DRS_VERTEXBLEND);
-    g_Pipeline->SetRenderState(D3DRS_VERTEXBLEND, D3DVBF_3WEIGHTS);
+    const SavedRenderState softwareVertexProcessing(g_Pipeline, D3DRS_SOFTWAREVERTEXPROCESSING, TRUE);
+    const SavedRenderState indexedVertexBlend(g_Pipeline, D3DRS_INDEXEDVERTEXBLENDENABLE, TRUE);
+    const SavedRenderState vertexBlend(g_Pipeline, D3DRS_VERTEXBLEND, D3DVBF_3WEIGHTS);
     m_VMeshPart->Draw(camera, holder->GetBoneSlots()[0].Instance, 0, nullptr, nullptr);
     return true;
 }

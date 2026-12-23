@@ -24,7 +24,7 @@
 #include "Common/DecompExtended.h"
 #include "DACOM/DACOM.h"
 #include "ReadFile/ReadFile.h"
-#include "Render/IRenderPipeline.h"
+#include "Render/RenderPipeline.h"
 
 #include <windows.h>
 
@@ -783,28 +783,6 @@ namespace
         return true;
     }
 
-    // A render state to be restored.
-    struct RenderStateSave
-    {
-        IRenderPipeline* Pipeline;
-        D3DRENDERSTATETYPE State;
-        int Saved;
-    };
-
-    void RenderStateSaveAndSet(RenderStateSave* save, D3DRENDERSTATETYPE state, int value)
-    {
-        save->Pipeline = DALib::g_Pipeline;
-        save->State = state;
-        save->Pipeline->GetRenderState(state, &save->Saved);
-        save->Pipeline->SetRenderState(save->State, value);
-    }
-
-    // Retail: 0x00405840
-    void RenderStateRestore(RenderStateSave* save)
-    {
-        save->Pipeline->SetRenderState(save->State, save->Saved);
-    }
-
     void MouseCursor::DrawCursor()
     {
         if (!s_MouseCursorDrawFlag)
@@ -828,12 +806,10 @@ namespace
 
         Win3DSetOrtho2D();
 
-        RenderStateSave zEnable;
-        RenderStateSaveAndSet(&zEnable, D3DRS_ZENABLE, 0);
-        RenderStateSave cullMode;
-        RenderStateSaveAndSet(&cullMode, D3DRS_CULLMODE, D3DCULL_NONE);
-        RenderStateSave alphaTest;
-        RenderStateSaveAndSet(&alphaTest, D3DRS_ALPHATESTENABLE, 0);
+        IRenderPipeline* const pipeline = DALib::g_Pipeline;
+        SavedRenderState const depthTest(pipeline, D3DRS_ZENABLE, FALSE);
+        SavedRenderState const cullMode(pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
+        SavedRenderState const alphaTest(pipeline, D3DRS_ALPHATESTENABLE, FALSE);
 
         Win3DBindTexture(shape->GetGPUHandle(0));
         unsigned char token = 0;
@@ -869,13 +845,10 @@ namespace
             break;
         }
 
-        RenderStateSave srcBlend;
-        RenderStateSaveAndSet(&srcBlend, D3DRS_SRCBLEND, sourceBlend);
-        RenderStateSave dstBlend;
-        RenderStateSaveAndSet(&dstBlend, D3DRS_DESTBLEND, destBlend);
-        RenderStateSave alphaBlend;
-        RenderStateSaveAndSet(&alphaBlend, D3DRS_ALPHABLENDENABLE,
-                              s_CurrentCursor->m_Blend != CURSOR_BLEND_NONE ? 1 : 0);
+        SavedRenderState const srcBlend(pipeline, D3DRS_SRCBLEND, sourceBlend);
+        SavedRenderState const dstBlend(pipeline, D3DRS_DESTBLEND, destBlend);
+        SavedRenderState const alphaBlend(pipeline, D3DRS_ALPHABLENDENABLE,
+                                          s_CurrentCursor->m_Blend != CURSOR_BLEND_NONE ? TRUE : FALSE);
 
         float quad[8];
         if (s_CurrentCursor->ComputeQuad(quad, s_CursorX, s_CursorY))
@@ -891,13 +864,6 @@ namespace
             Win3DVertex3f(quad[6], quad[7], 0.0f);
             Win3DEnd();
         }
-
-        RenderStateRestore(&alphaBlend);
-        RenderStateRestore(&dstBlend);
-        RenderStateRestore(&srcBlend);
-        RenderStateRestore(&alphaTest);
-        RenderStateRestore(&cullMode);
-        RenderStateRestore(&zEnable);
     }
 
     // Read the values after the nickname.

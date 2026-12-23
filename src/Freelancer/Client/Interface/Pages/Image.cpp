@@ -16,7 +16,7 @@
 #include "DACOM/DACOM.h"
 #include "ReadFile/ReadFile.h"
 #include "XImage/XImage.h"
-#include "Render/IRenderPipeline.h"
+#include "Render/RenderPipeline.h"
 
 #include <windows.h>
 
@@ -64,30 +64,6 @@ namespace
         "%s(%d) : *** ERROR: %s: the file ends before the picture does, or the picture has no size\n";
     char const BIG_IMAGE_FAILED[] = "Failed to create a BigImage from an image source!\n";
 
-    // Restores the old value in the destructor.
-    struct ImageRenderStateSave
-    {
-        ImageRenderStateSave(int newState, int value)
-        {
-            Pipeline = DALib::g_Pipeline;
-            State = newState;
-            Pipeline->GetRenderState((D3DRENDERSTATETYPE)State, &Saved);
-            Pipeline->SetRenderState((D3DRENDERSTATETYPE)State, value);
-        }
-        // Retail: 0x00405840
-        ~ImageRenderStateSave()
-        {
-            Pipeline->SetRenderState((D3DRENDERSTATETYPE)State, Saved);
-        }
-
-        IRenderPipeline* Pipeline;
-        int State;
-        int Saved;
-
-    private:
-        ImageRenderStateSave(ImageRenderStateSave const&) = delete;
-        ImageRenderStateSave& operator=(ImageRenderStateSave const&) = delete;
-    };
 
     // Settings of the texture stages 0 and 1, ending with a zero type.
     struct TextureStageSetting
@@ -465,15 +441,15 @@ void CUIImage::Draw()
 
     Win3DSetOrtho2D();
 
-    ImageRenderStateSave cullMode(D3DRS_CULLMODE, D3DCULL_NONE);
-    ImageRenderStateSave zFunc(D3DRS_ZFUNC, D3DCMP_ALWAYS);
-    ImageRenderStateSave zWrite(D3DRS_ZWRITEENABLE, FALSE);
-    ImageRenderStateSave zEnable(D3DRS_ZENABLE, FALSE);
-    ImageRenderStateSave srcBlend(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-    ImageRenderStateSave destBlend(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
-    ImageRenderStateSave alphaBlend(D3DRS_ALPHABLENDENABLE, TRUE);
-
     IRenderPipeline* pipeline = DALib::g_Pipeline;
+    SavedRenderState const cullMode(pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
+    SavedRenderState const depthFunc(pipeline, D3DRS_ZFUNC, D3DCMP_ALWAYS);
+    SavedRenderState const depthWrite(pipeline, D3DRS_ZWRITEENABLE, FALSE);
+    SavedRenderState const depthTest(pipeline, D3DRS_ZENABLE, FALSE);
+    SavedRenderState const srcBlend(pipeline, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    SavedRenderState const destBlend(pipeline, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    SavedRenderState const alphaBlend(pipeline, D3DRS_ALPHABLENDENABLE, TRUE);
+
     for (TextureStageSetting const* setting = IMAGE_STAGE0; setting->Type != 0; ++setting)
         pipeline->SetTextureStageState(0, setting->Type, setting->Value);
     for (TextureStageSetting const* setting = IMAGE_STAGE1; setting->Type != 0; ++setting)

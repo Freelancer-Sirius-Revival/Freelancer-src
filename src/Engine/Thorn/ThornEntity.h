@@ -8,6 +8,7 @@
 
 #include "ThornInternal.h"
 #include "Thorn/Controls.h"
+#include <list>
 #include <map>
 #include <memory>
 #include <optional>
@@ -26,34 +27,6 @@ struct ThornUserPropLess
 typedef std::map<std::string, std::string, ThornUserPropLess> ThornUserProps;
 
 class CThornCameraEntity;
-
-// A circular list with a sentinel. A link can be removed during a walk, so Next is read only after
-// the call for the current node.
-struct ThornMonitorLinkNode
-{
-    ThornMonitorLinkNode* Next;
-    ThornMonitorLinkNode* Previous;
-    CThornCameraEntity* Entity;
-};
-
-class ThornMonitorLinks
-{
-private:
-    ThornMonitorLinkNode m_InactiveSentinel;
-    std::unique_ptr<ThornMonitorLinkNode> m_OwnedSentinel;
-
-public:
-    ThornMonitorLinks();
-    ~ThornMonitorLinks();
-    void Initialize();
-    void Reset();
-    void Erase(ThornMonitorLinkNode* node);
-    void Clear();
-    ThornMonitorLinks(const ThornMonitorLinks&) = delete;
-    ThornMonitorLinks& operator=(const ThornMonitorLinks&) = delete;
-
-    ThornMonitorLinkNode* Sentinel;
-};
 
 // A scene entity. The base class holds the name, the template, the user properties, the pose and
 // the controls that several kinds have; each subclass adds the controls and properties of its
@@ -190,7 +163,7 @@ private:
     void ReleaseControls();
 
     ICameraControl* m_CameraControl;
-    ThornMonitorLinks m_MonitorLinks;
+    std::list<CThornCameraEntity*> m_MonitorLinks;
     // The current values; m_Snap.Camera holds those of the descriptor.
     ThornCameraProps m_CameraRuntimeProps;
 };
@@ -306,7 +279,6 @@ protected:
     void ApplyTypeDesc(const ThornEntitySnap& snap) override;
 
 private:
-    const char* AssignMotionPathType(const char* source, bool constructionCopy);
     // Called once, by the constructor. Attach can replace m_MotionPath later.
     void BindMotionPathFromDescObject();
     void ReleaseControls();
@@ -314,8 +286,7 @@ private:
     IMotionPath* m_MotionPath;
     // The path object of the first descriptor, with a reference.
     IPersistString* m_MotionPathBoundObject;
-    std::unique_ptr<char[]> m_PathType;
-    std::size_t m_PathTypeCapacity;
+    std::string m_PathType;
 };
 
 class CThornPsysEntity final : public CThornEntity

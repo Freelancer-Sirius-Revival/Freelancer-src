@@ -17,7 +17,6 @@
 #include "Core/PerfOptions.h"
 #include "Render/PixelFormat.h"
 #include "Render/RenderPipeline.h"
-#include "Render/IRenderPipeline.h"
 #include "Shading/Shading.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "StarSys.h"
@@ -92,30 +91,6 @@ namespace
         float u1, v1;
     };
     static_assert(sizeof(PanelVertex) == 0x20, "panel batcher vert 0x20");
-
-    // Restores the state when it is destroyed.
-    struct RenderStateRestorer
-    {
-        explicit RenderStateRestorer(int state);
-        ~RenderStateRestorer() noexcept(false);
-
-        IRenderPipeline* Pipeline;
-        int State;
-        int Old;
-    };
-
-    RenderStateRestorer::RenderStateRestorer(int state)
-    {
-        Pipeline = DALib::g_Pipeline;
-        State = state;
-        Pipeline->GetRenderState((D3DRENDERSTATETYPE)state, &Old);
-    }
-
-    // Retail: 0x00405840
-    RenderStateRestorer::~RenderStateRestorer() noexcept(false)
-    {
-        Pipeline->SetRenderState((D3DRENDERSTATETYPE)State, Old);
-    }
 
     struct PanelVertexBatcher
     {
@@ -418,12 +393,9 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
     if (pieceIndex >= (int)m_Pieces.size())
         return;
 
-    RenderStateRestorer saveCullMode(D3DRS_CULLMODE);
-    saveCullMode.Pipeline->SetRenderState((D3DRENDERSTATETYPE)saveCullMode.State, D3DCULL_NONE);
-    RenderStateRestorer saveZWrite(D3DRS_ZWRITEENABLE);
-    saveZWrite.Pipeline->SetRenderState((D3DRENDERSTATETYPE)saveZWrite.State, FALSE);
-    RenderStateRestorer saveZFunc(D3DRS_ZFUNC);
-    saveZFunc.Pipeline->SetRenderState((D3DRENDERSTATETYPE)saveZFunc.State, D3DCMP_LESSEQUAL);
+    SavedRenderState const cullMode(DALib::g_Pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
+    SavedRenderState const depthWrite(DALib::g_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
+    SavedRenderState const depthFunc(DALib::g_Pipeline, D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
 
     // The draws that follow expect wrapping.
     Win3DClampTextureCoordinates(nullptr);

@@ -14,24 +14,6 @@ namespace
     const ShadingPropertyRecord WIRE2_PARAMETERS[WIRE_PARAM_COUNT] = {
         ColorAlphaParameter("Dc", "Color"),
     };
-
-    // Retail: 0x066fc150
-    Genresult SubmitWire2Geometry(const unsigned long& colorFromP0, const unsigned long& colorFromP1, IRenderPipeline* pipeline,
-                         IVertexBufferManager* vertexBufferManager, unsigned long* groupCursor, MaterialSubmitContext* context,
-                         unsigned long countArg, unsigned long indexSpanArg)
-    {
-        MaterialSubmitContext* submit = context;
-        if (submit->SourceVertices == nullptr || countArg == 0 || indexSpanArg == 0 || g_FlmEngineOuter == nullptr)
-            return GR_GENERIC;
-        ScopedComponentReference meshReference;
-        IEngine* engine = g_FlmEngineOuter;
-        if (engine->QueryInstance(submit->Inst, IID_IMeshRead, &meshReference.Object) < 0)
-            return GR_GENERIC;
-        IMeshRead* mesh = static_cast<IMeshRead*>(meshReference.Object);
-        if (!MeshSelectAndAdvanceCursor(mesh, groupCursor))
-            return GR_OK;
-        return WireDrawEdges(pipeline, vertexBufferManager, mesh, colorFromP0, colorFromP1, true);
-    }
 } // namespace
 
 CWire2Material::CWire2Material()
@@ -56,13 +38,21 @@ Genresult DACOM_API CWire2Material::ApplyVerify(void* /*Context*/, float /*Extra
     return verify;
 }
 
+// Retail: 0x066fc150
 Genresult DACOM_API CWire2Material::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                            unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                            unsigned long flags)
 {
+    if (context->SourceVertices == nullptr || count == 0 || indexSpan == 0 || g_FlmEngineOuter == nullptr)
+        return GR_GENERIC;
+    ScopedComponentReference meshReference;
+    if (g_FlmEngineOuter->QueryInstance(context->Inst, IID_IMeshRead, &meshReference.Object) < 0)
+        return GR_GENERIC;
+    IMeshRead* mesh = static_cast<IMeshRead*>(meshReference.Object);
+    if (!MeshSelectAndAdvanceCursor(mesh, &m_WireGroupIndex))
+        return GR_OK;
     // The lines have the full colour, their shifted copies the reduced one.
-    return SubmitWire2Geometry(m_WireColorARGB, m_WireColorRGB555, m_Pipeline, m_VertexBufferManager,
-                       &m_WireGroupIndex, context, count, indexSpan);
+    return WireDrawEdges(m_Pipeline, m_VertexBufferManager, mesh, m_WireColorARGB, m_WireColorRGB555, true);
 }
 
 // Retail: 0x066fb1e0
@@ -100,15 +90,7 @@ Genresult __thiscall CWire2Material::StoreParameterValue(unsigned long index,
                                                          const ShadingPropertyRecord* entry,
                                                          const ShadingPropertyValue* value)
 {
-    StoreIntoParameter(index, value);
-
-    const char* shortTag = entry->Name;
-    if (shortTag[0] == 'D' && shortTag[1] == 'c' && shortTag[2] == '\0')
-    {
-        m_Material.Ambient = m_Material.Diffuse;
-    }
-    else if (shortTag[0] == 'O' && shortTag[1] == 'c' && shortTag[2] == '\0')
-        RecomputeOpacityFlags();
+    CMaterialImpl::StoreParameterValue(index, entry, value);
 
     if (index != WIRE_COLOR)
         return GR_OK;

@@ -23,6 +23,7 @@
 #include <iterator>
 #include <math.h>
 #include <mmreg.h>
+#include <mutex>
 #include <new>
 #include <stdint.h>
 #include <stdlib.h>
@@ -122,15 +123,9 @@ namespace
         return created;
     }
 
-    struct InstanceLock : CRITICAL_SECTION
-    {
-        InstanceLock() { InitializeCriticalSection(this); }
-        ~InstanceLock() { DeleteCriticalSection(this); }
-    };
-
     // The lock and s_MixerEvent exist as long as the DLL is loaded, so a notify thread that ShutdownDevice did not
     // wait for can still use them.
-    InstanceLock s_InstanceLock;
+    std::recursive_mutex s_InstanceLock;
     long s_FocusOffset = 0;
 
     long BufferVolume(long foreground)
@@ -157,21 +152,19 @@ namespace
     {
         if (notifyEvent == nullptr)
             return;
-        EnterCriticalSection(&s_InstanceLock);
+        const std::lock_guard<std::recursive_mutex> guard(s_InstanceLock);
         s_RetiredEvents.push_back(notifyEvent);
         notifyEvent = nullptr;
         SetEvent(s_MixerEvent);
-        LeaveCriticalSection(&s_InstanceLock);
     }
 
     // Called by the notify thread between two waits, and by ShutdownDevice after the end of the thread.
     void CloseRetiredEvents()
     {
-        EnterCriticalSection(&s_InstanceLock);
+        const std::lock_guard<std::recursive_mutex> guard(s_InstanceLock);
         for (const HANDLE retired : s_RetiredEvents)
             CloseHandle(retired);
         s_RetiredEvents.clear();
-        LeaveCriticalSection(&s_InstanceLock);
     }
 
     bool s_AllowHwToSw = false;
@@ -423,7 +416,7 @@ namespace
     // one-shot. playPos keeps its value when GetCurrentPosition fails.
     void HandleNotifyEvent(HANDLE signaled, DWORD& playPos, unsigned long generation)
     {
-        EnterCriticalSection(&s_InstanceLock);
+        const std::lock_guard<std::recursive_mutex> guard(s_InstanceLock);
         for (SoundInstance& instance : s_Instances)
         {
             if (instance.NotifyEvent != signaled)
@@ -445,7 +438,6 @@ namespace
                 instance.NotifyEvent = nullptr;
             }
         }
-        LeaveCriticalSection(&s_InstanceLock);
     }
 
     // Waits until one of the events is set and returns it, null when the wait fails. One call of
@@ -481,14 +473,15 @@ namespace
         while (generation == s_NotifyGeneration)
         {
             events.clear();
-            EnterCriticalSection(&s_InstanceLock);
-            CloseRetiredEvents();
-            for (const SoundInstance& instance : s_Instances)
             {
-                if (instance.NotifyEvent != nullptr)
-                    events.push_back(instance.NotifyEvent);
+                const std::lock_guard<std::recursive_mutex> guard(s_InstanceLock);
+                CloseRetiredEvents();
+                for (const SoundInstance& instance : s_Instances)
+                {
+                    if (instance.NotifyEvent != nullptr)
+                        events.push_back(instance.NotifyEvent);
+                }
             }
-            LeaveCriticalSection(&s_InstanceLock);
             events.push_back(s_MixerEvent);
 
             const HANDLE signaled = WaitForAnyEvent(events);
@@ -581,13 +574,12 @@ void __cdecl SoundManagerSetFocusOffset(long offset)
     if (s_FocusOffset == offset)
         return;
     s_FocusOffset = offset;
-    EnterCriticalSection(&s_InstanceLock);
+    const std::lock_guard<std::recursive_mutex> guard(s_InstanceLock);
     for (const SoundInstance& instance : s_Instances)
     {
         if (instance.Buffer != nullptr)
             instance.Buffer->SetVolume(BufferVolume(instance.ForegroundVolume));
     }
-    LeaveCriticalSection(&s_InstanceLock);
 }
 
 void __cdecl SoundManagerSetGlobalFocus(bool globalFocus)
@@ -1367,10 +1359,9 @@ void CSoundManager::StopInstancesForArch(int archID)
             ++it;
             continue;
         }
-        EnterCriticalSection(&s_InstanceLock);
+        const std::lock_guard<std::recursive_mutex> guard(s_InstanceLock);
         it = s_Instances.erase(it);
         SetEvent(s_MixerEvent);
-        LeaveCriticalSection(&s_InstanceLock);
     }
 }
 
@@ -1398,11 +1389,11 @@ void CSoundManager::ClearAttached()
 
 void CSoundManager::StopAllInstances()
 {
+    // Destroyed after the lock is released.
     SoundInstanceList stopped;
-    EnterCriticalSection(&s_InstanceLock);
+    const std::lock_guard<std::recursive_mutex> guard(s_InstanceLock);
     stopped.swap(s_Instances);
     SetEvent(s_MixerEvent);
-    LeaveCriticalSection(&s_InstanceLock);
 }
 
 SoundInstanceList::iterator CSoundManager::FindInstanceByKey(const void* playKey)
@@ -2057,10 +2048,9 @@ Genresult DACOM_API CSoundManager::DetachPlayKey(ISoundSource* playKey)
     const SoundInstanceList::iterator found = FindInstanceByKey(playKey);
     if (found != s_Instances.end())
     {
-        EnterCriticalSection(&s_InstanceLock);
+        const std::lock_guard<std::recursive_mutex> guard(s_InstanceLock);
         s_Instances.erase(found);
         SetEvent(s_MixerEvent);
-        LeaveCriticalSection(&s_InstanceLock);
     }
     // The last Release can delete the source, which then calls this function again.
     const size_t previousCount = m_AttachedSources.size();
@@ -2455,10 +2445,8 @@ bool CSoundManager::SetupInstanceNotify(SoundInstance* instance)
             return false;
         }
     }
-    EnterCriticalSection(&s_InstanceLock);
-    const bool armed = ArmNotifyEvent(instance);
-    LeaveCriticalSection(&s_InstanceLock);
-    return armed;
+    const std::lock_guard<std::recursive_mutex> guard(s_InstanceLock);
+    return ArmNotifyEvent(instance);
 }
 
 // Retail: 0x06ee4900
@@ -2560,10 +2548,9 @@ bool CSoundManager::StopDetachedInstances()
             ++it;
             continue;
         }
-        EnterCriticalSection(&s_InstanceLock);
+        const std::lock_guard<std::recursive_mutex> guard(s_InstanceLock);
         it = s_Instances.erase(it);
         stopped = true;
-        LeaveCriticalSection(&s_InstanceLock);
     }
     return stopped;
 }
@@ -2576,7 +2563,7 @@ bool CSoundManager::StopSkippedSource(ISoundSource* playKey, bool channelLimitRe
     if (existing != s_Instances.end())
     {
         // The notice is emitted inside the lock.
-        EnterCriticalSection(&s_InstanceLock);
+        const std::lock_guard<std::recursive_mutex> guard(s_InstanceLock);
         s_Instances.erase(existing);
         stopped = true;
         if (channelLimitReached)
@@ -2587,7 +2574,6 @@ bool CSoundManager::StopSkippedSource(ISoundSource* playKey, bool channelLimitRe
             NoticeArch(__LINE__,
                        "Had to stop instance of arch %d because it is no longer playing.\n",
                        playKey);
-        LeaveCriticalSection(&s_InstanceLock);
     }
     else if (channelLimitReached)
         NoticeArch(__LINE__,
@@ -2720,10 +2706,9 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
             if (playKey->Is3d() != 0 && (existing->DsCapsFlags & DSBCAPS_MUTE3DATMAXDISTANCE) != 0 &&
                 !(existing->DistSq < existing->MaxDistSq))
             {
-                EnterCriticalSection(&s_InstanceLock);
+                const std::lock_guard<std::recursive_mutex> guard(s_InstanceLock);
                 s_Instances.erase(existing);
                 instancesChanged = true;
-                LeaveCriticalSection(&s_InstanceLock);
             }
             else
             {
@@ -2751,10 +2736,9 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
 
     if (!m_PendingInstances.empty())
     {
-        EnterCriticalSection(&s_InstanceLock);
+        const std::lock_guard<std::recursive_mutex> guard(s_InstanceLock);
         instancesChanged = true;
         s_Instances.splice(s_Instances.end(), m_PendingInstances);
-        LeaveCriticalSection(&s_InstanceLock);
     }
 
     for (SoundInstance& instance : s_Instances)

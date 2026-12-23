@@ -1,4 +1,4 @@
-// The playback side of the Thorn events: Start, Stop and StillRunning of each event class and the
+// The playback side of the Thorn events: Start, Stop and Update of each event class and the
 // progress of the property animations. ThornEvent.cpp has the descriptors.
 //
 // Retail: Thorn.dll, the event class of Src\THORN\Thorn.cpp.
@@ -82,24 +82,6 @@ namespace
         return elapsed;
     }
 
-    bool IsStillRunning(int timeMs, int endTimeMs)
-    {
-        // A negative end time means that the event has no end.
-        const unsigned int timeBits = (unsigned int)timeMs;
-        const unsigned int endBits = (unsigned int)endTimeMs;
-        if (timeBits < endBits)
-            return true;
-        if (endTimeMs < 0)
-            return true;
-        return false;
-    }
-
-    void InterpolateFloorHeight(const float* capture, const float* target, const float* scaleSource, float* heightOutput)
-    {
-        const float height = (*target - *capture) * *scaleSource + *capture;
-        *heightOutput = height;
-    }
-
     // The start values of a scene without a reverb control.
     const ThornReverb4 REVERB_CAPTURE_DEFAULTS = {0, 0.0f, 1.0f, 1.0f};
 
@@ -159,9 +141,10 @@ void CThornEvent::ApplyEndTime()
         m_EndTimeMs = (int)((unsigned int)own.DurationMs + (unsigned int)own.StartMs);
 }
 
-bool CThornEvent::StillRunning(int timeMs, ThornScene& scene)
+// The clock is unsigned. A negative end time means that the event has no end.
+bool CThornEvent::IsRunningAt(int timeMs) const
 {
-    return IsStillRunning(timeMs, m_EndTimeMs);
+    return m_EndTimeMs < 0 || (unsigned int)timeMs < (unsigned int)m_EndTimeMs;
 }
 
 bool CThornPropertyAnimEvent::Start(ThornScene& scene, int timeMs)
@@ -248,11 +231,6 @@ bool CThornSetCameraEvent::Start(ThornScene& scene, int timeMs)
     return false;
 }
 
-bool CThornSetCameraEvent::StillRunning(int timeMs, ThornScene& scene)
-{
-    return false;
-}
-
 bool CThornSoundEvent::Start(ThornScene& scene, int timeMs)
 {
     ISoundControl* control = SoundControlOf(scene.EntityAt(m_PrimaryIndex));
@@ -288,65 +266,61 @@ void CThornLightPropEvent::Capture(ThornScene& scene)
 
 // A secondary light replaces the whole target, a secondary scene only the colour.
 // Retail: 0x06f45890
-bool CThornLightPropEvent::StillRunning(int timeMs, ThornScene& scene)
+void CThornLightPropEvent::Update(int timeMs, ThornScene& scene)
 {
     if (m_Desc.Mask == 0)
-        return IsStillRunning(timeMs, m_EndTimeMs);
+        return;
 
-    ThornLightProps target;
-    target = m_Desc.Target;
+    ThornLightProps target = m_Desc.Target;
     if (m_SecondaryIndex != THORN_NO_ENTITY)
     {
-        CThornEntity** secondaryEntry = scene.FindEntityEntry(m_SecondaryIndex);
-        if (secondaryEntry != nullptr)
+        CThornEntity* const secondary = scene.EntityAt(m_SecondaryIndex);
+        if (secondary != nullptr)
         {
-            if ((*secondaryEntry)->GetType() == THORN_ENTITY_LIGHT)
+            if (secondary->GetType() == THORN_ENTITY_LIGHT)
             {
-                CThornLightEntity* light = dynamic_cast<CThornLightEntity*>(*secondaryEntry);
+                CThornLightEntity* light = dynamic_cast<CThornLightEntity*>(secondary);
                 if (light != nullptr)
                     target = light->RefreshLightProps();
             }
-            else if ((*secondaryEntry)->GetType() == THORN_ENTITY_SCENE)
+            else if (secondary->GetType() == THORN_ENTITY_SCENE)
             {
-                CThornSceneEntity* secondary = dynamic_cast<CThornSceneEntity*>(*secondaryEntry);
-                if (secondary != nullptr)
+                CThornSceneEntity* sceneEntity = dynamic_cast<CThornSceneEntity*>(secondary);
+                if (sceneEntity != nullptr)
                 {
-                    secondary->RefreshSceneAmbient();
-                    std::copy_n(secondary->GetLiveScene().Ambient, 3, target.Color);
+                    sceneEntity->RefreshSceneAmbient();
+                    std::copy_n(sceneEntity->GetLiveScene().Ambient, 3, target.Color);
                 }
             }
         }
     }
 
-    CThornEntity** primaryEntry = scene.FindEntityEntry(m_PrimaryIndex);
-    if (primaryEntry != nullptr)
-    {
-        const float u = EvaluateProgress(timeMs, false);
+    CThornEntity* const primary = scene.EntityAt(m_PrimaryIndex);
+    if (primary == nullptr)
+        return;
 
-        CThornLightEntity* light = (*primaryEntry)->GetType() == THORN_ENTITY_LIGHT
-                                       ? dynamic_cast<CThornLightEntity*>(*primaryEntry)
-                                       : nullptr;
-        CThornSceneEntity* sceneEntity = (*primaryEntry)->GetType() == THORN_ENTITY_SCENE
-                                             ? dynamic_cast<CThornSceneEntity*>(*primaryEntry)
-                                             : nullptr;
-        ThornLightProps output = {};
-        if (light != nullptr)
-            output = light->GetLightEntityDescriptor();
-        else if (sceneEntity != nullptr)
-        {
-            std::copy_n(sceneEntity->GetLiveScene().Ambient, 3, output.Color);
-        }
-        EvalLightProps(&output, &m_Capture, &target, &m_Desc.Mask, &u);
-        if (light != nullptr)
-            light->ApplyLightProps(&output);
-        else if (sceneEntity != nullptr)
-        {
-            ThornSceneProps sceneProps = sceneEntity->GetLiveScene();
-            std::copy_n(output.Color, 3, sceneProps.Ambient);
-            sceneEntity->ApplySceneProps(&sceneProps, THORN_SCENE_ALL_PROPS);
-        }
+    const float u = EvaluateProgress(timeMs, false);
+
+    CThornLightEntity* light = primary->GetType() == THORN_ENTITY_LIGHT
+                                   ? dynamic_cast<CThornLightEntity*>(primary)
+                                   : nullptr;
+    CThornSceneEntity* sceneEntity = primary->GetType() == THORN_ENTITY_SCENE
+                                         ? dynamic_cast<CThornSceneEntity*>(primary)
+                                         : nullptr;
+    ThornLightProps output = {};
+    if (light != nullptr)
+        output = light->GetLightEntityDescriptor();
+    else if (sceneEntity != nullptr)
+        std::copy_n(sceneEntity->GetLiveScene().Ambient, 3, output.Color);
+    EvalLightProps(&output, &m_Capture, &target, m_Desc.Mask, u);
+    if (light != nullptr)
+        light->ApplyLightProps(&output);
+    else if (sceneEntity != nullptr)
+    {
+        ThornSceneProps sceneProps = sceneEntity->GetLiveScene();
+        std::copy_n(output.Color, 3, sceneProps.Ambient);
+        sceneEntity->ApplySceneProps(&sceneProps, THORN_SCENE_ALL_PROPS);
     }
-    return IsStillRunning(timeMs, m_EndTimeMs);
 }
 
 // Retail: 0x06f460f0
@@ -362,10 +336,10 @@ void CThornCameraPropEvent::Capture(ThornScene& scene)
 
 // A secondary camera is the target instead of the script's values.
 // Retail: 0x06f461c0
-bool CThornCameraPropEvent::StillRunning(int timeMs, ThornScene& scene)
+void CThornCameraPropEvent::Update(int timeMs, ThornScene& scene)
 {
     if (m_Desc.Mask == 0)
-        return IsStillRunning(timeMs, m_EndTimeMs);
+        return;
 
     // The order of the script's values: fovh, aspect, near, far.
     ThornCameraProps target = {
@@ -381,19 +355,18 @@ bool CThornCameraPropEvent::StillRunning(int timeMs, ThornScene& scene)
                 camera->CaptureCameraProps(target);
         }
     }
-    CThornEntity** primaryEntry = scene.FindEntityEntry(m_PrimaryIndex);
-    if (primaryEntry == nullptr)
-        return IsStillRunning(timeMs, m_EndTimeMs);
+    CThornEntity* const primary = scene.EntityAt(m_PrimaryIndex);
+    if (primary == nullptr)
+        return;
 
     const float progress = EvaluateProgress(timeMs, false);
     // The current properties are those of the last tick, not read from the control again.
-    CThornCameraEntity* primary = dynamic_cast<CThornCameraEntity*>(*primaryEntry);
-    if (primary == nullptr)
-        return IsStillRunning(timeMs, m_EndTimeMs);
-    ThornCameraProps result = primary->GetCameraRuntimeProps();
+    CThornCameraEntity* camera = dynamic_cast<CThornCameraEntity*>(primary);
+    if (camera == nullptr)
+        return;
+    ThornCameraProps result = camera->GetCameraRuntimeProps();
     InterpolateCameraProps(result, target, m_Capture, progress, m_Desc.Mask);
-    primary->ApplyCameraProps(result);
-    return IsStillRunning(timeMs, m_EndTimeMs);
+    camera->ApplyCameraProps(result);
 }
 
 // Retail: 0x06f454f0
@@ -424,42 +397,34 @@ bool CThornPathEvent::Start(ThornScene& scene, int timeMs)
 }
 
 // Retail: 0x06f451a0
-bool CThornPathEvent::StillRunning(int timeMs, ThornScene& scene)
+void CThornPathEvent::Update(int timeMs, ThornScene& scene)
 {
-    CThornEntity** primaryEntry = scene.FindEntityEntry(m_PrimaryIndex);
-    if (primaryEntry == nullptr)
-        return IsStillRunning(timeMs, m_EndTimeMs);
-    CThornEntity** secondaryEntry = scene.FindEntityEntry(m_SecondaryIndex);
-    if (secondaryEntry == nullptr)
-        return IsStillRunning(timeMs, m_EndTimeMs);
-    CThornEntity* secondary = *secondaryEntry;
-    if (MotionPathOf(secondary) == nullptr)
-        return IsStillRunning(timeMs, m_EndTimeMs);
+    CThornEntity* const primary = scene.EntityAt(m_PrimaryIndex);
+    CThornEntity* const secondary = scene.EntityAt(m_SecondaryIndex);
+    if (primary == nullptr || secondary == nullptr)
+        return;
+    IMotionPath* const path = MotionPathOf(secondary);
+    if (path == nullptr)
+        return;
 
     const float percent = EvaluateControlBackedCurve(m_Desc.PercentDelta, timeMs);
-    Vector position;
-    Matrix orientation;
-    CThornEntity* primary = *primaryEntry;
-    position = *primary->InnerGetPos();
-    primary = *primaryEntry;
-    orientation = *primary->InnerGetOrient();
+    Vector position = *primary->InnerGetPos();
+    Matrix orientation = *primary->InnerGetOrient();
 
     Vector pathVector;
     if ((m_Desc.Flags & THORN_FLAG_POSITION) != 0 &&
-        MotionPathOf(secondary)->GetPositionAt(percent, &pathVector) == GR_OK)
+        path->GetPositionAt(percent, &pathVector) == GR_OK)
     {
         Transform pathXform;
         pathXform.rotation = *secondary->InnerGetOrient();
         pathXform.translation = *secondary->InnerGetPos();
-        Vector offsetPosition;
-        AddAttachOffset(&offsetPosition, &pathVector, &m_Desc.Offset, true);
-        position = TransformPoint(pathXform, offsetPosition);
+        position = TransformPoint(pathXform, pathVector + m_Desc.Offset);
     }
     if ((m_Desc.Flags & THORN_FLAG_ORIENTATION) != 0)
     {
         if ((m_Desc.Flags & THORN_FLAG_LOOK_AT) != 0)
         {
-            if (MotionPathOf(secondary)->GetTangentAt(percent, &pathVector) == GR_OK)
+            if (path->GetTangentAt(percent, &pathVector) == GR_OK)
             {
                 Transform pathXform;
                 TransformSetIdentity(pathXform);
@@ -472,71 +437,61 @@ bool CThornPathEvent::StillRunning(int timeMs, ThornScene& scene)
         }
         else
         {
-            Quaternion quaternionWords;
-            if (MotionPathOf(secondary)->GetOrientationAt(percent, &quaternionWords) == GR_OK)
+            Quaternion pathOrientation;
+            if (path->GetOrientationAt(percent, &pathOrientation) == GR_OK)
             {
-                Matrix const pathMatrix = QuaternionToMatrix(quaternionWords);
+                Matrix const pathMatrix = QuaternionToMatrix(pathOrientation);
                 const Matrix* secondaryMatrix = secondary->InnerGetOrient();
                 orientation = MultiplyMatrices(*secondaryMatrix, pathMatrix);
             }
         }
     }
-    (*primaryEntry)->InnerSetOrient(&orientation);
-    (*primaryEntry)->InnerSetPos(&position);
-    return IsStillRunning(timeMs, m_EndTimeMs);
+    primary->InnerSetOrient(&orientation);
+    primary->InnerSetPos(&position);
 }
 
 // Retail: 0x06f46910
 void CThornSpatialPropEvent::Capture(ThornScene& scene)
 {
     m_AxisRotApplied = 0.0f;
-    CThornEntity** primaryEntry = scene.FindEntityEntry(m_PrimaryIndex);
-    if (primaryEntry != nullptr)
+    CThornEntity* const primary = scene.EntityAt(m_PrimaryIndex);
+    if (primary != nullptr)
     {
-        m_CapturePos = *(*primaryEntry)->InnerGetPos();
-        (*primaryEntry)->InnerGetOrient();
-        const Matrix* quaternionMatrix = (*primaryEntry)->InnerGetOrient();
-        m_CaptureQuat = MatrixToQuaternion(*quaternionMatrix);
+        m_CapturePos = *primary->InnerGetPos();
+        m_CaptureQuat = MatrixToQuaternion(*primary->InnerGetOrient());
     }
     if (m_SecondaryIndex == THORN_NO_ENTITY)
         return;
-    CThornEntity** secondaryEntry = scene.FindEntityEntry(m_SecondaryIndex);
-    if (secondaryEntry != nullptr)
-        m_Desc.Position = *(*secondaryEntry)->InnerGetPos();
+    CThornEntity* const secondary = scene.EntityAt(m_SecondaryIndex);
+    if (secondary != nullptr)
+        m_Desc.Position = *secondary->InnerGetPos();
 }
 
 // Each tick moves the primary by its share of the remaining way, so that other movements of the
 // primary are kept. The axis rotation adds the change since the last tick.
 // Retail: 0x06f46a40
-bool CThornSpatialPropEvent::StillRunning(int timeMs, ThornScene& scene)
+void CThornSpatialPropEvent::Update(int timeMs, ThornScene& scene)
 {
     if (m_Desc.Mask == 0)
-        return IsStillRunning(timeMs, m_EndTimeMs);
+        return;
     const float u = EvaluateProgress(timeMs, false);
     const float scale = ThornMath::WrapShare(u, m_WrapLast);
-    CThornEntity** primaryEntry = scene.FindEntityEntry(m_PrimaryIndex);
-    if (primaryEntry == nullptr)
-        return IsStillRunning(timeMs, m_EndTimeMs);
+    CThornEntity* const primary = scene.EntityAt(m_PrimaryIndex);
+    if (primary == nullptr)
+        return;
 
-    CThornEntity* primary = *primaryEntry;
     m_CapturePos = *primary->InnerGetPos();
-    primary = *primaryEntry;
-    const Matrix* primaryOrientation = primary->InnerGetOrient();
-    m_CaptureQuat = MatrixToQuaternion(*primaryOrientation);
+    m_CaptureQuat = MatrixToQuaternion(*primary->InnerGetOrient());
 
-    CThornEntity** secondaryEntry =
-        m_SecondaryIndex != THORN_NO_ENTITY ? scene.FindEntityEntry(m_SecondaryIndex) : nullptr;
-    if (secondaryEntry != nullptr)
+    CThornEntity* const secondary =
+        m_SecondaryIndex != THORN_NO_ENTITY ? scene.EntityAt(m_SecondaryIndex) : nullptr;
+    if (secondary != nullptr)
     {
-        CThornEntity* secondary = *secondaryEntry;
         m_Desc.Position = *secondary->InnerGetPos();
-        secondary = *secondaryEntry;
-        const Matrix* secondaryOrientation = secondary->InnerGetOrient();
-        m_Desc.Rotation = MatrixToQuaternion(*secondaryOrientation);
+        m_Desc.Rotation = MatrixToQuaternion(*secondary->InnerGetOrient());
         Transform hardpoint;
-        InitializeEventFrameWords(&hardpoint.rotation);
-        hardpoint.translation = {};
-        if (ReadTargetHardpoint(m_Desc.TargetPart, m_Desc.TargetType, *secondaryEntry, &hardpoint))
+        TransformSetIdentity(hardpoint);
+        if (ReadTargetHardpoint(m_Desc.TargetPart, m_Desc.TargetType, secondary, &hardpoint))
         {
             m_Desc.Orient = hardpoint.rotation;
             m_Desc.Position = hardpoint.translation;
@@ -546,52 +501,40 @@ bool CThornSpatialPropEvent::StillRunning(int timeMs, ThornScene& scene)
 
     if ((m_Desc.Mask & THORN_SPATIAL_BIT_POS) != 0)
     {
-        Vector pos;
-        LerpSpatialPosition(&pos, &m_CapturePos, &m_Desc.Position, &scale);
-        (*primaryEntry)->InnerSetPos(&pos);
+        const Vector pos = LerpSpatialPosition(m_CapturePos, m_Desc.Position, scale);
+        primary->InnerSetPos(&pos);
     }
 
     // With both bits the axis rotation replaces the orientation.
     if ((m_Desc.Mask & THORN_SPATIAL_BIT_ORIENT) != 0)
     {
-        Quaternion const quat = BlendQuaternions(m_CaptureQuat, m_Desc.Rotation, scale);
-        Matrix orient = QuaternionToMatrix(quat);
-        (*primaryEntry)->InnerSetOrient(&orient);
+        const Matrix orient = QuaternionToMatrix(BlendQuaternions(m_CaptureQuat, m_Desc.Rotation, scale));
+        primary->InnerSetOrient(&orient);
     }
     if ((m_Desc.Mask & THORN_SPATIAL_BIT_AXIS_ROT) != 0)
     {
-        Matrix orient;
-        const int axisID = m_Desc.AxisRotAxis;
-        float deltaDeg;
-        AccumulateAxisDelta(&u, &m_Desc.AxisRotAngle, &m_AxisRotApplied, &deltaDeg);
-        ApplyAxisRotation(&orient, m_CaptureQuat, axisID, deltaDeg);
-        (*primaryEntry)->InnerSetOrient(&orient);
+        const float deltaDeg = AccumulateAxisDelta(u, m_Desc.AxisRotAngle, m_AxisRotApplied);
+        const Matrix orient = ApplyAxisRotation(m_CaptureQuat, m_Desc.AxisRotAxis, deltaDeg);
+        primary->InnerSetOrient(&orient);
     }
-    return IsStillRunning(timeMs, m_EndTimeMs);
 }
 
 // Retail: 0x06f478f0
 bool CThornAttachEvent::Start(ThornScene& scene, int timeMs)
 {
     ApplyEndTime();
-    CThornEntity** primaryEntry = scene.FindEntityEntry(m_PrimaryIndex);
-    if (primaryEntry == nullptr)
-        return true;
-    CThornEntity** secondaryEntry = scene.FindEntityEntry(m_SecondaryIndex);
-    if (secondaryEntry == nullptr)
+    CThornEntity* const primary = scene.EntityAt(m_PrimaryIndex);
+    CThornEntity* const secondary = scene.EntityAt(m_SecondaryIndex);
+    if (primary == nullptr || secondary == nullptr)
         return true;
 
     Transform child;
-    CThornEntity* secondary = *secondaryEntry;
     child.translation = *secondary->InnerGetPos();
-    secondary = *secondaryEntry;
     child.rotation = *secondary->InnerGetOrient();
-    ReadTargetHardpoint(m_Desc.TargetPart, m_Desc.TargetType, *secondaryEntry, &child);
+    ReadTargetHardpoint(m_Desc.TargetPart, m_Desc.TargetType, secondary, &child);
 
     Transform primaryXform;
-    CThornEntity* primary = *primaryEntry;
     primaryXform.translation = *primary->InnerGetPos();
-    primary = *primaryEntry;
     primaryXform.rotation = *primary->InnerGetOrient();
 
     const Transform inverseChild = InvertTransform(child);
@@ -602,73 +545,60 @@ bool CThornAttachEvent::Start(ThornScene& scene, int timeMs)
 // PARENT_CHILD keeps the pose relative to the secondary at Start. Otherwise the flags select the
 // parts of the secondary's pose that the primary follows.
 // Retail: 0x06f47c30
-bool CThornAttachEvent::StillRunning(int timeMs, ThornScene& scene)
+void CThornAttachEvent::Update(int timeMs, ThornScene& scene)
 {
-    CThornEntity** primaryEntry = scene.FindEntityEntry(m_PrimaryIndex);
-    if (primaryEntry == nullptr)
-        return IsStillRunning(timeMs, m_EndTimeMs);
-    CThornEntity** secondaryEntry = scene.FindEntityEntry(m_SecondaryIndex);
-    if (secondaryEntry == nullptr)
-        return IsStillRunning(timeMs, m_EndTimeMs);
+    CThornEntity* const primary = scene.EntityAt(m_PrimaryIndex);
+    CThornEntity* const secondary = scene.EntityAt(m_SecondaryIndex);
+    if (primary == nullptr || secondary == nullptr)
+        return;
 
     Transform child;
-    CThornEntity* secondary = *secondaryEntry;
     child.translation = *secondary->InnerGetPos();
-    secondary = *secondaryEntry;
     child.rotation = *secondary->InnerGetOrient();
-    ReadTargetHardpoint(m_Desc.TargetPart, m_Desc.TargetType, *secondaryEntry, &child);
+    ReadTargetHardpoint(m_Desc.TargetPart, m_Desc.TargetType, secondary, &child);
     if ((m_Desc.Flags & THORN_FLAG_PARENT_CHILD) != 0)
     {
-        Transform result = MultiplyTransforms(child, m_AttachXform);
+        const Transform result = MultiplyTransforms(child, m_AttachXform);
         if ((m_Desc.Flags & THORN_FLAG_POSITION) != 0)
-            (*primaryEntry)->InnerSetPos(&result.translation);
+            primary->InnerSetPos(&result.translation);
         if ((m_Desc.Flags & THORN_FLAG_ORIENTATION) != 0)
-            (*primaryEntry)->InnerSetOrient(&result.rotation);
-        return IsStillRunning(timeMs, m_EndTimeMs);
+            primary->InnerSetOrient(&result.rotation);
+        return;
     }
 
     if ((m_Desc.Flags & THORN_FLAG_POSITION) != 0)
     {
         Vector offset = m_Desc.Offset;
         if ((m_Desc.Flags & THORN_FLAG_ENTITY_RELATIVE) != 0)
-        {
             offset = RotateVector(child.rotation, offset);
-        }
-        Vector position;
-        AddAttachOffset(&position, &child.translation, &offset, true);
-        (*primaryEntry)->InnerSetPos(&position);
+        const Vector position = child.translation + offset;
+        primary->InnerSetPos(&position);
     }
     if ((m_Desc.Flags & THORN_FLAG_ORIENTATION) != 0)
     {
         if ((m_Desc.Flags & THORN_FLAG_ORIENT_RELATIVE) != 0)
         {
-            Transform result = MultiplyTransforms(child, m_AttachXform);
-            (*primaryEntry)->InnerSetOrient(&result.rotation);
+            const Transform result = MultiplyTransforms(child, m_AttachXform);
+            primary->InnerSetOrient(&result.rotation);
         }
         else
-            (*primaryEntry)->InnerSetOrient(&child.rotation);
+            primary->InnerSetOrient(&child.rotation);
     }
     else if ((m_Desc.Flags & THORN_FLAG_LOOK_AT) != 0)
     {
         Vector offset = m_Desc.Offset;
         if ((m_Desc.Flags & THORN_FLAG_ENTITY_RELATIVE) != 0)
-        {
             offset = RotateVector(child.rotation, offset);
-        }
-        Vector target;
-        AddAttachOffset(&target, &child.translation, &offset, false);
-        CThornEntity* primary = *primaryEntry;
-        const Vector* primaryPosition = primary->InnerGetPos();
+        const Vector target = child.translation + offset;
         Vector direction;
-        if (BuildAttachLookDirection(&direction, &target, primaryPosition))
+        if (BuildAttachLookDirection(&direction, target, *primary->InnerGetPos()))
         {
             Matrix orientation;
             BuildAxisFrame(&orientation, &direction, (unsigned)m_Desc.FrontAxis,
                            (unsigned)m_Desc.UpAxis, m_SceneFrontAxis, m_SceneUpAxis);
-            (*primaryEntry)->InnerSetOrient(&orientation);
+            primary->InnerSetOrient(&orientation);
         }
     }
-    return IsStillRunning(timeMs, m_EndTimeMs);
 }
 
 bool CThornConnectEvent::Start(ThornScene& scene, int timeMs)
@@ -703,7 +633,7 @@ void CThornMotionEvent::Stop(ThornScene& scene)
         control->StopMotion(&m_Desc);
 }
 
-void CThornIKEvent::BuildIkPose(CThornCompoundEntity* primary, CThornEntity** secondaryEntry,
+void CThornIKEvent::BuildIkPose(CThornCompoundEntity* primary, CThornEntity* secondary,
                                 Vector* pos, Matrix* orient)
 {
     if (primary->GetCompoundControl() != nullptr)
@@ -715,14 +645,13 @@ void CThornIKEvent::BuildIkPose(CThornCompoundEntity* primary, CThornEntity** se
             MulXformByInverseCsys(parent, &m_EffectorXform);
     }
 
-    InitializeEventFrameWords(orient);
-    const Vector* secondaryPosition = (*secondaryEntry)->InnerGetPos();
-    *pos = *secondaryPosition;
+    MatrixSetIdentity(*orient);
+    *pos = *secondary->InnerGetPos();
 
     Transform hardpoint;
     hardpoint.rotation = *orient;
     hardpoint.translation = *pos;
-    if (ReadTargetHardpoint(m_Desc.TargetPart, m_Desc.TargetType, *secondaryEntry, &hardpoint) &&
+    if (ReadTargetHardpoint(m_Desc.TargetPart, m_Desc.TargetType, secondary, &hardpoint) &&
         m_ParentCsys != nullptr)
     {
         *orient = hardpoint.rotation;
@@ -750,13 +679,13 @@ bool CThornIKEvent::Start(ThornScene& scene, int timeMs)
     CThornCompoundEntity* primary = dynamic_cast<CThornCompoundEntity*>(scene.EntityAt(m_PrimaryIndex));
     if (primary == nullptr)
         return false;
-    CThornEntity** secondaryEntry = scene.FindEntityEntry(m_SecondaryIndex);
-    if (secondaryEntry == nullptr || primary->GetIkControl() == nullptr ||
+    CThornEntity* const secondary = scene.EntityAt(m_SecondaryIndex);
+    if (secondary == nullptr || primary->GetIkControl() == nullptr ||
         m_Desc.EndEffector == nullptr)
         return false;
     Vector pos;
     Matrix orient;
-    BuildIkPose(primary, secondaryEntry, &pos, &orient);
+    BuildIkPose(primary, secondary, &pos, &orient);
     return ControlStarted(primary->GetIkControl()->StartIk(&m_Desc, &pos, &orient));
 }
 
@@ -770,20 +699,19 @@ void CThornIKEvent::Stop(ThornScene& scene)
         control->StopIk(&m_Desc);
 }
 
-bool CThornIKEvent::StillRunning(int timeMs, ThornScene& scene)
+void CThornIKEvent::Update(int timeMs, ThornScene& scene)
 {
     CThornCompoundEntity* primary = dynamic_cast<CThornCompoundEntity*>(scene.EntityAt(m_PrimaryIndex));
     if (primary == nullptr)
-        return IsStillRunning(timeMs, m_EndTimeMs);
-    CThornEntity** secondaryEntry = scene.FindEntityEntry(m_SecondaryIndex);
-    if (secondaryEntry != nullptr && primary->GetIkControl() != nullptr)
+        return;
+    CThornEntity* const secondary = scene.EntityAt(m_SecondaryIndex);
+    if (secondary != nullptr && primary->GetIkControl() != nullptr)
     {
         Vector pos;
         Matrix orient;
-        BuildIkPose(primary, secondaryEntry, &pos, &orient);
+        BuildIkPose(primary, secondary, &pos, &orient);
         primary->GetIkControl()->UpdateIk(&m_Desc, &pos, &orient);
     }
-    return IsStillRunning(timeMs, m_EndTimeMs);
 }
 
 bool CThornSubSceneEvent::Start(ThornScene& scene, int timeMs)
@@ -834,10 +762,10 @@ void CThornPsysPropEvent::Capture(ThornScene& scene)
 }
 
 // Retail: 0x06f48a40
-bool CThornPsysPropEvent::StillRunning(int timeMs, ThornScene& scene)
+void CThornPsysPropEvent::Update(int timeMs, ThornScene& scene)
 {
     if (m_Desc.Mask == 0)
-        return IsStillRunning(timeMs, m_EndTimeMs);
+        return;
 
     float target = m_Desc.Sparam;
     if (m_SecondaryIndex != THORN_NO_ENTITY)
@@ -850,22 +778,21 @@ bool CThornPsysPropEvent::StillRunning(int timeMs, ThornScene& scene)
                 target = psys->GetPsysRuntimeSparam();
         }
     }
-    CThornEntity** primaryEntry = scene.FindEntityEntry(m_PrimaryIndex);
-    if (primaryEntry == nullptr)
-        return IsStillRunning(timeMs, m_EndTimeMs);
+    CThornEntity* const primary = scene.EntityAt(m_PrimaryIndex);
+    if (primary == nullptr)
+        return;
 
     const float scale = EvaluateProgress(timeMs, false);
-    CThornPsysEntity* primary = (*primaryEntry)->GetType() == THORN_ENTITY_PSYS
-                                    ? dynamic_cast<CThornPsysEntity*>(*primaryEntry)
-                                    : nullptr;
-    if (primary != nullptr)
+    CThornPsysEntity* effect = primary->GetType() == THORN_ENTITY_PSYS
+                                   ? dynamic_cast<CThornPsysEntity*>(primary)
+                                   : nullptr;
+    if (effect != nullptr)
     {
-        float result = primary->GetPsysRuntimeSparam();
+        float result = effect->GetPsysRuntimeSparam();
         if ((m_Desc.Mask & THORN_PSYS_BIT_SPARAM) != 0)
             result = (target - m_SparamCapture) * scale + m_SparamCapture;
-        primary->ApplyPsysSparam(&result);
+        effect->ApplyPsysSparam(&result);
     }
-    return IsStillRunning(timeMs, m_EndTimeMs);
 }
 
 // Retail: 0x06f47320
@@ -882,10 +809,10 @@ void CThornAudioPropEvent::Capture(ThornScene& scene)
 // The target is the last known state of a secondary sound. Fields outside the mask keep the current
 // values of the primary.
 // Retail: 0x06f473a0
-bool CThornAudioPropEvent::StillRunning(int timeMs, ThornScene& scene)
+void CThornAudioPropEvent::Update(int timeMs, ThornScene& scene)
 {
     if (m_Desc.Mask == 0)
-        return IsStillRunning(timeMs, m_EndTimeMs);
+        return;
 
     ThornAudio8 to = m_Desc.Target;
     if (m_SecondaryIndex != THORN_NO_ENTITY)
@@ -898,14 +825,14 @@ bool CThornAudioPropEvent::StillRunning(int timeMs, ThornScene& scene)
                 to = sound->GetAudio();
         }
     }
-    CThornEntity** primaryEntry = scene.FindEntityEntry(m_PrimaryIndex);
-    if (primaryEntry == nullptr)
-        return IsStillRunning(timeMs, m_EndTimeMs);
+    CThornEntity* const primary = scene.EntityAt(m_PrimaryIndex);
+    if (primary == nullptr)
+        return;
 
     const float u = EvaluateProgress(timeMs, false);
-    CThornSoundEntity* primary = dynamic_cast<CThornSoundEntity*>(*primaryEntry);
+    CThornSoundEntity* primarySound = dynamic_cast<CThornSoundEntity*>(primary);
     const int mask = m_Desc.Mask;
-    ThornAudio8 out = primary != nullptr ? primary->GetAudio() : ThornAudio8{};
+    ThornAudio8 out = primarySound != nullptr ? primarySound->GetAudio() : ThornAudio8{};
     if ((mask & THORN_AUDIO_BIT_ATTENUATION) != 0)
         out.Attenuation = ThornMath::LerpFloat(m_Capture.Attenuation, to.Attenuation, u);
     if ((mask & THORN_AUDIO_BIT_PAN) != 0)
@@ -922,78 +849,74 @@ bool CThornAudioPropEvent::StillRunning(int timeMs, ThornScene& scene)
         out.Atout = ThornMath::LerpFloat(m_Capture.Atout, to.Atout, u);
     if ((mask & THORN_AUDIO_BIT_RMIX) != 0)
         out.Rmix = ThornMath::LerpFloat(m_Capture.Rmix, to.Rmix, u);
-    if (primary != nullptr)
-        primary->ApplyAudioProps(&out);
-    return IsStillRunning(timeMs, m_EndTimeMs);
+    if (primarySound != nullptr)
+        primarySound->ApplyAudioProps(&out);
 }
 
 // Retail: 0x06f48d40
 void CThornFogPropEvent::Capture(ThornScene& scene)
 {
-    CThornEntity** primaryEntry = scene.FindEntityEntry(m_PrimaryIndex);
-    if (primaryEntry == nullptr || (*primaryEntry)->GetType() != THORN_ENTITY_SCENE)
+    CThornEntity* const primary = scene.EntityAt(m_PrimaryIndex);
+    if (primary == nullptr || primary->GetType() != THORN_ENTITY_SCENE)
         return;
-    CThornSceneEntity* primary = dynamic_cast<CThornSceneEntity*>(*primaryEntry);
-    if (primary == nullptr)
+    CThornSceneEntity* sceneEntity = dynamic_cast<CThornSceneEntity*>(primary);
+    if (sceneEntity == nullptr)
         return;
-    primary->CaptureSceneFog();
-    m_Capture = primary->GetLiveScene().Fog;
+    sceneEntity->CaptureSceneFog();
+    m_Capture = sceneEntity->GetLiveScene().Fog;
 }
 
 // Colour and range change gradually; the other fields change at the end.
 // Retail: 0x06f48de0
-bool CThornFogPropEvent::StillRunning(int timeMs, ThornScene& scene)
+void CThornFogPropEvent::Update(int timeMs, ThornScene& scene)
 {
     if (m_Desc.Mask == 0)
-        return IsStillRunning(timeMs, m_EndTimeMs);
+        return;
 
     const ThornFog8 target = m_Desc.Target;
-    CThornEntity** primaryEntry = scene.FindEntityEntry(m_PrimaryIndex);
-    if (primaryEntry == nullptr)
-        return IsStillRunning(timeMs, m_EndTimeMs);
+    CThornEntity* const primary = scene.EntityAt(m_PrimaryIndex);
+    if (primary == nullptr)
+        return;
 
     const float u = EvaluateProgress(timeMs, false);
-    CThornSceneEntity* primary = (*primaryEntry)->GetType() == THORN_ENTITY_SCENE
-                                     ? dynamic_cast<CThornSceneEntity*>(*primaryEntry)
-                                     : nullptr;
-    if (primary == nullptr)
-        return IsStillRunning(timeMs, m_EndTimeMs);
+    CThornSceneEntity* sceneEntity = primary->GetType() == THORN_ENTITY_SCENE
+                                         ? dynamic_cast<CThornSceneEntity*>(primary)
+                                         : nullptr;
+    if (sceneEntity == nullptr)
+        return;
 
-    const bool snapDiscrete = u >= 1.0f;
-    ThornSceneProps out = primary->GetLiveScene();
-    ThornFog8* resultFog = &out.Fog;
-    const ThornFog8* capture = &m_Capture;
+    ThornSceneProps out = sceneEntity->GetLiveScene();
+    ThornFog8& fog = out.Fog;
     const unsigned int mask = m_Desc.Mask;
-    if (snapDiscrete)
+    if (u >= 1.0f)
     {
-        if ((mask & THORN_FOG_BIT_ON) != 0) resultFog->On = target.On;
-        if ((mask & THORN_FOG_BIT_TABLE) != 0) resultFog->Table = target.Table;
-        if ((mask & THORN_FOG_BIT_MODE) != 0) resultFog->Mode = target.Mode;
+        if ((mask & THORN_FOG_BIT_ON) != 0) fog.On = target.On;
+        if ((mask & THORN_FOG_BIT_TABLE) != 0) fog.Table = target.Table;
+        if ((mask & THORN_FOG_BIT_MODE) != 0) fog.Mode = target.Mode;
     }
     if ((mask & THORN_FOG_BIT_START) != 0)
-        resultFog->Start = ThornMath::LerpFloat(capture->Start, target.Start, u);
+        fog.Start = ThornMath::LerpFloat(m_Capture.Start, target.Start, u);
     if ((mask & THORN_FOG_BIT_END) != 0)
-        resultFog->End = ThornMath::LerpFloat(capture->End, target.End, u);
+        fog.End = ThornMath::LerpFloat(m_Capture.End, target.End, u);
     if ((mask & THORN_FOG_BIT_DENSITY) != 0)
-        resultFog->Density = ThornMath::LerpFloat(capture->Density, target.Density, u);
+        fog.Density = ThornMath::LerpFloat(m_Capture.Density, target.Density, u);
     if ((mask & THORN_FOG_BIT_COLOR) != 0)
     {
-        resultFog->Color[0] = ThornMath::LerpInteger(capture->Color[0], target.Color[0], u);
-        resultFog->Color[1] = ThornMath::LerpInteger(capture->Color[1], target.Color[1], u);
-        resultFog->Color[2] = ThornMath::LerpInteger(capture->Color[2], target.Color[2], u);
+        fog.Color[0] = ThornMath::LerpInteger(m_Capture.Color[0], target.Color[0], u);
+        fog.Color[1] = ThornMath::LerpInteger(m_Capture.Color[1], target.Color[1], u);
+        fog.Color[2] = ThornMath::LerpInteger(m_Capture.Color[2], target.Color[2], u);
     }
-    primary->ApplySceneProps(&out, 0);
-    primary->ApplySceneFog((unsigned char)m_Desc.Mask);
-    return IsStillRunning(timeMs, m_EndTimeMs);
+    sceneEntity->ApplySceneProps(&out, 0);
+    sceneEntity->ApplySceneFog((unsigned char)m_Desc.Mask);
 }
 
 // Retail: 0x06f491e0
 void CThornReverbPropEvent::Capture(ThornScene& scene)
 {
-    CThornEntity** primaryEntry = scene.FindEntityEntry(m_PrimaryIndex);
-    if (primaryEntry == nullptr || (*primaryEntry)->GetType() != THORN_ENTITY_SCENE)
+    CThornEntity* const primary = scene.EntityAt(m_PrimaryIndex);
+    if (primary == nullptr || primary->GetType() != THORN_ENTITY_SCENE)
         return;
-    IReverbControl* control = ReverbControlOf(*primaryEntry);
+    IReverbControl* control = ReverbControlOf(primary);
     if (control != nullptr)
         control->GetReverb(&m_Capture.Environment, &m_Capture.Volume, &m_Capture.Decay,
                            &m_Capture.Damping);
@@ -1002,24 +925,23 @@ void CThornReverbPropEvent::Capture(ThornScene& scene)
 }
 
 // Fields outside the mask keep the values from the start. The period of the curve is ignored.
-bool CThornReverbPropEvent::StillRunning(int timeMs, ThornScene& scene)
+void CThornReverbPropEvent::Update(int timeMs, ThornScene& scene)
 {
     if (m_Desc.Mask == 0)
-        return IsStillRunning(timeMs, m_EndTimeMs);
+        return;
 
     const ThornReverb4 target = m_Desc.Target;
-    CThornEntity** primaryEntry = scene.FindEntityEntry(m_PrimaryIndex);
-    if (primaryEntry == nullptr)
-        return IsStillRunning(timeMs, m_EndTimeMs);
+    CThornEntity* const primary = scene.EntityAt(m_PrimaryIndex);
+    if (primary == nullptr)
+        return;
 
     const float u = EvaluateProgress(timeMs, true);
-    CThornEntity* primary = *primaryEntry;
     ThornReverb4 output = m_Capture;
     if (primary->GetType() != THORN_ENTITY_SCENE)
-        return IsStillRunning(timeMs, m_EndTimeMs);
-    IReverbControl* control = ReverbControlOf(*primaryEntry);
+        return;
+    IReverbControl* control = ReverbControlOf(primary);
     if (control == nullptr)
-        return IsStillRunning(timeMs, m_EndTimeMs);
+        return;
 
     // The environment changes at the end.
     if (u >= 1.0f && (m_Desc.Mask & THORN_REVERB_BIT_ENVIRONMENT) != 0)
@@ -1032,27 +954,24 @@ bool CThornReverbPropEvent::StillRunning(int timeMs, ThornScene& scene)
     if ((mask & THORN_REVERB_BIT_DAMPING) != 0)
         output.Damping = ThornMath::LerpFloat(m_Capture.Damping, target.Damping, u);
     control->SetReverb(output.Environment, output.Volume, output.Decay, output.Damping);
-    return IsStillRunning(timeMs, m_EndTimeMs);
 }
 
 // Retail: 0x06f497b0
 void CThornFloorHeightEvent::Capture(ThornScene& scene)
 {
-    CThornEntity** primaryEntry = scene.FindEntityEntry(m_PrimaryIndex);
-    CThornCompoundEntity* primary = primaryEntry != nullptr &&
-                                    (*primaryEntry)->GetType() == THORN_ENTITY_DEFORMABLE
-                                        ? dynamic_cast<CThornCompoundEntity*>(*primaryEntry)
-                                        : nullptr;
-    if (primary != nullptr)
+    CThornEntity* const primary = scene.EntityAt(m_PrimaryIndex);
+    CThornCompoundEntity* compound = primary != nullptr && primary->GetType() == THORN_ENTITY_DEFORMABLE
+                                         ? dynamic_cast<CThornCompoundEntity*>(primary)
+                                         : nullptr;
+    if (compound != nullptr)
     {
-        ICompoundControl* control = primary->GetCompoundControl();
+        ICompoundControl* control = compound->GetCompoundControl();
         if (control != nullptr)
             control->GetFloorHeight(&m_FloorCapture);
         else
         {
-            const double height = (double)primary->GetSnap().FloorHeight;
-            primary->SetFloorHeight((float)height);
-            m_FloorCapture = (float)height;
+            m_FloorCapture = compound->GetSnap().FloorHeight;
+            compound->SetFloorHeight(m_FloorCapture);
         }
     }
     if (m_SecondaryIndex == THORN_NO_ENTITY)
@@ -1063,12 +982,12 @@ void CThornFloorHeightEvent::Capture(ThornScene& scene)
 }
 
 // The target height is the y of a secondary entity, if there is one.
-bool CThornFloorHeightEvent::StillRunning(int timeMs, ThornScene& scene)
+void CThornFloorHeightEvent::Update(int timeMs, ThornScene& scene)
 {
     const float scale = ThornMath::WrapShare(EvaluateProgress(timeMs, false), m_WrapLast);
     CThornEntity* primary = scene.EntityAt(m_PrimaryIndex);
     if (primary == nullptr)
-        return IsStillRunning(timeMs, m_EndTimeMs);
+        return;
 
     // Only a compound entity has a floor height.
     CThornCompoundEntity* compound = dynamic_cast<CThornCompoundEntity*>(primary);
@@ -1079,27 +998,23 @@ bool CThornFloorHeightEvent::StillRunning(int timeMs, ThornScene& scene)
         m_FloorCapture = compound->GetFloorHeight();
     if (m_SecondaryIndex != THORN_NO_ENTITY)
     {
-        CThornEntity** secondaryEntry = scene.FindEntityEntry(m_SecondaryIndex);
-        if (secondaryEntry != nullptr)
+        CThornEntity* const secondary = scene.EntityAt(m_SecondaryIndex);
+        if (secondary != nullptr)
         {
-            CThornEntity* secondary = *secondaryEntry;
             m_Desc.FloorHeight = secondary->InnerGetPos()->y;
             Transform hardpoint;
-            MatrixSetIdentity(hardpoint.rotation);
-            hardpoint.translation = {};
-            if (ReadTargetHardpoint(m_Desc.TargetPart, m_Desc.TargetType, *secondaryEntry, &hardpoint))
+            TransformSetIdentity(hardpoint);
+            if (ReadTargetHardpoint(m_Desc.TargetPart, m_Desc.TargetType, secondary, &hardpoint))
                 m_Desc.FloorHeight = hardpoint.translation.y;
         }
     }
     ICompoundControl* outputControl = CompoundControlOf(primary);
     if (outputControl != nullptr)
     {
-        float height;
-        InterpolateFloorHeight(&m_FloorCapture, &m_Desc.FloorHeight, &scale, &height);
+        const float height = (m_Desc.FloorHeight - m_FloorCapture) * scale + m_FloorCapture;
         outputControl->SetFloorHeight(height);
         compound->SetFloorHeight(height);
     }
-    return IsStillRunning(timeMs, m_EndTimeMs);
 }
 
 void CThornSubtitleEvent::DispatchSubtitleControl(ThornScene& scene, bool show)

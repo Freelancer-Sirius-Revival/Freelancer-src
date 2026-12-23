@@ -37,15 +37,14 @@ void BuildAxisFrame(Matrix* out9, const Vector* direction, unsigned frontAxis, u
 void CopyLightProps(ThornLightProps* dst, const ThornLightProps* src);
 // Out holds the current properties and receives the ones selected by the mask.
 void EvalLightProps(ThornLightProps* out, const ThornLightProps* capture,
-                    const ThornLightProps* target, const volatile int* maskOwner, const float* u);
-void LerpSpatialPosition(Vector* resultPosition, const Vector* from, const Vector* to, const float* scale);
-void AccumulateAxisDelta(const float* animT, const float* angle, float* applied, float* delta);
+                    const ThornLightProps* target, int mask, float u);
+Vector LerpSpatialPosition(const Vector& from, const Vector& to, float scale);
+// The change of the angle since the last call. applied is the angle turned so far.
+float AccumulateAxisDelta(float progress, float angle, float& applied);
 // The angle is in degrees.
-void ApplyAxisRotation(Matrix* orient9, const Quaternion& baseQuat4, int axisID, float deltaDeg);
-void AddAttachOffset(Vector* result, const Vector* childPosition, const Vector* offsetVector, bool reverseStores);
+Matrix ApplyAxisRotation(const Quaternion& baseQuat4, int axisID, float deltaDeg);
 // False when both points are the same.
-bool BuildAttachLookDirection(Vector* directionOut, const Vector* target, const Vector* origin);
-void InitializeEventFrameWords(Matrix* frame);
+bool BuildAttachLookDirection(Vector* directionOut, const Vector& target, const Vector& origin);
 
 void ConvertCompactLightToD3d(const ThornLightProps* source, D3DLight8* target);
 

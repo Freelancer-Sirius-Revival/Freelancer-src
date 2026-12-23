@@ -52,3 +52,63 @@ struct ICRSpline : IDAComponent
 };
 
 const char* ThornEventTypeDebugName(unsigned int type);
+
+// The names that a script uses for the types of entities and events and for the axes. The loader
+// defines them as Lua numbers and the saver writes them.
+
+// Indexed by the type of the entity.
+inline const char* const THORN_ENTITY_TYPE_NAMES[] = {
+    "UNKNOWN_ENTITY", "COMPOUND",    "DEFORMABLE", "CAMERA",     "MONITOR",
+    "LIGHT",          "SOUND",       "MARKER",     "HARDPOINT",  "SCENE",
+    "SUB_SCENE",      "MOTION_PATH", "DELETED",    "PSYS"};
+
+// Indexed by ThornAxis.
+inline const char* const THORN_AXIS_NAMES[] = {"X_AXIS",     "Y_AXIS",     "Z_AXIS",
+                                               "NEG_X_AXIS", "NEG_Y_AXIS", "NEG_Z_AXIS"};
+
+constexpr int UNDEFINED_EVENT = 0;
+
+struct ThornEventTypeName
+{
+    const char* Name;
+    int Type;
+};
+
+inline const ThornEventTypeName THORN_EVENT_TYPE_NAMES[] = {
+    {"UNDEFINED_EVENT", UNDEFINED_EVENT},
+    {"START_MOTION", THORN_TYPE_START_MOTION},
+    {"START_SOUND", THORN_TYPE_START_SOUND},
+    {"START_IK", THORN_TYPE_START_IK},
+    {"START_PATH_ANIMATION", THORN_TYPE_PATH_ANIM},
+    {"ATTACH_ENTITY", THORN_TYPE_ATTACH_ENTITY},
+    {"START_LIGHT_PROP_ANIM", THORN_TYPE_LIGHT_PROP_ANIM},
+    {"START_CAMERA_PROP_ANIM", THORN_TYPE_CAMERA_PROP_ANIM},
+    {"START_SPATIAL_PROP_ANIM", THORN_TYPE_SPATIAL_PROP_ANIM},
+    {"SET_CAMERA", THORN_TYPE_SET_CAMERA},
+    {"CONNECT_HARDPOINTS", THORN_TYPE_CONNECT_HARDPOINTS},
+    {"START_SUB_SCENE", THORN_TYPE_START_SUB_SCENE},
+    {"USER_EVENT", THORN_TYPE_USER_EVENT},
+    {"START_PSYS", THORN_TYPE_START_PSYS},
+    {"START_PSYS_PROP_ANIM", THORN_TYPE_PSYS_PROP_ANIM},
+    {"START_AUDIO_PROP_ANIM", THORN_TYPE_AUDIO_PROP_ANIM},
+    {"START_FOG_PROP_ANIM", THORN_TYPE_FOG_PROP_ANIM},
+    {"START_REVERB_PROP_ANIM", THORN_TYPE_REVERB_PROP_ANIM},
+    {"START_FLR_HEIGHT_ANIM", THORN_TYPE_FLOOR_HEIGHT_ANIM},
+    {"SUBTITLE", THORN_TYPE_SUBTITLE},
+};
+
+// Releases a component at the end of the scope. Pass Object as the output of QueryInterface.
+template <typename ComponentType>
+struct ScopedComponent
+{
+    ComponentType* Object;
+
+    explicit ScopedComponent(ComponentType* object = nullptr) : Object(object) {}
+    ScopedComponent(const ScopedComponent&) = delete;
+    ScopedComponent& operator=(const ScopedComponent&) = delete;
+    ~ScopedComponent()
+    {
+        if (Object != nullptr)
+            Object->Release();
+    }
+};

@@ -72,7 +72,6 @@ public:
     void MarkLoaded() { m_PlaybackState = THORN_PLAYBACK_LOADED; }
     void FinalizeLoad(int durationMs);
 
-    CThornEntity** FindEntityEntry(int index);
     CThornEntity* EntityAt(int index);
     const CThornEntity* EntityAt(int index) const;
 
@@ -150,8 +149,8 @@ private:
     std::vector<CThornEvent*> m_Pending;
     std::vector<CThornEvent*> m_Active;
 
-    // The end times of the started events, sorted.
-    std::list<float> m_StopTimes;
+    // The end times of the started events.
+    std::set<float> m_StopTimes;
     // The entities that are updated every frame; borrowed.
     std::list<CThornEntity*> m_FrameEntities;
 

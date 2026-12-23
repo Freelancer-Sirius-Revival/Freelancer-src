@@ -1158,8 +1158,7 @@ namespace
             }
             return;
         }
-        const unsigned long sourceStride = FvfPositionSize(source->SrcFvf) + FvfNormalSize(source->SrcFvf) +
-                                           FvfColorSize(source->SrcFvf) + FvfTexSize(source->SrcFvf);
+        const unsigned long sourceStride = FvfStride(source->SrcFvf);
         uintptr_t normalAddress = (uintptr_t)source->Normal.Base + sourceStride * start;
         for (unsigned long index = 0; index < count; ++index)
         {
@@ -1188,8 +1187,7 @@ Genresult CMaterial::SubmitBackFacePass(Genresult firstPass, MaterialSubmitConte
         return locked;
     const bool hasNormals = (source->SrcFvf & D3DFVF_NORMAL) != 0;
     const unsigned long destPosSize = FvfPositionSize(lock.Listing.Fvf);
-    const unsigned long destStride = destPosSize + FvfNormalSize(lock.Listing.Fvf) +
-                                     FvfColorSize(lock.Listing.Fvf) + FvfTexSize(lock.Listing.Fvf);
+    const unsigned long destStride = FvfStride(lock.Listing.Fvf);
     void* destination = (void*)((uintptr_t)lock.Vertices - destStride * start);
     m_VBMgr->CopyVertexData(
         destination, lock.Listing.Fvf,
@@ -1198,14 +1196,12 @@ Genresult CMaterial::SubmitBackFacePass(Genresult firstPass, MaterialSubmitConte
     if (hasNormals)
         NegateTwoPassNormals(source, start, count, lock.Vertices, destStride, destPosSize);
     m_VBMgr->UnlockVertexMemory(&lock);
-    int savedCull;
-    m_Pipeline->GetRenderState(D3DRS_CULLMODE, &savedCull);
-    m_Pipeline->SetRenderState(D3DRS_CULLMODE, CULL_FLIP[savedCull]);
-    const Genresult result = m_Pipeline->DrawIndexedPrimitiveVB(primType, lock.Listing.VertexBuffer,
+    int cullMode;
+    m_Pipeline->GetRenderState(D3DRS_CULLMODE, &cullMode);
+    const SavedRenderState flippedCullMode(m_Pipeline, D3DRS_CULLMODE, CULL_FLIP[cullMode]);
+    return m_Pipeline->DrawIndexedPrimitiveVB(primType, lock.Listing.VertexBuffer,
         lock.Listing.BaseVertex, count,
         submitContext->Indices + ibStart, indexSpan, 0);
-    m_Pipeline->SetRenderState(D3DRS_CULLMODE, savedCull);
-    return result;
 }
 
 // Sets the world matrix with the scale of the atmosphere.
@@ -1246,8 +1242,7 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
     const Genresult locked = manager->LockVertexMemory(source->SrcFvf, count, &lock);
     if (locked < 0)
         return locked;
-    const unsigned long destStride = FvfTexSize(lock.Listing.Fvf) + FvfColorSize(lock.Listing.Fvf) +
-                                     FvfNormalSize(lock.Listing.Fvf) + FvfPositionSize(lock.Listing.Fvf);
+    const unsigned long destStride = FvfStride(lock.Listing.Fvf);
     void* destination = (void*)((uintptr_t)lock.Vertices - destStride * start);
     manager->CopyVertexData(destination, lock.Listing.Fvf,
                            submitContext->SourceVertices, start,
@@ -1311,17 +1306,10 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
         }
     }
     manager->UnlockVertexMemory(&lock);
-    int savedZFunc;
-    m_Pipeline->GetRenderState(D3DRS_ZFUNC, &savedZFunc);
-    m_Pipeline->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
-    int savedZWrite;
-    m_Pipeline->GetRenderState(D3DRS_ZWRITEENABLE, &savedZWrite);
-    m_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+    const SavedRenderState depthFunc(m_Pipeline, D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+    const SavedRenderState depthWrite(m_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
     m_Pipeline->DrawIndexedPrimitiveVB(primType, lock.Listing.VertexBuffer, lock.Listing.BaseVertex, count,
-        submitContext->Indices + ibStart,
-        indexSpan, 0);
-    m_Pipeline->SetRenderState(D3DRS_ZFUNC, savedZFunc);
-    m_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, savedZWrite);
+        submitContext->Indices + ibStart, indexSpan, 0);
     m_Pipeline->SetRenderState(D3DRS_COLORVERTEX, FALSE);
     return GR_OK;
 }
@@ -1352,8 +1340,7 @@ Genresult CMaterial::SubmitCopiedVertices(MaterialSubmitContext* context,
     const Genresult result = manager->LockVertexMemory(source->SrcFvf, count, &lock);
     if (result < 0)
         return result;
-    const unsigned long stride = FvfPositionSize(lock.Listing.Fvf) + FvfNormalSize(lock.Listing.Fvf) +
-                                 FvfColorSize(lock.Listing.Fvf) + FvfTexSize(lock.Listing.Fvf);
+    const unsigned long stride = FvfStride(lock.Listing.Fvf);
     void* destination = (void*)((uintptr_t)lock.Vertices - stride * start);
     manager->CopyVertexData(destination, lock.Listing.Fvf,
                            context->SourceVertices, start,
@@ -1389,27 +1376,13 @@ Genresult DACOM_API CSinglePassMaterial::Submit(MaterialSubmitContext* context, 
                                                 unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                                 unsigned long flags)
 {
-    const bool setAlphaTest = m_AlphaTest && (flags & MATERIAL_SUBMIT_NO_ALPHA_TEST) == 0;
-    int savedAlphaRef;
-    int savedAlphaFunc;
-    int savedAlphaTest;
-    if (setAlphaTest)
-    {
-        m_Pipeline->GetRenderState(D3DRS_ALPHAREF, &savedAlphaRef);
-        m_Pipeline->SetRenderState(D3DRS_ALPHAREF, SINGLE_PASS_ALPHA_REFERENCE);
-        m_Pipeline->GetRenderState(D3DRS_ALPHAFUNC, &savedAlphaFunc);
-        m_Pipeline->SetRenderState(D3DRS_ALPHAFUNC, D3DCMP_GREATER);
-        m_Pipeline->GetRenderState(D3DRS_ALPHATESTENABLE, &savedAlphaTest);
-        m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, TRUE);
-    }
-    const Genresult result = SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
-    if (setAlphaTest)
-    {
-        m_Pipeline->SetRenderState(D3DRS_ALPHAREF, savedAlphaRef);
-        m_Pipeline->SetRenderState(D3DRS_ALPHAFUNC, savedAlphaFunc);
-        m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, savedAlphaTest);
-    }
-    return result;
+    if (!m_AlphaTest || (flags & MATERIAL_SUBMIT_NO_ALPHA_TEST) != 0)
+        return SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
+
+    const SavedRenderState alphaRef(m_Pipeline, D3DRS_ALPHAREF, SINGLE_PASS_ALPHA_REFERENCE);
+    const SavedRenderState alphaFunc(m_Pipeline, D3DRS_ALPHAFUNC, D3DCMP_GREATER);
+    const SavedRenderState alphaTest(m_Pipeline, D3DRS_ALPHATESTENABLE, TRUE);
+    return SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
 }
 
 // Retail: 0x06eb3b90
@@ -1441,11 +1414,8 @@ Genresult DACOM_API CFLightMapMaterial::Submit(MaterialSubmitContext* context, u
                                               unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                               unsigned long flags)
 {
-    int savedZFunc;
-    m_Pipeline->GetRenderState(D3DRS_ZFUNC, &savedZFunc);
-    m_Pipeline->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+    const SavedRenderState depthFunc(m_Pipeline, D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
     SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
-    m_Pipeline->SetRenderState(D3DRS_ZFUNC, savedZFunc);
     return GR_OK;
 }
 
@@ -1454,37 +1424,21 @@ Genresult DACOM_API CIllumDetailMapMaterial::Submit(MaterialSubmitContext* conte
                                                     unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                                     unsigned long flags)
 {
-    int savedAlphaTest;
-    m_Pipeline->GetRenderState(D3DRS_ALPHATESTENABLE, &savedAlphaTest);
-    m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
-    ApplyPassState(0);
-    SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
-    if (m_DetailPassCount == 1)
     {
-        m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, savedAlphaTest);
-        Teardown(nullptr);
-        return GR_OK;
+        const SavedRenderState alphaTest(m_Pipeline, D3DRS_ALPHATESTENABLE, FALSE);
+        ApplyPassState(0);
+        SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
+        if (m_DetailPassCount != 1)
+        {
+            m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, TRUE);
+            const SavedRenderState alphaRef(m_Pipeline, D3DRS_ALPHAREF, MASK_SECOND_PASS_ALPHA_REFERENCE);
+            const SavedRenderState alphaFunc(m_Pipeline, D3DRS_ALPHAFUNC, D3DCMP_GREATER);
+            const SavedRenderState depthFunc(m_Pipeline, D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+            const SavedRenderState depthWrite(m_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
+            ApplyPassState(1);
+            SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
+        }
     }
-    m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, TRUE);
-    int savedAlphaRef;
-    int savedAlphaFunc;
-    int savedZFunc;
-    int savedZWrite;
-    m_Pipeline->GetRenderState(D3DRS_ALPHAREF, &savedAlphaRef);
-    m_Pipeline->SetRenderState(D3DRS_ALPHAREF, MASK_SECOND_PASS_ALPHA_REFERENCE);
-    m_Pipeline->GetRenderState(D3DRS_ALPHAFUNC, &savedAlphaFunc);
-    m_Pipeline->SetRenderState(D3DRS_ALPHAFUNC, D3DCMP_GREATER);
-    m_Pipeline->GetRenderState(D3DRS_ZFUNC, &savedZFunc);
-    m_Pipeline->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
-    m_Pipeline->GetRenderState(D3DRS_ZWRITEENABLE, &savedZWrite);
-    m_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
-    ApplyPassState(1);
-    SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
-    m_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, savedZWrite);
-    m_Pipeline->SetRenderState(D3DRS_ZFUNC, savedZFunc);
-    m_Pipeline->SetRenderState(D3DRS_ALPHAFUNC, savedAlphaFunc);
-    m_Pipeline->SetRenderState(D3DRS_ALPHAREF, savedAlphaRef);
-    m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, savedAlphaTest);
     Teardown(nullptr);
     return GR_OK;
 }
@@ -1494,36 +1448,28 @@ Genresult DACOM_API CDetailPassMaterial::Submit(MaterialSubmitContext* context, 
                                                 unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                                 unsigned long flags)
 {
-    int savedAlphaTest;
-    m_Pipeline->GetRenderState(D3DRS_ALPHATESTENABLE, &savedAlphaTest);
-    m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, m_DetailPassCount == 1 ? FALSE : TRUE);
-    if (m_DetailPassCount == 1)
     {
-        ApplyPassState(0);
-        SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
-        m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, savedAlphaTest);
-        Teardown(nullptr);
-        return GR_OK;
+        const SavedRenderState alphaTest(m_Pipeline, D3DRS_ALPHATESTENABLE,
+                                         m_DetailPassCount == 1 ? FALSE : TRUE);
+        if (m_DetailPassCount == 1)
+        {
+            ApplyPassState(0);
+            SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
+        }
+        else
+        {
+            const SavedRenderState alphaRef(m_Pipeline, D3DRS_ALPHAREF, MASK_FIRST_PASS_ALPHA_REFERENCE);
+            const SavedRenderState alphaFunc(m_Pipeline, D3DRS_ALPHAFUNC, D3DCMP_LESS);
+            ApplyPassState(0);
+            SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
+
+            m_Pipeline->SetRenderState(D3DRS_ALPHAREF, MASK_SECOND_PASS_ALPHA_REFERENCE);
+            m_Pipeline->SetRenderState(D3DRS_ALPHAFUNC, D3DCMP_GREATER);
+            const SavedRenderState depthFunc(m_Pipeline, D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+            ApplyPassState(1);
+            SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
+        }
     }
-    int savedAlphaRef;
-    int savedAlphaFunc;
-    int savedZFunc;
-    m_Pipeline->GetRenderState(D3DRS_ALPHAREF, &savedAlphaRef);
-    m_Pipeline->SetRenderState(D3DRS_ALPHAREF, MASK_FIRST_PASS_ALPHA_REFERENCE);
-    m_Pipeline->GetRenderState(D3DRS_ALPHAFUNC, &savedAlphaFunc);
-    m_Pipeline->SetRenderState(D3DRS_ALPHAFUNC, D3DCMP_LESS);
-    ApplyPassState(0);
-    SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
-    m_Pipeline->SetRenderState(D3DRS_ALPHAREF, MASK_SECOND_PASS_ALPHA_REFERENCE);
-    m_Pipeline->SetRenderState(D3DRS_ALPHAFUNC, D3DCMP_GREATER);
-    m_Pipeline->GetRenderState(D3DRS_ZFUNC, &savedZFunc);
-    m_Pipeline->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
-    ApplyPassState(1);
-    SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
-    m_Pipeline->SetRenderState(D3DRS_ZFUNC, savedZFunc);
-    m_Pipeline->SetRenderState(D3DRS_ALPHAFUNC, savedAlphaFunc);
-    m_Pipeline->SetRenderState(D3DRS_ALPHAREF, savedAlphaRef);
-    m_Pipeline->SetRenderState(D3DRS_ALPHATESTENABLE, savedAlphaTest);
     Teardown(nullptr);
     return GR_OK;
 }
@@ -1844,20 +1790,7 @@ Genresult __thiscall CMaterial::Setup()
             g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:texture verify failed: %s: %s",
                   __FILE__, __LINE__, m_InstanceName, m_TexBlocks[index].Name);
     }
-    m_AlphaBlend = m_Material.Diffuse.a < 1.0f;
-    m_AlphaTest = false;
-    if (m_AlphaBlend)
-        return GR_OK;
-    int formatIndex = 0;
-    RpTextureHandle* const handle = m_TexBlocks[0].Frame.Handle;
-    if (handle == nullptr)
-        return GR_OK;
-    if (m_Pipeline->GetTextureFormat(handle, &formatIndex) < 0)
-        return GR_OK;
-    m_AlphaTest = PixelFormatAlphaBits(formatIndex) == 1;
-    const bool hasAlpha = (formatIndex >= TEXTURE_FORMAT_DXT1 && formatIndex <= TEXTURE_FORMAT_DXT5) ||
-                           PixelFormatHasAlpha(formatIndex);
-    m_AlphaBlend = hasAlpha && !m_AlphaTest;
+    ApplyOcFlag();
     return GR_OK;
 }
 
@@ -2324,13 +2257,12 @@ MaterialParamTarget __thiscall CSinglePassMaterial::GetParameterAddress(unsigned
     }
 }
 
-// Chooses between alpha blending and alpha test after a change of the opacity.
+// Chooses between alpha blending and alpha test from the opacity and the texture format.
 void CMaterial::ApplyOcFlag()
 {
-    const bool opacityBlend = (m_Material.Diffuse.a < 1.0f);
-    m_AlphaBlend = opacityBlend;
+    m_AlphaBlend = m_Material.Diffuse.a < 1.0f;
     m_AlphaTest = false;
-    if (opacityBlend)
+    if (m_AlphaBlend)
         return;
     RpTextureHandle* const handle = m_TexBlocks[0].Frame.Handle;
     if (handle == nullptr)

@@ -5,6 +5,7 @@
 
 #include "Shared.h"
 #include "Render/ICamera.h"
+#include "Render/RenderPipeline.h"
 #include "X86Math/X86Math.h"
 
 #include <algorithm>
@@ -115,21 +116,7 @@ namespace AlchemyImpl
         }
         g_RenderPipeline->SetTextureStageTexture(0, texture);
 
-        struct BeamFillModeState
-        {
-            IRenderPipeline* Pipeline;
-            int Saved;
-            BeamFillModeState(IRenderPipeline* pipeline, int fillMode)
-                : Pipeline(pipeline)
-            {
-                Pipeline->GetRenderState(D3DRS_FILLMODE, &Saved);
-                Pipeline->SetRenderState(D3DRS_FILLMODE, fillMode);
-            }
-            ~BeamFillModeState() noexcept(false)
-            {
-                Pipeline->SetRenderState(D3DRS_FILLMODE, Saved);
-            }
-        } savedFillMode(g_RenderPipeline, fillMode);
+        const SavedRenderState savedFillMode(g_RenderPipeline, D3DRS_FILLMODE, fillMode);
 
         ICamera* const camera = g_DrawCookie;
         Transform viewWorld = MultiplyTransforms(*camera->GetViewTransform(), m_NodeWorldXform);

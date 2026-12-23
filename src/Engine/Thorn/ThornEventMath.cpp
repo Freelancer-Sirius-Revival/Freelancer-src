@@ -35,14 +35,12 @@ namespace
         *v = {m9->e[0][col], m9->e[1][col], m9->e[2][col]};
     }
 
-    // Up x front. The first basis takes the operands of x in the other order.
-    void CrossAxisSide3(Vector* result, const Vector* up, const Vector* front, bool initial)
+    // Up x front.
+    void CrossAxisSide3(Vector* result, const Vector* up, const Vector* front)
     {
-        const float* lastLeft = initial ? &front->y : &up->z;
-        const float* lastRight = initial ? &up->z : &front->y;
         result->z = front->y * up->x - up->y * front->x;
         result->y = up->z * front->x - front->z * up->x;
-        result->x = front->z * up->y - *lastLeft * *lastRight;
+        result->x = front->z * up->y - up->z * front->y;
     }
 
     // Dir x side.
@@ -60,18 +58,13 @@ namespace
                  up->z * dir->z + up->y * dir->y + up->x * dir->x < -threshold);
     }
 
-    bool IsLightInterpolationComplete(const float* u)
+    void InterpolateLightDirection(Vector* out, const Vector* from, const Vector* to, float u)
     {
-        return *u >= 1.0f;
-    }
-
-    void InterpolateLightDirection(Vector* out, const Vector* from, const Vector* to, const float* u)
-    {
-        const float deltaX = (to->x - from->x) * *u;
+        const float deltaX = (to->x - from->x) * u;
         const float differenceZ = to->z - from->z;
         out->x = deltaX + from->x;
-        out->y = (to->y - from->y) * *u + from->y;
-        out->z = differenceZ * *u + from->z;
+        out->y = (to->y - from->y) * u + from->y;
+        out->z = differenceZ * u + from->z;
     }
 
     // Writes the vector to the column of the axis, also for a negative axis, and marks the column.
@@ -129,7 +122,7 @@ void BuildAxisFrame(Matrix* out9, const Vector* direction, unsigned frontAxis, u
     const Vector tableFront = AXIS_TABLE[frontIdx];
     const Vector tableUp = AXIS_TABLE[upIdx];
     Vector tableSide;
-    CrossAxisSide3(&tableSide, &tableUp, &tableFront, true);
+    CrossAxisSide3(&tableSide, &tableUp, &tableFront);
 
     Vector dir = *direction;
     ThornMath::Normalize(dir);
@@ -145,7 +138,7 @@ void BuildAxisFrame(Matrix* out9, const Vector* direction, unsigned frontAxis, u
     Vector side;
     if (AxisDotNotGreater(&upVec, &dir))
     {
-        CrossAxisSide3(&side, &upVec, &dir, false);
+        CrossAxisSide3(&side, &upVec, &dir);
         ThornMath::Normalize(side);
         CrossAxisUp3(&orthoUp, &dir, &side);
         ThornMath::Normalize(orthoUp);
@@ -155,7 +148,7 @@ void BuildAxisFrame(Matrix* out9, const Vector* direction, unsigned frontAxis, u
         // The direction is nearly parallel to the up axis.
         CrossAxisUp3(&orthoUp, &dir, &tableSide);
         ThornMath::Normalize(orthoUp);
-        CrossAxisSide3(&side, &orthoUp, &dir, false);
+        CrossAxisSide3(&side, &orthoUp, &dir);
         ThornMath::Normalize(side);
     }
 
@@ -206,23 +199,22 @@ void CopyLightProps(ThornLightProps* dst, const ThornLightProps* src)
 
 // Out holds the current properties and receives the ones selected by the mask.
 void EvalLightProps(ThornLightProps* out, const ThornLightProps* capture,
-                    const ThornLightProps* target, const volatile int* maskOwner, const float* u)
+                    const ThornLightProps* target, int mask, float u)
 {
-    int mask = *maskOwner;
     if ((mask & THORN_LIGHT_BIT_RANGE) != 0)
-        out->D3d.Range = ThornMath::LerpFloat(capture->D3d.Range, target->D3d.Range, *u);
+        out->D3d.Range = ThornMath::LerpFloat(capture->D3d.Range, target->D3d.Range, u);
     if ((mask & THORN_LIGHT_BIT_CUTOFF) != 0)
-        out->D3d.Phi = ThornMath::LerpFloat(capture->D3d.Phi, target->D3d.Phi, *u);
-    if ((mask & THORN_LIGHT_BIT_TYPE) != 0 && IsLightInterpolationComplete(u))
+        out->D3d.Phi = ThornMath::LerpFloat(capture->D3d.Phi, target->D3d.Phi, u);
+    if ((mask & THORN_LIGHT_BIT_TYPE) != 0 && u >= 1.0f)
         out->D3d.Type = target->D3d.Type;
     if ((mask & THORN_LIGHT_BIT_THETA) != 0)
-        out->D3d.Theta = ThornMath::LerpFloat(capture->D3d.Theta, target->D3d.Theta, *u);
+        out->D3d.Theta = ThornMath::LerpFloat(capture->D3d.Theta, target->D3d.Theta, u);
     if ((mask & THORN_LIGHT_BIT_SPECULAR) != 0)
     {
         for (int index = 0; index < 3; ++index)
         {
             out->D3d.Specular[index] =
-                ThornMath::LerpFloat(capture->D3d.Specular[index], target->D3d.Specular[index], *u);
+                ThornMath::LerpFloat(capture->D3d.Specular[index], target->D3d.Specular[index], u);
         }
     }
     if ((mask & THORN_LIGHT_BIT_AMBIENT) != 0)
@@ -230,7 +222,7 @@ void EvalLightProps(ThornLightProps* out, const ThornLightProps* capture,
         for (int index = 0; index < 3; ++index)
         {
             out->D3d.Ambient[index] =
-                ThornMath::LerpFloat(capture->D3d.Ambient[index], target->D3d.Ambient[index], *u);
+                ThornMath::LerpFloat(capture->D3d.Ambient[index], target->D3d.Ambient[index], u);
         }
     }
     if ((mask & THORN_LIGHT_BIT_DIFFUSE) != 0)
@@ -238,7 +230,7 @@ void EvalLightProps(ThornLightProps* out, const ThornLightProps* capture,
         for (int index = 0; index < 3; ++index)
         {
             out->D3d.Diffuse[index] =
-                ThornMath::LerpFloat(capture->D3d.Diffuse[index], target->D3d.Diffuse[index], *u);
+                ThornMath::LerpFloat(capture->D3d.Diffuse[index], target->D3d.Diffuse[index], u);
         }
     }
     if ((mask & THORN_LIGHT_BIT_ATTEN) != 0)
@@ -246,81 +238,58 @@ void EvalLightProps(ThornLightProps* out, const ThornLightProps* capture,
         for (int index = 0; index < 3; ++index)
         {
             out->D3d.Attenuation[index] =
-                ThornMath::LerpFloat(capture->D3d.Attenuation[index], target->D3d.Attenuation[index], *u);
+                ThornMath::LerpFloat(capture->D3d.Attenuation[index], target->D3d.Attenuation[index], u);
         }
     }
     if ((mask & THORN_LIGHT_BIT_COLOR) != 0)
     {
-        out->Color[0] = ThornMath::LerpInteger(capture->Color[0], target->Color[0], *u);
-        out->Color[1] = ThornMath::LerpInteger(capture->Color[1], target->Color[1], *u);
-        out->Color[2] = ThornMath::LerpInteger(capture->Color[2], target->Color[2], *u);
+        out->Color[0] = ThornMath::LerpInteger(capture->Color[0], target->Color[0], u);
+        out->Color[1] = ThornMath::LerpInteger(capture->Color[1], target->Color[1], u);
+        out->Color[2] = ThornMath::LerpInteger(capture->Color[2], target->Color[2], u);
     }
-    mask = *maskOwner;
-    if ((mask & THORN_LIGHT_BIT_INFINITE) != 0 && IsLightInterpolationComplete(u))
+    if ((mask & THORN_LIGHT_BIT_INFINITE) != 0 && u >= 1.0f)
         out->Infinite = target->Infinite;
     if ((mask & THORN_LIGHT_BIT_DIRECTION) != 0)
         InterpolateLightDirection(&out->Direction, &capture->Direction, &target->Direction, u);
-    if ((mask & THORN_LIGHT_BIT_ON) != 0 && IsLightInterpolationComplete(u))
+    if ((mask & THORN_LIGHT_BIT_ON) != 0 && u >= 1.0f)
         out->On = target->On;
 }
 
-void LerpSpatialPosition(Vector* resultPosition, const Vector* from, const Vector* to, const float* scale)
+Vector LerpSpatialPosition(const Vector& from, const Vector& to, float scale)
 {
-    resultPosition->x = (to->x - from->x) * *scale + from->x;
-    resultPosition->y = (to->y - from->y) * *scale + from->y;
-    resultPosition->z = (to->z - from->z) * *scale + from->z;
+    Vector position;
+    position.x = (to.x - from.x) * scale + from.x;
+    position.y = (to.y - from.y) * scale + from.y;
+    position.z = (to.z - from.z) * scale + from.z;
+    return position;
 }
 
-// Applied is the angle turned so far, delta the change of this tick.
-void AccumulateAxisDelta(const float* animT, const float* angle, float* applied, float* delta)
+float AccumulateAxisDelta(float progress, float angle, float& applied)
 {
-    *delta = *animT * *angle - *applied;
-    *applied = (*animT * *angle - *applied) + *applied;
+    const float delta = progress * angle - applied;
+    applied = (progress * angle - applied) + applied;
+    return delta;
 }
 
 // Turns the captured orientation about the event's axis. A positive axis turns before it, a
 // negative one after it. An unset axis leaves the orientation unchanged.
-void ApplyAxisRotation(Matrix* orient9, const Quaternion& baseQuat4, int axisID, float deltaDeg)
+Matrix ApplyAxisRotation(const Quaternion& baseQuat4, int axisID, float deltaDeg)
 {
     const unsigned int kind = (unsigned int)axisID;
     Matrix rot = ThornMath::AxisRotation(kind, deltaDeg);
 
     Matrix const base9 = QuaternionToMatrix(baseQuat4);
     if (kind <= THORN_AXIS_Z)
-        *orient9 = MultiplyMatrices(rot, base9);
-    else
-        *orient9 = MultiplyMatrices(base9, rot);
-}
-
-void AddAttachOffset(Vector* result, const Vector* childPosition, const Vector* offsetVector, bool reverseStores)
-{
-    if (reverseStores)
-    {
-        result->z = childPosition->z + offsetVector->z;
-        result->y = childPosition->y + offsetVector->y;
-        result->x = childPosition->x + offsetVector->x;
-    }
-    else
-    {
-        result->x = childPosition->x + offsetVector->x;
-        result->y = childPosition->y + offsetVector->y;
-        result->z = childPosition->z + offsetVector->z;
-    }
+        return MultiplyMatrices(rot, base9);
+    return MultiplyMatrices(base9, rot);
 }
 
 // False when both points are the same.
-bool BuildAttachLookDirection(Vector* directionOut, const Vector* target, const Vector* origin)
+bool BuildAttachLookDirection(Vector* directionOut, const Vector& target, const Vector& origin)
 {
-    directionOut->x = target->x - origin->x;
-    directionOut->y = target->y - origin->y;
-    directionOut->z = target->z - origin->z;
-    return !(directionOut->x * directionOut->x + (target->y - origin->y) * (target->y - origin->y) +
-             (target->z - origin->z) * (target->z - origin->z) <= 0.0f);
-}
-
-void InitializeEventFrameWords(Matrix* frame)
-{
-    static const unsigned int words[9] = {
-        THORN_FLOAT_ONE_BITS, 0u, 0u, 0u, THORN_FLOAT_ONE_BITS, 0u, 0u, 0u, THORN_FLOAT_ONE_BITS};
-    std::memcpy(frame, words, sizeof(words));
+    directionOut->x = target.x - origin.x;
+    directionOut->y = target.y - origin.y;
+    directionOut->z = target.z - origin.z;
+    return !(directionOut->x * directionOut->x + (target.y - origin.y) * (target.y - origin.y) +
+             (target.z - origin.z) * (target.z - origin.z) <= 0.0f);
 }

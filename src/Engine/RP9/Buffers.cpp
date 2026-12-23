@@ -5,6 +5,7 @@
 
 #include "RP9Internal.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -122,13 +123,10 @@ Rp9IB* CDirectX9::ResolveIBHandle(void* handle)
 Genresult DACOM_API CDirectX9::CreateIB(unsigned int count, void** out,
                                         unsigned int flags)
 {
-    IDirect3DDevice9* device = m_Device;
-    if (device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
-                 "create_index_buffer() called outside of device lifetime", __FILE__);
-        return GR_GENERIC;
-    }
+    const Genresult ready =
+        NeedDeviceLifetime("create_index_buffer() called outside of device lifetime", __FILE__, __LINE__);
+    if (ready != GR_OK)
+        return ready;
     unsigned long usage = 0;
     if ((flags & RP_BUFFER_DYNAMIC) != 0)
         usage |= D3DUSAGE_DYNAMIC;
@@ -138,19 +136,8 @@ Genresult DACOM_API CDirectX9::CreateIB(unsigned int count, void** out,
     wrapper->Flags = usage | D3DUSAGE_WRITEONLY;
     wrapper->GPU = nullptr;
     wrapper->LockedBits = nullptr;
-    wrapper->Next = nullptr;
-    wrapper->Prev = nullptr;
     wrapper->Capacity = 0;
-    Rp9IBList* list = &m_IBList;
-    Rp9IB* oldLast = list->Last;
-    list->Last = wrapper;
-    if (oldLast == nullptr)
-        list->First = wrapper;
-    else
-        oldLast->Next = wrapper;
-    wrapper->Next = nullptr;
-    wrapper->Prev = oldLast;
-    list->Count += 1;
+    m_IndexBuffers.push_back(wrapper);
     const Genresult hr = ResizeIB(wrapper, count);
     if ((HRESULT)hr < 0)
         FdumpHr("create_ib: %s", (HRESULT)hr, __LINE__, __FILE__);
@@ -161,13 +148,10 @@ Genresult DACOM_API CDirectX9::CreateIB(unsigned int count, void** out,
 // Retail: 0x06d13002
 Genresult DACOM_API CDirectX9::DestroyIB(void** handle)
 {
-    IDirect3DDevice9* device = m_Device;
-    if (device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
-                 "destroy_index_buffer() called outside of device lifetime", __FILE__);
-        return GR_GENERIC;
-    }
+    const Genresult ready =
+        NeedDeviceLifetime("destroy_index_buffer() called outside of device lifetime", __FILE__, __LINE__);
+    if (ready != GR_OK)
+        return ready;
     if (*handle == SCRATCH_IB)
         return GR_GENERIC;
     Rp9IB* wrapper = static_cast<Rp9IB*>(*handle);
@@ -176,16 +160,7 @@ Genresult DACOM_API CDirectX9::DestroyIB(void** handle)
         return GR_GENERIC;
     if (wrapper == m_StreamCache.IndexBuffer)
         SelectIB(nullptr, 0, 0, 0);
-    Rp9IBList* list = &m_IBList;
-    if (wrapper->Prev == nullptr)
-        list->First = wrapper->Next;
-    else
-        wrapper->Prev->Next = wrapper->Next;
-    if (wrapper->Next == nullptr)
-        list->Last = wrapper->Prev;
-    else
-        wrapper->Next->Prev = wrapper->Prev;
-    list->Count -= 1;
+    m_IndexBuffers.erase(std::find(m_IndexBuffers.begin(), m_IndexBuffers.end(), wrapper));
     ReleaseIBGPU(wrapper);
     delete wrapper;
     return GR_OK;
@@ -195,12 +170,9 @@ Genresult DACOM_API CDirectX9::DestroyIB(void** handle)
 Genresult DACOM_API CDirectX9::ResizeIB(void* handle, unsigned int count)
 {
     Rp9IB* wrapper = static_cast<Rp9IB*>(handle);
-    IDirect3DDevice9* device = m_Device;
-    if (device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "resize() called outside of device lifetime", __FILE__);
-        return GR_GENERIC;
-    }
+    const Genresult ready = NeedDeviceLifetime("resize() called outside of device lifetime", __FILE__, __LINE__);
+    if (ready != GR_OK)
+        return ready;
     if (wrapper == nullptr || wrapper == SCRATCH_IB)
         return (Genresult)E_FAIL;
     if (wrapper->GPU != nullptr && count == wrapper->Capacity)
@@ -209,8 +181,8 @@ Genresult DACOM_API CDirectX9::ResizeIB(void* handle, unsigned int count)
     wrapper->Capacity = count;
     wrapper->Cursor = 0;
     const unsigned int bytes = count * sizeof(unsigned short);
-    const HRESULT hr = device->CreateIndexBuffer(bytes, wrapper->Flags, D3DFMT_INDEX16,
-                                                 D3DPOOL_DEFAULT, &wrapper->GPU, nullptr);
+    const HRESULT hr = m_Device->CreateIndexBuffer(bytes, wrapper->Flags, D3DFMT_INDEX16,
+                                                   D3DPOOL_DEFAULT, &wrapper->GPU, nullptr);
     if (hr < 0)
         FdumpIBCreate(hr, bytes);
     return (Genresult)hr;
@@ -221,12 +193,9 @@ Genresult DACOM_API CDirectX9::ResizeIB(void* handle, unsigned int count)
 Genresult DACOM_API CDirectX9::CopyIndices(void* handle, unsigned int* outOffset, const unsigned short* srcData,
                                            unsigned int count)
 {
-    IDirect3DDevice9* device = m_Device;
-    if (device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "copy_indices() called outside of device lifetime", __FILE__);
-        return GR_GENERIC;
-    }
+    const Genresult ready = NeedDeviceLifetime("copy_indices() called outside of device lifetime", __FILE__, __LINE__);
+    if (ready != GR_OK)
+        return ready;
     Rp9IB* wrapper = ResolveIBHandle(handle);
     if (wrapper == nullptr)
         return (Genresult)E_FAIL;
@@ -252,12 +221,9 @@ Genresult DACOM_API CDirectX9::CopyIndices(void* handle, unsigned int* outOffset
 Genresult DACOM_API CDirectX9::LockIB(void* handle, unsigned int* offset, void** out,
                                       unsigned int count)
 {
-    IDirect3DDevice9* device = m_Device;
-    if (device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "lock_ib() called outside of device lifetime", __FILE__);
-        return GR_GENERIC;
-    }
+    const Genresult ready = NeedDeviceLifetime("lock_ib() called outside of device lifetime", __FILE__, __LINE__);
+    if (ready != GR_OK)
+        return ready;
     Rp9IB* wrapper = ResolveIBHandle(handle);
     if (wrapper == nullptr)
         return (Genresult)E_FAIL;
@@ -274,12 +240,9 @@ Genresult DACOM_API CDirectX9::LockIB(void* handle, unsigned int* offset, void**
 // Retail: 0x06d13794
 Genresult DACOM_API CDirectX9::UnlockIB(void* handle)
 {
-    IDirect3DDevice9* device = m_Device;
-    if (device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "unlock_ib() called outside of device lifetime", __FILE__);
-        return GR_GENERIC;
-    }
+    const Genresult ready = NeedDeviceLifetime("unlock_ib() called outside of device lifetime", __FILE__, __LINE__);
+    if (ready != GR_OK)
+        return ready;
     if (handle == nullptr)
         return (Genresult)E_FAIL;
     Rp9IB* wrapper = ResolveIBHandle(handle);
@@ -293,13 +256,10 @@ Genresult DACOM_API CDirectX9::UnlockIB(void* handle)
 Genresult DACOM_API CDirectX9::SelectIB(void* handle, unsigned int baseVertexIndex,
                                         unsigned int /*unusedA*/, unsigned int /*unusedB*/)
 {
-    const unsigned long ready = m_DeviceReady;
-    if ((ready & DEVICE_READY_BUFFERS) == 0)
-    {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
-                 "select_ib() called outside of create_buffers/destroy_buffers", __FILE__);
-        return GR_GENERIC;
-    }
+    const Genresult ready =
+        NeedBuffers("select_ib() called outside of create_buffers/destroy_buffers", __FILE__, __LINE__);
+    if (ready != GR_OK)
+        return ready;
 
     Rp9StreamCache& cache = m_StreamCache;
     const unsigned int baseVertex = baseVertexIndex;
@@ -356,12 +316,9 @@ Genresult DACOM_API CDirectX9::IsIBValid(void* handle)
 Genresult DACOM_API CDirectX9::CreateVB(unsigned int fvf, unsigned int count, void** out,
                                         unsigned int flags)
 {
-    IDirect3DDevice9* device = m_Device;
-    if (device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "create_vb() called outside of device lifetime", __FILE__);
-        return GR_GENERIC;
-    }
+    const Genresult ready = NeedDeviceLifetime("create_vb() called outside of device lifetime", __FILE__, __LINE__);
+    if (ready != GR_OK)
+        return ready;
     if ((flags & RP_BUFFER_DYNAMIC) != 0)
     {
         Rp9VB* wrapper = FindOrInsertPoolVB(fvf);
@@ -379,19 +336,8 @@ Genresult DACOM_API CDirectX9::CreateVB(unsigned int fvf, unsigned int count, vo
     wrapper->Count = 0;
     wrapper->Used = 0;
     wrapper->Locked = nullptr;
-    wrapper->Next = nullptr;
-    wrapper->Prev = nullptr;
     wrapper->GPU = nullptr;
-    Rp9VBList* list = &m_VBList;
-    Rp9VB* oldLast = list->Last;
-    list->Last = wrapper;
-    if (oldLast == nullptr)
-        list->First = wrapper;
-    else
-        oldLast->Next = wrapper;
-    wrapper->Next = nullptr;
-    wrapper->Prev = oldLast;
-    list->Count += 1;
+    m_VertexBuffers.push_back(wrapper);
     const Genresult hr = ResizeVB(wrapper, fvf, count);
     if ((HRESULT)hr >= 0)
         *out = wrapper;
@@ -402,12 +348,9 @@ Genresult DACOM_API CDirectX9::CreateVB(unsigned int fvf, unsigned int count, vo
 // Retail: 0x06d11db3
 Genresult DACOM_API CDirectX9::DestroyVB(void** handle)
 {
-    IDirect3DDevice9* device = m_Device;
-    if (device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "destroy_vb() called outside of device lifetime", __FILE__);
-        return GR_GENERIC;
-    }
+    const Genresult ready = NeedDeviceLifetime("destroy_vb() called outside of device lifetime", __FILE__, __LINE__);
+    if (ready != GR_OK)
+        return ready;
     if (*handle == SHARED_VB)
         return GR_OK;
     Rp9VB* wrapper = static_cast<Rp9VB*>(*handle);
@@ -418,16 +361,7 @@ Genresult DACOM_API CDirectX9::DestroyVB(void** handle)
         return GR_OK;
     if (wrapper == m_StreamCache.VertexBuffer)
         SelectVB(nullptr);
-    Rp9VBList* list = &m_VBList;
-    if (wrapper->Prev == nullptr)
-        list->First = wrapper->Next;
-    else
-        wrapper->Prev->Next = wrapper->Next;
-    if (wrapper->Next == nullptr)
-        list->Last = wrapper->Prev;
-    else
-        wrapper->Next->Prev = wrapper->Prev;
-    list->Count -= 1;
+    m_VertexBuffers.erase(std::find(m_VertexBuffers.begin(), m_VertexBuffers.end(), wrapper));
     wrapper->ReleaseGPU();
     delete wrapper;
     return GR_OK;
@@ -437,12 +371,9 @@ Genresult DACOM_API CDirectX9::DestroyVB(void** handle)
 // Retail: 0x06d11f78
 Genresult DACOM_API CDirectX9::ResizeVB(void* handle, unsigned int fvf, unsigned int count)
 {
-    IDirect3DDevice9* device = m_Device;
-    if (device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "ressize_vb() called outside of device lifetime", __FILE__);
-        return GR_GENERIC;
-    }
+    const Genresult ready = NeedDeviceLifetime("resize_vb() called outside of device lifetime", __FILE__, __LINE__);
+    if (ready != GR_OK)
+        return ready;
     Rp9VB* wrapper = static_cast<Rp9VB*>(handle);
     if (wrapper == SHARED_VB || wrapper == nullptr)
         return GR_OK;
@@ -452,7 +383,7 @@ Genresult DACOM_API CDirectX9::ResizeVB(void* handle, unsigned int fvf, unsigned
     wrapper->Used = 0;
     wrapper->LockStartVertex = 0;
     const unsigned int stride = FvfStride(wrapper->Fvf);
-    const HRESULT hr = device->CreateVertexBuffer(
+    const HRESULT hr = m_Device->CreateVertexBuffer(
         stride * wrapper->Count, wrapper->Flags,
         fvf, D3DPOOL_DEFAULT, &wrapper->GPU, nullptr);
     if (hr < 0)
@@ -467,12 +398,9 @@ Genresult DACOM_API CDirectX9::CopyVertices(void* handle, unsigned int* outOffse
 {
     Rp9VB* wrapper = static_cast<Rp9VB*>(handle);
 
-    IDirect3DDevice9* device = m_Device;
-    if (device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "copy_vertices() called outside of device lifetime", __FILE__);
-        return GR_GENERIC;
-    }
+    const Genresult ready = NeedDeviceLifetime("copy_vertices() called outside of device lifetime", __FILE__, __LINE__);
+    if (ready != GR_OK)
+        return ready;
     HRESULT hr = (HRESULT)GR_GENERIC;
     if (wrapper == nullptr)
         return (Genresult)hr;
@@ -519,12 +447,9 @@ Genresult DACOM_API CDirectX9::CopyVertices(void* handle, unsigned int* outOffse
 Genresult DACOM_API CDirectX9::LockVB(void* handle, unsigned int* offset, void** out,
                                       unsigned int count)
 {
-    IDirect3DDevice9* device = m_Device;
-    if (device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "lock_vb() called outside of device lifetime", __FILE__);
-        return GR_GENERIC;
-    }
+    const Genresult ready = NeedDeviceLifetime("lock_vb() called outside of device lifetime", __FILE__, __LINE__);
+    if (ready != GR_OK)
+        return ready;
     HRESULT hr = E_FAIL;
     Rp9VB* wrapper = static_cast<Rp9VB*>(handle);
     if (wrapper == nullptr || wrapper == SHARED_VB)
@@ -584,12 +509,9 @@ Genresult DACOM_API CDirectX9::LockVB(void* handle, unsigned int* offset, void**
 // Retail: 0x06d12a8b
 Genresult DACOM_API CDirectX9::UnlockVB(void* handle)
 {
-    IDirect3DDevice9* device = m_Device;
-    if (device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "unlock_vb() called outside of device lifetime", __FILE__);
-        return GR_GENERIC;
-    }
+    const Genresult ready = NeedDeviceLifetime("unlock_vb() called outside of device lifetime", __FILE__, __LINE__);
+    if (ready != GR_OK)
+        return ready;
     Rp9VB* wrapper = static_cast<Rp9VB*>(handle);
     if (wrapper == nullptr || wrapper == SHARED_VB)
         return (Genresult)E_FAIL;
@@ -601,13 +523,10 @@ Genresult DACOM_API CDirectX9::UnlockVB(void* handle)
 // Retail: 0x06d12b9d
 Genresult DACOM_API CDirectX9::SelectVB(void* handle)
 {
-    const unsigned long ready = m_DeviceReady;
-    if ((ready & DEVICE_READY_BUFFERS) == 0)
-    {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
-                 "select_vb() called outside of create_buffers/destroy_buffers", __FILE__);
-        return GR_GENERIC;
-    }
+    const Genresult ready =
+        NeedBuffers("select_vb() called outside of create_buffers/destroy_buffers", __FILE__, __LINE__);
+    if (ready != GR_OK)
+        return ready;
 
     Rp9StreamCache& cache = m_StreamCache;
     if (handle == nullptr)

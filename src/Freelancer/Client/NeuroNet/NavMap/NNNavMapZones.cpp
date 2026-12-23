@@ -42,7 +42,7 @@
 #include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"
 #include "Common/Fonts/IFont.h"
-#include "Render/IRenderPipeline.h"
+#include "Render/RenderPipeline.h"
 
 #include <math.h>
 #include <stdint.h>
@@ -146,29 +146,6 @@ namespace
             indices.push_back((unsigned short)centre);
         }
     }
-
-    // Turns lighting off and restores it at the end of the scope.
-    class NavMapLightingOff
-    {
-    public:
-        NavMapLightingOff() : m_Pipeline(DALib::g_Pipeline), m_State(D3DRS_LIGHTING), m_Saved(0)
-        {
-            m_Pipeline->GetRenderState((D3DRENDERSTATETYPE)m_State, &m_Saved);
-            m_Pipeline->SetRenderState((D3DRENDERSTATETYPE)m_State, 0);
-        }
-        ~NavMapLightingOff()
-        {
-            m_Pipeline->SetRenderState((D3DRENDERSTATETYPE)m_State, m_Saved);
-        }
-
-    private:
-        NavMapLightingOff(NavMapLightingOff const&) = delete;
-        NavMapLightingOff& operator=(NavMapLightingOff const&) = delete;
-
-        IRenderPipeline* m_Pipeline;
-        int m_State;
-        int m_Saved;
-    };
 
     // Selects the vertex buffer. When the vertices were rebuilt, or the buffer was lost, it is
     // created again from desc. False on failure.
@@ -510,7 +487,7 @@ void CNNNavMap::DrawZoneShading()
     ApplyRenderStates(NAV_MAP_RS_ON);
     ApplyStageStates(0, NAV_MAP_TSS_DIFFUSE);
     ApplyStageStates(1, NAV_MAP_TSS_DIFFUSE);
-    NavMapLightingOff lightingOff;
+    SavedRenderState const lighting(DALib::g_Pipeline, D3DRS_LIGHTING, FALSE);
 
     RpVertexSrcDesc desc = MakeColorDesc(m_ShadeVertices.data(), vertexCount);
     if (!NavMapUploadVertices(rebuilt, &g_NavMapBufferHandles[NAV_MAP_BUFFER_SHADE], NAV_MAP_COLOR_FVF, vertexCount, &desc,
@@ -678,7 +655,7 @@ void CNNNavMap::DrawTerrainPatches()
     Win3DEnable(WIN3D_BLEND);
     Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
     ApplyRenderStates(NAV_MAP_RS_ON);
-    NavMapLightingOff lightingOff;
+    SavedRenderState const lighting(DALib::g_Pipeline, D3DRS_LIGHTING, FALSE);
 
     RpVertexSrcDesc desc = MakeTexDesc(m_TerrainVertices.data(), vertexCount);
     if (!NavMapUploadVertices(rebuilt, &g_NavMapBufferHandles[NAV_MAP_BUFFER_TERRAIN], NAV_MAP_TEXTURE_FVF, vertexCount, &desc,
@@ -863,7 +840,7 @@ void CNNNavMap::DrawTradeLanes()
     ApplyStageStates(0, NAV_MAP_TSS_TEXTURE);
     ApplyStageStates(1, NAV_MAP_TSS_DIFFUSE);
     ApplyRenderStates(NAV_MAP_RS_ON);
-    NavMapLightingOff lightingOff;
+    SavedRenderState const lighting(DALib::g_Pipeline, D3DRS_LIGHTING, FALSE);
 
     RpVertexSrcDesc desc = MakeTexDesc(m_TradeLaneVertices.data(), vertexCount);
     if (!NavMapUploadVertices(rebuilt, &g_NavMapBufferHandles[NAV_MAP_BUFFER_TRADE_LANE], NAV_MAP_TEXTURE_FVF, vertexCount,

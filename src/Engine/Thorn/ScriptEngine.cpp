@@ -12,7 +12,6 @@
 
 #include <cstring>
 #include <new>
-#include <memory>
 #include <string>
 
 // Types and helpers local to this file.
@@ -49,25 +48,6 @@ namespace
         unsigned int m_DurationMs;
     };
 
-    struct ThornFileSystemRelease
-    {
-        void operator()(IFileSystem* fileSystem) const { fileSystem->Release(); }
-    };
-
-    struct ThornContextTailRelease
-    {
-        explicit ThornContextTailRelease(IThornComContext*& contextValue) : Context(contextValue) {}
-        ~ThornContextTailRelease() noexcept(false)
-        {
-            if (Context != nullptr)
-            {
-                Context->Release();
-                Context = nullptr;
-            }
-        }
-        IThornComContext*& Context;
-    };
-
     // The script engine object: a Thorn scene behind three real bases, IScriptEngine,
     // IGeoTransformControl and IScriptControl.
     class CScriptEngine final
@@ -76,24 +56,9 @@ namespace
     public:
         // Retail: 0x06f37b50
         CScriptEngine()
-            : m_ComContext(nullptr), m_ContextTailRelease(m_ComContext), m_LoadParser(nullptr), m_SaveParser(nullptr)
+            : m_LoadParser(nullptr), m_SaveParser(nullptr)
         {
             TransformSetIdentity(m_SceneCsys);
-        }
-
-        // Retail: 0x06f37e00
-        ~CScriptEngine() noexcept(false)
-        {
-            // Releases both references that SetComContext took.
-            if (m_ComContext != nullptr)
-            {
-                m_ComContext->Release();
-                if (m_ComContext != nullptr)
-                {
-                    m_ComContext->Release();
-                    m_ComContext = nullptr;
-                }
-            }
         }
 
         IDAComponent* FindInterface(const char* iid)
@@ -125,7 +90,7 @@ namespace
             {
                 m_Scene.SetDuration((int)m_LoadParser->GetDuration());
                 m_LoadParser->Build(fileSystem,
-                                   static_cast<IScriptEngine*>(this), m_ComContext);
+                                   static_cast<IScriptEngine*>(this), m_ComContext.Object);
                 m_Scene.MarkLoaded();
                 m_Scene.FinalizeLoad((int)m_LoadParser->GetDuration());
                 result = GR_OK;
@@ -147,16 +112,15 @@ namespace
         {
             if (fileSystem == nullptr)
                 return GR_GENERIC;
-            IFileSystem* fs = fileSystem;
-            fs->AddRef();
-            std::unique_ptr<IFileSystem, ThornFileSystemRelease> fileSystemReference(fs);
+            fileSystem->AddRef();
+            const ScopedComponent<IFileSystem> reference(fileSystem);
             const bool defaultParser = m_SaveParser == nullptr;
             if (defaultParser)
                 m_SaveParser = new(std::nothrow) CThornDefaultSaveParser(m_Scene);
             m_SaveParser->SetEntityCount((unsigned int)m_Scene.LiveEntityCount());
             m_SaveParser->SetEventCount((unsigned int)m_Scene.EventCount());
             m_SaveParser->SetDuration((unsigned int)m_Scene.DurationMs());
-            const Genresult hr = m_SaveParser->Save(fs, static_cast<IScriptEngine*>(this), m_ComContext);
+            const Genresult hr = m_SaveParser->Save(fileSystem, static_cast<IScriptEngine*>(this), m_ComContext.Object);
             if (defaultParser)
             {
                 ::operator delete(m_SaveParser);
@@ -288,30 +252,17 @@ namespace
             return m_Scene.RemoveEventByID(id);
         }
 
-        // The engine takes two references to its context. Clearing the context returns GR_GENERIC.
+        // Clearing the context returns GR_GENERIC.
         // Retail: 0x06f3a380
         Genresult DACOM_API SetComContext(IThornComContext* com) override
         {
-            if (m_ComContext != nullptr)
-            {
-                m_ComContext->Release();
-                if (m_ComContext != nullptr)
-                {
-                    m_ComContext->Release();
-                    m_ComContext = nullptr;
-                }
-            }
-            if (com != nullptr)
-            {
-                m_ComContext = com;
-                com->AddRef();
-            }
-            if (m_ComContext != nullptr)
-            {
-                m_ComContext->AddRef();
-                return GR_OK;
-            }
-            return GR_GENERIC;
+            if (m_ComContext.Object != nullptr)
+                m_ComContext.Object->Release();
+            m_ComContext.Object = com;
+            if (com == nullptr)
+                return GR_GENERIC;
+            com->AddRef();
+            return GR_OK;
         }
 
         Genresult DACOM_API SetLoadParser(IThornLoadParser* parser) override
@@ -431,9 +382,8 @@ namespace
         // The last path handed to LoadFromPath or SaveToPath; only SaveToPath reads it back,
         // for its file system descriptor.
         std::string m_ScriptPath;
-        IThornComContext* m_ComContext;
         // Members are destroyed from the last to the first: the scene before the context.
-        ThornContextTailRelease m_ContextTailRelease;
+        ScopedComponent<IThornComContext> m_ComContext;
         ThornScene m_Scene;
         Transform m_SceneCsys;
         IThornLoadParser* m_LoadParser;

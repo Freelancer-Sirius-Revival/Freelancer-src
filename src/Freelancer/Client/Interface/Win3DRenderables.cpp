@@ -11,7 +11,7 @@
 #include "Common/Graphics/ScreenQuadState.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "DALib/DALib.h"
-#include "Render/IRenderPipeline.h"
+#include "Render/RenderPipeline.h"
 
 #include <math.h>
 #include <stddef.h>
@@ -60,25 +60,6 @@ namespace
 
     // For the current buffer of the pipeline.
     void* const IMMED_CURRENT_BUFFER = reinterpret_cast<void*>((intptr_t)(-1));
-
-    // Sets a render state to 0 for its lifetime.
-    struct ImmedStateSaver
-    {
-        IRenderPipeline* Pipe;
-        int State;
-        int Saved;
-
-        explicit ImmedStateSaver(int state) : Pipe(DALib::g_Pipeline), State(state), Saved(0)
-        {
-            Pipe->GetRenderState((D3DRENDERSTATETYPE)State, &Saved);
-            Pipe->SetRenderState((D3DRENDERSTATETYPE)State, 0);
-        }
-
-        ~ImmedStateSaver()
-        {
-            Pipe->SetRenderState((D3DRENDERSTATETYPE)State, Saved);
-        }
-    };
 } // namespace
 
 // Retail: 0x005a2ee0
@@ -128,7 +109,7 @@ void ImmedBatcher::Flush()
     for (ImmedStatePair const* pair = IMMED_RS_ON; pair->State != 0; ++pair)
         DALib::g_Pipeline->SetRenderState((D3DRENDERSTATETYPE)pair->State, pair->Value);
     {
-        ImmedStateSaver lightingSaver(D3DRS_LIGHTING);
+        SavedRenderState const lighting(DALib::g_Pipeline, D3DRS_LIGHTING, FALSE);
         for (ImmedStatePair const* pair = IMMED_TSS; pair->State != 0; ++pair)
             DALib::g_Pipeline->SetTextureStageState(0, pair->State, pair->Value);
         for (ImmedStatePair const* pair = IMMED_TSS; pair->State != 0; ++pair)

@@ -190,19 +190,10 @@ void ThornScene::FinalizeLoad(int durationMs)
     Vc6Sort::Sort(m_Master.data(), m_Master.data() + m_Master.size(), MasterEventPrecedes());
 }
 
-CThornEntity** ThornScene::FindEntityEntry(int index)
-{
-    // The pointer stays valid until the entity is removed.
-    std::map<int, CThornEntity*>::iterator entry = m_Entities.lower_bound(index);
-    if (entry == m_Entities.end() || index < entry->first)
-        return nullptr;
-    return &entry->second;
-}
-
 CThornEntity* ThornScene::EntityAt(int index)
 {
-    CThornEntity** entry = FindEntityEntry(index);
-    return entry != nullptr ? *entry : nullptr;
+    std::map<int, CThornEntity*>::iterator entry = m_Entities.find(index);
+    return entry != m_Entities.end() ? entry->second : nullptr;
 }
 
 const CThornEntity* ThornScene::EntityAt(int index) const
@@ -532,34 +523,23 @@ void ThornScene::StopAll()
 
 void ThornScene::DrainTimedStops(const CThornEvent* event, std::set<int>* updatedTimes)
 {
-    std::list<float>::iterator stop = m_StopTimes.begin();
-    while (stop != m_StopTimes.end())
+    std::set<float>::iterator stop = m_StopTimes.begin();
+    while (stop != m_StopTimes.end() && (double)*stop < (double)(unsigned int)event->GetStartTimeMs())
     {
-        if (!((double)(*stop) <
-              (double)(unsigned int)event->GetStartTimeMs()))
-            break;
-        UpdateActive((int)(unsigned int)(
-            (long long)(*stop)));
-        updatedTimes->insert((int)(unsigned int)(
-            (long long)(*stop)));
+        const int stopMs = (int)(unsigned int)(long long)*stop;
+        UpdateActive(stopMs);
+        updatedTimes->insert(stopMs);
         stop = m_StopTimes.erase(stop);
     }
 }
 
 void ThornScene::DrainTimedStops(int timeMs)
 {
-    std::list<float>::iterator stop = m_StopTimes.begin();
-    if (stop != m_StopTimes.end())
+    std::set<float>::iterator stop = m_StopTimes.begin();
+    while (stop != m_StopTimes.end() && *stop < (float)timeMs)
     {
-        const float roundedTime = (float)timeMs;
-        do
-        {
-            if (!(*stop < roundedTime))
-                break;
-            UpdateActive((int)(unsigned int)(
-                (long long)(*stop)));
-            stop = m_StopTimes.erase(stop);
-        } while (stop != m_StopTimes.end());
+        UpdateActive((int)(unsigned int)(long long)*stop);
+        stop = m_StopTimes.erase(stop);
     }
 }
 
@@ -602,12 +582,7 @@ void ThornScene::DispatchWindow(int oldTime, int newTime)
         {
             m_Active.push_back(event);
             if (event->GetEndTimeMs() >= 0)
-            {
-                const float stopTime = (float)event->GetEndTimeMs();
-                m_StopTimes.remove(stopTime);
-                m_StopTimes.push_back(stopTime);
-                m_StopTimes.sort();
-            }
+                m_StopTimes.insert((float)event->GetEndTimeMs());
         }
         RebuildActiveGroups();
     }
@@ -689,12 +664,15 @@ void ThornScene::UpdateActive(int timeMs)
     FrameUpdateEntities(timeMs);
     for (std::size_t activeIndex = 0; activeIndex < m_Active.size();)
     {
-        if (m_Active[activeIndex]->StillRunning(timeMs, *this))
+        // The last tick is applied too: update first, then test the end time.
+        CThornEvent* const event = m_Active[activeIndex];
+        event->Update(timeMs, *this);
+        if (event->IsRunningAt(timeMs))
         {
             ++activeIndex;
             continue;
         }
-        m_Active[activeIndex]->Stop(*this);
+        event->Stop(*this);
         m_Active.erase(m_Active.begin() + activeIndex);
     }
 }

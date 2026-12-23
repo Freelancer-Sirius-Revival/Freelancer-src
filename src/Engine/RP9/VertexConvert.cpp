@@ -16,10 +16,8 @@ namespace
     constexpr unsigned int DIFFUSE_BYTES = sizeof(D3DCOLOR);    // D3DFVF_DIFFUSE
     constexpr unsigned int TEXCOORD_BYTES = 2 * sizeof(float);  // one two-float texture set
 
-    // The jump tables have entries for fewer texture sets than this.
-    constexpr unsigned int JUMP_TABLE_TEX_SET_LIMIT = 3;
-    constexpr unsigned int JUMP_TABLE_FALLBACK = 0x40;
-    constexpr unsigned int JUMP_TABLE_SIZE = JUMP_TABLE_FALLBACK + 1;
+    // A copy between two equal formats checks the colours only below this number of texture sets.
+    constexpr unsigned int CHECKED_TEX_SET_LIMIT = 3;
 } // namespace
 
 // Types and helpers local to this file.
@@ -84,11 +82,6 @@ namespace
         unsigned int const streams = sizeof(RpVertexSrcDesc::Tex) / sizeof(RpVertexStream);
         unsigned int const count = (srcFvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
         return count < streams ? count : streams;
-    }
-
-    // Retail: 0x06d1f5fd
-    void ConvNoOp(unsigned char*, unsigned int, const RpVertexSrcDesc*, unsigned int, unsigned int)
-    {
     }
 
     void ConvSeqPosNormTex1_S20(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
@@ -545,111 +538,69 @@ namespace
         }
     }
 
-    const RpVertexConvFn FAMILY_A_SEQ_JUMP_TABLE[JUMP_TABLE_SIZE] = {
-        ConvSeqGeneric, ConvNoOp, ConvSeqGeneric, ConvNoOp,
-        ConvSeqGeneric, ConvNoOp, ConvSeqGeneric, ConvNoOp,
-        ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
-        ConvSeqGeneric, ConvNoOp, ConvSeqGeneric, ConvNoOp,
-        ConvSeqGeneric, ConvNoOp, ConvSeqPosNormTex1_S20, ConvNoOp,
-        ConvSeqGeneric, ConvNoOp, ConvSeqGeneric, ConvNoOp,
-        ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
-        ConvSeqGeneric, ConvNoOp, ConvSeqGeneric, ConvNoOp,
-        ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
-        ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
-        ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
-        ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
-        ConvSeqGeneric, ConvNoOp, ConvSeqGeneric, ConvNoOp,
-        ConvSeqGeneric, ConvNoOp, ConvSeqGeneric, ConvNoOp,
-        ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
-        ConvSeqGeneric, ConvNoOp, ConvSeqGeneric, ConvNoOp,
-        ConvSeqGeneric,
-    };
-
-    const RpVertexConvFn FAMILY_B_INDEXED_JUMP_TABLE[JUMP_TABLE_SIZE] = {
-        ConvIndexedGeneric, ConvNoOp, ConvIndexedPosNorm_S18, ConvNoOp,
-        ConvIndexedGeneric, ConvNoOp, ConvIndexedGeneric, ConvNoOp,
-        ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
-        ConvIndexedGeneric, ConvNoOp, ConvIndexedGeneric, ConvNoOp,
-        ConvIndexedGeneric, ConvNoOp, ConvIndexedPosNormTex1_S20, ConvNoOp,
-        ConvIndexedGeneric, ConvNoOp, ConvIndexedPosNormDiffTex1S24, ConvNoOp,
-        ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
-        ConvIndexedGeneric, ConvNoOp, ConvIndexedGeneric, ConvNoOp,
-        ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
-        ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
-        ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
-        ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
-        ConvIndexedGeneric, ConvNoOp, ConvIndexedPosNormTex2S28, ConvNoOp,
-        ConvIndexedGeneric, ConvNoOp, ConvIndexedGeneric, ConvNoOp,
-        ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
-        ConvIndexedGeneric, ConvNoOp, ConvIndexedGeneric, ConvNoOp,
-        ConvIndexedGeneric,
-    };
-
-    unsigned int Rp9FvfJumpIndex(unsigned int fvf)
-    {
-        // Bit 0 is XYZRHW, bit 1 the normal, bits 2 and 3 the colours, bits 4 and 5 the texture
-        // sets, where two sets count as three.
-        unsigned int texBucket = (fvf >> D3DFVF_TEXCOUNT_SHIFT) & 3;
-        unsigned int high = texBucket << 4;
-        if (texBucket == 2)
-            high = 3 << 4;
-        return high | ((fvf & (D3DFVF_DIFFUSE | D3DFVF_SPECULAR)) >> 4) |
-               ((fvf & D3DFVF_NORMAL) >> 3) | ((fvf & D3DFVF_XYZRHW) >> 2);
-    }
-
-    unsigned int Rp9JumpTableIndex(unsigned int dstFvf)
-    {
-        if (((dstFvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT) < JUMP_TABLE_TEX_SET_LIMIT ||
-            (dstFvf & D3DFVF_XYZRHW) != 0)
-            return Rp9FvfJumpIndex(dstFvf);
-        return JUMP_TABLE_FALLBACK;
-    }
-
     const unsigned int FVF_POS_NORM = D3DFVF_XYZ | D3DFVF_NORMAL;
     const unsigned int FVF_POS_NORM_TEX1 = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1;
     const unsigned int FVF_POS_NORM_DIFF_TEX1 = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX1;
     const unsigned int FVF_POS_NORM_TEX2 = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX2;
     const unsigned int FVF_POS_NORM_DIFF_TEX2 = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX2;
 
-    void DispatchFamilyBHardcoded(unsigned char* dst, unsigned int dstFvf, const RpVertexSrcDesc* src,
-                                  unsigned int startVertex, unsigned int count, unsigned int srcFvf)
+    struct FastConverter
     {
-        if (srcFvf == FVF_POS_NORM)
+        unsigned int SrcFvf;
+        unsigned int DstFvf;
+        RpVertexConvFn Convert;
+    };
+
+    const FastConverter SEQUENTIAL_CONVERTERS[] = {
+        {FVF_POS_NORM_TEX1, FVF_POS_NORM_TEX1, ConvSeqPosNormTex1_S20},
+        {FVF_POS_NORM_TEX1, FVF_POS_NORM_TEX2, ConvSeqPosNormTex1_S28},
+        {FVF_POS_NORM_TEX1, FVF_POS_NORM_DIFF_TEX2, ConvSeqPosNormTex1_S2C},
+        {FVF_POS_NORM_TEX2, FVF_POS_NORM_DIFF_TEX2, ConvSeqPosNormTex2S2C},
+    };
+
+    const FastConverter INDEXED_CONVERTERS[] = {
+        {FVF_POS_NORM, FVF_POS_NORM, ConvIndexedPosNorm_S18},
+        {FVF_POS_NORM, FVF_POS_NORM_TEX1, ConvIndexedPosNorm_S20},
+        {FVF_POS_NORM, FVF_POS_NORM_TEX2, ConvIndexedPosNorm_S28},
+        {FVF_POS_NORM, FVF_POS_NORM_DIFF_TEX2, ConvIndexedPosNorm_S2C},
+        {FVF_POS_NORM_TEX1, FVF_POS_NORM_TEX1, ConvIndexedPosNormTex1_S20},
+        {FVF_POS_NORM_TEX1, FVF_POS_NORM_TEX2, ConvIndexedPosNormTex1_S28},
+        {FVF_POS_NORM_TEX1, FVF_POS_NORM_DIFF_TEX2, ConvIndexedPosNormTex1_S2C},
+        {FVF_POS_NORM_DIFF_TEX1, FVF_POS_NORM_DIFF_TEX1, ConvIndexedPosNormDiffTex1S24},
+        {FVF_POS_NORM_DIFF_TEX1, FVF_POS_NORM_DIFF_TEX2, ConvIndexedPosNormDiffTex1S2C},
+        {FVF_POS_NORM_TEX2, FVF_POS_NORM_TEX2, ConvIndexedPosNormTex2S28},
+        {FVF_POS_NORM_TEX2, FVF_POS_NORM_DIFF_TEX2, ConvIndexedPosNormTex2S2C},
+    };
+
+    RpVertexConvFn FindSequentialConverter(unsigned int srcFvf, unsigned int dstFvf)
+    {
+        for (const FastConverter& converter : SEQUENTIAL_CONVERTERS)
         {
-            if (dstFvf == FVF_POS_NORM_DIFF_TEX2) { ConvIndexedPosNorm_S2C(dst, dstFvf, src, startVertex, count); return; }
-            if (dstFvf == FVF_POS_NORM_TEX2) { ConvIndexedPosNorm_S28(dst, dstFvf, src, startVertex, count); return; }
-            if (dstFvf == FVF_POS_NORM_TEX1) { ConvIndexedPosNorm_S20(dst, dstFvf, src, startVertex, count); return; }
+            if (converter.SrcFvf == srcFvf && converter.DstFvf == dstFvf)
+                return converter.Convert;
         }
-        else if (srcFvf == FVF_POS_NORM_TEX1)
-        {
-            if (dstFvf == FVF_POS_NORM_DIFF_TEX2) { ConvIndexedPosNormTex1_S2C(dst, dstFvf, src, startVertex, count); return; }
-            if (dstFvf == FVF_POS_NORM_TEX2) { ConvIndexedPosNormTex1_S28(dst, dstFvf, src, startVertex, count); return; }
-        }
-        else if (srcFvf == FVF_POS_NORM_DIFF_TEX1)
-        {
-            if (dstFvf == FVF_POS_NORM_DIFF_TEX2) { ConvIndexedPosNormDiffTex1S2C(dst, dstFvf, src, startVertex, count); return; }
-        }
-        else if (srcFvf == FVF_POS_NORM_TEX2)
-        {
-            if (dstFvf == FVF_POS_NORM_DIFF_TEX2) { ConvIndexedPosNormTex2S2C(dst, dstFvf, src, startVertex, count); return; }
-        }
-        ConvIndexedGeneric(dst, dstFvf, src, startVertex, count);
+        return ConvSeqGeneric;
     }
 
-    void DispatchFamilyASeqHardcoded(unsigned char* dst, unsigned int dstFvf, const RpVertexSrcDesc* src,
-                                     unsigned int startVertex, unsigned int count, unsigned int srcFvf)
+    RpVertexConvFn FindIndexedConverter(unsigned int srcFvf, unsigned int dstFvf)
     {
-        if (srcFvf == FVF_POS_NORM_TEX1)
+        for (const FastConverter& converter : INDEXED_CONVERTERS)
         {
-            if (dstFvf == FVF_POS_NORM_DIFF_TEX2) { ConvSeqPosNormTex1_S2C(dst, dstFvf, src, startVertex, count); return; }
-            if (dstFvf == FVF_POS_NORM_TEX2) { ConvSeqPosNormTex1_S28(dst, dstFvf, src, startVertex, count); return; }
+            if (converter.SrcFvf == srcFvf && converter.DstFvf == dstFvf)
+                return converter.Convert;
         }
-        else if (srcFvf == FVF_POS_NORM_TEX2 && dstFvf == FVF_POS_NORM_DIFF_TEX2)
-        {
-            ConvSeqPosNormTex2S2C(dst, dstFvf, src, startVertex, count);
-            return;
-        }
-        ConvSeqGeneric(dst, dstFvf, src, startVertex, count);
+        return ConvIndexedGeneric;
+    }
+
+    // A copy between two equal formats does nothing for transformed vertices and for a specular
+    // colour without a diffuse one.
+    bool IsSameFormatSupported(unsigned int fvf)
+    {
+        if ((fvf & D3DFVF_XYZRHW) != 0)
+            return false;
+        const unsigned int texSetCount = (fvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
+        return texSetCount >= CHECKED_TEX_SET_LIMIT ||
+               (fvf & (D3DFVF_DIFFUSE | D3DFVF_SPECULAR)) != D3DFVF_SPECULAR;
     }
 } // namespace
 
@@ -669,10 +620,11 @@ Genresult DACOM_API CDirectX9::CopyVertexData(void* destination, unsigned int ds
     switch (selector)
     {
     case 0:
-        DispatchFamilyASeqHardcoded(dst, dstFvf, src, startVertex, count, srcFvf);
+        FindSequentialConverter(srcFvf, dstFvf)(dst, dstFvf, src, startVertex, count);
         break;
     case SELECT_SAME_FVF:
-        FAMILY_A_SEQ_JUMP_TABLE[Rp9JumpTableIndex(dstFvf)](dst, dstFvf, src, startVertex, count);
+        if (IsSameFormatSupported(dstFvf))
+            FindSequentialConverter(srcFvf, dstFvf)(dst, dstFvf, src, startVertex, count);
         break;
     case RP_VERTEX_SRC_INTERLEAVED:
         ConvSeqGeneric(dst, dstFvf, src, startVertex, count);
@@ -685,11 +637,11 @@ Genresult DACOM_API CDirectX9::CopyVertexData(void* destination, unsigned int ds
         break;
     }
     case RP_VERTEX_SRC_INDEXED:
-        DispatchFamilyBHardcoded(dst, dstFvf, src, startVertex, count, srcFvf);
+        FindIndexedConverter(srcFvf, dstFvf)(dst, dstFvf, src, startVertex, count);
         break;
     case RP_VERTEX_SRC_INDEXED | SELECT_SAME_FVF:
-        FAMILY_B_INDEXED_JUMP_TABLE[Rp9JumpTableIndex(dstFvf)](dst, dstFvf, src, startVertex,
-                                                               count);
+        if (IsSameFormatSupported(dstFvf))
+            FindIndexedConverter(srcFvf, dstFvf)(dst, dstFvf, src, startVertex, count);
         break;
     case RP_VERTEX_SRC_INDEXED | RP_VERTEX_SRC_INTERLEAVED | SELECT_SAME_FVF:
         ConvIndexedGeneric(dst, dstFvf, src, startVertex, count);

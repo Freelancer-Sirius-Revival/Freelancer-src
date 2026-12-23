@@ -92,7 +92,7 @@ For a moon, planet or sun without a star sphere, [[EnqueueObject]] subtracts the
 
 [[CGameCamera::SelectFieldControllers]] selects the nebula that controls the fog. [[CGameCamera::DrawScene]] then draws:
 
-1. [[StarSphereDraw]]: the star sphere, unless the camera is fully inside a nebula. [[CFLAppearance::DrawStarsphere]] applies the camera rotation and no translation, so the star sphere stays centred on the camera. [[CBackdropMaterial::DrawBackdrop]] turns depth test and depth writes off.
+1. [[StarSphereDraw]]: the star sphere, unless the camera is fully inside a nebula. [[CFLAppearance::DrawStarsphere]] applies the camera rotation and no translation, so the star sphere stays centred on the camera. [[CBackdropMaterial::Submit]] turns depth test and depth writes off.
 2. [[DrainBucket2Special]]: bucket 2 at the distant far plane, with depth test and depth writes off for each object. Distant planets add colour and leave no depth value.
 3. [[DrainMeshAndAsteroids]]: the ordinary far plane with depth test and depth writes on. Outside a nebula it draws the fog shell of the controlling nebula, bucket 1, the nebula exterior, bucket 0, texture panels, asteroid fields and bucket 3. Inside or partly inside a nebula it draws buckets 0 and 3, the fog overlay, the sun billboards, bucket 1, asteroid fields, bucket 4 and the cloud panels.
 4. [[SpaceEffectsDrawFrame]]: particles and screen effects. Inside a nebula the fog colour is black for these draws.
@@ -124,7 +124,7 @@ stage: s03
 
 | Stage | Draws | Caller and content |
 |---|---|---|
-| `s01` | 1–15 | [[CBackdropMaterial::DrawBackdrop]]: star sphere. |
+| `s01` | 1–15 | [[CBackdropMaterial::Submit]]: star sphere. |
 | `s02` | 16–26 | Distant asteroid band, nebula fog shell and glow billboards of distant suns, depth test off. |
 | `s03` | 27–94 | Solars in bucket 0: stations and docking ring, then the Manhattan surface (87–94). |
 | `s04` | 95–98 | Manhattan atmosphere. |
@@ -153,9 +153,9 @@ Manhattan is within the draw range and in bucket 0. Its surface is drawn after t
 [[CAtmosphereMaterial::SubmitAtmosphereLock]] scales the shell and computes the texture coordinates from the camera distance and the angle between the view direction and each normal. It keeps the depth test, so nearer geometry hides the atmosphere, and turns depth writes off, so the shell does not hide later geometry. [Deferred state changes](#/guide/d3d8-to-d3d9-pipeline-rp9?section=deferred-state-changes-in-rp9) shows how RP9 handles the depth-write requests of these four draws.
 
 :::excerpt CAtmosphereMaterial::SubmitAtmosphereLock
-from: int savedZFunc
-to: SetRenderState\(D3DRS_ZWRITEENABLE, savedZWrite\)
-caption: The material saves the two depth states, draws one face and restores both values.
+from: const SavedRenderState depthFunc
+to: indexSpan, 0\)
+caption: The two SavedRenderState objects set the depth states for this draw and restore them at the end of the function.
 :::
 
 ## Fog and asteroids in the Badlands
@@ -221,7 +221,7 @@ flowchart TD
   %% anchor Render -> CRenderManager::RenderInstance
   %% anchor Part -> CFVMeshPart::Draw
   %% anchor Env -> CEnvMapMaterial::Submit
-  %% anchor Glass -> SubmitEnvMapGeometry
+  %% anchor Glass -> CEnvMapMaterial::Submit
   %% anchor Plain -> CSinglePassMaterial::Submit
   %% anchor Kernel -> CMaterial::SubmitKernel
   %% anchor Rp9 -> CDirectX9::FlushDrawState
@@ -241,7 +241,7 @@ caption: The caller keeps the current mesh, takes the first one, or lets RendCom
 
 ### Face groups, overrides and batching
 
-[[CFVMeshPlugin::RenderInstance]] calls [[CFVMeshPart::Draw]] for the selected mesh. With an override, the face group's own material is stored in `context.ReplacedMaterial` and the override is submitted. [[SubmitEnvMapGeometry]] forwards to the replaced material, or, for glass, submits two [[FlmMeshDrawPass]] draws: back faces first, then the blended front faces.
+[[CFVMeshPlugin::RenderInstance]] calls [[CFVMeshPart::Draw]] for the selected mesh. With an override, the face group's own material is stored in `context.ReplacedMaterial` and the override is submitted. [[CEnvMapMaterial::Submit]] forwards to the replaced material, or, for glass, submits two [[CMaterialImpl::DrawMesh]] draws: back faces first, then the blended front faces.
 
 :::excerpt CFVMeshPart::Draw
 from: for \(unsigned int index = 0; index < facegroupCount
