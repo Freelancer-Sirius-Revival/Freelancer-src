@@ -242,6 +242,10 @@ EN-022: The green engine smoke of a Rheinland battleship at full throttle.
 
 CB-142: A turret of a stock weapons platform, two bursts at one third of the speed.
 
+![A Liberty dreadnought breaking apart above a planet, as a loop: on the left no hull plate leaves the hull, on the right plates fly off below, above and to the left](media/retail_bugs_fixed/cb272_dreadnought_plates_loop.webp)
+
+CB-272: Hull plates of an exploding Liberty dreadnought, at half speed.
+
 ![The target view with a mission waypoint as the target: on the left it reads Unknown Object, on the right Mission Waypoint with the system and sector below](media/retail_bugs_fixed/cb141_waypoint_name_pair.png)
 
 CB-141: The target panel for a mission waypoint.
