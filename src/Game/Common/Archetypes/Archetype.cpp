@@ -601,20 +601,7 @@ namespace Archetype
                     LoadCount += 1;
                     return false;
                 }
-                if (EngineIndex != INVALID_ARCHETYPE_INDEX)
-                {
-                    char drive[4];
-                    char dir[MAX_PATH];
-                    char name[256];
-                    char ext[256];
-                    char surPath[MAX_PATH];
-                    _splitpath(path, drive, dir, name, ext);
-                    if (CallDacomStricmp(ext, ".sph") != 0)
-                    {
-                        _makepath(surPath, drive, dir, name, "sur");
-                        PhyArch::LoadSurfaces(surPath, PhyParts);
-                    }
-                }
+                InitPhysicalRepresentation();
             }
         }
 

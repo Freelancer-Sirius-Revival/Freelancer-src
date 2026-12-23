@@ -65,6 +65,15 @@ namespace
         return nullptr;
     }
 
+    // Null without a factory: only the client has companions.
+    Archetype::ICliObj* CreateCompanion(Archetype::ICliObjFactory* factory, int classType)
+    {
+        Archetype::ICliObj* companion = nullptr;
+        if (factory != nullptr)
+            factory->Create(classType, &companion);
+        return companion;
+    }
+
     Archetype::CEquipmentArchetype* MakeEquipmentRecord(int factoryTypeID, Archetype::ICliObj* companion)
     {
         switch (factoryTypeID)
@@ -101,10 +110,7 @@ namespace
     void ReadRootValues(INIReader& reader, Archetype::CRootArchetype* record)
     {
         while (reader.ReadValue())
-        {
-            if (!record->Read(reader))
-                SinglePlayer();
-        }
+            record->Read(reader);
     }
 
     void BindInsertedRecord(Archetype::CRootArchetype* record)
@@ -152,9 +158,7 @@ namespace
     // Retail: 0x062f0dc0
     bool LoadSimpleSection(INIReader& reader, bool reload, Archetype::ICliObjFactory* factory)
     {
-        Archetype::ICliObj* companion = nullptr;
-        if (factory != nullptr)
-            factory->Create(Archetype::A_CLASS_ROOT, &companion);
+        Archetype::ICliObj* const companion = CreateCompanion(factory, Archetype::A_CLASS_ROOT);
         Archetype::CRootArchetype* record = new Archetype::CRootArchetype(companion);
 
         ReadRootValues(reader, record);
@@ -261,8 +265,7 @@ namespace
         {
             if (!reader.IsValue("inherit"))
             {
-                if (!record->Read(reader))
-                    SinglePlayer();
+                record->Read(reader);
                 continue;
             }
 
@@ -323,8 +326,7 @@ namespace
         {
             if (!reader.IsValue("inherit"))
             {
-                if (!record->Read(reader))
-                    SinglePlayer();
+                record->Read(reader);
                 continue;
             }
 
@@ -408,9 +410,7 @@ namespace
     Archetype::CEquipmentArchetype* LoadEquipmentSection(INIReader& reader, EquipmentKind const& kind,
                                                          bool reload, Archetype::ICliObjFactory* factory)
     {
-        Archetype::ICliObj* companion = nullptr;
-        if (factory != nullptr)
-            factory->Create(kind.FactoryTypeID, &companion);
+        Archetype::ICliObj* const companion = CreateCompanion(factory, kind.FactoryTypeID);
 
         Archetype::CEquipmentArchetype* record = MakeEquipmentRecord(kind.FactoryTypeID, companion);
         ReadRootValues(reader, record);
@@ -522,9 +522,7 @@ int __cdecl Archetype::LoadSolar(char const* path, bool reload, ICliObjFactory* 
     {
         if (reader.IsHeader("Solar"))
         {
-            ICliObj* companion = nullptr;
-            if (factory != nullptr)
-                factory->Create(Archetype::A_CLASS_SOLAR, &companion);
+            ICliObj* const companion = CreateCompanion(factory, A_CLASS_SOLAR);
 
             CSolarArchetype* record = new CSolarArchetype(companion);
             groupIDs.Reset();
@@ -583,9 +581,7 @@ int __cdecl Archetype::LoadShips(char const* path, bool reload, ICliObjFactory* 
     {
         if (reader.IsHeader("Ship"))
         {
-            ICliObj* companion = nullptr;
-            if (factory != nullptr)
-                factory->Create(Archetype::A_CLASS_SHIP, &companion);
+            ICliObj* const companion = CreateCompanion(factory, A_CLASS_SHIP);
 
             CShipArchetype* record = new CShipArchetype(companion);
             groupIDs.Reset();
@@ -655,9 +651,7 @@ int __cdecl Archetype::LoadAsteroids(char const* path, ICliObjFactory* factory)
     {
         if (reader.IsHeader("Asteroid") || reader.IsHeader("AsteroidMine"))
         {
-            ICliObj* companion = nullptr;
-            if (factory != nullptr)
-                factory->Create(Archetype::A_CLASS_ASTEROID, &companion);
+            ICliObj* const companion = CreateCompanion(factory, A_CLASS_ASTEROID);
 
             CAsteroidArchetype* record = new CAsteroidArchetype(companion);
             ReadAsteroidValues(reader, record, companion);
@@ -668,9 +662,7 @@ int __cdecl Archetype::LoadAsteroids(char const* path, ICliObjFactory* factory)
         }
         else if (reader.IsHeader("DynamicAsteroid"))
         {
-            ICliObj* companion = nullptr;
-            if (factory != nullptr)
-                factory->Create(Archetype::A_CLASS_DYNAMIC_ASTEROID, &companion);
+            ICliObj* const companion = CreateCompanion(factory, A_CLASS_DYNAMIC_ASTEROID);
 
             CDynamicAsteroidArchetype* record = new CDynamicAsteroidArchetype(companion);
             while (reader.ReadValue())
