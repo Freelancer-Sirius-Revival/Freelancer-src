@@ -473,7 +473,7 @@ public:
         g_Session.players.clear();
     }
 
-    void SendServerSetCash(const unsigned int&, int cash) override {
+    void SendServerSetCash(unsigned int, int cash) override {
         Log("money", "", "", "", Format(",\"amount\":%d", cash));
     }
 
@@ -481,7 +481,7 @@ public:
         Log("popup", "", "", "", Format(",\"buttons\":%u", buttons));
     }
 
-    void SendServerMarkObj(const unsigned int&, unsigned int objectID, MarkObjMode markType) override {
+    void SendServerMarkObj(unsigned int, unsigned int objectID, MarkObjMode markType) override {
         const unsigned owner = OwnerOfShip(objectID);
         Log("mark", markType == MARK_OBJ_UNMARK ? "cleared" : "set", owner != 0 ? PlayerName(owner) : "", "",
             Format(",\"object\":%u", objectID));
