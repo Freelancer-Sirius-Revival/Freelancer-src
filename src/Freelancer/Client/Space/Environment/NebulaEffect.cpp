@@ -296,7 +296,7 @@ void CNebulaEffect::ParseExteriorSection(INIReader& reader)
         else if (reader.IsValue("shape"))
         {
             // At most eight. A shape that was not found makes Rebuild leave out all pictures.
-            if (m_ExteriorShapeCount < NEBULA_SHAPE_CAPACITY)
+            if (!m_ExteriorShapes.IsFull())
             {
                 char const* const name = reader.GetValueString();
                 TexShape* const shape = m_Shapes.Find(name);
@@ -306,16 +306,12 @@ void CNebulaEffect::ParseExteriorSection(INIReader& reader)
                             "nebula's texture panels; the nebula has no exterior bits\n",
                             __FILE__, __LINE__,
                             reader.GetFileName(), name);
-                m_ExteriorShapes[m_ExteriorShapeCount] =
-                    shape;
-                ++m_ExteriorShapeCount;
+                m_ExteriorShapes.Add(shape);
             }
         }
         else if (reader.IsValue("shape_weights"))
         {
-            // For the shapes read so far.
-            for (int i = 0; i < m_ExteriorShapeCount; ++i)
-                m_ExteriorShapeWeights[i] = reader.GetValueFloat(i);
+            m_ExteriorShapes.ReadWeights(reader);
         }
         else if (reader.IsValue("fill_shape"))
         {
@@ -603,9 +599,7 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
 
     m_BitAlpha = 0.75f;
     m_Opacity = 0.75f;
-    m_ExteriorShapeCount = 0;
-    for (int i = 0; i < NEBULA_SHAPE_CAPACITY; ++i)
-        m_ExteriorShapeWeights[i] = 1.0f;
+    m_ExteriorShapes.Clear();
     m_FogDistance = 10000.0f;
     m_FogNear = 0.0f;
     m_ActiveExclusionZone = nullptr;
@@ -1011,7 +1005,6 @@ CNebulaEffect::CNebulaEffect()
     // Load sets the others.
     m_Lightning.Active = false;
 
-    m_ExteriorShapeCount = 0;
     m_Zone = nullptr;
     m_FlagLoaded = false;
     m_HasAmbient = false;
@@ -1140,19 +1133,8 @@ void CNebulaEffect::RandomizeBit(NebulaExteriorBit* bit, float scale) const
     float const angle = RandomFraction() * TWO_PI_FLOAT;
     bit->Axis = {sinf(angle), cosf(angle), 0.0f};
     // Weights without a valid sum give the last shape.
-    float const pick = RandomFraction();
-    int const weightCount = m_ExteriorShapeCount;
-    bit->Shape = m_ExteriorShapes[weightCount - 1];
-    float running = 0.0f;
-    for (int j = 0; j < weightCount; ++j)
-    {
-        running += m_ExteriorShapeWeights[j];
-        if (pick < running)
-        {
-            bit->Shape = m_ExteriorShapes[j];
-            break;
-        }
-    }
+    int const pick = m_ExteriorShapes.Pick(RandomFraction());
+    bit->Shape = m_ExteriorShapes.GetShape(pick >= 0 ? pick : m_ExteriorShapes.GetCount() - 1);
 }
 
 // In rings around the zone, and one picture at each pole.
@@ -1166,11 +1148,11 @@ void CNebulaEffect::Rebuild()
 
     // Without a shape, or with one that is in none of the texture files, the nebula has no
     // pictures.
-    if (m_ExteriorShapeCount == 0)
+    if (m_ExteriorShapes.GetCount() == 0)
         return;
-    for (int i = 0; i < m_ExteriorShapeCount; ++i)
+    for (int i = 0; i < m_ExteriorShapes.GetCount(); ++i)
     {
-        if (m_ExteriorShapes[i] == nullptr)
+        if (m_ExteriorShapes.GetShape(i) == nullptr)
             return;
     }
 
@@ -1189,7 +1171,7 @@ void CNebulaEffect::Rebuild()
     if (planeSlices <= 0)
         return;
 
-    NormalizeWeights(m_ExteriorShapeWeights, m_ExteriorShapeCount);
+    m_ExteriorShapes.NormalizeWeights();
 
     int bitTotal = 0;
     for (int slice = 0; slice < planeSlices; ++slice)
@@ -1528,7 +1510,7 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
     Win3DDisable(WIN3D_DEPTH_TEST);
     Win3DEnable(WIN3D_BLEND);
     Win3DApplyCamera(cam);
-    TexShape* const boundShape = m_ExteriorShapes[0];
+    TexShape* const boundShape = m_ExteriorShapes.GetShape(0);
     Win3DBindTexture(boundShape->GetGPUHandle(0));
     bool const hasAlpha = ShapeHasAlpha(*boundShape);
     if (hasAlpha)
@@ -1645,7 +1627,7 @@ void CNebulaEffect::Shutdown()
     if (!m_FlagLoaded)
         return;
 
-    m_ExteriorShapeCount = 0;
+    m_ExteriorShapes.Clear();
 
     m_ExteriorBits.clear();
 
