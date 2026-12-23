@@ -854,15 +854,8 @@ bool CSrvEqObj::Destroy(DestroyType kind, unsigned int objID)
 
                 if (ev.Lifetime > 0.0f && LightFuse(objID, g_DeathCommFuse, SUBOBJ_ID_NONE, 0.0f, ev.Lifetime))
                 {
-                    IBehaviorManager* const behavior = Ceqobj()->GetBehaviorInterface();
-                    if (behavior != nullptr)
-                    {
-                        unsigned int selfID = GetID();
-                        BehaviorManagerEvent event;
-                        event.EventType = BehaviorManagerEvent::EVENT_OBJECT_DYING;
-                        event.Data = &selfID;
-                        behavior->OnEvent(&event);
-                    }
+                    unsigned int const selfID = GetID();
+                    SendBehaviorEvent(m_Object, BehaviorManagerEvent::EVENT_OBJECT_DYING, &selfID);
 
                     for (DockRequest const& request : m_DockQueue)
                         GetOwnerSystem()->RemoveDockingSolar(this);

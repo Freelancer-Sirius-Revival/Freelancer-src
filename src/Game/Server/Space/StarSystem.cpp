@@ -172,9 +172,8 @@ void CStarSystem::Load()
     {
         std::vector<SpatialEntry> entries;
         entries.reserve(m_Solars.CountType(ALL_OBJECT_TYPES));
-        for (SystemListNode* node = m_Solars.m_Head; node != nullptr; node = node->Next)
+        for (CSrvGameObject* const obj : m_Solars)
         {
-            CSrvGameObject* const obj = node->Data;
             SpatialEntry entry;
             entry.Object = static_cast<IObjRW*>(obj);
             entry.Position = obj->GetPosition();
@@ -237,15 +236,6 @@ void CStarSystem::LoadSolars()
           "failed to find any solar objects\n");
 }
 
-// Helpers local to this file.
-namespace
-{
-    void StarSystem_DeleteObject(CSrvGameObject* obj)
-    {
-        delete static_cast<CBase*>(obj);
-    }
-} // namespace
-
 // Loads the system when necessary. In multiplayer the player gets the solars at once; ships and
 // loot follow through his CObserver.
 // Retail: 0x06d07e20
@@ -282,14 +272,10 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
 
     int const playerRep = g_Players[sessionID].RepVibe;
 
-    SystemListNode* const solarHead = m_Solars.m_Head;
     if (m_Solars.CountType(ALL_OBJECT_TYPES) != 0)
     {
-        for (SystemListNode* solarNode = solarHead; solarNode != nullptr;
-             solarNode = solarNode->Next)
+        for (CSrvGameObject* const obj : m_Solars)
         {
-            CSrvGameObject* const obj = solarNode->Data;
-
             CObject* raw = const_cast<CObject*>(obj->Cobject());
             CSolar* solar = ObjectCast<CSolar>(raw, CObject::CLASS_SOLAR);
 
@@ -367,11 +353,8 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
 // Single player sends the ships at once; in multiplayer the observer does it later.
 void CStarSystem::SyncShipsToPlayer(CObserver* view, unsigned int sessionID, bool single)
 {
-    SystemListNode* shipNode = m_Ships.m_Head;
-    while (shipNode != nullptr)
+    for (CSrvGameObject* const obj : m_Ships)
     {
-        SystemListNode* const next = shipNode->Next;
-        CSrvGameObject* const obj = shipNode->Data;
         if (single)
         {
             CObject* const raw = obj->Cobj();
@@ -388,13 +371,11 @@ void CStarSystem::SyncShipsToPlayer(CObserver* view, unsigned int sessionID, boo
         {
             view->AddTrackedObject(obj);
         }
-        shipNode = next;
     }
 }
 
 void CStarSystem::SyncLootToPlayer(CObserver* view, unsigned int sessionID, bool single)
 {
-    SystemListNode* const lootHead = m_Loot.m_Head;
     unsigned int const lootCount = m_Loot.CountType(ALL_OBJECT_TYPES);
     if (lootCount == 0)
         return;
@@ -406,12 +387,10 @@ void CStarSystem::SyncLootToPlayer(CObserver* view, unsigned int sessionID, bool
         lootObjs.reserve(lootCount);
         std::vector<ServerLootDesc> descs;
         descs.reserve(lootCount);
-        for (SystemListNode* lootNode = lootHead; lootNode != nullptr;
-             lootNode = lootNode->Next)
+        for (CSrvGameObject* const obj : m_Loot)
         {
             if (descs.size() >= lootCount)
                 break;
-            CSrvGameObject* const obj = lootNode->Data;
             CObject* const raw = obj->Cobj();
             CLoot* const loot = ObjectCast<CLoot>(raw, CObject::CLASS_LOOT);
             ServerLootDesc desc = {};
@@ -434,16 +413,10 @@ void CStarSystem::SyncLootToPlayer(CObserver* view, unsigned int sessionID, bool
     }
     else
     {
-        SystemListNode* lootNode = lootHead;
-        while (lootNode != nullptr)
+        for (CSrvGameObject* const obj : m_Loot)
         {
-            SystemListNode* const next = lootNode->Next;
-            CSrvGameObject* const obj = lootNode->Data;
             if (!obj->IsDestroyed())
-            {
                 view->AddTrackedObject(obj);
-            }
-            lootNode = next;
         }
     }
 }
@@ -460,18 +433,10 @@ void CStarSystem::RemovePlayer(unsigned int sessionID)
         break;
     }
 
-    SystemListNode* node = nullptr;
-    for (;;)
+    for (CSrvGameObject* const obj : m_Ships)
     {
-        node = (node == nullptr) ? m_Ships.m_Head : node->Next;
-        if (node == nullptr)
-            break;
-        CSrvGameObject* const obj = node->Data;
-        if (obj->Csimple()->GetOwnerPlayer() != sessionID)
-            continue;
-        if (obj->IsDestroyed())
-            continue;
-        obj->Destroy(DESTROY_VANISH, obj->GetID());
+        if (obj->Csimple()->GetOwnerPlayer() == sessionID && !obj->IsDestroyed())
+            obj->Destroy(DESTROY_VANISH, obj->GetID());
     }
 }
 
@@ -505,19 +470,11 @@ void CStarSystem::PlayerSwitchedOut(unsigned int sessionID, unsigned int destSys
 // Retail: 0x06d0bbc0
 void CStarSystem::SPObjUpdate(SPObjUpdateInfo const& info, unsigned int sessionID)
 {
-    CSimple* ship = nullptr;
-    SystemListNode* node = nullptr;
-    for (;;)
-    {
-        node = (node == nullptr) ? m_Ships.m_Head : node->Next;
-        if (node == nullptr)
-            return;
-        ship = (node->Data != nullptr) ? node->Data->Csimple() : nullptr;
-        if (ship->GetID() == info.ObjectID)
-            break;
-    }
+    CSrvGameObject* const ship = m_Ships.FindByID(info.ObjectID);
+    if (ship == nullptr)
+        return;
 
-    PhySys::RCSet(ship, info.Position, info.Orientation, info.Timestamp);
+    PhySys::RCSet(ship->Csimple(), info.Position, info.Orientation, info.Timestamp);
 
     CommonUpdateObjectInfo rec;
     rec.ObjectID = info.ObjectID;
@@ -657,14 +614,11 @@ void CStarSystem::UpdateNearShips(float step)
         bucket->QuerySphere(&sphere, &scan);
     }
 
-    SystemListNode* it = nullptr;
-    while (m_DockingSolars.Traverse(it, true))
+    for (CSrvGameObject* const solar : m_DockingSolars)
     {
-        if (it->Data == nullptr)
-            continue;
-        if (scan.Count < scan.Capacity)
+        if (solar != nullptr && scan.Count < scan.Capacity)
         {
-            scan.Items[scan.Count] = it->Data;
+            scan.Items[scan.Count] = solar;
             ++scan.Count;
         }
     }
@@ -751,15 +705,9 @@ unsigned int CStarSystem::Update(float dt)
     return steps;
 }
 
-// Remove makes the position invalid, so the search starts again.
 void CStarSystem::DeleteDeferredObjects()
 {
-    SystemListNode* node = nullptr;
-    while (m_Deferred.Traverse(node, true))
-    {
-        delete static_cast<CBase*>(node->Data);
-        m_Deferred.Remove(node);
-    }
+    m_Deferred.DeleteAll();
 }
 
 // All requests are finished before the players who have landed are removed.
@@ -842,10 +790,8 @@ void CStarSystem::ProcessDockQueue()
 
 void CStarSystem::StepPhysics(float curStep)
 {
-    SystemListNode* beamNode = nullptr;
-    while (m_Beams.Traverse(beamNode, true))
+    for (CSrvGameObject* const beamWrapper : m_Beams)
     {
-        CSrvGameObject* const beamWrapper = beamNode->Data;
         CObject* const beamObject =
             (beamWrapper != nullptr) ? beamWrapper->GetCObject() : nullptr;
         CBeam* beam = ObjectCast<CBeam>(beamObject, CObject::CLASS_BEAM);
@@ -860,20 +806,14 @@ void CStarSystem::StepPhysics(float curStep)
 // Retail: 0x06d0c7e0
 CSrvGameObject* CStarSystem::FindSolar(unsigned int const* nicknameID) const
 {
-    CSrvGameObject* found = nullptr;
-    SystemListNode* node = nullptr;
-    for (;;)
+    for (CSrvGameObject* const obj : m_Solars)
     {
-        node = (node == nullptr) ? m_Solars.m_Head : node->Next;
-        if (node == nullptr || found != nullptr)
-            break;
-        CSrvGameObject* const obj = node->Data;
         CObject const* const raw = obj->Cobject();
         CSolar const* const solar = ObjectCast<CSolar>(raw, CObject::CLASS_SOLAR);
         if (solar->GetNickname().ID == *nicknameID)
-            found = obj;
+            return obj;
     }
-    return found;
+    return nullptr;
 }
 
 // Does not search m_Beams.
@@ -882,20 +822,15 @@ CSrvGameObject* CStarSystem::FindObject(unsigned int id)
 {
     if (!IsSetID(id))
         return nullptr;
-    SystemListNode* node = m_Ships.FindByID(id);
-    if (node == nullptr)
-        node = m_Loot.FindByID(id);
-    if (node == nullptr)
-        node = m_GuidedMunitions.FindByID(id);
-    if (node == nullptr)
-        node = m_Mines.FindByID(id);
-    if (node == nullptr)
-        node = m_CounterMeasures.FindByID(id);
-    if (node == nullptr)
-        node = m_MedAsteroids.FindByID(id);
-    if (node == nullptr)
-        node = m_Solars.FindByID(id);
-    return (node != nullptr) ? node->Data : nullptr;
+    CObjectList const* const lists[] = { &m_Ships,         &m_Loot,         &m_GuidedMunitions, &m_Mines,
+                                         &m_CounterMeasures, &m_MedAsteroids, &m_Solars };
+    for (CObjectList const* const list : lists)
+    {
+        CSrvGameObject* const obj = list->FindByID(id);
+        if (obj != nullptr)
+            return obj;
+    }
+    return nullptr;
 }
 
 // typeMask selects one list, the first that fits.
@@ -925,8 +860,7 @@ CSrvGameObject* CStarSystem::FindObject(unsigned int id, unsigned int typeMask)
     else
         return nullptr;
 
-    SystemListNode* const node = list->FindByID(id);
-    return (node != nullptr) ? node->Data : nullptr;
+    return list->FindByID(id);
 }
 
 // Retail: 0x06d0dd40
@@ -935,55 +869,21 @@ IObjRW* __thiscall CStarSystem::FindByID(unsigned const* objectID)
     return FindObject(*objectID);
 }
 
-// Helpers local to this file.
-namespace
-{
-    void StarSystem_DeleteBlock(CObjectList& list)
-    {
-        SystemListNode* node = nullptr;
-        for (;;)
-        {
-            node = (node == nullptr) ? list.m_Head : node->Next;
-            if (node == nullptr)
-                break;
-            StarSystem_DeleteObject(node->Data);
-        }
-
-        node = list.m_Head;
-        while (node != nullptr)
-        {
-            SystemListNode* const current = node;
-            node = node->Next;
-            list.FreeNode(current);
-        }
-        list.m_Tail = nullptr;
-        list.m_Head = nullptr;
-    }
-} // namespace
-
 // The observers go before the objects, physics goes last.
 // Retail: 0x06d072c0
 void CStarSystem::Unload()
 {
     m_Players.clear();
 
-    StarSystem_DeleteBlock(m_Ships);
-    StarSystem_DeleteBlock(m_Loot);
-    StarSystem_DeleteBlock(m_GuidedMunitions);
-    StarSystem_DeleteBlock(m_Beams);
-    StarSystem_DeleteBlock(m_Mines);
-    StarSystem_DeleteBlock(m_CounterMeasures);
+    m_Ships.DeleteAll();
+    m_Loot.DeleteAll();
+    m_GuidedMunitions.DeleteAll();
+    m_Beams.DeleteAll();
+    m_Mines.DeleteAll();
+    m_CounterMeasures.DeleteAll();
 
-    {
-        SystemListNode* node = nullptr;
-        while (m_Deferred.Traverse(node, true))
-        {
-            StarSystem_DeleteObject(node->Data);
-        }
-        m_Deferred.Free();
-    }
-
-    StarSystem_DeleteBlock(m_Solars);
+    m_Deferred.DeleteAll();
+    m_Solars.DeleteAll();
     if (m_Spatial != nullptr)
     {
         FreeSpatial(m_Spatial);
@@ -993,7 +893,7 @@ void CStarSystem::Unload()
     unsigned int const systemID = m_SystemInfo->NicknameID;
     SrvAsteroid::SrvAsteroid_UnloadSystem(systemID);
     CmnAsteroid::Unload(systemID);
-    StarSystem_DeleteBlock(m_MedAsteroids);
+    m_MedAsteroids.DeleteAll();
 
     PhySys::Shutdown(m_SystemInfo->NicknameID);
 }

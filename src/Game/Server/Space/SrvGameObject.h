@@ -10,6 +10,7 @@
 #include <list>
 #include <vector>
 
+#include "Common/IBehaviorManager.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/Object.h"
 #include "Common/Archetype.h"
@@ -47,6 +48,9 @@ int GetExplosionBand(ExplosionDamageEvent const& blast, Vector const& center, fl
 // The same for a squared distance.
 int GetExplosionBandAt(ExplosionDamageEvent const& blast, double distance);
 
+// Tells the AI of the object. Nothing happens for null, for an object that can have no AI and for
+// one that has none yet.
+void SendBehaviorEvent(CObject* object, BehaviorManagerEvent::Type type, void const* data);
 
 // rand() to [0, 1)
 constexpr float RAND_SCALE_FLOAT = 1.0f / (RAND_MAX + 1.0f);

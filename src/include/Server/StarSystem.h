@@ -37,6 +37,14 @@ class CSrvMedAsteroid;
 class CSrvMedMine;
 }
 struct ExplosionDamageEvent;
+struct BehaviorTradelaneEvent;
+namespace pub
+{
+namespace Controller
+{
+struct TradelaneMessage;
+}
+}
 struct FLootRecord;
 struct ServerLaunchRecord;
 struct ServerBulletRecord;
@@ -70,14 +78,34 @@ struct CObjectList : public CMetaList<CSrvGameObject> // retail: ObjectList
     CObjectList() : CMetaList<CSrvGameObject>(true) {}
     CObjectList(CObjectList const& other) : CMetaList<CSrvGameObject>(false) { (void)other; }
 
-    using CMetaList<CSrvGameObject>::m_Head;
-    using CMetaList<CSrvGameObject>::m_Tail;
-    using CMetaList<CSrvGameObject>::m_UseHeap;
-    using CMetaList<CSrvGameObject>::m_FreeList;
-    using CMetaList<CSrvGameObject>::FreeNode;
+    // For a range-based for. The loop also reaches objects that are appended meanwhile. The present
+    // object must not be removed in the loop.
+    class Iterator
+    {
+    public:
+        explicit Iterator(MetaNode<CSrvGameObject> const* node) : m_Node(node) {}
+        CSrvGameObject* operator*() const { return m_Node->Data; }
+        Iterator& operator++()
+        {
+            m_Node = m_Node->Next;
+            return *this;
+        }
+        bool operator!=(Iterator const& other) const { return m_Node != other.m_Node; }
+
+    private:
+        MetaNode<CSrvGameObject> const* m_Node;
+    };
+    Iterator begin() const { return Iterator(m_Head); }
+    Iterator end() const { return Iterator(nullptr); }
 
     // null when the object is not in the list.
-    MetaNode<CSrvGameObject>* FindByID(unsigned int id) const;
+    CSrvGameObject* FindByID(unsigned int id) const;
+
+    // Removes the first node of the object. false when it is not in the list.
+    bool Remove(CSrvGameObject* obj);
+
+    // Deletes the objects and empties the list.
+    void DeleteAll();
 
     // The objects whose type is in mask.
     unsigned int CountType(unsigned int mask) const;
@@ -92,8 +120,6 @@ struct CObjectList : public CMetaList<CSrvGameObject> // retail: ObjectList
     // Updates every object. An object whose Update returns false moves to deferred.
     void Tick(float dt, CObjectList* deferred);
 };
-
-typedef MetaNode<CSrvGameObject> SystemListNode;
 
 // What one player knows about the objects of the system.
 
@@ -277,6 +303,22 @@ public:
 
 private:
     void UpdateObjects(float step);
+
+    // Calls send(playerID) for every player who sees the object. skipPlayerID can be 0.
+    template <typename Send>
+    void ForEachViewer(unsigned int objID, unsigned int skipPlayerID, Send send)
+    {
+        for (CObserver& view : m_Players)
+        {
+            if (view.GetPlayerID() != skipPlayerID && view.IsObjectIDVisible(objID))
+                send(view.GetPlayerID());
+        }
+    }
+
+    // A ship enters or leaves a trade lane: tells the controllers and the AI ships. Returns the
+    // player of the ship, 0 for an AI ship.
+    unsigned int ReportTradelane(pub::Controller::TradelaneMessage const& message,
+                                 BehaviorTradelaneEvent const& event);
 
     Universe::ISystem* m_SystemInfo;
 

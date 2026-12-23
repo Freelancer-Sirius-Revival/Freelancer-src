@@ -278,14 +278,7 @@ void CSrvEqObj::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
     CEqObj* const ce = Ceqobj();
 
-    IBehaviorManager* const behavior = ce->GetBehaviorInterface();
-    if (behavior != nullptr)
-    {
-        BehaviorManagerEvent event;
-        event.EventType = BehaviorManagerEvent::EVENT_MUNITION_HIT;
-        event.Data = const_cast<MunitionImpact*>(&hit);
-        behavior->OnEvent(&event);
-    }
+    SendBehaviorEvent(m_Object, BehaviorManagerEvent::EVENT_MUNITION_HIT, &hit);
 
     Archetype::CMunitionArchetype const* const munition = hit.Munition;
 
@@ -1108,13 +1101,11 @@ void CSrvEqObj::SweepFuses(std::vector<Archetype::GroupFuse> const& list, FReadH
 // Helpers local to this file.
 namespace
 {
-    // Tells the behavior about the damage.
-    void EqObj_NotifyBehaviorOfDamage(IBehaviorManager* behavior, ObjectDamagedMessage const& ev,
+    // Tells the AI about the damage.
+    void EqObj_NotifyBehaviorOfDamage(CObject* object, ObjectDamagedMessage const& ev,
                                       EquipType equipType,
                                       Archetype::CollisionGroup::GroupType collisionGroupType)
     {
-        if (behavior == nullptr)
-            return;
         BehaviorDamageEvent record;
         record.SystemID = ev.SystemID;
         record.InflictorID = ev.InflictorID;
@@ -1125,10 +1116,7 @@ namespace
         record.Damage = ev.Damage;
         record.RelativeDamage = ev.RelativeDamage;
         record.RelativeHealth = ev.RelativeHealth;
-        BehaviorManagerEvent event;
-        event.EventType = BehaviorManagerEvent::EVENT_DAMAGE_TAKEN;
-        event.Data = &record;
-        behavior->OnEvent(&event);
+        SendBehaviorEvent(object, BehaviorManagerEvent::EVENT_DAMAGE_TAKEN, &record);
     }
 } // namespace
 
@@ -1150,7 +1138,7 @@ void CSrvEqObj::ApplyRootEntry(DamageList const& damage, DamageEntry const& entr
     ev.RelativeHealth = entry.HitPts / ce->GetArchetype()->HitPts;
     Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DAMAGED, &ev);
 
-    EqObj_NotifyBehaviorOfDamage(ce->GetBehaviorInterface(), ev, EQUIP_TYPE_NONE,
+    EqObj_NotifyBehaviorOfDamage(m_Object, ev, EQUIP_TYPE_NONE,
                                  Archetype::CollisionGroup::GROUP_TYPE_NONE);
 
     if (ce->GetHitPts() != entry.HitPts)
@@ -1207,7 +1195,7 @@ void CSrvEqObj::ApplyEquipEntry(DamageList const& damage, DamageEntry const& ent
     }
     Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DAMAGED, &ev);
 
-    EqObj_NotifyBehaviorOfDamage(ce->GetBehaviorInterface(), ev, ev.DamagedEquipType,
+    EqObj_NotifyBehaviorOfDamage(m_Object, ev, ev.DamagedEquipType,
                                  Archetype::CollisionGroup::GROUP_TYPE_NONE);
 
     // A battery also brings an offline shield back.
@@ -1277,7 +1265,7 @@ void CSrvEqObj::ApplyGroupEntry(DamageList const& damage, DamageEntry& entry)
     }
     Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DAMAGED, &ev);
 
-    EqObj_NotifyBehaviorOfDamage(ce->GetBehaviorInterface(), ev, EQUIP_TYPE_NONE, ev.CollisionGroupType);
+    EqObj_NotifyBehaviorOfDamage(m_Object, ev, EQUIP_TYPE_NONE, ev.CollisionGroupType);
 
     if (group->GetHitPoints() != entry.HitPts)
     {
@@ -1311,7 +1299,7 @@ void CSrvEqObj::ApplyPowerEntry(DamageList const& damage, DamageEntry const& ent
     ev.RelativeHealth = entry.HitPts / ce->GetMaxPower();
     Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DAMAGED, &ev);
 
-    EqObj_NotifyBehaviorOfDamage(ce->GetBehaviorInterface(), ev, ev.DamagedEquipType,
+    EqObj_NotifyBehaviorOfDamage(m_Object, ev, ev.DamagedEquipType,
                                  Archetype::CollisionGroup::GROUP_TYPE_NONE);
 
     ce->SetPower(entry.HitPts);

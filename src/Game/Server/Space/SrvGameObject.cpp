@@ -144,23 +144,11 @@ void CSrvGameObject::LeaveSystem(PhySys::CreateParms* outParms)
 // Retail: 0x06cee980
 void CSrvGameObject::OnObjectLeftSystem(unsigned int objID)
 {
-    CObject* const obj = m_Object;
-    if (obj == nullptr)
-        return;
-    if (!IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
-        return;
-    IBehaviorManager* const behavior = static_cast<CEqObj*>(obj)->GetBehaviorInterface();
-    if (behavior == nullptr)
-        return;
-
-    BehaviorLeftSystemEvent payload;
-    payload.GateID = 0;
-    payload.GateType = 0;
-    payload.ShipID = objID;
-    BehaviorManagerEvent event;
-    event.EventType = BehaviorManagerEvent::EVENT_OBJECT_LEFT_SYSTEM;
-    event.Data = &payload;
-    behavior->OnEvent(&event);
+    BehaviorLeftSystemEvent event;
+    event.GateID = 0;
+    event.GateType = 0;
+    event.ShipID = objID;
+    SendBehaviorEvent(m_Object, BehaviorManagerEvent::EVENT_OBJECT_LEFT_SYSTEM, &event);
 }
 
 // Retail: 0x06cee9e0
@@ -230,6 +218,19 @@ int GetExplosionBandAt(ExplosionDamageEvent const& blast, double distance)
     if (distance < outer)
         return 1;
     return 0;
+}
+
+void SendBehaviorEvent(CObject* object, BehaviorManagerEvent::Type type, void const* data)
+{
+    if (object == nullptr || !IsObjectClass(object, CObject::CLASS_EQ_OBJ))
+        return;
+    IBehaviorManager* const behavior = static_cast<CEqObj*>(object)->GetBehaviorInterface();
+    if (behavior == nullptr)
+        return;
+    BehaviorManagerEvent event;
+    event.EventType = type;
+    event.Data = const_cast<void*>(data);
+    behavior->OnEvent(&event);
 }
 
 int GetExplosionBand(ExplosionDamageEvent const& blast, Vector const& center, float radius)

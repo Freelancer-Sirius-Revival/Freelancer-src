@@ -1094,15 +1094,7 @@ void IServerImpl::SetManeuver(unsigned int sessionID, const SetManeuverInfo& inf
     CObject* const raw = obj->GetCObject();
     if (raw == nullptr) return;
     if (!IsObjectClass(raw, CObject::CLASS_EQ_OBJ)) return;
-    IBehaviorManager* const manager =
-        static_cast<CEqObj*>(raw)->GetBehaviorInterface();
-    if (manager != nullptr)
-    {
-        BehaviorManagerEvent event;
-        event.EventType = BehaviorManagerEvent::EVENT_SET_MANEUVER;
-        event.Data = const_cast<SetManeuverInfo*>(&info);
-        manager->OnEvent(&event);
-    }
+    SendBehaviorEvent(raw, BehaviorManagerEvent::EVENT_SET_MANEUVER, &info);
     if (!SinglePlayer())
         return;
     pub::Controller::PlayerManeuverMessage msgData;

@@ -61,18 +61,7 @@ CGuided* CSrvGuided::Cguided() const
 // Retail: 0x06cf3e50
 bool CSrvGuided::Create(Archetype::CRootArchetype* arch)
 {
-    m_Object = CObject::Alloc(CObject::CLASS_GUIDED);
-
-    arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
-
-    DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, 0.0f);
-
-    CObject* narrowed = m_Object;
-    if (narrowed == nullptr || !IsObjectClass(narrowed, CObject::CLASS_GUIDED))
-        narrowed = nullptr;
-    narrowed->Open(arch);
-
-    return GetIndex() != INVALID_INSTANCE_INDEX;
+    return CreateOfClass(CObject::CLASS_GUIDED, arch) && GetIndex() != INVALID_INSTANCE_INDEX;
 }
 
 // Retail: 0x06cf3ed0
@@ -504,18 +493,7 @@ CBeam* CSrvBullet::Cbeam() const
 // Retail: 0x06cf4d40
 bool CSrvBullet::Create(Archetype::CRootArchetype* arch)
 {
-    m_Object = CObject::Alloc(CObject::CLASS_BEAM);
-
-    arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
-
-    DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, 0.0f);
-
-    CObject* narrowed = m_Object;
-    if (narrowed == nullptr || !IsObjectClass(narrowed, CObject::CLASS_BEAM))
-        narrowed = nullptr;
-    narrowed->Open(arch);
-
-    return GetIndex() != INVALID_INSTANCE_INDEX;
+    return CreateOfClass(CObject::CLASS_BEAM, arch) && GetIndex() != INVALID_INSTANCE_INDEX;
 }
 
 // Bullets cannot be found by id.

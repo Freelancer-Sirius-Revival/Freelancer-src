@@ -114,10 +114,6 @@ void CSrvSolar::ReportHitWithoutDamage(DamageList const& damage)
     event.RelativeHealth = 1.0f;
     Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DAMAGED, &event);
 
-    IBehaviorManager* const behavior = Csolar()->GetBehaviorInterface();
-    if (behavior == nullptr)
-        return;
-
     BehaviorDamageEvent payload;
     payload.SystemID = event.SystemID;
     payload.InflictorID = event.InflictorID;
@@ -128,10 +124,7 @@ void CSrvSolar::ReportHitWithoutDamage(DamageList const& damage)
     payload.RelativeHealth = event.RelativeHealth;
     payload.DamagedEquipType = EQUIP_TYPE_NONE;
     payload.CollisionGroupType = Archetype::CollisionGroup::GROUP_TYPE_NONE;
-    BehaviorManagerEvent damageEvent;
-    damageEvent.EventType = BehaviorManagerEvent::EVENT_DAMAGE_TAKEN;
-    damageEvent.Data = &payload;
-    behavior->OnEvent(&damageEvent);
+    SendBehaviorEvent(m_Object, BehaviorManagerEvent::EVENT_DAMAGE_TAKEN, &payload);
 }
 
 // A hit on the root of an indestructible solar only drains power.

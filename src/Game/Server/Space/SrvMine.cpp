@@ -60,19 +60,7 @@ CMine* CSrvMine::Cmine() const
 // Retail: 0x06cf34e0
 bool CSrvMine::Create(Archetype::CRootArchetype* arch)
 {
-    m_Object = CObject::Alloc(CObject::CLASS_MINE);
-
-    // Open needs the engine instance.
-    arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
-
-    DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, 0.0f);
-
-    CObject* narrowed = m_Object;
-    if (narrowed == nullptr || !IsObjectClass(narrowed, CObject::CLASS_SIMPLE))
-        narrowed = nullptr;
-    narrowed->Open(arch);
-
-    return GetIndex() != INVALID_INSTANCE_INDEX;
+    return CreateOfClass(CObject::CLASS_MINE, arch) && GetIndex() != INVALID_INSTANCE_INDEX;
 }
 
 // Retail: 0x06d02cb0
