@@ -51,7 +51,7 @@ void CMissionPlayer::SendObjectives()
     // The player's live mission must be this one or none.
     if (m_Mission == nullptr)
         return;
-    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
+    if (m_Mission->GetPlayerState() == nullptr)
         return;
     unsigned int liveMission = PlayerState->GetLiveMission();
     if (liveMission != m_Mission->ControllerID && liveMission != 0)

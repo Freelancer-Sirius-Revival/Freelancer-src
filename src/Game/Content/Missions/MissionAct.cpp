@@ -306,9 +306,10 @@ void CActSetVibeOfferBaseHack::Execute()
 {
     if (m_Mission->PlayerState == nullptr)
         return;
-    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
+    CContentPlayerState* const player = m_Mission->GetPlayerState();
+    if (player == nullptr)
         return;
-    if (m_Mission->PlayerState->GetShipObject() == nullptr)
+    if (player->GetShipObject() == nullptr)
         return;
     int baseRep = -1;
     int playerRep = -1;
@@ -345,9 +346,10 @@ void CActAdjAcct::Parse(INIReader& reader)
 // Retail: 0x06ec7ef0
 void CActAdjAcct::Execute()
 {
-    if (FindContentPlayerState(m_Mission->PlayerID) != nullptr)
+    CContentPlayerState* const player = m_Mission->GetPlayerState();
+    if (player != nullptr)
     {
-        unsigned int const playerID = m_Mission->PlayerState->GetPlayerID();
+        unsigned int const playerID = player->GetPlayerID();
         pub::Player::AdjustCash(playerID, m_Amount);
     }
 }
@@ -442,7 +444,7 @@ void CActPobjIdle::Parse(INIReader& /*Reader*/)
 // Retail: 0x06ecd510
 void CActPobjIdle::Execute()
 {
-    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
+    if (m_Mission->GetPlayerState() == nullptr)
         return;
     CContentPlayerShip* const ship = m_Mission->PlayerState->GetShipObject();
     if (ship == nullptr)
@@ -734,11 +736,12 @@ void CActPlayerEnemyClamp::Parse(INIReader& reader)
 // Retail: 0x06eccb90
 void CActPlayerEnemyClamp::Execute()
 {
-    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
+    CContentPlayerState* const player = m_Mission->GetPlayerState();
+    if (player == nullptr)
         return;
-    if (!IsSetID(m_Mission->PlayerState->GetShipID()))
+    if (!IsSetID(player->GetShipID()))
         return;
-    pub::AI::SetPlayerEnemyClamp(m_Mission->PlayerState->GetShipObject()->SpaceObjID, m_MinClamp,
+    pub::AI::SetPlayerEnemyClamp(player->GetShipObject()->SpaceObjID, m_MinClamp,
                                     m_MaxClamp);
 }
 
@@ -986,8 +989,9 @@ void CActPlayerCanDock::Parse(INIReader& reader)
 // Retail: 0x06eccb00
 void CActPlayerCanDock::Execute()
 {
-    if (FindContentPlayerState(m_Mission->PlayerID) != nullptr)
-        m_Mission->PlayerState->SetDockAccess(m_CanDock, &m_Exceptions);
+    CContentPlayerState* const player = m_Mission->GetPlayerState();
+    if (player != nullptr)
+        player->SetDockAccess(m_CanDock, &m_Exceptions);
 }
 
 // Retail: 0x06eccbe0
@@ -1013,8 +1017,9 @@ void CActPlayerCanTradelane::Parse(INIReader& reader)
 // Retail: 0x06ecce90
 void CActPlayerCanTradelane::Execute()
 {
-    if (FindContentPlayerState(m_Mission->PlayerID) != nullptr)
-        m_Mission->PlayerState->SetTradelaneAccess(m_CanTradelane, &m_Exceptions);
+    CContentPlayerState* const player = m_Mission->GetPlayerState();
+    if (player != nullptr)
+        player->SetTradelaneAccess(m_CanTradelane, &m_Exceptions);
 }
 
 // Retail: 0x06ec8080
@@ -1143,9 +1148,10 @@ void CActCallThorn::Execute()
         return;
     pub::SpaceObj::RequestSpaceScript(targetID, m_Position, m_Mode, m_Mission->PlayerID,
                                       m_Script.Data);
-    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
+    CContentPlayerState* const player = m_Mission->GetPlayerState();
+    if (player == nullptr)
         return;
-    unsigned int const shipID = m_Mission->PlayerState->GetShipID();
+    unsigned int const shipID = player->GetShipID();
     if (IsSetID(shipID))
         pub::SpaceObj::SetInvincible(shipID, true, false, 0.0f);
     m_Mission->SetNagClamp(true);
@@ -1671,7 +1677,8 @@ void CActGiveObjList::Parse(INIReader& reader)
 // Retail: 0x06ecaec0
 void CActGiveObjList::Execute()
 {
-    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
+    CContentPlayerState* const player = m_Mission->GetPlayerState();
+    if (player == nullptr)
         return;
     CContentNpcShip* const named = m_Mission->FindNpcByName(&m_Npc);
     CContentShipBase* ship = named;
@@ -1679,14 +1686,14 @@ void CActGiveObjList::Execute()
     {
         if (_stricmp("Player", m_Npc.Data) != 0)
             return;
-        ship = m_Mission->PlayerState->GetShipObject();
+        ship = player->GetShipObject();
         if (ship == nullptr)
             return;
     }
     std::map<unsigned int, MissionDirectiveList>::const_iterator it = m_Mission->ObjLists.find(m_ListID);
     if (it == m_Mission->ObjLists.end())
         return;
-    if (ship->SpaceObjID != m_Mission->PlayerState->GetShipID())
+    if (ship->SpaceObjID != player->GetShipID())
         static_cast<CContentNpcShip*>(ship)->SetGuide(nullptr, true, false);
     ship->SetDirectives(&it->second.Items, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
 }
@@ -1726,7 +1733,7 @@ void CActInvulnerable::Execute()
     unsigned int const key = CreateID(m_Label.Data);
     if (key == PLAYER_LABEL_ID)
     {
-        if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
+        if (m_Mission->GetPlayerState() == nullptr)
             return;
         pub::SpaceObj::SetInvincible(m_Mission->PlayerState->GetShipID(), m_Invulnerable,
                                      m_PlayerCanDamage, m_MaxHPLoss);
@@ -1736,7 +1743,7 @@ void CActInvulnerable::Execute()
     std::vector<unsigned int> const labelledIDs = m_Mission->GetLabelledObjects(key);
     if (labelledIDs.empty())
     {
-        if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
+        if (m_Mission->GetPlayerState() == nullptr)
             return;
         CSystemInfo* const system = m_Mission->PlayerState->GetSystemRecord();
         if (system == nullptr)
@@ -1955,20 +1962,21 @@ void CActSendComm::Execute()
     if (_stricmp(m_Receiver.Data, "anyone") == 0)
         anyone = true;
     unsigned int const receiverID = m_Mission->GetLabelObjectID(&m_Receiver);
-    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
+    CContentPlayerState* const player = m_Mission->GetPlayerState();
+    if (player == nullptr)
         return;
     if (!IsSetID(senderID))
         return;
     if (!IsSetID(receiverID) && !anyone)
         return;
-    CSystemInfo* const system = m_Mission->PlayerState->GetSystemRecord();
+    CSystemInfo* const system = player->GetSystemRecord();
     if (system == nullptr)
         return;
 
     float commDuration = 0.5f;
     if (m_Duration != -1)
         commDuration = (float)m_Duration;
-    else if (receiverID == m_Mission->PlayerState->GetShipID() && !IsSetID(receiverID))
+    else if (receiverID == player->GetShipID() && !IsSetID(receiverID))
         commDuration = PLAYER_TARGET_COMM_DURATION;
 
     if (m_SpeakerCostume.PartIDs[COSTUME_HEAD] != 0)
@@ -2012,7 +2020,7 @@ void CActEtherComm::Execute()
     {
         commDuration = (float)m_Duration;
     }
-    else if (FindContentPlayerState(m_Mission->PlayerID) != nullptr &&
+    else if (m_Mission->GetPlayerState() != nullptr &&
              receiverID == m_Mission->PlayerState->GetShipID() && !IsSetID(receiverID))
     {
         commDuration = PLAYER_TARGET_COMM_DURATION;
@@ -2048,9 +2056,10 @@ void CActSetOrient::Execute()
     Vector position;
     Matrix currentOrientation;
     pub::SpaceObj::GetLocation(objectID, position, currentOrientation);
-    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
+    CContentPlayerState* const player = m_Mission->GetPlayerState();
+    if (player == nullptr)
         return;
-    CSystemInfo* const system = m_Mission->PlayerState->GetSystemRecord();
+    CSystemInfo* const system = player->GetSystemRecord();
     if (system == nullptr)
         return;
     Matrix newOrientation = QuaternionToMatrix(m_Orientation);
@@ -2108,9 +2117,10 @@ void CActRelocateForm::Execute()
     CContentNpcShip* const npc = m_Mission->FindNpcByName(&m_Label);
     if (npc == nullptr)
         return;
-    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
+    CContentPlayerState* const player = m_Mission->GetPlayerState();
+    if (player == nullptr)
         return;
-    CSystemInfo* const system = m_Mission->PlayerState->GetSystemRecord();
+    CSystemInfo* const system = player->GetSystemRecord();
     if (system == nullptr)
         return;
     unsigned int const systemID = system->GetSystemID();
@@ -2153,9 +2163,10 @@ void CActRelocateShip::Execute()
     unsigned int const objectID = m_Mission->GetLabelObjectID(&m_Label);
     if (!IsSetID(objectID))
         return;
-    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
+    CContentPlayerState* const player = m_Mission->GetPlayerState();
+    if (player == nullptr)
         return;
-    CSystemInfo* const system = m_Mission->PlayerState->GetSystemRecord();
+    CSystemInfo* const system = player->GetSystemRecord();
     if (system == nullptr)
         return;
     unsigned int const systemID = system->GetSystemID();
@@ -2287,9 +2298,10 @@ void CActStaticCam::Execute()
 {
     if (pub::Player::SetCamera(m_Mission->PlayerID, m_Camera, m_Fov, m_Aspect) != 0)
         return;
-    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
+    CContentPlayerState* const player = m_Mission->GetPlayerState();
+    if (player == nullptr)
         return;
-    unsigned int const shipID = m_Mission->PlayerState->GetShipID();
+    unsigned int const shipID = player->GetShipID();
     if (IsSetID(shipID))
         pub::SpaceObj::SetInvincible(shipID, true, false, 0.0f);
     m_Mission->SetNagClamp(true);
@@ -2371,9 +2383,10 @@ void CActNNPath::Parse(INIReader& reader)
 // Retail: 0x06ecc610
 void CActNNPath::Execute()
 {
-    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
+    CContentPlayerState* const player = m_Mission->GetPlayerState();
+    if (player == nullptr)
         return;
-    CSystemInfo* const system = m_Mission->PlayerState->GetSystemRecord();
+    CSystemInfo* const system = player->GetSystemRecord();
     if (system == nullptr)
         return;
     MissionNNPath& path = m_Mission->GetNNPath();
@@ -2408,7 +2421,7 @@ void CActPlayerForm::Parse(INIReader& reader)
 // Retail: 0x06eccfc0
 void CActPlayerForm::Execute()
 {
-    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
+    if (m_Mission->GetPlayerState() == nullptr)
         return;
     CContentPlayerShip* const playerShip = m_Mission->PlayerState->GetShipObject();
     CContentNpcShip* const npc = m_Mission->FindNpcByName(&m_Npc);
@@ -2464,7 +2477,7 @@ void CActSetRep::Execute()
         return;
     int rep = 0;
     int result;
-    if (player && FindContentPlayerState(m_Mission->PlayerID) != nullptr)
+    if (player && m_Mission->GetPlayerState() != nullptr)
     {
         result = pub::Player::GetRep(m_Mission->PlayerID, rep);
     }

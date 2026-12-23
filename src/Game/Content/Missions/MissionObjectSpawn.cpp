@@ -97,7 +97,7 @@ void CMissionObject::ResolveShipPlacement(MissionShipGroup const& group, float r
         CContentSpaceObj* anchorObject = nullptr;
         if (_stricmp(group.RelPosObj.Data, "Player") == 0)
         {
-            if (FindContentPlayerState(PlayerID) != nullptr)
+            if (GetPlayerState() != nullptr)
                 anchorObject = PlayerState->GetShipObject();
         }
         else
@@ -120,7 +120,7 @@ void CMissionObject::ResolveShipPlacement(MissionShipGroup const& group, float r
 
     // The clearance is checked in the player's system, even when the group names another
     // system.
-    if (FindContentPlayerState(PlayerID) == nullptr)
+    if (GetPlayerState() == nullptr)
         return;
     CSystemInfo* const playerSystem = PlayerState->GetSystemRecord();
     if (playerSystem == nullptr || !(radius > 0.0f))
@@ -250,7 +250,7 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
         dockTarget = GetSolarID(&group->ArrivalObj);
 
     CSystemInfo* system = group->System;
-    if (system == nullptr && FindContentPlayerState(PlayerID) != nullptr)
+    if (system == nullptr && GetPlayerState() != nullptr)
         system = PlayerState->GetSystemRecord();
     if (system != nullptr && !missingFormation)
         system->CreateNpcShips(&blocks, dockTarget, nullptr);
@@ -260,9 +260,10 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
 // Retail: 0x06f169a0
 bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
 {
-    if (FindContentPlayerState(PlayerID) == nullptr)
+    CContentPlayerState* const player = GetPlayerState();
+    if (player == nullptr)
         return false;
-    CSystemInfo* system = PlayerState->GetSystemRecord();
+    CSystemInfo* system = player->GetSystemRecord();
     if (system == nullptr)
         return false;
 
@@ -398,12 +399,13 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
 // Retail: 0x06f16fa0
 void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
 {
-    if (FindContentPlayerState(PlayerID) == nullptr)
+    CContentPlayerState* const player = GetPlayerState();
+    if (player == nullptr)
         return;
-    if (PlayerState->GetSystemRecord() == nullptr)
+    if (player->GetSystemRecord() == nullptr)
         return;
 
-    loot->Info.SystemID = PlayerState->GetSystemRecord()->GetSystemID();
+    loot->Info.SystemID = player->GetSystemRecord()->GetSystemID();
     loot->Info.CanAITractor = false;
     loot->Info.Mission = loot->CannotJettison;
 

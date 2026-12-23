@@ -140,7 +140,7 @@ void CMissionObjective::BuildType56(int const& repInstance, unsigned int const& 
     text.Reset();
     text.BeginMadLib((unsigned int)IDs);
     text.AppendSystem(systemID);
-    if (FindContentPlayerState(Mission->PlayerID) != nullptr &&
+    if (Mission->GetPlayerState() != nullptr &&
         PlayerState->GetShipObject() != nullptr && repInstance != -1)
         text.AppendRepInstance(repInstance);
     text.AppendNavMarker(marker);

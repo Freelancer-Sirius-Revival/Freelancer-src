@@ -317,6 +317,10 @@ public:
     virtual CMissionPlayer* GetOrCreatePlayer(unsigned int playerID);
     // Null for an unknown player.
     virtual CMissionPlayer* FindPlayer(unsigned int playerID);
+    // The state of the player PlayerID, or null when they are not logged in.
+    CContentPlayerState* GetPlayerState() const;
+    // Null also when the player has no ship or is in no system.
+    CContentPlayerState* GetPlayerStateInSpace() const;
     virtual void RemovePlayer(CMissionPlayer* player);
     virtual void RemovePlayerByID(unsigned int playerID);
     // The record with the lowest player id, or null.

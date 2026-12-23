@@ -502,7 +502,7 @@ void CActNagGreet::Parse(INIReader& reader)
 // Retail: 0x06ecc080
 void CActNagGreet::Execute()
 {
-    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
+    if (m_Mission->GetPlayerState() == nullptr)
         return;
     CMissionNagGreet* const nag = new CMissionNagGreet();
     MsnNpc* npc = nullptr;
@@ -559,7 +559,7 @@ void CActNagDistLeaving::Parse(INIReader& reader)
 // Retail: 0x06ecb800
 void CActNagDistLeaving::Execute()
 {
-    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
+    if (m_Mission->GetPlayerState() == nullptr)
         return;
     MsnNpc* npc = nullptr;
     if (_stricmp(m_Speaker.Data, "none") != 0)
@@ -638,7 +638,7 @@ void CActNagDistTowards::Parse(INIReader& reader)
 // Retail: 0x06ecbda0
 void CActNagDistTowards::Execute()
 {
-    if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
+    if (m_Mission->GetPlayerState() == nullptr)
         return;
     MsnNpc* npc = nullptr;
     if (_stricmp(m_Speaker.Data, "none") != 0)

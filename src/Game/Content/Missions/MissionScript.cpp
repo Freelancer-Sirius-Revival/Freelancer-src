@@ -525,10 +525,11 @@ void CMissionScript::RemoveRTC(FixedString<0x80> const* path)
     {
         if (strcmp(script.Path.Data, path->Data) != 0)
             continue;
-        if (FindContentPlayerState(PlayerID) == nullptr)
+        CContentPlayerState* const player = GetPlayerState();
+        if (player == nullptr)
             continue;
         // The script is finished even when its character is not found.
-        CContentBase* const base = PlayerState->GetBaseRecord();
+        CContentBase* const base = player->GetBaseRecord();
         if (base != nullptr)
         {
             BaseRoomState* const room = base->FindRoomState(&m_CurrentLocationID);
@@ -550,10 +551,11 @@ void CMissionScript::RemoveRTC(FixedString<0x80> const* path)
 // Retail: 0x06ebb540
 void CMissionScript::MovePlayer(Vector const* position, float radiusSq)
 {
-    if (FindContentPlayerState(PlayerID) == nullptr)
+    CContentPlayerState* const player = GetPlayerState();
+    if (player == nullptr)
         return;
-    CContentPlayerShip* const ship = PlayerState->GetShipObject();
-    CSystemInfo* const system = PlayerState->GetSystemRecord();
+    CContentPlayerShip* const ship = player->GetShipObject();
+    CSystemInfo* const system = player->GetSystemRecord();
     if (ship == nullptr || system == nullptr)
         return;
     Vector shipPosition;
@@ -628,8 +630,9 @@ CMissionScript::~CMissionScript()
 void CMissionScript::ReleaseRTCScripts()
 {
     CContentBase* base = nullptr;
-    if (FindContentPlayerState(PlayerID) != nullptr)
-        base = PlayerState->GetBaseRecord();
+    CContentPlayerState* const player = GetPlayerState();
+    if (player != nullptr)
+        base = player->GetBaseRecord();
     for (MissionRTC& script : m_RTCScripts)
     {
         if (script.Encounter == nullptr)
@@ -649,14 +652,15 @@ void CMissionScript::ReleaseRTCScripts()
 void CMissionScript::StartRTCScript(MissionRTC* rtc)
 {
     CharacterEncounter* script = new CharacterEncounter();
-    if (FindContentPlayerState(PlayerID) != nullptr)
+    CContentPlayerState* const player = GetPlayerState();
+    if (player != nullptr)
     {
-        CContentBase* base = PlayerState->GetBaseRecord();
+        CContentBase* base = player->GetBaseRecord();
         // The script's base must be the player's.
         if (base != nullptr && script->Load(rtc->Path.Data) && base->BaseID == script->BaseID)
         {
             // A mission text without a live mission takes the loaded text id.
-            if (script->MissionTextID != 0 && !IsSetID(PlayerState->GetLiveMission()))
+            if (script->MissionTextID != 0 && !IsSetID(player->GetLiveMission()))
                 script->MissionTextID = script->LoadedMissionTextID;
             script->SequenceID = AllocateFormationID();
             rtc->BarSceneHandle = base->CreateBarScene(script, PlayerID, ControllerID);
@@ -670,14 +674,15 @@ void CMissionScript::StartRTCScript(MissionRTC* rtc)
 // Retail: 0x06eb8d10
 void CMissionScript::RevertStaticCam()
 {
-    if (FindContentPlayerState(PlayerID) == nullptr)
+    CContentPlayerState* const player = GetPlayerState();
+    if (player == nullptr)
         return;
-    pub::SpaceObj::SetInvincible(PlayerState->GetShipID(), false, true, 0.0f);
+    pub::SpaceObj::SetInvincible(player->GetShipID(), false, true, 0.0f);
     m_NagClamp = false;
     for (auto const& [npcID, npc] : NpcObjects)
         npc->SetCommMuted(false);
     // The player's ship avoids collisions again.
-    CContentPlayerShip* const ship = PlayerState->GetShipObject();
+    CContentPlayerShip* const ship = player->GetShipObject();
     if (ship != nullptr)
     {
         MissionDirectiveList directives;
@@ -742,7 +747,7 @@ void CMissionScript::ApplyDesiredMissionState()
 // Retail: 0x06eb9760
 void CMissionScript::OnMissionSucceed()
 {
-    if (m_StateMessageID != 0 && FindContentPlayerState(PlayerID) != nullptr)
+    if (m_StateMessageID != 0 && GetPlayerState() != nullptr)
     {
         if (m_StateMessageID == DEFAULT_STATE_MESSAGE_ID)
             m_StateMessageID = MISSION_SUCCESS_STRID;
@@ -796,10 +801,11 @@ void CMissionScript::EndMission()
     SpacePopSetPopulationEnabled(true);
     SpacePopClearExclusionSpheres();
     SpacePopSetHostileClamp(true);
-    if (FindContentPlayerState(PlayerID) != nullptr)
+    CContentPlayerState* const player = GetPlayerState();
+    if (player != nullptr)
     {
-        PlayerState->SetDockAccess(true, nullptr);
-        PlayerState->SetTradelaneAccess(true, nullptr);
+        player->SetDockAccess(true, nullptr);
+        player->SetTradelaneAccess(true, nullptr);
         pub::Audio::CancelMusic(PlayerID);
     }
     Invulnerables.clear();
@@ -878,7 +884,7 @@ void CMissionScript::OnPlayerSave(pub::Controller::PlayerSaveMessage const* save
 // Restore the reader position so the base handler can consume the same save.
 void CMissionScript::OnPlayerLoad(pub::Controller::PlayerLoadMessage const* load)
 {
-    PlayerState = FindContentPlayerState(PlayerID);
+    PlayerState = GetPlayerState();
     if (PlayerState == nullptr)
     {
         PendingDestroy = true;
@@ -922,7 +928,7 @@ void CMissionScript::OnPopUpDialog(pub::Controller::PopUpDialogMessage const* di
 // Retail: 0x06eb8f50
 void CMissionScript::HandleMissionMessage(Message messageID, void const* messageParms)
 {
-    if (FindContentPlayerState(PlayerID) == nullptr)
+    if (GetPlayerState() == nullptr)
         return;
 
     bool dispatchToBase = true;
@@ -967,7 +973,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         break;
     case Message::PLAYER_LOAD:
         OnPlayerLoad(static_cast<pub::Controller::PlayerLoadMessage const*>(messageParms));
-        dispatchToBase = FindContentPlayerState(PlayerID) != nullptr;
+        dispatchToBase = GetPlayerState() != nullptr;
         break;
     case Message::PLAYER_LAUNCH:
         if (static_cast<pub::Controller::PlayerLaunchMessage const*>(messageParms)->PlayerID == PlayerID)
@@ -984,7 +990,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         for (auto& [id, trigger] : m_TriggerMap)
             trigger.DeleteContents();
         m_TriggerMap.clear();
-        PlayerState = FindContentPlayerState(PlayerID);
+        PlayerState = GetPlayerState();
         if (PlayerState == nullptr)
         {
             PendingDestroy = true;
@@ -1220,11 +1226,12 @@ void CMissionScript::OnCharacterSelect(pub::Controller::BarCharacterSelectMessag
     {
         if (script.Finished || script.Repeatable)
             continue;
-        if (FindContentPlayerState(PlayerID) == nullptr)
+        CContentPlayerState* const player = GetPlayerState();
+        if (player == nullptr)
             continue;
         if (script.Encounter == nullptr)
             continue;
-        CContentBase* const base = PlayerState->GetBaseRecord();
+        CContentBase* const base = player->GetBaseRecord();
         if (base == nullptr)
             continue;
         BaseRoomState* const room = base->FindRoomState(&m_CurrentLocationID);
@@ -1245,9 +1252,10 @@ void CMissionScript::OnCharacterSelect(pub::Controller::BarCharacterSelectMessag
 // Retail: 0x06eba530
 void CMissionScript::OnLocationExit(pub::Controller::LocationMessage const* location)
 {
-    if (FindContentPlayerState(PlayerID) == nullptr)
+    CContentPlayerState* const player = GetPlayerState();
+    if (player == nullptr)
         return;
-    CContentBase* base = PlayerState->GetBaseRecord();
+    CContentBase* base = player->GetBaseRecord();
     if (base != nullptr)
     {
         unsigned int const locationID = location->LocationID;
@@ -1283,7 +1291,7 @@ void CMissionScript::OnLocationExit(pub::Controller::LocationMessage const* loca
 // Retail: 0x06eba030
 void CMissionScript::OnOfferResponse(pub::Controller::MissionResponseMessage const* response)
 {
-    if (!response->Accepted || FindContentPlayerState(PlayerID) == nullptr)
+    if (!response->Accepted || GetPlayerState() == nullptr)
     {
         DispatchTriggerEvent(Message::MISSION_RESPONSE, response);
         return;
@@ -1355,7 +1363,7 @@ void CMissionScript::OnObjectDestroyed(ObjectDestroyedMessage const* destroyed)
             break;
         }
     }
-    if (!IsPlayerDocked(PlayerID) && FindContentPlayerState(PlayerID) != nullptr
+    if (!IsPlayerDocked(PlayerID) && GetPlayerState() != nullptr
         && PlayerState->GetShipObject() == nullptr)
         PendingDestroy = true;
 }
@@ -1364,7 +1372,7 @@ void CMissionScript::OnObjectDestroyed(ObjectDestroyedMessage const* destroyed)
 // Retail: 0x06eba860
 void CMissionScript::OnSystemEnter(pub::Controller::SystemEnterMessage const* systemEnter)
 {
-    if (systemEnter->PlayerID != PlayerID || FindContentPlayerState(PlayerID) == nullptr)
+    if (systemEnter->PlayerID != PlayerID || GetPlayerState() == nullptr)
         return;
     DispatchTriggerEvent(Message::SYSTEM_ENTER, systemEnter);
     CContentPlayerShip* const ship = PlayerState->GetShipObject();
@@ -1395,11 +1403,12 @@ void CMissionScript::OnSystemEnterPopUp(pub::Controller::SystemEnterMessage cons
 // Retail: 0x06eb9cd0
 void CMissionScript::OnAbortMission(pub::Controller::AbortMissionMessage const* abort)
 {
-    if (FindContentPlayerState(PlayerID) == nullptr)
+    CContentPlayerState* const player = GetPlayerState();
+    if (player == nullptr)
         return;
     if (abort->PlayerID != PlayerID)
         return;
-    if (PlayerState->GetLiveMission() != ControllerID)
+    if (player->GetLiveMission() != ControllerID)
         return;
     FmtStr missionMsg;
     missionMsg.BeginMadLib(m_StateMessageID);
@@ -1413,9 +1422,10 @@ void CMissionScript::CheckFriendlyFire(pub::Controller::DamageReputationMessage 
 {
     if (!s_FailOnFriendlyFire)
         return;
-    if (FindContentPlayerState(PlayerID) == nullptr)
+    CContentPlayerState* const player = GetPlayerState();
+    if (player == nullptr)
         return;
-    CContentPlayerShip* const ship = PlayerState->GetShipObject();
+    CContentPlayerShip* const ship = player->GetShipObject();
     if (ship == nullptr)
         return;
     if (reputation->AttackerID != ship->SpaceObjID || !reputation->Provoked)
@@ -1444,7 +1454,7 @@ void CMissionScript::CheckFriendlyFire(pub::Controller::DamageReputationMessage 
 // Retail: 0x06eba8f0
 void CMissionScript::OnPlayerMissionChanged(pub::Controller::PlayerMissionChangedMessage const* changed)
 {
-    if (FindContentPlayerState(PlayerID) != nullptr && PlayerState->GetShipObject() != nullptr
+    if (GetPlayerState() != nullptr && PlayerState->GetShipObject() != nullptr
         && changed->MissionControllerID != ControllerID)
     {
         MissionRTC restart;
@@ -1591,11 +1601,12 @@ void CMissionScript::LoadMissionState(INIReader* reader)
                 {
                     if (reader->GetValueBool(0) != true)
                         continue;
-                    if (FindContentPlayerState(PlayerID) == nullptr)
+                    CContentPlayerState* const player = GetPlayerState();
+                    if (player == nullptr)
                         continue;
                     IDString objectiveIDs;
                     objectiveIDs.Clear();
-                    PlayerState->JoinMissionAsGroup(ControllerID, 0, &objectiveIDs, false, 0);
+                    player->JoinMissionAsGroup(ControllerID, 0, &objectiveIDs, false, 0);
                     if (m_StoryEvents != nullptr)
                         m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, m_JoinedChapter,
                                                     ControllerID);

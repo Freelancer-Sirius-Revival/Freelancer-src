@@ -342,8 +342,9 @@ void CMissionObject::SnapshotMissionObjects()
     FormationNpcs formationNpcs;
     std::list<unsigned int> formationRefs;
     CSystemInfo* playerSystem = nullptr;
-    if (FindContentPlayerState(PlayerID) != nullptr)
-        playerSystem = PlayerState->GetSystemRecord();
+    CContentPlayerState* const player = GetPlayerState();
+    if (player != nullptr)
+        playerSystem = player->GetSystemRecord();
 
     for (auto const& [npcID, npc] : NpcObjects)
     {
@@ -388,7 +389,7 @@ void CMissionObject::SnapshotMissionObjects()
 void CMissionObject::SnapshotVibeInfos()
 {
     VibeInfos.clear();
-    if (FindContentPlayerState(PlayerID) == nullptr)
+    if (GetPlayerState() == nullptr)
         return;
     CSystemInfo* playerSystem = PlayerState->GetSystemRecord();
     if (playerSystem == nullptr)
@@ -399,7 +400,7 @@ void CMissionObject::SnapshotVibeInfos()
         if (!IsVibeParty(npc))
             continue;
 
-        if (FindContentPlayerState(PlayerID) != nullptr)
+        if (GetPlayerState() != nullptr)
         {
             int npcRep = 0;
             int playerRep = 0;
@@ -471,7 +472,7 @@ void CMissionObject::SnapshotVibeInfos()
         if (solar.SpawnState != MISSION_OBJECT_SPAWNED)
             continue;
 
-        if (FindContentPlayerState(PlayerID) != nullptr)
+        if (GetPlayerState() != nullptr)
         {
             int solarRep = 0;
             int playerRep = 0;
