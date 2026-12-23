@@ -44,7 +44,7 @@ and plugin licences. The mod's repository provides no licence file for the byte 
 | Dev | The contact list's Far range and refresh time. | - |
 | Fox | The weapon list's refresh time. | - |
 | FriendlyFire | The cutscene frame rate, with BC46. | - |
-| Laz | The borderless window, with adoxa. | - |
+| Laz | The borderless window, with adoxa. The MuzzleCone plugin. | - |
 | Schmackbolzen | The low-detail texture size. | - |
 | Stone-D | The limits of the speed read-out. | - |
 

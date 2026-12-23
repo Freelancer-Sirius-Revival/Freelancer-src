@@ -46,7 +46,7 @@ public:
     virtual bool IsDisabled() const override;
     virtual bool Connect(const char* hpName) override;
     virtual void GetStatus(EquipStatus& outStatus) const override;
-    // Restarts the refire timer, unless the result is FIRE_REFIRE_DELAY.
+    // Restarts the refire timer when the result is FIRE_OK.
     virtual FireResult Fire(const Vector& target);
     // Takes the ammunition and the power of one shot from every barrel. Fire does not do this.
     virtual void ConsumeFireResources();

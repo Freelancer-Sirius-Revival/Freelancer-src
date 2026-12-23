@@ -216,11 +216,12 @@ void CELauncher::Disconnect()
     CAttachedEquip::Disconnect();
 }
 
+// In the original every refusal but the refire delay itself restarts the timer, too.
 // Retail: 0x062995c0
 FireResult CELauncher::Fire(const Vector& target)
 {
     FireResult result = CanFire(target);
-    if (result != FIRE_REFIRE_DELAY)
+    if (result == FIRE_OK)
         m_RefireElapsed = 0.0f;
     return result;
 }

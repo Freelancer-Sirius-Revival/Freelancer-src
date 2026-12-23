@@ -145,9 +145,12 @@ bool CCliLauncherFX::TryFire(const Vector* target)
     }
     if (result == FIRE_NO_AMMO)
     {
+        // A refused shot does not restart the refire timer, so a held fire key gets here in every
+        // frame. The sound plays once per refire delay.
         if (static_cast<IObjRW*>(m_Host) == GetPlayerObjRW() &&
-            IsFirstPersonCameraCurrent())
+            IsFirstPersonCameraCurrent() && m_DryFireCooldown <= 0.0f)
         {
+            m_DryFireCooldown = launch->LauncherArch()->RefireDelay;
             PlayClientSoundArch(m_DryFireSoundArch, nullptr, nullptr, false);
         }
         return false;
@@ -580,6 +583,9 @@ void CCliLauncherFX::Notify(Event code, void* param)
 // Retail: 0x0052cd40
 bool CCliLauncherFX::Update(float dt)
 {
+    if (m_DryFireCooldown > 0.0f)
+        m_DryFireCooldown -= dt;
+
     if (!SinglePlayer() && m_Equip != nullptr)
     {
         CELauncher* const launch = LaunchEquip();
@@ -736,6 +742,7 @@ CCliLauncherFX::CCliLauncherFX(CEquip* equip, CClientGameobj* host)
     : CClientEquip(equip, host)
     , m_AnimJointIndex{LAUNCHER_ANIM_HANDLE_NONE}
     , m_DryFireSoundArch(nullptr)
+    , m_DryFireCooldown(0.0f)
     , m_OneShotSoundArch(nullptr)
     , m_FireVoice(nullptr)
     , m_ConstEffectArch(nullptr)

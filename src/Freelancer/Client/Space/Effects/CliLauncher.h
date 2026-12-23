@@ -53,6 +53,7 @@ struct CCliLauncherFX : CClientEquip
 private:
     LauncherAnimHandle m_AnimJointIndex;
     Archetype::ISound* m_DryFireSoundArch;       // dry_fire_sound, holds a reference
+    float m_DryFireCooldown;                     // seconds until the sound may play again
     Archetype::ISound* m_OneShotSoundArch;       // one_shot_sound of the projectile, holds a
                                                  // reference
     ISoundSource* m_FireVoice;                   // null until the first shot
