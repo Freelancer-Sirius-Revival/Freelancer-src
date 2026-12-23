@@ -287,9 +287,7 @@ Matrix ApplyAxisRotation(const Quaternion& baseQuat4, int axisID, float deltaDeg
 // False when both points are the same.
 bool BuildAttachLookDirection(Vector* directionOut, const Vector& target, const Vector& origin)
 {
-    directionOut->x = target.x - origin.x;
-    directionOut->y = target.y - origin.y;
-    directionOut->z = target.z - origin.z;
+    *directionOut = target - origin;
     return !(directionOut->x * directionOut->x + (target.y - origin.y) * (target.y - origin.y) +
              (target.z - origin.z) * (target.z - origin.z) <= 0.0f);
 }

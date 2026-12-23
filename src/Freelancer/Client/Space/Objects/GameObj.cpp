@@ -515,10 +515,7 @@ void CClientGameobj::ReportCollisionToServer(ClientCollisionRecord const*,
     }
     Vector const otherVelocity = other->GetVelocity();
     Vector const myVelocity = GetVelocity();
-    Vector relative;
-    relative.x = myVelocity.x - otherVelocity.x;
-    relative.y = myVelocity.y - otherVelocity.y;
-    relative.z = myVelocity.z - otherVelocity.z;
+    Vector relative = myVelocity - otherVelocity;
     // The masses are in the opposite order of OnSurfaceCollisionHit.
     float const myMass = GetMass();
     float const otherMass = other->GetMass();
@@ -687,10 +684,7 @@ void CClientGameobj::SpawnSplashHitEffect(EffectArch* effectArch, Vector const* 
     Vector const localPos = InverseTransformPoint(objXform, *pos);
     Vector const localNormal = InverseRotateVector(objXform.rotation, *normal);
 
-    Vector incoming;
-    incoming.x = -velocity->x;
-    incoming.y = -velocity->y;
-    incoming.z = -velocity->z;
+    Vector incoming = -*velocity;
     float const scale = (localNormal.z * incoming.z + localNormal.y * incoming.y +
                          localNormal.x * incoming.x) * 2.0f;
     Vector direction;

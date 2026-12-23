@@ -433,9 +433,7 @@ void CClientShipGameobj::AttachPilotMesh(IDString const* pilotMesh)
     FindHardpointPS(instance, "HpConnect", handle, connectInfo);
 
     m_PilotTransform.rotation = pilotInfo.Orient;
-    m_PilotTransform.translation.x = pilotInfo.Position.x - connectInfo.Position.x;
-    m_PilotTransform.translation.y = pilotInfo.Position.y - connectInfo.Position.y;
-    m_PilotTransform.translation.z = pilotInfo.Position.z - connectInfo.Position.z;
+    m_PilotTransform.translation = pilotInfo.Position - connectInfo.Position;
 }
 
 // The nearest enemy on the scanner. A marked one comes first.

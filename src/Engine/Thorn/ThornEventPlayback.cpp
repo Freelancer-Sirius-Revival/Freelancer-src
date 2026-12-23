@@ -659,10 +659,7 @@ void CThornIKEvent::BuildIkPose(CThornCompoundEntity* primary, CThornEntity* sec
     }
 
     Vector stablePosition = *pos;
-    Vector direction;
-    direction.x = pos->x - m_EffectorXform.translation.x;
-    direction.y = pos->y - m_EffectorXform.translation.y;
-    direction.z = pos->z - m_EffectorXform.translation.z;
+    Vector direction = *pos - m_EffectorXform.translation;
     BuildAxisFrame(orient, &direction, (unsigned)m_Desc.LookAtFrontAxis,
                    (unsigned)m_Desc.LookAtUpAxis, m_SceneFrontAxis, m_SceneUpAxis);
     const ThornCsys* parent = m_ParentCsys;

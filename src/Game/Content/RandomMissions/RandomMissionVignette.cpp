@@ -794,7 +794,7 @@ void CRmVignetteMachine::OnPlayerShipDestroyed(ObjectDestroyedMessage const* des
     if (it == playerMap->end())
         return;
     Vector const* killed = &destroyed->Position;
-    Vector const delta = SubtractVectors(*killed, m_Position);
+    Vector const delta = *killed - m_Position;
     double const distanceSq = ((double)delta.x * delta.x +
                                (double)delta.z * delta.z) +
                               (double)delta.y * delta.y;

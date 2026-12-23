@@ -209,10 +209,7 @@ void CStartExplosionAction::Trigger(unsigned sourceID, unsigned short subObjID)
 
                 // pos_offset is in the frame of the hardpoint.
                 Vector const turned = RotateVector(info.Orient, m_PosOffset);
-                Vector pos;
-                pos.x = turned.x + info.Position.x;
-                pos.y = turned.y + info.Position.y;
-                pos.z = turned.z + info.Position.z;
+                Vector pos = turned + info.Position;
 
                 CAction_Explode* const explode = CAction_Explode::Create(arch, GetHost(), &pos);
                 if (explode != nullptr)
@@ -429,9 +426,7 @@ bool CStartEffectAction::ResolveHardpoint(StartEffectHardpoint const& entry, lon
 
     // pos_offset is in the frame of the hardpoint.
     Vector const turned = RotateVector(info.Orient, entry.PosOffset);
-    outLocal.translation.x = turned.x + info.Position.x;
-    outLocal.translation.y = turned.y + info.Position.y;
-    outLocal.translation.z = turned.z + info.Position.z;
+    outLocal.translation = turned + info.Position;
     outLocal.rotation = MultiplyMatrices(info.Orient, entry.Orientation);
     return true;
 }
@@ -603,10 +598,7 @@ void CClientImpulseAction::PushNearbyDebris() const
 
     // The offset is turned the other way round than in the other actions.
     Vector const turned = InverseRotateVector(info.Orient, m_PosOffset);
-    Vector pos;
-    pos.x = turned.x + info.Position.x;
-    pos.y = turned.y + info.Position.y;
-    pos.z = turned.z + info.Position.z;
+    Vector pos = turned + info.Position;
 
     // A NaN from the file does nothing either.
     if (!(m_Radius > IMPULSE_MINIMUM && m_Force > IMPULSE_MINIMUM))

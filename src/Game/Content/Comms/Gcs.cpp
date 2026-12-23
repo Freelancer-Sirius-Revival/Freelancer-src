@@ -821,10 +821,7 @@ namespace
                 continue;
             Vector otherPosition;
             other->GetShipObject()->GetPosition(&otherPosition);
-            Vector difference;
-            difference.x = otherPosition.x - speakerPosition.x;
-            difference.y = otherPosition.y - speakerPosition.y;
-            difference.z = otherPosition.z - speakerPosition.z;
+            Vector difference = otherPosition - speakerPosition;
             if (!(FidgetLengthSquared(difference) < (double)g_GcsFidgetRangeSquared))
                 continue;
             handled->push_back(other);
@@ -890,7 +887,7 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
             std::vector<CContentShipBase*>::iterator pick = candidates.begin() + index;
             Vector pickPosition;
             (*pick)->GetPosition(&pickPosition);
-            if (FidgetLengthSquared(SubtractVectors(playerPosition, pickPosition)) <
+            if (FidgetLengthSquared(playerPosition - pickPosition) <
                     (double)g_GcsFidgetRangeSquared &&
                 !IsFormationInCombat((*pick)->GetFormationID()))
             {

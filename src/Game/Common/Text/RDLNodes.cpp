@@ -174,21 +174,13 @@ CTextNode::CTextNode() : CRDLNode()
 // Retail: 0x06328770
 CTextNode::CTextNode(const std::wstring& text, int len) : CRDLNode()
 {
-    if (len < 0)
-    {
-        len = (int)text.size();
-    }
-    m_Text.assign(text, 0, (std::wstring::size_type)len);
+    SetText(text, len);
 }
 
 // Retail: 0x063288e0
 CTextNode::CTextNode(const wchar_t* text, int len) : CRDLNode()
 {
-    if (len < 0)
-    {
-        len = (int)wcslen(text);
-    }
-    m_Text.assign(text, (std::wstring::size_type)len);
+    SetText(text, len);
 }
 
 // Retail: 0x063289f0
@@ -345,12 +337,7 @@ CTextPtrNode::CTextPtrNode() : CRDLNode()
 // Retail: 0x06329320
 CTextPtrNode::CTextPtrNode(const wchar_t* text, int len) : CRDLNode()
 {
-    if (len < 0)
-    {
-        len = (int)wcslen(text);
-    }
-    m_TextPtr = text;
-    m_TextLen = len;
+    SetText(text, len);
 }
 
 // Retail: 0x06329350

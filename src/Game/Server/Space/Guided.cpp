@@ -272,10 +272,7 @@ void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
             }
 
             Vector const angularVelocity = PhySys::GetAngularVelocityOS(m_Object);
-            Vector negAngular;
-            negAngular.x = -angularVelocity.x;
-            negAngular.y = -angularVelocity.y;
-            negAngular.z = -angularVelocity.z;
+            Vector negAngular = -angularVelocity;
 
             Matrix const& orientation = m_Object->GetOrientation();
             Matrix const transposed(orientation.e[0][0], orientation.e[1][0], orientation.e[2][0],
@@ -323,10 +320,7 @@ void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
     wanted.y = (float)((double)forward.y * (double)speed);
     wanted.x = (float)((double)forward.x * (double)speed);
 
-    Vector negVelocity;
-    negVelocity.z = -velocity.z;
-    negVelocity.y = -velocity.y;
-    negVelocity.x = -velocity.x;
+    Vector negVelocity = -velocity;
 
     Vector change;
     change.z = (float)((double)wanted.z + (double)negVelocity.z);

@@ -342,9 +342,7 @@ void CSrvShip::ComputeJettisonLaunch(Vector* outPos, Matrix* outOrient, Vector* 
         HardpointPosition(surface, arch->HPBaySurface.Value, outPos, outOrient);
         Vector externalPos;
         HardpointPosition(external, arch->HPBayExternal.Value, &externalPos, nullptr);
-        dir.x = externalPos.x - outPos->x;
-        dir.y = externalPos.y - outPos->y;
-        dir.z = externalPos.z - outPos->z;
+        dir = externalPos - *outPos;
     }
     else
     {
@@ -363,14 +361,10 @@ void CSrvShip::ComputeJettisonLaunch(Vector* outPos, Matrix* outOrient, Vector* 
         ((double)outVel->x * outVel->x + (double)outVel->y * outVel->y) +
         (double)outVel->z * outVel->z);
     float const scale = (float)(speed / length);
-    outVel->x = scale * outVel->x;
-    outVel->y = scale * outVel->y;
-    outVel->z = scale * outVel->z;
+    *outVel *= scale;
 
     Vector const velocity = GetVelocity();
-    outVel->x = velocity.x + outVel->x;
-    outVel->y = velocity.y + outVel->y;
-    outVel->z = velocity.z + outVel->z;
+    *outVel += velocity;
 }
 
 // Only for ships without a player: his ids come from PlayerData.

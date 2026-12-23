@@ -309,10 +309,7 @@ bool IsTargetCoAlignedAndBehind(AITarget* target, AITarget* reference, float cos
     reference->RefreshPos();
     target->RefreshPos();
 
-    Vector direction;
-    direction.x = target->CachedPos.x - reference->CachedPos.x;
-    direction.y = target->CachedPos.y - reference->CachedPos.y;
-    direction.z = target->CachedPos.z - reference->CachedPos.z;
+    Vector direction = target->CachedPos - reference->CachedPos;
 
     double const length = std::sqrt(((double)direction.z * direction.z +
                                      (double)direction.y * direction.y) +
@@ -459,10 +456,7 @@ double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
 
     Transform frame = iface->GetTransform();
     frame.translation = center;
-    Vector toPoint;
-    toPoint.x = point.x - frame.translation.x;
-    toPoint.y = point.y - frame.translation.y;
-    toPoint.z = point.z - frame.translation.z;
+    Vector toPoint = point - frame.translation;
 
     double const lenSq = ((double)toPoint.z * toPoint.z + (double)toPoint.y * toPoint.y) +
                          (double)toPoint.x * toPoint.x;
@@ -499,18 +493,12 @@ double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
     Vector const offsetLeft{ -turnRadius, 0.0f, 0.0f };
     Vector const leftCentre = TransformPoint(frame, offsetLeft);
 
-    Vector toRight;
-    toRight.x = point.x - rightCentre.x;
-    toRight.y = point.y - rightCentre.y;
-    toRight.z = point.z - rightCentre.z;
+    Vector toRight = point - rightCentre;
     float const distRight = (float)InlineFastLength(
         ((double)toRight.z * toRight.z + (double)toRight.y * toRight.y) +
         (double)toRight.x * toRight.x);
 
-    Vector toLeft;
-    toLeft.x = point.x - leftCentre.x;
-    toLeft.y = point.y - leftCentre.y;
-    toLeft.z = point.z - leftCentre.z;
+    Vector toLeft = point - leftCentre;
     double const distLeft = InlineFastLength(
         ((double)toLeft.z * toLeft.z + (double)toLeft.y * toLeft.y) +
         (double)toLeft.x * toLeft.x);

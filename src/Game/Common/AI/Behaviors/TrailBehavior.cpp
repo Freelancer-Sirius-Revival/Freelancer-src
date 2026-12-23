@@ -250,10 +250,7 @@ bool CTrailBehavior::UpdateNpcLagManoeuvre(IObjRW* leader, int& outResult)
 
     Vector leaderCenter;
     GetIfacePositionOrZero(&leaderCenter, leader);
-    Vector toLeader;
-    toLeader.x = leaderCenter.x - nav->CachedPos.x;
-    toLeader.y = leaderCenter.y - nav->CachedPos.y;
-    toLeader.z = leaderCenter.z - nav->CachedPos.z;
+    Vector toLeader = leaderCenter - nav->CachedPos;
     Vector toLeaderDir;
     VecNormalize3(&toLeader, &toLeaderDir);
 
@@ -414,10 +411,7 @@ int CTrailBehavior::OnUpdate()
     local.y = 0.0f;
     local.z = m_TrailOffset;
     Vector const offset = RotateVector(leaderRotation, local);
-    Vector trailPoint;
-    trailPoint.x = offset.x + leaderCenter.x;
-    trailPoint.y = offset.y + leaderCenter.y;
-    trailPoint.z = offset.z + leaderCenter.z;
+    Vector trailPoint = offset + leaderCenter;
 
     m_MatchThrottleDriving = IsAlignedAndOutsideHeadingCone(NavOf(sys), leader, 0.0f);
     CBaseIdea* driver;

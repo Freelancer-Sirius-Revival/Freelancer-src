@@ -295,9 +295,7 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
             for (int col = 0; col < 3; ++col)
                 inverse.rotation.e[row][col] = rotation.e[col][row];
         }
-        inverse.translation.x = -rotated.x;
-        inverse.translation.y = -rotated.y;
-        inverse.translation.z = -rotated.z;
+        inverse.translation = -rotated;
 
         Transform local = MultiplyTransforms(inverse, world);
 

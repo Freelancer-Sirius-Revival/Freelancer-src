@@ -160,9 +160,7 @@ void CEffectBase::BakeInstance()
     }
     else
     {
-        velocity->z = 0.0f;
-        velocity->y = 0.0f;
-        velocity->x = 0.0f;
+        *velocity = {0.0f, 0.0f, 0.0f};
     }
 
     // GetVelocity can remove the object, so it is tested again.

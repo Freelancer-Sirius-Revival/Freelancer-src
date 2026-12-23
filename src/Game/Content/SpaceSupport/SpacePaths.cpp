@@ -37,15 +37,6 @@ namespace
     constexpr float FREE_FLIGHT_SPEED = 300.0f;
     constexpr float TRADE_LANE_SPEED = 2500.0f;
 
-    Vector Subtract(Vector const& a, Vector const& b)
-    {
-        Vector out;
-        out.x = a.x - b.x;
-        out.y = a.y - b.y;
-        out.z = a.z - b.z;
-        return out;
-    }
-
     // Retail: 0x06f5f4f0
     double LengthSquaredZyx(Vector const& v)
     {
@@ -214,7 +205,7 @@ namespace
 
     bool IsInJoinRange(Vector const& a, Vector const& b)
     {
-        return LengthSquaredZyx(SubtractVectors(a, b)) <= LANE_JOIN_RANGE_SQUARED;
+        return LengthSquaredZyx(a - b) <= LANE_JOIN_RANGE_SQUARED;
     }
 
     struct NNPathPlanner
@@ -300,9 +291,9 @@ namespace
         std::list<NNPathLeg>::iterator lane = Lanes.begin();
         while (lane != Lanes.end())
         {
-            bool const isNearA = LengthSquaredZyx(SubtractVectors(entryPoint, lane->PointA)) <
+            bool const isNearA = LengthSquaredZyx(entryPoint - lane->PointA) <
                                  LANE_JOIN_RANGE_SQUARED;
-            bool const isNearB = LengthSquaredZyx(SubtractVectors(entryPoint, lane->PointB)) <
+            bool const isNearB = LengthSquaredZyx(entryPoint - lane->PointB) <
                                  LANE_JOIN_RANGE_SQUARED;
             if (!isNearA && !isNearB)
             {
@@ -326,9 +317,9 @@ namespace
             float sum = 0.0f;
             for (NNPathLeg const& leg : route)
             {
-                Vector const aStart = SubtractVectors(leg.PointA, Start);
-                Vector const aEnd = Subtract(leg.PointA, End);
-                Vector const bStart = Subtract(leg.PointB, Start);
+                Vector const aStart = leg.PointA - Start;
+                Vector const aEnd = leg.PointA - End;
+                Vector const bStart = leg.PointB - Start;
                 double const bx = (double)leg.PointB.x - End.x;
                 double const by = (double)leg.PointB.y - End.y;
                 double const bz = (double)leg.PointB.z - End.z;
@@ -415,14 +406,14 @@ namespace
                 {
                     TradeLaneRing entry;
                     FindEntryRing(&entry, Start, rings, &End);
-                    Vector const toEntry = SubtractVectors(Start, entry.Position);
+                    Vector const toEntry = Start - entry.Position;
                     double const lengthSquared = LengthSquaredZyx(toEntry);
                     total = static_cast<float>(FastLengthOver(lengthSquared, FREE_FLIGHT_SPEED) + total);
                 }
             }
             if (leg->Kind == NN_PATH_LEG_FLIGHT)
             {
-                Vector const along = Subtract(leg->PointA, leg->PointB);
+                Vector const along = leg->PointA - leg->PointB;
                 total = static_cast<float>(FastLengthOver(LengthSquaredZyx(along), FREE_FLIGHT_SPEED) + total);
             }
             else
@@ -631,7 +622,7 @@ void __cdecl FindEntryRing(TradeLaneRing* out, Vector const& position,
 
     for (TradeLaneRing const& ring : rings)
     {
-        Vector const diff = Subtract(ring.Position, position);
+        Vector const diff = ring.Position - position;
         double const wideDistance = LengthSquaredZyx(diff);
         float const distance = (float)wideDistance;
         if (wideDistance < nearestDistance || nearestDistance == -1.0f)
@@ -688,7 +679,7 @@ namespace
     {
         legs->clear();
         double const rangeValue = range;
-        if (!(rangeValue * rangeValue < LengthSquaredZyx(SubtractVectors(from, to))))
+        if (!(rangeValue * rangeValue < LengthSquaredZyx(from - to)))
             return false;
         legs->push_back(MakeFreeLeg(from, to));
         return true;
@@ -746,7 +737,7 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const& from, Vector const& 
     legs->push_back(MakeFreeLeg(current.Position, to));
 
     float const cost = (float)planner.GetRouteCost(system, *legs);
-    double const direct = FastLength(LengthSquaredZyx(SubtractVectors(from, to))) / FREE_FLIGHT_SPEED;
+    double const direct = FastLength(LengthSquaredZyx(from - to)) / FREE_FLIGHT_SPEED;
     if (cost > direct)
         return BuildDirectPath(from, to, legs, range);
 

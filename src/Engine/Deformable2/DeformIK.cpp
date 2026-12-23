@@ -1041,9 +1041,7 @@ namespace
         Quaternion prod = MultiplyQuaternions(useB, conjA);
         Vector log3;
         IkQuatLogVec(&log3, &prod);
-        out->x = log3.x + log3.x;
-        out->y = log3.y + log3.y;
-        out->z = log3.z + log3.z;
+        *out = log3 + log3;
     }
 } // namespace
 

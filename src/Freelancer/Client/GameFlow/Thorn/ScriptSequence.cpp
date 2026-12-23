@@ -872,13 +872,7 @@ void CGFScriptManager::DestroySequence(GFScriptSequence* sequence)
 // Retail: 0x004563d0
 CGFScriptManager::~CGFScriptManager()
 {
-    std::list<GFScriptSequence*>::iterator it = m_Sequences.begin();
-    while (it != m_Sequences.end())
-    {
-        if (*it != nullptr)
-            delete *it;
-        it = m_Sequences.erase(it);
-    }
+    DestroyAll();
 }
 
 // Retail: 0x00456930

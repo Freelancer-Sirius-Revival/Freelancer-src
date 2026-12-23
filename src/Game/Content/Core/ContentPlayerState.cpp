@@ -894,7 +894,7 @@ void CContentPlayerShip::UpdateHostileContacts(float deltaTime)
     {
         Vector objectPosition;
         object->GetPosition(&objectPosition);
-        Vector const delta = SubtractVectors(objectPosition, position);
+        Vector const delta = objectPosition - position;
         double distanceSquare = (double)delta.y * delta.y +
                                 (double)delta.z * delta.z +
                                 (double)delta.x * delta.x;

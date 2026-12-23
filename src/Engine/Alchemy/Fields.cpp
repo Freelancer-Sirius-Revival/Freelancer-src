@@ -152,9 +152,7 @@ namespace AlchemyImpl
     CFXGravityField::CFXGravityField()
         : CGenericFXObjectBase(IID_IFxField, "FxGravityField"), m_Gravity(0.0f)
     {
-        m_GravityStep.x = 0.0f;
-        m_GravityStep.y = 0.0f;
-        m_GravityStep.z = 0.0f;
+        m_GravityStep = {0.0f, 0.0f, 0.0f};
     }
 
     // Retail: 0x06223340
@@ -220,9 +218,7 @@ namespace AlchemyImpl
         : CGenericFXObjectBase(IID_IFxField, "FxAirField"),
           m_Magnitude(0.0f), m_Blend(0.0f)
     {
-        m_WindVelocity.x = 0.0f;
-        m_WindVelocity.y = 0.0f;
-        m_WindVelocity.z = 0.0f;
+        m_WindVelocity = {0.0f, 0.0f, 0.0f};
     }
 
     // Retail: 0x06214010
@@ -293,9 +289,7 @@ namespace AlchemyImpl
         : CGenericFXObjectBase(IID_IFxField, "FxRadialField"),
           m_Magnitude(0.0f), m_Blend(0.0f), m_DistScale(0.0f)
     {
-        m_FieldOrigin.x = 0.0f;
-        m_FieldOrigin.y = 0.0f;
-        m_FieldOrigin.z = 0.0f;
+        m_FieldOrigin = {0.0f, 0.0f, 0.0f};
     }
 
     // Retail: 0x06236280

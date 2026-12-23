@@ -242,9 +242,7 @@ void CWireStaticControl::Draw()
     cornerB.y = -cornerB.y;
     if ((m_EdgeMask & WIRE_EDGE_TOP) != 0)
         AddWireEdge(centre, cornerA, cornerB, colour);
-    cornerA.x = -HalfExtents.x;
-    cornerA.y = -HalfExtents.y;
-    cornerA.z = -HalfExtents.z;
+    cornerA = -HalfExtents;
     if ((m_EdgeMask & WIRE_EDGE_LEFT) != 0)
         AddWireEdge(centre, cornerB, cornerA, colour);
 

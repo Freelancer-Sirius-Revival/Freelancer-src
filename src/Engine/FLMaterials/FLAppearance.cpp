@@ -268,9 +268,7 @@ namespace
             transposed.rotation.e[2][0] = rotation.e[0][2];
             transposed.rotation.e[2][1] = rotation.e[1][2];
             transposed.rotation.e[2][2] = rotation.e[2][2];
-            transposed.translation.x = -dest.x;
-            transposed.translation.y = -dest.y;
-            transposed.translation.z = -dest.z;
+            transposed.translation = -dest;
             *outTransform = transposed;
         }
 

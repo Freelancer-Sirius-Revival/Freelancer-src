@@ -388,9 +388,7 @@ void CLaunchBehavior::ComputeLaunchApproachTransform()
 
     sys->SelfTarget.RefreshPos();
 
-    m_LaunchOffset.x = hardpointPos.x - sys->SelfTarget.CachedPos.x;
-    m_LaunchOffset.y = hardpointPos.y - sys->SelfTarget.CachedPos.y;
-    m_LaunchOffset.z = hardpointPos.z - sys->SelfTarget.CachedPos.z;
+    m_LaunchOffset = hardpointPos - sys->SelfTarget.CachedPos;
 
     Transform const& ownerXform = sys->SelfTarget.Iface->GetTransform();
 

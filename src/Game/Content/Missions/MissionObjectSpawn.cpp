@@ -419,9 +419,7 @@ void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
         Matrix anchorOrientation;
         if (pub::SpaceObj::GetLocation(anchor, anchorPosition, anchorOrientation) != 0)
             return;
-        loot->Info.Position.x = anchorPosition.x + loot->RelPosOffset.x;
-        loot->Info.Position.y = anchorPosition.y + loot->RelPosOffset.y;
-        loot->Info.Position.z = anchorPosition.z + loot->RelPosOffset.z;
+        loot->Info.Position = anchorPosition + loot->RelPosOffset;
         result = pub::SpaceObj::CreateLoot(loot->SpaceObjID, loot->Info);
     }
     else

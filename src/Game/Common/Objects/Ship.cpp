@@ -1785,9 +1785,7 @@ Vector const& CShip::GetFollowOffset()
 // Retail: 0x062b4ec0
 void CShip::SetFollowOffset(Vector const& offset)
 {
-    m_FollowOffset.x = offset.x;
-    m_FollowOffset.y = offset.y;
-    m_FollowOffset.z = offset.z;
+    m_FollowOffset = offset;
 }
 
 // Retail: 0x062b4e90

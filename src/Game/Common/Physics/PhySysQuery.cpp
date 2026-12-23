@@ -504,9 +504,7 @@ void __cdecl PhySys::BeamR(CObject* object, Vector const& pos, Matrix const& ori
     Vector const rotated = InverseRotateVector(object->GetOrientation(), object->GetPosition());
     Transform invXform;
     invXform.rotation = Transpose(object->GetOrientation());
-    invXform.translation.x = -rotated.x;
-    invXform.translation.y = -rotated.y;
-    invXform.translation.z = -rotated.z;
+    invXform.translation = -rotated;
 
     PhySys_BeamObject(object, &newXform, optimizeForRepeatedCalls);
     PhySys_BeamR_Children(object, object->GetIndex(), &newXform, &invXform, optimizeForRepeatedCalls);

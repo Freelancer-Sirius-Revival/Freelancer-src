@@ -414,7 +414,7 @@ namespace
             }
             else
             {
-                Vector const delta = SubtractVectors(position, center);
+                Vector const delta = position - center;
                 double const distanceSq = (double)delta.z * delta.z +
                                           (double)delta.y * delta.y +
                                           (double)delta.x * delta.x;
@@ -1801,9 +1801,7 @@ bool CRmRuntimeMachine::SpawnLoot(RmLootSpawn* loot)
             Vector linear;
             Vector angular;
             pub::SpaceObj::GetMotion(parent, linear, angular);
-            info->Position.x = parentPosition.x + loot->RelPosOffset.x;
-            info->Position.y = parentPosition.y + loot->RelPosOffset.y;
-            info->Position.z = parentPosition.z + loot->RelPosOffset.z;
+            info->Position = parentPosition + loot->RelPosOffset;
             info->Velocity = linear;
             info->AngularVelocity = angular;
             MatrixSetIdentity(info->Orientation);

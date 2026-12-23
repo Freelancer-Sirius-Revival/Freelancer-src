@@ -161,17 +161,13 @@ bool CSrvMine::Update(float dt)
             else
             {
                 m_Seeking = false;
-                m_Target.z = 0.0f;
-                m_Target.y = 0.0f;
-                m_Target.x = 0.0f;
+                m_Target = {0.0f, 0.0f, 0.0f};
             }
         }
         else
         {
             m_Seeking = false;
-            m_Target.z = 0.0f;
-            m_Target.y = 0.0f;
-            m_Target.x = 0.0f;
+            m_Target = {0.0f, 0.0f, 0.0f};
             if (m_Triggered)
                 Destroy(DESTROY_FUSE, m_TriggerObjID);
         }

@@ -392,9 +392,7 @@ void CLaneAction::ApplyFollowerLateralOffset(IObjRW*& outFormationLeader)
     offset.z = 0.0f;
     Vector rotated{ 0.0f, 0.0f, 0.0f };
     rotated = RotateVector(m_LanePose.rotation, offset);
-    m_LanePose.translation.x = rotated.x + m_LanePose.translation.x;
-    m_LanePose.translation.y = rotated.y + m_LanePose.translation.y;
-    m_LanePose.translation.z = rotated.z + m_LanePose.translation.z;
+    m_LanePose.translation += rotated;
 }
 
 bool CLaneAction::ShouldExitAfterLeader(Transform const& snapshot, IObjRW* formationLeader) const

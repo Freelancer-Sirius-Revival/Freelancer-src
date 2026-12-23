@@ -194,9 +194,7 @@ float CMeshHolder::GetBoundingSphere(Vector* outCenter) const
     DALib::g_Engine->GetInstanceExtent(EngineInstance, INSTANCE_EXTENT_SUBTREE, &radius, outCenter);
     const Transform* const instanceXform = DALib::g_Engine->GetInstanceTransform(EngineInstance);
     Vector const world = TransformPoint(*instanceXform, *outCenter);
-    outCenter->x = world.x;
-    outCenter->y = world.y;
-    outCenter->z = world.z;
+    *outCenter = world;
     return radius;
 }
 

@@ -613,9 +613,7 @@ namespace
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: PhySys::CalcClosestPointOnSynapse(): Unknown IVP_Synapse type (%d).",
                   __FILE__, __LINE__, (int)syn->status);
-            out.x = 0.0f;
-            out.y = 0.0f;
-            out.z = 0.0f;
+            out = {0.0f, 0.0f, 0.0f};
             break;
         }
 

@@ -40,9 +40,7 @@ CWinControl::CWinControl()
     m_MeshHolder.SetAnimOrArchIndex(-1);
 
     MatrixSetIdentity(m_AttachXform.rotation);
-    m_AttachXform.translation.z = 0.0f;
-    m_AttachXform.translation.y = 0.0f;
-    m_AttachXform.translation.x = 0.0f;
+    m_AttachXform.translation = {0.0f, 0.0f, 0.0f};
 
     Offset = {0.0f, 0.0f, 0.0f};
     HalfExtents = {0.0f, 0.0f, 0.0f};
@@ -101,9 +99,7 @@ bool CWinControl::HitTest(Vector const* ray)
     {
         xform.translation = OffsetPosition();
     }
-    xform.translation.x = xform.translation.x + m_HitOffset.x;
-    xform.translation.y = xform.translation.y + m_HitOffset.y;
-    xform.translation.z = xform.translation.z + m_HitOffset.z;
+    xform.translation += m_HitOffset;
     if (m_IdentityHitOrientation)
         MatrixSetIdentity(xform.rotation);
 

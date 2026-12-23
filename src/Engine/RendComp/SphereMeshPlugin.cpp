@@ -637,17 +637,12 @@ public:
         FaceView view;
         const Matrix worldRotation = world->rotation;
         const Vector* cameraPos = camera->GetPosition();
-        Vector toCamera;
-        toCamera.x = cameraPos->x - world->translation.x;
-        toCamera.y = cameraPos->y - world->translation.y;
-        toCamera.z = cameraPos->z - world->translation.z;
+        Vector toCamera = *cameraPos - world->translation;
         const float distance = (float)(std::sqrt(
             (double)toCamera.x * toCamera.x + (double)toCamera.z * toCamera.z +
             (double)toCamera.y * toCamera.y));
         view.InvDistance = 1.0f / distance;
-        toCamera.x *= view.InvDistance;
-        toCamera.y *= view.InvDistance;
-        toCamera.z *= view.InvDistance;
+        toCamera *= view.InvDistance;
         view.ToCamera = toCamera;
 
         float best = -1.0f;

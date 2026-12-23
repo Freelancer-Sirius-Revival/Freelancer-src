@@ -726,9 +726,7 @@ void CRandEncTLParams::Spawn(bool forced)
 
         Vector const point = {picked->Position.x, picked->Position.y, picked->Position.z};
         Vector const pointOffset = RotateVector(targetMatrix, point);
-        placement.translation.x = targetPosition.x + pointOffset.x;
-        placement.translation.y = targetPosition.y + pointOffset.y;
-        placement.translation.z = targetPosition.z + pointOffset.z;
+        placement.translation = targetPosition + pointOffset;
 
         freePositions.erase(picked);
 

@@ -505,10 +505,7 @@ bool AsteroidField::NearField(Vector const& pos)
         (float)((double)(m_CubeSize + m_FillDist) * (double)s_NearFieldMarginScale);
 
     Vector const& center = m_Zone->GetPos();
-    Vector delta;
-    delta.x = pos.x - center.x;
-    delta.y = pos.y - center.y;
-    delta.z = pos.z - center.z;
+    Vector delta = pos - center;
 
     // Client and server must create the same cubes, so this rounding stays.
     double const reach = (double)m_Zone->GetRadius() + (double)margin;
@@ -549,10 +546,7 @@ float AsteroidField::NearFieldFraction(Vector const& pos, float dist)
         dist = (float)((double)(m_FillDist + m_CubeSize) * (double)NEAR_FIELD_DEFAULT_DISTANCE_SCALE);
 
     Vector const& center = m_Zone->GetPos();
-    Vector delta;
-    delta.x = pos.x - center.x;
-    delta.y = pos.y - center.y;
-    delta.z = pos.z - center.z;
+    Vector delta = pos - center;
 
     double const reach = (double)m_Zone->GetRadius() + (double)dist;
     double const distSqWide = (double)delta.x * delta.x + (double)delta.z * delta.z +
@@ -643,10 +637,7 @@ void AsteroidField::PopulateAsteroidsInternal(Vector const& pos, Vector const& c
             return;
 
         // Client and server must create the same cubes, so this rounding stays.
-        Vector delta;
-        delta.x = pos.x - candidate.x;
-        delta.y = pos.y - candidate.y;
-        delta.z = pos.z - candidate.z;
+        Vector delta = pos - candidate;
         double distSq = (double)delta.z * delta.z + (double)delta.y * delta.y;
         distSq += (double)delta.x * delta.x;
         if (distSq < (double)distSqThreshold)
@@ -657,10 +648,7 @@ void AsteroidField::PopulateAsteroidsInternal(Vector const& pos, Vector const& c
         return;
     }
 
-    Vector delta;
-    delta.x = pos.x - candidate.x;
-    delta.y = pos.y - candidate.y;
-    delta.z = pos.z - candidate.z;
+    Vector delta = pos - candidate;
     double distSq = (double)delta.z * delta.z + (double)delta.y * delta.y;
     distSq += (double)delta.x * delta.x;
     if (!(distSq < (double)distSqThreshold))

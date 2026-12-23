@@ -95,9 +95,7 @@ void CPosQuatTypedChannel::BindHeader(const ChannelPlayHeader* header)
     {
         m_Orientation = block->rotation;
         xformed = RotateVector(m_Orientation, pos);
-        m_Delta.x = block->translation.x - xformed.x;
-        m_Delta.y = block->translation.y - xformed.y;
-        m_Delta.z = block->translation.z - xformed.z;
+        m_Delta = block->translation - xformed;
     }
     else
     {
@@ -116,9 +114,7 @@ void CPosQuatTypedChannel::BindHeader(const ChannelPlayHeader* header)
         m_Orientation = MultiplyMatrices(*orient, transposed);
         xformed = RotateVector(m_Orientation, pos);
         const Vector* position = g_AnimEngine->GetInstancePosition(instance);
-        m_Delta.x = position->x - xformed.x;
-        m_Delta.y = position->y - xformed.y;
-        m_Delta.z = position->z - xformed.z;
+        m_Delta = *position - xformed;
     }
 }
 
@@ -629,9 +625,7 @@ void CPosQuatTypedChannel::SetOverlayPos(const Vector* target)
     const double p2Scaled = p2 * (double)Scale;
     Vector pos = {p0Scaled * TranslationScale, p1Scaled * TranslationScale, (float)(p2Scaled * (double)TranslationScale)};
     Vector const xformed = RotateVector(m_Orientation, pos);
-    m_Delta.x = target->x - xformed.x;
-    m_Delta.y = target->y - xformed.y;
-    m_Delta.z = target->z - xformed.z;
+    m_Delta = *target - xformed;
     m_AppliedPos = *target;
 }
 
@@ -686,9 +680,7 @@ void CPosQuatTypedChannel::Apply(const float* left, const float* right, double a
         pos.y = (float)((double)sample.Pos.y * factor);
         pos.z = (float)((double)sample.Pos.z * factor);
         Vector const xformed = RotateVector(m_Orientation, pos);
-        m_AppliedPos.x = xformed.x + m_Delta.x;
-        m_AppliedPos.y = xformed.y + m_Delta.y;
-        m_AppliedPos.z = xformed.z + m_Delta.z;
+        m_AppliedPos = xformed + m_Delta;
         Quaternion const matrixQuat = MatrixToQuaternion(m_Orientation);
         m_AppliedQuat = MultiplyQuaternions(matrixQuat, sample.Quat);
         return;
@@ -763,9 +755,7 @@ void CPosQuatTypedChannel::CopySampled(float* out)
 // Retail: 0x0661c6d0
 void CPosQuatTypedChannel::AddOverlayPos(const Vector* add)
 {
-    m_Delta.x += add->x;
-    m_Delta.y += add->y;
-    m_Delta.z += add->z;
+    m_Delta += *add;
     if ((PlayFlags & CHANNEL_STATE_POSE_APPLIED) != 0)
         ApplyFromArchetype();
 }
@@ -795,9 +785,7 @@ void CPosQuatTypedChannel::TouchMapped(Vector* outPos, Vector* outSampledPos)
     Interpolate(pose, (const float*)keyA, (const float*)keyB, (double)alpha);
     *outSampledPos = {pose[0], pose[1], pose[2]};
     Vector const xformed = RotateVector(m_Orientation, *outSampledPos);
-    outPos->x = xformed.x + m_Delta.x;
-    outPos->y = xformed.y + m_Delta.y;
-    outPos->z = xformed.z + m_Delta.z;
+    *outPos = xformed + m_Delta;
 }
 
 void CPosQuatTypedChannel::ScaledFrame(bool last, Vector* out)
@@ -805,9 +793,7 @@ void CPosQuatTypedChannel::ScaledFrame(bool last, Vector* out)
     const float* frame = nullptr;
     Archetype->GetFrame(last, (const unsigned char**)(&frame));
     Vector scaled = {Scale * frame[0], Scale * frame[1], Scale * frame[2]};
-    out->x = scaled.x * TranslationScale;
-    out->y = scaled.y * TranslationScale;
-    out->z = scaled.z * TranslationScale;
+    *out = scaled * TranslationScale;
 }
 
 // When the step passes the end of a loop, the motion before and after the end is added up, without
@@ -836,9 +822,7 @@ void CPosQuatTypedChannel::Step(Vector* out, float dt)
     Archetype->Sample(Time, (const unsigned char**)(&keyA),
                             (const unsigned char**)(&keyB), &alpha);
     Vector lerp = {keyB[0] - keyA[0], keyB[1] - keyA[1], keyB[2] - keyA[2]};
-    lerp.x = lerp.x * alpha;
-    lerp.y = lerp.y * alpha;
-    lerp.z = lerp.z * alpha;
+    lerp *= alpha;
     lerp.x = keyA[0] + lerp.x;
     lerp.y = keyA[1] + lerp.y;
     lerp.z = keyA[2] + lerp.z;
@@ -852,18 +836,14 @@ void CPosQuatTypedChannel::Step(Vector* out, float dt)
     {
         Vector endA;
         ScaledFrame(!reverse, &endA);
-        step.x = endA.x - now.x;
-        step.y = endA.y - now.y;
-        step.z = endA.z - now.z;
+        step = endA - now;
         Vector endB;
         ScaledFrame(reverse, &endB);
         const float leftover = reverse != 0 ? duration - sampleTime : sampleTime - duration;
         Archetype->Sample(leftover, (const unsigned char**)(&keyA),
                                 (const unsigned char**)(&keyB), &alpha);
         lerp = {keyB[0] - keyA[0], keyB[1] - keyA[1], keyB[2] - keyA[2]};
-        lerp.x = lerp.x * alpha;
-        lerp.y = lerp.y * alpha;
-        lerp.z = lerp.z * alpha;
+        lerp *= alpha;
         lerp.x = lerp.x + keyA[0];
         lerp.y = lerp.y + keyA[1];
         lerp.z = lerp.z + keyA[2];
@@ -922,19 +902,12 @@ void CPosQuatTypedChannel::SetOverlayExtra(const Matrix* orient)
     Matrix const r1 = MultiplyMatrices(*orient, transposed);
     Matrix const r2 = MultiplyMatrices(r1, m_Orientation);
     Vector xformed = RotateVector(m_Orientation, pos);
-    Vector world;
-    world.x = xformed.x + m_Delta.x;
-    world.y = xformed.y + m_Delta.y;
-    world.z = xformed.z + m_Delta.z;
+    Vector world = xformed + m_Delta;
     xformed = RotateVector(r2, pos);
-    m_Delta.x = world.x - xformed.x;
-    m_Delta.y = world.y - xformed.y;
-    m_Delta.z = world.z - xformed.z;
+    m_Delta = world - xformed;
     m_Orientation = r2;
     xformed = RotateVector(m_Orientation, pos);
-    m_AppliedPos.x = xformed.x + m_Delta.x;
-    m_AppliedPos.y = xformed.y + m_Delta.y;
-    m_AppliedPos.z = xformed.z + m_Delta.z;
+    m_AppliedPos = xformed + m_Delta;
     Matrix const quatMatrix = QuaternionToMatrix(sample.Quat);
     Matrix const r3 = MultiplyMatrices(r2, quatMatrix);
     m_AppliedQuat = MatrixToQuaternion(r3);

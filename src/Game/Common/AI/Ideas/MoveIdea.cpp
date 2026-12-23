@@ -92,10 +92,7 @@ int CMoveIdea::Update(float /*deltaTime*/)
     Vector const rotated = RotateVector(xform.rotation, m_Offset);
 
     Vector const& navCentre = nav->CachedPos;
-    Vector lead;
-    lead.x = rotated.x + navCentre.x;
-    lead.y = rotated.y + navCentre.y;
-    lead.z = rotated.z + navCentre.z;
+    Vector lead = rotated + navCentre;
 
     IObjRW const* const watched = WatchedObject(m_Watcher);
 

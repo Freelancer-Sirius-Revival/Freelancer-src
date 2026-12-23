@@ -268,9 +268,7 @@ bool TargetManager::Attach(SystemManager* newOwner)
     m_AttackState = ATTACK_STATE_COMBAT_OVER;
     m_NumForcedTargets = 0;
     m_AggressionRatio = 0.5f;
-    m_AnchorPosition.z = 0.0f;
-    m_AnchorPosition.y = 0.0f;
-    m_AnchorPosition.x = 0.0f;
+    m_AnchorPosition = {0.0f, 0.0f, 0.0f};
     m_CommitTimer = 0.0f;
     m_Committed = false;
     return true;
@@ -288,9 +286,7 @@ void TargetManager::UpdateCommitTimer(float dt)
         return;
 
     m_CommitTimer = 0.0f;
-    m_AnchorPosition.z = 0.0f;
-    m_AnchorPosition.y = 0.0f;
-    m_AnchorPosition.x = 0.0f;
+    m_AnchorPosition = {0.0f, 0.0f, 0.0f};
     m_Committed = false;
 }
 

@@ -1394,9 +1394,7 @@ void IClientImpl::SendServerSetCamera(unsigned int /*clientID*/, const PayloadSe
 {
     Transform csys;
     csys.rotation = QuaternionToMatrix(info.Orient);
-    csys.translation.x = info.Position.x;
-    csys.translation.y = info.Position.y;
-    csys.translation.z = info.Position.z;
+    csys.translation = info.Position;
     CSpaceApp::SetStaticCameraTransform(&csys);
 }
 

@@ -244,9 +244,7 @@ CWin3D::CWin3D()
     m_Parent = nullptr;
     Name[0] = '\0';
     MatrixSetIdentity(Placement.rotation);
-    Placement.translation.z = 0.0f;
-    Placement.translation.y = 0.0f;
-    Placement.translation.x = 0.0f;
+    Placement.translation = {0.0f, 0.0f, 0.0f};
     ClassName = nullptr;
     DrawLayer = 0;
     CaptureNext = nullptr;

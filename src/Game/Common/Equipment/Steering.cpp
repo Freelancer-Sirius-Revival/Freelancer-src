@@ -290,10 +290,7 @@ void CNudgeEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vecto
     Vector const world = RotateVector(m_OwnerShip->GetTransform().rotation, m_CurrentNudge);
 
     float const scale = m_OwnerShip->Shiparch()->NudgeForce;
-    Vector force;
-    force.x = world.x * scale;
-    force.y = world.y * scale;
-    force.z = world.z * scale;
+    Vector force = world * scale;
     Push(force, eventSim->delta_time);
 }
 
@@ -404,9 +401,6 @@ void CStrafeEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
     }
 
     float const strafeForce = m_OwnerShip->Shiparch()->StrafeForce;
-    Vector force;
-    force.x = dir.x * strafeForce;
-    force.y = dir.y * strafeForce;
-    force.z = dir.z * strafeForce;
+    Vector force = dir * strafeForce;
     Push(force, eventSim->delta_time);
 }

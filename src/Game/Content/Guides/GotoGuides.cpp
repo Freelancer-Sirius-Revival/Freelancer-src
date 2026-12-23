@@ -455,7 +455,7 @@ void CGotoGuide::FinishLeg()
 void CGotoGuide::UpdateApproach(NNPathLeg const& leg, double approachSquared)
 {
     Vector const shipPosition = GetShipPosition(m_Ship);
-    Vector const delta = SubtractVectors(shipPosition, leg.PointA);
+    Vector const delta = shipPosition - leg.PointA;
     double const distanceSquared =
         ((double)delta.x * delta.x + (double)delta.z * delta.z) +
         (double)delta.y * delta.y;

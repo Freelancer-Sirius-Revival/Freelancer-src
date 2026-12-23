@@ -32,11 +32,7 @@ CTextWin::CTextWin()
 // Retail: 0x005a1af0
 CTextWin::~CTextWin()
 {
-    m_Text.ClearContents();
-    HideAndDeactivate();
-    for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
-        child->Destroy();
-    CWin3D::Unregister(this);
+    CTextWin::Destroy();
 }
 
 // Retail: 0x004b51d0

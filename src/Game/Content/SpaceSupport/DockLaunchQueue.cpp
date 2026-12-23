@@ -87,15 +87,9 @@ namespace
 
         Matrix current = params->Orientation;
         Vector const rotated = RotateVector(current, mountPosition);
-        Vector mountPoint;
-        mountPoint.x = rotated.x + hardpointPosition.x;
-        mountPoint.y = rotated.y + hardpointPosition.y;
-        mountPoint.z = rotated.z + hardpointPosition.z;
+        Vector mountPoint = rotated + hardpointPosition;
 
-        Vector offset;
-        offset.x = hardpointPosition.x - mountPoint.x;
-        offset.y = hardpointPosition.y - mountPoint.y;
-        offset.z = hardpointPosition.z - mountPoint.z;
+        Vector offset = hardpointPosition - mountPoint;
 
         Matrix transposed(params->Orientation.e[0][0], params->Orientation.e[1][0],
                           params->Orientation.e[2][0], params->Orientation.e[0][1],
@@ -104,9 +98,7 @@ namespace
                           params->Orientation.e[2][2]);
         Vector const local = RotateVector(transposed, offset);
         Vector const back = RotateVector(current, local);
-        params->Position.x = back.x + hardpointPosition.x;
-        params->Position.y = back.y + hardpointPosition.y;
-        params->Position.z = back.z + hardpointPosition.z;
+        params->Position = back + hardpointPosition;
     }
 
     // The ship comes out of the jump object JUMP_IN_DELAY seconds later. A wingman follows its

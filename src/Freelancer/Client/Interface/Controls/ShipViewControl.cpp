@@ -877,10 +877,7 @@ bool CShipViewControl::LoadMesh(char const* path, char const* materialPath, bool
     Vector extentCentre;
     DALib::g_Engine->GetInstanceExtent(m_Instance, INSTANCE_EXTENT_SUBTREE, &radius, &extentCentre);
     Transform framed = *DALib::g_Engine->GetInstanceTransform(m_Instance);
-    Vector delta;
-    delta.x = extentCentre.x - framed.translation.x;
-    delta.y = extentCentre.y - framed.translation.y;
-    delta.z = extentCentre.z - framed.translation.z;
+    Vector delta = extentCentre - framed.translation;
     Vector const local = InverseRotateVector(framed.rotation, delta);
     Transform placed;
     MatrixSetIdentity(placed.rotation);

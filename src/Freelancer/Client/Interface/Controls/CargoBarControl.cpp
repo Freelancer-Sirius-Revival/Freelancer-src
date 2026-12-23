@@ -304,10 +304,7 @@ void CCargoBarControl::SetPosition(Vector const* newPosition)
 {
     Vector attach;
     GetAttachPosition(&attach);
-    Vector placed;
-    placed.x = attach.x + newPosition->x;
-    placed.y = attach.y + newPosition->y;
-    placed.z = attach.z + newPosition->z;
+    Vector placed = attach + *newPosition;
     CWinControl::SetPosition(&placed);
 }
 

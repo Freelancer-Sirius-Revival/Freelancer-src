@@ -239,9 +239,7 @@ COMMON_API void __cdecl HardpointToObject(long inst, HardpointInfo& info)
     inverse.rotation = Matrix(r.e[0][0], r.e[1][0], r.e[2][0],
                               r.e[0][1], r.e[1][1], r.e[2][1],
                               r.e[0][2], r.e[1][2], r.e[2][2]);
-    inverse.translation.x = -rotated.x;
-    inverse.translation.y = -rotated.y;
-    inverse.translation.z = -rotated.z;
+    inverse.translation = -rotated;
 
     Transform const local = MultiplyTransforms(inverse, world);
     info.Position = local.translation;

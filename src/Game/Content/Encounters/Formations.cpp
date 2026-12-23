@@ -54,9 +54,7 @@ Vector Formation::GetSlotPosition(unsigned int index) const
     if (index < Slots.size())
     {
         Vector const rotated = RotateVector(Orientation, Slots[index].Position);
-        result.x = rotated.x + Position.x;
-        result.y = rotated.y + Position.y;
-        result.z = rotated.z + Position.z;
+        result = rotated + Position;
         return result;
     }
     result = {0.0f, 0.0f, 0.0f};
@@ -73,10 +71,7 @@ bool Formation::GetSlotTransform(unsigned int index, Vector* outPosition,
 
     FormationSlot const& slot = Slots[index];
     Vector const rotated = RotateVector(Orientation, slot.Position);
-    Vector world;
-    world.x = rotated.x + Position.x;
-    world.y = rotated.y + Position.y;
-    world.z = rotated.z + Position.z;
+    Vector world = rotated + Position;
     *outPosition = world;
 
     *outOrientation = MultiplyMatrices(Orientation, slot.Orientation);

@@ -52,10 +52,7 @@ void CUIShipViewControl::SetTransform(Transform const* newXform)
     Vector source = m_HalfExtent;
     Vector const turned = RotateVector(newXform->rotation, source);
 
-    Vector corner;
-    corner.x = turned.x + newXform->translation.x;
-    corner.y = turned.y + newXform->translation.y;
-    corner.z = turned.z + newXform->translation.z;
+    Vector corner = turned + newXform->translation;
     float const viewExtent[3] = {turned.x, turned.y, turned.z};
 
     SetOrientation(&newXform->rotation);

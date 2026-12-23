@@ -58,9 +58,7 @@ void PipelineApplySubmit(ICamera* camera, InstanceIndex inst, const void* extraX
 // Retail: 0x06c33090
 void VectorNegate3(const Vector* src, Vector* dest)
 {
-    dest->x = -src->x;
-    dest->y = -src->y;
-    dest->z = -src->z;
+    *dest = -*src;
 }
 
 // Retail: 0x06c330b0

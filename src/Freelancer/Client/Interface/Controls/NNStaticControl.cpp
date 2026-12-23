@@ -402,16 +402,11 @@ bool CNNStaticControl::ProjectWindowRect(Vector const& centre, int (&outRect)[4]
     float x = 0.0f;
     float y = 0.0f;
     float z = 0.0f;
-    Vector corner;
-    corner.x = centre.x - HalfExtents.x;
-    corner.y = centre.y - HalfExtents.y;
-    corner.z = centre.z - HalfExtents.z;
+    Vector corner = centre - HalfExtents;
     winCamera->Project(&x, &y, &z, &corner);
     int left = (int)x;
     int bottom = (int)y;
-    corner.x = centre.x + HalfExtents.x;
-    corner.y = centre.y + HalfExtents.y;
-    corner.z = centre.z + HalfExtents.z;
+    corner = centre + HalfExtents;
     winCamera->Project(&x, &y, &z, &corner);
     int right = (int)x;
     int top = (int)y;

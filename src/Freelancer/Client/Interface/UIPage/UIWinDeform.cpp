@@ -72,9 +72,7 @@ void CUIWinDeform::SetTransform(Transform const* newXform)
 
     Vector const rotated = RotateVector(newXform->rotation, halfExtent);
 
-    local.translation.x = rotated.x + newXform->translation.x;
-    local.translation.y = rotated.y + newXform->translation.y;
-    local.translation.z = rotated.z + newXform->translation.z;
+    local.translation = rotated + newXform->translation;
 
     SetOrientation(&local.rotation);
     SetPosition(&local.translation);

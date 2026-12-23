@@ -331,10 +331,7 @@ bool CDockBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
     sys->SelfTarget.RefreshPos();
 
     // In the space of the ship.
-    Vector source;
-    source.x = hpPos.x - sys->SelfTarget.CachedPos.x;
-    source.y = hpPos.y - sys->SelfTarget.CachedPos.y;
-    source.z = hpPos.z - sys->SelfTarget.CachedPos.z;
+    Vector source = hpPos - sys->SelfTarget.CachedPos;
 
     Transform const& ownerXform = sys->SelfTarget.Iface->GetTransform();
     m_HPMountOffset = InverseRotateVector(ownerXform.rotation, source);
@@ -661,9 +658,7 @@ void CDockBehavior::ComputeDirectionalIntercept()
                         + (double)offset.z * delta.z;
     if (facing <= 0.0)
     {
-        offset.x = -offset.x;
-        offset.y = -offset.y;
-        offset.z = -offset.z;
+        offset = -offset;
     }
 
     // Spreads the ships along the y axis of the ring.
@@ -1204,16 +1199,11 @@ void CDockBehavior::BuildFinalApproachSpline()
     }
 
     sys->SelfTarget.RefreshPos();
-    m_Spline.P1.x = sys->SelfTarget.CachedPos.x + formationOffset.x;
-    m_Spline.P1.y = sys->SelfTarget.CachedPos.y + formationOffset.y;
-    m_Spline.P1.z = sys->SelfTarget.CachedPos.z + formationOffset.z;
+    m_Spline.P1 = sys->SelfTarget.CachedPos + formationOffset;
 
     m_Spline.P2 = m_MiddlePoint.translation + m_MiddlePointOffset + formationOffset;
 
-    Vector span;
-    span.x = m_Spline.P2.x - m_Spline.P1.x;
-    span.y = m_Spline.P2.y - m_Spline.P1.y;
-    span.z = m_Spline.P2.z - m_Spline.P1.z;
+    Vector span = m_Spline.P2 - m_Spline.P1;
     double const spanLength = std::sqrt((double)span.z * span.z
                                         + (double)span.y * span.y
                                         + (double)span.x * span.x);
@@ -1226,29 +1216,13 @@ void CDockBehavior::BuildFinalApproachSpline()
     forward.y = xform.rotation.e[1][2];
     forward.z = xform.rotation.e[2][2];
 
-    Vector ahead;
-    ahead.x = forward.x * leadIn;
-    ahead.y = forward.y * leadIn;
-    ahead.z = forward.z * leadIn;
-    Vector start;
-    start.x = ahead.x + m_Spline.P1.x;
-    start.y = ahead.y + m_Spline.P1.y;
-    start.z = ahead.z + m_Spline.P1.z;
-    m_Spline.P0.x = start.x + formationOffset.x;
-    m_Spline.P0.y = start.y + formationOffset.y;
-    m_Spline.P0.z = start.z + formationOffset.z;
+    Vector ahead = forward * leadIn;
+    Vector start = ahead + m_Spline.P1;
+    m_Spline.P0 = start + formationOffset;
 
-    Vector behind;
-    behind.x = leadOut * m_ApproachDirection.x;
-    behind.y = leadOut * m_ApproachDirection.y;
-    behind.z = leadOut * m_ApproachDirection.z;
-    Vector end;
-    end.x = behind.x + m_Spline.P2.x;
-    end.y = behind.y + m_Spline.P2.y;
-    end.z = behind.z + m_Spline.P2.z;
-    m_Spline.P3.x = end.x + formationOffset.x;
-    m_Spline.P3.y = end.y + formationOffset.y;
-    m_Spline.P3.z = end.z + formationOffset.z;
+    Vector behind = m_ApproachDirection * leadOut;
+    Vector end = behind + m_Spline.P2;
+    m_Spline.P3 = end + formationOffset;
 
     m_Spline.CalculateArclength();
     m_SplineMove.SetSpline(&m_Spline);

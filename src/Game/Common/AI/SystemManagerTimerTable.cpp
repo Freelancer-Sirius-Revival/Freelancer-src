@@ -644,10 +644,7 @@ bool SystemManagerTimerTable::HasHostileInMineCone(float maxAngle, float maxRang
         own->RefreshPos();
 
         // From the other ship to this one.
-        Vector d;
-        d.x = own->CachedPos.x - target.CachedPos.x;
-        d.y = own->CachedPos.y - target.CachedPos.y;
-        d.z = own->CachedPos.z - target.CachedPos.z;
+        Vector d = own->CachedPos - target.CachedPos;
 
         Matrix const& ownRotA = own->Iface->GetTransform().rotation;
         Vector const ownFwdA{ -ownRotA.e[0][2], -ownRotA.e[1][2], -ownRotA.e[2][2] };

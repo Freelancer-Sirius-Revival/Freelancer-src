@@ -658,12 +658,8 @@ void ClientObjDB_ProcessCollisions()
         // Seen from object A.
         ClientCollisionRecord rec;
         rec.Point = event->Point;
-        rec.SurfaceNormal.x = -event->SurfaceNormal.x;
-        rec.SurfaceNormal.y = -event->SurfaceNormal.y;
-        rec.SurfaceNormal.z = -event->SurfaceNormal.z;
-        rec.RelativeVelocity.x = -event->RelativeVelocity.x;
-        rec.RelativeVelocity.y = -event->RelativeVelocity.y;
-        rec.RelativeVelocity.z = -event->RelativeVelocity.z;
+        rec.SurfaceNormal = -event->SurfaceNormal;
+        rec.RelativeVelocity = -event->RelativeVelocity;
         goA->OnCollision(&rec, SubObjArg(subA), goB, SubObjArg(subB));
 
         rec.SurfaceNormal = event->SurfaceNormal;

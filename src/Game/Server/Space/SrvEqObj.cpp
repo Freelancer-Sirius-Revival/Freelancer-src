@@ -1131,9 +1131,7 @@ bool CSrvEqObj::BuildEquipLoot(CAttachedEquip const* equip, FLootRecord& out)
     impulse.z = (float)(jitter * impulse.z);
 
     equip->GetVelocity(out.Velocity);
-    out.Velocity.x = impulse.x + out.Velocity.x;
-    out.Velocity.y = impulse.y + out.Velocity.y;
-    out.Velocity.z = impulse.z + out.Velocity.z;
+    out.Velocity += impulse;
 
     float const spinY = (float)rand() * RAND_SCALE_FLOAT;
     float const spinX = (float)rand() * RAND_SCALE_FLOAT;
@@ -1145,9 +1143,7 @@ bool CSrvEqObj::BuildEquipLoot(CAttachedEquip const* equip, FLootRecord& out)
                                (double)spinY * spinY +
                                (double)spinZ * spinZ);
     float const factor = (float)(spin / length);
-    out.AngularVelocity.x = factor * out.AngularVelocity.x;
-    out.AngularVelocity.y = factor * out.AngularVelocity.y;
-    out.AngularVelocity.z = factor * out.AngularVelocity.z;
+    out.AngularVelocity *= factor;
 
     out.Mission = equip->IsTemporary();
     return true;

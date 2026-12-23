@@ -178,35 +178,6 @@ namespace
                 __FILE__, __LINE__, systemName, zone->ZoneID, problem);
     }
 
-    Vector Subtract(Vector const& a, Vector const& b)
-    {
-        Vector out;
-        out.x = a.x - b.x;
-        out.y = a.y - b.y;
-        out.z = a.z - b.z;
-        return out;
-    }
-
-    // Retail: 0x06f0bb80
-    Vector Add(Vector const& a, Vector const& b)
-    {
-        Vector out;
-        out.x = a.x + b.x;
-        out.y = a.y + b.y;
-        out.z = a.z + b.z;
-        return out;
-    }
-
-    // Retail: 0x06f60760
-    Vector Scale(Vector const& v, float factor)
-    {
-        Vector out;
-        out.x = factor * v.x;
-        out.y = factor * v.y;
-        out.z = factor * v.z;
-        return out;
-    }
-
     void AddOtherPlayerSpheres(CSystemInfo* system, SpawnRequest const* request,
                                std::vector<SpacePopExclusionSphere>* spheres)
     {
@@ -342,7 +313,7 @@ namespace
     {
         Vector closest;
         DistanceSquaredToSegment(position, segmentStart, segmentEnd, &closest);
-        Vector const delta = Subtract(segmentEnd, segmentStart);
+        Vector const delta = segmentEnd - segmentStart;
         double const invLength = 1.0 / std::sqrt(
             ((double)delta.x * delta.x + (double)delta.y * delta.y) +
             (double)delta.z * delta.z);
@@ -354,14 +325,14 @@ namespace
         Vector oppositeTarget;
         if (RandomIndex(2) != 0)
         {
-            step = Scale(step, s_PatrolPathStep);
+            step *= s_PatrolPathStep;
             *outDirection = -1;
             *outTarget = segmentStart;
             oppositeTarget = segmentEnd;
         }
         else
         {
-            step = Scale(step, -s_PatrolPathStep);
+            step *= -s_PatrolPathStep;
             *outDirection = 1;
             *outTarget = segmentEnd;
             oppositeTarget = segmentStart;
@@ -372,7 +343,7 @@ namespace
             if (pass == 1)
             {
                 *outTarget = oppositeTarget;
-                step = Scale(step, -1.0f);
+                step = -step;
                 *outDirection = -*outDirection;
             }
             for (int stepIndex = 0; stepIndex < SEGMENT_STEP_COUNT; ++stepIndex)
@@ -381,7 +352,7 @@ namespace
                 offset.x = (float)((double)step.x * stepIndex);
                 offset.y = (float)((double)step.y * stepIndex);
                 offset.z = (float)((double)step.z * stepIndex);
-                *outPosition = Add(offset, closest);
+                *outPosition = offset + closest;
 
                 Vector onSegment;
                 DistanceSquaredToSegment(*outPosition, segmentStart, segmentEnd, &onSegment);
@@ -608,7 +579,7 @@ namespace
             Matrix prevOrientation;
             pub::SpaceObj::GetLocation(rings[(size_t)prevRingIndex].ObjectID,
                                        prevPosition, prevOrientation);
-            Vector const laneDirection = SubtractVectors(prevPosition, ringPosition);
+            Vector const laneDirection = prevPosition - ringPosition;
             *outNextRingID = rings[(size_t)prevRingIndex].ObjectID;
 
             // Counted from the end that the ships come from.
@@ -625,7 +596,7 @@ namespace
             int const direction = forward ? 1 : -1;
 
             Vector const onAxis = {0.0f, 0.0f, forward ? -offset : offset};
-            Vector const axisPoint = Add(RotateVector(ringMatrix, onAxis), ringPosition);
+            Vector const axisPoint = RotateVector(ringMatrix, onAxis) + ringPosition;
 
             // The time is negative when no ship has left the lane yet.
             float const leaveTime = (float)system->GetTimeSinceLaneLeave(direction, *outRingID);
@@ -653,7 +624,7 @@ namespace
             }
             Vector const besideAxis = {0.0f, forward ? LANE_SIDE_OFFSET : -LANE_SIDE_OFFSET,
                                        onAxis.z};
-            *outPosition = Add(RotateVector(ringMatrix, besideAxis), ringPosition);
+            *outPosition = RotateVector(ringMatrix, besideAxis) + ringPosition;
             return;
         }
         *outNextRingID = 0;
@@ -902,8 +873,8 @@ namespace
             else
             {
                 radius = (float)((double)rand() * RAND_SCALE * SPAWN_RADIUS_JITTER + s_SpawnRadius);
-                center = Add(requestPosition, Scale(request->Velocity, CRUISE_CENTER_LEAD_SECONDS));
-                lookFrom = Add(requestPosition, Scale(request->Velocity, CRUISE_LOOK_LEAD_SECONDS));
+                center = requestPosition + request->Velocity * CRUISE_CENTER_LEAD_SECONDS;
+                lookFrom = requestPosition + request->Velocity * CRUISE_LOOK_LEAD_SECONDS;
                 SpacePopExclusionSphere const around = {
                     requestPosition.x, requestPosition.y, requestPosition.z,
                     (float)s_SpawnRadius};
@@ -923,7 +894,7 @@ namespace
         plan->Destination = destination;
         blocks->front().Position = spawnPosition;
 
-        Vector const delta = SubtractVectors(spawnPosition, destination);
+        Vector const delta = spawnPosition - destination;
         double const invLength = 1.0 / std::sqrt(
             ((double)delta.x * delta.x + (double)delta.z * delta.z) +
             (double)delta.y * delta.y);
@@ -998,9 +969,9 @@ namespace
             // The point behind the player gives the direction even on a vertical path.
             Vector const direction = UnitDirection(velocity);
             float const aheadDistance = (float)(speed * BUZZ_LEAD_SECONDS + s_SpawnRadius);
-            center = Add(requestPosition, Scale(direction, aheadDistance));
-            lookFrom = SubtractVectors(requestPosition, Scale(direction, BUZZ_REAR_DISTANCE));
-            Vector const trackDirection = UnitDirection(SubtractVectors(center, lookFrom));
+            center = requestPosition + direction * aheadDistance;
+            lookFrom = requestPosition - direction * BUZZ_REAR_DISTANCE;
+            Vector const trackDirection = UnitDirection(center - lookFrom);
             Vector const right = FormationRight(trackDirection);
             if (right.x == 0.0 && right.y == 0.0 && right.z == 0.0)
             {
@@ -1011,7 +982,7 @@ namespace
             else
             {
                 Vector const up = FormationUp(UnitDirection(right), trackDirection);
-                center = Add(center, Scale(up, BUZZ_TRACK_HEIGHT));
+                center += up * BUZZ_TRACK_HEIGHT;
                 radius = BUZZ_SPHERE_RADIUS;
             }
         }
@@ -1037,12 +1008,12 @@ namespace
         ContentNpcShipParams& leader = blocks->front();
         leader.Position = spawnPosition;
 
-        Vector const forward = UnitDirection(SubtractVectors(spawnPosition, destination));
+        Vector const forward = UnitDirection(spawnPosition - destination);
         Vector const right = UnitDirection(FormationRight(forward));
         Vector const up = FormationUp(right, forward);
         SetBlocksOrientation(blocks, BuildColumnMatrix(right, up, forward));
 
-        leader.Position = Add(leader.Position, Scale(up, BUZZ_LEADER_RISE));
+        leader.Position += up * BUZZ_LEADER_RISE;
 
         RefHandle<CObjListDirective> directive;
         CreateObjListDirective(OBJLIST_GOTO_VEC, &directive.Pointer);
@@ -1199,8 +1170,8 @@ namespace
             int const pick = RandomIndex((int)nearbyLanes.size());
             TradeLane const* other = nearbyLanes[(size_t)pick];
             nearbyLanes.erase(nearbyLanes.begin() + pick);
-            Vector const toStart = Subtract(other->StartPosition, anchor);
-            Vector const toEnd = Subtract(other->EndPosition, anchor);
+            Vector const toStart = other->StartPosition - anchor;
+            Vector const toEnd = other->EndPosition - anchor;
             double const startSq = ((double)toStart.z * toStart.z +
                                     (double)toStart.y * toStart.y) +
                                    (double)toStart.x * toStart.x;

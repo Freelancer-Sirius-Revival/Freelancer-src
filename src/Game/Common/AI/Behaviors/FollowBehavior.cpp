@@ -201,9 +201,7 @@ void CFollowBehavior::UpdateFollowerSteering()
     else
     {
         Vector const rotated = RotateVector(leaderBasis, m_FollowOffset);
-        targetPoint.x = rotated.x + leaderPos.x;
-        targetPoint.y = rotated.y + leaderPos.y;
-        targetPoint.z = rotated.z + leaderPos.z;
+        targetPoint = rotated + leaderPos;
     }
 
     bool updateMatchThrottle = true;

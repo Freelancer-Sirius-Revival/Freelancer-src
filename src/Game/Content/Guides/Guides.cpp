@@ -73,21 +73,11 @@ namespace
     constexpr double WANDER_ZONE_STEP = 1000.0;
     constexpr float WANDER_ZONE_ARRIVAL_RANGE = 250.0f;
 
-    // Retail: 0x06f0bb80
-    Vector Add(Vector const& a, Vector const& b)
-    {
-        Vector out;
-        out.x = a.x + b.x;
-        out.y = a.y + b.y;
-        out.z = a.z + b.z;
-        return out;
-    }
-
     // The point WANDER_OBSTACLE_AVOID_DISTANCE away from the ship on the side without the
     // obstacle.
     Vector GetPointAwayFrom(Vector const& obstacle, Vector const& shipPosition)
     {
-        Vector away = SubtractVectors(shipPosition, obstacle);
+        Vector away = shipPosition - obstacle;
         double const length = std::sqrt(
             ((double)away.x * away.x + (double)away.y * away.y) +
             (double)away.z * away.z);
@@ -98,16 +88,13 @@ namespace
         away.x = (float)(x * WANDER_OBSTACLE_AVOID_DISTANCE);
         away.y = (float)((double)away.y * WANDER_OBSTACLE_AVOID_DISTANCE);
         away.z = (float)((double)away.z * WANDER_OBSTACLE_AVOID_DISTANCE);
-        return Add(shipPosition, away);
+        return shipPosition + away;
     }
 
     // At most WANDER_ZONE_STEP away from the ship.
     Vector GetPointTowards(Vector const& target, Vector const& shipPosition)
     {
-        Vector toward;
-        toward.x = target.x - shipPosition.x;
-        toward.y = target.y - shipPosition.y;
-        toward.z = target.z - shipPosition.z;
+        Vector toward = target - shipPosition;
         double const lengthSquared =
             ((double)toward.z * toward.z + (double)toward.y * toward.y) +
             (double)toward.x * toward.x;
@@ -390,14 +377,14 @@ bool CTargetGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
     Vector originPosition;
     Matrix orientation;
     pub::SpaceObj::GetLocation(m_OriginID, originPosition, orientation);
-    Vector const originDelta = SubtractVectors(GetShipPosition(m_Ship), originPosition);
+    Vector const originDelta = GetShipPosition(m_Ship) - originPosition;
     float const originDistanceSq = (float)(
         ((double)originDelta.z * originDelta.z + (double)originDelta.y * originDelta.y) +
         (double)originDelta.x * originDelta.x);
 
     Vector destinationPosition;
     pub::SpaceObj::GetLocation(m_DestinationID, destinationPosition, orientation);
-    Vector const destinationDelta = SubtractVectors(GetShipPosition(m_Ship), destinationPosition);
+    Vector const destinationDelta = GetShipPosition(m_Ship) - destinationPosition;
     float const destinationDistanceSq = (float)(
         ((double)destinationDelta.z * destinationDelta.z + (double)destinationDelta.y * destinationDelta.y) +
         (double)destinationDelta.x * destinationDelta.x);

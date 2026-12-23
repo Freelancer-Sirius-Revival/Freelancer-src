@@ -311,10 +311,7 @@ float HUDRaySphereClosest(Vector const* origin, Vector const* dir, Vector const*
 {
     Vector const world = TransformPoint(*xform, *center);
 
-    Vector toCenter;
-    toCenter.x = world.x - origin->x;
-    toCenter.y = world.y - origin->y;
-    toCenter.z = world.z - origin->z;
+    Vector toCenter = world - *origin;
 
     float const along = toCenter.x * dir->x + toCenter.z * dir->z + toCenter.y * dir->y;
     float cosine = 1.0f;
@@ -331,15 +328,10 @@ float HUDRaySphereClosest(Vector const* origin, Vector const* dir, Vector const*
                                toCenter.x * toCenter.x);
     }
 
-    Vector gap;
-    gap.x = outRay->x - world.x;
-    gap.y = outRay->y - world.y;
-    gap.z = outRay->z - world.z;
+    Vector gap = *outRay - world;
     float const distance = sqrtf(gap.z * gap.z + gap.y * gap.y + gap.x * gap.x);
     float const scale = radius / distance;
-    outSurface->x = world.x + gap.x * scale;
-    outSurface->y = world.y + gap.y * scale;
-    outSurface->z = world.z + gap.z * scale;
+    *outSurface = world + gap * scale;
 
     if (distance < radius)
     {
@@ -1599,10 +1591,7 @@ unsigned CHUDTargetBase::PickSubTarget(int x, int y, unsigned short* outSubID, i
     Vector unprojected;
     camera->Unproject(&unprojected, screenX, screenY);
     const Vector* const cameraPos = camera->GetPosition();
-    Vector rayEnd;
-    rayEnd.x = unprojected.x + cameraPos->x;
-    rayEnd.y = unprojected.y + cameraPos->y;
-    rayEnd.z = unprojected.z + cameraPos->z;
+    Vector rayEnd = unprojected + *cameraPos;
 
     // The mouse must be over the panel.
     CSpaceCamera const* const uiCamera = Win3DGetCamera();
