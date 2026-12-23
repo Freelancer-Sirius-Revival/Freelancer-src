@@ -183,9 +183,9 @@ struct PlayerData
     // class than the ship can mount.
     bool EquipmentExceedsShipSpecs() const;
     bool EquipmentNotSoldOnBase() const;
-    // Cash and the prices of the equipment and 80 % of the hull at the current base, at most
+    // Cash and the prices of the equipment and 80 % of the hull at the current base, also above
     // max_cash of [Economy]. 0 away from a base.
-    int TotalEquipmentValue() const;
+    long long TotalEquipmentValue() const;
     bool HoldOverCapacity() const;
 
     // Visits from loot drops wait in PendingVisits until the player leaves the system or is
@@ -369,7 +369,7 @@ public:
 
     // The value of the equipment at the last landing and the cash earned since then. The cheat
     // test compares it with the value of the equipment.
-    int TotalEarned;
+    long long TotalEarned;
 
     unsigned int ClientID;            // 0 for a free slot
 

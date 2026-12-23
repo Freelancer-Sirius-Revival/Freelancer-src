@@ -41,7 +41,7 @@ unsigned int __cdecl ServerPluginAddEquipment(unsigned int clientID, unsigned in
     if (hardpoint != nullptr)
         mountedAt.Value = StringAlloc(hardpoint, false);
 
-    int const oldValue = player->TotalEquipmentValue();
+    long long const oldValue = player->TotalEquipmentValue();
     unsigned short const equipID = player->AddEquipment(archID, mountedAt, count, health,
                                                         hardpoint != nullptr, mission != 0,
                                                         /*notify*/true);
@@ -67,7 +67,7 @@ int __cdecl ServerPluginSetEquipment(unsigned int clientID, void const* equipmen
     PlayerData* const player = DockedPlayer(clientID);
     if (player == nullptr || equipment == nullptr)
         return 0;
-    int const oldValue = player->TotalEquipmentValue();
+    long long const oldValue = player->TotalEquipmentValue();
     player->LoadEquipment(*static_cast<EquipDescList const*>(equipment));
     player->TotalEarned += player->TotalEquipmentValue() - oldValue;
     player->EquipSnapshot = player->Equipment;
