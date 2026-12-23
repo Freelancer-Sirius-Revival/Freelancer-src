@@ -19,6 +19,7 @@
 class CContentNpcShip;
 class CRandomMissionObject;
 struct CContentPlayerState;
+struct LootAcquiredMessage;
 
 class CRmSolarMessage : public CStateMachineMessage
 {
@@ -223,6 +224,16 @@ public:
                         unsigned int parentID, RmRecordState state, unsigned int holderID);
 
     CRmOwnedRecordList Records;
+
+private:
+    // Takes the loot from its holder and creates it again next to the ship. It keeps its record.
+    void DropLoot(CRmLootMessage const& drop);
+    void OnObjectDestroyed(ObjectDestroyedMessage const& destroyed);
+    void OnLootAcquired(LootAcquiredMessage const& acquired);
+    // Reports to the owner when record was the last critical loot in space.
+    void ReportCriticalLootGone(CRmLootRecord const* record, unsigned int shipID);
+    void OnDockEvent(pub::Controller::DockEventMessage const& dock);
+    void OnSystemUnloaded(unsigned int systemID);
 };
 
 // Fires when at most this many hostile ships are alive.
@@ -327,6 +338,19 @@ protected:
     std::list<CMissionObjective*>::iterator ObjectiveListPosition(
         std::vector<CRmObjective*>::iterator where);
 
+private:
+    // Everything but the position and the directives.
+    void FillShipParams(RmShipGroup const& group, CRmShipSpawn const& ship,
+                        ContentNpcShipParams* params);
+    // The object is not known yet.
+    CRmShipRecord MakeShipRecord(RmShipGroup const& group, CRmShipSpawn const& ship);
+    // Completes the records with the created ships, sets the pilots' jobs and copies the records
+    // to the ship machine. Both lists have the same order.
+    void AddSpawnedShips(std::vector<CRmShipRecord>* records,
+                         std::list<CContentNpcShip*> const& created);
+    void SetSpawnedAttitudes(std::vector<CRmShipRecord> const& records);
+
+protected:
     CRmSolarMachine* m_Solars = nullptr;              // owned by the group
     CRmShipMachine* m_Ships = nullptr;                // owned by the group
     CRmLootMachine* m_Loot = nullptr;                 // owned by the group
