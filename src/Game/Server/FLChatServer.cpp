@@ -729,13 +729,11 @@ namespace
             ChatNotice(__LINE__, "Console group chat attempted. Feature is not implemented.\n");
         }
     }
-} // namespace
 
-// Retail: 0x06d191b0
-void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, ChatID target, int systemID)
-{
-    if (!s_ChatCommandsBuilt)
+    void ChatCommands_Build()
     {
+        if (s_ChatCommandsBuilt)
+            return;
         // [^\n] stands for '.', which would also exclude '\r'.
         const std::wstring space = ChatCommand_SpaceClass();
         s_ChatCommands.push_back(ChatCommand_Make((L"^echo" + space + L"+([^\n]*)").c_str(), ChatCommand_Echo));
@@ -751,6 +749,25 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
                                                   ChatCommand_Teleport));
         s_ChatCommandsBuilt = true;
     }
+} // namespace
+
+// Decomp-only.
+bool Server_IsChatCommand(const wchar_t* text)
+{
+    ChatCommands_Build();
+    for (const ChatCommand& command : s_ChatCommands)
+    {
+        if (command.Pattern != nullptr &&
+            std::regex_search(text, *command.Pattern, std::regex_constants::match_continuous))
+            return true;
+    }
+    return false;
+}
+
+// Retail: 0x06d191b0
+void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, ChatID target, int systemID)
+{
+    ChatCommands_Build();
 
     // {type, player id}
     if (target.ID == ChatAddress::GROUP_CONTROL)

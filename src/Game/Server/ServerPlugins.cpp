@@ -15,6 +15,8 @@
 #include "Common/PluginHost.h"
 #include "Common/RenderDisplayList.h"
 #include "ServerInternal.h"
+#include "GF/BaseDB.h"
+#include "SaveGame.h"
 
 #include <cstring>
 #include <cwchar>
@@ -59,7 +61,8 @@ namespace
 
     bool Run(DecompServerHook hookID, DecompHookStep step, void* args)
     {
-        bool const refusable = hookID == DECOMP_SERVER_SUBMIT_CHAT;
+        bool const refusable = hookID == DECOMP_SERVER_SUBMIT_CHAT ||
+                               (hookID >= DECOMP_SERVER_LOGIN && hookID <= DECOMP_SERVER_TERMINATE_TRADE);
         return PluginHost::RunHooks(s_Host, (unsigned int)hookID, step, args, refusable) ==
                DECOMP_SKIP;
     }
@@ -146,6 +149,36 @@ namespace
         return loadout != nullptr ? loadout->ShipArchetypeID : 0;
     }
 
+    int __cdecl IsChatCommand(const wchar_t* text)
+    {
+        return text != nullptr && Server_IsChatCommand(text) ? 1 : 0;
+    }
+
+    int __cdecl GetCharacterFileName(const wchar_t* characterName, char* fileName, unsigned int size)
+    {
+        if (characterName == nullptr || characterName[0] == L'\0' || fileName == nullptr)
+            return 0;
+        char name[MAX_PATH];
+        Server_AccountDirName(name, characterName);
+        return strcpy_s(fileName, size, name) == 0 ? 1 : 0;
+    }
+
+    unsigned int __cdecl GetGoodsForSale(unsigned int baseID, unsigned int* goods, unsigned int capacity)
+    {
+        BaseEntry const* const entry = IsSetID(baseID) ? GetBaseDB()->FindBase(baseID) : nullptr;
+        if (entry == nullptr || goods == nullptr)
+            return 0;
+        unsigned int count = 0;
+        for (auto const& [goodID, marketGood] : entry->Data->Market)
+        {
+            bool const sold = marketGood.Type == TRANSACTION_BUY_AND_SELL ||
+                              marketGood.Type == TRANSACTION_SALE_ONLY;
+            if (sold && count < capacity)
+                goods[count++] = marketGood.GoodID;
+        }
+        return count;
+    }
+
     DecompServerApi const SERVER_API_TABLE = {
         sizeof(DecompServerApi),
         SendChat,
@@ -155,6 +188,9 @@ namespace
         SaveGame,
         MovePlayer,
         GetLoadoutArchetype,
+        IsChatCommand,
+        GetCharacterFileName,
+        GetGoodsForSale,
     };
 } // namespace
 
@@ -201,6 +237,11 @@ void ServerPluginsConnect(unsigned int clientID, DecompHookStep step)
         return;
     DecompServerConnectArgs args = {sizeof(args), clientID};
     Run(DECOMP_SERVER_CONNECT, step, &args);
+}
+
+bool ServerPluginsClientCall(DecompServerHook hookID, DecompHookStep step, DecompServerCallArgs& args)
+{
+    return HasHook(hookID, step) && Run(hookID, step, &args);
 }
 
 bool ServerPluginsSubmitChatBefore(ServerPluginsChatLine& line, ChatID sender, unsigned long size,

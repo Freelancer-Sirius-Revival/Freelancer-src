@@ -1,0 +1,84 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 18
+VisualStudioVersion = 18.0.0.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "FLHook", "project\FLHook.vcxproj", "{3E4F7A21-8C55-4D0B-A6E2-5B9C1D7F2A10}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AFK", "plugins\afk\AFK.vcxproj", "{9B2C6E14-3F7A-4A58-8D1E-2C4B6A9F0E31}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "autobuy", "plugins\autobuy\autobuy.vcxproj", "{7DB58572-6D80-5035-B0D0-42251E0604AD}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "betting", "plugins\betting\betting.vcxproj", "{ECFC8BDE-43BB-5B5E-8119-31487C5756AC}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "bountyhunt", "plugins\bountyhunt\bountyhunt.vcxproj", "{0E1159BA-E2F1-502F-A111-5C208506F00C}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "cash_manager", "plugins\cash_manager\cash_manager.vcxproj", "{B2645210-D979-5DFC-9EC4-2FF14E2ECF6D}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "condata", "plugins\condata\condata.vcxproj", "{38DFC376-2DA4-57AB-BE75-CCC493CDE00B}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "crash_catcher", "plugins\crash_catcher\crash_catcher.vcxproj", "{94E1EE0F-A684-534C-9E9F-4E6F3587D993}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "kill_tracker", "plugins\kill_tracker\kill_tracker.vcxproj", "{7C8DB8AD-51D0-5019-ABE5-382C3819BCAE}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "mark", "plugins\mark\mark.vcxproj", "{E66778E9-A0FA-5F22-9C44-C357C90573A8}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "message", "plugins\message\message.vcxproj", "{819E0402-43E1-5722-A978-1301F86D145A}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "misc_commands", "plugins\misc_commands\misc_commands.vcxproj", "{055F4816-AD03-571F-BE22-33A6FDC1D6E0}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "rename", "plugins\rename\rename.vcxproj", "{9B050C20-AD2E-5BEE-B122-6DEDD8CC11CC}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "restarts", "plugins\restarts\restarts.vcxproj", "{18F9E248-ABE7-5412-A749-30825CCCB961}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "sound_manager", "plugins\sound_manager\sound_manager.vcxproj", "{1E14A866-77DA-59DF-81D0-4CE16DB47775}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "stats", "plugins\stats\stats.vcxproj", "{6F5F6ADA-7AC6-5E34-A3E0-596E39E23F41}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x86 = Debug|x86
+		Release|x86 = Release|x86
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{3E4F7A21-8C55-4D0B-A6E2-5B9C1D7F2A10}.Debug|x86.ActiveCfg = Debug|Win32
+		{3E4F7A21-8C55-4D0B-A6E2-5B9C1D7F2A10}.Debug|x86.Build.0 = Debug|Win32
+		{3E4F7A21-8C55-4D0B-A6E2-5B9C1D7F2A10}.Release|x86.ActiveCfg = Release|Win32
+		{3E4F7A21-8C55-4D0B-A6E2-5B9C1D7F2A10}.Release|x86.Build.0 = Release|Win32
+		{9B2C6E14-3F7A-4A58-8D1E-2C4B6A9F0E31}.Debug|x86.ActiveCfg = Debug|Win32
+		{9B2C6E14-3F7A-4A58-8D1E-2C4B6A9F0E31}.Debug|x86.Build.0 = Debug|Win32
+		{9B2C6E14-3F7A-4A58-8D1E-2C4B6A9F0E31}.Release|x86.ActiveCfg = Release|Win32
+		{9B2C6E14-3F7A-4A58-8D1E-2C4B6A9F0E31}.Release|x86.Build.0 = Release|Win32
+		{7DB58572-6D80-5035-B0D0-42251E0604AD}.Debug|x86.ActiveCfg = Debug|Win32
+		{7DB58572-6D80-5035-B0D0-42251E0604AD}.Release|x86.ActiveCfg = Release|Win32
+		{ECFC8BDE-43BB-5B5E-8119-31487C5756AC}.Debug|x86.ActiveCfg = Debug|Win32
+		{ECFC8BDE-43BB-5B5E-8119-31487C5756AC}.Release|x86.ActiveCfg = Release|Win32
+		{0E1159BA-E2F1-502F-A111-5C208506F00C}.Debug|x86.ActiveCfg = Debug|Win32
+		{0E1159BA-E2F1-502F-A111-5C208506F00C}.Release|x86.ActiveCfg = Release|Win32
+		{B2645210-D979-5DFC-9EC4-2FF14E2ECF6D}.Debug|x86.ActiveCfg = Debug|Win32
+		{B2645210-D979-5DFC-9EC4-2FF14E2ECF6D}.Release|x86.ActiveCfg = Release|Win32
+		{38DFC376-2DA4-57AB-BE75-CCC493CDE00B}.Debug|x86.ActiveCfg = Debug|Win32
+		{38DFC376-2DA4-57AB-BE75-CCC493CDE00B}.Release|x86.ActiveCfg = Release|Win32
+		{94E1EE0F-A684-534C-9E9F-4E6F3587D993}.Debug|x86.ActiveCfg = Debug|Win32
+		{94E1EE0F-A684-534C-9E9F-4E6F3587D993}.Release|x86.ActiveCfg = Release|Win32
+		{7C8DB8AD-51D0-5019-ABE5-382C3819BCAE}.Debug|x86.ActiveCfg = Debug|Win32
+		{7C8DB8AD-51D0-5019-ABE5-382C3819BCAE}.Release|x86.ActiveCfg = Release|Win32
+		{E66778E9-A0FA-5F22-9C44-C357C90573A8}.Debug|x86.ActiveCfg = Debug|Win32
+		{E66778E9-A0FA-5F22-9C44-C357C90573A8}.Release|x86.ActiveCfg = Release|Win32
+		{819E0402-43E1-5722-A978-1301F86D145A}.Debug|x86.ActiveCfg = Debug|Win32
+		{819E0402-43E1-5722-A978-1301F86D145A}.Release|x86.ActiveCfg = Release|Win32
+		{055F4816-AD03-571F-BE22-33A6FDC1D6E0}.Debug|x86.ActiveCfg = Debug|Win32
+		{055F4816-AD03-571F-BE22-33A6FDC1D6E0}.Release|x86.ActiveCfg = Release|Win32
+		{9B050C20-AD2E-5BEE-B122-6DEDD8CC11CC}.Debug|x86.ActiveCfg = Debug|Win32
+		{9B050C20-AD2E-5BEE-B122-6DEDD8CC11CC}.Release|x86.ActiveCfg = Release|Win32
+		{18F9E248-ABE7-5412-A749-30825CCCB961}.Debug|x86.ActiveCfg = Debug|Win32
+		{18F9E248-ABE7-5412-A749-30825CCCB961}.Release|x86.ActiveCfg = Release|Win32
+		{1E14A866-77DA-59DF-81D0-4CE16DB47775}.Debug|x86.ActiveCfg = Debug|Win32
+		{1E14A866-77DA-59DF-81D0-4CE16DB47775}.Release|x86.ActiveCfg = Release|Win32
+		{6F5F6ADA-7AC6-5E34-A3E0-596E39E23F41}.Debug|x86.ActiveCfg = Debug|Win32
+		{6F5F6ADA-7AC6-5E34-A3E0-596E39E23F41}.Release|x86.ActiveCfg = Release|Win32
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

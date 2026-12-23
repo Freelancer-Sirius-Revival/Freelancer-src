@@ -68,6 +68,7 @@ Each scenario lists its tiers in `[probe] tier`. `pass <name> [<name> ...]` runs
 | `mp` | quick + `mp_*` and `decompext_mp*` with the tier | server and network code |
 | `full` | every scenario of the areas and of `engine`, and `space_light_count` | before a merge commit of a wave; after changes to packet handling, physics, save files or startup order |
 | `engine` | `client_channels`, `client_joint_dump`, `client_lane_entry`, `client_audio_focus` | after changes to playback, joint blocks, lane entry effects or background audio |
+| `flhook` | `mp_flhook_*` | after changes to `plugins/flhook` or to the server's part of the plugin interface; needs the build of `plugins/flhook/FLHook.sln`; never part of the other passes |
 | `compat` | `compat_original_server` | on request and before a release; never part of the other passes |
 | `guide` | `scene_*`, `space_flight_video`, `space_frame_dissect`, `menu_rp9_wireframe`, `space_save_pilot` | the pictures and clips of the guides |
 | `measure` | `mp_position_updates`, `mp_connection_lifecycle`, `intro_movies` | on request: scenes whose value is a measurement by hand (`update_pacing.py`, `docs/architecture/server-connection-lifecycle.md`), whose checks run in `mp_lane_ride` and `mp_session`; `intro_movies` after changes to `movie.dll` |
@@ -299,6 +300,7 @@ The entries of this table can repeat and are undone after the run.
 |---|---|
 | `stage_file = <src> -> <dst>` | Copies a file below `.staging/`, not into `DATA`, `bin` or `EXE`. The game reads `fl_probe_msn/x.ini` as `..\fl_probe_msn\x.ini`. |
 | `exe_file = <src> -> <name>` | Copies a file beside the staged EXE, for example a settings file. No EXE, no PDB, a DLL only with the name `fl_probe_*.dll`. |
+| `test_plugin = <name>`, `test_plugin = <name> -> <path>` | Builds `fl_probe/test_plugins/<name>.cpp` into `fl_probe_<name>.dll` and puts it beside the staged EXE, or at `<path>` below the staged `bin`. |
 | `decomp_extended = [Section] key = value` | A line of the settings file beside the EXE. State every setting the scenario depends on. `--setting` replaces a line of the same key. Not together with an `exe_file` of that name. |
 | `data_file = <src> -> <dst>` | Adds or replaces a file below `DATA` for this run. |
 | `data_append`, `data_prepend` | The same form: adds the source after or before the game's text. `data_prepend` is for files where the first section of a nickname counts. |
@@ -487,6 +489,7 @@ guide_not_followed.fail_text_id = 0x44160000
 | `server....`, `idle....` | The log of the server, or of the connections without login. |
 | `net_blocked.allow = <pattern>, ...` | Refused network targets that do not fail the run; both processes, `server.net_blocked.allow` only the server. |
 | `spew.contains`, `spew.lacks`, `spew.once` | A line of the game's log file has the text; none has it; exactly one has it. |
+| `server.spew.contains`, `server.spew.lacks`, `server.spew.once` | The same for the console log of FLServer (`<scenario>.server_console.txt`), which has the lines of its plugins. |
 | `exit_code` | The game's exit code (0). With this key the game may end before its first 3D frame. |
 
 - Numbers are decimal or `0x` hex. `>=`, `<=`, `>` and `<` before a number compare with it. Other values are text without case; `*` is any text, `?` one character.
@@ -510,6 +513,8 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `plugin_*.ini`, `console_*.ini` | Plugin interface (`src/include/Decomp/Plugin.h`) and single player console (`plugins/console/`). |
 | `options_timing.ini` | Time to open the Options screen and change its page. |
 | `mp_*.ini` | Sessions with FLServer on this machine: join, trade, launch, dock, position reports, missiles, turret fire, a gun that is shot off, report checks, ship purchases, connection limits. |
+| `mp_plugin_load.ini` | A server plugin (`fl_probe/test_plugins/sample_server.cpp`): every server hook runs, an answer from the plugin, a dropped chat line. |
+| `mp_flhook_*.ini` | FLHook (`plugins/flhook`) on the dedicated server. |
 | `compat_original_server.ini` | The decomp's client on the original game's server. |
 | `scene_*.ini`, `space_flight_video.ini`, `space_frame_dissect.ini`, `space_save_pilot.ini`, `menu_rp9_wireframe.ini` | Pictures and clips of the guides. |
 | `space_light_count.ini` | Lights per object above the original's limit of four. |

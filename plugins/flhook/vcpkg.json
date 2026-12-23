@@ -1,0 +1,11 @@
+{
+    "name": "flhook-decomp-port",
+    "version-string": "4.0.33-decomp",
+    "builtin-baseline": "6ade29bbd5a4c7e99439ec52adbc63c073953a57",
+    "dependencies": [
+        "magic-enum",
+        "nlohmann-json",
+        "refl-cpp",
+        "spdlog"
+    ]
+}

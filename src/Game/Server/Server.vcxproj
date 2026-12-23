@@ -99,6 +99,7 @@
     <ClCompile Include="Dlls.cpp" />
     <ClCompile Include="SrvMisc.cpp" />
     <ClCompile Include="ServerPlugins.cpp" />
+    <ClCompile Include="ServerPluginCalls.cpp" />
     <ClCompile Include="Space\PubSpace.cpp" />
     <ClCompile Include="GF\PubGF.cpp" />
   </ItemGroup>

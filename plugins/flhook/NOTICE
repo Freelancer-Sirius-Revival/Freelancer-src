@@ -1,0 +1,141 @@
+FLHook for the decomp
+=====================
+
+This folder holds a port of FLHook to the decomp's plugin interface. FLHook is free software under
+the GNU General Public License version 3 (LICENSE in this folder); this folder, with every change
+listed here, is distributed under the same licence. Nothing in this folder is part of the decomp's
+public domain code, and the decomp's src folder includes no file of it.
+
+Source
+------
+
+HD Edition's fork of FLHook (FLHDE/FLHook, the 4.0.33 line), commit
+a21e6902b7ea35d0e554f81ee5c0fd7d6245052b. The files taken from it are those this port compiles,
+first committed unchanged ("FLHook (HD Edition fork) files for the pilot, unchanged").
+
+The files for the rest of the port were added the same way ("FLHook (HD Edition fork) files for the
+rest of the port, unchanged"), with the 14 other plugins of HD Edition's FLHook. Files that are not in
+project/FLHook.vcxproj or FLHook.sln yet are unchanged and not compiled. The plugins' .vcxproj files are
+those of this port.
+
+source/Hooks/ServerCalls.cpp is not a file of the fork: it is lines 1-5, 288-689 and 734-907 of the fork's
+source/HkClientServerInterface.cpp (the inner functions of the other IServerImpl hooks).
+
+source/Hooks/ServerHooks.cpp is not a file of the fork: it is lines 1-5, 44-287, 690-734, 908-953,
+3483-3598, 5044-5069 and 5147-5286 of the fork's source/HkClientServerInterface.cpp (the hooks of
+IServerImpl::Update, OnConnect, SubmitChat, Startup and Shutdown, with their inner functions).
+
+Files of this port (new, under the same licence)
+-------------------------------------------------
+
+port/GameTypes.hpp     the decomp's headers in place of FLHook's SDK includes (FLCoreCommon.h and
+                       others), and the names FLHook uses for the decomp's types (Players,
+                       CHAT_ID, INI_Reader, Archetype::Equipment and others)
+port/DecompApi.hpp/.cpp the decomp's host table: log, chat (SubmitChat, SendChat), RDL from XML
+                       and back to text, the server's command check, the FLHook.dll import check
+port/DecompHost.cpp    the plugin's exports (DecompPluginAttach, DecompPluginDetach) and the hook
+                       functions that call FLHook's handlers
+port/PilotStubs.cpp    FLHook helpers this port does not compile yet: each logs once that it is
+                       not ported and fails
+project/FLHook.vcxproj, plugins/afk/AFK.vcxproj, FLHook.sln, Directory.Build.props,
+Directory.Build.targets, vcpkg.json, vcpkg_install.cmd, triplets/x86-windows-decomp.cmake,
+.gitignore              the build
+README.md, NOTICE
+
+Changes to FLHook's files
+-------------------------
+
+"Behind the switch" means: the lines stay in the file inside #if FLHOOK_PORT_FULL ... #endif and
+are not compiled.
+
+include/Tools/Hk.hpp
+  - The st6 declarations and the four SDK includes replaced by port/GameTypes.hpp.
+include/Tools/Deps.hpp
+  - The SQLite and jpcre2 includes and the pcre2 library pragmas behind the switch.
+  - magic_enum_iostream.hpp included (newer magic_enum has the stream operators there).
+include/FLHook.hpp
+  - disableCharfileEncryption is a std::optional<bool> (see Serializer.hpp).
+  - DataManager and the externs of FLServer's addresses (cdpSrv to OldClient) behind the switch.
+  - New setting General::consoleWindow (default true): false opens no console window.
+source/Settings.cpp
+  - consoleWindow added to the reflected fields of General.
+source/Global.hpp
+  - New declarations: FLHookInit_Plugins, the IServerImplHook handlers of the decomp's hooks
+    (Startup_Before/After, Shutdown, Update_Before/After, OnConnect_Before/After,
+    SubmitChat_Before/After) and IChatHook::Deliver.
+source/FLHook.cpp
+  - Removed: DllMain, the st6 allocator definitions, the exception filter, the loading of the
+    plugin libraries and pcre2, DataManager, character and personality loading, the patching of
+    the client interface, the module handle checks, the self-unload thread.
+  - FLHookInit_Pre opens the console window only with consoleWindow true; the plugin loading part
+    moved into FLHookInit_Plugins.
+  - FLHookUnload frees the console only when it was opened; FLHookShutdown no longer unloads the
+    DLL itself (the server does).
+  - Bug fix: two catch (char*) blocks caught nothing, since LoadSettings and InitHookExports throw
+    std::runtime_error; they catch std::runtime_error.
+source/Tools/Console.cpp
+  - Every console line is also written to the server's log (DecompApi::Log).
+source/Hooks/ServerHooks.cpp (see Source)
+  - The notice about the purpose of the port behind "FLHook Ready".
+  - The memory-patched IServerImpl wrappers replaced by the handlers of the decomp's hooks;
+    SubmitChat keeps a stack of the lines in progress so that its after-hooks match its
+    before-hooks; a line FLHook handled itself runs no after-hooks of FLHook's plugins.
+  - Timers other than ProcessPendingCommands behind the switch (kick, NPC and F1 checks, temporary
+    bans, the resolver).
+  - The server load and player count of Update set to 0 (no FLServer data pointer).
+  - SubmitChat__Inner takes the line's text from the hook (null for non-text lines, which pass);
+    a command line the server knows (DecompServerApi::IsChatCommand) counts as found, so
+    suppressInvalidCommands does not drop the server's own commands.
+  - Bug fix: an empty chat line read buffer[0] of an empty string.
+  - OnConnect kicks a refused client through ForceClientLogout.
+  - The mail and temporary ban includes removed.
+source/HkIChatServer.cpp
+  - The asm hook of IChat::SendChat replaced by IChatHook::Deliver, the decomp's CHAT_DELIVER hook;
+    the RDL is turned into text through Common.dll's CBinaryRDLReader.
+  - Bug fix: every message sent while a chat line was handled was taken for the sender's own
+    "<name>: <text>" line and sent again in FLHook's format, which garbled the server's answers to
+    its own commands (/echo, /invite and the others), and read past the end of a message shorter
+    than the sender's name. Only the sender's own line is reformatted or ignored now.
+source/Helpers/Message.cpp
+  - Msg, MsgS and MsgU submit through the host (DecompApi::SubmitChat); FMsgEncodeXML encodes
+    through the host's RdlFromXml; FMsgSendChat sends through the host's SendChat.
+  - INI_Reader method names to the decomp's (Open, ReadHeader and the others).
+  - Bug fix: GetWStringFromIdS read past the list of string DLLs for an id of a DLL not loaded.
+source/Helpers/Client.cpp
+  - Player database and account names to the decomp's (TraverseActive, ClientID, SystemID, Name);
+    GetAccountDirName takes the folder name from the account's DirectoryPath.
+  - LockAccountAccess, GetInspect and GetEqType (memory addresses of the original DLLs) behind the
+    switch.
+  - GetCharFileName and GetItemsForSale ask the server (GetCharacterFileName, GetGoodsForSale) instead
+    of calling and patching Server.dll. GetCharFileName returns the name without the zeros behind it.
+source/Helpers/Player.cpp
+  - Everything but GetSystem behind the switch.
+source/Helpers/Math.cpp
+  - MatrixToQuaternion to MatrixToEuler behind the switch.
+source/Features/Timers.cpp
+  - The temporary ban include and the timer functions after CTimer::stop behind the switch.
+source/Features/UserCommands.cpp
+  - Mail commands and their table rows behind the switch; player database names to the decomp's.
+  - Invite_Player submits /i through the host, past FLHook's own chat hook as the original did.
+source/Features/PluginManager.cpp
+  - A plugin DLL that imports FLHook.dll (compiled for another FLHook) is refused with an ERR
+    line before it is loaded.
+include/Tools/Serialization/Serializer.hpp
+  - std::optional<bool>: a setting that the file may leave out and that is not written while empty.
+source/CCmds.cpp
+  - The admin commands (CmdGetCash to CmdHelp) and ExecuteCommandString behind the switch; the
+    stub answers that admin commands are not ported yet.
+  - Bug fix: ArgCharname (the "target" argument) returned nothing when the admin's target was a
+    player, and read the value of the error when it was not (two inverted has_error checks).
+source/Tools.cpp, source/HkInit.cpp
+  - INI_Reader method names to the decomp's; GetUserDataPath from the decomp's Common.dll.
+source/HkInit.cpp
+  - The memory patches and the addresses of FLServer, Server.dll and RemoteClient.dll behind the
+    switch (InitHookExports' patch part, the refire and undock patches, PatchClientImpl, the
+    restore part of UnloadHookExports).
+  - HookRehashed passes disableCharfileEncryption and maxGroupSize to the server's settings
+    ([Saves] encrypt_saves, [Group] max_members) instead of patching Server.dll,
+    disableCharfileEncryption only when FLHook.json has the key.
+  - DamageList::inflictorPlayerId to the decomp's InflictorOwner.
+plugins/afk/Afk.cpp
+  - Bug fix: /back removed the first away player from the list instead of the caller.

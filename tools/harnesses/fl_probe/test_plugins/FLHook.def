@@ -1,0 +1,5 @@
+; The import library FLHook.lib for hd_import.cpp: one function of a DLL named FLHook.dll, as
+; plugins built for HD Edition's FLHook import it.
+LIBRARY FLHook.dll
+EXPORTS
+    FlProbeFlhookImport

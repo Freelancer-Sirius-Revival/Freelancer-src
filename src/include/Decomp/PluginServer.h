@@ -39,6 +39,62 @@ typedef enum DecompServerHook
     /* BEFORE and AFTER: a client has connected (IServerImpl::OnConnect). Payload
      * DecompServerConnectArgs. */
     DECOMP_SERVER_CONNECT = 5,
+    /* The calls of a client, and the same calls the server makes for a client. BEFORE, refusable:
+     * SKIP leaves out the action of the server. AFTER runs in both cases. Payload
+     * DecompServerCallArgs, with the fields each comment names. Info is a record of
+     * Server/IServerTypes.h. */
+    /* Info LoginInfo. */
+    DECOMP_SERVER_LOGIN = 6,
+    /* Value FLConnection. BEFORE: the player is still there. */
+    DECOMP_SERVER_DISCONNECT = 7,
+    /* The client asks for its list of characters. Value 1: an empty list. */
+    DECOMP_SERVER_CHARACTER_INFO_REQUEST = 8,
+    /* Info CharacterID. */
+    DECOMP_SERVER_CHARACTER_SELECT = 9,
+    /* Info CreateCharacterInfo. */
+    DECOMP_SERVER_CREATE_CHARACTER = 10,
+    /* Info CharacterID. */
+    DECOMP_SERVER_DESTROY_CHARACTER = 11,
+    /* ObjectID the base. */
+    DECOMP_SERVER_BASE_ENTER = 12,
+    /* ObjectID the base. */
+    DECOMP_SERVER_BASE_EXIT = 13,
+    /* Info GFGoodSellInfo. */
+    DECOMP_SERVER_GOOD_SELL = 14,
+    /* ObjectID the new ship. */
+    DECOMP_SERVER_PLAYER_LAUNCH = 15,
+    /* ObjectID the ship, Value the object it left. ClientID 0. */
+    DECOMP_SERVER_LAUNCH_COMPLETE = 16,
+    /* ObjectID the ship, Value the system. ClientID 0. */
+    DECOMP_SERVER_JUMP_IN_COMPLETE = 17,
+    /* ObjectID the ship. */
+    DECOMP_SERVER_SYSTEM_SWITCH_OUT_COMPLETE = 18,
+    /* ObjectID the ship, Info SPObjUpdateInfo. */
+    DECOMP_SERVER_SHIP_UPDATE = 19,
+    /* Info SPMunitionCollisionInfo. */
+    DECOMP_SERVER_MUNITION_COLLISION = 20,
+    /* ObjectID the ship, Info SetTargetInfo. */
+    DECOMP_SERVER_SET_TARGET = 21,
+    /* ObjectID the ship, Info ActivateEquipInfo. */
+    DECOMP_SERVER_ACTIVATE_EQUIP = 22,
+    /* ObjectID the ship, Info ActivateCruiseInfo. */
+    DECOMP_SERVER_ACTIVATE_CRUISE = 23,
+    /* ObjectID the ship, Info ActivateThrustersInfo. */
+    DECOMP_SERVER_ACTIVATE_THRUSTERS = 24,
+    /* ObjectID the ship, Info GoTradelaneInfo. */
+    DECOMP_SERVER_GO_TRADELANE = 25,
+    /* ObjectID the ship, Value and SecondValue the rings. */
+    DECOMP_SERVER_STOP_TRADELANE = 26,
+    /* ObjectID the ship, Info TractorObjectsInfo. */
+    DECOMP_SERVER_TRACTOR_OBJECTS = 27,
+    /* ObjectID the ship, Info JettisonCargoInfo. */
+    DECOMP_SERVER_JETTISON_CARGO = 28,
+    /* Info the request, Value its size in bytes. */
+    DECOMP_SERVER_REQUEST_BEST_PATH = 29,
+    /* ObjectID the other client. */
+    DECOMP_SERVER_INITIATE_TRADE = 30,
+    /* Value TradeEndReason. */
+    DECOMP_SERVER_TERMINATE_TRADE = 31,
     DECOMP_SERVER_HOOK_COUNT
 } DecompServerHook;
 
@@ -95,6 +151,19 @@ typedef struct DecompServerConnectArgs
     unsigned int ClientID;
 } DecompServerConnectArgs;
 
+typedef struct DecompServerCallArgs
+{
+    unsigned int Size;
+    /* The client, or 0 for the two calls that name only a ship. */
+    unsigned int ClientID;
+    unsigned int ObjectID;
+    unsigned int Value;
+    unsigned int SecondValue;
+    const void* Info;
+    /* AFTER: 1 when a BEFORE hook refused the call. */
+    int Skipped;
+} DecompServerCallArgs;
+
 #define DECOMP_PLAYER_NAME_CHARS 32
 
 typedef struct DecompPlayerInfo
@@ -147,6 +216,17 @@ typedef struct DecompServerApi
                              const float position[3], const float orientation[9]);
     /* The ship archetype the archetype line of loadout loadoutID names, else 0. */
     unsigned int(__cdecl* GetLoadoutArchetype)(unsigned int loadoutID);
+    /* 1 when the server handles text, a chat line without its leading '/', as one of its own
+     * chat commands (such as invite, join or teleport), else 0. */
+    int(__cdecl* IsChatCommand)(const wchar_t* text);
+    /* Writes the file name of a character, without a folder and ".fl", to fileName (size in bytes).
+     * The character need not exist. Returns 0 when the name is empty or does not fit. */
+    int(__cdecl* GetCharacterFileName)(const wchar_t* characterName, char* fileName,
+                                       unsigned int size);
+    /* Writes the ids of all goods that the base sells, equipment and ships too, to goods and
+     * returns their number. Goods past capacity are left out. */
+    unsigned int(__cdecl* GetGoodsForSale)(unsigned int baseID, unsigned int* goods,
+                                           unsigned int capacity);
 } DecompServerApi;
 
 #ifdef __cplusplus

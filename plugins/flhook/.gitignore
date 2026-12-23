@@ -1,0 +1,4 @@
+# vcpkg output and caches (vcpkg.json and the build files are kept).
+vcpkg_installed/
+.vcpkg/
+obj/

@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <ProjectGuid>{3E4F7A21-8C55-4D0B-A6E2-5B9C1D7F2A10}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>FLHook</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <!-- bin\flhook_server.dll: the decomp's server plugin "flhook" ([Plugins] server). Its
+         import library, which FLHook's plugins link, stays in obj\lib. -->
+    <TargetName>flhook_server</TargetName>
+    <LinkIncremental>false</LinkIncremental>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <PreprocessorDefinitions>FLHOOK;SERVER;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(FlhookRoot)source;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <ImportLibrary>$(FlhookRoot)obj\lib\$(Configuration)\$(TargetName).lib</ImportLibrary>
+      <AdditionalDependencies>Server.lib;Common.lib;RemoteClient.lib;spdlog.lib;Ws2_32.lib;psapi.lib;dbghelp.lib;user32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies Condition="'$(Configuration)'=='Release'">fmt.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies Condition="'$(Configuration)'!='Release'">fmtd.lib;spdlogd.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="..\port\DecompHost.cpp" />
+    <ClCompile Include="..\port\DecompApi.cpp" />
+    <ClCompile Include="..\port\PilotStubs.cpp" />
+    <ClCompile Include="..\source\blowfish.cpp" />
+    <ClCompile Include="..\source\CCmds.cpp" />
+    <ClCompile Include="..\source\CConsole.cpp" />
+    <ClCompile Include="..\source\CInGame.cpp" />
+    <ClCompile Include="..\source\CSocket.cpp" />
+    <ClCompile Include="..\source\Exceptions.cpp" />
+    <ClCompile Include="..\source\Features\Error.cpp" />
+    <ClCompile Include="..\source\Features\Logging.cpp" />
+    <ClCompile Include="..\source\Features\PluginManager.cpp" />
+    <ClCompile Include="..\source\Features\Timers.cpp" />
+    <ClCompile Include="..\source\Features\UserCommands.cpp" />
+    <ClCompile Include="..\source\FLHook.cpp" />
+    <ClCompile Include="..\source\Helpers\Client.cpp" />
+    <ClCompile Include="..\source\Helpers\Math.cpp" />
+    <ClCompile Include="..\source\Helpers\Message.cpp" />
+    <ClCompile Include="..\source\Helpers\Player.cpp" />
+    <ClCompile Include="..\source\Helpers\Time.cpp" />
+    <ClCompile Include="..\source\HkIChatServer.cpp" />
+    <ClCompile Include="..\source\HkInit.cpp" />
+    <ClCompile Include="..\source\Hooks\ServerHooks.cpp" />
+    <ClCompile Include="..\source\Settings.cpp" />
+    <ClCompile Include="..\source\Tools.cpp" />
+    <ClCompile Include="..\source\Tools\Console.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\port\DecompApi.hpp" />
+    <ClInclude Include="..\port\GameTypes.hpp" />
+    <ClInclude Include="..\include\FLHook.hpp" />
+    <ClInclude Include="..\include\plugin.h" />
+    <ClInclude Include="..\include\Tools\Hk.hpp" />
+    <ClInclude Include="..\include\Tools\Structs.hpp" />
+    <ClInclude Include="..\include\Tools\Utils.hpp" />
+    <ClInclude Include="..\include\Tools\Enums.hpp" />
+    <ClInclude Include="..\include\Tools\Macros.hpp" />
+    <ClInclude Include="..\include\Tools\Typedefs.hpp" />
+    <ClInclude Include="..\include\Tools\Deps.hpp" />
+    <ClInclude Include="..\source\Global.hpp" />
+    <ClInclude Include="..\source\CConsole.h" />
+    <ClInclude Include="..\source\CInGame.h" />
+    <ClInclude Include="..\source\CSocket.h" />
+    <ClInclude Include="..\source\ExceptionInfo.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Import Project="..\..\..\src\BuildStamp.targets" />
+</Project>
