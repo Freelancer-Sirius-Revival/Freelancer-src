@@ -33,6 +33,7 @@ port/GameTypes.hpp     the decomp's headers in place of FLHook's SDK includes (F
                        CHAT_ID, INI_Reader, Archetype::Equipment and others)
 port/DecompApi.hpp/.cpp the decomp's host table: log, chat (SubmitChat, SendChat), RDL from XML
                        and back to text, the server's command check, the FLHook.dll import check
+port/CharacterText.hpp/.cpp the text of character files, read and written through the server
 port/DecompHost.cpp    the plugin's exports (DecompPluginAttach, DecompPluginDetach) and the hook
                        functions that call FLHook's handlers
 port/PilotStubs.cpp    FLHook helpers this port does not compile yet: each logs once that it is
@@ -50,8 +51,9 @@ are not compiled.
 
 include/Tools/Hk.hpp
   - The st6 declarations and the four SDK includes replaced by port/GameTypes.hpp.
+  - New function Hk::Player::MoveToAccount.
 include/Tools/Deps.hpp
-  - The SQLite and jpcre2 includes and the pcre2 library pragmas behind the switch.
+  - The jpcre2 include and the pcre2 library pragmas behind the switch.
   - magic_enum_iostream.hpp included (newer magic_enum has the stream operators there).
 include/FLHook.hpp
   - disableCharfileEncryption is a std::optional<bool> (see Serializer.hpp).
@@ -103,19 +105,47 @@ source/Helpers/Message.cpp
   - Bug fix: GetWStringFromIdS read past the list of string DLLs for an id of a DLL not loaded.
 source/Helpers/Client.cpp
   - Player database and account names to the decomp's (TraverseActive, ClientID, SystemID, Name);
-    GetAccountDirName takes the folder name from the account's DirectoryPath.
-  - LockAccountAccess, GetInspect and GetEqType (memory addresses of the original DLLs) behind the
-    switch.
+    GetAccountDirName asks the server for the folder name (GetCharacterFileName).
+  - LockAccountAccess without a kick sets the account's Locked flag instead of patching Server.dll.
+  - GetInspect and GetEqType (memory addresses of the original DLLs) behind the switch.
   - GetCharFileName and GetItemsForSale ask the server (GetCharacterFileName, GetGoodsForSale) instead
     of calling and patching Server.dll. GetCharFileName returns the name without the zeros behind it.
 source/Helpers/Player.cpp
-  - Everything but GetSystem behind the switch.
+  - Everything behind the switch but GetSystem, SaveChar, Rename, GetReservedSlot, SetReservedSlot,
+    ReadCharFile, WriteCharFile, GetOnlineTime, DeleteCharacter and NewCharacter.
+  - SaveChar saves through the server (SaveCharacter) instead of patching Server.dll, and fails
+    when no character is selected.
+  - ReadCharFile, WriteCharFile and GetOnlineTime read and write through the server
+    (port/CharacterText.cpp). A written file is encoded when the server's setting says so.
+  - Rename moves the character through the server (MoveCharacter) instead of deleting it and
+    creating another one with a login under a client id that does not exist. A failed rename keeps
+    the old character.
+  - NewCharacter creates the character through the server (CreateCharacter), without that login.
+  - New: MoveToAccount, for the movechar command of the rename plugin.
+  - Bug fix: ReadCharFile and GetOnlineTime of a character that is not in the game looked for the
+    file outside the account's folder.
+  - Bug fix: Rename of an unknown character and GetReservedSlot of one read the value of an error;
+    Rename of a player without a selected character read a null name.
+source/Helpers/Ini.cpp
+  - The asm hook of the character save replaced by CharacterSave, the decomp's CHARACTER_SAVE hook:
+    the server writes the [flhook] section with the file, which is not opened again.
+  - The settings are read with the file name of the server, not with the one the client sent, and
+    also at the first use when CharacterSelect did not run.
+  - GetFromPlayerFile and WriteToPlayerFile use port/CharacterText.cpp.
+  - Bug fix: a line break in a value added lines to the character file. Control characters are
+    dropped, and a line ends after 1000 characters.
+  - Bug fix: a value lost everything after a semicolon when it was read.
+  - Bug fix: GetFromPlayerFile and WriteToPlayerFile of a character that is not in the game looked
+    for the file outside the account's folder.
+source/Features/Mail.cpp
+  - Bug fix: GetUnreadMail counted the mail that has been read too.
+  - Bug fix: CleanUpOldMail deleted nothing, because PurgeAllMail refuses unknown names.
 source/Helpers/Math.cpp
   - MatrixToQuaternion to MatrixToEuler behind the switch.
 source/Features/Timers.cpp
   - The temporary ban include and the timer functions after CTimer::stop behind the switch.
 source/Features/UserCommands.cpp
-  - Mail commands and their table rows behind the switch; player database names to the decomp's.
+  - Player database names to the decomp's.
   - Invite_Player submits /i through the host, past FLHook's own chat hook as the original did.
 source/Features/PluginManager.cpp
   - A plugin DLL that imports FLHook.dll (compiled for another FLHook) is refused with an ERR

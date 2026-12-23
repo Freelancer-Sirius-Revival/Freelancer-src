@@ -32,6 +32,14 @@ So far it has FLHook's start, its settings and logs, its user commands with `/he
 - `maxGroupSize` of `FLHook.json` replaces `[Group] max_members` of `decomp_extended.ini` while
   FLHook runs. `disableCharfileEncryption` replaces `[Saves] encrypt_saves` only when
   `FLHook.json` has the key; FLHook does not write it, so character files stay plain text by default.
+- Settings that plugins keep per character: the section `[flhook]` of the character file, as HD
+  Edition's FLHook writes it, so characters of an HD server keep theirs. The server writes it with
+  every save while FLHook runs; the first save without FLHook leaves it out.
+- Character files and accounts: FLHook's helpers read and write files (plain and encoded), rename,
+  move, create and delete characters. A rename disconnects a player who is in the game. If it fails,
+  the old character stays.
+- Mail: `/maillist`, `/mailread`, `/maildel`, in the SQLite database `mail.sqlite` in the server's
+  user folder (`My Games/Freelancer`).
 
 ## Turning it on
 
@@ -60,7 +68,7 @@ MSBuild plugins/flhook/FLHook.sln -p:Configuration=Release -p:Platform=x86
 
 Output: `bin/flhook_server.dll` and `bin/plugins/afk.dll`.
 
-The libraries (nlohmann-json, refl-cpp, magic-enum, spdlog with fmt) come from vcpkg in manifest
+The libraries (nlohmann-json, refl-cpp, magic-enum, spdlog with fmt, SQLiteCpp with SQLite) come from vcpkg in manifest
 mode (`vcpkg.json`). The first build runs `vcpkg_install.cmd`, which uses the vcpkg that Visual
 Studio installs (or the one the environment variable `VCPKG_EXE` names) and needs network access
 once. Everything vcpkg writes stays in this folder: the packages in `vcpkg_installed/`, its
@@ -77,8 +85,9 @@ The port compiles with C++20 and the decomp's compiler settings (`src/Directory.
 - `port/GameTypes.hpp` replaces the four headers of FLHook's SDK with the decomp's headers and
   gives the decomp's types the names FLHook uses (`Players`, `CHAT_ID`, `INI_Reader`).
 - `port/DecompHost.cpp` holds the plugin's exports and registers FLHook's handlers for the hooks
-  `STARTUP_COMPLETE`, `UPDATE`, `SUBMIT_CHAT`, `CHAT_DELIVER` and `CONNECT`.
+  `STARTUP_COMPLETE`, `UPDATE`, `SUBMIT_CHAT`, `CHAT_DELIVER`, `CONNECT` and `CHARACTER_SAVE`.
 - `port/DecompApi.cpp` wraps the host's functions for FLHook's helpers (chat, RDL, log).
+- `port/CharacterText.cpp` reads and writes the text of character files through the server.
 - `source/Hooks/ServerHooks.cpp` holds FLHook's handlers of those hooks, taken from
   `HkClientServerInterface.cpp`.
 - Code that is not ported stays in FLHook's files inside `#if FLHOOK_PORT_FULL`, which is never
@@ -89,11 +98,11 @@ The port compiles with C++20 and the decomp's compiler settings (`src/Directory.
 
 - FLHook's plugins other than `afk`.
 - Admin commands (console, socket and in-game): each answers `ERR admin commands not ported yet`.
-- Mail and temporary bans (SQLite), the kick, NPC and F1 timers, the death messages, the cheat
+- Temporary bans, the kick, NPC and F1 timers, the death messages, the cheat
   detection that reads FLServer's memory.
-- All hooks but the five above: no character, launch, dock, damage or death events reach FLHook or
+- All hooks but the six above: no character, launch, dock, damage or death events reach FLHook or
   its plugins, and no `Startup` plugin hook (its argument is FLServer's start-up structure).
 - FLHook's memory patches of the original DLLs; the settings that only had a patch, among them the
   death-message switch, do nothing.
-- Helpers of `source/Helpers/Player.cpp`, `Admin.cpp`, `Solar.cpp` and `Ini.cpp` (cash, cargo,
-  kick, ban, beam, reputation, player addresses).
+- Helpers of `source/Helpers/Player.cpp`, `Admin.cpp` and `Solar.cpp` (cash, cargo, kick, ban, beam,
+  reputation, player addresses).
