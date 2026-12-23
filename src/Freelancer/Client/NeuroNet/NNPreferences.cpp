@@ -2336,8 +2336,7 @@ void CNNPreferences::MoveVideoModeCycleToRow(int index)
     m_VideoModeCycle->SetScrollValue(cycleValue);
 
     m_SelectedMode = DisplayedMode();
-    m_CurrentMode.Width = m_SelectedMode.Width;
-    m_CurrentMode.Height = m_SelectedMode.Height;
+    m_CurrentMode = m_SelectedMode;
     wchar_t modeText[0x40];
     swprintf(modeText, _countof(modeText), L"%d x %d", m_SelectedMode.Width, m_SelectedMode.Height);
     if (m_BigVram)
