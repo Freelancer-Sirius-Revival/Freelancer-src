@@ -343,10 +343,7 @@ namespace Plugins::MiscCommands
 
 			if (bKillAll)
 			{
-				if (const auto obj = Hk::Client::GetInspect(client); obj.has_value())
-				{
-					Hk::Admin::LightFuse(reinterpret_cast<IObjRW*>(obj.value()), CreateID("death_comm"), 0.0f, 0.0f, 0.0f);
-				}
+				Hk::Admin::LightFuse(ship, "death_comm", 0.0f);
 			}
 		}
 

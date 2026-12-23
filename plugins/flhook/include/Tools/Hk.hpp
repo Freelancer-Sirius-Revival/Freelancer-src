@@ -133,7 +133,6 @@ namespace Hk
 		DLL cpp::result<void, Error> UnlockAccountAccess(CAccount* acc);
 		DLL cpp::result<void, Error> PlaySoundEffect(ClientId client, uint soundId);
 		DLL void GetItemsForSale(uint baseId, std::list<uint>& lstItems);
-		DLL cpp::result<IObjInspectImpl*, Error> GetInspect(ClientId client);
 		DLL EngineState GetEngineState(ClientId client);
 		DLL EquipmentType GetEqType(Archetype::Equipment* eq);
 	} // namespace Client
@@ -219,18 +218,17 @@ namespace Hk
 		DLL cpp::result<float, Error> GetRep(const std::variant<uint, std::wstring>& player, const std::variant<uint, std::wstring>& repGroup);
 		DLL cpp::result<std::list<std::wstring>, Error> ReadCharFile(const std::variant<uint, std::wstring>& player);
 		DLL cpp::result<void, Error> WriteCharFile(const std::variant<uint, std::wstring>& player, std::wstring wscData);
-		DLL cpp::result<void, Error> PlayerRecalculateCRC(ClientId client);
 		DLL std::string GetPlayerSystemS(ClientId client);
 		DLL bool IsInRange(ClientId client, float fDistance);
 		DLL cpp::result<void, Error> SetEquip(const std::variant<uint, std::wstring>& player, const st6::list<EquipDesc>& equip);
 		DLL cpp::result<void, Error> AddEquip(const std::variant<uint, std::wstring>& player, uint iGoodId, const std::string& scHardpoint);
-		DLL cpp::result<void, Error> AntiCheat(ClientId client);
 		DLL void DelayedKick(ClientId client, uint secs);
 		DLL void DeleteCharacter(CAccount* acc, const std::wstring& character);
 		DLL cpp::result<void, Error> NewCharacter(CAccount* acc, std::wstring& character);
 		DLL cpp::result<int, Error> GetOnlineTime(const std::variant<uint, std::wstring>& player);
 		DLL cpp::result<int, Error> GetRank(const std::variant<uint, std::wstring>& player);
 		DLL cpp::result<const uint, Error> GetShipValue(const std::variant<uint, std::wstring>& player);
+		DLL cpp::result<void, Error> InstantDock(ClientId client, uint iDockObj);
 		DLL void RelocateClient(ClientId client, Vector vDestination, const Matrix& mOrientation);
 		DLL void SaveChar(ClientId client);
 		DLL cpp::result<const ShipId, Error> GetTarget(const std::variant<uint, std::wstring>& player);
@@ -287,10 +285,7 @@ namespace Hk
 		DLL cpp::result<void, Error> DelAdmin(const std::variant<uint, std::wstring>& player);
 		DLL cpp::result<void, Error> ChangeNPCSpawn(bool bDisable);
 		DLL cpp::result<BaseHealth, Error> GetBaseStatus(const std::wstring& wscBasename);
-		DLL Fuse* GetFuseFromID(uint iFuseId);
-		DLL bool LightFuse(IObjRW* ship, uint iFuseId, float fDelay, float fLifetime, float fSkip);
-		DLL bool UnLightFuse(IObjRW* ship, uint iFuseId);
-		DLL CEqObj* GetEqObjFromObjRW(struct IObjRW* objRW);
+		DLL bool LightFuse(ShipId ship, const char* fuse, float fDelay);
 	} // namespace Admin
 
 	namespace Err

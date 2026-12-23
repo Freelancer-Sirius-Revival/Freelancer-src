@@ -57,6 +57,7 @@ enum class Error
 	PluginNotFound,
 	InvalidIdType,
 	InvalidSpaceObjId,
+	NotEnoughCargoSpace,
 	UnknownError = 1000,
 };
 

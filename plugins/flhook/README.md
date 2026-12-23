@@ -26,6 +26,9 @@ So far it has FLHook's start, its settings and logs, its user commands with `/he
   (`CHAT_DELIVER`; `/ignore`, `/set chatfont`). The server's own commands (`/invite`, `/join`,
   `/teleport` and the others) keep working: FLHook asks the server which commands it knows, so
   `suppressInvalidCommands` drops only lines nobody handles.
+- The helpers for FLHook's plugins that read and change players: money, cargo, equipment, reputation,
+  rank, ship value, groups, targets, beam, kill, and those for ships, bases and coordinates. Money,
+  rank and value of a character who is offline need the character files, which are not ported yet.
 - `afk.dll`: `/afk` and `/back`; a player away gets back with the next chat line.
 - Only plugins compiled for this port load. FLHook refuses each DLL in `plugins/` that imports
   `FLHook.dll`, with an `ERR` line.
@@ -95,5 +98,5 @@ The port compiles with C++20 and the decomp's compiler settings (`src/Directory.
   its plugins, and no `Startup` plugin hook (its argument is FLServer's start-up structure).
 - FLHook's memory patches of the original DLLs; the settings that only had a patch, among them the
   death-message switch, do nothing.
-- Helpers of `source/Helpers/Player.cpp`, `Admin.cpp`, `Solar.cpp` and `Ini.cpp` (cash, cargo,
-  kick, ban, beam, reputation, player addresses).
+- Helpers of `source/Helpers/Player.cpp`, `Admin.cpp` and `Ini.cpp` for kick, ban, character files,
+  renaming, reserved slots and player addresses.

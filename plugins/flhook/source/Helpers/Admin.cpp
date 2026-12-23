@@ -1,9 +1,12 @@
 #include "Global.hpp"
 
+#if FLHOOK_PORT_FULL
 bool g_bNPCDisabled;
+#endif
 
 namespace Hk::Admin
 {
+#if FLHOOK_PORT_FULL
 	std::wstring GetPlayerIP(ClientId client)
 	{
 		CDPClientProxy const* cdpClient = clientProxyArray[client - 1];
@@ -232,6 +235,8 @@ some_error:
 		return {};
 	}
 
+#endif
+
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	cpp::result<BaseHealth, Error> GetBaseStatus(const std::wstring& wscBasename)
@@ -246,98 +251,19 @@ some_error:
 		float curHealth;
 		float maxHealth;
 
-		Universe::IBase const* base = Universe::get_base(baseId);
-		pub::SpaceObj::GetHealth(base->lSpaceObjId, curHealth, maxHealth);
+		Universe::IBase const* base = Universe::GetBase(baseId);
+		// Decomp port: the base has health once its system is loaded. FLHook loaded all systems at the start.
+		if (!base || pub::System::LoadSystem(base->SystemID) != 0 || pub::SpaceObj::GetHealth(base->SpaceObjectID, curHealth, maxHealth) != 0)
+			return cpp::fail(Error::InvalidBase);
 		BaseHealth bh = {curHealth, maxHealth};
 		return bh;
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	Fuse* GetFuseFromID(uint iFuseId)
+	// Decomp port: takes the ship's id and the fuse's nickname. FLHook called the ship object itself.
+	bool LightFuse(ShipId ship, const char* fuse, float fDelay)
 	{
-		int iDunno = 0;
-		Fuse* fuse = nullptr;
-		__asm {
-        mov edx, 0x6CFD390
-        call edx
-
-        lea ecx, iFuseId
-        push ecx
-        lea ecx, iDunno
-        push ecx
-        mov ecx, eax
-        mov edx, 0x6D15D10
-        call edx
-        mov edx, [iDunno]
-        mov edi, [edx+0x10]
-        mov fuse, edi
-		}
-		return fuse;
-	}
-
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-	/// Return the CEqObj from the IObjRW
-	__declspec(naked) CEqObj* __stdcall GetEqObjFromObjRW_(struct IObjRW* objRW)
-	{
-		__asm {
-        push ecx
-        push edx
-        mov ecx, [esp+12]
-        mov edx, [ecx]
-        call dword ptr[edx+0x150]
-        pop edx
-        pop ecx
-        ret 4
-		}
-	}
-
-	CEqObj* GetEqObjFromObjRW(struct IObjRW* objRW)
-	{
-		return GetEqObjFromObjRW_(objRW);
-	}
-
-	__declspec(naked) bool __stdcall LightFuse_(IObjRW* ship, uint iFuseId, float fDelay, float fLifetime, float fSkip)
-	{
-		__asm {
-        lea eax, [esp+8] // iFuseId
-        push [esp+20] // fSkip
-        push [esp+16] // fDelay
-        push 0 // SUBOBJ_Id_NONE
-        push eax
-        push [esp+32] // fLifetime
-        mov ecx, [esp+24]
-        mov eax, [ecx]
-        call [eax+0x1E4]
-        ret 20
-		}
-	}
-
-	bool LightFuse(IObjRW* ship, uint iFuseId, float fDelay, float fLifetime, float fSkip)
-	{
-		return LightFuse_(ship, iFuseId, fDelay, fLifetime, fSkip);
-	}
-
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-	// Returns true if a fuse was unlit
-	__declspec(naked) bool __stdcall UnLightFuse_(IObjRW* ship, uint iFuseId, float fDunno)
-	{
-		__asm {
-        mov ecx, [esp+4]
-        lea eax, [esp+8] // iFuseId
-        push [esp+12] // fDunno
-        push 0 // SUBOBJ_Id_NONE
-        push eax // iFuseId
-        mov eax, [ecx]
-        call [eax+0x1E8]
-        ret 12
-		}
-	}
-
-	bool UnLightFuse(IObjRW* ship, uint iFuseId)
-	{
-		return UnLightFuse_(ship, iFuseId, 0.f);
+		return pub::SpaceObj::LightFuse(ship, fuse, fDelay) == 0;
 	}
 } // namespace Hk::Admin
