@@ -49,7 +49,7 @@ An `[Asteroids]` entry of a system INI pairs a zone with a field file. In `DATA/
 |---|---|---|
 | 7–11 | `[Band]` | [[AsteroidBand::DrawPiece]] draws sections of a textured belt around the field with the shape `asteroid_icebelt_04`. |
 | 52–53 | `[AsteroidBillboards]` | [[AsteroidBillboardBlock::EmitRock]] emits one triangle per billboard. The first batch writes depth. The second batch blends the fading billboards with depth writes off. |
-| 54–102 | `[Cube]` | [[CliAsteroid::DrawCube]] draws one visible, occupied cell per draw: the merged mesh of all `[Cube]` asteroids. |
+| 54–102 | `[Cube]` | [[CliAsteroid::DrawCubes]] draws one visible, occupied cell per draw: the merged mesh of all `[Cube]` asteroids. |
 | 103–111 | `[DynamicAsteroids]` | [[CliDynamicAsteroid::Draw]] draws one drifting asteroid per draw. Tau-31 has `count = 10`, and nine are drawn in this frame. |
 
 :::frame media/asteroid-fields-and-nebulae/tau-31/frame.json

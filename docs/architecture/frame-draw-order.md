@@ -166,7 +166,7 @@ The camera is fully inside the Badlands nebula, so [[CGameCamera::DrawScene]] dr
 |---|---|
 | 1–2 | [[CStarSphere::DrawBillboard]]: the sun's glow over `#0a071e`. The intensity is the nebula's inside fade times `[NebulaLight] sun_burnthrough_intensity = 0.5`, the scale `sun_burnthrough_scaler = 1.75`. |
 | 3–163 | [[DrainBucket]]: ships and fragments in bucket 1, with fog. |
-| 164–190 | [[CliAsteroid::DrawCube]]: 17 draws of field rocks. [[CliDynamicAsteroid::Draw]]: 10 draws of drifting rocks. The depth test hides the parts behind ships. |
+| 164–190 | [[CliAsteroid::DrawCubes]]: 17 draws of field rocks. [[CliDynamicAsteroid::Draw]]: 10 draws of drifting rocks. The depth test hides the parts behind ships. |
 | 191 | [[CNebulaEffect::DrawCloudsPanels]]: all nearby cloud puffs in one blended draw with depth writes off. |
 | 192–241 | [[SpaceEffectsDrawFrame]] with black fog colour: particles, a beam batch and the screen quads. |
 | 242–305 | After the depth clear: [[CHUDTargetableObjects::Render]] draws contact markers. [[CHUDTarget::DrawViewObject]] sets a 193 × 193 viewport for the target view at draw 272. |
