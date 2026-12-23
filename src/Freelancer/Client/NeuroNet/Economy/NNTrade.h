@@ -120,7 +120,15 @@ private:
     CShip* m_TargetShip;                 // null when the ship is gone
 
 private:
+    // The parts of Create.
+    void ReadPlayerShip();
+    void CreateTitle();
+    void CreatePlayerTexts();
+    void CreateQuantityPanel();
     void CreateItemCard(TradeItemCard& card, struct TradeCardLayout const& layout);
+    void CreateLists();
+    void CollapseHUDPanels();
+
     void HideOfferList();
     void HideQuantityPanel();
     int FindQuantityLimit();
