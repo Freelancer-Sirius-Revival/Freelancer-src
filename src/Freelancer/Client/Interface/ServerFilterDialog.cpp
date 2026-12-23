@@ -301,29 +301,27 @@ bool CServerFilterDialog::ProcessMessage(unsigned msg, unsigned control, unsigne
 }
 
 // Retail: 0x005636d0
-intptr_t CServerFilterDialog::SetProperty(int msg, uintptr_t control, uintptr_t extra)
+intptr_t CServerFilterDialog::OnControlNotify(WinControlNotify event, CWinControl* sender,
+                                              uintptr_t /*value*/)
 {
-    if (msg == WIN_NOTIFY_CLICK)
+    if (event == WIN_NOTIFY_CLICK)
     {
-        if (control == reinterpret_cast<uintptr_t>(m_OkButton))
+        if (sender == m_OkButton)
         {
             ReadControls();
             Close();
-            return 0;
         }
-        if (control == reinterpret_cast<uintptr_t>(m_CancelButton))
+        else if (sender == m_CancelButton)
         {
             *m_Target = m_Backup;
             Close();
-            return 0;
         }
     }
-    else if (msg == WIN_NOTIFY_TOGGLED)
+    else if (event == WIN_NOTIFY_TOGGLED)
     {
         ReadControls();
-        return 0;
     }
-    return CWinControl::SetProperty(msg, control, extra);
+    return 0;
 }
 
 // Retail: 0x005637b0

@@ -513,12 +513,17 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t value, uintptr_t /*extra*/)
     }
 }
 
-intptr_t CWinControl::TellParent(int notification, uintptr_t value)
+intptr_t CWinControl::OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value)
+{
+    return SetProperty(event, reinterpret_cast<uintptr_t>(sender), value);
+}
+
+intptr_t CWinControl::TellParent(WinControlNotify event, uintptr_t value)
 {
     CWinControl* const parentControl = m_Parent != nullptr ? m_Parent->AsWinControl() : nullptr;
     if (parentControl == nullptr)
         return 0;
-    return parentControl->SetProperty(notification, reinterpret_cast<uintptr_t>(this), value);
+    return parentControl->OnControlNotify(event, this, value);
 }
 
 bool CWinControl::IsMouseHeldElsewhere() const

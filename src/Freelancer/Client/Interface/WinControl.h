@@ -137,7 +137,7 @@ enum WinSharedProperty
     WIN_PROP_BLINK = 0x51,         // value != 0
 };
 
-// Sent by a control to SetProperty of its parent. value is the control unless noted.
+// Sent by a control to its parent, see CWinControl::OnControlNotify.
 enum WinControlNotify
 {
     WIN_NOTIFY_SHIP_VIEW_PICK = 0x15,   // CShipViewControl: value = engine instance
@@ -275,9 +275,11 @@ public:
     virtual void PostDraw();
     virtual void GetAttachOrientation(Matrix* outOrientation);
     virtual void GetAttachPosition(Vector* outPosition);
-    // Sets or gets a property, or receives the notification of a child. msg decides what value and
-    // extra are.
+    // Sets or gets a property. msg decides what value and extra are. The classes without an
+    // OnControlNotify of their own also receive the notifications of their children here.
     virtual intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra);
+    // A child tells what has happened to it. value and the result depend on the event.
+    virtual intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value);
 
     // Typed access to the properties. A control without the property ignores the call.
     void SetVisible(bool visible) { SetProperty(WIN_PROP_HIDE, visible ? 0 : 1, 0); }
@@ -474,8 +476,8 @@ protected:
     CUIScroll* CreateScrollOfClass(char const* className, char const* name, Vector const* position,
                                   float width, float height, int minimum, int maximum, int page,
                                   bool horizontal);
-    // Calls SetProperty of the parent with this control and value. Returns 0 without a parent.
-    intptr_t TellParent(int notification, uintptr_t value = 0);
+    // Calls OnControlNotify of the parent. Returns 0 without a parent.
+    intptr_t TellParent(WinControlNotify event, uintptr_t value = 0);
     // Takes m_AttachXform from the hardpoint of the parent's mesh, or the identity without a parent
     // control. Returns whether the mesh has the hardpoint.
     bool AttachToHardpoint(char const* name);
