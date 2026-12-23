@@ -207,7 +207,7 @@ Events that scenarios check most. `wait_event` can wait for the events marked wi
 | `mission_start`*, `player_mission_changed`*, `ship_in_sights`*, `jumpgate_act`*, `npc_turned_hostile`* and others | Other messages to a controller: `controller`, `msg`. `ControllerMessageName` in `probe/game_trace.cpp` has all names. |
 | `mission_message`* | `type` (`failure`, `success`, `objective`, `history` and others), `text_id`, `text_id_hex`; also counted as `mission_message.<type>` |
 | `npc_goto`* | A goto order for the ship of a marker `npc_route`. Counted only. |
-| `send_comm`* | `sender`, `target`, `voice`, `line_count`, `first_line`, `duration` |
+| `send_comm`* | `sender`, `target`, `voice`, `line_count`, `first_line`, `line_ids`, `duration` |
 | `submit_directive`* | `ship_id`, `op_type`, `priority`, `result`; for a goto `goto_kind`, `dest`, `max_speed`, `tether_object`, `tether_near`, `tether_far` |
 | `instant_tradelane`* | `ship_id`, `lane_id`, `exit_ring` (the next ring), `lane_speed_bits`, `lane_speed_hex` (the spawn offset in metres as float bits), `result` |
 | `set_timer`* | `controller`, `timer_id`, `user_data`, `timeout` |
@@ -219,6 +219,7 @@ Events that scenarios check most. `wait_event` can wait for the events marked wi
 | `control_target`, `mouse_click` | The control found and the click, with `step_frames` and `step_ms` |
 | `dplay_connect`, `dplay_message` | The client's connect call; `kind` `connect_complete`, `enum_hosts_response` and others |
 | `chat_packet`* | A chat message sent: kind `client` or `server`, `text`. The first 50. |
+| `group_message` | A message of the group channel among them: kind the type (`BaseGroupMessage`; 20: a player has died), `param`. |
 | `anticheat`*, `cheat_detected`*, `connection_limit`* | Server log lines about reports, the original's detector and connection limits: kind, `finding`, `hit`, `text` |
 | `server_limit` | The connection limit lines of the server's console |
 | `light_summary` | `max_enabled_lights` of the run (`light_count`) |
@@ -356,6 +357,7 @@ Only with `--set`: `data_files=off` leaves out all `data_*` entries, `freelancer
 | `rc_trace` | Traces the server's copy of a player's ship after a launch: `rc_begin`, `rc_set`, `rc_handover`, `launch_copy` (`false`). |
 | `missile_trace` | Traces guided missiles on the server (`false`). |
 | `missile_test` | Number of missiles the server fires from the first player's ship at a crate (0). |
+| `missile_test_object` | Nickname of the object to fire at instead of a crate. |
 | `missile_test_range`, `_angle`, `_target_speed` | Crate: distance in metres (700), degrees off the nose (30), speed in m/s (0). |
 | `missile_test_interval`, `_delay` | Seconds between two launches (16), longer than one flight, because the next launch removes the crate; seconds from the ship's launch to the first (15). |
 | `missile_test_max_turn` | Turn limit of the check in rad/s (2.90333). |
@@ -489,7 +491,8 @@ guide_not_followed.fail_text_id = 0x44160000
 | `server....`, `idle....` | The log of the server, or of the connections without login. |
 | `net_blocked.allow = <pattern>, ...` | Refused network targets that do not fail the run; both processes, `server.net_blocked.allow` only the server. |
 | `spew.contains`, `spew.lacks`, `spew.once` | A line of the game's log file has the text; none has it; exactly one has it. |
-| `server.spew.contains`, `server.spew.lacks`, `server.spew.once` | The same for the console log of FLServer (`<scenario>.server_console.txt`), which has the lines of its plugins. |
+| `spew.order` | A line has the text, behind the line of the `spew.order` check before it. |
+| `server.spew.contains`, `server.spew.lacks`, `server.spew.once`, `server.spew.order` | The same for the console log of FLServer (`<scenario>.server_console.txt`), which has the lines of its plugins. |
 | `exit_code` | The game's exit code (0). With this key the game may end before its first 3D frame. |
 
 - Numbers are decimal or `0x` hex. `>=`, `<=`, `>` and `<` before a number compare with it. Other values are text without case; `*` is any text, `?` one character.
@@ -513,7 +516,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `plugin_*.ini`, `console_*.ini` | Plugin interface (`src/include/Decomp/Plugin.h`) and single player console (`plugins/console/`). |
 | `options_timing.ini` | Time to open the Options screen and change its page. |
 | `mp_*.ini` | Sessions with FLServer on this machine: join, trade, launch, dock, position reports, missiles, turret fire, a gun that is shot off, report checks, ship purchases, connection limits. |
-| `mp_plugin_load.ini` | A server plugin (`fl_probe/test_plugins/sample_server.cpp`): every server hook runs, an answer from the plugin, a dropped chat line. |
+| `mp_plugin_load.ini` | A server plugin (`fl_probe/test_plugins/sample_server.cpp`): the hooks of the server, of chat and of a client's calls run, an answer from the plugin, a dropped chat line. |
 | `mp_flhook_*.ini` | FLHook (`plugins/flhook`) on the dedicated server. |
 | `compat_original_server.ini` | The decomp's client on the original game's server. |
 | `scene_*.ini`, `space_flight_video.ini`, `space_frame_dissect.ini`, `space_save_pilot.ini`, `menu_rp9_wireframe.ini` | Pictures and clips of the guides. |

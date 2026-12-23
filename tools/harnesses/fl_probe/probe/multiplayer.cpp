@@ -408,7 +408,9 @@ std::string ChatPacketText(const unsigned char* bytes, unsigned long size) {
 }
 
 // A chat message sent: the log event `chat_packet` (kind = the side, `to`, `size`, `text`; the
-// first kChatPacketsLogged of the process), counted as `chat_packet` and `chat_packet.<side>`.
+// first kChatPacketsLogged of the process), counted as `chat_packet` and `chat_packet.<side>`. A
+// message of the group channel (BaseGroupMessage) also gives the log event `group_message` (kind =
+// its type, `to`, `param`).
 void NoteChatPacket(const char* side, int receiver, const unsigned char* bytes, unsigned long size) {
     static volatile LONG s_Logged = 0;
     CountGameEvent("chat_packet");
@@ -416,9 +418,22 @@ void NoteChatPacket(const char* side, int receiver, const unsigned char* bytes, 
     if (InterlockedIncrement(&s_Logged) > kChatPacketsLogged) {
         return;
     }
+    // The packet: its id (2 bytes), the size of the data, the data, the receiver, the sender.
+    constexpr unsigned long kGroupMessagePacketSize = 2 + 4 + 8 + 4 + 4;
+    constexpr unsigned int kChatIdGroupControl = 0x10004;
+    unsigned int sender = 0;
+    if (size == kGroupMessagePacketSize) {
+        std::memcpy(&sender, bytes + 18, sizeof(sender));
+    }
+    if (sender == kChatIdGroupControl) {
+        unsigned int message[2] = {};
+        std::memcpy(message, bytes + 6, sizeof(message));
+        WriteLogLine("\"event\":\"group_message\",\"kind\":\"" + std::to_string(message[0]) + "\",\"to\":" +
+                     std::to_string(receiver) + ",\"param\":" + std::to_string(message[1]) +
+                     ",\"frame\":" + std::to_string(g_TotalFrames));
+    }
     WriteLogLine(std::string("\"event\":\"chat_packet\",\"kind\":\"") + side + "\",\"to\":" + std::to_string(receiver) +
-                 ",\"size\":" + std::to_string(size) + ",\"text\":\"" + JsonEscape(ChatPacketText(bytes, size)) +
-                 "\",\"frame\":" + std::to_string(g_TotalFrames));
+                 ",\"size\":" + std::to_string(size) + ",\"text\":\"" + JsonEscape(ChatPacketText(bytes, size)) + "\",\"frame\":" + std::to_string(g_TotalFrames));
 }
 
 void TracePacket(const char* side, int receiver, const void* data, unsigned long size) {

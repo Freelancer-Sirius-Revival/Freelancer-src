@@ -217,11 +217,20 @@ int __cdecl HookSendComm(unsigned int sender, unsigned int target, unsigned int 
     if (textCount > 0) {
         ReadDwordsGuarded(textIds, &firstLine, 1);
     }
+    std::string lineIds;
+    for (int i = 0; i < textCount && i < 32; ++i) {
+        unsigned int line = 0;
+        char hex[16] = {};
+        if (ReadDwordsGuarded(textIds + i, &line, 1)) {
+            std::snprintf(hex, sizeof(hex), "%s0x%08x", lineIds.empty() ? "" : " ", line);
+        }
+        lineIds += hex;
+    }
     char msg[384];
     std::snprintf(msg, sizeof(msg),
                   "\"event\":\"send_comm\",\"frame\":%d,\"sender\":%u,\"target\":%u,\"voice\":%u,\"line_count\":%d,\"first_line\":%u,\"first_line_hex\":\"0x%08x\",\"duration\":%.2f",
                   g_TotalFrames, sender, target, voice, textCount, firstLine, firstLine, duration);
-    WriteGameEvent(msg);
+    WriteGameEvent(std::string(msg) + ",\"line_ids\":\"" + lineIds + "\"");
     CountGameEvent("send_comm");
     return g_OrigSendComm(sender, target, voice, costume, captionIds, textIds, textCount,
                           permutationIds, duration, interrupt);
