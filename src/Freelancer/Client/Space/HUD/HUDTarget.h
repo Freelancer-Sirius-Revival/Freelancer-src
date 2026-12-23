@@ -79,8 +79,8 @@ public:
     // Without raw TARGET_PANEL_NOT_SHOWN while the panel is closed or moves.
     TargetPanelMode GetMode(bool raw) const;
     void OpenScanner();
-    // Only with [Controls] radio_key_hails, and not for the ship of a player.
-    void HailFromRadioKey();
+    // USER_RADIO, from the key and the comm button. Not for the ship of a player.
+    void HailFromRadioCommand();
     // The request of the player for a trade is answered or withdrawn. Also without a panel.
     static void OnTradeRequestEnded();
 
