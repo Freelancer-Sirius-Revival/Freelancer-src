@@ -524,10 +524,20 @@ bool CRmVignetteMachine::DropLoneCountdown()
     }
     if (m_ActiveObjectives.size() == 1)
     {
-        RemoveObjective(RM_OBJ_RETURN_TO_BATTLE);
+        DeleteCountdown();
         m_LeftAreaTime = -1.0f;
     }
     return true;
+}
+
+void CRmVignetteMachine::DeleteCountdown()
+{
+    std::vector<CRmObjective*>::iterator const active = FindObjective(RM_OBJ_RETURN_TO_BATTLE);
+    if (active == m_ActiveObjectives.end())
+        return;
+    CRmObjective* const countdown = *active;
+    RemoveObjective(RM_OBJ_RETURN_TO_BATTLE);
+    delete countdown;
 }
 
 CRmTriggerFiredMessage const* CRmVignetteMachine::TakeFiredTrigger(CSMEventData const* event,
@@ -828,13 +838,7 @@ void CRmVignetteMachine::OnReenteredCombatArea(CRmTriggerFiredMessage const* fir
     m_VignetteOffer->General.SendConversations(
         RM_COMM_REENTERED_COMBAT_AREA, this, FindContentPlayerStateByShip(fired->Activator));
     SendPlaceholderObjectives();
-    std::vector<CRmObjective*>::iterator active = FindObjective(RM_OBJ_RETURN_TO_BATTLE);
-    if (active != m_ActiveObjectives.end())
-    {
-        CRmObjective* const countdown = *active;
-        RemoveObjective(RM_OBJ_RETURN_TO_BATTLE);
-        delete countdown;
-    }
+    DeleteCountdown();
     WatchLeave(leaveCookie, m_Position);
     m_LeftAreaTime = -1.0f;
 }
@@ -865,11 +869,14 @@ void CRmVignetteMachine::OnReturnCountdownTick()
     double const now = GetContentGameTime();
     double const left = m_LeftAreaTime;
     int const elapsed = (int)GetContentTimeDistance(left, now);
-    CRmObjective* const countdown = *FindObjective(RM_OBJ_RETURN_TO_BATTLE);
-    RemoveObjective(RM_OBJ_RETURN_TO_BATTLE);
     double const remaining = (double)g_RmReturnToBattleTime - (double)elapsed;
     if (!(remaining > 0.0))
+    {
+        DeleteCountdown();
         return;
+    }
+    CRmObjective* const countdown = *FindObjective(RM_OBJ_RETURN_TO_BATTLE);
+    RemoveObjective(RM_OBJ_RETURN_TO_BATTLE);
     unsigned int const systemID = m_VignetteOffer->MissionSystem->GetSystemID();
     static_cast<CRmObjectiveCountdown*>(countdown)
         ->SetCountdown((int)remaining, systemID, IDS_TIP_MISSION_WAYPOINT, m_Position);
@@ -1237,7 +1244,7 @@ void CRmVignetteMachine::OnSolarDestroyedOnApproach(unsigned int solarID)
         return;
     if (HasObjective(RM_OBJ_RETURN_TO_BATTLE))
     {
-        RemoveObjective(RM_OBJ_RETURN_TO_BATTLE);
+        DeleteCountdown();
         m_LeftAreaTime = -1.0f;
     }
     SetState(RM_STATE_SUCCEEDED);

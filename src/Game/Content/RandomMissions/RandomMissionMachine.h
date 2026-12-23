@@ -418,6 +418,8 @@ private:
     bool IsMissionPlayer(unsigned int playerID);
     // Removes the countdown when nothing else is active. False while another objective is.
     bool DropLoneCountdown();
+    // Removes the countdown, which belongs to no objective map, and deletes it.
+    void DeleteCountdown();
     // The fired message of the trigger with this cookie, else null. A trigger that fires only
     // once is removed.
     CRmTriggerFiredMessage const* TakeFiredTrigger(CSMEventData const* event, unsigned int cookie);
