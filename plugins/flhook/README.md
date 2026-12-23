@@ -11,8 +11,9 @@ server extensions belong in a framework that is better integrated into the open-
 says so at every start, in its console and in the log.
 
 It has FLHook's start, its settings and logs, its user commands with `/help`, its admin commands,
-timers, temporary bans and mail, its events of players, damage, death and docking, and the `afk`
-plugin. The other plugins are not ported yet (see "Not ported").
+timers, temporary bans and mail, its events of players, damage, death and docking, and the plugins
+`afk`, `misc_commands`, `restarts`, `cash_manager` and `rename`. The other plugins are not ported yet
+(see "Not ported").
 
 ## What runs
 
@@ -59,6 +60,27 @@ plugin. The other plugins are not ported yet (see "Not ported").
   rank, ship value, groups, targets, beam, kill, and those for ships, bases and coordinates. Money,
   rank and value also work for a character who is offline.
 - `afk.dll`: `/afk` and `/back`; a player away gets back with the next chat line.
+- `misc_commands.dll`: `/pos`, `/stuck`, `/togglelights`, `/shields`, `/droprep`, `/dice [sides]`, `/coin`,
+  `/value`, and the admin command `smiteall [die]` (superadmin). Settings: `config/misc_commands.json`,
+  with the price of `/droprep` (`repDropCost`, 0) and the texts.
+- `restarts.dll`: `/showrestarts` and `/restart <name>`, which replaces the player's character by the
+  template `config/restarts/<name>.fl`, a character file. Name and money stay. The player must be in a
+  base and is disconnected. Settings: `config/restarts.json`: `maxCash` (1000000) and `maxRank` (5), above
+  which nobody can restart; `availableRestarts`, the list of names and prices; `enableRestartCost`
+  (`false`). A template that is not in the list costs nothing.
+- `cash_manager.dll`: `/bank`, a bank for each account. `/bank deposit`, `withdraw`, `transfer`,
+  `identifier`, `password`, `info` and `transactions`; `/bank` alone explains them. With the identifier and
+  the password of a bank another account can withdraw from it. The banks are in `banks.sqlite` in the
+  server's user folder. Settings: `config/cash_manager.json`: `transferFee`, `minimumTransfer`,
+  `maximumTransfer`, `cashThreshold` (no withdrawal with a ship value above it), `depositSurplusOnDock`
+  (stores the credits above it in the bank), `minimumTime` (seconds online before a character can use the
+  bank), `blockedSystems`. `cheatDetection` has no effect, as in HD Edition.
+- `rename.dll`, off by default: `config/rename.json` turns on `/rename <name> [password]`
+  (`enableRename`), `/movecode <code>` and `/movechar <name> <code>`, which takes a character from
+  another account (`enableMoveChar`), and protected name tags with `/maketag`, `/droptag` and
+  `/tagpass` (`enableTagProtection`), each with a price. Players are disconnected for a rename or a
+  move. Admin commands (superadmin): `setaccmovecode`, `showtags`, `addtag`, `droptag`. The tags are in
+  `Accts/MultiPlayer/tags.json` in the server's user folder.
 - Only plugins compiled for this port load. FLHook refuses each DLL in `plugins/` that imports
   `FLHook.dll`, with an `ERR` line.
 - `maxGroupSize` of `FLHook.json` replaces `[Group] max_members` of `decomp_extended.ini` while
@@ -98,7 +120,7 @@ Then open `plugins/flhook/FLHook.sln` and build Release|x86, or:
 MSBuild plugins/flhook/FLHook.sln -p:Configuration=Release -p:Platform=x86
 ```
 
-Output: `bin/flhook_server.dll` and `bin/plugins/afk.dll`.
+Output: `bin/flhook_server.dll` and the plugins in `bin/plugins/`.
 
 The libraries (nlohmann-json, refl-cpp, magic-enum, spdlog with fmt, SQLiteCpp with SQLite) come from vcpkg in manifest
 mode (`vcpkg.json`). The first build runs `vcpkg_install.cmd`, which uses the vcpkg that Visual
@@ -129,7 +151,7 @@ The port compiles with C++20 and the decomp's compiler settings (`src/Directory.
 
 ## Not ported
 
-- FLHook's plugins other than `afk`.
+- FLHook's plugins other than those named under "What runs".
 - The cheat detection that reads FLServer's memory.
 - The plugin hooks no plugin of HD Edition uses: `Startup` (its argument is FLServer's start-up
   structure), the other 44 calls of a client, the calls to a client, `CShip` creation and

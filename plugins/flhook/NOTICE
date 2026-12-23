@@ -34,10 +34,11 @@ port/GameTypes.hpp     the decomp's headers in place of FLHook's SDK includes (F
                        DOCK_HOST_RESPONSE and others)
 port/DecompApi.hpp/.cpp the decomp's host table: log, chat (SubmitChat, SendChat), RDL from XML
                        and back to text, the server's command check, the FLHook.dll import check
-port/CharacterText.hpp/.cpp the text of character files, read and written through the server
+port/CharacterText.hpp/.cpp the text of character files, read and written through the server; also for
+                       plugins, with a template file at any path
 port/DecompHost.cpp    the plugin's exports (DecompPluginAttach, DecompPluginDetach) and the hook
                        functions that call FLHook's handlers
-project/FLHook.vcxproj, plugins/afk/AFK.vcxproj, FLHook.sln, Directory.Build.props,
+project/FLHook.vcxproj, the .vcxproj of each plugin, FLHook.sln, Directory.Build.props,
 Directory.Build.targets, vcpkg.json, vcpkg_install.cmd, triplets/x86-windows-decomp.cmake,
 .gitignore              the build
 README.md, NOTICE
@@ -222,7 +223,7 @@ source/Helpers/Player.cpp
     creating another one with a login under a client id that does not exist. A failed rename keeps
     the old character.
   - NewCharacter creates the character through the server (CreateCharacter), without that login.
-  - New: MoveToAccount, for the movechar command of the rename plugin.
+  - New: MoveToAccount and GetMaxCharacters, for the movechar command of the rename plugin.
   - Bug fix: ReadCharFile and GetOnlineTime of a character that is not in the game looked for the
     file outside the account's folder.
   - Bug fix: Rename of an unknown character and GetReservedSlot of one read the value of an error;
@@ -274,6 +275,7 @@ source/HkIEngineDisconnect.cpp
 source/CInGame.cpp
   - Bug fix: an answer longer than 1023 characters wrote past the end of the buffer.
 source/Features/UserCommands.cpp
+  - A user command of a player without a selected character is not run: the commands read its name.
   - Player database names to the decomp's.
   - Invite_Player submits /i through the host, past FLHook's own chat hook as the original did.
 source/Features/PluginManager.cpp
@@ -303,5 +305,57 @@ source/HkInit.cpp
   - DamageList::inflictorPlayerId to the decomp's InflictorOwner.
 plugins/afk/Afk.cpp
   - Bug fix: /back removed the first away player from the list instead of the caller.
-plugins/condata/Condata.cpp, plugins/misc_commands/MiscCommands.cpp (not compiled yet)
-  - The callers of GetInspect and LightFuse follow the changed helpers.
+plugins/condata/Condata.cpp (not compiled yet)
+  - The callers of GetInspect follow the changed helpers.
+plugins/misc_commands/MiscCommands.cpp
+  - The decomp's names for equipment, the call ActivateEquip and the music; LightFuse as changed.
+  - Bug fix: /stuck moved a ship that flew in a negative direction, and went on after an error.
+  - Bug fix: /togglelights changed its state when no light was switched.
+  - Bug fix: .smiteall accepted any right instead of superadmin, and a player in the character menu or in a
+    base of the same system ended it with an exception.
+  - Bug fix: /droprep took the price when the change of the reputation had failed.
+  - Bug fix: /pos gave the size of its buffer in bytes.
+plugins/restarts/Restarts.cpp, Restarts.h
+  - The template is written through the server with one write of the file (port/CharacterText.cpp); name,
+    description and time stamp stay those of the character.
+  - Bug fix: the price was taken at the command, and the money of that moment was written after the kick,
+    seconds later: credits spent or stored in between came back. The limits and the money are now
+    read from the file when the template is applied, and a failure costs nothing.
+  - Bug fix: /restart without a name went on; a second /restart before the kick was charged too.
+  - Bug fix: a player who was still in the game held up the restarts of the others.
+  - Bug fix: a failed restart was not logged (catch (char*)); enableRestartCost had no default value.
+  - Bug fix: with enableRestartCost a template that is not in availableRestarts was added to the list. It
+    can still be used for nothing.
+plugins/cash_manager/CashManager.cpp, CashManager.h, Sql.cpp
+  - The bank and the character change together (MoveCash): the character is saved before and after, the
+    database is committed last, and after a failure both are as before.
+  - Bug fix: a withdrawal went on with a ship value above cashThreshold, and lost what the character
+    could not hold.
+  - Bug fix: /bank transfer took the amount twice and could leave the sender's bank below 0. A transfer
+    to the own bank is refused, and minimumTransfer and maximumTransfer count.
+  - Bug fix: /bank password confirm and /bank identifier changed nothing in the database.
+  - Bug fix: /bank transactions: the number of entries, the pages and the columns were wrong.
+  - Bug fix: an amount with other text, or one too large, became another amount; /bank withdraw took an
+    identifier that starts with a digit for the amount.
+  - Bug fix: minimumTime was divided by 60 and compared with seconds. It is in seconds.
+  - Bug fix: a cashThreshold of 0 (no limit) stored all the money of a player in the bank.
+  - Bug fix: ConsumeBankCash refused everything with a maximumTransfer of 0 and took the amount as fee.
+  - GetHumanTime removed (no callers, wrote to an empty buffer).
+plugins/rename/Rename.cpp, Rename.h
+  - Rename and move go through the server (Hk::Player::Rename, MoveToAccount) instead of moving files.
+  - The price is taken after the rename or move, from the money in the file. A failure costs nothing.
+  - Bug fix: the creation of a character with a protected tag, a short name or, with asciiCharNameOnly,
+    other letters was refused to the client, but the server created it.
+  - Bug fix: the test for a protected tag was true for almost every name. addtag refused free tags and
+    took those in use.
+  - Bug fix: /movechar without a code took any character that had no code set.
+  - Bug fix: /movechar for a character of the own account paid for nothing. The limit of characters is
+    [Accounts] max_characters instead of 5.
+  - Bug fix: a second request before the kick was charged too, and a player who was still in the game
+    held up the requests of the others.
+  - Bug fix: a failed rename or move was not logged (catch (char*)). The move code and the time of the last
+    rename change only after success.
+  - Bug fix: setaccmovecode found no character file; its admin commands accepted any right.
+  - Bug fix: the hook of a deleted character read its argument as another type.
+  - Bug fix: the plugin answered for every admin command of other plugins.
+  - Bug fix: three usage texts named commands that do not exist.
