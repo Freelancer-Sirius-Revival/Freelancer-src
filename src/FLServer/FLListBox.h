@@ -35,8 +35,8 @@ public:
     DECLARE_MESSAGE_MAP()
 
 public:
-    CFont const& GetRegularFont() const { return m_RegularFont; }
-    CFont& GetRegularFont() { return m_RegularFont; }
+    // The height of the regular font. The dialog answers WM_MEASUREITEM with it.
+    UINT GetRowHeight();
 
 private:
     CFont m_RegularFont;

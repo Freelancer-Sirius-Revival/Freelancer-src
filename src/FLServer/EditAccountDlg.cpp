@@ -94,13 +94,7 @@ void CEditAccountDlg::OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo)
         CWnd::OnMeasureItem(idCtl, measureInfo);
         return;
     }
-    CDC measureDC;
-    measureDC.Attach(CreateCompatibleDC(nullptr));
-    CFont* oldFont = measureDC.SelectObject(&m_CharacterList.GetRegularFont());
-    TEXTMETRICA metrics;
-    GetTextMetricsA(measureDC.m_hDC, &metrics);
-    measureDC.SelectObject(oldFont);
-    measureInfo->itemHeight = metrics.tmHeight;
+    measureInfo->itemHeight = m_CharacterList.GetRowHeight();
 }
 
 // NotBanned equal to the check state means that the two disagree.

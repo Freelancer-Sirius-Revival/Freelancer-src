@@ -58,6 +58,27 @@ HANDLE g_ServerThread = NULL;
 DWORD g_ServerThreadID = 0;
 HANDLE g_GunThread = NULL;
 
+// Helpers local to this file.
+namespace
+{
+    // A line of the log from the resources.
+    void LogResourceString(UINT stringID)
+    {
+        CString text;
+        LoadStringChecked(text, stringID);
+        ServerLogf(ErrorCode{ FDUMP_TRACE1 }, (LPCTSTR)text);
+    }
+
+    // The same, shown at every log level.
+    void AlwaysLogResourceString(ServerControl& control, UINT stringID)
+    {
+        ServerLogLevel const savedLevel = control.LogLevel;
+        control.SetLogLevel(LOG_LEVEL_TRACE1);
+        LogResourceString(stringID);
+        control.SetLogLevel(savedLevel);
+    }
+} // namespace
+
 // Constants local to this file.
 namespace
 {
@@ -306,29 +327,23 @@ namespace
                 if (status != s_LastGunStatus)
                 {
                     s_LastGunStatus = status;
-                    CString text;
                     switch (status)
                     {
                     case IGunConnection::STATUS_CONNECTING:
-                        LoadStringChecked(text, IDS_LIST_SERVER_CONNECTING);
-                        ServerLogf(ErrorCode{ FDUMP_TRACE1 }, (LPCTSTR)text);
+                        LogResourceString(IDS_LIST_SERVER_CONNECTING);
                         break;
                     case IGunConnection::STATUS_FAILED:
-                        LoadStringChecked(text, IDS_LIST_SERVER_CONNECT_FAILED);
-                        ServerLogf(ErrorCode{ FDUMP_TRACE1 }, (LPCTSTR)text);
+                        LogResourceString(IDS_LIST_SERVER_CONNECT_FAILED);
                         break;
                     case IGunConnection::STATUS_DISCONNECTED:
-                        LoadStringChecked(text, IDS_LIST_SERVER_CONNECTION_LOST);
-                        ServerLogf(ErrorCode{ FDUMP_TRACE1 }, (LPCTSTR)text);
+                        LogResourceString(IDS_LIST_SERVER_CONNECTION_LOST);
                         delete wrapper;
                         g_App->SetGunWrapper(NULL);
                         break;
                     case IGunConnection::STATUS_CONNECTED:
                         connectTime = timeGetTime() / 1000;
-                        LoadStringChecked(text, IDS_LIST_SERVER_CONNECTED);
-                        ServerLogf(ErrorCode{ FDUMP_TRACE1 }, (LPCTSTR)text);
-                        LoadStringChecked(text, IDS_LIST_SERVER_SENDING_INFO);
-                        ServerLogf(ErrorCode{ FDUMP_TRACE1 }, (LPCTSTR)text);
+                        LogResourceString(IDS_LIST_SERVER_CONNECTED);
+                        LogResourceString(IDS_LIST_SERVER_SENDING_INFO);
                         if (g_App != NULL)
                         {
                             g_App->UpdateGunReport();
@@ -390,12 +405,7 @@ namespace
             return NULL;
 
         SetupServerFpu(g_App->GetServerControl().UnmaskFpuExceptions);
-        ServerLogLevel const savedLevel = g_App->GetServerControl().LogLevel;
-        g_App->GetServerControl().SetLogLevel(LOG_LEVEL_TRACE1);
-        CString text;
-        LoadStringChecked(text, IDS_SERVER_RUNNING);
-        ServerLogf(ErrorCode{ FDUMP_TRACE1 }, (LPCTSTR)text);
-        g_App->GetServerControl().SetLogLevel(savedLevel);
+        AlwaysLogResourceString(g_App->GetServerControl(), IDS_SERVER_RUNNING);
         return static_cast<CFLServerDoc*>(g_App->GetMainDocument());
     }
 
@@ -579,14 +589,7 @@ BOOL CFLServerApp::InitInstance()
 
     m_ServerControl.SetINIPath(modulePath);
     m_ServerControl.SetClientModulePath("RemoteClient.dll");
-    {
-        ServerLogLevel const savedLevel = m_ServerControl.LogLevel;
-        m_ServerControl.SetLogLevel(LOG_LEVEL_TRACE1);
-        CString text;
-        LoadStringChecked(text, IDS_LOADING_INITIAL_DATA);
-        ServerLogf(ErrorCode{ FDUMP_TRACE1 }, (LPCTSTR)text);
-        m_ServerControl.SetLogLevel(savedLevel);
-    }
+    AlwaysLogResourceString(m_ServerControl, IDS_LOADING_INITIAL_DATA);
     WriteServerTrafficPanesNotice();
 
     UpdateWindow(m_pMainWnd->m_hWnd);
@@ -772,14 +775,7 @@ bool CFLServerApp::OnServerStartupFinished(bool started)
     if (started)
     {
         s_ServerRunning = true;
-        ServerLogLevel const savedLevel = m_ServerControl.LogLevel;
-        m_ServerControl.SetLogLevel(LOG_LEVEL_TRACE1);
-        {
-            CString text;
-            LoadStringChecked(text, IDS_STARTING_LOGIC_THREAD);
-            ServerLogf(ErrorCode{ FDUMP_TRACE1 }, (LPCTSTR)text);
-        }
-        m_ServerControl.SetLogLevel(savedLevel);
+        AlwaysLogResourceString(m_ServerControl, IDS_STARTING_LOGIC_THREAD);
         // CWinThread has a CreateThread of its own.
         g_ServerThread = ::CreateThread(NULL, 0, ServerThreadProc, NULL, 0, &g_ServerThreadID);
         if (g_ServerThread == NULL)

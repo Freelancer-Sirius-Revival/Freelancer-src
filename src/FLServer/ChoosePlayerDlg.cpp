@@ -105,11 +105,5 @@ void CChoosePlayerDlg::OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo)
         CDialog::OnMeasureItem(idCtl, measureInfo);
         return;
     }
-    CDC measureDC;
-    measureDC.Attach(CreateCompatibleDC(nullptr));
-    CFont* oldFont = measureDC.SelectObject(&m_PlayerList.GetRegularFont());
-    TEXTMETRICA metrics;
-    measureDC.GetTextMetrics(&metrics);
-    measureDC.SelectObject(oldFont);
-    measureInfo->itemHeight = metrics.tmHeight;
+    measureInfo->itemHeight = m_PlayerList.GetRowHeight();
 }
