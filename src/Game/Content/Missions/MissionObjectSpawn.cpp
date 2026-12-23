@@ -21,6 +21,7 @@
 #include "Server/SpaceObjInfo.h"
 #include "DACOM/DACOM.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <utility>
@@ -34,7 +35,7 @@ namespace
     {
         if (ship.RandomName)
         {
-            VoiceProperties* const voice = npc.Voice != 0 ? FindVoiceProperties(&npc.Voice) : nullptr;
+            VoiceProperties* const voice = npc.Voice != 0 ? FindVoiceProperties(npc.Voice) : nullptr;
             if (voice != nullptr && voice->SupportsRoles(VOICE_GENDER_MALE))
                 name.Gender = GENDER_MALE;
             else if (voice != nullptr && voice->SupportsRoles(VOICE_GENDER_FEMALE))
@@ -69,7 +70,7 @@ namespace
         if (!needsCostume && !needsVoice)
             return;
 
-        CFactionProps* faction = GetFactionProps(&npc.Affiliation);
+        CFactionProps* faction = GetFactionProps(npc.Affiliation);
         if (faction == nullptr)
             return;
         if (needsCostume)
@@ -96,11 +97,11 @@ void CMissionObject::ResolveShipPlacement(MissionShipGroup const& group, float r
         CContentSpaceObj* anchorObject = nullptr;
         if (_stricmp(group.RelPosObj.Data, "Player") == 0)
         {
-            if (FindContentPlayerState(PlayerID) != nullptr)
+            if (GetPlayerState() != nullptr)
                 anchorObject = PlayerState->GetShipObject();
         }
         else
-            anchorObject = FindNpcByName(&group.RelPosObj);
+            anchorObject = FindNpcByName(group.RelPosObj);
 
         if (anchorObject != nullptr)
         {
@@ -109,7 +110,7 @@ void CMissionObject::ResolveShipPlacement(MissionShipGroup const& group, float r
         }
 
         if (!group.OrientationFlag)
-            PlaceFacingAnchor(&anchor, &group.RelPosHeading, &group.RelPosRange, &placement);
+            PlaceFacingAnchor(anchor, group.RelPosHeading, group.RelPosRange, &placement);
         else
         {
             // rel_pos leaves the rotation at identity.
@@ -119,7 +120,7 @@ void CMissionObject::ResolveShipPlacement(MissionShipGroup const& group, float r
 
     // The clearance is checked in the player's system, even when the group names another
     // system.
-    if (FindContentPlayerState(PlayerID) == nullptr)
+    if (GetPlayerState() == nullptr)
         return;
     CSystemInfo* const playerSystem = PlayerState->GetSystemRecord();
     if (playerSystem == nullptr || !(radius > 0.0f))
@@ -180,7 +181,7 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
         }
         MsnNpc const& npc = npcIt->second;
         // A ship reads the [FactionProps] of its faction when it is created.
-        if (GetFactionProps(&npc.Affiliation) == nullptr)
+        if (GetFactionProps(npc.Affiliation) == nullptr)
         {
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: The affiliation 0x%08x of [NPC] 0x%08x has no "
@@ -193,10 +194,10 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
         params.Nickname = ship.Nickname.Data;
 
         // A mission's npc_ship_file takes precedence over npcships.ini.
-        NpcShipArch* const arch = FindNpcShipArch(&npc.NpcShipArch.ID, &NpcShipArchs);
+        NpcShipArch* const arch = FindNpcShipArch(npc.NpcShipArch.ID, &NpcShipArchs);
         if (arch != nullptr)
             ApplyNpcShipArch(&params, arch, nullptr, nullptr);
-        else if (!ApplyNpcShipArchByID(&params, &npc.NpcShipArch.ID, nullptr, nullptr))
+        else if (!ApplyNpcShipArchByID(&params, npc.NpcShipArch.ID, nullptr, nullptr))
         {
             blocks.pop_back();
             continue;
@@ -228,7 +229,7 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
         params.HitPoints = ship.HitPoints;
 
         // NPC_SHIP_CREATED reads the flag from the first ship with this nickname.
-        CMissionShip* const named = FindMissionShip(&params.Nickname);
+        CMissionShip* const named = FindMissionShip(params.Nickname);
         if (named != nullptr)
             named->Jumper = ship.Jumper;
         SetInitialShipOrders(ship, params);
@@ -237,31 +238,32 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
     bool missingFormation = false;
     if (!group->Formation.IsEmpty())
     {
-        Formation* const formation = FindFormation(&group->Formation.ID);
+        Formation* const formation = FindFormation(group->Formation.ID);
         if (formation != nullptr)
-            PlaceFormationBlocks(&blocks, formation, &formationOrigin);
+            PlaceFormationBlocks(&blocks, formation, formationOrigin);
         else
             missingFormation = true;
     }
 
     unsigned int dockTarget = group->ArrivalObjID;
     if (group->ArrivalObj.Length != 0)
-        dockTarget = GetSolarID(&group->ArrivalObj);
+        dockTarget = GetSolarID(group->ArrivalObj);
 
     CSystemInfo* system = group->System;
-    if (system == nullptr && FindContentPlayerState(PlayerID) != nullptr)
+    if (system == nullptr && GetPlayerState() != nullptr)
         system = PlayerState->GetSystemRecord();
     if (system != nullptr && !missingFormation)
-        system->CreateNpcShips(&blocks, dockTarget, nullptr);
+        system->CreateNpcShips(blocks, dockTarget, nullptr);
 }
 
 // Spawns in the player's system and applies the saved flags of this nickname.
 // Retail: 0x06f169a0
 bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
 {
-    if (FindContentPlayerState(PlayerID) == nullptr)
+    CContentPlayerState* const player = GetPlayerState();
+    if (player == nullptr)
         return false;
-    CSystemInfo* system = PlayerState->GetSystemRecord();
+    CSystemInfo* system = player->GetSystemRecord();
     if (system == nullptr)
         return false;
 
@@ -322,7 +324,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
 
     if (!IsSetID(solar->SpaceCostume.PartIDs[COSTUME_HEAD]) || !IsSetID(solar->VoiceID))
     {
-        CFactionProps* faction = GetFactionProps(&solar->Faction);
+        CFactionProps* faction = GetFactionProps(solar->Faction);
         if (faction != nullptr)
         {
             CostumeGender picked;
@@ -386,13 +388,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
         pub::SpaceObj::ActivateEquipment(solar->SpaceObjID, &equipInfo);
     }
 
-    std::list<FixedString<0x30>>::iterator markIt = MarkObjNames.begin();
-    for (; markIt != MarkObjNames.end(); ++markIt)
-    {
-        if (std::strcmp(markIt->Data, solar->Nickname.Data) == 0)
-            break;
-    }
-    if (markIt != MarkObjNames.end())
+    if (std::find(MarkObjNames.begin(), MarkObjNames.end(), solar->Nickname.Data) != MarkObjNames.end())
         pub::Player::MarkObj(PlayerID, solar->SpaceObjID, MARK_OBJ_MARK);
 
     system->AddMissionObject(solar->SpaceObjID);
@@ -403,19 +399,20 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
 // Retail: 0x06f16fa0
 void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
 {
-    if (FindContentPlayerState(PlayerID) == nullptr)
+    CContentPlayerState* const player = GetPlayerState();
+    if (player == nullptr)
         return;
-    if (PlayerState->GetSystemRecord() == nullptr)
+    if (player->GetSystemRecord() == nullptr)
         return;
 
-    loot->Info.SystemID = PlayerState->GetSystemRecord()->GetSystemID();
+    loot->Info.SystemID = player->GetSystemRecord()->GetSystemID();
     loot->Info.CanAITractor = false;
     loot->Info.Mission = loot->CannotJettison;
 
     int result;
     if (loot->RelPos)
     {
-        unsigned int const anchor = GetLabelObjectID(&loot->RelPosObj);
+        unsigned int const anchor = GetLabelObjectID(loot->RelPosObj);
         if (!IsSetID(anchor))
             return;
         Vector anchorPosition;
@@ -447,12 +444,12 @@ void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
 }
 
 // Retail: 0x06f171e0
-bool CMissionObject::SpawnMissionSolar(FixedString<0x30> const* name, Transform const* placement)
+bool CMissionObject::SpawnMissionSolar(FixedString<0x30> const& name, Transform const* placement)
 {
     bool result = false;
     for (MissionSolar& solar : MissionSolars)
     {
-        if (_stricmp(solar.Nickname.Data, name->Data) != 0)
+        if (_stricmp(solar.Nickname.Data, name.Data) != 0)
             continue;
         Vector const savedPosition = solar.Position;
         Matrix const savedOrientation = solar.Orientation;

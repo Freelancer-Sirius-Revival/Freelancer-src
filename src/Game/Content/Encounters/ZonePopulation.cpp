@@ -94,14 +94,13 @@ bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* system, SystemZo
                 unsigned int faction;
                 pub::Reputation::GetReputationGroup(faction, reader->GetValueString(0));
                 float const weight = reader->GetValueFloat(1);
-                factions.Items.insert(factions.Items.end(), 1,
-                                      std::pair<unsigned int, float>(faction, weight));
+                factions.Items.push_back(std::pair<unsigned int, float>(faction, weight));
             }
             parameters.Factions = factions;
         }
 
         ZoneEncounter encounter(parameters, chance);
-        Encounters.insert(Encounters.end(), 1, encounter);
+        Encounters.push_back(encounter);
     }
     else if (reader->IsValue("density_restriction"))
     {
@@ -194,9 +193,7 @@ namespace
         pool->reserve(population->Encounters.size());
         for (std::vector<ZoneEncounter>::size_type index = 0; index < population->Encounters.size(); ++index)
         {
-            pool->insert(pool->end(), 1,
-                         std::pair<unsigned int, float>((unsigned int)index,
-                                                        population->Encounters[index].Chance));
+            pool->push_back(std::pair<unsigned int, float>((unsigned int)index, population->Encounters[index].Chance));
         }
     }
 
@@ -226,16 +223,16 @@ namespace
 } // namespace
 
 // An encounter that fails to refresh is removed.
-int ZonePopulation::RefreshAndSpawnStarred(SpawnRequest const* request, float const* time)
+int ZonePopulation::RefreshAndSpawnStarred(SpawnRequest const* request, float time)
 {
     int created = 0;
     std::vector<ZoneEncounter>::iterator it = Encounters.begin();
     while (it != Encounters.end())
     {
-        if (it->Refresh(*time))
+        if (it->Refresh(time))
         {
             bool const starred = true;
-            created += it->Spawn(request, &starred, &DensityRestrictions);
+            created += it->Spawn(request, starred, DensityRestrictions);
             ++it;
             continue;
         }
@@ -248,8 +245,8 @@ int ZonePopulation::RefreshAndSpawnStarred(SpawnRequest const* request, float co
 
 // Formations with a star spawn without a draw. Then encounters are drawn until one creates ships.
 // Retail: 0x06ef95d0
-int ZonePopulation::Populate(SpawnRequest const* request, float const* time,
-                              float const* densityScale, unsigned int const* maxDensity)
+int ZonePopulation::Populate(SpawnRequest const* request, float time,
+                             float densityScale, unsigned int maxDensity)
 {
     int const starredCount = RefreshAndSpawnStarred(request, time);
 
@@ -266,7 +263,7 @@ int ZonePopulation::Populate(SpawnRequest const* request, float const* time,
         if (empty || picked == pool.size() || drawnCount != 0)
             break;
         bool const starred = false;
-        drawnCount = Encounters[pool[picked].first].Spawn(request, &starred, &DensityRestrictions);
+        drawnCount = Encounters[pool[picked].first].Spawn(request, starred, DensityRestrictions);
         pool.erase(pool.begin() + picked);
     }
     return starredCount + drawnCount;
@@ -275,21 +272,20 @@ int ZonePopulation::Populate(SpawnRequest const* request, float const* time,
 // The chance grows with the number of missing ships and falls with repop_time.
 // Retail: 0x06ef9940
 bool ZonePopulation::RollSpawnChance(SpaceObjPlacement const* placement,
-                                      float const* densityScale, unsigned int const* maxDensity)
+                                      float densityScale, unsigned int maxDensity)
 {
-    unsigned int limit = *maxDensity;
+    unsigned int limit = maxDensity;
     if (limit == ZONE_OWN_DENSITY)
         limit = (unsigned int)Density;
     float const* radius = pub::SinglePlayer() ? &g_EncounterDensityRadiusSP : &g_EncounterDensityRadiusMP;
-    int const ships = CountNpcShipsNear(System, placement, radius, &g_EncounterRestrictionCone,
+    int const ships = CountNpcShipsNear(System, placement, *radius, g_EncounterRestrictionCone,
                                         nullptr);
     if ((unsigned int)ships >= limit)
         return false;
 
     double const third = (double)(1.0f / 3.0f);
-    double const numerator = ((double)limit * (double)(*densityScale) -
-                              (double)ships) * third;
-    double const denominator = (double)RepopTime / (double)(*densityScale) * third;
+    double const numerator = ((double)limit * (double)densityScale - (double)ships) * third;
+    double const denominator = (double)RepopTime / (double)densityScale * third;
     float chance = (float)(numerator / denominator);
     if (chance > 0.0f)
     {
@@ -304,10 +300,9 @@ bool ZonePopulation::RollSpawnChance(SpaceObjPlacement const* placement,
            (double)chance;
 }
 
-// The last formation can exceed *maxCount.
+// The last formation can exceed maxCount.
 // Retail: 0x06ef9a60
-int ZonePopulation::PopulateUpTo(SpawnRequest const* request, float const* time,
-                                  unsigned int const* maxCount)
+int ZonePopulation::PopulateUpTo(SpawnRequest const* request, float time, unsigned int maxCount)
 {
     int const starredCount = RefreshAndSpawnStarred(request, time);
 
@@ -320,12 +315,12 @@ int ZonePopulation::PopulateUpTo(SpawnRequest const* request, float const* time,
         EncounterPool::size_type const picked = PickFromPool(&pool, &empty);
         if (empty || picked == pool.size())
             break;
-        if ((unsigned int)(drawnCount + starredCount) >= *maxCount)
+        if ((unsigned int)(drawnCount + starredCount) >= maxCount)
             break;
         ZoneEncounter& encounter = Encounters[pool[picked].first];
-        encounter.Refresh(*time);
+        encounter.Refresh(time);
         bool const starred = false;
-        int const created = encounter.Spawn(request, &starred, &DensityRestrictions);
+        int const created = encounter.Spawn(request, starred, DensityRestrictions);
         if (created != 0)
         {
             // An encounter that created ships can be drawn again.

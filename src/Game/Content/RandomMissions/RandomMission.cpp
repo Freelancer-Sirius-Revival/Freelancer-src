@@ -363,12 +363,12 @@ bool CRandomMissionLoader::CanAccept(CRandomMissionData const* /*mission*/, FmtS
 // Does nothing without range.
 // Retail: 0x06ef0e30
 void CRandomMissionLoader::CollectZonesInRange(unsigned int /*playerID*/, CSystemInfo* system,
-                                               Vector const* position, float range,
+                                               Vector const& position, float range,
                                                std::vector<unsigned int>* outZones)
 {
     if (!(range > 0.0f))
         return;
-    CollectMissionZones(system, *position, range * s_RmZoneRangeScale, outZones);
+    CollectMissionZones(system, position, range * s_RmZoneRangeScale, outZones);
 }
 
 // Enters each trade lane nearby at its nearer end and searches again around its other end with
@@ -376,7 +376,7 @@ void CRandomMissionLoader::CollectZonesInRange(unsigned int /*playerID*/, CSyste
 // Retail: 0x06ef0f20
 void CRandomMissionLoader::CollectZonesAlongTradeLanes(unsigned int playerID,
                                                        CSystemInfo* system,
-                                                       Vector const* position, float range,
+                                                       Vector const& position, float range,
                                                        std::vector<unsigned int>* outZones)
 {
     if (!(range > TRADE_LANE_RANGE_COST))
@@ -388,15 +388,15 @@ void CRandomMissionLoader::CollectZonesAlongTradeLanes(unsigned int playerID,
     {
         Vector const& start = lane->StartPosition;
         Vector const& end = lane->EndPosition;
-        float const startDx = start.x - position->x;
-        float const startDy = start.y - position->y;
-        float const startDz = start.z - position->z;
+        float const startDx = start.x - position.x;
+        float const startDy = start.y - position.y;
+        float const startDz = start.z - position.z;
         float const startDistSq = (float)(
             (double)startDz * startDz + (double)startDy * startDy +
             (double)startDx * startDx);
-        float const endDx = end.x - position->x;
-        float const endDy = end.y - position->y;
-        float const endDz = end.z - position->z;
+        float const endDx = end.x - position.x;
+        float const endDy = end.y - position.y;
+        float const endDz = end.z - position.z;
         float const endDistSq = (float)(
             (double)endDz * endDz + (double)endDy * endDy +
             (double)endDx * endDx);
@@ -427,15 +427,15 @@ void CRandomMissionLoader::CollectZonesAlongTradeLanes(unsigned int playerID,
         if (exitRangeExact > 0.0)
             CollectMissionZones(system, exit, exitRange * s_RmZoneRangeScale, outZones);
 
-        CollectZonesAlongTradeLanes(playerID, system, &exit, exitRange, outZones);
-        CollectZonesThroughJumps(playerID, system, &exit, exitRange, outZones);
+        CollectZonesAlongTradeLanes(playerID, system, exit, exitRange, outZones);
+        CollectZonesThroughJumps(playerID, system, exit, exitRange, outZones);
     }
 }
 
 // Searches again at the arrival point behind each usable jump with the range that is left.
 // Retail: 0x06ef1240
 void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSystemInfo* system,
-                                                    Vector const* position, float range,
+                                                    Vector const& position, float range,
                                                     std::vector<unsigned int>* outZones)
 {
     if (!(range > JUMP_RANGE_COST))
@@ -447,15 +447,15 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
     // The jump type the offering faction prefers; 0 for any. PickObjectiveZone has tested the
     // props.
     unsigned int offerGroupID = (unsigned int)m_Mission->OfferGroup;
-    FactionJumpPreference const jumpPreference = GetFactionProps(&offerGroupID)->JumpPreference;
+    FactionJumpPreference const jumpPreference = GetFactionProps(offerGroupID)->JumpPreference;
 
     for (unsigned int jumpIndex = 0; jumpIndex < system->GetJumps().size(); ++jumpIndex)
     {
         SystemJump const jump = system->GetJumps()[jumpIndex];
 
-        float const dx = position->x - jump.Position.x;
-        float const dy = position->y - jump.Position.y;
-        float const dz = position->z - jump.Position.z;
+        float const dx = position.x - jump.Position.x;
+        float const dy = position.y - jump.Position.y;
+        float const dz = position.z - jump.Position.z;
         double const distanceExact =
             std::sqrt((double)dz * dz + (double)dy * dy +
                       (double)dx * dx);
@@ -471,11 +471,11 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
         if (!(remainingExact > 0.0))
             continue;
 
-        if (IsContentGateLocked(&playerID, &jump.GotoObject))
+        if (IsContentGateLocked(playerID, jump.GotoObject))
             continue;
 
         // A mod can name a system that does not exist.
-        CSystemInfo* target = FindSystemInfo(&jump.GotoSystem);
+        CSystemInfo* target = FindSystemInfo(jump.GotoSystem);
         if (target == nullptr)
         {
             if (s_ReportedJumpsWithoutSystem.insert(jump.ObjectID).second)
@@ -510,8 +510,8 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
         if (arrivalRangeExact > 0.0)
             CollectMissionZones(target, arrival, arrivalRange * s_RmZoneRangeScale, outZones);
 
-        CollectZonesAlongTradeLanes(playerID, target, &arrival, arrivalRange, outZones);
-        CollectZonesThroughJumps(playerID, target, &arrival, arrivalRange, outZones);
+        CollectZonesAlongTradeLanes(playerID, target, arrival, arrivalRange, outZones);
+        CollectZonesThroughJumps(playerID, target, arrival, arrivalRange, outZones);
     }
 }
 
@@ -519,7 +519,7 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
 // offering faction. 0 when there is none, or when the way to the picked zone is blocked.
 // Retail: 0x06ef15b0
 unsigned int CRandomMissionLoader::PickObjectiveZone(unsigned int playerID, CSystemInfo* system,
-                                                     Vector const* position, float range)
+                                                     Vector const& position, float range)
 {
     RegisterRmDestSystem(system->GetSystemID());
     std::vector<unsigned int> zones;
@@ -527,7 +527,7 @@ unsigned int CRandomMissionLoader::PickObjectiveZone(unsigned int playerID, CSys
 
     // A faction without [FactionProps] gets no zone.
     unsigned int offerGroup = (unsigned int)m_Mission->OfferGroup;
-    if (GetFactionProps(&offerGroup) == nullptr)
+    if (GetFactionProps(offerGroup) == nullptr)
     {
         if (s_ReportedFactionsWithoutProps.insert(offerGroup).second)
         {
@@ -547,17 +547,15 @@ unsigned int CRandomMissionLoader::PickObjectiveZone(unsigned int playerID, CSys
     std::vector<unsigned int>::iterator it = zones.begin();
     while (it != zones.end())
     {
-        unsigned int zoneSystemID = pub::Zone::GetSystem(*it);
-        SystemZone* zone = FindSystemInfo(&zoneSystemID)->FindZone(*it);
+        SystemZone* zone = FindSystemInfo(pub::Zone::GetSystem(*it))->FindZone(*it);
         bool keep = false;
         if (std::find(g_RmObjectiveZones.begin(), g_RmObjectiveZones.end(), *it) ==
             g_RmObjectiveZones.end())
         {
             unsigned int offerGroupID = (unsigned int)m_Mission->OfferGroup;
-            if (GetFactionProps(&offerGroupID)->Legality == FACTION_LEGALITY_LAWFUL &&
-                zone->Lawful)
+            if (GetFactionProps(offerGroupID)->Legality == FACTION_LEGALITY_LAWFUL && zone->Lawful)
                 keep = true;
-            else if (GetFactionProps(&offerGroupID)->Legality == FACTION_LEGALITY_UNLAWFUL &&
+            else if (GetFactionProps(offerGroupID)->Legality == FACTION_LEGALITY_UNLAWFUL &&
                      zone->Unlawful)
                 keep = true;
         }
@@ -579,7 +577,7 @@ unsigned int CRandomMissionLoader::PickObjectiveZone(unsigned int playerID, CSys
 // Looks in the zones near the position first, then in the whole system. NO_AFFILIATION when no
 // faction is hostile.
 // Retail: 0x06ef1810
-unsigned int CRandomMissionLoader::PickEnemyGroup(CSystemInfo* system, Vector const* position,
+unsigned int CRandomMissionLoader::PickEnemyGroup(CSystemInfo* system, Vector const& position,
                                                   int offerGroup)
 {
     RegisterRmDestSystem(system->GetSystemID());
@@ -589,7 +587,7 @@ unsigned int CRandomMissionLoader::PickEnemyGroup(CSystemInfo* system, Vector co
 
     unsigned int zoneIDs[ZONE_QUERY_CAPACITY];
     unsigned int count = 0;
-    pub::System::InZones(system->GetSystemID(), *position, ENEMY_SEARCH_RADIUS, zoneIDs,
+    pub::System::InZones(system->GetSystemID(), position, ENEMY_SEARCH_RADIUS, zoneIDs,
                          ZONE_QUERY_CAPACITY, count);
     for (unsigned int index = 0; index < count; ++index)
         CollectHostileGroups(zoneIDs[index], offerGroup, &groups);
@@ -648,7 +646,7 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
 
     // Stays 0 when the base has no dock.
     Vector dockPosition = {};
-    FindContentBaseInfo(&m_Mission->OfferBase)->FindDockObject(&dockPosition);
+    FindContentBaseInfo(m_Mission->OfferBase)->FindDockObject(&dockPosition);
 
     // A player between two systems gets no mission.
     CSystemInfo* system = FindContentPlayerState(m_Mission->PlayerID)->GetSystemRecord();
@@ -670,7 +668,7 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
         range = (float)scaled;
     }
 
-    unsigned int const zone = PickObjectiveZone(m_Mission->PlayerID, system, &dockPosition, range);
+    unsigned int const zone = PickObjectiveZone(m_Mission->PlayerID, system, dockPosition, range);
     if (zone == 0)
     {
         *outMission = m_Mission;
@@ -679,15 +677,15 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
 
     AppendUnique(&g_RmObjectiveZones, zone);
     m_Mission->DestSys = pub::Zone::GetSystem(zone);
-    CSystemInfo* destSystem = FindSystemInfo(&m_Mission->DestSys);
+    CSystemInfo* destSystem = FindSystemInfo(m_Mission->DestSys);
     m_Mission->ObjectiveZone = zone;
     m_Mission->ObjectivePos = pub::Zone::GetPos(zone);
-    m_Mission->EnemyGroup = PickEnemyGroup(destSystem, &m_Mission->ObjectivePos, m_Mission->OfferGroup);
+    m_Mission->EnemyGroup = PickEnemyGroup(destSystem, m_Mission->ObjectivePos, m_Mission->OfferGroup);
     if (m_Mission->EnemyGroup == NO_AFFILIATION)
     {
         unsigned int baseSystemID = 0;
         pub::GetSystem(baseSystemID, m_Mission->OfferBase);
-        CSystemInfo* baseSystem = FindSystemInfo(&baseSystemID);
+        CSystemInfo* baseSystem = FindSystemInfo(baseSystemID);
         if (baseSystem == nullptr)
         {
             m_Mission->EnemyGroup = NO_AFFILIATION;
@@ -695,7 +693,7 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
         else
         {
             Vector origin = {0.0f, 0.0f, 0.0f};
-            m_Mission->EnemyGroup = PickEnemyGroup(baseSystem, &origin, m_Mission->OfferGroup);
+            m_Mission->EnemyGroup = PickEnemyGroup(baseSystem, origin, m_Mission->OfferGroup);
         }
     }
 

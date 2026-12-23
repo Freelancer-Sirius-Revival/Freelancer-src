@@ -66,7 +66,7 @@ int __cdecl LoadVoiceLines(INIReader* reader)
                 line.VoiceID = voiceID;
                 line.MsgID = msgID;
                 line.Duration = (float)duration;
-                g_VoiceLines.insert(g_VoiceLines.end(), 1, line);
+                g_VoiceLines.push_back(line);
             }
         }
     }
@@ -77,11 +77,11 @@ int __cdecl LoadVoiceLines(INIReader* reader)
 }
 
 // Retail: 0x06f67780
-float __cdecl FindVoiceLineDuration(unsigned int const* voiceID, unsigned int const* msgID)
+float __cdecl FindVoiceLineDuration(unsigned int voiceID, unsigned int msgID)
 {
     VoiceLine key;
-    key.VoiceID = *voiceID;
-    key.MsgID = *msgID;
+    key.VoiceID = voiceID;
+    key.MsgID = msgID;
     key.Duration = 0.0f;
     std::vector<VoiceLine>::iterator it =
         std::lower_bound(g_VoiceLines.begin(), g_VoiceLines.end(), key, VoiceLineLess);
@@ -197,14 +197,14 @@ void __cdecl LoadVoiceProperties(INIReader* reader)
         }
 
         if (record != nullptr && !existing)
-            g_VoiceProperties.insert(g_VoiceProperties.end(), *record);
+            g_VoiceProperties.push_back(*record);
     }
 }
 
 // Retail: 0x06fa6de0
-int VoiceProperties::GetPermutationCount(unsigned int const* nicknameID) const
+int VoiceProperties::GetPermutationCount(unsigned int nicknameID) const
 {
-    std::map<unsigned int, int>::const_iterator it = PermutationCounts.find(*nicknameID);
+    std::map<unsigned int, int>::const_iterator it = PermutationCounts.find(nicknameID);
     if (it == PermutationCounts.end())
         return 0;
     return it->second;
@@ -217,11 +217,11 @@ bool VoiceProperties::SupportsRoles(unsigned int mask) const
 }
 
 // Retail: 0x06fa6e50
-VoiceProperties* __cdecl FindVoiceProperties(unsigned int const* voiceID)
+VoiceProperties* __cdecl FindVoiceProperties(unsigned int voiceID)
 {
     for (VoiceProperties& properties : g_VoiceProperties)
     {
-        if (properties.VoiceID == *voiceID)
+        if (properties.VoiceID == voiceID)
             return &properties;
     }
     return nullptr;

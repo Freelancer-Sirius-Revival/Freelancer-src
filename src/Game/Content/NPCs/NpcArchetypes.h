@@ -38,7 +38,7 @@ void __cdecl LoadNpcShipArchs(INIReader* reader, NpcShipArchMap* map);
 
 void __cdecl ClearNpcShipArchs();
 
-NpcShipArch* __cdecl FindNpcShipArch(unsigned int const* id, NpcShipArchMap* map);
+NpcShipArch* __cdecl FindNpcShipArch(unsigned int id, NpcShipArchMap* map);
 
 // The first archetype with this ship, by nickname id. Null when there is none.
 NpcShipArch* __cdecl FindNpcShipArchByShip(unsigned int shipArchetype, NpcShipArchMap* map);

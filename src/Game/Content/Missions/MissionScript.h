@@ -8,12 +8,16 @@
 
 #include "Content/Content.h"
 #include "MissionObject.h"
+#include "Bases/RTCScripts.h"
 #include "Common/Reputation.h"
 #include "X86Math/X86Math.h"
 
 #include <cstdio>
 #include <list>
 #include <map>
+#include <memory>
+#include <set>
+#include <utility>
 #include <vector>
 
 // Stands for the default success or failure text.
@@ -37,26 +41,23 @@ enum TriggerState
     TRIGGER_STATE_COMPLETE = 2
 };
 
-// One [Trigger] section. A copy shares the condition and the actions; DeleteContents deletes
-// them.
+// One [Trigger] section.
 struct Trigger
 {
-    TriggerState State;
-    CCnd* Condition;
-    std::list<CAct*> Actions;
-    CMissionScript* Mission;
+    TriggerState State = TRIGGER_STATE_INACTIVE;
+    std::unique_ptr<CCnd> Condition;
+    std::list<std::unique_ptr<CAct>> Actions;
+    CMissionScript* Mission = nullptr;
     std::vector<pub::Controller::Message> EventIDs; // messages the condition is tested on
-    bool Repeatable;
-    unsigned int ID;
+    bool Repeatable = false;
+    unsigned int ID = 0;
 
-    // InitState, repeatable).
+    // Reads the conditions, the actions and the other keys of the section.
     void Load(INIReader* reader);
 
     // Makes the trigger active again.
     void Rearm();
     void Fire();
-
-    void DeleteContents();
 };
 
 typedef std::map<unsigned int, Trigger> TriggerMap;
@@ -65,28 +66,19 @@ typedef std::map<unsigned int, Trigger> TriggerMap;
 struct MissionTimer
 {
     float Remaining;
-    CAct* Action;
+    CAct* Action;                      // owned by its trigger
 };
-
-struct CharacterEncounter;
 
 // One RTC script of the mission.
 struct MissionRTC
 {
     FixedString<0x80> Path;
-    int BarSceneHandle;                // -1 for none
-    CharacterEncounter* Encounter;    // null until the script is started
-    bool Finished;
-    bool Repeatable;
+    int BarSceneHandle = -1;                          // -1 for none
+    std::unique_ptr<CharacterEncounter> Encounter;    // null until the script is started
+    bool Finished = false;
+    bool Repeatable = false;
 
-    MissionRTC()
-        : BarSceneHandle(-1)
-        , Encounter(nullptr)
-        , Finished(false)
-        , Repeatable(false)
-    {
-        Path.Clear();
-    }
+    MissionRTC() { Path.Clear(); }
 };
 
 // An ambient scene of a base room. It plays while the player is on the base and is saved with
@@ -101,7 +93,7 @@ struct MissionAmbientScene
 
 struct CMissionScript : CMissionObject
 {
-    CMissionScript(unsigned int const* controllerID, CStoryMissionCreateParms const* parms);
+    CMissionScript(unsigned int controllerID, CStoryMissionCreateParms const* parms);
     ~CMissionScript() override;
 
     // Runs the timer only while the NN path is idle.
@@ -149,6 +141,10 @@ struct CMissionScript : CMissionObject
     void SaveMissionState(FILE* file);
     void LoadMissionState(INIReader* reader);
     static void SubmitNpcPersonality(CContentNpcShip* npc, PilotFleeMode mode);
+    // Removes the bar scene of the script from base, except for the roles of keepRoles, which may
+    // be null, and deletes the encounter.
+    static void ReleaseRTCScene(MissionRTC* rtc, CContentBase* base,
+                                std::vector<RTCScriptRole> const* keepRoles);
     // Stops and deletes every RTC script.
     void ReleaseRTCScripts();
     // The bar scene starts, and the script is kept in rtc->Encounter, only when the player is
@@ -162,15 +158,9 @@ struct CMissionScript : CMissionObject
 
     // Activates the triggers of m_InitiallyActive.
     void ActivateInitialMissionTriggers();
-    // Takes ownership of nag; an existing nag with this id is deleted.
-    void ReplaceNag(unsigned int id, CMissionNag* nag);
-
     TriggerMap const& GetTriggerMap() const { return m_TriggerMap; }
     // Does nothing when target is already queued.
-    void AddPendingActivation(unsigned int target, unsigned int source)
-    {
-        m_PendingActivations.insert(std::map<unsigned int, unsigned int>::value_type(target, source));
-    }
+    void AddPendingActivation(unsigned int target) { m_PendingActivations.insert(target); }
     void AddTimer(MissionTimer const& timer) { m_Timers.push_back(timer); }
     void SetNagClamp(bool value) { m_NagClamp = value; }
     MissionNNPath const& GetNNPath() const { return m_NNPath; }
@@ -187,7 +177,7 @@ struct CMissionScript : CMissionObject
     }
     void SetSaveTriggerID(unsigned int value) { m_SaveTriggerID = value; }
     std::list<MissionRTC> const& GetRTCScripts() const { return m_RTCScripts; }
-    void AddRTCScript(MissionRTC const& script) { m_RTCScripts.push_back(script); }
+    void AddRTCScript(MissionRTC script) { m_RTCScripts.push_back(std::move(script)); }
     std::list<FixedString<0x30>> const& GetFriendlyFireOffLabels() const { return m_FriendlyFireOffLabels; }
     void AddFriendlyFireOffLabel(FixedString<0x30> const& label) { m_FriendlyFireOffLabels.push_back(label); }
     unsigned int GetCurrentLocationID() const { return m_CurrentLocationID; }
@@ -196,12 +186,12 @@ struct CMissionScript : CMissionObject
 protected:
     TriggerMap m_TriggerMap;
     std::list<TriggerMap::iterator> m_ActiveTriggers;
-    std::map<unsigned int, unsigned int> m_PendingActivations;  // target -> source id
-    std::map<unsigned int, unsigned int> m_InitiallyActive;     // triggers with InitState ACTIVE
+    std::set<unsigned int> m_PendingActivations;
+    std::set<unsigned int> m_InitiallyActive;               // triggers with InitState ACTIVE
     std::list<MissionTimer> m_Timers;
 public:
-    // The nags by id, owned.
-    std::map<unsigned int, CMissionNag*> Nags;
+    // The nags by id.
+    std::map<unsigned int, std::unique_ptr<CMissionNag>> Nags;
 protected:
     bool m_NagClamp = false;
     MissionNNPath m_NNPath;
@@ -259,10 +249,10 @@ public:
 
     // Marks the scripts with this path as finished, and ends the behaviour of the script's bar
     // character when the player is in the same room.
-    void RemoveRTC(FixedString<0x80> const* path);
+    void RemoveRTC(FixedString<0x80> const& path);
 
     // Does nothing when the ship is closer than the square root of radiusSq.
-    void MovePlayer(Vector const* position, float radiusSq);
+    void MovePlayer(Vector const& position, float radiusSq);
 
     void TickTimers(float deltaSeconds);
 

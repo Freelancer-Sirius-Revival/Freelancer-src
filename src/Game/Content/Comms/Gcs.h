@@ -15,6 +15,7 @@
 
 #include <list>
 #include <map>
+#include <memory>
 #include <vector>
 
 struct CSystemInfo;
@@ -72,8 +73,9 @@ void __cdecl MakeNumberNames(int number, char const* suffix, std::vector<FixedSt
 // The voice line of a flee reason.
 FixedString<0x40> __cdecl MakeFleeReasonName(pub::AI::CContentCallback::FleeReason reason,
                                              unsigned int voiceID);
-// In combat, formation leaders with such an id give orders.
-bool __cdecl IsSpaceObjIDMultipleOf5(CContentSpaceObj* object);
+// True for the formation leaders that give orders in combat, one in five by the id. The wingmen of
+// such a leader say nothing on their own.
+bool __cdecl GivesFormationOrders(CContentSpaceObj* leader);
 // "To dock", "to moor" or "to land", by the terminal type. Empty for any other type.
 FixedString<0x40> __cdecl MakeDockApproachName(TerminalType dockType, char const* suffix);
 
@@ -224,19 +226,16 @@ public:
     virtual bool OnMessage(pub::Controller::CommCompleteMessage const* done);
     virtual bool IsFinished();
 
-    void AppendLine(CGcsLine* line) { m_Lines.insert(m_Lines.end(), 1, line); }
+    // Takes ownership.
+    void AppendLine(CGcsLine* line) { m_Lines.emplace_back(line); }
 
-    std::vector<CGcsLine*> const& GetLines() const { return m_Lines; }
+    std::vector<std::unique_ptr<CGcsLine>> const& GetLines() const { return m_Lines; }
 
 protected:
-    std::vector<CGcsLine*> m_Lines;
+    std::vector<std::unique_ptr<CGcsLine>> m_Lines;
 
 private:
     bool m_Finished = false;
-
-protected:
-    // Takes ownership. A line that cannot play is deleted, and false is returned.
-    bool AddLine(CGcsLine* line);
 };
 
 enum GcsFidgetKind
@@ -416,11 +415,6 @@ public:
     CGcsConversationManager();
     ~CGcsConversationManager();
 
-    // Reports the end of the line after *delay seconds. Used in multiplayer.
-    virtual void QueueMessage(unsigned int const* systemID, unsigned int const* speaker,
-                              unsigned int const* listener, unsigned int const* lastTextID,
-                              float const* delay);
-
     // A line has ended: plays the next line of its conversation and deletes a finished
     // conversation.
     void OnMessage(pub::Controller::CommCompleteMessage const* done);
@@ -432,11 +426,12 @@ public:
     // Starts a copy of the conversation. False when it cannot take place.
     bool Add(CRmConversationBase* conversation);
 
-    void AppendDelayedMessage(GcsDelayedMessage const& entry) { m_DelayedMessages.insert(m_DelayedMessages.end(), 1, entry); }
+    // Update reports the end of the line after entry.Delay seconds. Used in multiplayer.
+    void AppendDelayedMessage(GcsDelayedMessage const& entry) { m_DelayedMessages.push_back(entry); }
 
 private:
     bool m_Enabled = true;
-    std::list<CGcsConversation*> m_Conversations;
+    std::list<std::unique_ptr<CGcsConversation>> m_Conversations;
     std::vector<GcsDelayedMessage> m_DelayedMessages;
 };
 
@@ -469,16 +464,16 @@ public:
     void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
     GcsHandlerType GetType() const override;
 
-    // The ship is not hailed for delay seconds, by *phantom or, when that is null, by any
+    // The ship is not hailed for delay seconds, by the phantom or, when that is null, by any
     // station.
-    void SuppressHail(unsigned int const* ship, void* const* phantom, int delay);
+    void SuppressHail(unsigned int shipID, void* phantom, int delay);
 
     // For a ship that launches or appears near a station.
     static constexpr int LAUNCH_HAIL_SUPPRESS_SECONDS = 30;
 
-    void OnSystemLoaded(unsigned int const* systemID);
-    // *systemID 0 stands for every system.
-    void OnSystemUnloaded(unsigned int const* systemID);
+    void OnSystemLoaded(unsigned int systemID);
+    // 0 stands for every system.
+    void OnSystemUnloaded(unsigned int systemID);
 
 private:
     // System id -> phantom -> space object id of the solar.

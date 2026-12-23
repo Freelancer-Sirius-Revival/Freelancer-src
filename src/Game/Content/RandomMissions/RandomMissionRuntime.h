@@ -171,7 +171,7 @@ class CRmProximityTrigger : public CRmTrigger
 {
 public:
     CRmProximityTrigger(unsigned int cookie, unsigned int ownerID, unsigned int systemID,
-                        Vector const* center, float radius,
+                        Vector const& center, float radius,
                         std::vector<CContentPlayerState*> const* players);
     bool OnArmed(CSMEventData const* event, int const& state) override;
 
@@ -198,7 +198,7 @@ class CRmProximityLeaveTrigger : public CRmTrigger
 {
 public:
     CRmProximityLeaveTrigger(unsigned int cookie, unsigned int ownerID,
-                             unsigned int systemID, Vector const* center, float radius,
+                             unsigned int systemID, Vector const& center, float radius,
                              std::vector<CContentPlayerState*> const* players);
     bool OnArmed(CSMEventData const* event, int const& state) override;
 
@@ -376,7 +376,7 @@ public:
     CRmObjective* Clone() const override;
     RmObjectiveKind GetType() const override;
     // Moves the marks of the players from the old objects to the new ones.
-    virtual void SetTargets(std::vector<unsigned int> const* ids,
+    virtual void SetTargets(std::vector<unsigned int> const& ids,
                             std::vector<CContentPlayerState*>* players, unsigned int systemID,
                             Vector position);
     // Marks only living objects with one of the flags.

@@ -121,7 +121,7 @@ bool CRmTrigger::OnRearmWait(CSMEventData const* event, int const& state)
         return false;
     double const now = GetContentGameTime();
     double const delay = (double)m_RearmDelay;
-    if (GetContentTimeDistance(&now, &m_LastFireTime) > delay)
+    if (GetContentTimeDistance(now, m_LastFireTime) > delay)
         SetState(RM_TRIGGER_ARMED);
     return true;
 }
@@ -147,11 +147,11 @@ void CRmTrigger::Fire()
 
 // Retail: 0x06f712e0
 CRmProximityTrigger::CRmProximityTrigger(unsigned int cookie, unsigned int ownerID,
-                                         unsigned int systemID, Vector const* center,
+                                         unsigned int systemID, Vector const& center,
                                          float radius,
                                          std::vector<CContentPlayerState*> const* players)
     : CRmTrigger(cookie, ownerID, true, RM_ONE_SHOT_REARM_DELAY)
-    , m_Center(*center)
+    , m_Center(center)
     , m_RadiusSq(radius * radius)
     , m_SystemID(systemID)
     , m_Players(players)
@@ -208,9 +208,9 @@ bool CRmTimerTrigger::OnArmed(CSMEventData const* event, int const& state)
 // Retail: 0x06f71660
 CRmProximityLeaveTrigger::CRmProximityLeaveTrigger(
     unsigned int cookie, unsigned int ownerID, unsigned int systemID,
-    Vector const* center, float radius, std::vector<CContentPlayerState*> const* players)
+    Vector const& center, float radius, std::vector<CContentPlayerState*> const* players)
     : CRmTrigger(cookie, ownerID, true, RM_ONE_SHOT_REARM_DELAY)
-    , m_Center(*center)
+    , m_Center(center)
     , m_RadiusSq(radius * radius)
     , m_SystemID(systemID)
     , m_Players(players)
@@ -269,7 +269,7 @@ void CRmMachineGroup::AddAndRecordStateMachine(CStateMachineMessageHandler* mach
 {
     AddStateMachine(machine);
     unsigned int const id = static_cast<CMessageHandler*>(machine)->GetID();
-    m_StateMachines.insert(m_StateMachines.end(), 1, id);
+    m_StateMachines.push_back(id);
 }
 
 // Stays until it is removed.
@@ -278,7 +278,7 @@ void CRmMachineGroup::AddMachine(CStateMachineMessageHandler* machine)
 {
     AddStateMachine(machine);
     unsigned int const id = static_cast<CMessageHandler*>(machine)->GetID();
-    m_Machines.insert(m_Machines.end(), 1, id);
+    m_Machines.push_back(id);
 }
 
 // Retail: 0x06f71af0

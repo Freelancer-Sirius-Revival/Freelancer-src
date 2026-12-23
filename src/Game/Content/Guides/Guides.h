@@ -127,11 +127,10 @@ struct CGuideDesc : public CGuideDescBase
     }
 
     // Also finds the bases.
-    void SetTargets(unsigned int const* originID, unsigned int const* destinationID,
-                    int const* rep);
+    void SetTargets(unsigned int originID, unsigned int destinationID, int rep);
     // The base an object docks to. For a jump gate a random base of the next system that
-    // accepts the affiliation of *rep. Null for none.
-    CContentBase* FindTargetBase(unsigned int const* objectID, int const* rep);
+    // accepts the affiliation of rep. Null for none.
+    CContentBase* FindTargetBase(unsigned int objectID, int rep);
 };
 
 // One MB_GOTOGUIDE or MB_DOCKGUIDE line of a [MetaBehavior], the description of a goto or dock

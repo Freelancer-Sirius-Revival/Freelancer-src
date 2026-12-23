@@ -19,9 +19,9 @@ struct SystemZone;
 // Places the ships and fills *plan. methods are the arrival methods of the formation; an
 // arriving player changes them. False when no method finds a place.
 bool __cdecl PlaceSpawnFormation(SpawnRequest const* request, CSystemInfo* system,
-                                 SystemZone* zone, double const* zoneCreationDistance,
+                                 SystemZone* zone, double zoneCreationDistance,
                                  ArrivalFlags methods, SpawnPlan* plan,
-                                 unsigned int const* faction,
+                                 unsigned int faction,
                                  std::list<ContentNpcShipParams>* blocks);
 
 // Gives the guide of the leader its two trade targets. The leader must have a guide description

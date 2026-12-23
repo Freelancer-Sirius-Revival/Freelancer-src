@@ -119,7 +119,7 @@ void __cdecl LoadFormation(INIReader* reader)
             slot.Position = reader->GetVector();
             slot.Orientation = slotOrientation;
             slot.PlayerSlot = false;
-            formation.Slots.insert(formation.Slots.end(), slot);
+            formation.Slots.push_back(slot);
         }
         else if (reader->IsValue("pl_pos"))
         {
@@ -127,7 +127,7 @@ void __cdecl LoadFormation(INIReader* reader)
             slot.Position = reader->GetVector();
             slot.Orientation = slotOrientation;
             slot.PlayerSlot = true;
-            formation.Slots.insert(formation.Slots.end(), 1, slot);
+            formation.Slots.push_back(slot);
         }
     }
 
@@ -146,9 +146,9 @@ void __cdecl ClearFormations()
 }
 
 // Retail: 0x06efd1a0
-Formation* __cdecl FindFormation(unsigned int const* formationID)
+Formation* __cdecl FindFormation(unsigned int formationID)
 {
-    std::map<unsigned int, Formation>::iterator it = g_Formations.find(*formationID);
+    std::map<unsigned int, Formation>::iterator it = g_Formations.find(formationID);
     if (it == g_Formations.end())
         return nullptr;
     return &it->second;

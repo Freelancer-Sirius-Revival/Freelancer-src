@@ -129,22 +129,22 @@ CContentPlayerShip::~CContentPlayerShip()
 
 // A jump hole counts as visited together with the hole at its other end.
 // Retail: 0x06f47430
-void CContentPlayerShip::OnTargetChanged(unsigned int const* newTargetID)
+void CContentPlayerShip::OnTargetChanged(unsigned int newTargetID)
 {
-    m_TargetID = *newTargetID;
+    m_TargetID = newTargetID;
     unsigned int type;
-    pub::SpaceObj::GetType(*newTargetID, type);
+    pub::SpaceObj::GetType(newTargetID, type);
 
-    CContentPlayerState* owner = FindContentPlayerStateByShip(&SpaceObjID);
+    CContentPlayerState* owner = FindContentPlayerStateByShip(SpaceObjID);
     if (owner == nullptr || (type & OBJ_JUMP_HOLE) == 0)
         return;
 
     std::vector<unsigned int>& holes = owner->Stats.HolesVisited;
-    unsigned int hole = *newTargetID;
+    unsigned int hole = newTargetID;
     AppendUnique(&holes, hole);
     unsigned int jumpSystem = 0;
     unsigned int jumpObject = 0;
-    pub::SpaceObj::GetJumpTarget(*newTargetID, jumpSystem, jumpObject);
+    pub::SpaceObj::GetJumpTarget(newTargetID, jumpSystem, jumpObject);
     AppendUnique(&holes, jumpObject);
 }
 
@@ -211,7 +211,7 @@ Vector* CContentPlayerState::GetPosition(Vector* out) const
 // Retail: 0x06f478d0
 void CContentPlayerState::OnSystemChange(unsigned int systemID)
 {
-    m_SystemRecord = FindSystemInfo(&systemID);
+    m_SystemRecord = FindSystemInfo(systemID);
     if (m_ShipObject != nullptr)
     {
         m_ShipObject->SetSystem(m_SystemRecord);
@@ -230,7 +230,7 @@ void CContentPlayerState::OnSystemChange(unsigned int systemID)
 // Retail: 0x06f479b0
 void CContentPlayerState::OnBaseChange(unsigned int baseID)
 {
-    m_BaseRecord = FindContentBaseInfo(&baseID);
+    m_BaseRecord = FindContentBaseInfo(baseID);
     if (!IsSetID(baseID))
         return;
 
@@ -529,7 +529,7 @@ TradelaneRouteResult CContentPlayerState::CheckTradelaneRoute(unsigned int ringA
 
     const TradelaneRouteResult exceptionResult = m_CanTradelane ? TRADELANE_ROUTE_DENIED : TRADELANE_ROUTE_ALLOWED;
     std::vector<TradeLaneRing> rings;
-    m_SystemRecord->GetTradeLaneRingsByRing(&ringA, &rings);
+    m_SystemRecord->GetTradeLaneRingsByRing(ringA, &rings);
     for (TradeLaneRing const& lane : rings)
     {
         for (TlrException const& pair : m_TradelaneExceptions)
@@ -568,23 +568,23 @@ CContentPlayerState* GetFirstContentPlayerState()
 }
 
 // Retail: 0x06f49bc0
-CContentPlayerState* FindContentPlayerStateByShip(unsigned int const* shipID)
+CContentPlayerState* FindContentPlayerStateByShip(unsigned int shipID)
 {
     for (auto const& [playerID, state] : s_ContentPlayerStates)
     {
         CContentPlayerShip* ship = state->GetShipObject();
-        if (ship != nullptr && ship->SpaceObjID == *shipID)
+        if (ship != nullptr && ship->SpaceObjID == shipID)
             return state.get();
     }
     return nullptr;
 }
 
 // Retail: 0x06f49b50
-CContentPlayerState* FindContentPlayerStateByLiveMission(unsigned int const* controllerID)
+CContentPlayerState* FindContentPlayerStateByLiveMission(unsigned int controllerID)
 {
     for (auto const& [playerID, state] : s_ContentPlayerStates)
     {
-        if (state->GetLiveMission() == *controllerID)
+        if (state->GetLiveMission() == controllerID)
             return state.get();
     }
     return nullptr;
@@ -747,11 +747,11 @@ void CContentPlayerState::GetGroupMembers(std::vector<unsigned int>* out) const
 }
 
 // Retail: 0x06f48ba0
-void CContentPlayerState::JoinMission(unsigned int const* controllerID, unsigned int subID,
+void CContentPlayerState::JoinMission(unsigned int controllerID, unsigned int subID,
                                       bool notify, unsigned int notifyArg)
 {
-    m_LiveMissionID = *controllerID;
-    pub::Controller::PlayerMissionChangedMessage const message = {*controllerID, m_PlayerID};
+    m_LiveMissionID = controllerID;
+    pub::Controller::PlayerMissionChangedMessage const message = {controllerID, m_PlayerID};
     unsigned int const noController = 0;
     pub::Controller::_SendMessage(noController, pub::Controller::Message::PLAYER_MISSION_CHANGED, &message);
     if (subID == 0)
@@ -828,12 +828,12 @@ void CContentPlayerState::JoinMissionAsGroup(unsigned int controllerID, unsigned
 }
 
 // Retail: 0x06f48770
-bool CContentPlayerState::FindVnpcMissionState(unsigned int baseID, unsigned int const* npcID,
+bool CContentPlayerState::FindVnpcMissionState(unsigned int baseID, unsigned int npcID,
                                          VnpcMissionState* outValue) const
 {
     for (VnpcRecord const& record : m_Vnpcs)
     {
-        if (IsVnpcRecordOf(record, baseID, *npcID))
+        if (IsVnpcRecordOf(record, baseID, npcID))
         {
             *outValue = (VnpcMissionState)record.MissionState;
             return true;
@@ -890,7 +890,7 @@ void CContentPlayerState::CountShipTypeKilled(unsigned int shipArchID)
 // Retail: 0x06f49f90
 bool IsContentSystemOccupied(unsigned int systemID)
 {
-    CSystemInfo* system = FindSystemInfo(&systemID);
+    CSystemInfo* system = FindSystemInfo(systemID);
     return !system->GetPlayers()->empty();
 }
 

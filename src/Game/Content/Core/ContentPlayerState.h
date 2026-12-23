@@ -122,7 +122,7 @@ public:
     ~CContentPlayerShip() override;
 
     // The player leaves the system through targetID.
-    void OnTargetChanged(unsigned int const* targetID);
+    void OnTargetChanged(unsigned int targetID);
     // Searches the system for hostile objects near the ship. When the first one comes or the last
     // one goes, the NPC ships of the system are muted or unmuted.
     void UpdateHostileContacts(float deltaTime);
@@ -259,7 +259,7 @@ public:
     bool IsGroupMember(unsigned int otherPlayerID) const;
     void GetGroupMembers(std::vector<unsigned int>* out) const;
     // Also tells all controllers and the client. With subID 0 the player's own id is used.
-    void JoinMission(unsigned int const* controllerID, unsigned int subID, bool notify,
+    void JoinMission(unsigned int controllerID, unsigned int subID, bool notify,
                      unsigned int notifyArg);
     void CountRandomMissionCompleted(RmMissionType missionType);
     void CountRandomMissionAborted(RmMissionType missionType);
@@ -277,7 +277,7 @@ public:
     void JoinMissionAsGroup(unsigned int controllerID, unsigned int vnpcOwner,
                             IDString const* vnpc, bool notify, unsigned int notifyArg);
     // *outValue stays as it is without a record.
-    bool FindVnpcMissionState(unsigned int baseID, unsigned int const* npcID,
+    bool FindVnpcMissionState(unsigned int baseID, unsigned int npcID,
                               VnpcMissionState* outValue) const;
     unsigned int GetVnpcTalkCount(unsigned int baseID, unsigned int npcID) const;
 
@@ -298,9 +298,9 @@ private:
 CContentPlayerState* FindContentPlayerState(unsigned int playerID);
 // The player with the lowest id, or null.
 CContentPlayerState* GetFirstContentPlayerState();
-CContentPlayerState* FindContentPlayerStateByShip(unsigned int const* shipID);
+CContentPlayerState* FindContentPlayerStateByShip(unsigned int shipID);
 // The player with the lowest id, or null.
-CContentPlayerState* FindContentPlayerStateByLiveMission(unsigned int const* controllerID);
+CContentPlayerState* FindContentPlayerStateByLiveMission(unsigned int controllerID);
 std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& GetContentPlayerStates();
 // The system must be known.
 bool IsContentSystemOccupied(unsigned int systemID);

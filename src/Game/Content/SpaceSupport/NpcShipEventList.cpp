@@ -193,7 +193,7 @@ void NpcShipEventList::StartTimer(CContentNpcShip* ship, float delay)
 // Retail: 0x06f68710
 void NpcShipEventList::QueueLeadEvent(CContentNpcShip* ship, unsigned int objectID,
                                       pub::AI::CContentCallback::LeadProgressType progress,
-                                      float value, Vector const* position)
+                                      float value, Vector const& position)
 {
     unsigned int id = g_ContentNextUniqueID++;
     std::list<NpcShipEvent>::iterator found = FindShipEvent(m_Events, ship);
@@ -204,7 +204,7 @@ void NpcShipEventList::QueueLeadEvent(CContentNpcShip* ship, unsigned int object
         found->TimerID = id;
         found->LeadProgress = progress;
         found->Value = value;
-        found->Position = *position;
+        found->Position = position;
     }
     else
     {
@@ -215,7 +215,7 @@ void NpcShipEventList::QueueLeadEvent(CContentNpcShip* ship, unsigned int object
         event.ObjectID = objectID;
         event.LeadProgress = progress;
         event.Value = value;
-        event.Position = *position;
+        event.Position = position;
         event.Kind = NPC_SHIP_EVENT_LEAD;
         m_Events.push_back(event);
     }
@@ -230,7 +230,7 @@ void NpcShipEventList::QueueLeadEvent(CContentNpcShip* ship, unsigned int object
 // Retail: 0x06f68840
 void NpcShipEventList::QueueTetherEvent(CContentNpcShip* ship, unsigned int objectID,
                                         pub::AI::CContentCallback::TetherStatusType status,
-                                        Vector const* position)
+                                        Vector const& position)
 {
     unsigned int id = g_ContentNextUniqueID++;
     std::list<NpcShipEvent>::iterator found = FindShipEvent(m_Events, ship);
@@ -240,7 +240,7 @@ void NpcShipEventList::QueueTetherEvent(CContentNpcShip* ship, unsigned int obje
         found->ObjectID = objectID;
         found->TimerID = id;
         found->TetherStatus = status;
-        found->Position = *position;
+        found->Position = position;
     }
     else
     {
@@ -250,7 +250,7 @@ void NpcShipEventList::QueueTetherEvent(CContentNpcShip* ship, unsigned int obje
         event.TimerID = id;
         event.ObjectID = objectID;
         event.TetherStatus = status;
-        event.Position = *position;
+        event.Position = position;
         event.Kind = NPC_SHIP_EVENT_TETHER;
         m_Events.push_back(event);
     }

@@ -72,7 +72,7 @@ void BuildSystemPathsFrom(unsigned int sourceSystemID, ConnectionType type, Syst
         unsigned int const lastSystemID = path.back();
 
         unsigned int const checkedSystemID = (type == CONN_TYPE_ALL) ? sourceSystemID : lastSystemID;
-        if (FindSystemInfo(&checkedSystemID) == nullptr)
+        if (FindSystemInfo(checkedSystemID) == nullptr)
         {
             if (type != CONN_TYPE_ALL)
                 queue.remove(path);
@@ -372,7 +372,7 @@ void __cdecl CollectOpenConnectionSystems(unsigned int systemID, std::list<unsig
     for (int index = 0; index < (int)enumerator.Count; ++index)
     {
         unsigned int const gotoSystemID = enumerator.GotoSystemID[index];
-        if (!IsContentGateLocked(&ANY_PLAYER_ID, &enumerator.ObjectID[index]))
+        if (!IsContentGateLocked(ANY_PLAYER_ID, enumerator.ObjectID[index]))
             out->push_back(gotoSystemID);
     }
 }
