@@ -235,6 +235,12 @@ void ServerPluginsStartupComplete(bool result)
     Run(DECOMP_SERVER_STARTUP_COMPLETE, DECOMP_HOOK_AFTER, &args);
 }
 
+void ServerPluginsShutdown()
+{
+    DecompServerShutdownArgs args = {sizeof(args)};
+    ServerPluginsRunHooks(DECOMP_SERVER_SHUTDOWN, DECOMP_HOOK_BEFORE, &args);
+}
+
 void ServerPluginsUpdate(DecompHookStep step)
 {
     if (!HasHook(DECOMP_SERVER_UPDATE, step))

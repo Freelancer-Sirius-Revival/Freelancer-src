@@ -40,7 +40,8 @@ Then the host loads the DLL and calls `DecompPluginAttach`. A plugin that return
 host and is unloaded without a warning. The log gets `Plugin: N_client.dll attached (API 1.1,
 host GAME)` for each plugin attached.
 
-`DecompPluginDetach` runs when the host shuts down (the game at exit, the server at shutdown).
+`DecompPluginDetach` runs when the host shuts down (the game at exit, the server at shutdown after
+it has logged out the players).
 The plugin's hooks are removed before it is called, so no hook runs during or after it. The host
 then unloads the DLL.
 
@@ -155,6 +156,7 @@ can refuse: the remaining hooks of that step and the host's own action are then 
 | Hook id | Step | When | Can refuse |
 |---|---|---|---|
 | `DECOMP_SERVER_STARTUP_COMPLETE` | `AFTER` | The end of the server's startup. | no |
+| `DECOMP_SERVER_SHUTDOWN` | `BEFORE` | The server is about to shut down. The logout and save of the players come after it, with all hooks. | no |
 | `DECOMP_SERVER_UPDATE` | `BEFORE`, `AFTER` | Every server frame. | no |
 | `DECOMP_SERVER_SUBMIT_CHAT` | `BEFORE`, `AFTER` | A chat line arrives, before slash commands and routing. A hook may change the target. `AFTER` runs also for a dropped line, with `Skipped` set. `Text` is null for a group control (0x10004). | yes: the line is dropped |
 | `DECOMP_SERVER_CHAT_DELIVER` | `BEFORE` | One chat message goes to one client. `Partner` is the other player of a private message, else the channel id. | yes: this delivery is dropped |

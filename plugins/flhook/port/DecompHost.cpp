@@ -10,6 +10,12 @@ DECOMP_PLUGIN_DECLARE("flhook", DECOMP_BUILD_STAMP);
 
 namespace
 {
+	int __cdecl OnShutdown(void*, void*)
+	{
+		IServerImplHook::Shutdown_Before();
+		return DECOMP_CONTINUE;
+	}
+
 	int __cdecl OnStartupComplete(void*, void* args)
 	{
 		IServerImplHook::Startup_After(static_cast<DecompServerStartupArgs*>(args)->Result != 0);
@@ -181,6 +187,7 @@ int __cdecl DecompPluginAttach(const DecompPluginHost* host)
 	    Register(DECOMP_SERVER_CONNECT, DECOMP_HOOK_BEFORE, OnConnect) && Register(DECOMP_SERVER_CONNECT, DECOMP_HOOK_AFTER, OnConnect, AFTER) &&
 	    Register(DECOMP_SERVER_CHARACTER_SAVE, DECOMP_HOOK_BEFORE, OnCharacterSave) &&
 	    Register(DECOMP_SERVER_CONNECTION_LOST, DECOMP_HOOK_BEFORE, OnConnectionLost) &&
+	    Register(DECOMP_SERVER_SHUTDOWN, DECOMP_HOOK_BEFORE, OnShutdown) &&
 	    RegisterClientCalls() && RegisterEngineEvents();
 	if (!registered)
 	{
@@ -205,7 +212,7 @@ int __cdecl DecompPluginAttach(const DecompPluginHost* host)
 
 void __cdecl DecompPluginDetach(void)
 {
-	IServerImplHook::Shutdown();
+	IServerImplHook::Shutdown_After();
 	DecompApi::Log("FLHook stopped");
 	DecompApi::g_Host = nullptr;
 }

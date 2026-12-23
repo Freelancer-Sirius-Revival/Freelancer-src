@@ -345,11 +345,15 @@ namespace IServerImplHook
 
 namespace IServerImplHook
 {
-	void Shutdown()
+	void Shutdown_Before()
 	{
 		AddLog(LogType::Normal, LogLevel::Debug, "Shutdown()");
 
 		CallPluginsBefore<void>(HookedCall::IServerImpl__Shutdown);
+	}
+
+	void Shutdown_After()
+	{
 		Shutdown__InnerAfter();
 	}
 } // namespace IServerImplHook

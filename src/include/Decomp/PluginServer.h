@@ -117,6 +117,9 @@ typedef enum DecompServerHook
     /* BEFORE: the connection of a logged in client is gone. A hook can keep the player, with its
      * ship in space, for some time before the server logs it out. */
     DECOMP_SERVER_CONNECTION_LOST = 43,
+    /* BEFORE: the server is about to shut down. The players are logged out and saved after it, with
+     * all hooks, and DecompPluginDetach comes last. Payload DecompServerShutdownArgs. */
+    DECOMP_SERVER_SHUTDOWN = 44,
     DECOMP_SERVER_HOOK_COUNT
 } DecompServerHook;
 
@@ -126,6 +129,11 @@ typedef struct DecompServerStartupArgs
     /* 1 when the data loaded, 0 when the data configuration failed. */
     int Result;
 } DecompServerStartupArgs;
+
+typedef struct DecompServerShutdownArgs
+{
+    unsigned int Size;
+} DecompServerShutdownArgs;
 
 typedef struct DecompServerUpdateArgs
 {

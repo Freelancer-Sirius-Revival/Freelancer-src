@@ -65,7 +65,7 @@ timers, temporary bans and mail, its events of players, damage, death and dockin
   `FLHook.json` has the key; FLHook does not write it, so character files stay plain text by default.
 - Settings that plugins keep per character: the section `[flhook]` of the character file, as HD
   Edition's FLHook writes it, so characters of an HD server keep theirs. The server writes it with
-  every save while FLHook runs; the first save without FLHook leaves it out.
+  every save while FLHook runs, also with the saves at shutdown; the first save without FLHook leaves it out.
 - Character files and accounts: FLHook's helpers read and write files (plain and encoded), rename,
   move, create and delete characters. A rename disconnects a player who is in the game. If it fails,
   the old character stays.

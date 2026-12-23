@@ -24,7 +24,8 @@ namespace IServerImplHook
 {
 	void Startup_Before();
 	void Startup_After(bool result);
-	void Shutdown();
+	void Shutdown_Before();
+	void Shutdown_After();
 	void Update_Before();
 	void Update_After();
 	void OnConnect_Before(ClientId client);
