@@ -1138,7 +1138,7 @@ bool CDeformInstance::GetMeshStats(unsigned int* out) const
             const CMeshArchetype* archetype = dynamic_cast<const CMeshArchetype*>(mesh);
             if (archetype != nullptr)
             {
-                out[MESH_STAT_VERTICES] += (unsigned int)archetype->m_VertexCount;
+                out[MESH_STAT_VERTICES] += (unsigned int)archetype->m_Vertices.size();
                 out[MESH_STAT_SKINNED_VERTICES] += archetype->m_SkinnedVertexCount;
                 out[MESH_STAT_SKINNED_BONES] += archetype->m_SkinnedBoneCount;
                 out[MESH_STAT_EYE_UV_TRANSFORMS] += (unsigned int)archetype->m_EyeUVTransformCount;

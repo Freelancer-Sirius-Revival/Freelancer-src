@@ -38,17 +38,13 @@ struct UVDeformBinding;
 // Triangles with the same material.
 struct FaceGroup
 {
-    unsigned long Kind;
-    unsigned long MaterialCRC;
-    IMaterial* Material;
-    UVDeformBinding* UVBinding;
-    unsigned long IndexMin;
-    unsigned long IndexMax;
-    unsigned short* Indices;
-    unsigned long IndexCount;
-    unsigned long UVBoneIndex; // row of m_UVDeform, or -1
-
-    FaceGroup();
+    IMaterial* Material = nullptr;
+    UVDeformBinding* UVBinding = nullptr;
+    // The smallest and the largest vertex of the group. Indices counts from IndexMin.
+    unsigned long IndexMin = 0;
+    unsigned long IndexMax = 0;
+    std::vector<unsigned short> Indices; // three for each triangle
+    int UVBoneIndex = -1;                // row of m_UVDeform, or -1
 
     int Draw(MaterialSubmitContext* context, int startIndex);
 };
@@ -88,7 +84,7 @@ struct SkinPair
 struct SkinVertex
 {
     int BoneCount;
-    SkinPair* Pairs;
+    const SkinPair* Pairs; // in m_SkinPairs
 };
 
 enum DeformPartFlag
@@ -170,37 +166,30 @@ private:
     void FitBoundSphere();
     void EnlargeBoundSphere();
 
-    unsigned long m_VertexFormat;
-    int m_PointIndexCount;
-    unsigned long* m_PointIndices;
-    int m_FaceGroupCount;
+    // For each place in the vertex buffer, its vertex.
+    std::vector<unsigned long> m_PointIndices;
     std::vector<FaceGroup> m_FaceGroups;
-    // Always 0.
-    unsigned long m_ExtraVertexCount;
-    int m_VertexCount;
-    DeformVertex* m_Vertices;
-    SkinPair* m_SkinPairs;       // those of all vertices
-    SkinVertex* m_SkinTable;     // one for each vertex
+    std::vector<DeformVertex> m_Vertices;
+    std::vector<SkinPair> m_SkinPairs;   // those of all vertices
+    std::vector<SkinVertex> m_SkinTable; // one for each vertex
     // The vertices that each bone moves.
     std::vector<std::vector<unsigned short>> m_BoneVerts;
-    unsigned char* m_VertexDirtyFlags;            // one for each vertex
-    int m_VertexFlagCount;
+    std::vector<unsigned char> m_VertexDirtyFlags; // one for each vertex
     // Since the last draw.
-    unsigned int m_SkinnedVertexCount;
-    unsigned int m_SkinnedBoneCount;
-    unsigned long m_EyeUVTransformCount;
-    int m_UVCount;
-    MeshUV* m_UVData;
-    unsigned long* m_UVIndices;
-    int m_UVDeformCount;
-    UVDeformRecord* m_UVDeform;
+    unsigned int m_SkinnedVertexCount = 0;
+    unsigned int m_SkinnedBoneCount = 0;
+    unsigned long m_EyeUVTransformCount = 0;
+    std::vector<MeshUV> m_UVData;
+    // For each place in the vertex buffer, its entry of m_UVData.
+    std::vector<unsigned long> m_UVIndices;
+    std::vector<UVDeformRecord> m_UVDeform;
     // For each vertex, its places in the vertex buffer.
     std::vector<std::vector<unsigned int>> m_Remap;
     // False when the mesh does not follow the bones.
-    bool m_Skinned;
-    bool m_SphereReady;
-    Vector m_SphereCenter;
-    float m_SphereRadius;
+    bool m_Skinned = false;
+    bool m_SphereReady = false;
+    Vector m_SphereCenter = {0.0f, 0.0f, 0.0f};
+    float m_SphereRadius = 0.0f;
 
     friend class CDeformInstance;
 
@@ -217,7 +206,11 @@ public:
 
     bool LoadGeometry(IFileSystem* fs);
 
-    bool LoadUVDeformTables(IFileSystem* fs);
+    // The parts of the node "Geometry". False when a table does not fit the others.
+    bool ReadVertices(IFileSystem* fs);
+    bool ReadTextureCoordinates(IFileSystem* fs);
+    bool ReadSkinPairs(IFileSystem* fs);
+    bool ReadUVDeformRecords(IFileSystem* fs);
 
     bool LoadTables(FLODHolder* holder, IFileSystem* fs);
 
