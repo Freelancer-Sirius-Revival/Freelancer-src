@@ -138,13 +138,15 @@ bool GFLightScore(D3DLight8 const* light, Vector const* lightPos3, Vector const*
     return true;
 }
 
-// A light with the same score goes before the earlier ones.
+// A light with the same score goes before the earlier ones. outCount holds the size of the two
+// arrays at the call; when they are full, the light with the lowest score is dropped.
 // Retail: 0x00557170
 void GFLightsSelectNearest(GFLightWrapper* const* list, int count, float const* pos3,
                            float radius, unsigned char group, int maxCount,
                            CEngineLight** outLights, float* outScores, int* outCount)
 {
-    for (int index = 0; index < *outCount; ++index)
+    int const capacity = *outCount;
+    for (int index = 0; index < capacity; ++index)
     {
         outLights[index] = nullptr;
         outScores[index] = 0.0f;
@@ -172,14 +174,17 @@ void GFLightsSelectNearest(GFLightWrapper* const* list, int count, float const* 
         int slot = 0;
         while (slot < used && score < outScores[slot])
             ++slot;
-        for (int move = used; move > slot; --move)
+        if (slot == capacity)
+            continue;
+        for (int move = used < capacity ? used : capacity - 1; move > slot; --move)
         {
             outLights[move] = outLights[move - 1];
             outScores[move] = outScores[move - 1];
         }
         outLights[slot] = light;
         outScores[slot] = score;
-        ++*outCount;
+        if (used < capacity)
+            ++*outCount;
     }
 
     if (*outCount > maxCount)
