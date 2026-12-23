@@ -1158,8 +1158,7 @@ namespace
             }
             return;
         }
-        const unsigned long sourceStride = FvfPositionSize(source->SrcFvf) + FvfNormalSize(source->SrcFvf) +
-                                           FvfColorSize(source->SrcFvf) + FvfTexSize(source->SrcFvf);
+        const unsigned long sourceStride = FvfStride(source->SrcFvf);
         uintptr_t normalAddress = (uintptr_t)source->Normal.Base + sourceStride * start;
         for (unsigned long index = 0; index < count; ++index)
         {
@@ -1188,8 +1187,7 @@ Genresult CMaterial::SubmitBackFacePass(Genresult firstPass, MaterialSubmitConte
         return locked;
     const bool hasNormals = (source->SrcFvf & D3DFVF_NORMAL) != 0;
     const unsigned long destPosSize = FvfPositionSize(lock.Listing.Fvf);
-    const unsigned long destStride = destPosSize + FvfNormalSize(lock.Listing.Fvf) +
-                                     FvfColorSize(lock.Listing.Fvf) + FvfTexSize(lock.Listing.Fvf);
+    const unsigned long destStride = FvfStride(lock.Listing.Fvf);
     void* destination = (void*)((uintptr_t)lock.Vertices - destStride * start);
     m_VBMgr->CopyVertexData(
         destination, lock.Listing.Fvf,
@@ -1244,8 +1242,7 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
     const Genresult locked = manager->LockVertexMemory(source->SrcFvf, count, &lock);
     if (locked < 0)
         return locked;
-    const unsigned long destStride = FvfTexSize(lock.Listing.Fvf) + FvfColorSize(lock.Listing.Fvf) +
-                                     FvfNormalSize(lock.Listing.Fvf) + FvfPositionSize(lock.Listing.Fvf);
+    const unsigned long destStride = FvfStride(lock.Listing.Fvf);
     void* destination = (void*)((uintptr_t)lock.Vertices - destStride * start);
     manager->CopyVertexData(destination, lock.Listing.Fvf,
                            submitContext->SourceVertices, start,
@@ -1343,8 +1340,7 @@ Genresult CMaterial::SubmitCopiedVertices(MaterialSubmitContext* context,
     const Genresult result = manager->LockVertexMemory(source->SrcFvf, count, &lock);
     if (result < 0)
         return result;
-    const unsigned long stride = FvfPositionSize(lock.Listing.Fvf) + FvfNormalSize(lock.Listing.Fvf) +
-                                 FvfColorSize(lock.Listing.Fvf) + FvfTexSize(lock.Listing.Fvf);
+    const unsigned long stride = FvfStride(lock.Listing.Fvf);
     void* destination = (void*)((uintptr_t)lock.Vertices - stride * start);
     manager->CopyVertexData(destination, lock.Listing.Fvf,
                            context->SourceVertices, start,
@@ -1794,20 +1790,7 @@ Genresult __thiscall CMaterial::Setup()
             g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:texture verify failed: %s: %s",
                   __FILE__, __LINE__, m_InstanceName, m_TexBlocks[index].Name);
     }
-    m_AlphaBlend = m_Material.Diffuse.a < 1.0f;
-    m_AlphaTest = false;
-    if (m_AlphaBlend)
-        return GR_OK;
-    int formatIndex = 0;
-    RpTextureHandle* const handle = m_TexBlocks[0].Frame.Handle;
-    if (handle == nullptr)
-        return GR_OK;
-    if (m_Pipeline->GetTextureFormat(handle, &formatIndex) < 0)
-        return GR_OK;
-    m_AlphaTest = PixelFormatAlphaBits(formatIndex) == 1;
-    const bool hasAlpha = (formatIndex >= TEXTURE_FORMAT_DXT1 && formatIndex <= TEXTURE_FORMAT_DXT5) ||
-                           PixelFormatHasAlpha(formatIndex);
-    m_AlphaBlend = hasAlpha && !m_AlphaTest;
+    ApplyOcFlag();
     return GR_OK;
 }
 
@@ -2274,13 +2257,12 @@ MaterialParamTarget __thiscall CSinglePassMaterial::GetParameterAddress(unsigned
     }
 }
 
-// Chooses between alpha blending and alpha test after a change of the opacity.
+// Chooses between alpha blending and alpha test from the opacity and the texture format.
 void CMaterial::ApplyOcFlag()
 {
-    const bool opacityBlend = (m_Material.Diffuse.a < 1.0f);
-    m_AlphaBlend = opacityBlend;
+    m_AlphaBlend = m_Material.Diffuse.a < 1.0f;
     m_AlphaTest = false;
-    if (opacityBlend)
+    if (m_AlphaBlend)
         return;
     RpTextureHandle* const handle = m_TexBlocks[0].Frame.Handle;
     if (handle == nullptr)
