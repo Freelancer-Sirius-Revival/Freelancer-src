@@ -1286,8 +1286,7 @@ CRoomCamera* GetRoomRuntimeRoomCamera(CRoomRuntime* runtime)
     return runtime != nullptr ? runtime->GetCamera() : nullptr;
 }
 
-// The lights of the room and those of scripts. In single-light mode one light of the room without
-// ambient light.
+// The lights of the room and those of scripts.
 // Retail: 0x0044b450
 void CRoomRuntime::CollectLights(ICamera* /*Camera*/)
 {
