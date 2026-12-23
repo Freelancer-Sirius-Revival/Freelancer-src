@@ -247,12 +247,19 @@ class StagedPathTest(unittest.TestCase):
                 self.assertEqual(runner.resolve_exe_files(scenario, ["src.txt -> fl_probe_x_client.dll"]),
                                  [((folder / "src.txt").resolve(),
                                    staging.resolve() / "bin" / "fl_probe_x_client.dll")])
+                self.assertEqual(runner.resolve_exe_files(scenario, ["src.txt -> config/mark.json"]),
+                                 [((folder / "src.txt").resolve(),
+                                   staging.resolve() / "bin" / "config" / "mark.json")])
+                self.assertEqual(runner.resolve_exe_files(scenario, ["src.txt -> config/restarts/a.fl"]),
+                                 [((folder / "src.txt").resolve(),
+                                   staging.resolve() / "bin" / "config" / "restarts" / "a.fl")])
                 for entry in ("src.txt", "src.txt -> ../a.ini", "src.txt -> DATA/a.ini", "src.txt -> bin/a.ini",
                               "src.txt -> EXE/a.ini"):
                     with self.subTest(entry=entry), self.assertRaises(ValueError):
                         runner.resolve_stage_files(scenario, [entry])
                 for entry in ("src.txt -> sub/a.txt", "src.txt -> a.dll", "src.txt -> Freelancer.ini",
-                              "src.txt -> dacom.ini", "src.txt -> x.exe"):
+                              "src.txt -> dacom.ini", "src.txt -> x.exe", "src.txt -> config/a.dll",
+                              "src.txt -> config/../a.json"):
                     with self.subTest(entry=entry), self.assertRaises(ValueError):
                         runner.resolve_exe_files(scenario, [entry])
                 with self.assertRaises(FileNotFoundError):
@@ -325,10 +332,6 @@ class MpAccountTest(unittest.TestCase):
             self.assertTrue(runner.stage_mp_admin().is_relative_to(Path(tmp)))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class TestPluginStagingTest(unittest.TestCase):
     def test_test_plugin_places(self):
         built = Path("C:/build/fl_probe_sample.dll")
@@ -353,3 +356,7 @@ class TestPluginStagingTest(unittest.TestCase):
             runner.stage_plugin_folder(repo_bin, staging_bin)
             self.assertEqual(sorted(entry.name for entry in (staging_bin / "plugins").iterdir()),
                              ["afk.dll", "afk.pdb", "notes.txt"])
+
+
+if __name__ == "__main__":
+    unittest.main()

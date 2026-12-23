@@ -133,7 +133,6 @@ namespace Hk
 		DLL cpp::result<void, Error> UnlockAccountAccess(CAccount* acc);
 		DLL cpp::result<void, Error> PlaySoundEffect(ClientId client, uint soundId);
 		DLL void GetItemsForSale(uint baseId, std::list<uint>& lstItems);
-		DLL cpp::result<IObjInspectImpl*, Error> GetInspect(ClientId client);
 		DLL EngineState GetEngineState(ClientId client);
 		DLL EquipmentType GetEqType(Archetype::Equipment* eq);
 	} // namespace Client
@@ -209,6 +208,8 @@ namespace Hk
 		DLL cpp::result<void, Error> AddCargo(const std::variant<uint, std::wstring>& player, uint iGoodId, int iCount, bool bMission);
 		DLL cpp::result<void, Error> AddCargo(const std::variant<uint, std::wstring>& player, const std::wstring& wscGood, int iCount, bool bMission);
 		DLL cpp::result<void, Error> Rename(const std::variant<uint, std::wstring>& player, const std::wstring& wscNewCharname, bool bOnlyDelete);
+		// Decomp port: for the movechar command of the rename plugin. Kicks the players of both accounts.
+		DLL cpp::result<void, Error> MoveToAccount(const std::wstring& character, CAccount* acc);
 		DLL cpp::result<void, Error> MsgAndKick(ClientId client, const std::wstring& wscReason, uint iIntervall);
 		DLL cpp::result<void, Error> Kill(const std::variant<uint, std::wstring>& player);
 		DLL cpp::result<bool, Error> GetReservedSlot(const std::variant<uint, std::wstring>& player);
@@ -219,20 +220,21 @@ namespace Hk
 		DLL cpp::result<float, Error> GetRep(const std::variant<uint, std::wstring>& player, const std::variant<uint, std::wstring>& repGroup);
 		DLL cpp::result<std::list<std::wstring>, Error> ReadCharFile(const std::variant<uint, std::wstring>& player);
 		DLL cpp::result<void, Error> WriteCharFile(const std::variant<uint, std::wstring>& player, std::wstring wscData);
-		DLL cpp::result<void, Error> PlayerRecalculateCRC(ClientId client);
 		DLL std::string GetPlayerSystemS(ClientId client);
 		DLL bool IsInRange(ClientId client, float fDistance);
 		DLL cpp::result<void, Error> SetEquip(const std::variant<uint, std::wstring>& player, const st6::list<EquipDesc>& equip);
 		DLL cpp::result<void, Error> AddEquip(const std::variant<uint, std::wstring>& player, uint iGoodId, const std::string& scHardpoint);
-		DLL cpp::result<void, Error> AntiCheat(ClientId client);
 		DLL void DelayedKick(ClientId client, uint secs);
 		DLL void DeleteCharacter(CAccount* acc, const std::wstring& character);
 		DLL cpp::result<void, Error> NewCharacter(CAccount* acc, std::wstring& character);
 		DLL cpp::result<int, Error> GetOnlineTime(const std::variant<uint, std::wstring>& player);
 		DLL cpp::result<int, Error> GetRank(const std::variant<uint, std::wstring>& player);
 		DLL cpp::result<const uint, Error> GetShipValue(const std::variant<uint, std::wstring>& player);
+		DLL cpp::result<void, Error> InstantDock(ClientId client, uint iDockObj);
 		DLL void RelocateClient(ClientId client, Vector vDestination, const Matrix& mOrientation);
 		DLL void SaveChar(ClientId client);
+		// The most characters an account can have, [Accounts] max_characters.
+		DLL uint GetMaxCharacters();
 		DLL cpp::result<const ShipId, Error> GetTarget(const std::variant<uint, std::wstring>& player);
 		DLL cpp::result<ClientId, Error> GetTargetClientID(const std::variant<uint, std::wstring>& player);
 		DLL cpp::result<const BaseId, Error> GetCurrentBase(const std::variant<uint, std::wstring>& player);
@@ -244,7 +246,6 @@ namespace Hk
 		DLL cpp::result<void, Error> SetPvpKills(const std::variant<uint, std::wstring>& player, int killAmount);
 		DLL cpp::result<int, Error> IncrementPvpKills(const std::variant<uint, std::wstring>& player);
 		DLL cpp::result<const uint, Error> GetSystemByNickname(std::variant<std::string, std::wstring> nickname);
-		DLL CShip* CShipFromShipDestroyed(const DWORD** ecx);
 		DLL cpp::result<int, Error> SendBestPath(const std::variant<uint, std::wstring>& player, int iStartSysId, Vector vStartPos, int iTargetSysId, Vector vTargetPos);
 	} // namespace Player
 
@@ -287,10 +288,7 @@ namespace Hk
 		DLL cpp::result<void, Error> DelAdmin(const std::variant<uint, std::wstring>& player);
 		DLL cpp::result<void, Error> ChangeNPCSpawn(bool bDisable);
 		DLL cpp::result<BaseHealth, Error> GetBaseStatus(const std::wstring& wscBasename);
-		DLL Fuse* GetFuseFromID(uint iFuseId);
-		DLL bool LightFuse(IObjRW* ship, uint iFuseId, float fDelay, float fLifetime, float fSkip);
-		DLL bool UnLightFuse(IObjRW* ship, uint iFuseId);
-		DLL CEqObj* GetEqObjFromObjRW(struct IObjRW* objRW);
+		DLL bool LightFuse(ShipId ship, const char* fuse, float fDelay);
 	} // namespace Admin
 
 	namespace Err

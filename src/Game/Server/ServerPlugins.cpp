@@ -3,6 +3,7 @@
 // Decomp-only.
 
 #include "ServerPlugins.h"
+#include "ServerPluginApi.h"
 
 #include "Server/Pub.h"
 #include "Server/IServerImpl.h"
@@ -15,6 +16,7 @@
 #include "Common/PluginHost.h"
 #include "Common/RenderDisplayList.h"
 #include "ServerInternal.h"
+#include "ServerPluginApi.h"
 #include "GF/BaseDB.h"
 #include "SaveGame.h"
 
@@ -62,7 +64,8 @@ namespace
     bool Run(DecompServerHook hookID, DecompHookStep step, void* args)
     {
         bool const refusable = hookID == DECOMP_SERVER_SUBMIT_CHAT ||
-                               (hookID >= DECOMP_SERVER_LOGIN && hookID <= DECOMP_SERVER_TERMINATE_TRADE);
+                               (hookID >= DECOMP_SERVER_LOGIN && hookID <= DECOMP_SERVER_TERMINATE_TRADE) ||
+                               hookID == DECOMP_SERVER_DAMAGE_ENTRY || hookID == DECOMP_SERVER_EXPLOSION_HIT;
         return PluginHost::RunHooks(s_Host, (unsigned int)hookID, step, args, refusable) ==
                DECOMP_SKIP;
     }
@@ -191,6 +194,15 @@ namespace
         IsChatCommand,
         GetCharacterFileName,
         GetGoodsForSale,
+        ServerPluginGetConnection,
+        ServerPluginGetFrameTime,
+        ServerPluginAddEquipment,
+        ServerPluginSetEquipment,
+        ServerPluginSaveCharacter,
+        ServerPluginReadCharacterFile,
+        ServerPluginWriteCharacterFile,
+        ServerPluginMoveCharacter,
+        ServerPluginCreateCharacter,
     };
 } // namespace
 
@@ -223,6 +235,12 @@ void ServerPluginsStartupComplete(bool result)
     Run(DECOMP_SERVER_STARTUP_COMPLETE, DECOMP_HOOK_AFTER, &args);
 }
 
+void ServerPluginsShutdown()
+{
+    DecompServerShutdownArgs args = {sizeof(args)};
+    ServerPluginsRunHooks(DECOMP_SERVER_SHUTDOWN, DECOMP_HOOK_BEFORE, &args);
+}
+
 void ServerPluginsUpdate(DecompHookStep step)
 {
     if (!HasHook(DECOMP_SERVER_UPDATE, step))
@@ -239,9 +257,14 @@ void ServerPluginsConnect(unsigned int clientID, DecompHookStep step)
     Run(DECOMP_SERVER_CONNECT, step, &args);
 }
 
+bool ServerPluginsRunHooks(DecompServerHook hookID, DecompHookStep step, void* args)
+{
+    return HasHook(hookID, step) && Run(hookID, step, args);
+}
+
 bool ServerPluginsClientCall(DecompServerHook hookID, DecompHookStep step, DecompServerCallArgs& args)
 {
-    return HasHook(hookID, step) && Run(hookID, step, &args);
+    return ServerPluginsRunHooks(hookID, step, &args);
 }
 
 bool ServerPluginsSubmitChatBefore(ServerPluginsChatLine& line, ChatID sender, unsigned long size,

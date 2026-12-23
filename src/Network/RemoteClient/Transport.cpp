@@ -13,6 +13,8 @@
 #include "DALib/Net.h"
 #include "Server/Pub.h"
 #include "Server/IServerImpl.h"
+#include "Server/PluginConnections.h"
+#include "Decomp/PluginServer.h"
 #include "RPC/Packet.h"
 #include "Common/INIReader.h"
 #include "Common/DecompExtended.h"
@@ -62,6 +64,11 @@ namespace
     int s_BlockSeconds = 60;
     bool s_SignedSession = true;
 
+    // The messages of a client are counted over this time. After a stall of the server the messages
+    // of several seconds arrive at once.
+    constexpr int COUNT_SECONDS = 10;
+    int s_MaxMessagesPerSecond = 1000;
+
     const DecompExtended::Key CONNECTION_KEYS[] = {
         DecompExtended::Int("Connections", "login_seconds", &s_LoginSeconds, 15, DecompExtended::SIDE_SERVER, "s",
                           "Login deadline after the server answers a connection request; 0 for "
@@ -102,6 +109,13 @@ namespace
                            "cannot connect and the per-address limits hold. Clients need DirectX "
                            "9 or later. Not tested with Wine's DirectPlay; turn off if clients "
                            "cannot connect."),
+        DecompExtended::Int("Connections", "max_messages_per_second", &s_MaxMessagesPerSecond, 1000,
+                          DecompExtended::SIDE_SERVER, "messages",
+                          "A client that sends more, on average over 10 s, is disconnected; 0 for no "
+                          "limit. A ship that fires eight of the fastest guns of the original sends "
+                          "about 130, one per shot and one per hit. The server's log names the most "
+                          "that each client has sent.")
+            .Range(0.0, 100000.0),
     };
 
     DecompExtended::Registration s_ConnectionKeysRegistration(CONNECTION_KEYS);
@@ -172,6 +186,9 @@ namespace
         void MarkDisconnectReported() { m_DisconnectReported = true; }
 
     private:
+        // Counts a received message. False when the client has sent too many.
+        bool CountMessage();
+
         unsigned int m_ClientID = 0;
         // Server.dll has accepted the login.
         bool m_LoginAccepted = false;
@@ -179,6 +196,10 @@ namespace
         bool m_Refused = false;
         // Server.dll knows that the client is gone, and the client is no longer counted.
         bool m_DisconnectReported = false;
+        // The messages since m_CountStart (GetTickCount), and the most in one count.
+        unsigned long m_CountStart = GetTickCount();
+        unsigned int m_MessageCount = 0;
+        unsigned int m_HighestCount = 0;
     };
 
     // The client packets that no client sends. One of them disconnects the client.
@@ -225,6 +246,34 @@ unsigned int CClientImpl::GetSendQSize(unsigned int clientID)
     return proxy != nullptr ? proxy->GetSendQSize() : 0;
 }
 
+bool CClientImpl::GetConnection(unsigned int clientID, DecompConnectionInfo& info)
+{
+    CDPClientProxy* const proxy = FindProxy(clientID);
+    DPN_CONNECTION_INFO stats = {};
+    if (proxy == nullptr || !proxy->GetConnectionStats(&stats))
+        return false;
+    info.RoundTripMs = stats.dwRoundTripLatencyMS;
+    info.ThroughputBytesPerSecond = stats.dwThroughputBPS;
+    info.PeakThroughputBytesPerSecond = stats.dwPeakThroughputBPS;
+    info.BytesSentGuaranteed = stats.dwBytesSentGuaranteed;
+    info.PacketsSentGuaranteed = stats.dwPacketsSentGuaranteed;
+    info.BytesSentNonGuaranteed = stats.dwBytesSentNonGuaranteed;
+    info.PacketsSentNonGuaranteed = stats.dwPacketsSentNonGuaranteed;
+    info.BytesRetried = stats.dwBytesRetried;
+    info.PacketsRetried = stats.dwPacketsRetried;
+    info.BytesDropped = stats.dwBytesDropped;
+    info.PacketsDropped = stats.dwPacketsDropped;
+    info.BytesReceivedGuaranteed = stats.dwBytesReceivedGuaranteed;
+    info.PacketsReceivedGuaranteed = stats.dwPacketsReceivedGuaranteed;
+    info.BytesReceivedNonGuaranteed = stats.dwBytesReceivedNonGuaranteed;
+    info.PacketsReceivedNonGuaranteed = stats.dwPacketsReceivedNonGuaranteed;
+    info.QueuedMessages = proxy->GetSendQSize();
+    info.QueuedBytes = proxy->GetSendQBytes();
+    info.LinkSaturation = proxy->GetLinkSaturation();
+    proxy->GetAddress(info.Address, DECOMP_CLIENT_ADDRESS_CHARS);
+    return true;
+}
+
 // Called twice when Server.dll disconnects a client: DirectPlay then destroys the player, and
 // OnDisconnect calls it again. Only the first call counts and reports. The slot stays taken until
 // the proxy is destroyed, so the second call cannot hit another client with the same id
@@ -239,10 +288,34 @@ void CClientImpl::DisconnectClient(unsigned int clientID)
             return;
         proxy->MarkDisconnectReported();
     }
+    if (clientID != 0 && clientID <= MAX_REMOTE_CLIENTS)
+        m_DelayedLogouts[clientID - 1].Waiting = false;
     --m_NumClients;
     if (proxy != nullptr && !proxy->IsRefused())
         proxy->Refuse();
     RemoteClientGetServer()->DisConnect(clientID, FLConnection::NONE);
+}
+
+bool CClientImpl::DelayLogout(unsigned int clientID)
+{
+    if (clientID == 0 || clientID > MAX_REMOTE_CLIENTS)
+        return false;
+    unsigned int const delay = ServerPluginsLogoutDelay(clientID);
+    if (delay == 0)
+        return false;
+    m_DelayedLogouts[clientID - 1] = {true, GetTickCount(), delay};
+    return true;
+}
+
+void CClientImpl::FinishDelayedLogouts()
+{
+    unsigned long const now = GetTickCount();
+    for (unsigned int index = 0; index < MAX_REMOTE_CLIENTS; ++index)
+    {
+        DelayedLogout const& logout = m_DelayedLogouts[index];
+        if (logout.Waiting && now - logout.Start >= logout.Delay)
+            DisconnectClient(index + 1);
+    }
 }
 
 int CClientImpl::Update()
@@ -251,6 +324,7 @@ int CClientImpl::Update()
     if (m_Host == nullptr)
         return 1;
     m_Host->DispatchMsgs();
+    FinishDelayedLogouts();
     return 1;
 }
 
@@ -444,6 +518,8 @@ CDPClientProxy* CRemoteClientHost::CreateClientProxy()
 // Retail: 0x06b39270
 CRemoteClientProxy::~CRemoteClientProxy()
 {
+    s_ServerLog(ErrorCode{FDUMP_TRACE1}, "Client %u has left; it sent at most %u messages in %d seconds",
+                m_ClientID, m_HighestCount, COUNT_SECONDS);
     // Another proxy can have the slot.
     if (m_ClientID != 0 && m_ClientID <= MAX_REMOTE_CLIENTS && g_Client.GetClientProxy(m_ClientID - 1) == this)
         g_Client.SetClientProxy(m_ClientID - 1, nullptr);
@@ -454,6 +530,11 @@ void CRemoteClientProxy::OnDisconnect()
 {
     if (m_DisconnectReported)
         return;
+    if (m_LoginAccepted && g_Client.DelayLogout(m_ClientID))
+    {
+        m_DisconnectReported = true;
+        return;
+    }
     g_Client.DisconnectClient(m_ClientID);
 }
 
@@ -467,7 +548,7 @@ void CRemoteClientProxy::OnConnect(long result)
     {
         for (unsigned int index = 0; index < MAX_REMOTE_CLIENTS; ++index)
         {
-            if (g_Client.GetClientProxy(index) == nullptr)
+            if (g_Client.GetClientProxy(index) == nullptr && !g_Client.IsLogoutDelayed(index))
             {
                 g_Client.SetClientProxy(index, this);
                 m_ClientID = index + 1;
@@ -482,6 +563,21 @@ void CRemoteClientProxy::OnConnect(long result)
     RemoteClientGetServer()->OnConnect(m_ClientID);
 }
 
+bool CRemoteClientProxy::CountMessage()
+{
+    unsigned long const now = GetTickCount();
+    if (now - m_CountStart >= COUNT_SECONDS * 1000)
+    {
+        m_CountStart = now;
+        m_MessageCount = 0;
+    }
+    ++m_MessageCount;
+    if (m_MessageCount > m_HighestCount)
+        m_HighestCount = m_MessageCount;
+    return s_MaxMessagesPerSecond == 0 ||
+           m_MessageCount <= (unsigned int)s_MaxMessagesPerSecond * COUNT_SECONDS;
+}
+
 // Retail: 0x06b392a0
 void CRemoteClientProxy::OnReceive(unsigned char* data, unsigned long size)
 {
@@ -490,6 +586,15 @@ void CRemoteClientProxy::OnReceive(unsigned char* data, unsigned long size)
         return;
     if (m_Refused)
         return;
+    if (!CountMessage())
+    {
+        s_ServerLog(ErrorCode{FDUMP_WARNING},
+                    "Client %u is disconnected: more than %d messages per second for %d seconds "
+                    "([Connections] max_messages_per_second)",
+                    m_ClientID, s_MaxMessagesPerSecond, COUNT_SECONDS);
+        Refuse();
+        return;
+    }
 
     StringCacheSourceScope const stringSource(m_ClientID);
     unsigned char* cursor = data;

@@ -49,7 +49,7 @@
   <ItemGroup>
     <ClCompile Include="..\port\DecompHost.cpp" />
     <ClCompile Include="..\port\DecompApi.cpp" />
-    <ClCompile Include="..\port\PilotStubs.cpp" />
+    <ClCompile Include="..\port\CharacterText.cpp" />
     <ClCompile Include="..\source\blowfish.cpp" />
     <ClCompile Include="..\source\CCmds.cpp" />
     <ClCompile Include="..\source\CConsole.cpp" />
@@ -58,17 +58,28 @@
     <ClCompile Include="..\source\Exceptions.cpp" />
     <ClCompile Include="..\source\Features\Error.cpp" />
     <ClCompile Include="..\source\Features\Logging.cpp" />
+    <ClCompile Include="..\source\Features\Mail.cpp" />
     <ClCompile Include="..\source\Features\PluginManager.cpp" />
+    <ClCompile Include="..\source\Features\TempBan.cpp" />
     <ClCompile Include="..\source\Features\Timers.cpp" />
     <ClCompile Include="..\source\Features\UserCommands.cpp" />
     <ClCompile Include="..\source\FLHook.cpp" />
+    <ClCompile Include="..\source\Helpers\Admin.cpp" />
     <ClCompile Include="..\source\Helpers\Client.cpp" />
+    <ClCompile Include="..\source\Helpers\Ini.cpp" />
     <ClCompile Include="..\source\Helpers\Math.cpp" />
     <ClCompile Include="..\source\Helpers\Message.cpp" />
     <ClCompile Include="..\source\Helpers\Player.cpp" />
+    <ClCompile Include="..\source\Helpers\Solar.cpp" />
     <ClCompile Include="..\source\Helpers\Time.cpp" />
     <ClCompile Include="..\source\HkIChatServer.cpp" />
+    <ClCompile Include="..\source\HkIEngine.cpp" />
+    <ClCompile Include="..\source\HkIEngineDamage.cpp" />
+    <ClCompile Include="..\source\HkIEngineDeath.cpp" />
+    <ClCompile Include="..\source\HkIEngineDisconnect.cpp" />
     <ClCompile Include="..\source\HkInit.cpp" />
+    <ClCompile Include="..\source\Hooks\SendComm.cpp" />
+    <ClCompile Include="..\source\Hooks\ServerCalls.cpp" />
     <ClCompile Include="..\source\Hooks\ServerHooks.cpp" />
     <ClCompile Include="..\source\Settings.cpp" />
     <ClCompile Include="..\source\Tools.cpp" />
@@ -76,6 +87,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\port\DecompApi.hpp" />
+    <ClInclude Include="..\port\CharacterText.hpp" />
     <ClInclude Include="..\port\GameTypes.hpp" />
     <ClInclude Include="..\include\FLHook.hpp" />
     <ClInclude Include="..\include\plugin.h" />

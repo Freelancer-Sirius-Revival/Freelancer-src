@@ -82,7 +82,7 @@ Times of one run of `pass full`, without the waits for locks. `smoke` has the ti
 | `crash` | 13 | 72 s |
 | `missions` | 16 | 106 s |
 | `settings` | 17 | 192 s |
-| `mp` | 19 | 840 s |
+| `mp` | 20 | 870 s |
 | `full` | 65 | about 1,200 s |
 | `engine` | 4 | 18 s |
 | `compat` | 1 | 55 to 66 s; the first run also copies the original installation |
@@ -110,6 +110,7 @@ Times of one run of `pass full`, without the waits for locks. `smoke` has the ti
 | `probe/server_tests.cpp`, `probe/server_log.cpp` | Missile and solar tests; server settings, server log lines, watched objects, FLServer's window |
 | `channel_probe.cpp`, `joint_probe.cpp` | Animation channel test, dump of the joint blocks |
 | `idle_connect.cpp`, `net_guard_test.cpp` | Separate programs: connections without login, test of the network guard |
+| `second_player.cpp`, `second_player_client.h`, `second_player_module.cpp` | Separate program: a second logged-in player on the server ([Second player](#second-player)) |
 
 ## Runtime setup and capture
 
@@ -142,6 +143,8 @@ Pictures and clips are in `--out-dir`, else in `[probe] out_dir`, else in `tools
 | `<scenario>.server_console.txt` | FLServer's console log. |
 | `<scenario>.FLSpew.txt` | The lines this run added to the game's log file. |
 | `<scenario>.idle.jsonl` | Results of the connections without login. |
+| `<scenario>.socket.jsonl` | Answers of the server's port (`server_socket`). |
+| `<scenario>.second.jsonl` | Events of the second player. |
 | `server_user/`, `client_user/` | User folders of a multiplayer run, with the accounts. |
 | `.out/pass_<names>.json` | Results of a pass. |
 
@@ -189,6 +192,7 @@ With `multiplayer = true` the runner starts the staged FLServer, waits until it 
 - The client connects to this machine's own address. Windows Firewall can ask about the program; the runner leaves the prompt open and lists it as `firewall_prompts`.
 - The server passes when it hosted, ran, exited with code 0 without being killed, and its checks hold.
 - `idle_connect.exe` (`idle_connections`) opens connections that never log in. They can take the lowest client ids; the server's tests follow the first client with a character (`game_player`).
+- `second_player.exe` (`[second_step_N]`) is a second player beside the game's client ([Second player](#second-player)).
 - `original_server` runs a copy of an original installation's server in `.staging/original/`. The copy takes about 900 MB. Keys that need the PDBs of the server (`random_population`, `read_value`) and `freelancer_ini_client` / `freelancer_ini_server` do not work there.
 
 ### Logged events
@@ -207,7 +211,7 @@ Events that scenarios check most. `wait_event` can wait for the events marked wi
 | `mission_start`*, `player_mission_changed`*, `ship_in_sights`*, `jumpgate_act`*, `npc_turned_hostile`* and others | Other messages to a controller: `controller`, `msg`. `ControllerMessageName` in `probe/game_trace.cpp` has all names. |
 | `mission_message`* | `type` (`failure`, `success`, `objective`, `history` and others), `text_id`, `text_id_hex`; also counted as `mission_message.<type>` |
 | `npc_goto`* | A goto order for the ship of a marker `npc_route`. Counted only. |
-| `send_comm`* | `sender`, `target`, `voice`, `line_count`, `first_line`, `duration` |
+| `send_comm`* | `sender`, `target`, `voice`, `line_count`, `first_line`, `line_ids`, `duration` |
 | `submit_directive`* | `ship_id`, `op_type`, `priority`, `result`; for a goto `goto_kind`, `dest`, `max_speed`, `tether_object`, `tether_near`, `tether_far` |
 | `instant_tradelane`* | `ship_id`, `lane_id`, `exit_ring` (the next ring), `lane_speed_bits`, `lane_speed_hex` (the spawn offset in metres as float bits), `result` |
 | `set_timer`* | `controller`, `timer_id`, `user_data`, `timeout` |
@@ -219,6 +223,8 @@ Events that scenarios check most. `wait_event` can wait for the events marked wi
 | `control_target`, `mouse_click` | The control found and the click, with `step_frames` and `step_ms` |
 | `dplay_connect`, `dplay_message` | The client's connect call; `kind` `connect_complete`, `enum_hosts_response` and others |
 | `chat_packet`* | A chat message sent: kind `client` or `server`, `text`. The first 50. |
+| `group_message`* | A group message sent: `kind` as for the event `group` of the [second player](#second-player), `side` (`client`, `server`), `to`, `player`; also counted as `group_message.<kind>` |
+| `mark_packet`* | A mark on an object in space sent to a client: `kind` `set` or `cleared`, `to`, `object`; also counted as `mark_packet.<kind>` |
 | `anticheat`*, `cheat_detected`*, `connection_limit`* | Server log lines about reports, the original's detector and connection limits: kind, `finding`, `hit`, `text` |
 | `server_limit` | The connection limit lines of the server's console |
 | `light_summary` | `max_enabled_lights` of the run (`light_count`) |
@@ -299,8 +305,8 @@ The entries of this table can repeat and are undone after the run.
 | Key | Meaning |
 |---|---|
 | `stage_file = <src> -> <dst>` | Copies a file below `.staging/`, not into `DATA`, `bin` or `EXE`. The game reads `fl_probe_msn/x.ini` as `..\fl_probe_msn\x.ini`. |
-| `exe_file = <src> -> <name>` | Copies a file beside the staged EXE, for example a settings file. No EXE, no PDB, a DLL only with the name `fl_probe_*.dll`. |
-| `test_plugin = <name>`, `test_plugin = <name> -> <path>` | Builds `fl_probe/test_plugins/<name>.cpp` into `fl_probe_<name>.dll` and puts it beside the staged EXE, or at `<path>` below the staged `bin`. |
+| `exe_file = <src> -> <name>` | Copies a file beside the staged EXE, for example a settings file. No EXE, no PDB, a DLL only with the name `fl_probe_*.dll`. `<name>` can be `config/<plugin>.json`, the settings of an FLHook plugin, or `config/restarts/<name>.fl`, a template of the plugin restarts. |
+| `test_plugin = <name>`, `test_plugin = <name> -> <path>` | Builds `fl_probe/test_plugins/<name>.cpp` into `fl_probe_<name>.dll` and puts it beside the staged EXE, or at `<path>` below the staged `bin`. A source that includes `FLHook.hpp` is built as a plugin of FLHook (needs the Release build of `plugins/flhook`); its place is `plugins/fl_probe_<name>.dll`. |
 | `decomp_extended = [Section] key = value` | A line of the settings file beside the EXE. State every setting the scenario depends on. `--setting` replaces a line of the same key. Not together with an `exe_file` of that name. |
 | `data_file = <src> -> <dst>` | Adds or replaces a file below `DATA` for this run. |
 | `data_append`, `data_prepend` | The same form: adds the source after or before the game's text. `data_prepend` is for files where the first section of a nickname counts. |
@@ -342,12 +348,20 @@ Only with `--set`: `data_files=off` leaves out all `data_*` entries, `freelancer
 | `mp_host` | `own` or an address of this machine (`own`). |
 | `mp_connect_loopback` | The client connects to `127.0.0.1` (`false`). `client_report` needs it. |
 | `mp_character` | Character file for the test account, plain text (none: the scenario creates one). `rank` decides which ships the dealer sells. |
+| `mp_offline_character` | Character file for a second account, on which nobody logs in. Needs `mp_character` and another character name. |
 | `mp_admin` | The test account has admin rights (`false`). |
+| `account_file = <src> -> <name>.ini` | Copies a file into the test account's folder on the server. Can repeat. |
+| `server_socket` | TCP port of the server that the runner connects to at `127.0.0.1` once the server runs (none). |
+| `server_socket_line` | `<line>`: a line the runner sends to that port. `<line> -> <pattern>`: sends it once per second until a line of the answer matches. Can repeat, at most 32. |
 | `original_server`, `original_server_libraries_off` | Folder of an original installation whose server runs; libraries to leave out of it. |
 | `server_window` | `shown` starts FLServer's window visible (minimised). |
 | `server_window_capture` | Real seconds between pictures of FLServer's window and its status bar, at most 40 (0, off). |
 | `idle_connections` | Connections that never log in, 1 to 16 (0). |
 | `idle_hold_seconds`, `idle_spacing_ms`, `idle_source` | How long they stay after the last connect (30); milliseconds between two (200); their source address in `127.0.0.0/8` (automatic). |
+| `second_character` | A prepared character for the second player's account, a file as for `mp_character`. Without it the account is empty and `select_character` creates a character. |
+| `second_name` | Name of the second player's character (`fl_probe_second`). |
+| `second_admin` | The second player's account has admin rights (`false`). |
+| `second_until_shutdown` | The server closes while the second player is still in the game (`false`). Its last step waits for the event `closed`. |
 | `run_permission_wait` | `false`: client and server do not wait for each other's frame (`true`). |
 | `server_busy_ms` | Milliseconds of extra work in every other server frame (0). |
 | `hold_updates` | The client drops position reports until this many seconds after the last one sent (0, off). |
@@ -356,6 +370,7 @@ Only with `--set`: `data_files=off` leaves out all `data_*` entries, `freelancer
 | `rc_trace` | Traces the server's copy of a player's ship after a launch: `rc_begin`, `rc_set`, `rc_handover`, `launch_copy` (`false`). |
 | `missile_trace` | Traces guided missiles on the server (`false`). |
 | `missile_test` | Number of missiles the server fires from the first player's ship at a crate (0). |
+| `missile_test_object` | Nickname of the object to fire at instead of a crate. |
 | `missile_test_range`, `_angle`, `_target_speed` | Crate: distance in metres (700), degrees off the nose (30), speed in m/s (0). |
 | `missile_test_interval`, `_delay` | Seconds between two launches (16), longer than one flight, because the next launch removes the crate; seconds from the ship's launch to the first (15). |
 | `missile_test_max_turn` | Turn limit of the check in rad/s (2.90333). |
@@ -390,7 +405,7 @@ Steps run in the order of their numbers. Every step can have `info`, its line in
 | `mouse_click` | `button`, `frames` held (2), `pos` or a selector. With a selector: `timeout` (30 s), `settle`: wait until the control stands still (`true`), `if_absent = skip`: no failure when it does not appear, `absent_if = <control>`: ends the step without a click when that control is shown. |
 | `wait_control` | A selector, `state`: `present` or `absent` (`present`), `timeout` (30 s), `retry_from`: step to go back to after the time limit, at most `retries` times (5). |
 | `dump_controls` | Logs all interface objects, or those of a selector, with name, class, parent, text and screen point. |
-| `wait_event` | `event`: a counted event, `server.<event>` or `server.<event>.<kind>` for the server's log; `count` (1); `since_step`: count from this step on (`false`); `timeout` (60 s); `on_timeout = continue`: no failure. |
+| `wait_event` | `event`: a counted event, `server.<event>` or `server.<event>.<kind>` for the server's log, `second.<event>` or `second.<event>.<kind>` for the second player's; `count` (1); `since_step`: count from this step on (`false`); `timeout` (60 s); `on_timeout = continue`: no failure. |
 | `wait_state` | All given conditions hold, within `timeout` (60 s); `on_timeout`. See below. |
 | `window` | `do`: `minimize`, `restore`, `activate`, `deactivate`, `activate_plain`, `clear_clip`. Needs `input_isolation = false`. With `deactivate`: `reactivate_after` seconds, `capture_every` seconds (1), `capture_path`. |
 | `ids_text` | `ids`: logs the texts of these string ids. |
@@ -467,6 +482,76 @@ Texts can have counts: `{<marker id>}`, `{<marker id>_all}`, `{ships}`, `{solars
 
 Keys of `pair`: `left`, `middle`, `right` (paths) with `<panel>_label` and `<panel>_sublabel`; `title`, `caption`, `legend`; `zoom = x0, y0, x1, y1` in source pixels adds a row of enlargements (can repeat), with `zoom_label` and `zoom_<panel>` for another place in one panel; `difference = <gain>` adds a panel with the difference of two pictures, with `difference_label`. `fit = height` joins pictures of different shape at one height: `panel_height` (the lowest), `gap` in pixels (6), `gap_arrow`, `gap_above`, `gap_below` (an arrow needs a gap of at least 40), `crop` and `box = <panel>, x0, y0, x1, y1, <n>`.
 
+### Second player
+
+A multiplayer scenario with `[second_step_N]` sections has a second player on the server. `second_player.exe` connects to `127.0.0.1` through the decomp's own `remoteserver.dll`, so it sends and reads the packets of the game, but it draws nothing and simulates no world. It reads the tables of the staged game data, because packets name ships by their place in them. It has an account of its own in the staged user folder of the server.
+
+It starts with the server, before the game's client, and carries out its steps in the order of their numbers. After the last step it stays connected until the client has ended. A step that fails ends the program and fails the run, and so does a step that was not reached.
+
+The server's tests follow the first client with a character, so let the second player wait for `server.entered_base` before `select_character`.
+
+```ini
+[probe]
+second_character = mpchar/li_fighter_li01.fl
+
+[second_step_0]
+action = login
+
+[second_step_1]
+action = wait_event
+event = server.entered_base
+timeout = 90
+
+[second_step_2]
+action = select_character
+
+[second_step_3]
+action = enter_base
+
+[second_step_4]
+action = chat
+to = fl_probe_pilot
+text = hello
+
+[expect]
+second.chat.private#1.text = *hello
+```
+
+Every step can have `info`, a note for the reader. Steps that wait for the server or for a player have `timeout` in seconds (30).
+
+| Action | Keys (default) |
+|---|---|
+| `login` | Connects and logs in. `account`: another account name; `expect`: the wanted result (`accepted`), a kind of the event `login`. After `disconnect` it connects again. |
+| `select_character` | `name` (`second_name`), `create`: creates the character when the account does not have it (`true`), with `faction`, `base`, `package`, `pilot` of `newcharacter.ini` (`new_player`, `Li01_01_Base`, `ge_fighter`, `trent`). |
+| `enter_base` | `base` (the character's), `room` (the character's, else `Cityscape` or `Deck`). |
+| `launch` | Leaves the base and launches the ship. From then on the program reports the ship's position to the server. |
+| `fly_to` | In a straight line to `position` = `x, y, z`, or to `distance` metres (200) before the ship of `player`; `speed` in m/s (80). |
+| `set_target` | The ship of `player`, or `object`: a nickname; without both no target. |
+| `hit` | Reports `count` hits (1) on the ship of `player`, one every `interval` seconds (0.2), as the client of the shooter does. `munition` (`li_gun01_mark01_ammo`): the own ship must have a gun for it, or the server refuses the report. Ends when the ship is destroyed. |
+| `jettison` | Asks the server to drop `count` units (1) of the cargo `item`, a nickname, from the own ship. |
+| `chat` | `text`; `to`: `console`, `universe`, `system`, `local`, `group` or the name of a player (`system`, for a text that starts with `/` `console`). |
+| `group_invite`, `group_accept`, `group_leave` | `player`; `group_accept` without it takes the last invitation, and waits for one. |
+| `trade_request`, `trade_start`, `trade_money`, `trade_accept`, `trade_cancel` | A trade of money, for players in space (`mp_two_players_space.ini` has the clicks of the client's side). `trade_request`: `player`; `trade_start` accepts the last request, and waits for one; `trade_money`: `amount`; `trade_accept`: `accept` (`true`). |
+| `character_menu` | Asks for the list of characters, as the game does in the character menu. `select_character` can follow. |
+| `disconnect` | Closes the connection. |
+| `wait_event` | `event`: an event of the second player, `server.<event>` or `client.<event>` for the log of the server or of the game's client, also with `.<kind>`; `kind`, `player`, `text` with `*` and `?`; `count` (1); `since_step`: count from this step on (`false`). |
+| `wait` | `seconds` (1). |
+
+The comment at the top of `second_player.cpp` lists the events. The most used:
+
+| Event | Fields and meaning |
+|---|---|
+| `login` | `kind`: `accepted`, `banned`, `already_logged_in`, `no_account`, `no_character`, `account_locked` |
+| `chat` | A received line: `kind` `console`, `universe`, `system`, `local`, `group`, `private`; `player`: the other player of a private message; `text` with the name of the speaker in front. The server also sends every speaker his own line. |
+| `group` | A group message: `kind` `invite_sent`, `invite_received`, `joined_group`, `member_joined`, `member_left`, `not_invited` and others; `player` |
+| `player_joined`, `player_left` | `player`. The player list of the server. |
+| `ship_created`, `ship_destroyed` | `kind` `own` or `other`, `player`, `ship`. The ships of players. |
+| `money` | `amount` |
+| `mark` | `kind` `set` or `cleared`; `player` of a ship; `object`. A mark that the server puts on an object. |
+| `sound` | `sound`: the id of a sound effect the server plays. |
+| `trade` | `kind` `requested`, `started`, `money`, `accepted`, `not_accepted`, `request_stopped`, `ended`; `player`: whose message it is; `value`: the money, or for `ended` the `TradeEndReason` (1: completed) |
+| `closed` | `kind` `server` (the server ended the connection) or `helper` |
+
 ## Expectations
 
 The runner checks the log of a run against `[expect]`, and with `--expect <name>` also against `[expect.<name>]`, for example when two builds have different results.
@@ -486,16 +571,19 @@ guide_not_followed.fail_text_id = 0x44160000
 | `<event>.<kind>.<field>` | The same for the first event with this `type` or `kind`. |
 | `<event>#<n>...`, `<event>#last...` | The n-th or the last such event: `instant_tradelane#2.lane_id`, `idle_connect.refused#2.conn`, `read_value#last.lane_speed.value`. |
 | `....min_count`, `....max_count` | The number of such events. |
-| `server....`, `idle....` | The log of the server, or of the connections without login. |
+| `socket.answer.<first word sent>....` | The answers to `server_socket_line` (`text`). |
+| `server....`, `idle....`, `second....` | The log of the server, of the connections without login, or of the second player. |
 | `net_blocked.allow = <pattern>, ...` | Refused network targets that do not fail the run; both processes, `server.net_blocked.allow` only the server. |
 | `spew.contains`, `spew.lacks`, `spew.once` | A line of the game's log file has the text; none has it; exactly one has it. |
-| `server.spew.contains`, `server.spew.lacks`, `server.spew.once` | The same for the console log of FLServer (`<scenario>.server_console.txt`), which has the lines of its plugins. |
+| `spew.order` | A line has the text, behind the line of the `spew.order` check before it. |
+| `server.spew.contains`, `server.spew.lacks`, `server.spew.once`, `server.spew.order` | The same for the console log of FLServer (`<scenario>.server_console.txt`), which has the lines of its plugins. |
+| `second.save.contains`, `second.save.lacks` | A line of the second player's character file on the server at the end of the run has the text; none has it. |
 | `exit_code` | The game's exit code (0). With this key the game may end before its first 3D frame. |
 
 - Numbers are decimal or `0x` hex. `>=`, `<=`, `>` and `<` before a number compare with it. Other values are text without case; `*` is any text, `?` one character.
 - A value ends at the first `;`, so a pattern stops before a `;` of the line.
 
-A run passes when every check holds and the log has no `wait_event_timeout`, `wait_state_timeout`, `wait_control_timeout`, `control_not_found`, `scenario_stopped`, `fault` or failed `heap_check`, no prompt was open at the end and no unexpected network attempt was refused. In multiplayer the server's run must pass too.
+A run passes when every check holds and the log has no `wait_event_timeout`, `wait_state_timeout`, `wait_control_timeout`, `control_not_found`, `scenario_stopped`, `fault` or failed `heap_check`, no prompt was open at the end and no unexpected network attempt was refused. In multiplayer the server's run must pass too, and the second player must have carried out all its steps.
 
 ## Scenario groups
 
@@ -512,9 +600,13 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `decompext_*.ini`, `space_light_count_4.ini` | Loading of `decomp_extended.ini` (`docs/ini/decomp_extended.md`). |
 | `plugin_*.ini`, `console_*.ini` | Plugin interface (`src/include/Decomp/Plugin.h`) and single player console (`plugins/console/`). |
 | `options_timing.ini` | Time to open the Options screen and change its page. |
-| `mp_*.ini` | Sessions with FLServer on this machine: join, trade, launch, dock, position reports, missiles, turret fire, a gun that is shot off, report checks, ship purchases, connection limits. |
-| `mp_plugin_load.ini` | A server plugin (`fl_probe/test_plugins/sample_server.cpp`): every server hook runs, an answer from the plugin, a dropped chat line. |
+| `mp_two_players*.ini` | Two players on FLServer: private messages and a group; a trade and a duel in space. |
+| `mp_*.ini` | Sessions with FLServer on this machine: join, trade, launch, dock, position reports, missiles, turret fire, a gun that is shot off, report checks, ship purchases, connection limits, the message limit. |
+| `mp_plugin_load.ini` | A server plugin (`fl_probe/test_plugins/sample_server.cpp`): the hooks of the server, of chat and of a client's calls run, an answer from the plugin, a dropped chat line. |
 | `mp_flhook_*.ini` | FLHook (`plugins/flhook`) on the dedicated server. |
+| `mp_flhook_helpers.ini` | FLHook's helpers for players, ships and bases, run by the FLHook plugin `fl_probe/test_plugins/flhook_helpers`. |
+| `mp_flhook_mark.ini`, `mp_flhook_message.ini`, `mp_flhook_sound_stats.ini` | FLHook's plugins of these names. `fl_probe/test_plugins/flhook_stats` copies the file that stats writes to the log. |
+| `mp_flhook_kill_tracker.ini`, `mp_flhook_bountyhunt.ini`, `mp_flhook_betting.ini` | FLHook's plugins of these names with two players: kills and messages; bounties; a duel and a Free-For-All, with the money of both players. |
 | `compat_original_server.ini` | The decomp's client on the original game's server. |
 | `scene_*.ini`, `space_flight_video.ini`, `space_frame_dissect.ini`, `space_save_pilot.ini`, `menu_rp9_wireframe.ini` | Pictures and clips of the guides. |
 | `space_light_count.ini` | Lights per object above the original's limit of four. |

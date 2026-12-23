@@ -95,6 +95,31 @@ typedef enum DecompServerHook
     DECOMP_SERVER_INITIATE_TRADE = 30,
     /* Value TradeEndReason. */
     DECOMP_SERVER_TERMINATE_TRADE = 31,
+    /* BEFORE, refusable: a hit is about to lower the hull or a shield of a ship or solar. SKIP
+     * leaves this damage out. A hook may change HitPts. AFTER: the damage is in the damage list.
+     * Payload DecompServerDamageArgs. */
+    DECOMP_SERVER_DAMAGE_ENTRY = 32,
+    /* BEFORE, refusable: an explosion reaches a ship or solar. SKIP: it does no damage there. A
+     * hook may change the cause in Damage. Payload DecompServerDamageArgs without the fields of a
+     * part. */
+    DECOMP_SERVER_EXPLOSION_HIT = 33,
+    /* BEFORE: a ship is about to be destroyed or removed. Payload DecompServerShipDestroyedArgs. */
+    DECOMP_SERVER_SHIP_DESTROYED = 34,
+    /* BEFORE and AFTER: a dock answers the request of a ship. Payload DecompServerDockArgs. */
+    DECOMP_SERVER_DOCK = 35,
+    /* BEFORE: an NPC is about to speak the call sign of a player. A hook may change it. Payload
+     * DecompServerCallSignArgs. */
+    DECOMP_SERVER_CALL_SIGN = 36,
+    /* BEFORE: the server has written a character file or save, except for the lines that the
+     * plugins add at its end. The previous file is still there. Payload
+     * DecompServerCharacterSaveArgs. */
+    DECOMP_SERVER_CHARACTER_SAVE = 40,
+    /* BEFORE: the connection of a logged in client is gone. A hook can keep the player, with its
+     * ship in space, for some time before the server logs it out. */
+    DECOMP_SERVER_CONNECTION_LOST = 43,
+    /* BEFORE: the server is about to shut down. The players are logged out and saved after it, with
+     * all hooks, and DecompPluginDetach comes last. Payload DecompServerShutdownArgs. */
+    DECOMP_SERVER_SHUTDOWN = 44,
     DECOMP_SERVER_HOOK_COUNT
 } DecompServerHook;
 
@@ -104,6 +129,11 @@ typedef struct DecompServerStartupArgs
     /* 1 when the data loaded, 0 when the data configuration failed. */
     int Result;
 } DecompServerStartupArgs;
+
+typedef struct DecompServerShutdownArgs
+{
+    unsigned int Size;
+} DecompServerShutdownArgs;
 
 typedef struct DecompServerUpdateArgs
 {
@@ -164,6 +194,87 @@ typedef struct DecompServerCallArgs
     int Skipped;
 } DecompServerCallArgs;
 
+typedef struct DecompServerDamageArgs
+{
+    unsigned int Size;
+    /* The ship or solar, and its player or 0. */
+    unsigned int ObjectID;
+    unsigned int ClientID;
+    /* The DamageList of Common/DamageList.h, only valid during the call. EXPLOSION_HIT: writable. */
+    void* Damage;
+    /* The part: 1 is the hull, else the id of a shield. */
+    unsigned int SubObjectID;
+    /* The hit points of the part before and after this damage. HitPts is writable in BEFORE. */
+    float PreviousHitPts;
+    float HitPts;
+} DecompServerDamageArgs;
+
+typedef struct DecompServerShipDestroyedArgs
+{
+    unsigned int Size;
+    /* The ship, and its player or 0. */
+    unsigned int ObjectID;
+    unsigned int ClientID;
+    /* 0 the ship vanishes, 1 it explodes. */
+    unsigned int Kind;
+    /* The object that destroys it, or 0. */
+    unsigned int KillerID;
+    /* The DamageList of Common/DamageList.h that destroys the ship, only valid during the call;
+     * null when a fuse or a call of the server destroys it. */
+    const void* Damage;
+    /* Writable. 1: the server does not tell the players that this player has died. */
+    int HideDeathMessage;
+} DecompServerShipDestroyedArgs;
+
+typedef struct DecompServerDockArgs
+{
+    unsigned int Size;
+    unsigned int ShipID;
+    unsigned int TargetID;
+    /* -1 without a port. */
+    int DockPort;
+    /* DockHostResponse of Server/Pub.h; 4: the ship may dock. */
+    int Response;
+} DecompServerDockArgs;
+
+#define DECOMP_FACTION_NAME_CHARS 64
+
+typedef struct DecompServerCallSignArgs
+{
+    unsigned int Size;
+    unsigned int ClientID;
+    /* The number of the formation name, 1 to 29, and the two numbers after it. A negative Number
+     * stands for the number of the player. */
+    int Formation;
+    int Number;
+    int SecondNumber;
+    /* The nickname of a faction, "player", or empty for the faction of the player. */
+    char Faction[DECOMP_FACTION_NAME_CHARS];
+} DecompServerCallSignArgs;
+
+typedef struct DecompServerCharacterSaveArgs
+{
+    unsigned int Size;
+    unsigned int ClientID;
+    /* The first parameter of WriteLine. */
+    void* File;
+    /* Adds a line, such as "[section]" or "key = value". Returns 0 and writes nothing for a line
+     * with a control character or with more than DECOMP_SAVE_LINE_CHARS characters. */
+    int(__cdecl* WriteLine)(void* file, const char* line);
+} DecompServerCharacterSaveArgs;
+
+/* The server splits a longer line of a character file. */
+#define DECOMP_SAVE_LINE_CHARS 1000
+
+typedef struct DecompServerConnectionLostArgs
+{
+    unsigned int Size;
+    unsigned int ClientID;
+    /* Writable. Milliseconds until the logout (DISCONNECT), at most 600000. No other client gets
+     * the client id before that. Set to 0 before the first hook: at once. */
+    unsigned int DelayMs;
+} DecompServerConnectionLostArgs;
+
 #define DECOMP_PLAYER_NAME_CHARS 32
 
 typedef struct DecompPlayerInfo
@@ -182,6 +293,37 @@ typedef struct DecompPlayerInfo
     /* The character's name, cut to fit; empty before a character is selected. */
     wchar_t Name[DECOMP_PLAYER_NAME_CHARS];
 } DecompPlayerInfo;
+
+#define DECOMP_CLIENT_ADDRESS_CHARS 64
+
+/* A copy of the state of one client's connection. The counters start with the connection. */
+typedef struct DecompConnectionInfo
+{
+    unsigned int Size;
+    unsigned int ClientID;
+    unsigned int RoundTripMs;
+    unsigned int ThroughputBytesPerSecond;
+    unsigned int PeakThroughputBytesPerSecond;
+    unsigned int BytesSentGuaranteed;
+    unsigned int PacketsSentGuaranteed;
+    unsigned int BytesSentNonGuaranteed;
+    unsigned int PacketsSentNonGuaranteed;
+    unsigned int BytesRetried;
+    unsigned int PacketsRetried;
+    unsigned int BytesDropped;
+    unsigned int PacketsDropped;
+    unsigned int BytesReceivedGuaranteed;
+    unsigned int PacketsReceivedGuaranteed;
+    unsigned int BytesReceivedNonGuaranteed;
+    unsigned int PacketsReceivedNonGuaranteed;
+    /* What waits to be sent. */
+    unsigned int QueuedMessages;
+    unsigned int QueuedBytes;
+    /* The mean of the waiting bytes in the last three seconds, times 0.0005. */
+    double LinkSaturation;
+    /* The remote IP address without the port; empty when it is not known. */
+    wchar_t Address[DECOMP_CLIENT_ADDRESS_CHARS];
+} DecompConnectionInfo;
 
 typedef struct DecompServerApi
 {
@@ -227,6 +369,43 @@ typedef struct DecompServerApi
      * returns their number. Goods past capacity are left out. */
     unsigned int(__cdecl* GetGoodsForSale)(unsigned int baseID, unsigned int* goods,
                                            unsigned int capacity);
+
+    /* Fills info (info->Size set by the caller). Returns 0 when the client has no network
+     * connection: not connected, or in single player. */
+    int(__cdecl* GetConnection)(unsigned int clientID, DecompConnectionInfo* info);
+    /* The time that FLServer's last frame took, in milliseconds, as its window shows it. */
+    unsigned int(__cdecl* GetFrameTime)(void);
+    /* Gives a player on a base count units of the equipment archetype archID, with health from 0 to
+     * 1. hardpoint is where the item is mounted, null for cargo. The client is told, and the cheat
+     * test before a save takes the item as rightly owned; it still refuses a ship with more cargo
+     * than its hold takes. Returns the id of the item or of the stack it joined, or 0 when the
+     * player is not on a base or the archetype does not exist. */
+    unsigned int(__cdecl* AddEquipment)(unsigned int clientID, unsigned int archID, int count,
+                                        float health, const char* hardpoint, int mission);
+    /* Replaces the whole equipment and cargo of a player on a base with equipment, an EquipDescList
+     * (Common/EquipDesc.h). Items with the id 0 get a new one. The client is told, and the cheat test
+     * before a save takes the items as rightly owned. Returns 0 when the player is not on a base. */
+    int(__cdecl* SetEquipment)(unsigned int clientID, const void* equipment);
+
+    /* Character files of the multiplayer server. A fileName is one of GetCharacterFileName. Not
+     * for use in a CHARACTER_SAVE hook, except ReadCharacterFile. */
+    /* Saves the selected character of the player now. Returns 0 when nothing was saved. */
+    int(__cdecl* SaveCharacter)(unsigned int clientID);
+    /* Copies the text of a character file to text, decoded and with "\n" line ends. Returns the
+     * size with the terminator, 0 for an unknown character or a file that cannot be read. With
+     * a smaller size nothing is copied. */
+    unsigned int(__cdecl* ReadCharacterFile)(const char* fileName, char* text, unsigned int size);
+    /* Replaces the text of the file of an existing character. The next save of a character in
+     * the game overwrites it. Returns 0 on a failure; the file is then unchanged. */
+    int(__cdecl* WriteCharacterFile)(const char* fileName, const char* text);
+    /* Gives a character another name and, when accountName is not null, another account. Nobody
+     * may be logged in on the accounts. Returns 0 on a failure, for example when the new name is
+     * taken; the character is then unchanged. */
+    int(__cdecl* MoveCharacter)(const wchar_t* name, const wchar_t* newName,
+                                const wchar_t* accountName);
+    /* Creates a character in an account on which nobody is logged in. info is the
+     * CreateCharacterInfo of Server/IServerTypes.h. */
+    int(__cdecl* CreateCharacter)(const wchar_t* accountName, const void* info);
 } DecompServerApi;
 
 #ifdef __cplusplus

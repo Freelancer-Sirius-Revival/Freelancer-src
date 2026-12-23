@@ -5,7 +5,7 @@
   <!-- Installs the libraries of vcpkg.json beside this file (vcpkg_install.cmd) before the first
        build, with the vcpkg Visual Studio bundles. -->
   <Target Name="FlhookVcpkgInstall" BeforeTargets="PrepareForBuild"
-          Condition="!Exists('$(FlhookVcpkgDir)include\refl.hpp')">
+          Condition="!Exists('$(FlhookVcpkgDir)include\refl.hpp') or !Exists('$(FlhookVcpkgDir)include\SQLiteCpp\SQLiteCpp.h')">
     <Exec Command="&quot;$(FlhookRoot)vcpkg_install.cmd&quot; &quot;$(VsInstallRoot)\VC\vcpkg\vcpkg.exe&quot;" />
   </Target>
 </Project>

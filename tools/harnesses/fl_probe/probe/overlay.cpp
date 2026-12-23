@@ -58,6 +58,11 @@ struct OverlayState {
     std::string serverLogPath;
     HANDLE serverLog = INVALID_HANDLE_VALUE;
     std::string serverPartial;
+    // The log of the second player (second_player.exe), read in the same way.
+    bool secondChecked = false;
+    std::string secondLogPath;
+    HANDLE secondLog = INVALID_HANDLE_VALUE;
+    std::string secondPartial;
     std::map<std::string, int> serverCounts;
     std::string serverLast;
 };
@@ -626,7 +631,74 @@ Genresult __stdcall HookSwapBuffers(void* self) {
     return (gr > 0) ? kGrOk : gr;
 }
 
+// The complete lines that another process has added to its log since the last read. `partial`
+// keeps the start of a line that is not complete yet.
+std::vector<std::string> ReadNewLogLines(const std::string& path, HANDLE& file, std::string& partial) {
+    std::vector<std::string> lines;
+    if (file == INVALID_HANDLE_VALUE) {
+        file = CreateFileA(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                           nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (file == INVALID_HANDLE_VALUE) {
+            return lines;
+        }
+    }
+    char chunk[16384];
+    DWORD got = 0;
+    while (ReadFile(file, chunk, sizeof(chunk), &got, nullptr) && got > 0) {
+        partial.append(chunk, got);
+        size_t lineEnd = 0;
+        while ((lineEnd = partial.find('\n')) != std::string::npos) {
+            lines.push_back(partial.substr(0, lineEnd));
+            partial.erase(0, lineEnd + 1);
+        }
+    }
+    return lines;
+}
+
+// Counts the event of a log line as <prefix><event> and, when it has a kind, as
+// <prefix><event>.<kind> (server.connection_limit.unblocked). Returns the event's name, empty
+// for a line without one; nameEnd is the place behind it.
+std::string CountLogLineEvent(const std::string& prefix, const std::string& line, size_t& nameEnd) {
+    const size_t at = line.find("\"event\":\"");
+    if (at == std::string::npos) {
+        return std::string();
+    }
+    const size_t nameStart = at + 9;
+    nameEnd = line.find('"', nameStart);
+    if (nameEnd == std::string::npos) {
+        return std::string();
+    }
+    const std::string name = line.substr(nameStart, nameEnd - nameStart);
+    CountGameEvent(prefix + name);
+    const size_t kindAt = line.find("\"kind\":\"", nameEnd);
+    if (kindAt != std::string::npos) {
+        const size_t kindStart = kindAt + 8;
+        const size_t kindEnd = line.find('"', kindStart);
+        if (kindEnd != std::string::npos) {
+            CountGameEvent(prefix + name + "." + line.substr(kindStart, kindEnd - kindStart));
+        }
+    }
+    return name;
+}
+
 }  // namespace
+
+// New lines of the second player's log since the last read: every event counted as
+// second.<event> (and second.<event>.<kind>) for wait_event.
+void OverlayReadSecondLog() {
+    OverlayState& o = g_Overlay;
+    if (!o.secondChecked) {
+        o.secondChecked = true;
+        o.secondLogPath = GetEnvString("FL_PROBE_SECOND_LOG");
+    }
+    if (o.secondLogPath.empty()) {
+        return;
+    }
+    for (const std::string& line : ReadNewLogLines(o.secondLogPath, o.secondLog, o.secondPartial)) {
+        size_t nameEnd = 0;
+        CountLogLineEvent("second.", line, nameEnd);
+    }
+}
 
 // New lines of the server's log since the last read: every event counted as server.<event>
 // (and server.<event>.<kind>) for wait_event, counts of the chosen events and the last of them.
@@ -639,79 +711,44 @@ void OverlayReadServerLog() {
     if (o.serverLogPath.empty()) {
         return;
     }
-    if (o.serverLog == INVALID_HANDLE_VALUE) {
-        o.serverLog = CreateFileA(o.serverLogPath.c_str(), GENERIC_READ,
-                                  FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
-                                  OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-        if (o.serverLog == INVALID_HANDLE_VALUE) {
-            return;
-        }
-    }
     const std::vector<std::string>& wanted = g_Config.overlayServerEvents;
-    char chunk[16384];
-    DWORD got = 0;
-    while (ReadFile(o.serverLog, chunk, sizeof(chunk), &got, nullptr) && got > 0) {
-        o.serverPartial.append(chunk, got);
-        size_t lineEnd = 0;
-        while ((lineEnd = o.serverPartial.find('\n')) != std::string::npos) {
-            const std::string line = o.serverPartial.substr(0, lineEnd);
-            o.serverPartial.erase(0, lineEnd + 1);
-            const size_t at = line.find("\"event\":\"");
-            if (at == std::string::npos) {
-                continue;
-            }
-            const size_t nameStart = at + 9;
-            const size_t nameEnd = line.find('"', nameStart);
-            if (nameEnd == std::string::npos) {
-                continue;
-            }
-            const std::string name = line.substr(nameStart, nameEnd - nameStart);
-            CountGameEvent("server." + name);
-            // An event with a kind also counts as server.<event>.<kind>
-            // (server.connection_limit.unblocked).
-            const size_t kindAt = line.find("\"kind\":\"", nameEnd);
-            if (kindAt != std::string::npos) {
-                const size_t kindStart = kindAt + 8;
-                const size_t kindEnd = line.find('"', kindStart);
-                if (kindEnd != std::string::npos) {
-                    CountGameEvent("server." + name + "." + line.substr(kindStart, kindEnd - kindStart));
-                }
-            }
-            if (std::find(wanted.begin(), wanted.end(), name) == wanted.end()) {
-                continue;
-            }
-            ++o.serverCounts[name];
-            // The event's short fields: no frame or time, no hash ids (more than six digits),
-            // no lists.
-            std::string rest = line.substr(nameEnd + 1);
-            rest.erase(std::remove_if(rest.begin(), rest.end(), [](char c) { return c == '"' || c == '{' || c == '}'; }),
-                       rest.end());
-            std::string shown;
-            size_t start = 0;
-            while (start < rest.size()) {
-                size_t comma = rest.find(',', start);
-                if (comma == std::string::npos) {
-                    comma = rest.size();
-                }
-                const std::string field = rest.substr(start, comma - start);
-                start = comma + 1;
-                const size_t colon = field.find(':');
-                if (field.empty() || colon == std::string::npos || field.find('[') != std::string::npos ||
-                    field.find(']') != std::string::npos) {
-                    continue;
-                }
-                const std::string key = field.substr(0, colon);
-                const std::string value = field.substr(colon + 1);
-                if (key == "frame" || key == "t_s" || key == "f" || key == "t" || value.size() > 6) {
-                    continue;
-                }
-                shown += (shown.empty() ? "" : ", ") + key + " " + value;
-            }
-            if (shown.size() > 70) {
-                shown = shown.substr(0, 70) + "...";
-            }
-            o.serverLast = name + (shown.empty() ? "" : " (" + shown + ")");
+    for (const std::string& line : ReadNewLogLines(o.serverLogPath, o.serverLog, o.serverPartial)) {
+        size_t nameEnd = 0;
+        const std::string name = CountLogLineEvent("server.", line, nameEnd);
+        if (name.empty() || std::find(wanted.begin(), wanted.end(), name) == wanted.end()) {
+            continue;
         }
+        ++o.serverCounts[name];
+        // The event's short fields: no frame or time, no hash ids (more than six digits),
+        // no lists.
+        std::string rest = line.substr(nameEnd + 1);
+        rest.erase(std::remove_if(rest.begin(), rest.end(), [](char c) { return c == '"' || c == '{' || c == '}'; }),
+                   rest.end());
+        std::string shown;
+        size_t start = 0;
+        while (start < rest.size()) {
+            size_t comma = rest.find(',', start);
+            if (comma == std::string::npos) {
+                comma = rest.size();
+            }
+            const std::string field = rest.substr(start, comma - start);
+            start = comma + 1;
+            const size_t colon = field.find(':');
+            if (field.empty() || colon == std::string::npos || field.find('[') != std::string::npos ||
+                field.find(']') != std::string::npos) {
+                continue;
+            }
+            const std::string key = field.substr(0, colon);
+            const std::string value = field.substr(colon + 1);
+            if (key == "frame" || key == "t_s" || key == "f" || key == "t" || value.size() > 6) {
+                continue;
+            }
+            shown += (shown.empty() ? "" : ", ") + key + " " + value;
+        }
+        if (shown.size() > 70) {
+            shown = shown.substr(0, 70) + "...";
+        }
+        o.serverLast = name + (shown.empty() ? "" : " (" + shown + ")");
     }
 }
 

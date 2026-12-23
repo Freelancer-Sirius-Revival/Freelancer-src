@@ -18,6 +18,7 @@
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "../ServerInternal.h"
+#include "../ServerPluginEvents.h"
 
 // Retail: 0x06cee360
 CSrvGameObject::CSrvGameObject()
@@ -324,7 +325,8 @@ bool CSrvGameObject::DamageHull(float amount, DamageList& damage)
     if (newHitPts == current)
         return false;
 
-    damage.AddDamageEntry(SUBOBJ_ID_ROOT, newHitPts, DamageEntry::SubObjFate::NONE);
+    if (!ServerPluginsAddDamageEntry(*this, damage, SUBOBJ_ID_ROOT, current, newHitPts))
+        return false;
     if (newHitPts <= 0.0f)
     {
         damage.Destroyed = true;

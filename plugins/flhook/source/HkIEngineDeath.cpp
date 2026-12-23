@@ -54,9 +54,9 @@ void SendDeathMessage(const std::wstring& msg, uint systemId, ClientId clientVic
 	// send
 	// for all players
 	PlayerData* playerData = nullptr;
-	while ((playerData = Players.traverse_active(playerData)))
+	while ((playerData = Players.TraverseActive(playerData)))
 	{
-		const auto client = playerData->iOnlineId;
+		const auto client = playerData->ClientID;
 		uint clientSystemId = 0;
 		pub::Player::GetSystem(client, clientSystemId);
 
@@ -110,69 +110,66 @@ void SendDeathMessage(const std::wstring& msg, uint systemId, ClientId clientVic
 Called when ship was destroyed
 **************************************************************************************************************/
 
-void __stdcall ShipDestroyed(DamageList* dmgList, DWORD* ecx, uint kill)
+void IEngineHook::ShipDestroyed(DecompServerShipDestroyedArgs& args)
 {
-	CallPluginsBefore(HookedCall::IEngine__ShipDestroyed, dmgList, ecx, kill);
+	// Decomp port: an empty list when no damage destroys the ship.
+	const DamageList noDamage;
+	const DamageList* dmgList = args.Damage ? static_cast<const DamageList*>(args.Damage) : &noDamage;
+	const ShipId ship = args.ObjectID;
+	const uint kill = args.Kind;
+	CallPluginsBefore(HookedCall::IEngine__ShipDestroyed, dmgList, ship, kill);
 
 	TRY_HOOK
 	{
 		if (kill == 1)
 		{
-			CShip* cship = (CShip*)ecx[4];
-			ClientId client = cship->GetOwnerPlayer();
+			const ClientId client = args.ClientID;
 
 			if (client)
 			{ // a player was killed
-				DamageList dmg;
-				try
-				{
-					dmg = *dmgList;
-				}
-				catch (...)
-				{
-					return;
-				}
+				// Decomp port: FLHook's own message replaces the server's.
+				args.HideDeathMessage = FLHookConfig::i()->messages.dieMsg;
+
+				DamageList dmg = *dmgList;
 
 				std::wstring eventStr;
 				eventStr.reserve(256);
 				eventStr = L"kill";
 
-				uint systemId;
+				uint systemId = 0;
 				pub::Player::GetSystem(client, systemId);
-				wchar_t systemName[64];
-				swprintf_s(systemName, L"%u", systemId);
 
-				if (!magic_enum::enum_integer(dmg.get_cause()))
+				if (dmg.GetCause() == DamageCause::UNKNOWN)
 					dmg = ClientInfo[client].dmgLast;
 
-				DamageCause cause = dmg.get_cause();
-				const auto clientKiller = Hk::Client::GetClientIdByShip(dmg.get_inflictor_id());
+				DamageCause cause = dmg.GetCause();
+				const auto clientKiller = Hk::Client::GetClientIdByShip(dmg.GetInflictorID());
 
-				std::wstring victimName = ToWChar(Players.GetActiveCharacterName(client));
+				std::wstring victimName = ToWCharSafe(Players.GetActiveCharacterName(client));
 				eventStr += L" victim=" + victimName;
 				if (clientKiller.has_value())
 				{
 					std::wstring killType;
 					switch (cause)
 					{
-						case DamageCause::Collision:
+						case DamageCause::COLLISION:
 							killType = L"Collision";
 							break;
-						case DamageCause::Gun:
+						case DamageCause::GUN:
 							killType = L"Gun";
 							break;
-						case DamageCause::MissileTorpedo:
+						case DamageCause::MISSILE_TORPEDO:
 							killType = L"Missile/Torpedo";
 							break;
-						case DamageCause::CruiseDisrupter:
-						case DamageCause::DummyDisrupter:
-						case DamageCause::UnkDisrupter:
+						case DamageCause::CRUISE_DISRUPTER:
+						case DamageCause::DUMMY_DISRUPTER:
+						case DamageCause::FUSE:
 							killType = L"Cruise Disruptor";
 							break;
-						case DamageCause::Mine:
+						case DamageCause::MINE:
 							killType = L"Mine";
 							break;
-						case DamageCause::Suicide:
+						case DamageCause::ZONE_DAMAGE:
 							killType = L"Suicide";
 							break;
 						default: 
@@ -181,12 +178,12 @@ void __stdcall ShipDestroyed(DamageList* dmgList, DWORD* ecx, uint kill)
 					}						
 
 					std::wstring deathMessage;
-					if (client == clientKiller.value() || cause == DamageCause::Suicide)
+					if (client == clientKiller.value() || cause == DamageCause::ZONE_DAMAGE)
 					{
 						eventStr += L" type=selfkill";
 						deathMessage = ReplaceStr(FLHookConfig::i()->messages.msgStyle.deathMsgTextSelfKill, L"%victim", victimName);
 					}
-					else if (cause == DamageCause::Admin)
+					else if (cause == DamageCause::PENDING)
 					{
 						eventStr += L" type=admin";
 						deathMessage = ReplaceStr(FLHookConfig::i()->messages.msgStyle.deathMsgTextAdminKill, L"%victim", victimName);
@@ -194,7 +191,7 @@ void __stdcall ShipDestroyed(DamageList* dmgList, DWORD* ecx, uint kill)
 					else
 					{
 						eventStr += L" type=player";
-						std::wstring wscKiller = ToWChar(Players.GetActiveCharacterName(clientKiller.value()));
+						std::wstring wscKiller = ToWCharSafe(Players.GetActiveCharacterName(clientKiller.value()));
 						eventStr += L" by=" + wscKiller;
 
 						deathMessage = ReplaceStr(FLHookConfig::i()->messages.msgStyle.deathMsgTextPlayerKill, L"%victim", victimName);
@@ -206,25 +203,25 @@ void __stdcall ShipDestroyed(DamageList* dmgList, DWORD* ecx, uint kill)
 						SendDeathMessage(deathMessage, systemId, client, clientKiller.value());
 					ProcessEvent(eventStr);
 				}
-				else if (dmg.get_inflictor_id())
+				else if (dmg.GetInflictorID())
 				{
 					std::wstring killType;
 					switch (cause)
 					{
-						case DamageCause::Collision:
+						case DamageCause::COLLISION:
 							killType = L"Collision";
 							break;
-						case DamageCause::Gun:
+						case DamageCause::GUN:
 							break;
-						case DamageCause::MissileTorpedo:
+						case DamageCause::MISSILE_TORPEDO:
 							killType = L"Missile/Torpedo";
 							break;
-						case DamageCause::CruiseDisrupter:
-						case DamageCause::DummyDisrupter:
-						case DamageCause::UnkDisrupter:
+						case DamageCause::CRUISE_DISRUPTER:
+						case DamageCause::DUMMY_DISRUPTER:
+						case DamageCause::FUSE:
 							killType = L"Cruise Disruptor";
 							break;
-						case DamageCause::Mine:
+						case DamageCause::MINE:
 							killType = L"Mine";
 							break;
 						default:
@@ -239,7 +236,7 @@ void __stdcall ShipDestroyed(DamageList* dmgList, DWORD* ecx, uint kill)
 						SendDeathMessage(deathMessage, systemId, client, 0);
 					ProcessEvent(eventStr);
 				}
-				else if (cause == DamageCause::Suicide)
+				else if (cause == DamageCause::ZONE_DAMAGE)
 				{
 					eventStr += L" type=suicide";
 
@@ -248,7 +245,7 @@ void __stdcall ShipDestroyed(DamageList* dmgList, DWORD* ecx, uint kill)
 						SendDeathMessage(deathMessage, systemId, client, 0);
 					ProcessEvent(eventStr);
 				}
-				else if (cause == DamageCause::Admin)
+				else if (cause == DamageCause::PENDING)
 				{
 					if (std::wstring deathMessage = ReplaceStr(FLHookConfig::i()->messages.msgStyle.deathMsgTextAdminKill, L"%victim", victimName);
 					    FLHookConfig::i()->messages.dieMsg && deathMessage.length())
@@ -260,32 +257,15 @@ void __stdcall ShipDestroyed(DamageList* dmgList, DWORD* ecx, uint kill)
 					if (FLHookConfig::i()->messages.dieMsg && deathMessage.length())
 						SendDeathMessage(deathMessage, systemId, client, 0);
 				}
-			}
 
-			ClientInfo[client].shipOld = ClientInfo[client].ship;
-			ClientInfo[client].ship = 0;
+				ClientInfo[client].shipOld = ClientInfo[client].ship;
+				ClientInfo[client].ship = 0;
+			}
 		}
 	}
 	CATCH_HOOK({})
 }
 
-FARPROC g_OldShipDestroyed;
-
-__declspec(naked) void Naked__ShipDestroyed()
-{
-	__asm {
-        mov eax, [esp+0Ch] ; +4
-        mov edx, [esp+4]
-        push ecx
-        push edx
-        push ecx
-        push eax
-        call ShipDestroyed
-        pop ecx
-        mov eax, [g_OldShipDestroyed]
-        jmp eax
-	}
-}
 /**************************************************************************************************************
 Called when base was destroyed
 **************************************************************************************************************/
@@ -294,23 +274,10 @@ void BaseDestroyed(uint objectId, ClientId clientBy)
 {
 	CallPluginsBefore(HookedCall::IEngine__BaseDestroyed, objectId, clientBy);
 
-	uint baseId;
+	uint baseId = 0;
 	pub::SpaceObj::GetDockingTarget(objectId, baseId);
-	Universe::IBase* base = Universe::get_base(baseId);
-
-	const char* baseName = "";
-	if (base)
-	{
-		__asm {
-            pushad
-            mov ecx, [base]
-            mov eax, [base]
-            mov eax, [eax]
-            call [eax+4]
-            mov [baseName], eax
-            popad
-		}
-	}
+	const Universe::IBase* base = Universe::GetBase(baseId);
+	const char* baseName = base ? base->GetNickname() : "";
 
 	ProcessEvent(std::format(
 	    L"basedestroy basename={} basehash={} solarhash={} by={}", stows(baseName), objectId, baseId,

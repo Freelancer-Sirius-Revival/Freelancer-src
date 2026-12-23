@@ -40,7 +40,8 @@ Then the host loads the DLL and calls `DecompPluginAttach`. A plugin that return
 host and is unloaded without a warning. The log gets `Plugin: N_client.dll attached (API 1.1,
 host GAME)` for each plugin attached.
 
-`DecompPluginDetach` runs when the host shuts down (the game at exit, the server at shutdown).
+`DecompPluginDetach` runs when the host shuts down (the game at exit, the server at shutdown after
+it has logged out the players).
 The plugin's hooks are removed before it is called, so no hook runs during or after it. The host
 then unloads the DLL.
 
@@ -129,6 +130,15 @@ can refuse: the remaining hooks of that step and the host's own action are then 
 | `IsChatCommand` | Whether the server handles a chat line (the text after its `/`) as one of its own commands, such as `invite`, `join` or `teleport`. For a plugin that drops the commands it does not know. |
 | `GetCharacterFileName` | The name of a character's file, without folder and `.fl`. |
 | `GetGoodsForSale` | The ids of all goods a base sells, equipment and ships too. |
+| `GetConnection` | A copy of the state of a client's connection: IP address, round trip time, counters of sent, repeated, lost and received data, send queue and link saturation. |
+| `GetFrameTime` | The time of FLServer's last frame, the server load of its window. |
+| `AddEquipment` | Gives a player on a base an item, mounted or as cargo. The client is told, and the cheat test before a save takes the item as rightly owned. |
+| `SetEquipment` | Replaces the whole equipment and cargo of a player on a base in the same way. |
+| `SaveCharacter` | Saves the selected character of a player now. |
+| `ReadCharacterFile` | The decoded text of a character file, by the name from `GetCharacterFileName`. |
+| `WriteCharacterFile` | Replaces the text of an existing character file. The next save of a character in the game overwrites it. |
+| `MoveCharacter` | Gives a character another name, another account or both. The file, the account's list and the server's index change together; on a failure the character is unchanged. Nobody may be logged in on the accounts. |
+| `CreateCharacter` | Creates a character in an account on which nobody is logged in. |
 
 ## Hooks
 
@@ -146,10 +156,14 @@ can refuse: the remaining hooks of that step and the host's own action are then 
 | Hook id | Step | When | Can refuse |
 |---|---|---|---|
 | `DECOMP_SERVER_STARTUP_COMPLETE` | `AFTER` | The end of the server's startup. | no |
+| `DECOMP_SERVER_SHUTDOWN` | `BEFORE` | The server is about to shut down. The logout and save of the players come after it, with all hooks. | no |
 | `DECOMP_SERVER_UPDATE` | `BEFORE`, `AFTER` | Every server frame. | no |
 | `DECOMP_SERVER_SUBMIT_CHAT` | `BEFORE`, `AFTER` | A chat line arrives, before slash commands and routing. A hook may change the target. `AFTER` runs also for a dropped line, with `Skipped` set. `Text` is null for a group control (0x10004). | yes: the line is dropped |
 | `DECOMP_SERVER_CHAT_DELIVER` | `BEFORE` | One chat message goes to one client. `Partner` is the other player of a private message, else the channel id. | yes: this delivery is dropped |
 | `DECOMP_SERVER_CONNECT` | `BEFORE`, `AFTER` | A client has connected. | no |
+| `DECOMP_SERVER_CHARACTER_SAVE` | `BEFORE` | The server has written a character file, except for the lines that the hooks add with `WriteLine`, and has not replaced the previous file yet. The server ignores sections it does not know, and a save without the plugin has none of the added lines. | no |
+
+| `DECOMP_SERVER_CONNECTION_LOST` | `BEFORE` | The connection of a logged in client is gone. A hook can set `DelayMs`: the player stays, with its ship in space, for that time, and `DECOMP_SERVER_DISCONNECT` and the logout follow. No other client gets the client id in the meantime. Not called when the server itself ends the session (a kick). | no |
 
 Chat calls nest: a hook may call `SubmitChat` or `SendChat`, and the hooks run again for that
 line inside the outer call.
@@ -187,6 +201,17 @@ the fields of this table. `Info` points to a record of `Server/IServerTypes.h`.
 | `DECOMP_SERVER_REQUEST_BEST_PATH` | Info the request, Value its size in bytes. |
 | `DECOMP_SERVER_INITIATE_TRADE` | ObjectID the other client. |
 | `DECOMP_SERVER_TERMINATE_TRADE` | Value TradeEndReason. |
+
+The hooks of damage, death, docking and call signs run for objects of players and of NPCs.
+`Damage` points to a `DamageList` (`Common/DamageList.h`) that is valid only during the call.
+
+| Hook id | Step | When | Can refuse |
+|---|---|---|---|
+| `DECOMP_SERVER_DAMAGE_ENTRY` | `BEFORE`, `AFTER` | A hit or an explosion lowers the hull or a shield of a ship or solar. A `BEFORE` hook may change `HitPts`. `AFTER` does not run for refused damage. Payload `DecompServerDamageArgs`. | yes: this damage is left out |
+| `DECOMP_SERVER_EXPLOSION_HIT` | `BEFORE` | An explosion (missile, mine, cruise disruptor) reaches a ship or solar. A hook may change the cause. Payload `DecompServerDamageArgs` without the fields of a part. | yes: it does no damage there |
+| `DECOMP_SERVER_SHIP_DESTROYED` | `BEFORE` | A ship explodes or is removed. `Damage` is null when no damage destroys it. `HideDeathMessage` keeps the server from telling the players of the death. Payload `DecompServerShipDestroyedArgs`. | no |
+| `DECOMP_SERVER_DOCK` | `BEFORE`, `AFTER` | A dock answers a ship that wants to dock. Payload `DecompServerDockArgs`. | no |
+| `DECOMP_SERVER_CALL_SIGN` | `BEFORE` | An NPC line needs the formation, a number or the faction of a player. A hook may change them for this line. Payload `DecompServerCallSignArgs`. | no |
 
 ## Multiplayer
 

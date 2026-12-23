@@ -1,38 +1,51 @@
 #include "Global.hpp"
-#if FLHOOK_PORT_FULL
+#include "CharacterText.hpp"
 #include "Features/TempBan.hpp"
-#endif
+#include "DecompApi.hpp"
+#include "Common/EqObjArchetype.h"
 
+#include <filesystem>
 
 namespace Hk::Player
 {
-#if FLHOOK_PORT_FULL
-	using _FLAntiCheat = void(__stdcall*)();
-	using _FLPossibleCheatingDetected = void(__stdcall*)(int iReason);
-	constexpr auto AddrAntiCheat1 = 0x70120;
-	constexpr auto AddrAntiCheat2 = 0x6FD20;
-	constexpr auto AddrAntiCheat3 = 0x6FAF0;
-	constexpr auto AddrAntiCheat4 = 0x6FAA0;
-	constexpr auto PossibleCheatingDetectedAddr = 0x6F570;
+	// Decomp port: the values this file needs that FLHook read from Server.dll or from the character file.
+	namespace
+	{
+		// A number of decomp_extended.ini.
+		double ServerSetting(const char* section, const char* key, double fallback)
+		{
+			char value[64] = "";
+			if (!DecompApi::g_Host || DecompApi::g_Host->GetSetting(section, key, value, sizeof(value)) <= 0)
+				return fallback;
+			return atof(value);
+		}
 
+		cpp::result<ClientId, Error> SelectedClient(const std::variant<uint, std::wstring>& player)
+		{
+			const ClientId client = Hk::Client::ExtractClientID(player);
+			if (client == UINT_MAX || Client::IsInCharSelectMenu(client))
+				return cpp::fail(Error::PlayerNotLoggedIn);
+			return client;
+		}
+	} // namespace
+
+	// Decomp port: a player who is in a group already and a full group are refused.
 	cpp::result<void, Error> AddToGroup(ClientId client, uint iGroupId)
 	{
 		if (!Client::IsValidClientID(client))
 			return cpp::fail(Error::InvalidClientId);
 
-		if (const uint groupId = Players.GetGroupID(client); groupId == iGroupId)
+		if (Players.GetGroupID(client))
 			return cpp::fail(Error::InvalidGroupId);
 
 		CPlayerGroup* group = CPlayerGroup::FromGroupID(iGroupId);
-		if (!group)
+		if (!group || group->IsFull())
 			return cpp::fail(Error::InvalidGroupId);
 
-		group->AddMember(client);
+		if (!group->AddMember(client))
+			return cpp::fail(Error::UnknownError);
 		return {};
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	cpp::result<const uint, Error> GetGroupID(ClientId client)
 	{
@@ -41,9 +54,6 @@ namespace Hk::Player
 
 		return Players.GetGroupID(client);
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -54,7 +64,7 @@ namespace Hk::Player
 			if (Client::IsInCharSelectMenu(client))
 				return cpp::fail(Error::CharacterNotSelected);
 
-			int cash;
+			int cash = 0;
 			pub::Player::InspectCash(client, cash);
 			return static_cast<uint>(cash);
 		}
@@ -62,49 +72,21 @@ namespace Hk::Player
 		if (!player.index())
 			return cpp::fail(Error::InvalidClientId);
 
-		const auto acc = Hk::Client::GetAccountByCharName(std::get<std::wstring>(player));
-		if (acc.has_error())
-			return cpp::fail(acc.error());
-
-		auto dir = Hk::Client::GetAccountDirName(acc.value());
-
-		auto file = Client::GetCharFileName(player);
-		if (file.has_error())
-			return cpp::fail(file.error());
-
-		std::string scCharFile = CoreGlobals::c()->accPath + wstos(dir) + "\\" + wstos(file.value()) + ".fl";
-
-		FILE* fTest;
-		fopen_s(&fTest, scCharFile.c_str(), "r");
-		if (!fTest)
-			return cpp::fail(Error::CharacterDoesNotExist);
-		else
-			fclose(fTest);
-
-		if (Client::IsEncoded(scCharFile))
-		{
-			const std::string scCharFileNew = scCharFile + ".ini";
-			if (!FlcDecodeFile(scCharFile.c_str(), scCharFileNew.c_str()))
-				return cpp::fail(Error::CouldNotDecodeCharFile);
-
-			auto cash = static_cast<uint>(IniGetI(scCharFileNew, "Player", "money", -1));
-			DeleteFile(scCharFileNew.c_str());
-			return cash;
-		}
-
-		return static_cast<uint>(IniGetI(scCharFile, "Player", "money", -1));
+		const auto money = Hk::Ini::GetFromPlayerFile(player, L"money");
+		if (money.has_error())
+			return cpp::fail(money.error());
+		if (money.value().empty())
+			return cpp::fail(Error::CouldNotDecodeCharFile);
+		return ToUInt(money.value());
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+	// Decomp port: the money of a character who is not in the game stays between 0 and [Economy] max_cash,
+	// as the server keeps it for the others.
 	cpp::result<void, Error> AdjustCash(const std::variant<uint, std::wstring>& player, int iAmount)
 	{
-		ClientId client = Hk::Client::ExtractClientID(player);
-
-		if (client != UINT_MAX)
+		if (ClientId client = Hk::Client::ExtractClientID(player); client != UINT_MAX)
 		{
 			if (Client::IsInCharSelectMenu(client))
 				return cpp::fail(Error::CharacterNotSelected);
@@ -114,92 +96,31 @@ namespace Hk::Player
 		}
 
 		if (!player.index())
-		{
 			return cpp::fail(Error::InvalidClientId);
-		}
 
-		const auto& character = std::get<std::wstring>(player);
-		const auto acc = Hk::Client::GetAccountByCharName(std::get<std::wstring>(player));
-		if (acc.has_error())
-			return cpp::fail(acc.error());
+		const auto cash = GetCash(player);
+		if (cash.has_error())
+			return cpp::fail(cash.error());
 
-		auto dir = Hk::Client::GetAccountDirName(acc.value());
+		auto text = CharacterText::Read(player);
+		if (text.has_error())
+			return cpp::fail(text.error());
 
-		const auto file = Client::GetCharFileName(character);
-		if (file.has_error())
-			return cpp::fail(file.error());
-
-		std::string scCharFile = CoreGlobals::c()->accPath + wstos(dir) + "\\" + wstos(file.value()) + ".fl";
-		int iRet;
-		if (Client::IsEncoded(scCharFile))
-		{
-			std::string scCharFileNew = scCharFile + ".ini";
-
-			if (!FlcDecodeFile(scCharFile.c_str(), scCharFileNew.c_str()))
-				return cpp::fail(Error::CouldNotDecodeCharFile);
-
-			iRet = IniGetI(scCharFileNew, "Player", "money", -1);
-			// Add a space to the value so the ini file line looks like "<key> =
-			// <value>" otherwise IFSO can't decode the file correctly
-			IniWrite(scCharFileNew, "Player", "money", " " + std::to_string(iRet + iAmount));
-
-			if (!FLHookConfig::i()->general.disableCharfileEncryption && !FlcEncodeFile(scCharFileNew.c_str(), scCharFile.c_str()))
-				return cpp::fail(Error::CouldNotEncodeCharFile);
-
-			DeleteFile(scCharFileNew.c_str());
-		}
-		else
-		{
-			iRet = IniGetI(scCharFile, "Player", "money", -1);
-			// Add a space to the value so the ini file line looks like "<key> =
-			// <value>" otherwise IFSO can't decode the file correctly
-			IniWrite(scCharFile, "Player", "money", " " + std::to_string(iRet + iAmount));
-		}
-
-		if (client != UINT_MAX)
-		{ // money fix in case player logs in with this account
-			bool bFound = false;
-			std::wstring characterLower = ToLower(character);
-			for (auto& money : ClientInfo[client].lstMoneyFix)
-			{
-				if (money.character == characterLower)
-				{
-					money.uAmount += iAmount;
-					bFound = true;
-					break;
-				}
-			}
-
-			if (!bFound)
-			{
-				MONEY_FIX mf;
-				mf.character = characterLower;
-				mf.uAmount = iAmount;
-				ClientInfo[client].lstMoneyFix.push_back(mf);
-			}
-		}
-
-		return {};
+		const auto maxCash = static_cast<int64_t>(ServerSetting("Economy", "max_cash", 999999999.0));
+		const int64_t newCash = std::clamp<int64_t>(static_cast<int64_t>(cash.value()) + iAmount, 0, maxCash);
+		CharacterText::SetValue(text.value(), "Player", "money", std::to_string(newCash));
+		return CharacterText::Write(player, text.value());
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	cpp::result<void, Error> AddCash(const std::variant<uint, std::wstring>& player, uint uAmount)
 	{
 		return AdjustCash(player, static_cast<int>(uAmount));
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	cpp::result<void, Error> RemoveCash(const std::variant<uint, std::wstring>& player, uint uAmount)
 	{
 		return AdjustCash(player, -static_cast<int>(uAmount));
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -211,12 +132,11 @@ namespace Hk::Player
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
 		CAccount* acc = Players.FindAccountFromClientID(client);
+		if (!acc)
+			return cpp::fail(Error::CannotGetAccount);
 		acc->ForceLogout();
 		return {};
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	cpp::result<void, Error> KickReason(const std::variant<uint, std::wstring>& player, const std::wstring& wscReason)
 	{
@@ -228,13 +148,10 @@ namespace Hk::Player
 		if (wscReason.length())
 			MsgAndKick(client, wscReason, FLHookConfig::i()->messages.msgStyle.kickMsgPeriod);
 		else
-			Players.FindAccountFromClientID(client)->ForceLogout();
+			return Kick(client);
 
 		return {};
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -248,13 +165,11 @@ namespace Hk::Player
 		if (id.has_error())
 			return cpp::fail(id.error());
 
-		st6::wstring flStr((ushort*)id.value().c_str());
-		Players.BanAccount(flStr, bBan);
+		CaseInsensitiveWString flStr(id.value().c_str());
+		if (!Players.BanAccount(flStr, bBan))
+			return cpp::fail(Error::CannotGetAccount);
 		return {};
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -283,16 +198,13 @@ namespace Hk::Player
 
 		return {};
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	cpp::result<void, Error> Beam(const std::variant<uint, std::wstring>& player, const std::variant<uint, std::wstring>& baseVar)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
-		uint baseId;
+		uint baseId = 0;
 
 		// check if logged in
 		if (client == UINT_MAX)
@@ -300,7 +212,8 @@ namespace Hk::Player
 			return cpp::fail(Error::PlayerNotLoggedIn);
 		}
 		// check if ship in space
-		if (const auto ship = Hk::Player::GetShip(client); ship.has_error())
+		const auto ship = Hk::Player::GetShip(client);
+		if (ship.has_error())
 		{
 			return cpp::fail(ship.error());
 		}
@@ -311,7 +224,7 @@ namespace Hk::Player
 			const std::string baseName = wstos(std::get<std::wstring>(baseVar));
 
 			// get base id
-			if (pub::GetBaseID(baseId, baseName.c_str()) == -4)
+			if (pub::GetBaseID(baseId, baseName.c_str()) != 0)
 			{
 				return cpp::fail(Error::InvalidBaseName);
 			}
@@ -326,38 +239,27 @@ namespace Hk::Player
 			return cpp::fail(Error::InvalidBaseName);
 		}
 
-		uint iSysId;
-		pub::Player::GetSystem(client, iSysId);
-		const Universe::IBase* base = Universe::get_base(baseId);
-
-		if (!base)
+		if (!Universe::GetBase(baseId))
 		{
 			return cpp::fail(Error::InvalidBase);
 		}
 
-		pub::Player::ForceLand(client, baseId); // beam
-
-		// if not in the same system, emulate F1 charload
-		if (base->systemId != iSysId)
+		// Decomp port: the server lands no ship that is between two systems.
+		if (const auto system = Hk::Solar::GetSystemBySpaceId(ship.value()); system.has_error())
 		{
-			Server.BaseEnter(baseId, client);
-			Server.BaseExit(baseId, client);
-			auto fileName = Client::GetCharFileName(client);
-			if (fileName.has_error())
-			{
-				return cpp::fail(fileName.error());
-			}
-			const std::wstring newFile = fileName.value() + L".fl";
-			CHARACTER_ID cId;
-			strcpy_s(cId.szCharFilename, wstos(newFile.substr(0, 14)).c_str());
-			Server.CharacterSelect(cId, client);
+			return cpp::fail(Error::PlayerNotInSpace);
 		}
 
+		// Decomp port: a trade needs both ships in space.
+		if (Players[client].TradeOffer)
+			g_Server.TerminateTrade(client, TRADE_END_INTERRUPTED);
+		g_Server.StopTradeRequest(client);
+
+		// Decomp port: the server moves the player to the system of the base itself. FLHook entered and left
+		// the base for the player and selected the character again.
+		pub::Player::ForceLand(client, baseId); // beam
 		return {};
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -368,86 +270,39 @@ namespace Hk::Player
 		if (client == UINT_MAX)
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
-		void* pJmp = (char*)hModServer + 0x7EFA8;
-		char szNop[2] = {'\x90', '\x90'};
-		char szTestAlAl[2] = {'\x74', '\x44'};
-		WriteProcMem(pJmp, szNop, sizeof(szNop)); // nop the SinglePlayer() check
-		try
-		{
-			pub::Save(client, 1);
-		}
-		catch (...)
-		{
-			WriteProcMem(pJmp, szTestAlAl, sizeof(szTestAlAl)); // restore
-			throw;
-		}
-		WriteProcMem(pJmp, szTestAlAl, sizeof(szTestAlAl)); // restore
+		if (!DecompApi::Server().SaveCharacter(client))
+			return cpp::fail(Error::CharacterNotSelected);
 
 		return {};
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	struct EQ_ITEM
-	{
-		EQ_ITEM* next;
-		uint i2;
-		ushort s1;
-		ushort sId;
-		uint iGoodId;
-		CacheString hardpoint;
-		bool bMounted;
-		char sz[3];
-		float fStatus;
-		uint iCount;
-		bool bMission;
-	};
-
 	cpp::result<const std::list<CARGO_INFO>, Error> EnumCargo(const std::variant<uint, std::wstring>& player, int& iRemainingHoldSize)
 	{
-		ClientId client = Hk::Client::ExtractClientID(player);
-
-		if (client == UINT_MAX || Client::IsInCharSelectMenu(client))
-			return cpp::fail(Error::PlayerNotLoggedIn);
+		const auto client = SelectedClient(player);
+		if (client.has_error())
+			return cpp::fail(client.error());
 
 		std::list<CARGO_INFO> cargo;
-
-		char* szClassPtr;
-		memcpy(&szClassPtr, &Players, 4);
-		szClassPtr += 0x418 * (client - 1);
-
-		EQ_ITEM* eqLst;
-		memcpy(&eqLst, szClassPtr + 0x27C, 4);
-		EQ_ITEM* eq;
-		eq = eqLst->next;
-		while (eq != eqLst)
+		for (const auto& eq : Players[client.value()].Equipment)
 		{
-			CARGO_INFO ci = {eq->sId, (int)eq->iCount, eq->iGoodId, eq->fStatus, eq->bMission, eq->bMounted, eq->hardpoint};
-			cargo.push_back(ci);
-
-			eq = eq->next;
+			cargo.push_back({eq.ID, eq.Count, eq.ArchID, eq.Health, eq.Mission, eq.Equipped != 0, eq.Hardpoint});
 		}
 
-		float fRemHold;
-		pub::Player::GetRemainingHoldSize(client, fRemHold);
-		iRemainingHoldSize = (int)fRemHold;
+		float fRemHold = 0.0f;
+		pub::Player::GetRemainingHoldSize(client.value(), fRemHold);
+		iRemainingHoldSize = static_cast<int>(fRemHold);
 		return cargo;
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	cpp::result<void, Error> RemoveCargo(const std::variant<uint, std::wstring>& player, ushort cargoId, int count)
 	{
-		ClientId client = Hk::Client::ExtractClientID(player);
-
-		if (client == UINT_MAX || Hk::Client::IsInCharSelectMenu(client))
-			return cpp::fail(Error::PlayerNotLoggedIn);
+		const auto client = SelectedClient(player);
+		if (client.has_error())
+			return cpp::fail(client.error());
 
 		int iHold;
 		const auto cargo = EnumCargo(player, iHold);
@@ -462,86 +317,80 @@ namespace Hk::Player
 				count = item.iCount; // trying to remove more than actually there
 		}
 
-		pub::Player::RemoveCargo(client, cargoId, count);
+		if (pub::Player::RemoveCargo(client.value(), cargoId, count) != 0)
+			return cpp::fail(Error::UnknownError);
 		return {};
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+	// Decomp port: DecompServerApi::AddEquipment gives a docked player the item in a way that the server's cheat
+	// test accepts. FLHook left the base and entered it again for the player. Cargo that does not fit into the hold
+	// is refused, since the server disconnects a player with too much cargo.
 	cpp::result<void, Error> AddCargo(const std::variant<uint, std::wstring>& player, uint iGoodId, int iCount, bool bMission)
 	{
-		ClientId client = Hk::Client::ExtractClientID(player);
-
-		if (client == UINT_MAX || Hk::Client::IsInCharSelectMenu(client))
-			return cpp::fail(Error::PlayerNotLoggedIn);
+		const auto selected = SelectedClient(player);
+		if (selected.has_error())
+			return cpp::fail(selected.error());
+		const ClientId client = selected.value();
 
 		// add
-		const GoodInfo* gi;
-		if (!(gi = GoodList::find_by_id(iGoodId)))
+		const CGoodInfo* gi = GoodList::FindByID(iGoodId);
+		const uint archId = Good2Arch(iGoodId);
+		if (!gi || !Archetype::GetEquipment(archId))
 			return cpp::fail(Error::InvalidGood);
+		if (iCount <= 0)
+			return {};
 
-		bool bMultiCount;
-		memcpy(&bMultiCount, (char*)gi + 0x70, 1);
+		float volume = 0.0f;
+		float mass = 0.0f;
+		float remaining = 0.0f;
+		pub::GetGoodProperties(iGoodId, volume, mass);
+		pub::Player::GetRemainingHoldSize(client, remaining);
+		if (volume > 0.0f && volume * static_cast<float>(iCount) > remaining)
+			return cpp::fail(Error::NotEnoughCargoSpace);
 
 		uint iBase = 0;
 		pub::Player::GetBase(client, iBase);
-		uint iLocation = 0;
-		pub::Player::GetLocation(client, iLocation);
 
-		// trick cheat detection
-		if (iBase)
-		{
-			if (iLocation)
-				Server.LocationExit(iLocation, client);
-			Server.BaseExit(iBase, client);
-			if (!Hk::Client::IsValidClientID(client)) // got cheat kicked
-				return cpp::fail(Error::PlayerNotLoggedIn);
-		}
+		const auto add = [client, iBase, iGoodId, archId, bMission](int count) {
+			if (iBase)
+				return DecompApi::Server().AddEquipment(client, archId, count, 1.0f, nullptr, bMission) != 0;
+			return pub::Player::AddCargo(client, iGoodId, count, 1.0f, bMission) == 0;
+		};
 
-		if (bMultiCount)
+		if (gi->Combinable)
 		{
 			// it's a good that can have multiple units(commodities missile ammo, etc)
 			int ret;
 
 			// we need to do this, else server or client may crash
-			for (const auto cargo = EnumCargo(player, ret); auto& item : cargo.value())
+			const auto cargo = EnumCargo(player, ret);
+			if (cargo.has_error())
+				return cpp::fail(cargo.error());
+			for (const auto& item : cargo.value())
 			{
-				if ((item.iArchId == iGoodId) && (item.bMission != bMission))
+				if ((item.iArchId == archId) && !item.bMounted && (item.bMission != bMission))
 				{
-					RemoveCargo(player, static_cast<ushort>(item.iId), item.iCount);
-					iCount += item.iCount;
+					if (RemoveCargo(player, static_cast<ushort>(item.iId), item.iCount).has_value())
+						iCount += item.iCount;
 				}
 			}
 
-			pub::Player::AddCargo(client, iGoodId, iCount, 1, bMission);
+			if (!add(iCount))
+				return cpp::fail(Error::UnknownError);
 		}
 		else
 		{
 			for (int i = 0; (i < iCount); i++)
-				pub::Player::AddCargo(client, iGoodId, 1, 1, bMission);
-		}
-
-		if (iBase)
-		{
-			// player docked on base
-			///////////////////////////////////////////////////
-			// fix, else we get anti-cheat msg when undocking
-			// this DOES NOT disable anti-cheat-detection, we're
-			// just making some adjustments so that we dont get kicked
-
-			Server.BaseEnter(iBase, client);
-			if (iLocation)
-				Server.LocationEnter(iLocation, client);
+			{
+				if (!add(1))
+					return cpp::fail(Error::UnknownError);
+			}
 		}
 
 		return {};
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	cpp::result<void, Error> AddCargo(const std::variant<uint, std::wstring>& player, const std::wstring& wscGood, int iCount, bool bMission)
 	{
@@ -553,9 +402,6 @@ namespace Hk::Player
 
 		return AddCargo(player, iGoodId, iCount, bMission);
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -563,10 +409,10 @@ namespace Hk::Player
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
-		if ((client == UINT_MAX) && player.index() && !Hk::Client::GetAccountByClientID(client))
+		if (client == UINT_MAX && (!player.index() || Hk::Client::GetAccountByCharName(std::get<std::wstring>(player)).has_error()))
 			return cpp::fail(Error::CharacterDoesNotExist);
 
-		if (!bOnlyDelete && Hk::Client::GetAccountByCharName(wscNewCharname))
+		if (!bOnlyDelete && Hk::Client::GetAccountByCharName(wscNewCharname).has_value())
 			return cpp::fail(Error::AlreadyExists);
 
 		if (!bOnlyDelete && (wscNewCharname.length() > 23))
@@ -575,16 +421,15 @@ namespace Hk::Player
 		if (!bOnlyDelete && !wscNewCharname.length())
 			return cpp::fail(Error::CharacterNameTooShort);
 
-		INI_Reader ini;
-		if (!bOnlyDelete && !(ini.open("..\\DATA\\CHARACTERS\\newcharacter.ini", false)))
-			return cpp::fail(Error::MpNewCharacterFileNotFoundOrInvalid);
-
 		CAccount* acc;
 		std::wstring oldCharName;
 		if (client != UINT_MAX)
 		{
 			acc = Players.FindAccountFromClientID(client);
-			oldCharName = (wchar_t*)Players.GetActiveCharacterName(client);
+			const wchar_t* activeName = Players.GetActiveCharacterName(client);
+			if (!acc || !activeName)
+				return cpp::fail(Error::CharacterNotSelected);
+			oldCharName = activeName;
 		}
 		else
 		{
@@ -592,26 +437,10 @@ namespace Hk::Player
 			acc = Hk::Client::GetAccountByCharName(std::get<std::wstring>(player)).value();
 		}
 
-		const std::wstring wscAccountDirname = Hk::Client::GetAccountDirName(acc);
-		const auto newFileName = Hk::Client::GetCharFileName(wscNewCharname);
-		if (newFileName.has_error())
-		{
-			return cpp::fail(newFileName.error());
-		}
-
-		const auto oldFileName = Hk::Client::GetCharFileName(oldCharName);
-		if (oldFileName.has_error())
-		{
-			return cpp::fail(oldFileName.error());
-		}
-
-		std::string scNewCharfilePath = CoreGlobals::c()->accPath + wstos(wscAccountDirname) + "\\" + wstos(newFileName.value()) + ".fl";
-		std::string scOldCharfilePath = CoreGlobals::c()->accPath + wstos(wscAccountDirname) + "\\" + wstos(oldFileName.value()) + ".fl";
-
 		if (bOnlyDelete)
 		{
 			// delete character
-			st6::wstring str((ushort*)oldCharName.c_str());
+			CaseInsensitiveWString str(oldCharName.c_str());
 			Hk::Client::LockAccountAccess(acc, true); // also kicks player on this account
 			Players.DeleteCharacterFromName(str);
 			Hk::Client::UnlockAccountAccess(acc);
@@ -621,108 +450,35 @@ namespace Hk::Player
 		Hk::Client::LockAccountAccess(acc, true); // kick player if online
 		Hk::Client::UnlockAccountAccess(acc);
 
-		// Copy existing char file into tmp
-		std::string scTmpPath = scOldCharfilePath + ".tmp";
-		DeleteFile(scTmpPath.c_str());
-		CopyFile(scOldCharfilePath.c_str(), scTmpPath.c_str(), FALSE);
-
-		// Delete existing char otherwise a rename of the char in slot 5 fails.
-		st6::wstring str((ushort*)oldCharName.c_str());
-		Players.DeleteCharacterFromName(str);
-
-		// Emulate char create
-		SLoginInfo logindata;
-		wcsncpy_s(logindata.wszAccount, Hk::Client::GetAccountID(acc).value().c_str(), 36);
-		Players.login(logindata, MaxClientId + 1);
-
-		SCreateCharacterInfo newcharinfo;
-		wcsncpy_s(newcharinfo.wszCharname, wscNewCharname.c_str(), 23);
-		newcharinfo.wszCharname[23] = 0;
-
-		newcharinfo.iNickName = 0;
-		newcharinfo.iBase = 0;
-		newcharinfo.iPackage = 0;
-		newcharinfo.iPilot = 0;
-
-		while (ini.read_header())
-		{
-			if (ini.is_header("Faction"))
-			{
-				while (ini.read_value())
-				{
-					if (ini.is_value("nickname"))
-						newcharinfo.iNickName = CreateID(ini.get_value_string());
-					else if (ini.is_value("base"))
-						newcharinfo.iBase = CreateID(ini.get_value_string());
-					else if (ini.is_value("Package"))
-						newcharinfo.iPackage = CreateID(ini.get_value_string());
-					else if (ini.is_value("Pilot"))
-						newcharinfo.iPilot = CreateID(ini.get_value_string());
-				}
-				break;
-			}
-		}
-		ini.close();
-
-		if (newcharinfo.iNickName == 0)
-			newcharinfo.iNickName = CreateID("new_player");
-		if (newcharinfo.iBase == 0)
-			newcharinfo.iBase = CreateID("Li01_01_Base");
-		if (newcharinfo.iPackage == 0)
-			newcharinfo.iPackage = CreateID("ge_fighter");
-		if (newcharinfo.iPilot == 0)
-			newcharinfo.iPilot = CreateID("trent");
-
-		// Fill struct with valid data (though it isnt used it is needed)
-		newcharinfo.iDunno[4] = 65536;
-		newcharinfo.iDunno[5] = 65538;
-		newcharinfo.iDunno[6] = 0;
-		newcharinfo.iDunno[7] = 1058642330;
-		newcharinfo.iDunno[8] = 3206125978;
-		newcharinfo.iDunno[9] = 65537;
-		newcharinfo.iDunno[10] = 0;
-		newcharinfo.iDunno[11] = 3206125978;
-		newcharinfo.iDunno[12] = 65539;
-		newcharinfo.iDunno[13] = 65540;
-		newcharinfo.iDunno[14] = 65536;
-		newcharinfo.iDunno[15] = 65538;
-		Server.CreateNewCharacter(newcharinfo, MaxClientId + 1);
-		SaveChar(wscNewCharname);
-		Players.logout(MaxClientId + 1);
-
-		// Decode the backup of the old char and overwrite the new char file
-		if (!FlcDecodeFile(scTmpPath.c_str(), scNewCharfilePath.c_str()))
-		{                                          // file wasn't encoded, thus
-			                                       // simply rename it
-			DeleteFile(scNewCharfilePath.c_str()); // just to get sure...
-			CopyFile(scTmpPath.c_str(), scNewCharfilePath.c_str(), FALSE);
-		}
-		DeleteFile(scTmpPath.c_str());
-
-		// Update the char name in the new char file.
-		// Add a space to the value so the ini file line looks like "<key> =
-		// <value>" otherwise Ioncross Server Operator can't decode the file
-		// correctly
-		std::string scValue = " ";
-		for (uint i = 0; (i < wscNewCharname.length()); i++)
-		{
-			char cHiByte = wscNewCharname[i] >> 8;
-			char cLoByte = wscNewCharname[i] & 0xFF;
-			char szBuf[8];
-			sprintf_s(szBuf, "%02X%02X", ((uint)cHiByte) & 0xFF, ((uint)cLoByte) & 0xFF);
-			scValue += szBuf;
-		}
-		IniWrite(scNewCharfilePath, "Player", "Name", scValue);
-
-		// Re-encode the char file if needed.
-		if (!FLHookConfig::i()->general.disableCharfileEncryption && !FlcEncodeFile(scNewCharfilePath.c_str(), scNewCharfilePath.c_str()))
-			return cpp::fail(Error::CouldNotEncodeCharFile);
+		// Decomp port: the server moves the file and its entries of the name in one step, and keeps the
+		// old character when that fails.
+		if (!DecompApi::Server().MoveCharacter(oldCharName.c_str(), wscNewCharname.c_str(), nullptr))
+			return cpp::fail(Error::UnknownError);
 
 		return {};
 	}
-#endif
 
-#if FLHOOK_PORT_FULL
+	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+	cpp::result<void, Error> MoveToAccount(const std::wstring& character, CAccount* acc)
+	{
+		const auto oldAcc = Hk::Client::GetAccountByCharName(character);
+		if (oldAcc.has_error())
+			return cpp::fail(oldAcc.error());
+
+		for (CAccount* account : {oldAcc.value(), acc})
+		{
+			if (const auto locked = Hk::Client::LockAccountAccess(account, true); locked.has_error())
+				return cpp::fail(locked.error());
+			Hk::Client::UnlockAccountAccess(account);
+		}
+
+		const auto accountId = Hk::Client::GetAccountID(acc);
+		if (!DecompApi::Server().MoveCharacter(character.c_str(), character.c_str(), accountId.value().c_str()))
+			return cpp::fail(Error::UnknownError);
+
+		return {};
+	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -737,9 +493,6 @@ namespace Hk::Player
 
 		return {};
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -751,7 +504,7 @@ namespace Hk::Player
 		if (client == UINT_MAX)
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
-		uint ship;
+		uint ship = 0;
 		pub::Player::GetShip(client, ship);
 		if (!ship)
 			return cpp::fail(Error::PlayerNotInSpace);
@@ -760,9 +513,6 @@ namespace Hk::Player
 
 		return {};
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -774,7 +524,7 @@ namespace Hk::Player
 		if (client != UINT_MAX)
 			acc = Players.FindAccountFromClientID(client);
 		else
-			acc = player.index() ? Hk::Client::GetAccountByCharName(std::get<std::wstring>(player)).value() : nullptr;
+			acc = player.index() ? Hk::Client::GetAccountByCharName(std::get<std::wstring>(player)).value_or(nullptr) : nullptr;
 
 		if (!acc)
 			return cpp::fail(Error::CharacterDoesNotExist);
@@ -784,9 +534,6 @@ namespace Hk::Player
 
 		return IniGetB(scUserFile, "Settings", "ReservedSlot", false);
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -797,6 +544,8 @@ namespace Hk::Player
 			return cpp::fail(Error::CharacterDoesNotExist);
 
 		const auto dir = Hk::Client::GetAccountDirName(acc.value());
+		if (dir.empty())
+			return cpp::fail(Error::CannotGetAccount);
 		std::string scUserFile = CoreGlobals::c()->accPath + wstos(dir) + "\\flhookuser.ini";
 
 		if (bReservedSlot)
@@ -806,9 +555,6 @@ namespace Hk::Player
 
 		return {};
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -820,38 +566,36 @@ namespace Hk::Player
 		if (client == UINT_MAX)
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
+		// Decomp port: beside FLServer.exe, where the server reads it.
+		char path[MAX_PATH];
+		GetModuleFileNameA(nullptr, path, MAX_PATH);
+		const std::string file = std::filesystem::path(path).replace_filename("mpnewcharacter.fl").string();
+
 		INI_Reader ini;
-		if (!ini.open("mpnewcharacter.fl", false))
+		if (!ini.Open(file.c_str(), false))
 			return cpp::fail(Error::MpNewCharacterFileNotFoundOrInvalid);
 
-		ini.read_header();
-		if (!ini.is_header("Player"))
-		{
-			ini.close();
+		if (!ini.ReadHeader() || !ini.IsHeader("Player"))
 			return cpp::fail(Error::MpNewCharacterFileNotFoundOrInvalid);
-		}
 
 		int iPlayerRep;
 		pub::Player::GetRep(client, iPlayerRep);
-		while (ini.read_value())
+		while (ini.ReadValue())
 		{
-			if (ini.is_value("house"))
+			if (ini.IsValue("house"))
 			{
-				float fRep = ini.get_value_float(0);
-				const char* szRepGroupName = ini.get_value_string(1);
+				const float fRep = static_cast<float>(ini.GetValueFloat(0));
 
-				uint iRepGroupId;
-				pub::Reputation::GetReputationGroup(iRepGroupId, szRepGroupName);
-				pub::Reputation::SetReputation(iPlayerRep, iRepGroupId, fRep);
+				uint iRepGroupId = UINT_MAX;
+				pub::Reputation::GetReputationGroup(iRepGroupId, ini.GetValueString(1));
+				// Decomp port: the file can name a group that the data does not have.
+				if (iRepGroupId != UINT_MAX)
+					pub::Reputation::SetReputation(iPlayerRep, iRepGroupId, fRep);
 			}
 		}
 
-		ini.close();
 		return {};
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -862,19 +606,16 @@ namespace Hk::Player
 		if (client == UINT_MAX)
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
-		uint iRepGroupId;
+		uint iRepGroupId = UINT_MAX;
 		pub::Reputation::GetReputationGroup(iRepGroupId, wstos(wscRepGroup).c_str());
-		if (iRepGroupId == -1)
+		if (iRepGroupId == UINT_MAX)
 			return cpp::fail(Error::InvalidRepGroup);
 
-		int iPlayerRep;
+		int iPlayerRep = 0;
 		pub::Player::GetRep(client, iPlayerRep);
 		pub::Reputation::SetReputation(iPlayerRep, iRepGroupId, fValue);
 		return {};
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -884,7 +625,7 @@ namespace Hk::Player
 		if (client == UINT_MAX)
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
-		uint repGroupId;
+		uint repGroupId = UINT_MAX;
 		if (repGroup.index() == 1)
 		{
 			pub::Reputation::GetReputationGroup(repGroupId, wstos(std::get<std::wstring>(repGroup)).c_str());
@@ -896,15 +637,13 @@ namespace Hk::Player
 			repGroupId = std::get<uint>(repGroup);
 		}
 
-		int playerRep;
+		int playerRep = 0;
 		pub::Player::GetRep(client, playerRep);
-		float playerFactionRep;
-		pub::Reputation::GetGroupFeelingsTowards(playerRep, repGroupId, playerFactionRep);
+		float playerFactionRep = 0.0f;
+		if (pub::Reputation::GetGroupFeelingsTowards(playerRep, repGroupId, playerFactionRep) != 0)
+			return cpp::fail(Error::InvalidRepGroup);
 		return playerFactionRep;
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -917,89 +656,34 @@ namespace Hk::Player
 		if (client == UINT_MAX)
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
-		// hey, at least it works! beware of the VC optimiser.
-		st6::vector<uint> vMembers;
+		std::vector<uint> vMembers;
 		pub::Player::GetGroupMembers(client, vMembers);
 
 		for (uint i : vMembers)
 		{
-			GroupMember gm = {i, (wchar_t*)Players.GetActiveCharacterName(i)};
-			members.push_back(gm);
+			const wchar_t* name = Players.GetActiveCharacterName(i);
+			members.push_back({i, name ? name : L""});
 		}
 
 		return members;
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	cpp::result<std::list<std::wstring>, Error> ReadCharFile(const std::variant<uint, std::wstring>& player)
 	{
-		ClientId client = Hk::Client::ExtractClientID(player);
-
-		std::wstring dir;
-		cpp::result<CAccount*, Error> acc;
-		if (client != UINT_MAX)
-		{
-			acc = Players.FindAccountFromClientID(client);
-			if (const wchar_t* wszCharname = (wchar_t*)Players.GetActiveCharacterName(client); !wszCharname)
-				return cpp::fail(Error::CharacterNotSelected);
-
-			if (!acc.value())
-				return cpp::fail(Error::CannotGetAccount);
-
-			dir = Hk::Client::GetAccountDirName(acc.value());
-		}
-		else
-		{
-			acc = Hk::Client::ExtractAccount(player);
-			if (!acc)
-				return cpp::fail(Error::CharacterDoesNotExist);
-		}
-
-		auto file = Hk::Client::GetCharFileName(player);
-		if (file.has_error())
-		{
-			return cpp::fail(file.error());
-		}
-
-		std::string scCharFile = CoreGlobals::c()->accPath + wstos(dir) + "\\" + wstos(file.value()) + ".fl";
-		std::string scFileToRead;
-		bool bDeleteAfter;
-		if (Hk::Client::IsEncoded(scCharFile))
-		{
-			std::string scCharFileNew = scCharFile + ".ini";
-			if (!FlcDecodeFile(scCharFile.c_str(), scCharFileNew.c_str()))
-				return cpp::fail(Error::CouldNotDecodeCharFile);
-			scFileToRead = scCharFileNew;
-			bDeleteAfter = true;
-		}
-		else
-		{
-			scFileToRead = scCharFile;
-			bDeleteAfter = false;
-		}
-
-		std::ifstream ifs;
-		ifs.open(scFileToRead.c_str(), std::ios_base::in);
-		if (!ifs.is_open())
-			return cpp::fail(Error::UnknownError);
+		const auto text = CharacterText::Read(player);
+		if (text.has_error())
+			return cpp::fail(text.error());
 
 		std::list<std::wstring> output;
+		std::istringstream lines(text.value());
 		std::string scLine;
-		while (getline(ifs, scLine))
+		while (getline(lines, scLine))
 			output.emplace_back(stows(scLine));
-		ifs.close();
-		if (bDeleteAfter)
-			DeleteFile(scFileToRead.c_str());
 
 		return output;
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -1012,197 +696,107 @@ namespace Hk::Player
 			return cpp::fail(Error::InvalidClientId);
 		}
 
-		const auto acc = Players.FindAccountFromClientID(client);
-		if (const wchar_t* wszCharname = (wchar_t*)Players.GetActiveCharacterName(client); !wszCharname)
+		if (const wchar_t* wszCharname = Players.GetActiveCharacterName(client); !wszCharname)
 			return cpp::fail(Error::CharacterNotSelected);
 
-		auto dir = Hk::Client::GetAccountDirName(acc);
-
-		const auto file = Hk::Client::GetCharFileName(player);
-		if (file.has_error())
-		{
-			return cpp::fail(file.error());
-		}
-
-		std::string scCharFile = CoreGlobals::c()->accPath + wstos(dir) + "\\" + wstos(file.value()) + ".fl";
-		std::string scFileToWrite;
-		bool bEncode;
-		if (Hk::Client::IsEncoded(scCharFile))
-		{
-			scFileToWrite = scCharFile + ".ini";
-			bEncode = true;
-		}
-		else
-		{
-			scFileToWrite = scCharFile;
-			bEncode = false;
-		}
-
-		std::ofstream ofs;
-		ofs.open(scFileToWrite.c_str(), std::ios_base::out);
-		if (!ofs.is_open())
-			return cpp::fail(Error::UnknownError);
-
+		std::string text;
 		size_t iPos;
 		while ((iPos = wscData.find(L"\\n")) != -1)
 		{
 			std::wstring wscLine = wscData.substr(0, iPos);
-			ofs << wstos(wscLine) << std::endl;
+			text += wstos(wscLine) + "\n";
 			wscData.erase(0, iPos + 2);
 		}
 
 		if (wscData.length())
-			ofs << wstos(wscData);
+			text += wstos(wscData);
 
-		ofs.close();
-		if (bEncode)
-		{
-			FlcEncodeFile(scFileToWrite.c_str(), scCharFile.c_str());
-			DeleteFile(scFileToWrite.c_str());
-		}
-		return {};
+		return CharacterText::Write(player, text);
 	}
-#endif
 
-#if FLHOOK_PORT_FULL
-
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-	cpp::result<void, Error> PlayerRecalculateCRC(ClientId client)
-	{
-		try
-		{
-			const PlayerData* pd = &Players[client];
-			char* ACCalcCRC = (char*)hModServer + 0x6FAF0;
-			__asm {
-			pushad
-			mov ecx, [pd]
-			call[ACCalcCRC]
-			mov ecx, [pd]
-			mov[ecx + 320h], eax
-			popad
-			}
-		}
-		catch (...)
-		{
-			return cpp::fail(Error::InvalidClientId);
-		}
-
-		return {};
-	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	/** Move the client to the specified location */
+	// Decomp port: DecompServerApi::MovePlayer tells the client and the server's movement test. The fork sent the
+	// launch packet and moved the ship itself.
 	void RelocateClient(ClientId client, Vector vDestination, const Matrix& mOrientation)
 	{
-		Quaternion qRotation = Math::MatrixToQuaternion(mOrientation);
+		if (!Hk::Client::IsValidClientID(client))
+			return;
 
-		FLPACKET_LAUNCH pLaunch;
-		pLaunch.ship = ClientInfo[client].ship;
-		pLaunch.iBase = 0;
-		pLaunch.iState = 0xFFFFFFFF;
-		pLaunch.fRotate[0] = qRotation.w;
-		pLaunch.fRotate[1] = qRotation.x;
-		pLaunch.fRotate[2] = qRotation.y;
-		pLaunch.fRotate[3] = qRotation.z;
-		pLaunch.fPos[0] = vDestination.x;
-		pLaunch.fPos[1] = vDestination.y;
-		pLaunch.fPos[2] = vDestination.z;
-
-		HookClient->Send_FLPACKET_SERVER_LAUNCH(client, pLaunch);
-
-		uint iSystem;
+		uint iSystem = 0;
 		pub::Player::GetSystem(client, iSystem);
-		pub::SpaceObj::Relocate(ClientInfo[client].ship, iSystem, vDestination, mOrientation);
+		const float position[3] = {vDestination.x, vDestination.y, vDestination.z};
+		DecompApi::Server().MovePlayer(client, iSystem, position, &mOrientation.e[0][0]);
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	/** Dock the client immediately */
 	cpp::result<void, Error> InstantDock(ClientId client, uint iDockObj)
 	{
 		// check if logged in
-		if (client == UINT_MAX)
+		if (!Hk::Client::IsValidClientID(client))
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
-		uint ship;
+		uint ship = 0;
 		pub::Player::GetShip(client, ship);
 		if (!ship)
 			return cpp::fail(Error::PlayerNotInSpace);
 
-		uint iSystem;
-		uint iSystem2;
+		uint iSystem = 0;
+		uint iSystem2 = 0;
 		pub::SpaceObj::GetSystem(ship, iSystem);
 		pub::SpaceObj::GetSystem(iDockObj, iSystem2);
-		if (iSystem != iSystem2)
+		if (!iSystem || iSystem != iSystem2)
 		{
 			return cpp::fail(Error::PlayerNotInSpace);
 		}
 
-		try
-		{
-			pub::SpaceObj::InstantDock(ship, iDockObj, 1);
-		}
-		catch (...)
-		{
-			return cpp::fail(Error::PlayerNotInSpace);
-		}
+		// Decomp port: the first port that lands the ship. The fork took port 1, which moors at a small station
+		// and does not exist at every object.
+		uint archId = 0;
+		pub::SpaceObj::GetSolarArchetypeID(iDockObj, archId);
+		const auto* arch = Archetype::GetSolar(archId);
+		if (!arch)
+			return cpp::fail(Error::InvalidSpaceObjId);
+		const auto port = std::ranges::find_if(arch->DockingSpheres,
+		    [](const auto& sphere) { return sphere.Type != TERM_MOOR_SMALL && sphere.Type != TERM_MOOR_MEDIUM && sphere.Type != TERM_MOOR_LARGE; });
+		if (port == arch->DockingSpheres.end())
+			return cpp::fail(Error::InvalidSpaceObjId);
 
+		pub::SpaceObj::InstantDock(ship, iDockObj, static_cast<int>(port - arch->DockingSpheres.begin()));
 		return {};
 	}
-#endif
 
-#if FLHOOK_PORT_FULL
-
+	// Decomp port: the rank of an online player comes from the server, not from the last save.
 	cpp::result<int, Error> GetRank(const std::variant<uint, std::wstring>& player)
 	{
-		auto rank = Hk::Ini::GetFromPlayerFile(player, L"rank");
-		if (rank.has_error())
+		if (ClientId client = Hk::Client::ExtractClientID(player); client != UINT_MAX)
 		{
-			return cpp::fail(rank.error());
+			if (Client::IsInCharSelectMenu(client))
+				return cpp::fail(Error::CharacterNotSelected);
+
+			int rank = 0;
+			pub::Player::GetRank(client, rank);
+			return rank;
 		}
 
-		return rank.value().length() ? ToInt(rank.value()) : 0;
-	}
-#endif
+		if (!player.index())
+			return cpp::fail(Error::InvalidClientId);
 
-#if FLHOOK_PORT_FULL
+		const auto rank = Hk::Ini::GetFromPlayerFile(player, L"rank");
+		if (rank.has_error())
+			return cpp::fail(rank.error());
+		return rank.value().empty() ? 0 : ToInt(rank.value());
+	}
 
 	/// Get online time.
 	cpp::result<int, Error> GetOnlineTime(const std::variant<uint, std::wstring>& player)
 	{
-		const auto client = Hk::Client::ExtractClientID(player);
-		const auto acc = Hk::Client::GetAccountByClientID(client);
-		auto dir = Hk::Client::GetAccountDirName(acc);
+		const auto text = CharacterText::Read(player);
+		if (text.has_error())
+			return cpp::fail(text.error());
 
-		const auto file = Hk::Client::GetCharFileName(player);
-		if (file.has_error())
-		{
-			return cpp::fail(file.error());
-		}
-
-		std::string scCharFile = CoreGlobals::c()->accPath + wstos(dir) + "\\" + wstos(file.value()) + ".fl";
-		if (Hk::Client::IsEncoded(scCharFile))
-		{
-			std::string scCharFileNew = scCharFile + ".ini";
-			if (!FlcDecodeFile(scCharFile.c_str(), scCharFileNew.c_str()))
-				return cpp::fail(Error::CouldNotDecodeCharFile);
-
-			int secs = IniGetI(scCharFileNew, "mPlayer", "total_time_played", 0);
-			DeleteFile(scCharFileNew.c_str());
-			return secs;
-		}
-		else
-		{
-			return IniGetI(scCharFile, "mPlayer", "total_time_played", 0);
-		}
+		return atoi(CharacterText::GetValue(text.value(), "mPlayer", "total_time_played").c_str());
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	cpp::result<const uint, Error> GetSystemByNickname(std::variant<std::string, std::wstring> nickname)
 	{
@@ -1214,77 +808,43 @@ namespace Hk::Player
 
 		return system;
 	}
-#endif
 
-#if FLHOOK_PORT_FULL
-
-	CShip* CShipFromShipDestroyed(const DWORD** ecx)
-	{
-		return reinterpret_cast<CShip*>((*ecx)[4]); // NOLINT(performance-no-int-to-ptr)
-	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	/// Return true if this player is within the specified distance of any other player.
 	bool IsInRange(ClientId client, float fDistance)
 	{
-		const auto lstMembers = GetGroupMembers((const wchar_t*)Players.GetActiveCharacterName(client));
+		const auto lstMembers = GetGroupMembers(client);
 		if (lstMembers.has_error())
 		{
 			return false;
 		}
 
-		uint ship;
+		// Decomp port: only ships in space have a distance.
+		uint ship = 0;
 		pub::Player::GetShip(client, ship);
-
-		Vector pos;
-		Matrix rot;
-		pub::SpaceObj::GetLocation(ship, pos, rot);
-
-		uint iSystem;
-		pub::Player::GetSystem(client, iSystem);
+		if (!ship)
+			return false;
 
 		// For all players in system...
 		PlayerData* playerDb = nullptr;
-		while ((playerDb = Players.traverse_active(playerDb)))
+		while ((playerDb = Players.TraverseActive(playerDb)))
 		{
 			// Get the this player's current system and location in the system.
-			ClientId client2 = playerDb->iOnlineId;
-			uint iSystem2 = 0;
-			pub::Player::GetSystem(client2, iSystem2);
-			if (iSystem != iSystem2)
+			ClientId client2 = playerDb->ClientID;
+			if (client2 == client || !playerDb->ShipObjectID || playerDb->SystemID != Players[client].SystemID)
 				continue;
 
-			uint ship2;
-			pub::Player::GetShip(client2, ship2);
-
-			Vector pos2;
-			Matrix rot2;
-			pub::SpaceObj::GetLocation(ship2, pos2, rot2);
-
 			// Ignore players who are in your group.
-			bool bGrouped = false;
-			for (auto& gm : lstMembers.value())
-			{
-				if (gm.client == client2)
-				{
-					bGrouped = true;
-					break;
-				}
-			}
-			if (bGrouped)
+			if (std::ranges::any_of(lstMembers.value(), [client2](const GroupMember& gm) { return gm.client == client2; }))
 				continue;
 
 			// Is player within the specified range of the sending char.
-			if (Hk::Math::Distance3D(pos, pos2) < fDistance)
+			const auto distance = Hk::Math::Distance3DByShip(ship, playerDb->ShipObjectID);
+			if (distance.has_value() && distance.value() < fDistance)
 				return true;
 		}
 		return false;
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	/**
 	Delete a character.
@@ -1292,13 +852,10 @@ namespace Hk::Player
 	void DeleteCharacter(CAccount* acc, const std::wstring& character)
 	{
 		Hk::Client::LockAccountAccess(acc, true);
-		st6::wstring str((ushort*)character.c_str());
+		CaseInsensitiveWString str(character.c_str());
 		Players.DeleteCharacterFromName(str);
 		Hk::Client::UnlockAccountAccess(acc);
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	/**
 	Create a new character in the specified account by emulating a
@@ -1310,159 +867,59 @@ namespace Hk::Player
 		Hk::Client::UnlockAccountAccess(acc);
 
 		INI_Reader ini;
-		if (!ini.open("..\\DATA\\CHARACTERS\\newcharacter.ini", false))
+		if (!ini.Open("..\\DATA\\CHARACTERS\\newcharacter.ini", false))
 			return cpp::fail(Error::MpNewCharacterFileNotFoundOrInvalid);
 
-		// Emulate char create by logging in.
-		SLoginInfo logindata;
-		wcsncpy_s(logindata.wszAccount, Hk::Client::GetAccountID(acc).value().c_str(), 36);
-		Players.login(logindata, Players.GetMaxPlayerCount() + 1);
+		CreateCharacterInfo newcharinfo;
+		wcsncpy_s(newcharinfo.Name, character.c_str(), 23);
 
-		SCreateCharacterInfo newcharinfo;
-		wcsncpy_s(newcharinfo.wszCharname, character.c_str(), 23);
-		newcharinfo.wszCharname[23] = 0;
+		newcharinfo.FactionID = 0;
+		newcharinfo.BaseID = 0;
+		newcharinfo.PackageID = 0;
+		newcharinfo.PilotID = 0;
 
-		newcharinfo.iNickName = 0;
-		newcharinfo.iBase = 0;
-		newcharinfo.iPackage = 0;
-		newcharinfo.iPilot = 0;
-
-		while (ini.read_header())
+		while (ini.ReadHeader())
 		{
-			if (ini.is_header("Faction"))
+			if (ini.IsHeader("Faction"))
 			{
-				while (ini.read_value())
+				while (ini.ReadValue())
 				{
-					if (ini.is_value("nickname"))
-						newcharinfo.iNickName = CreateID(ini.get_value_string());
-					else if (ini.is_value("base"))
-						newcharinfo.iBase = CreateID(ini.get_value_string());
-					else if (ini.is_value("package"))
-						newcharinfo.iPackage = CreateID(ini.get_value_string());
-					else if (ini.is_value("pilot"))
-						newcharinfo.iPilot = CreateID(ini.get_value_string());
+					if (ini.IsValue("nickname"))
+						newcharinfo.FactionID = CreateID(ini.GetValueString());
+					else if (ini.IsValue("base"))
+						newcharinfo.BaseID = CreateID(ini.GetValueString());
+					else if (ini.IsValue("package"))
+						newcharinfo.PackageID = CreateID(ini.GetValueString());
+					else if (ini.IsValue("pilot"))
+						newcharinfo.PilotID = CreateID(ini.GetValueString());
 				}
 				break;
 			}
 		}
-		ini.close();
+		ini.Close();
 
-		if (newcharinfo.iNickName == 0)
-			newcharinfo.iNickName = CreateID("new_player");
-		if (newcharinfo.iBase == 0)
-			newcharinfo.iBase = CreateID("Li01_01_Base");
-		if (newcharinfo.iPackage == 0)
-			newcharinfo.iPackage = CreateID("ge_fighter");
-		if (newcharinfo.iPilot == 0)
-			newcharinfo.iPilot = CreateID("trent");
+		if (newcharinfo.FactionID == 0)
+			newcharinfo.FactionID = CreateID("new_player");
+		if (newcharinfo.BaseID == 0)
+			newcharinfo.BaseID = CreateID("Li01_01_Base");
+		if (newcharinfo.PackageID == 0)
+			newcharinfo.PackageID = CreateID("ge_fighter");
+		if (newcharinfo.PilotID == 0)
+			newcharinfo.PilotID = CreateID("trent");
 
-		// Fill struct with valid data (though it isnt used it is needed)
-		newcharinfo.iDunno[4] = 65536;
-		newcharinfo.iDunno[5] = 65538;
-		newcharinfo.iDunno[6] = 0;
-		newcharinfo.iDunno[7] = 1058642330;
-		newcharinfo.iDunno[8] = 3206125978;
-		newcharinfo.iDunno[9] = 65537;
-		newcharinfo.iDunno[10] = 0;
-		newcharinfo.iDunno[11] = 3206125978;
-		newcharinfo.iDunno[12] = 65539;
-		newcharinfo.iDunno[13] = 65540;
-		newcharinfo.iDunno[14] = 65536;
-		newcharinfo.iDunno[15] = 65538;
-		Server.CreateNewCharacter(newcharinfo, Players.GetMaxPlayerCount() + 1);
-		SaveChar(character);
-		Players.logout(Players.GetMaxPlayerCount() + 1);
+		const auto accountId = Hk::Client::GetAccountID(acc);
+		if (accountId.has_error())
+			return cpp::fail(accountId.error());
+
+		if (!DecompApi::Server().CreateCharacter(accountId.value().c_str(), &newcharinfo))
+			return cpp::fail(Error::UnknownError);
 
 		return {};
 	}
-#endif
 
-#if FLHOOK_PORT_FULL
 
-	// Anti cheat checking code by mc_horst. Will always return okay if the user is in space.
-	cpp::result<void, Error> AntiCheat(ClientId client)
-	{
-		const auto AntiCheat1 = (_FLAntiCheat)((char*)hModServer + AddrAntiCheat1);
-		const auto AntiCheat2 = (_FLAntiCheat)((char*)hModServer + AddrAntiCheat2);
-		const auto AntiCheat3 = (_FLAntiCheat)((char*)hModServer + AddrAntiCheat3);
-		const auto AntiCheat4 = (_FLAntiCheat)((char*)hModServer + AddrAntiCheat4);
-
-		// Hack to make the linter happy
-		(void)AntiCheat1;
-		(void)AntiCheat2;
-		(void)AntiCheat3;
-		(void)AntiCheat4;
-
-		// Check if ship in space
-		if (const auto ship = Hk::Player::GetShip(client); ship.has_value())
-		{
-			return {};
-		}
-
-		char* szObjPtr;
-		memcpy(&szObjPtr, &Players, 4);
-		szObjPtr += 0x418 * (client - 1);
-
-		char cRes = 0;
-
-		__asm {
-			mov ecx, [szObjPtr]
-			call [AntiCheat1]
-			mov [cRes], al
-		}
-
-		if (cRes != 0)
-		{ // kick
-			Kick(client);
-			return cpp::fail(Error::UnknownError);
-		}
-
-		__asm {
-			mov ecx, [szObjPtr]
-			call [AntiCheat2]
-			mov [cRes], al
-		}
-
-		if (cRes != 0)
-		{
-			Kick(client);
-			return cpp::fail(Error::UnknownError);
-		}
-
-		ulong lRet = 0;
-		ulong lCompare = 0;
-		__asm {
-			mov ecx, [szObjPtr]
-			mov eax, [ecx+0x320]
-			mov [lCompare], eax
-			call [AntiCheat3]
-			mov [lRet], eax
-		}
-
-		if (lRet > lCompare)
-		{
-			Kick(client);
-			return cpp::fail(Error::UnknownError);
-		}
-
-		__asm {
-			mov ecx, [szObjPtr]
-			call [AntiCheat4]
-			mov [cRes], al
-		}
-
-		if (cRes != 0)
-		{
-			Kick(client);
-			return cpp::fail(Error::UnknownError);
-		}
-
-		return {};
-	}
-#endif
-
-#if FLHOOK_PORT_FULL
-
+	// Decomp port: DecompServerApi::SetEquipment sends the packet and tells the server's cheat test. A player in
+	// space is refused, since the ship would keep its own equipment.
 	cpp::result<void, Error> SetEquip(const std::variant<uint, std::wstring>& player, const st6::list<EquipDesc>& equip)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -1470,64 +927,14 @@ namespace Hk::Player
 		if ((client == UINT_MAX) || Hk::Client::IsInCharSelectMenu(client))
 			return cpp::fail(Error::CharacterNotSelected);
 
-		// Update FLHook's lists to make anticheat pleased.
-		if (&equip != &Players[client].lShadowEquipDescList.equip)
-			Players[client].lShadowEquipDescList.equip = equip;
-
-		if (&equip != &Players[client].equipDescList.equip)
-			Players[client].equipDescList.equip = equip;
-
-		// Calculate packet size. First two bytes reserved for items count.
-		uint itemBufSize = 2;
-		for (const auto& item : equip)
-		{
-			itemBufSize += sizeof(SetEquipmentItem) + strlen(item.szHardPoint.value) + 1;
-		}
-
-		FLPACKET* packet = FLPACKET::Create(itemBufSize, FLPACKET::FLPACKET_SERVER_SETEQUIPMENT);
-		auto pSetEquipment = reinterpret_cast<FlPacketSetEquipment*>(packet->content);
-
-		// Add items to packet as array of variable size.
-		uint index = 0;
-		for (const auto& item : equip)
-		{
-			SetEquipmentItem setEquipItem;
-			setEquipItem.iCount = item.iCount;
-			setEquipItem.fHealth = item.fHealth;
-			setEquipItem.iArchId = item.iArchId;
-			setEquipItem.sId = item.sId;
-			setEquipItem.bMounted = item.bMounted;
-			setEquipItem.bMission = item.bMission;
-
-			if (uint len = strlen(item.szHardPoint.value); len && item.szHardPoint.value != "BAY")
-			{
-				setEquipItem.szHardPointLen = static_cast<ushort>(len + 1); // add 1 for the null - char* is a null-terminated string in C++
-			}
-			else
-			{
-				setEquipItem.szHardPointLen = 0;
-			}
-			pSetEquipment->count++;
-
-			const byte* buf = (byte*)&setEquipItem;
-			for (int i = 0; i < sizeof(SetEquipmentItem); i++)
-				pSetEquipment->items[index++] = buf[i];
-
-			const byte* szHardPoint = (byte*)item.szHardPoint.value;
-			for (int i = 0; i < setEquipItem.szHardPointLen; i++)
-				pSetEquipment->items[index++] = szHardPoint[i];
-		}
-
-		if (packet->SendTo(client))
-		{
-			return {};
-		}
-		return cpp::fail(Error::UnknownError);
+		EquipDescList equipment;
+		equipment.Assign(equip.begin(), equip.end());
+		if (!DecompApi::Server().SetEquipment(client, &equipment))
+			return cpp::fail(Error::PlayerNotDocked);
+		return {};
 	}
-#endif
 
-#if FLHOOK_PORT_FULL
-
+	// Decomp port: DecompServerApi::AddEquipment tells the client and the server's cheat test.
 	cpp::result<void, Error> AddEquip(const std::variant<uint, std::wstring>& player, uint iGoodId, const std::string& scHardpoint)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -1535,229 +942,109 @@ namespace Hk::Player
 		if ((client == UINT_MAX) || Hk::Client::IsInCharSelectMenu(client))
 			return cpp::fail(Error::CharacterNotSelected);
 
-		if (!Players[client].iEnteredBase)
-		{
-			Players[client].iEnteredBase = Players[client].baseId;
-			Server.ReqAddItem(iGoodId, scHardpoint.c_str(), 1, 1.0f, true, client);
-			Players[client].iEnteredBase = 0;
-		}
-		else
-		{
-			Server.ReqAddItem(iGoodId, scHardpoint.c_str(), 1, 1.0f, true, client);
-		}
+		const uint archId = Good2Arch(iGoodId);
+		if (!archId || !Archetype::GetEquipment(archId))
+			return cpp::fail(Error::InvalidGood);
 
-		// Add to check-list which is being compared to the users equip-list when
-		// saving char to fix "Ship or Equipment not sold on base" kick
-		EquipDesc ed;
-		ed.sId = Players[client].sLastEquipId;
-		ed.iCount = 1;
-		ed.iArchId = iGoodId;
-		Players[client].lShadowEquipDescList.add_equipment_item(ed, false);
-
+		if (!DecompApi::Server().AddEquipment(client, archId, 1, 1.0f, scHardpoint.c_str(), false))
+			return cpp::fail(Error::PlayerNotDocked);
 		return {};
 	}
-#endif
 
-#if FLHOOK_PORT_FULL
-
-	cpp::result<void, Error> AddEquip(const std::variant<uint, std::wstring>& player, uint iGoodId, const std::string& scHardpoint, bool bMounted)
-	{
-		typedef bool(__stdcall * _AddCargoDocked)(uint iGoodId, CacheString * &hardpoint, int iNumItems, float fHealth, int bMounted, int bMission, uint iOne);
-		static _AddCargoDocked AddCargoDocked = nullptr;
-		if (!AddCargoDocked)
-			AddCargoDocked = (_AddCargoDocked)((char*)hModServer + 0x6EFC0);
-
-		ClientId client = Hk::Client::ExtractClientID(player);
-		if (client == UINT_MAX || Hk::Client::IsInCharSelectMenu(client))
-			return cpp::fail(Error::PlayerNotLoggedIn);
-
-		uint iBase = 0;
-		pub::Player::GetBase(client, iBase);
-		uint iLocation = 0;
-		pub::Player::GetLocation(client, iLocation);
-
-		if (iLocation)
-			Server.LocationExit(iLocation, client);
-		if (iBase)
-			Server.BaseExit(iBase, client);
-		if (!Hk::Client::IsValidClientID(client))
-			return cpp::fail(Error::PlayerNotLoggedIn);
-
-		PlayerData* pd = &Players[client];
-		const char* p = scHardpoint.c_str();
-		CacheString hardpoint;
-		hardpoint.value = StringAlloc(p, false);
-
-		int iOne = 1;
-		int iMounted = bMounted;
-		float fHealth = 1;
-		CacheString* pHP = &hardpoint;
-		__asm {
-		push iOne
-		push iMounted
-		push iOne
-		push fHealth
-		push iOne
-		push pHP
-		push iGoodId
-		mov ecx, pd
-		call AddCargoDocked
-		}
-
-		if (iBase) Server.BaseEnter(iBase, client);
-		if (iLocation)
-			Server.LocationEnter(iLocation, client);
-
-		return {};
-	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	void DelayedKick(ClientId client, uint secs)
 	{
-		mstime kick_time = Hk::Time::GetUnixMiliseconds() + (secs * 1000);
+		mstime kick_time = Hk::Time::GetUnixMiliseconds() + (static_cast<mstime>(secs) * 1000);
 		if (!ClientInfo[client].tmKickTime || ClientInfo[client].tmKickTime > kick_time)
 			ClientInfo[client].tmKickTime = kick_time;
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	std::string GetPlayerSystemS(ClientId client)
 	{
-		uint iSystemId;
+		uint iSystemId = 0;
 		pub::Player::GetSystem(client, iSystemId);
 		char szSystemname[1024] = "";
 		pub::GetSystemNickname(szSystemname, sizeof(szSystemname), iSystemId);
 		return szSystemname;
 	}
-#endif
 
-#if FLHOOK_PORT_FULL
-
+	// Decomp port: the value of an online player comes from the server's data, without a save.
 	cpp::result<const uint, Error> GetShipValue(const std::variant<uint, std::wstring>& player)
 	{
+		struct Item
+		{
+			uint archId;
+			int count;
+		};
+
+		std::vector<Item> items;
+		uint iBaseId = 0;
+		uint shipArchId = 0;
+		double fValue = 0.0;
+
 		if (ClientId client = Hk::Client::ExtractClientID(player); client != UINT_MAX && !Hk::Client::IsInCharSelectMenu(client))
 		{
-			// Note: deliberately ignore SaveChar's result. SaveChar rethrows on
-			// failure (after restoring its code patch), and ReadCharFile below
-			// reports any real problem. Returning early here would change the
-			// error code callers see for cases that already worked.
-			SaveChar(player);
-
-			if (!Hk::Client::IsValidClientID(client))
-			{
-				return cpp::fail(Error::UnknownError);
-			}
+			const PlayerData& data = Players[client];
+			iBaseId = data.CurrentBase ? data.CurrentBase : data.LastBaseID;
+			shipArchId = data.ShipArchetype;
+			fValue = data.Cash;
+			for (const auto& item : data.Equipment)
+				items.push_back({item.ArchID, item.Count});
 		}
-
-		float fValue = 0.0f;
-
-		uint iBaseId = 0;
-
-		const auto lstCharFile = ReadCharFile(player);
-		if (lstCharFile.has_error())
+		else
 		{
-			return cpp::fail(lstCharFile.error());
+			const auto text = CharacterText::Read(player);
+			if (text.has_error())
+				return cpp::fail(text.error());
+
+			for (const auto& [name, textValue] : CharacterText::GetSection(text.value(), "Player"))
+			{
+				const std::wstring key = ToLower(stows(name));
+				const std::wstring value = stows(textValue);
+				if (!iBaseId && (key == L"base" || key == L"last_base"))
+					iBaseId = CreateID(textValue.c_str());
+				else if (key == L"cargo" || key == L"equip")
+					items.push_back({ToUInt(Trim(GetParam(value, ',', 0))), ToInt(Trim(GetParam(value, ',', 1)))});
+				else if (key == L"money")
+					fValue += ToUInt(value);
+				else if (key == L"ship_archetype")
+					shipArchId = ToUInt(value);
+			}
 		}
 
-		for (const auto& line : lstCharFile.value())
+		// What a dealer pays: the full price for goods that stack, a part of it for used equipment and the hull.
+		const double equipmentFraction = ServerSetting("Economy", "used_equipment_resale_fraction", 0.3);
+		for (const auto& item : items)
 		{
-			std::wstring wscKey = Trim(line.substr(0, line.find(L"=")));
-			if (wscKey == L"base" || wscKey == L"last_base")
-			{
-				int iFindEqual = line.find(L"=");
-				if (iFindEqual == -1)
-				{
-					continue;
-				}
+			const uint goodId = Arch2Good(item.archId);
+			float fItemValue = 0.0f;
+			if (!iBaseId || !goodId || !GoodList::FindByID(goodId) || pub::Market::GetPrice(iBaseId, goodId, fItemValue) != 0)
+				continue;
 
-				if ((iFindEqual + 1) >= (int)line.size())
-				{
-					continue;
-				}
-
-				iBaseId = CreateID(wstos(Trim(line.substr(iFindEqual + 1))).c_str());
-				break;
-			}
+			if (ArchIsCombinable(item.archId))
+				fValue += static_cast<double>(fItemValue) * item.count;
+			else
+				fValue += static_cast<double>(fItemValue) * equipmentFraction;
 		}
 
-		for (const auto& line : lstCharFile.value())
+		if (const GoodInfoList* goodList = GoodListGet(); goodList && shipArchId)
 		{
-			std::wstring wscKey = Trim(line.substr(0, line.find(L"=")));
-			if (wscKey == L"cargo" || wscKey == L"equip")
-			{
-				int iFindEqual = line.find(L"=");
-				if (iFindEqual == -1)
-				{
-					continue;
-				}
-				int iFindComma = line.find(L",", iFindEqual);
-				if (iFindComma == -1)
-				{
-					continue;
-				}
-				uint iGoodId = ToUInt(Trim(line.substr(iFindEqual + 1, iFindComma)));
-				uint iGoodCount = ToUInt(Trim(line.substr(iFindComma + 1, line.find(L",", iFindComma + 1))));
-
-				float fItemValue = 0.0f;
-				if (iBaseId && iGoodId && pub::Market::GetPrice(iBaseId, Arch2Good(iGoodId), fItemValue) == 0)
-				{
-					if (arch_is_combinable(iGoodId))
-					{
-						fValue += fItemValue * static_cast<float>(iGoodCount);
-					}
-					else
-					{
-						float const* fResaleFactor = (float*)((char*)hModServer + 0x8AE7C);
-						fValue += fItemValue * (*fResaleFactor);
-					}
-				}
-			}
-			else if (wscKey == L"money")
-			{
-				int iFindEqual = line.find(L"=");
-				if (iFindEqual == -1)
-				{
-					continue;
-				}
-				uint fItemValue = ToUInt(Trim(line.substr(iFindEqual + 1)));
-				fValue += fItemValue;
-			}
-			else if (wscKey == L"ship_archetype")
-			{
-				uint shipArchId = ToUInt(Trim(line.substr(line.find(L"=") + 1, line.length())));
-				if (const GoodInfoList* goodList = GoodList_get(); goodList)
-				{
-					const GoodInfo* gi = goodList->find_by_ship_arch(shipArchId);
-					if (gi)
-					{
-						gi = GoodList::find_by_id(gi->iArchId);
-						if (gi)
-						{
-							auto fResaleFactor = (float*)((char*)hModServer + 0x8AE78);
-							float fItemValue = gi->fPrice * (*fResaleFactor);
-							fValue += fItemValue;
-						}
-					}
-				}
-			}
+			if (const CGoodInfo* hull = goodList->FindByShipArch(shipArchId))
+				fValue += static_cast<double>(hull->Price) * ServerSetting("Economy", "ship_resale_fraction", 0.8);
 		}
 
-		return static_cast<uint>(fValue);
+		return static_cast<uint>(std::clamp(fValue, 0.0, static_cast<double>(UINT_MAX)));
 	}
-#endif
 
-#if FLHOOK_PORT_FULL
+	uint GetMaxCharacters()
+	{
+		return static_cast<uint>(ServerSetting("Accounts", "max_characters", 5));
+	}
 
 	void SaveChar(ClientId client)
 	{
 		SaveChar(std::variant<uint, std::wstring>(client));
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	cpp::result<const ShipId, Error> GetTarget(const std::variant<uint, std::wstring>& player)
 	{
@@ -1766,16 +1053,12 @@ namespace Hk::Player
 		if (ship.has_error())
 			return cpp::fail(ship.error());
 
-		uint target;
-		pub::SpaceObj::GetTarget(ship.value(), target);
-		if (!target)
+		uint target = 0;
+		if (pub::SpaceObj::GetTarget(ship.value(), target) != 0 || !target)
 			return cpp::fail(Error::NoTargetSelected);
 
 		return target;
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	cpp::result<ClientId, Error> GetTargetClientID(const std::variant<uint, std::wstring>& player)
 	{
@@ -1787,11 +1070,8 @@ namespace Hk::Player
 		if (targetClientId.has_error())
 			return cpp::fail(Error::TargetIsNotPlayer);
 
-		return targetClientId;
+		return targetClientId.value();
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	cpp::result<const BaseId, Error> GetCurrentBase(const std::variant<uint, std::wstring>& player)
 	{
@@ -1801,7 +1081,7 @@ namespace Hk::Player
 			return cpp::fail(Error::PlayerNotLoggedIn);
 		}
 
-		uint base;
+		uint base = 0;
 		pub::Player::GetBase(client, base);
 		if (base)
 		{
@@ -1811,7 +1091,6 @@ namespace Hk::Player
 		return cpp::fail(Error::PlayerNotDocked);
 	}
 
-#endif
 	cpp::result<const SystemId, Error> GetSystem(const std::variant<uint, std::wstring>& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
@@ -1820,15 +1099,13 @@ namespace Hk::Player
 			return cpp::fail(Error::PlayerNotLoggedIn);
 		}
 
-		uint system;
+		uint system = 0;
 		pub::Player::GetSystem(client, system);
 		if (!system)
 			return cpp::fail(Error::InvalidSystem);
 
 		return system;
 	}
-#if FLHOOK_PORT_FULL
-
 	// returns ship instance ID
 	cpp::result<const ShipId, Error> GetShip(const std::variant<uint, std::wstring>& player)
 	{
@@ -1838,16 +1115,13 @@ namespace Hk::Player
 			return cpp::fail(Error::PlayerNotLoggedIn);
 		}
 
-		uint ship;
+		uint ship = 0;
 		pub::Player::GetShip(client, ship);
 		if (!ship)
 			return cpp::fail(Error::PlayerNotInSpace);
 
 		return ship;
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	// returns Ship Type
 	cpp::result<const uint, Error> GetShipID(const std::variant<uint, std::wstring>& player)
@@ -1858,16 +1132,13 @@ namespace Hk::Player
 			return cpp::fail(Error::PlayerNotLoggedIn);
 		}
 
-		uint shipId;
+		uint shipId = 0;
 		pub::Player::GetShipID(client, shipId);
 		if (!shipId)
 			return cpp::fail(Error::PlayerNotInSpace);
 
 		return shipId;
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	cpp::result<void, Error> MarkObj(const std::variant<uint, std::wstring>& player, uint objId, int markStatus)
 	{
@@ -1876,13 +1147,11 @@ namespace Hk::Player
 		{
 			return cpp::fail(Error::PlayerNotLoggedIn);
 		}
-		pub::Player::MarkObj(client, objId, markStatus);
+		if (pub::Player::MarkObj(client, objId, static_cast<MarkObjMode>(markStatus)) != 0)
+			return cpp::fail(Error::InvalidSpaceObjId);
 
 		return {};
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	cpp::result<int, Error> GetPvpKills(const std::variant<uint, std::wstring>& player)
 	{
@@ -1891,13 +1160,10 @@ namespace Hk::Player
 		{
 			return cpp::fail(Error::PlayerNotLoggedIn);
 		}
-		int kills;
+		int kills = 0;
 		pub::Player::GetNumKills(client, kills);
 		return kills;
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	cpp::result<void, Error> SetPvpKills(const std::variant<uint, std::wstring>& player, int killAmount)
 	{
@@ -1911,9 +1177,6 @@ namespace Hk::Player
 
 		return {};
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	cpp::result<int, Error> IncrementPvpKills(const std::variant<uint, std::wstring>& player)
 	{
@@ -1923,16 +1186,13 @@ namespace Hk::Player
 			return cpp::fail(Error::PlayerNotLoggedIn);
 		}
 
-		int kills;
+		int kills = 0;
 		pub::Player::GetNumKills(client, kills);
 		kills++;
 		pub::Player::SetNumKills(client, kills);
 
-		return {};
+		return kills;
 	}
-#endif
-
-#if FLHOOK_PORT_FULL
 
 	cpp::result<int, Error> SendBestPath(const std::variant<uint, std::wstring>& player, int iStartSysId, Vector vStartPos, int iTargetSysId, Vector vTargetPos)
 	{
@@ -1942,21 +1202,16 @@ namespace Hk::Player
 			return cpp::fail(Error::PlayerNotLoggedIn);
 		}
 
-		BestPathInfo bpi;
-		bpi.iWaypointStartIndex = 1; //Use 1 as start index so the waypoints of the player get overwritten
-		bpi.iStartSysId = iStartSysId;
-		bpi.vStartPos = vStartPos;
-		bpi.iTargetSysId = iTargetSysId;
-		bpi.vTargetPos = vTargetPos;
-		bpi.iDunno1 = 2;
-		bpi.bDunno2 = 0;
-		bpi.iDunno3 = 0;
-		bpi.iDunno4 = 0;
+		BestPathRequest request {};
+		request.Header.ClientCookie = 1; //Use 1 as start index so the waypoints of the player get overwritten
+		request.Header.Count = 2;
+		request.From.SystemID = iStartSysId;
+		request.From.Position = vStartPos;
+		request.To.SystemID = iTargetSysId;
+		request.To.Position = vTargetPos;
 
-		// The original asm code sets 52 as size for the struct. So better hard code it instead of sizeof in case someone messes up the struct in a commit.
-		Server.RequestBestPath(client, (uchar*)&bpi, 52);
+		g_Server.RequestBestPath(client, reinterpret_cast<uchar*>(&request), sizeof(request));
 
-		return {};
+		return 0;
 	}
-#endif
 } // namespace Hk::Player

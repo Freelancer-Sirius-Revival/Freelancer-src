@@ -145,12 +145,16 @@ class NetGuardResultTest(unittest.TestCase):
 class CheckSpewTest(unittest.TestCase):
     CHECKS = [("spew.contains", "loaded [ship]*"), ("spew.lacks", "assert"), ("spew.once", "ready"),
               ("spew.once", "warning")]
+    ORDER = [("spew.order", "loaded"), ("spew.order", "warning"), ("spew.order", "warning"),
+             ("spew.order", "warning"), ("spew.order", "ready"), ("spew.order", "loaded")]
 
     def test_patterns(self):
         with tempfile.TemporaryDirectory() as tmp:
             spew = Path(tmp) / "FLSpew.txt"
             spew.write_bytes(b"Loaded [Ship] li_fighter\r\nWARNING: a\r\nwarning: b\r\nserver Ready\r\n")
             results = runner.check_spew(spew, self.CHECKS)
+            order = runner.check_spew(spew, self.ORDER)
+        self.assertEqual([r["ok"] for r in order], [True, True, True, False, True, False])
         self.assertEqual([r["ok"] for r in results], [True, True, True, False])
         self.assertEqual(results[0]["observed"], "Loaded [Ship] li_fighter")
         self.assertEqual(results[3]["lines"], 2)

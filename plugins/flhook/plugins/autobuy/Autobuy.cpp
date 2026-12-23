@@ -31,6 +31,10 @@
 // Includes
 #include "Autobuy.h"
 
+#include "Common/BaseData.h"
+#include "Common/Constants.h"
+#include "Common/EqObjArchetype.h"
+
 namespace Plugins::Autobuy
 {
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
@@ -54,115 +58,119 @@ namespace Plugins::Autobuy
 		global->autobuyInfo.erase(client);
 	}
 
-	int PlayerGetAmmoCount(const std::list<CARGO_INFO>& cargoList, uint itemArchId)
+	// Decomp port: the settings belong to the character, and a player can choose another one without a new connection.
+	void LoadCharacterSettings(ClientId& client)
 	{
-		if (auto foundCargo = std::ranges::find_if(cargoList, [itemArchId](const CARGO_INFO& cargo) { return cargo.iArchId == itemArchId; });
-		foundCargo != cargoList.end())
-		{
-			return foundCargo->iCount;
-		}
-
-		return 0;
+		global->autobuyInfo.erase(client);
 	}
 
+	// Decomp port: of all stacks.
+	int PlayerGetAmmoCount(const std::list<CARGO_INFO>& cargoList, uint itemArchId)
+	{
+		int count = 0;
+		for (const auto& cargo : cargoList)
+		{
+			if (cargo.iArchId == itemArchId)
+				count += cargo.iCount;
+		}
+		return count;
+	}
+
+	int CountOnBoard(ClientId client, uint itemArchId)
+	{
+		int remHoldSize;
+		const auto cargo = Hk::Player::EnumCargo(client, remHoldSize);
+		return cargo.has_error() ? 0 : PlayerGetAmmoCount(cargo.value(), itemArchId);
+	}
+
+	// Decomp port: the repairs go through the server, which tells the client. The payment is the request the client sends
+	// for a repair, so the server's cheat log has no line about a repair without a payment.
 	void handleRepairs(ClientId& client)
 	{
+		const PlayerData& player = Players[client];
+		const auto* ship = Archetype::GetShip(player.ShipArchetype);
+		if (!ship)
+			return;
+
 		auto base = Hk::Player::GetCurrentBase(client);
 
 		// If there is no error with finding the base the correct repair cost can be calculated
 		auto baseCost = 0.33;
 		if (base.has_value())
 		{
-			baseCost = BaseDataList_get()->get_base_data(base.value())->get_ship_repair_cost();
+			if (const auto* baseData = BaseDataListGet()->GetBaseData(base.value()))
+				baseCost = baseData->GetShipRepairCost();
 		}
-		auto repairCost = static_cast<uint>((1 - Players[client].fRelativeHealth) * Archetype::GetShip(Players[client].shipArchetype)->fHitPoints * baseCost);
+		auto repairCost = static_cast<uint>(std::max(0.0, (1 - player.RelativeHealth) * ship->HitPts * baseCost));
 
-		std::set<short> eqToFix;
-
-		for (const auto& item : Players[client].equipDescList.equip)
+		bool equipmentDamaged = false;
+		std::list<EquipDesc> equipment = player.Equipment.GetItems();
+		for (auto& item : equipment)
 		{
-			if (!item.bMounted || item.fHealth == 1)
+			if (!item.Equipped || item.Health >= 1.0f)
 				continue;
 
-			const GoodInfo* info = GoodList_get()->find_by_archetype(item.iArchId);
+			const auto* info = GoodListGet()->FindByArchetype(item.ArchID);
 			if (!info)
 				continue;
 
-			repairCost += static_cast<uint>(info->fPrice * (1.0f - item.fHealth) / 3);
-			eqToFix.insert(item.sId);
+			repairCost += static_cast<uint>(info->Price * (1.0f - item.Health) / 3);
+			item.Health = 1.0f;
+			equipmentDamaged = true;
 		}
 
-		if (uint playerCash = Hk::Player::GetCash(client).value(); playerCash < repairCost)
+		const auto playerCash = Hk::Player::GetCash(client);
+		if (playerCash.has_error())
+			return;
+
+		if (playerCash.value() < repairCost)
 		{
 			PrintUserCmdText(client, L"Insufficient Cash");
 			return;
 		}
 
+		if (equipmentDamaged && Hk::Player::SetEquip(client, equipment).has_error())
+			return;
+
 		if (repairCost)
 		{
 			PrintUserCmdText(client, std::format(L"Auto-Buy: Ship repair costed {}$", repairCost));
-			Hk::Player::RemoveCash(client, repairCost);
+			g_Server.ReqChangeCash(-static_cast<int>(repairCost), client);
 		}
 
-		if (!eqToFix.empty())
+		std::list<CollisionGroupDesc> collisionGroups = player.CollisionGroups;
+		bool groupDamaged = false;
+		for (auto& group : collisionGroups)
 		{
-			for (auto& item : Players[client].equipDescList.equip)
-			{
-				if (eqToFix.contains(item.sId))
-					item.fHealth = 1.0f;
-			}
-
-			auto& equip = Players[client].equipDescList.equip;
-
-			if (&equip != &Players[client].lShadowEquipDescList.equip)
-				Players[client].lShadowEquipDescList.equip = equip;
-
-			st6::vector<EquipDesc> eqVector;
-			for (auto& eq : equip)
-			{
-				if (eq.bMounted)
-					eq.fHealth = 1.0f;
-				eqVector.push_back(eq);
-			}
-
-			HookClient->Send_FLPACKET_SERVER_SETEQUIPMENT(client, eqVector);
+			groupDamaged = groupDamaged || group.Health < 1.0f;
+			group.Health = 1.0f;
 		}
+		if (groupDamaged)
+			g_Server.ReqCollisionGroups(collisionGroups, client);
 
-		if (auto& playerCollision = Players[client].collisionGroupDesc.data; !playerCollision.empty())
-		{
-			st6::list<XCollision> componentList;
-			for (auto& colGrp : playerCollision)
-			{
-				auto* newColGrp = reinterpret_cast<XCollision*>(colGrp.data);
-				newColGrp->componentHP = 1.0f;
-				componentList.push_back(*newColGrp);
-			}
-			HookClient->Send_FLPACKET_SERVER_SETCOLLISIONGROUPS(client, componentList);
-		}
-
-		if (Players[client].fRelativeHealth < 1.0f)
-		{
-			Players[client].fRelativeHealth = 1.0f;
-			HookClient->Send_FLPACKET_SERVER_SETHULLSTATUS(client, 1.0f);
-		}
+		if (player.RelativeHealth < 1.0f)
+			g_Server.ReqHullStatus(1.0f, client);
 	}
 
-	void AddEquipToCart(const Archetype::Launcher* launcher, const std::list<CARGO_INFO>& cargo, std::list<AutobuyCartItem>& cart, AutobuyCartItem& item,
-		const std::wstring_view& desc)
+	// Decomp port: nothing when the player has the limit or more, and one entry when two launchers use the same ammunition.
+	void AddToCart(std::list<AutobuyCartItem>& cart, const std::list<CARGO_INFO>& cargo, uint archId, int limit, const std::wstring_view& desc)
 	{
-		item.archId = launcher->iProjectileArchId;
-		uint itemId = Arch2Good(item.archId);
-		if (global->ammoLimits.contains(Arch2Good(item.archId)))
-		{
-			item.count = global->ammoLimits[itemId] - PlayerGetAmmoCount(cargo, item.archId);
-		}
-		else
-		{
-			item.count = MAX_PLAYER_AMMO - PlayerGetAmmoCount(cargo, item.archId);
-		}
+		const int owned = PlayerGetAmmoCount(cargo, archId);
+		if (!archId || owned >= limit || std::ranges::find(cart, archId, &AutobuyCartItem::archId) != cart.end())
+			return;
 
+		AutobuyCartItem item;
+		item.archId = archId;
+		item.count = static_cast<uint>(limit - owned);
 		item.description = desc;
 		cart.emplace_back(item);
+	}
+
+	void AddEquipToCart(const Archetype::CLauncherArchetype* launcher, const std::list<CARGO_INFO>& cargo, std::list<AutobuyCartItem>& cart, const std::wstring_view& desc)
+	{
+		const uint archId = launcher->ProjectileArchetype.ID;
+		const auto limit = global->ammoLimits.find(archId);
+		AddToCart(cart, cargo, archId, limit != global->ammoLimits.end() ? limit->second : g_MaxPlayerAmmo, desc);
 	}
 
 	AutobuyInfo& LoadAutobuyInfo(ClientId& client)
@@ -175,11 +183,77 @@ namespace Plugins::Autobuy
 		return global->autobuyInfo[client];
 	}
 
+	// Decomp port: the client can report a base that it is on already. Only the landing buys.
+	void OnBaseEnterBefore([[maybe_unused]] BaseId& baseId, ClientId& client)
+	{
+		global->landingClient = Hk::Client::IsValidClientID(client) && !Players[client].EnteredBaseID ? client : 0;
+	}
+
+	// Decomp port: buys one item of the cart. The player pays for the units that are on board afterwards.
+	void BuyItem(ClientId client, BaseId baseId, const AutobuyCartItem& buy)
+	{
+		const uint goodId = Arch2Good(buy.archId);
+		const auto goodPrice = Hk::Solar::GetCommodityPrice(baseId, goodId);
+		if (goodPrice.has_error())
+			return; // good not available
+
+		const auto cash = Hk::Player::GetCash(client);
+		if (cash.has_error())
+			return;
+
+		uint count = buy.count;
+		float volume = 0.0f;
+		float mass = 0.0f;
+		float remHoldSize = 0.0f;
+		pub::GetGoodProperties(goodId, volume, mass);
+		pub::Player::GetRemainingHoldSize(client, remHoldSize);
+		if (volume > 0.0f && remHoldSize < volume * static_cast<float>(count))
+		{
+			// round to the nearest possible
+			count = static_cast<uint>(std::max(remHoldSize, 0.0f) / volume);
+			if (!count)
+			{
+				PrintUserCmdText(client, std::format(L"Auto-Buy({}): FAILED! Insufficient Cargo Space", buy.description));
+				return;
+			}
+		}
+
+		const auto unitPrice = static_cast<uint>(goodPrice.value());
+		if (static_cast<uint64>(unitPrice) * count > cash.value())
+		{
+			PrintUserCmdText(client, std::format(L"Auto-Buy({}): FAILED! Insufficient Credits", buy.description));
+			return;
+		}
+
+		const int before = CountOnBoard(client, buy.archId);
+		const auto added = Hk::Player::AddCargo(client, goodId, static_cast<int>(count), false);
+		const int bought = CountOnBoard(client, buy.archId) - before;
+		if (added.has_error())
+			PrintUserCmdText(client, std::format(L"Auto-Buy({}): FAILED! {}", buy.description, Hk::Err::ErrGetText(added.error())));
+		if (bought <= 0)
+			return;
+
+		const uint uCost = unitPrice * static_cast<uint>(bought);
+		if (const auto paid = Hk::Player::RemoveCash(client, uCost); paid.has_error())
+		{
+			PrintUserCmdText(client, Hk::Err::ErrGetText(paid.error()));
+			return;
+		}
+		PrintUserCmdText(client, std::format(L"Auto-Buy({}): Bought {} unit(s), cost: {}$", buy.description, bought, ToMoneyStr(uCost)));
+	}
+
 	void OnBaseEnter(BaseId& baseId, ClientId& client)
 	{
+		// Decomp port: only when the server has let the player in.
+		if (global->landingClient != client || !Hk::Client::IsValidClientID(client) || Players[client].EnteredBaseID != baseId)
+			return;
+		global->landingClient = 0;
+
 		const AutobuyInfo& clientInfo = LoadAutobuyInfo(client);
 
-		Archetype::Ship const* ship = Archetype::GetShip(Players[client].shipArchetype);
+		const auto* ship = Archetype::GetShip(Players[client].ShipArchetype);
+		if (!ship)
+			return;
 
 		// player cargo
 		int remHoldSize;
@@ -196,50 +270,12 @@ namespace Plugins::Autobuy
 		{
 			// shield bats & nanobots
 
-			uint nanobotsId;
+			uint nanobotsId = 0;
 			pub::GetGoodID(nanobotsId, global->config->nanobot_nickname.c_str());
-			uint shieldBatsId;
+			uint shieldBatsId = 0;
 			pub::GetGoodID(shieldBatsId, global->config->shield_battery_nickname.c_str());
-			bool nanobotsFound = false;
-			bool shieldBattsFound = false;
-			for (auto& item : cargo.value())
-			{
-				AutobuyCartItem aci;
-				if (item.iArchId == nanobotsId)
-				{
-					aci.archId = nanobotsId;
-					aci.count = ship->iMaxNanobots - item.iCount;
-					aci.description = L"Nanobots";
-					cartList.push_back(aci);
-					nanobotsFound = true;
-				}
-				else if (item.iArchId == shieldBatsId)
-				{
-					aci.archId = shieldBatsId;
-					aci.count = ship->iMaxShieldBats - item.iCount;
-					aci.description = L"Shield Batteries";
-					cartList.push_back(aci);
-					shieldBattsFound = true;
-				}
-			}
-
-			if (!nanobotsFound)
-			{ // no nanos found -> add all
-				AutobuyCartItem aci;
-				aci.archId = nanobotsId;
-				aci.count = ship->iMaxNanobots;
-				aci.description = L"Nanobots";
-				cartList.push_back(aci);
-			}
-
-			if (!shieldBattsFound)
-			{ // no batts found -> add all
-				AutobuyCartItem aci;
-				aci.archId = shieldBatsId;
-				aci.count = ship->iMaxShieldBats;
-				aci.description = L"Shield Batteries";
-				cartList.push_back(aci);
-			}
+			AddToCart(cartList, cargo.value(), Good2Arch(nanobotsId), ship->NanobotLimit, L"Nanobots");
+			AddToCart(cartList, cargo.value(), Good2Arch(shieldBatsId), ship->ShieldBatteryLimit, L"Shield Batteries");
 		}
 
 		if (clientInfo.cd || clientInfo.cm || clientInfo.mines || clientInfo.missiles || clientInfo.torps || clientInfo.shells)
@@ -269,7 +305,6 @@ namespace Plugins::Autobuy
 			// check mounted equip
 			for (const auto& mounted : mountedList)
 			{
-				AutobuyCartItem aci;
 				Archetype::Equipment* eq = Archetype::GetEquipment(mounted.iArchId);
 				auto eqType = Hk::Client::GetEqType(eq);
 
@@ -277,37 +312,37 @@ namespace Plugins::Autobuy
 				{
 					case ET_MINE: {
 						if (clientInfo.mines)
-							AddEquipToCart(static_cast<Archetype::Launcher*>(eq), cargo.value(), cartList, aci, L"Mines");
+							AddEquipToCart(static_cast<Archetype::CLauncherArchetype*>(eq), cargo.value(), cartList, L"Mines");
 
 						break;
 					}
 					case ET_CM: {
 						if (clientInfo.cm)
-							AddEquipToCart(static_cast<Archetype::Launcher*>(eq), cargo.value(), cartList, aci, L"Countermeasures");
+							AddEquipToCart(static_cast<Archetype::CLauncherArchetype*>(eq), cargo.value(), cartList, L"Countermeasures");
 
 						break;
 					}
 					case ET_TORPEDO: {
 						if (clientInfo.torps)
-							AddEquipToCart(static_cast<Archetype::Launcher*>(eq), cargo.value(), cartList, aci, L"Torpedoes");
+							AddEquipToCart(static_cast<Archetype::CLauncherArchetype*>(eq), cargo.value(), cartList, L"Torpedoes");
 
 						break;
 					}
 					case ET_CD: {
 						if (clientInfo.cd)
-							AddEquipToCart(static_cast<Archetype::Launcher*>(eq), cargo.value(), cartList, aci, L"Cruise Disrupters");
+							AddEquipToCart(static_cast<Archetype::CLauncherArchetype*>(eq), cargo.value(), cartList, L"Cruise Disrupters");
 
 						break;
 					}
 					case ET_MISSILE: {
 						if (clientInfo.missiles)
-							AddEquipToCart(static_cast<Archetype::Launcher*>(eq), cargo.value(), cartList, aci, L"Missiles");
+							AddEquipToCart(static_cast<Archetype::CLauncherArchetype*>(eq), cargo.value(), cartList, L"Missiles");
 
 						break;
 					}
 					case ET_GUN: {
 						if (clientInfo.shells)
-							AddEquipToCart(static_cast<Archetype::Launcher*>(eq), cargo.value(), cartList, aci, L"Shells");
+							AddEquipToCart(static_cast<Archetype::CLauncherArchetype*>(eq), cargo.value(), cartList, L"Shells");
 
 						break;
 					}
@@ -323,85 +358,34 @@ namespace Plugins::Autobuy
 			handleRepairs(client);
 		}
 
-		// search base in base-info list
-		BaseInfo const* bi = nullptr;
-
-		if (auto foundBase = std::ranges::find_if(CoreGlobals::c()->allBases, [baseId](const BaseInfo& base) { return base.baseId == baseId; });
-			foundBase != CoreGlobals::c()->allBases.end())
-		{
-			bi = std::to_address(foundBase);
-		}
-
-		if (!bi)
+		// Decomp port: the goods and the reputation they ask for come from the server's market of this base.
+		const auto* baseData = BaseDataListGet()->GetBaseData(baseId);
+		if (!baseData)
 			return; // base not found
 
-		const auto cashErr = Hk::Player::GetCash(client);
-		if (cashErr.has_error())
+		if (!cartList.empty())
 		{
-			return;
-		}
+			std::list<uint> goodsForSale;
+			Hk::Client::GetItemsForSale(baseId, goodsForSale);
 
-		auto cash = cashErr.value();
-
-		for (auto& buy : cartList)
-		{
-			if (!buy.count || !Arch2Good(buy.archId))
-				continue;
-
-			// check if good is available and if player has the neccessary rep
-			bool goodAvailable = false;
-			for (const auto& available : bi->lstMarketMisc)
+			const auto baseRep = Hk::Solar::GetAffiliation(baseId);
+			const auto playerRep = baseRep.has_error() ? cpp::result<float, Error>(cpp::fail(baseRep.error())) : Hk::Player::GetRep(client, baseRep.value());
+			if (playerRep.has_error())
 			{
-				if (available.iArchId == buy.archId)
-				{
-					auto baseRep = Hk::Solar::GetAffiliation(bi->iObjectId);
-					if (baseRep.has_error())
-						PrintUserCmdText(client, Hk::Err::ErrGetText(baseRep.error()));
-
-					const auto playerRep = Hk::Player::GetRep(client, baseRep.value());
-					if (playerRep.has_error())
-						PrintUserCmdText(client, Hk::Err::ErrGetText(playerRep.error()));
-
-					// good rep, allowed to buy
-					if (playerRep.value() >= available.fRep)
-						goodAvailable = true;
-					break;
-				}
+				PrintUserCmdText(client, Hk::Err::ErrGetText(playerRep.error()));
+				cartList.clear();
 			}
 
-			if (!goodAvailable)
-				continue; // base does not sell this item or bad rep
-			auto goodPrice = Hk::Solar::GetCommodityPrice(baseId, buy.archId);
-			if (goodPrice.has_error())
-				continue; // good not available
-
-			const Archetype::Equipment* eq = Archetype::GetEquipment(buy.archId);
-			// will always fail for fVolume == 0, no need to worry about potential div by 0
-			if (static_cast<float>(remHoldSize) < std::ceil(eq->fVolume * static_cast<float>(buy.count)))
+			for (const auto& buy : cartList)
 			{
-				// round to the nearest possible
-				auto newCount = static_cast<uint>(static_cast<float>(remHoldSize) / eq->fVolume);
-				if (!newCount)
-				{
-					PrintUserCmdText(client, std::format(L"Auto-Buy({}): FAILED! Insufficient Cargo Space", buy.description));
-					continue;
-				}
-				else
-					buy.count = newCount;
-			}
+				// check if good is available and if player has the neccessary rep
+				const uint goodId = Arch2Good(buy.archId);
+				const auto available = baseData->GetMarket()->find(goodId);
+				if (!goodId || std::ranges::find(goodsForSale, goodId) == goodsForSale.end() || available == baseData->GetMarket()->end()
+				    || playerRep.value() < available->second.MinRep)
+					continue; // base does not sell this item or bad rep
 
-			if (uint uCost = (static_cast<uint>(goodPrice.value()) * buy.count); cash < uCost)
-				PrintUserCmdText(client, std::format(L"Auto-Buy({}): FAILED! Insufficient Credits", buy.description));
-			else
-			{
-				Hk::Player::RemoveCash(client, uCost);
-				remHoldSize -= ((int)eq->fVolume * buy.count);
-
-				// add the item, dont use addcargo for performance/bug reasons
-				// assume we only mount multicount goods (missiles, ammo, bots
-				Hk::Player::AddCargo(client, buy.archId, buy.count, false);
-
-				PrintUserCmdText(client, std::format(L"Auto-Buy({}): Bought {} unit(s), cost: {}$", buy.description, buy.count, ToMoneyStr(uCost)));
+				BuyItem(client, baseId, buy);
 			}
 		}
 		Hk::Player::SaveChar(client);
@@ -453,9 +437,6 @@ namespace Plugins::Autobuy
 			PrintUserCmdText(client, L"ERR invalid parameters");
 			return;
 		}
-
-		const auto fileName = Hk::Client::GetCharFileName(client);
-		std::string scSection = "autobuy_" + wstos(fileName.value());
 
 		bool enable = newState == L"on";
 		if (autobuyType == L"all")
@@ -539,33 +520,34 @@ namespace Plugins::Autobuy
 		global->config = std::make_unique<Config>(config);
 
 		// Get ammo limits
+		global->ammoLimits.clear();
 		for (const auto& iniPath : global->config->ammoIniPaths)
 		{
 			INI_Reader ini;
-			if (!ini.open(iniPath.c_str(), false))
+			if (!ini.Open(iniPath.c_str(), false))
 			{
 				Console::ConErr(std::format("Was unable to read ammo limits from the following file: {}", iniPath));
-				return;
+				continue;
 			}
 
-			while (ini.read_header())
+			while (ini.ReadHeader())
 			{
-				if (ini.is_header("Munition"))
+				if (ini.IsHeader("Munition"))
 				{
 					uint itemname = 0;
 					int itemlimit = 0;
 					bool valid = false;
 
-					while (ini.read_value())
+					while (ini.ReadValue())
 					{
-						if (ini.is_value("nickname"))
+						if (ini.IsValue("nickname"))
 						{
-							itemname = CreateID(ini.get_value_string(0));
+							itemname = CreateID(ini.GetValueString(0));
 						}
-						else if (ini.is_value("ammo_limit"))
+						else if (ini.IsValue("ammo_limit"))
 						{
 							valid = true;
-							itemlimit = ini.get_value_int(0);
+							itemlimit = ini.GetValueInt(0);
 						}
 					}
 
@@ -596,5 +578,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->versionMinor(PluginMinorVersion::VERSION_00);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
+	pi->emplaceHook(HookedCall::FLHook__LoadCharacterSettings, &LoadCharacterSettings, HookStep::After);
+	pi->emplaceHook(HookedCall::IServerImpl__BaseEnter, &OnBaseEnterBefore);
 	pi->emplaceHook(HookedCall::IServerImpl__BaseEnter, &OnBaseEnter, HookStep::After);
 }

@@ -26,6 +26,7 @@
 #include "RPC/Packet.h"
 #include "Decomp/MsvcrtCompat.h"
 #include "ServerInternal.h"
+#include "ServerPluginApi.h"
 #include "Space/SrvGameObject.h"
 #include "Resources/StringIDs.h"
 #include "Common/RichText.h"
@@ -1242,6 +1243,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_SAVE, &saveEvent);
     if (SinglePlayer())
         Server_SaveSinglePlayerState(&writer);
+    ServerPluginsCharacterSave(ClientID, out);
 
     if (!writer.Close())
     {

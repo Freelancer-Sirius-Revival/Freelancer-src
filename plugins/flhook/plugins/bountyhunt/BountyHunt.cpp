@@ -38,22 +38,33 @@ namespace Plugins::BountyHunt
 	const std::unique_ptr<Global> global = std::make_unique<Global>();
 
 	/** @ingroup BountyHunt
-	 * @brief Removed an active bounty hunt
+	 * @brief Pays credits to a character, who may be offline. A failure goes to the console and the log.
 	 */
-	void RemoveBountyHunt(const BountyHunt& bounty)
+	bool Pay(const std::wstring& character, int cash)
 	{
-		auto it = global->bountyHunt.begin();
-		while (it != global->bountyHunt.end())
+		const auto payment = Hk::Player::AddCash(character, cash);
+		if (payment.has_error())
 		{
-			if (it->targetId == bounty.targetId && it->initiatorId == bounty.initiatorId)
-			{
-				it = global->bountyHunt.erase(it);
-			}
-			else
-			{
-				++it;
-			}
+			Console::ConWarn(std::format("bountyhunt: {} did not get {} credits: {}", wstos(character), cash, wstos(Hk::Err::ErrGetText(payment.error()))));
+			return false;
 		}
+		return true;
+	}
+
+	/** @ingroup BountyHunt
+	 * @brief Takes the bounties a condition fits out of the list, so that each one is paid once.
+	 */
+	template<typename Condition>
+	std::vector<BountyHunt> TakeBounties(Condition condition)
+	{
+		std::vector<BountyHunt> taken;
+		std::erase_if(global->bountyHunt, [&taken, &condition](const BountyHunt& bounty) {
+			if (!condition(bounty))
+				return false;
+			taken.push_back(bounty);
+			return true;
+		});
+		return taken;
 	}
 
 	/** @ingroup BountyHunt
@@ -64,44 +75,29 @@ namespace Plugins::BountyHunt
 		if (global->bountyHunt.begin() != global->bountyHunt.end())
 		{
 			PrintUserCmdText(client, L"Offered Bounty Hunts:");
-			for (auto const& [targetId, initiatorId, target, initiator, cash, end] : global->bountyHunt)
+			const mstime now = Hk::Time::GetUnixMiliseconds();
+			for (auto const& [targetId, target, initiator, cash, end] : global->bountyHunt)
 			{
-				PrintUserCmdText(
-				    client, std::format(L"Kill {} and earn {} credits ({} minutes left)", target, cash, ((end - Hk::Time::GetUnixSeconds()) / 60)));
+				PrintUserCmdText(client, std::format(L"Kill {} and earn {} credits ({} minutes left)", target, cash, end > now ? (end - now) / 60000 : 0));
 			}
 		}
 	}
 
 	/** @ingroup BountyHunt
-	 * @brief User Command for /bountyhunt. Creates a bounty against a specified player.
+	 * @brief Charges the player and creates the bounty.
 	 */
-	void UserCmdBountyHunt(ClientId& client, const std::wstring& param)
+	void CreateBounty(ClientId client, ClientId targetId, const std::wstring& target, uint prize, const std::wstring& timeString)
 	{
-		if (!global->config->enableBountyHunt)
-			return;
-
-		const std::wstring target = GetParam(param, ' ', 0);
-		const uint prize = MultiplyUIntBySuffix(GetParam(param, ' ', 1));
-		const std::wstring timeString = GetParam(param, ' ', 2);
-		if (!target.length() || prize == 0)
-		{
-			PrintUserCmdText(client, L"Usage: /bountyhunt <playername> <credits> <time>");
-			PrintBountyHunts(client);
-			return;
-		}
-
 		uint time = wcstol(timeString.c_str(), nullptr, 10);
-		const auto targetId = Hk::Client::GetClientIdFromCharName(target);
 
-		int rankTarget = Hk::Player::GetRank(targetId.value()).value();
-
-		if (targetId == UINT_MAX || Hk::Client::IsInCharSelectMenu(targetId.value()))
+		const auto rankTarget = Hk::Player::GetRank(targetId);
+		if (rankTarget.has_error())
 		{
 			PrintUserCmdText(client, std::format(L"{} is not online.", target));
 			return;
 		}
 
-		if (rankTarget < global->config->levelProtect)
+		if (rankTarget.value() < global->config->levelProtect)
 		{
 			PrintUserCmdText(client, L"Low level players may not be hunted.");
 			return;
@@ -117,36 +113,80 @@ namespace Plugins::BountyHunt
 			time = global->config->defaultHuntTime;
 		}
 
-		if (uint clientCash = Hk::Player::GetCash(client).value(); clientCash < prize)
+		const auto initiator = Hk::Client::GetCharacterNameByID(client);
+		if (initiator.has_error())
+		{
+			PrintUserCmdText(client, Hk::Err::ErrGetText(initiator.error()));
+			return;
+		}
+
+		const auto clientCash = Hk::Player::GetCash(client);
+		if (clientCash.has_error())
+		{
+			PrintUserCmdText(client, Hk::Err::ErrGetText(clientCash.error()));
+			return;
+		}
+
+		if (clientCash.value() < prize)
 		{
 			PrintUserCmdText(client, L"You do not possess enough credits.");
 			return;
 		}
 
+		// Decomp port: by name, since the initiator may have left and somebody else may use his client id.
 		for (const auto& bh : global->bountyHunt)
 		{
-			if (bh.initiatorId == client && bh.targetId == targetId)
+			if (bh.initiator == initiator.value() && bh.targetId == targetId)
 			{
 				PrintUserCmdText(client, L"You already have a bounty on this player.");
 				return;
 			}
 		}
 
-		Hk::Player::RemoveCash(client, prize);
-		const std::wstring initiator = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
+		if (const auto removal = Hk::Player::RemoveCash(client, prize); removal.has_error())
+		{
+			PrintUserCmdText(client, Hk::Err::ErrGetText(removal.error()));
+			return;
+		}
 
 		BountyHunt bh;
-		bh.initiatorId = client;
 		bh.end = Hk::Time::GetUnixMiliseconds() + (static_cast<mstime>(time) * 60000);
-		bh.initiator = initiator;
-		bh.cash = prize;
+		bh.initiator = initiator.value();
+		bh.cash = static_cast<int>(prize);
 		bh.target = target;
-		bh.targetId = targetId.value();
+		bh.targetId = targetId;
 
 		global->bountyHunt.push_back(bh);
 
 		Hk::Message::MsgU(
 		    bh.initiator + L" offers " + std::to_wstring(bh.cash) + L" credits for killing " + bh.target + L" in " + std::to_wstring(time) + L" minutes.");
+	}
+
+	/** @ingroup BountyHunt
+	 * @brief User Command for /bountyhunt. Creates a bounty against a specified player.
+	 */
+	void UserCmdBountyHunt(ClientId& client, const std::wstring& param)
+	{
+		if (!global->config->enableBountyHunt)
+			return;
+
+		const std::wstring target = GetParam(param, ' ', 0);
+		const uint prize = MultiplyUIntBySuffix(GetParam(param, ' ', 1));
+		if (!target.length() || prize == 0)
+		{
+			PrintUserCmdText(client, L"Usage: /bountyhunt <playername> <credits> <time>");
+			PrintBountyHunts(client);
+			return;
+		}
+
+		const auto targetId = Hk::Client::GetClientIdFromCharName(target);
+		if (targetId.has_error())
+		{
+			PrintUserCmdText(client, std::format(L"{} is not online.", target));
+			return;
+		}
+
+		CreateBounty(client, targetId.value(), ToWCharSafe(Players.GetActiveCharacterName(targetId.value())), prize, GetParam(param, ' ', 2));
 	}
 
 	/** @ingroup BountyHunt
@@ -158,9 +198,8 @@ namespace Plugins::BountyHunt
 			return;
 
 		const std::wstring target = GetParam(param, ' ', 0);
-		const std::wstring credits = GetParam(param, ' ', 1);
-		const std::wstring time = GetParam(param, ' ', 2);
-		if (!target.length() || !credits.length())
+		const uint prize = MultiplyUIntBySuffix(GetParam(param, ' ', 1));
+		if (!target.length() || prize == 0)
 		{
 			PrintUserCmdText(client, L"Usage: /bountyhuntid <id> <credits> <time>");
 			PrintBountyHunts(client);
@@ -174,9 +213,7 @@ namespace Plugins::BountyHunt
 			return;
 		}
 
-		const std::wstring charName = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(clientTarget));
-		const auto paramNew = std::wstring(charName + L" " + credits + L" " + time);
-		UserCmdBountyHunt(client, paramNew);
+		CreateBounty(client, clientTarget, ToWCharSafe(Players.GetActiveCharacterName(clientTarget)), prize, GetParam(param, ' ', 2));
 	}
 
 	/** @ingroup BountyHunt
@@ -184,25 +221,13 @@ namespace Plugins::BountyHunt
 	 */
 	void BhTimeOutCheck()
 	{
-		auto bounty = global->bountyHunt.begin();
-
-		while (bounty != global->bountyHunt.end())
+		const mstime now = Hk::Time::GetUnixMiliseconds();
+		for (const auto& bounty : TakeBounties([now](const BountyHunt& bh) { return bh.end < now; }))
 		{
-			if (bounty->end < Hk::Time::GetUnixMiliseconds())
-			{
-				if (const auto cashError = Hk::Player::AddCash(bounty->target, bounty->cash); cashError.has_error())
-				{
-					Console::ConWarn(wstos(Hk::Err::ErrGetText(cashError.error())));
-					return;
-				}
-
-				Hk::Message::MsgU(bounty->target + L" was not hunted down and earned " + std::to_wstring(bounty->cash) + L" credits.");
-				bounty = global->bountyHunt.erase(bounty);
-			}
+			if (Pay(bounty.target, bounty.cash))
+				Hk::Message::MsgU(bounty.target + L" was not hunted down and earned " + std::to_wstring(bounty.cash) + L" credits.");
 			else
-			{
-				++bounty;
-			}
+				Pay(bounty.initiator, bounty.cash);
 		}
 	}
 
@@ -211,37 +236,24 @@ namespace Plugins::BountyHunt
 	 */
 	void BillCheck(ClientId& client, ClientId& killer)
 	{
-		for (auto& bounty : global->bountyHunt)
+		if (killer == 0 || client == killer)
 		{
-			if (bounty.targetId == client)
+			for (const auto& bounty : global->bountyHunt)
 			{
-				if (killer == 0 || client == killer)
-				{
+				if (bounty.targetId == client)
 					Hk::Message::MsgU(L"The hunt for " + bounty.target + L" still goes on.");
-					continue;
-				}
-
-				if (std::wstring winnerCharacterName = reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(killer)); !winnerCharacterName.empty())
-				{
-					if (const auto cashError = Hk::Player::AddCash(winnerCharacterName, bounty.cash); cashError.has_error())
-					{
-						Console::ConWarn(wstos(Hk::Err::ErrGetText(cashError.error())));
-						return;
-					}
-					Hk::Message::MsgU(winnerCharacterName + L" has killed " + bounty.target + L" and earned " + std::to_wstring(bounty.cash) + L" credits.");
-				}
-				else
-				{
-					if (const auto cashError = Hk::Player::AddCash(bounty.initiator, bounty.cash); cashError.has_error())
-					{
-						Console::ConWarn(wstos(Hk::Err::ErrGetText(cashError.error())));
-						return;
-					}
-				}
-				RemoveBountyHunt(bounty);
-				BillCheck(killer, killer);
-				break;
 			}
+			return;
+		}
+
+		// Decomp port: the killer gets every bounty on the victim.
+		const auto winner = Hk::Client::GetCharacterNameByID(killer);
+		for (const auto& bounty : TakeBounties([client](const BountyHunt& bh) { return bh.targetId == client; }))
+		{
+			if (winner.has_value() && Pay(winner.value(), bounty.cash))
+				Hk::Message::MsgU(winner.value() + L" has killed " + bounty.target + L" and earned " + std::to_wstring(bounty.cash) + L" credits.");
+			else
+				Pay(bounty.initiator, bounty.cash);
 		}
 	}
 
@@ -261,20 +273,20 @@ namespace Plugins::BountyHunt
 
 	void checkIfPlayerFled(ClientId& client)
 	{
-		for (auto& it : global->bountyHunt)
+		for (const auto& bounty : TakeBounties([client](const BountyHunt& bh) { return bh.targetId == client; }))
 		{
-			if (it.targetId == client)
-			{
-				if (const auto cashError = Hk::Player::AddCash(it.initiator, it.cash); cashError.has_error())
-				{
-					Console::ConWarn(wstos(Hk::Err::ErrGetText(cashError.error())));
-					return;
-				}
-				Hk::Message::MsgU(L"The coward " + it.target + L" has fled. " + it.initiator + L" has been refunded.");
-				RemoveBountyHunt(it);
-				return;
-			}
+			if (Pay(bounty.initiator, bounty.cash))
+				Hk::Message::MsgU(L"The coward " + bounty.target + L" has fled. " + bounty.initiator + L" has been refunded.");
 		}
+	}
+
+	/** @ingroup BountyHunt
+	 * @brief Hook for the end of the server. The bounties are only in memory, so the initiators get their credits back.
+	 */
+	void Shutdown()
+	{
+		for (const auto& bounty : TakeBounties([](const BountyHunt&) { return true; }))
+			Pay(bounty.initiator, bounty.cash);
 	}
 
 	/** @ingroup BountyHunt
@@ -332,4 +344,5 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
 	pi->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
 	pi->emplaceHook(HookedCall::IServerImpl__CharacterSelect, &CharacterSelect, HookStep::After);
+	pi->emplaceHook(HookedCall::IServerImpl__Shutdown, &Shutdown);
 }

@@ -159,7 +159,7 @@ The accounts of a multiplayer server are folders in `Accts\MultiPlayer` of the s
 - A missing folder is created when the login carries the create flag and the server allows new players (FLServer's "Allow new players"). Otherwise the status is `LOGIN_NO_ACCOUNT`.
 - The `name` file in the folder holds the account name. A name that does not match gives `LOGIN_NO_ACCOUNT`.
 - A `banned` file marks the account as banned and an `admin` file gives it admin rights. [[CAccount::InitFromFolder]] reads both when [[PlayerDB::Init]] indexes the folders at server start. Admin rights allow universe chat and, on a decomp server, the `/teleport` command ([Nav map teleport](#/guide/dormant-features?section=nav-map-teleport-nav-map-teleport)).
-- Each `.fl` file in the folder is one character.
+- Each `.fl` file in the folder is one character. [[PlayerDB::Init]] needs the names of all characters. [[CharacterNameIndex]] keeps them in `character_names.txt` beside the account folders, with the size and the time of each file, so only files that are new or have changed are opened (`[Accounts] character_name_index`, on by default).
 
 [[PlayerData::LoginAccount]] refuses a locked or banned account. Otherwise it stores the client ID in the slot and in the account, which marks the slot as occupied, and loads the account's characters. On an accepted login `Server.dll` resets the session's anticheat state, sends `PLAYER_LOGIN` to the controllers and counts the login. `RemoteClient.dll` notes the accepted status as it sends the response ([[CClientImpl::SendServerLoginResponse]]): from then on the connection accepts every client packet type and no longer counts as pending.
 
@@ -290,7 +290,7 @@ A ban takes effect at the next login (`LOGIN_BANNED`). A kicked player that is n
 | FLServer.cfg password | none | DirectPlay session password |
 | FLServer.cfg allow new players | on | A login without an account folder creates one |
 | `motd.dat` | - | Message of the day sent at each connect |
-| `[Connections]` in `decomp_extended.ini` | 15 s login time, 3 pending per address, 16 connections per address, 16 pending, block after 3 login timeouts for 60 s, signed session | [Pending connections](../security.md#pending-connections-and-login-timeouts), [DirectPlay signing](../security.md#directplay-signing), [reference](../ini/decomp_extended.md#connections) |
+| `[Connections]` in `decomp_extended.ini` | 15 s login time, 3 pending per address, 16 connections per address, 16 pending, block after 3 login timeouts for 60 s, signed session, 1000 messages per second and client | [Pending connections](../security.md#pending-connections-and-login-timeouts), [DirectPlay signing](../security.md#directplay-signing), [reference](../ini/decomp_extended.md#connections) |
 | `[Accounts] max_characters` | 5 | Characters per account, the same value on client and server ([reference](../ini/decomp_extended.md#accounts)) |
 
 [Server configuration](../ini/server.md#other-startup-configuration-that-is-not-ini) documents `FLServer.cfg` and `motd.dat`. The client ID range (1–128), the DirectPlay timeouts and the client's 60 s wait are constants in the code.

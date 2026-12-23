@@ -17,7 +17,7 @@
 CClientImpl g_Client;
 
 CClientImpl::CClientImpl()
-    : m_PacketFactory(nullptr), m_Host(nullptr), m_ClientProxies{}, m_NumClients(0) {}
+    : m_PacketFactory(nullptr), m_Host(nullptr), m_ClientProxies{}, m_NumClients(0), m_DelayedLogouts{} {}
 CClientImpl::~CClientImpl() {}
 
 void CClientImpl::SendCommonFireWeapon(unsigned int clientID, const FireWeaponInfo& info)

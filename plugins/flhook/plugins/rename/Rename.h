@@ -21,8 +21,8 @@ namespace Plugins::Rename
 		std::wstring charName;
 		std::wstring newCharName;
 
-		std::string sourceFile;
-		std::string destFile;
+		//! The price, taken after the rename
+		uint cost = 0;
 	};
 
 	//! Struct to hold a pending move of a character to a new account
@@ -31,8 +31,8 @@ namespace Plugins::Rename
 		std::wstring destinationCharName;
 		std::wstring movingCharName;
 
-		std::string sourceFile;
-		std::string destFile;
+		//! The price, taken from destinationCharName after the move
+		uint cost = 0;
 	};
 
 	//! A struct to hold all the tags
@@ -47,7 +47,10 @@ namespace Plugins::Rename
 
 		std::vector<TagData> tags;
 		std::vector<TagData>::iterator FindTag(const std::wstring& tag);
+		//! A tag that starts with this one, or that this one starts with
 		std::vector<TagData>::iterator FindTagPartial(const std::wstring& tag);
+		//! The tag at the start of a character's name
+		std::vector<TagData>::iterator FindTagOfName(const std::wstring& charName);
 	};
 
 	//! Config data for this plugin

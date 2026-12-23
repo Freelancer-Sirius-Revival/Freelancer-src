@@ -2,13 +2,6 @@
 
 #include "plugin.h"
 
-struct HookEntry
-{
-	FARPROC fpProc;
-	long dwRemoteAddress;
-	FARPROC fpOldProc;
-};
-
 struct CARGO_INFO
 {
 	uint iId;
@@ -161,38 +154,6 @@ struct BaseHealth
 {
 	float currentHealth;
 	float maxHealth;
-};
-
-struct PatchInfoEntry
-{
-	ulong pAddress;
-	void* pNewValue;
-	uint iSize;
-	void* pOldValue;
-	bool bAlloced;
-};
-
-struct PatchInfo
-{
-	const char* szBinName;
-	ulong pBaseAddress;
-
-	PatchInfoEntry piEntries[128];
-};
-
-struct DataMarketItem
-{
-	uint iArchId;
-	float fRep;
-};
-
-struct BaseInfo
-{
-	uint baseId;
-	std::string scBasename;
-	uint iObjectId;
-	bool bDestroyed;
-	std::list<DataMarketItem> lstMarketMisc;
 };
 
 struct GroupMember

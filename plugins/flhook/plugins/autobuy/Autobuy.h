@@ -58,6 +58,8 @@ namespace Plugins::Autobuy
 		std::map<uint, AutobuyInfo> autobuyInfo;
 		ReturnCode returnCode = ReturnCode::Default;
 		std::unordered_map<uint, int> ammoLimits;
+		// Decomp port: the player whose landing the server handles now, else 0.
+		uint landingClient = 0;
 	};
 
 } // namespace Plugins::Autobuy

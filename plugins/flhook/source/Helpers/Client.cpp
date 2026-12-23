@@ -159,7 +159,11 @@ namespace Hk::Client
 		if (!IsValidClientID(client))
 			return cpp::fail(Error::InvalidClientId);
 
-		return reinterpret_cast<const wchar_t*>(Players.GetActiveCharacterName(client));
+		// Decomp port: null in the character selection.
+		const wchar_t* name = Players.GetActiveCharacterName(client);
+		if (!name)
+			return cpp::fail(Error::CharacterNotSelected);
+		return name;
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -216,9 +220,13 @@ namespace Hk::Client
 
 	cpp::result<ClientId, Error> GetClientIdByShip(const ShipId ship)
 	{
-		if (auto foundClient = std::ranges::find_if(ClientInfo, [ship](const CLIENT_INFO& ci) { return ci.ship == ship; }); 
-			foundClient != ClientInfo.end())
-			return std::ranges::distance(ClientInfo.begin(), foundClient);
+		// Decomp port: asks the server's player list, so that an old ship id finds nobody.
+		PlayerData* playerDb = nullptr;
+		while (ship && (playerDb = Players.TraverseActive(playerDb)))
+		{
+			if (playerDb->ShipObjectID == ship)
+				return playerDb->ClientID;
+		}
 
 		return cpp::fail(Error::InvalidShip);
 	}
@@ -228,13 +236,20 @@ namespace Hk::Client
 	// Decomp port: the account's folder name, the last part of the folder the server keeps for it.
 	std::wstring GetAccountDirName(const CAccount* acc)
 	{
-		if (!acc || acc->DirectoryPath.empty())
+		if (!acc)
 			return L"";
+		// The server keeps the folder only after a login; its name is the hash of the account's name.
+		if (acc->DirectoryPath.empty())
+		{
+			std::array<char, MAX_PATH> dirName {};
+			DecompApi::Server().GetCharacterFileName(acc->Name.c_str(), dirName.data(), dirName.size());
+			return stows(dirName.data());
+		}
 
-		std::string dir = acc->DirectoryPath;
-		while (!dir.empty() && (dir.back() == '\\' || dir.back() == '/'))
-			dir.pop_back();
-		return stows(dir.substr(dir.find_last_of("\\/") + 1));
+		// Decomp port: the server names the folder of an account like the file of a character.
+		char dir[MAX_PATH] = "";
+		DecompApi::Server().GetCharacterFileName(acc->Name.c_str(), dir, sizeof(dir));
+		return stows(dir);
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -271,12 +286,10 @@ namespace Hk::Client
 
 	cpp::result<const std::wstring, Error> GetBaseNickByID(uint baseId)
 	{
-		std::string base;
-		base.resize(1024);
-		pub::GetBaseNickname(base.data(), base.capacity(), baseId);
-		base.resize(1024); // Without calling another core function will result in length not being updated
+		char base[1024] = "";
+		pub::GetBaseNickname(base, sizeof(base), baseId);
 
-		if (base.empty())
+		if (!base[0])
 			return cpp::fail(Error::InvalidBase);
 
 		return stows(base);
@@ -286,12 +299,10 @@ namespace Hk::Client
 
 	cpp::result<const std::wstring, Error> GetSystemNickByID(uint systemId)
 	{
-		std::string system;
-		system.resize(1024);
-		pub::GetSystemNickname(system.data(), system.capacity(), systemId);
-		system.resize(1024); // Without calling another core function will result in length not being updated
+		char system[1024] = "";
+		pub::GetSystemNickname(system, sizeof(system), systemId);
 
-		if (system.empty())
+		if (!system[0])
 			return cpp::fail(Error::InvalidSystem);
 		
 		return stows(system);
@@ -311,28 +322,22 @@ namespace Hk::Client
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-#if FLHOOK_PORT_FULL
 	cpp::result<void, Error> LockAccountAccess(CAccount* acc, bool bKick)
 	{
-		const std::array<char, 1> jmp = {'\xEB'};
-		const std::array<char, 1> jbe = {'\x76'};
-
 		const auto accountId = GetAccountID(acc);
 		if (accountId.has_error())
 			return cpp::fail(accountId.error());
 
+		if (!bKick)
+		{
+			acc->Locked = true;
+			return {};
+		}
+
 		CaseInsensitiveWString flStr(accountId.value().c_str());
-
-		if (!bKick)
-			WriteProcMem((void*)0x06D52A6A, jmp.data(), 1);
-
 		Players.LockAccountAccess(flStr); // also kicks player on this account
-		if (!bKick)
-			WriteProcMem((void*)0x06D52A6A, jbe.data(), 1);
-
 		return {};
 	}
-#endif
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -357,22 +362,6 @@ namespace Hk::Client
 	}
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-#if FLHOOK_PORT_FULL
-	cpp::result<IObjInspectImpl*, Error> GetInspect(ClientId client)
-	{
-		uint ship;
-		pub::Player::GetShip(client, ship);
-		uint iDunno;
-		IObjInspectImpl* inspect;
-		if (!GetShipInspect(ship, inspect, iDunno))
-			return cpp::fail(Error::InvalidShip);
-		else
-			return inspect;
-	}
-#endif
-
-	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
 	EngineState GetEngineState(ClientId client)
 	{
 		if (ClientInfo[client].bTradelane)
@@ -389,65 +378,53 @@ namespace Hk::Client
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-#if FLHOOK_PORT_FULL
+	// Decomp port: by the class of the archetype. FLHook compared the addresses of Common.dll's class tables.
 	EquipmentType GetEqType(Archetype::Equipment* eq)
 	{
-		uint iVFTableMine = (uint)hModCommon + ADDR_COMMON_VFTABLE_MINE;
-		uint iVFTableCM = (uint)hModCommon + ADDR_COMMON_VFTABLE_CM;
-		uint iVFTableGun = (uint)hModCommon + ADDR_COMMON_VFTABLE_GUN;
-		uint iVFTableShieldGen = (uint)hModCommon + ADDR_COMMON_VFTABLE_SHIELDGEN;
-		uint iVFTableThruster = (uint)hModCommon + ADDR_COMMON_VFTABLE_THRUSTER;
-		uint iVFTableShieldBat = (uint)hModCommon + ADDR_COMMON_VFTABLE_SHIELDBAT;
-		uint iVFTableNanoBot = (uint)hModCommon + ADDR_COMMON_VFTABLE_NANOBOT;
-		uint iVFTableMunition = (uint)hModCommon + ADDR_COMMON_VFTABLE_MUNITION;
-		uint iVFTableEngine = (uint)hModCommon + ADDR_COMMON_VFTABLE_ENGINE;
-		uint iVFTableScanner = (uint)hModCommon + ADDR_COMMON_VFTABLE_SCANNER;
-		uint iVFTableTractor = (uint)hModCommon + ADDR_COMMON_VFTABLE_TRACTOR;
-		uint iVFTableLight = (uint)hModCommon + ADDR_COMMON_VFTABLE_LIGHT;
-
-		uint iVFTable = *((uint*)eq);
-		if (iVFTable == iVFTableGun)
-		{
-			Archetype::Gun const* gun = (Archetype::Gun*)eq;
-			Archetype::Equipment* eqAmmo = Archetype::GetEquipment(gun->iProjectileArchId);
-			int iMissile;
-			memcpy(&iMissile, (char*)eqAmmo + 0x90, 4);
-			uint iGunType = gun->get_hp_type_by_index(0);
-			if (iGunType == 36)
-				return ET_TORPEDO;
-			else if (iGunType == 35)
-				return ET_CD;
-			else if (iMissile)
-				return ET_MISSILE;
-			else
-				return ET_GUN;
-		}
-		else if (iVFTable == iVFTableCM)
-			return ET_CM;
-		else if (iVFTable == iVFTableShieldGen)
-			return ET_SHIELDGEN;
-		else if (iVFTable == iVFTableThruster)
-			return ET_THRUSTER;
-		else if (iVFTable == iVFTableShieldBat)
-			return ET_SHIELDBAT;
-		else if (iVFTable == iVFTableNanoBot)
-			return ET_NANOBOT;
-		else if (iVFTable == iVFTableMunition)
-			return ET_MUNITION;
-		else if (iVFTable == iVFTableMine)
-			return ET_MINE;
-		else if (iVFTable == iVFTableEngine)
-			return ET_ENGINE;
-		else if (iVFTable == iVFTableLight)
-			return ET_LIGHT;
-		else if (iVFTable == iVFTableScanner)
-			return ET_SCANNER;
-		else if (iVFTable == iVFTableTractor)
-			return ET_TRACTOR;
-		else
+		if (!eq)
 			return ET_OTHER;
+
+		switch (eq->GetClassType())
+		{
+			case Archetype::A_CLASS_GUN: {
+				const auto* gun = static_cast<const Archetype::CGunArchetype*>(eq);
+				const auto type = gun->GetNumberOfHPTypes() > 0 ? gun->GetHPTypeByIndex(0) : HP_TYPE_NONE;
+				if (type == HP_TYPE_TORPEDO_SPECIAL1)
+					return ET_TORPEDO;
+				if (type == HP_TYPE_TORPEDO_SPECIAL2)
+					return ET_CD;
+
+				const auto* ammo = Archetype::GetEquipment(gun->ProjectileArchetype.ID);
+				if (ammo && ammo->GetClassType() == Archetype::A_CLASS_MUNITION && static_cast<const Archetype::CMunitionArchetype*>(ammo)->IsGuided())
+					return ET_MISSILE;
+				return ET_GUN;
+			}
+			case Archetype::A_CLASS_COUNTER_MEASURE_DROPPER:
+				return ET_CM;
+			case Archetype::A_CLASS_SHIELD_GENERATOR:
+				return ET_SHIELDGEN;
+			case Archetype::A_CLASS_THRUSTER:
+				return ET_THRUSTER;
+			case Archetype::A_CLASS_SHIELD_BATTERY:
+				return ET_SHIELDBAT;
+			case Archetype::A_CLASS_REPAIR_KIT:
+				return ET_NANOBOT;
+			case Archetype::A_CLASS_MUNITION:
+				return ET_MUNITION;
+			case Archetype::A_CLASS_MINE_DROPPER:
+				return ET_MINE;
+			case Archetype::A_CLASS_ENGINE:
+				return ET_ENGINE;
+			case Archetype::A_CLASS_LIGHT:
+				return ET_LIGHT;
+			case Archetype::A_CLASS_SCANNER:
+				return ET_SCANNER;
+			case Archetype::A_CLASS_TRACTOR:
+				return ET_TRACTOR;
+			default:
+				return ET_OTHER;
+		}
 	}
-#endif
 
 	uint ExtractClientID(const std::variant<uint, std::wstring>& player)
 	{

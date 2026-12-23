@@ -79,7 +79,9 @@ the rest of the block.
 - a packet type that no client sends: GFREQUESTSHIPINFO, DBGCREATESHIP, DBGLOADSYSTEM,
   DBGDESTROYOBJECT, DBGCONSOLE, DBGFREESYSTEM, DBGRELOCATE_SHIP or TRADERESPONSE,
 - a packet other than LOGIN before the server has accepted the login,
-- an unknown packet type, a single left-over byte, or a packet that the decoder refuses.
+- an unknown packet type, a single left-over byte, or a packet that the decoder refuses,
+- more messages than the [limit](security.md#pending-connections-and-login-timeouts), on average over
+  10 seconds.
 
 After a disconnect through `IClient::DisconnectClient` the server reads nothing more from this
 client. After `ForceClientLogout`, or `PushToClient` without a packet, it still reads the messages

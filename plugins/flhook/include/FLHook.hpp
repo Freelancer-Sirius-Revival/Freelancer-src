@@ -58,40 +58,6 @@ class DLL Console
 	static void ConDebug(const std::string& str);
 };
 
-#if FLHOOK_PORT_FULL
-class DLL DataManager : public Singleton<DataManager>
-{
-  private:
-	std::string dataPath;
-	std::map<EquipId, Light> lights;
-
-  public:
-	DataManager()
-	{
-		INI_Reader ini;
-		ini.open("freelancer.ini", false);
-		ini.find_header("Freelancer");
-		while (ini.read_value())
-		{
-			if (ini.is_value("data path"))
-			{
-				dataPath = ini.get_value_string();
-				break;
-			}
-		}
-		ini.close();
-	};
-	DataManager(const DataManager&) = delete;
-
-#ifdef FLHOOK
-	void LoadLights();
-#endif
-
-	// Lights
-	const std::map<EquipId, Light>& GetLights() const;
-	cpp::result<const Light&, Error> FindLightByHash(EquipId hash) const;
-};
-#endif
 
 DLL std::string IniGetS(const std::string& scFile, const std::string& scApp, const std::string& scKey, const std::string& scDefault);
 DLL int IniGetI(const std::string& scFile, const std::string& scApp, const std::string& scKey, int iDefault);
@@ -108,16 +74,6 @@ DLL void ini_get_wstring(INI_Reader& ini, std::wstring& wscValue);
 DLL std::wstring GetTimeString(bool bLocalTime);
 DLL std::string GetUserFilePath(const std::variant<uint, std::wstring>& player, const std::string& scExtension);
 DLL void AddLog(LogType LogType, LogLevel lvl, const std::string& str);
-
-// variables
-extern DLL HANDLE hProcFL;
-extern DLL HMODULE hModServer;
-extern DLL HMODULE hModCommon;
-extern DLL HMODULE hModRemoteClient;
-extern DLL HMODULE hModDPNet;
-extern DLL HMODULE hModDaLib;
-extern DLL HMODULE hModContent;
-extern DLL FARPROC fpOldUpdate;
 
 // A base class/struct used for denoting that a class can be scanned.
 // Reflectable values are int, uint, bool, float, string, Reflectable, and std::vectors of the previous types.
@@ -271,6 +227,8 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 	struct Socket final : Reflectable
 	{
 		bool activated = false;
+		//! Decomp port: the local IPv4 address the sockets listen on; 0.0.0.0 for all.
+		std::string bindAddress = "0.0.0.0";
 		int port = 1919;
 		int wPort = 1920;
 		int ePort = 1921;
@@ -621,6 +579,7 @@ class CCmds
 	void CmdXGetPlayers();
 	void CmdGetPlayerIds();
 	void CmdHelp();
+	void CmdRehash();
 	void CmdGetAccountDirName(const std::variant<uint, std::wstring>& player);
 	void CmdGetCharFileName(const std::variant<uint, std::wstring>& player);
 	void CmdIsOnServer(const std::wstring& player);
@@ -690,6 +649,10 @@ class CSocket final : public CCmds
 		bAuthed = false;
 		bEventMode = false;
 		bUnicode = false;
+		bEncrypted = false;
+		bfc = nullptr;
+		s = INVALID_SOCKET;
+		rights = 0;
 	}
 	DLL void DoPrint(const std::string& text) override;
 	DLL std::wstring GetAdminName() override;
@@ -708,9 +671,6 @@ DLL void UserCmd_SetDieMsg(ClientId& client, const std::wstring& wscParam);
 DLL void UserCmd_SetChatFont(ClientId& client, const std::wstring& wscParam);
 DLL void PrintUserCmdText(ClientId client, const std::wstring& text);
 DLL void PrintLocalUserCmdText(ClientId client, const std::wstring& wscMsg, float fDistance);
-
-DLL extern bool g_NonGunHitsBase;
-DLL extern float g_LastHitPts;
 
 // namespaces
 namespace IServerImplHook
@@ -738,23 +698,9 @@ struct DLL CoreGlobals : Singleton<CoreGlobals>
 	uint playerCount;
 	bool disableNpcs;
 
-	std::list<BaseInfo> allBases;
-
 	bool flhookReady;
 };
 
-#if FLHOOK_PORT_FULL
-extern DLL CDPServer* cdpSrv;
-extern DLL _GetShipInspect GetShipInspect;
-extern DLL char* g_FLServerDataPtr;
-extern DLL CDPClientProxy** clientProxyArray;
-extern DLL void* pClient;
-extern DLL _RCSendChatMsg RCSendChatMsg;
-extern DLL _CRCAntiCheat CRCAntiCheat;
-extern DLL IClientImpl* FakeClient;
-extern DLL IClientImpl* HookClient;
-extern DLL char* OldClient;
-#endif
 
 extern DLL std::array<CLIENT_INFO, MaxClientId + 1> ClientInfo;
 

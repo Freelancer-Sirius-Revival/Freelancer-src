@@ -4,6 +4,7 @@
 
 #include "Global.hpp"
 #include "DecompApi.hpp"
+#include "Features/Mail.hpp"
 #include "RemoteClient/RemoteClient.h"
 
 #include <random>
@@ -12,12 +13,10 @@ namespace IServerImplHook
 {
 	Timer g_Timers[] = {
 	    {ProcessPendingCommands, 50},
-#if FLHOOK_PORT_FULL
 	    {TimerCheckKick, 1000},
 	    {TimerNPCAndF1Check, 50},
 	    {TimerCheckResolveResults, 0},
 	    {TimerTempBanCheck, 15000},
-#endif
 	};
 
 	void Update__Inner()
@@ -55,11 +54,11 @@ namespace IServerImplHook
 			}
 		}
 
-		// Decomp port: the server load and player count FLHook read from FLServer's data have no
-		// counterpart in the plugin interface yet; they stay 0.
 		auto globals = CoreGlobals::i();
-		globals->serverLoadInMs = 0;
+		globals->serverLoadInMs = DecompApi::Server().GetFrameTime();
 		globals->playerCount = 0;
+		for (uint client = DecompApi::Server().NextPlayer(0); client; client = DecompApi::Server().NextPlayer(client))
+			globals->playerCount++;
 	}
 
 	CInGame g_Admin;
@@ -92,7 +91,8 @@ namespace IServerImplHook
 			}
 			else if (Hk::Client::IsValidClientID(fromId))
 			{
-				chatData->characterName = Hk::Client::GetCharacterNameByID(fromId).value();
+				const auto name = Hk::Client::GetCharacterNameByID(fromId);
+				chatData->characterName = name.has_error() ? L"" : name.value();
 			}
 			else
 			{
@@ -128,7 +128,8 @@ namespace IServerImplHook
 					return false;
 				}
 
-				if (buffer.length() == 2 || buffer[2] == ' ')
+				// Decomp port: the line "/" has no third character.
+				if (buffer.length() == 2 || (buffer.length() > 2 && buffer[2] == ' '))
 				{
 					if (buffer[1] == 'g')
 					{
@@ -157,7 +158,8 @@ namespace IServerImplHook
 				std::wstring accDirname = Hk::Client::GetAccountDirName(acc);
 				std::string adminFile = CoreGlobals::c()->accPath + wstos(accDirname) + "\\flhookadmin.ini";
 				WIN32_FIND_DATA fd;
-				HANDLE hFind = FindFirstFile(adminFile.c_str(), &fd);
+				// Decomp port: without an account folder the path would name a file for all accounts.
+				HANDLE hFind = accDirname.empty() ? INVALID_HANDLE_VALUE : FindFirstFile(adminFile.c_str(), &fd);
 				if (hFind != INVALID_HANDLE_VALUE)
 				{
 					if (FLHookConfig::c()->messages.echoCommands)
@@ -170,7 +172,7 @@ namespace IServerImplHook
 					FindClose(hFind);
 					g_Admin.ReadRights(adminFile);
 					g_Admin.client = fromId;
-					g_Admin.wscAdminName = ToWChar(Players.GetActiveCharacterName(fromId));
+					g_Admin.wscAdminName = chatData->characterName;
 					g_Admin.ExecuteCommandString(buffer.data() + 1);
 					return false;
 				}
@@ -275,13 +277,8 @@ bool OnConnect__Inner(ClientId client)
 			return false;
 		}
 
-		// If this client is in the anti-F1 timeout then force the disconnect.
-		if (ClientInfo[client].tmF1TimeDisconnect > Hk::Time::GetUnixMiliseconds())
-		{
-			// manual disconnect
-			ForceClientLogout(client);
-			return false;
-		}
+		// Decomp port: the server gives a client id to a new connection only after the delayed logout
+		// of its last player (HkIEngineDisconnect.cpp), so no newcomer has to be refused here.
 
 		ClientInfo[client].iConnects++;
 		ClearClientInfo(client);
@@ -319,6 +316,9 @@ void Startup__Inner()
 
 void Startup__InnerAfter()
 {
+	// Clean up any mail to chars that no longer exist
+	MailManager::i()->CleanUpOldMail();
+
 	Console::ConInfo("FLHook Ready");
 	Console::ConInfo("This port of FLHook exists only for feature parity and is no sign of further work on FLHook. "
 	                 "For new server extensions use a framework that is better integrated into the open-source game.");
@@ -345,11 +345,15 @@ namespace IServerImplHook
 
 namespace IServerImplHook
 {
-	void Shutdown()
+	void Shutdown_Before()
 	{
 		AddLog(LogType::Normal, LogLevel::Debug, "Shutdown()");
 
 		CallPluginsBefore<void>(HookedCall::IServerImpl__Shutdown);
+	}
+
+	void Shutdown_After()
+	{
 		Shutdown__InnerAfter();
 	}
 } // namespace IServerImplHook

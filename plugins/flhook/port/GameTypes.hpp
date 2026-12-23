@@ -11,10 +11,14 @@
 #include "Common/Archetype.h"
 #include "Common/CmnMisc.h"
 #include "Common/DamageList.h"
+#include "Common/EquipDesc.h"
 #include "Common/EquipmentArchetype.h"
+#include "Common/GoodList.h"
 #include "Common/INIReader.h"
 #include "Common/Universe.h"
+#include "Server/IServerImpl.h"
 #include "Server/IServerTypes.h"
+#include "Server/PlayerData.h"
 #include "Server/PlayerDB.h"
 #include "Server/Pub.h"
 
@@ -24,13 +28,8 @@
 inline PlayerDB& Players = g_Players;
 
 // Types FLHook's helper declarations name. The helpers that use them are not part of the port yet.
-struct IObjRW;
-struct IObjInspectImpl;
 struct CEqObj;
 struct CShip;
-class CFuse;
-using Fuse = CFuse;
-struct EquipDesc;
 
 // The original's containers. The decomp uses the standard library's.
 namespace st6
@@ -49,6 +48,26 @@ using CHAT_ID = ChatID;
 using SStartupInfo = StartupInfo;
 using INI_Reader = INIReader;
 using CHARACTER_ID = CharacterID;
+
+// The original's names for the records of a client's calls.
+using SLoginInfo = LoginInfo;
+using EFLConnection = FLConnection;
+using SCreateCharacterInfo = CreateCharacterInfo;
+using SGFGoodSellInfo = GFGoodSellInfo;
+using SSPObjUpdateInfo = SPObjUpdateInfo;
+using SSPMunitionCollisionInfo = SPMunitionCollisionInfo;
+using XSetTarget = SetTargetInfo;
+using XActivateEquip = ActivateEquipInfo;
+using XActivateCruise = ActivateCruiseInfo;
+using XActivateThrusters = ActivateThrustersInfo;
+using XGoTradelane = GoTradelaneInfo;
+using XTractorObjects = TractorObjectsInfo;
+using XJettisonCargo = JettisonCargoInfo;
+using BestPathInfo = BestPathRequest;
+
+// The original's names for the answer of a dock.
+using DOCK_HOST_RESPONSE = DockHostResponse;
+constexpr DOCK_HOST_RESPONSE PROCEED_DOCK = DOCK_HOST_RESPONSE_PROCEED;
 
 // The SDK's export marker, which FLHook's classes use.
 #define EXPORT __declspec(dllexport)

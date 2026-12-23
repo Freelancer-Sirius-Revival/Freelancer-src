@@ -1,0 +1,9 @@
+{
+    "availableRestarts": {
+        "bretonia": 500,
+        "costly": 90000
+    },
+    "enableRestartCost": true,
+    "maxCash": 5000,
+    "maxRank": 5
+}

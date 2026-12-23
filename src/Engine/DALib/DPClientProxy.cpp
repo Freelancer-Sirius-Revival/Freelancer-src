@@ -213,3 +213,12 @@ unsigned int CDPClientProxy::GetSendQBytes()
     const unsigned int serverSide = m_Owner != nullptr ? m_Owner->GetSendQBytes(this) : 0;
     return serverSide + (unsigned int)m_QueuedBytes;
 }
+
+void CDPClientProxy::GetAddress(wchar_t* address, unsigned int capacity)
+{
+    if (address == nullptr || capacity == 0)
+        return;
+    address[0] = L'\0';
+    if (m_Owner != nullptr)
+        m_Owner->GetClientAddress(this, address, capacity);
+}

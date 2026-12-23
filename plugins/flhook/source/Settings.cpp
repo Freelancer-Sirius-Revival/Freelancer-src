@@ -35,8 +35,10 @@ void LoadSettings()
 
 	// No Beam Bases
 	config.general.noBeamBasesHashed.clear();
-	for (const auto& base : config.general.noBeamBases)
+	for (auto base : config.general.noBeamBases)
 	{
+		// Decomp port: FLHook's own list has some nicknames in square brackets.
+		std::erase_if(base, [](char ch) { return ch == '[' || ch == ']'; });
 		config.general.noBeamBasesHashed.emplace_back(CreateID(base.c_str()));
 	}
 
@@ -49,9 +51,9 @@ void LoadSettings()
 REFL_AUTO(type(FLHookConfig::General), field(antiDockKill), field(antiF1), field(changeCruiseDisruptorBehaviour), field(debugMode), field(consoleWindow),
     field(disableCharfileEncryption), field(disconnectDelay), field(disableNPCSpawns), field(localTime), field(maxGroupSize), field(persistGroup),
     field(reservedSlots), field(torpMissileBaseDamageMultiplier), field(logPerformanceTimers), field(chatSuppressList), field(noPVPSystems),
-    field(antiBaseIdle), field(antiCharMenuIdle), field(noBeamBases));
+    field(antiBaseIdle), field(antiCharMenuIdle), field(noBeamBases), field(tempBansEnabled));
 REFL_AUTO(type(FLHookConfig::Plugins), field(loadAllPlugins), field(plugins));
-REFL_AUTO(type(FLHookConfig::Socket), field(activated), field(port), field(wPort), field(ePort), field(eWPort), field(encryptionKey), field(passRightsMap));
+REFL_AUTO(type(FLHookConfig::Socket), field(activated), field(bindAddress), field(port), field(wPort), field(ePort), field(eWPort), field(encryptionKey), field(passRightsMap));
 REFL_AUTO(type(FLHookConfig::Message), field(defaultLocalChat), field(echoCommands), field(suppressInvalidCommands), field(dieMsg), field(dockingMessages));
 REFL_AUTO(type(FLHookConfig::MsgStyle), field(msgEchoStyle), field(deathMsgStyle), field(deathMsgStyleSys), field(kickMsgPeriod), field(kickMsg),
     field(userCmdStyle), field(adminCmdStyle), field(deathMsgTextAdminKill), field(deathMsgTextPlayerKill), field(deathMsgTextSelfKill), field(deathMsgTextNPC),

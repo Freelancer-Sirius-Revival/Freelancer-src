@@ -13,6 +13,7 @@
 #include "DACOM/DACOM.h"
 #include "ConnectionTable.h"
 
+#include <algorithm>
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
@@ -35,16 +36,15 @@ namespace
         ~ClientProxyRegistryInit() { DeleteCriticalSection(&s_ClientProxiesCs); }
     } s_ClientProxyRegistryInit;
 
-    // The address the limits count a connect under: the remote IP address without the port, or
-    // "(unknown)" when DirectPlay gives none that reads as one.
-    std::string ConnectAddress(IDirectPlay8Address* address)
+    // The remote IP address without the port, or an empty text.
+    std::string RemoteAddressText(IDirectPlay8Address* address)
     {
         wchar_t buffer[64] = {};
         DWORD size = sizeof(buffer) - sizeof(wchar_t);
         DWORD type = 0;
         if (address == nullptr || FAILED(address->GetComponentByName(L"hostname", buffer, &size, &type)) ||
             type != DPNA_DATATYPE_STRING)
-            return "(unknown)";
+            return std::string();
 
         std::string text;
         for (const wchar_t* cursor = buffer; *cursor != L'\0'; ++cursor)
@@ -54,9 +54,17 @@ namespace
                                  (character >= L'A' && character <= L'F') || character == L'.' || character == L':' ||
                                  character == L'%';
             if (!allowed)
-                return "(unknown)";
+                return std::string();
             text += (char)character;
         }
+        return text;
+    }
+
+    // The address the limits count a connect under, or "(unknown)" when DirectPlay gives none that
+    // reads as one.
+    std::string ConnectAddress(IDirectPlay8Address* address)
+    {
+        std::string const text = RemoteAddressText(address);
         return text.empty() ? "(unknown)" : ConnectionAddressKey(text);
     }
 
@@ -474,6 +482,20 @@ unsigned int CDPServer::GetSendQBytes(CDPClientProxy* proxy)
     DWORD numMsgs = 0, numBytes = 0;
     m_Server->GetSendQueueInfo(proxy->m_PlayerID, &numMsgs, &numBytes, DPNGETSENDQUEUEINFO_PRIORITY_NORMAL);
     return numBytes;
+}
+
+void CDPServer::GetClientAddress(CDPClientProxy* proxy, wchar_t* address, unsigned int capacity)
+{
+    IDirectPlay8Address* remote = nullptr;
+    if (m_Server == nullptr || proxy == nullptr ||
+        FAILED(m_Server->GetClientAddress(proxy->m_PlayerID, &remote, 0)) || remote == nullptr)
+        return;
+    std::string const text = RemoteAddressText(remote);
+    remote->Release();
+    if (text.size() >= capacity)
+        return;
+    std::copy(text.begin(), text.end(), address);
+    address[text.size()] = L'\0';
 }
 
 // Retail: 0x065c5500

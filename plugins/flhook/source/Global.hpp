@@ -9,7 +9,6 @@ void FLHookShutdown();
 void LoadSettings();
 void ProcessPendingCommands();
 
-void PatchClientImpl();
 bool InitHookExports();
 void UnloadHookExports();
 void HookRehashed();
@@ -25,7 +24,8 @@ namespace IServerImplHook
 {
 	void Startup_Before();
 	void Startup_After(bool result);
-	void Shutdown();
+	void Shutdown_Before();
+	void Shutdown_After();
 	void Update_Before();
 	void Update_After();
 	void OnConnect_Before(ClientId client);
@@ -33,6 +33,27 @@ namespace IServerImplHook
 	// True: the server drops the line.
 	bool SubmitChat_Before(DecompServerSubmitChatArgs& args);
 	void SubmitChat_After(const DecompServerSubmitChatArgs& args);
+
+	// What the BEFORE step of a client's call decides: the server acts, the server's action is left out,
+	// or the call ends there and FLHook runs no AFTER step.
+	enum class CallStep
+	{
+		Run,
+		Skip,
+		End
+	};
+
+	struct ClientCallSteps
+	{
+		uint hook;
+		const char* name;
+		CallStep (*before)(const char* name, const DecompServerCallArgs& args);
+		void (*after)(const DecompServerCallArgs& args);
+	};
+	extern const std::array<ClientCallSteps, 26> ClientCalls;
+	// True: the server leaves out its action.
+	bool ClientCall_Before(const ClientCallSteps& call, const DecompServerCallArgs& args);
+	void ClientCall_After(const ClientCallSteps& call, const DecompServerCallArgs& args);
 } // namespace IServerImplHook
 
 namespace IChatHook
@@ -40,6 +61,19 @@ namespace IChatHook
 	// True: the server does not send the message.
 	bool Deliver(const DecompServerChatDeliverArgs& args);
 } // namespace IChatHook
+
+// Decomp port: FLHook's handlers of damage, death, docking and call signs.
+namespace IEngineHook
+{
+	// True: the server leaves out the damage.
+	bool ExplosionHit(const DecompServerDamageArgs& args);
+	bool AddDamageEntry_Before(DecompServerDamageArgs& args);
+	void AddDamageEntry_After(const DecompServerDamageArgs& args);
+	void ShipDestroyed(DecompServerShipDestroyedArgs& args);
+	void DockCall_Before(const DecompServerDockArgs& args);
+	void DockCall_After(const DecompServerDockArgs& args);
+	void CallSign(DecompServerCallSignArgs& args);
+} // namespace IEngineHook
 
 bool AllowPlayerDamage(ClientId client, ClientId clientTarget);
 
@@ -57,13 +91,6 @@ std::wstring ToLogString(const T& val)
 	return L"<undefined>";
 }
 
-// FuncCache
-namespace StartupCache
-{
-	void Init();
-	void Done();
-} // namespace StartupCache
-
 namespace Hk
 {
 	namespace Ini
@@ -72,13 +99,9 @@ namespace Hk
 		void CharacterInit();
 		void CharacterShutdown();
 		void CharacterClearClientInfo(ClientId client);
+		void CharacterSave(const DecompServerCharacterSaveArgs& args);
 		void CharacterSelect(CHARACTER_ID const charId, ClientId client);
 	} // namespace Ini
-
-	namespace Personalities
-	{
-		void LoadPersonalities();
-	}
 
 	namespace Client
 	{
@@ -87,40 +110,21 @@ namespace Hk
 	} // namespace Client
 } // namespace Hk
 
-// Death
-void Naked__ShipDestroyed();
-
-// Dmg
-void Naked__GuidedHit();
-void Naked__AddDamageEntry();
-void Naked__NonGunWeaponHitsBase();
-void Naked__AddDamageEntry();
-void Naked__DamageHit();
-void Naked__DamageHit2();
-void Naked__DisconnectPacketSent();
+uint DisconnectPacketSent(ClientId client);
 
 // Timers
 void TimerTempBanCheck();
 void TimerCheckKick();
 void TimerNPCAndF1Check();
-void ThreadResolver();
+void StartResolver();
+void StopResolver();
 void TimerCheckResolveResults();
 
 void BaseDestroyed(uint objectId, ClientId clientBy);
 
-extern HookEntry IServerImplEntries[73];
-
-// DataBaseMarket
-bool LoadBaseMarket();
-
 extern CRITICAL_SECTION csIPResolve;
 extern std::list<RESOLVE_IP> g_lstResolveIPs;
 extern std::list<RESOLVE_IP> g_lstResolveIPsResult;
-extern HANDLE hThreadResolver;
-
-// help
-
-void IClientImpl__Startup__Inner(uint iDunno, uint iDunno2);
 
 inline auto* ToWChar(const ushort* val)
 {
@@ -148,86 +152,6 @@ inline auto* ToUShort(wchar_t* val)
 {
 	return reinterpret_cast<ushort*>(val);
 }
-
-#define CALL_SERVER_PREAMBLE                    \
-	{                                           \
-		static CTimer timer(__FUNCTION__, 100); \
-		timer.start();                          \
-		TRY_HOOK                                \
-		{
-#define CALL_SERVER_POSTAMBLE(catchArgs, rval)                                                               \
-	}                                                                                                        \
-	CATCH_HOOK({                                                                                             \
-		AddLog(LogType::Normal, LogLevel::Err, std::format("Exception in {} on server call", __FUNCTION__)); \
-		bool ret = catchArgs;                                                                                \
-		if (!ret)                                                                                            \
-		{                                                                                                    \
-			timer.stop();                                                                                    \
-			return rval;                                                                                     \
-		}                                                                                                    \
-	})                                                                                                       \
-	timer.stop();                                                                                            \
-	}
-
-#define CALL_CLIENT_PREAMBLE      \
-	{                             \
-		void* vRet;               \
-		char* tmp;                \
-		memcpy(&tmp, &Client, 4); \
-		memcpy(&Client, &OldClient, 4);
-
-#define CALL_CLIENT_POSTAMBLE \
-	__asm { mov [vRet], eax}   \
-	memcpy(&Client, &tmp, 4); \
-	}
-
-#define CHECK_FOR_DISCONNECT                                                                                                       \
-	{                                                                                                                              \
-		if (ClientInfo[client].bDisconnected)                                                                                      \
-		{                                                                                                                          \
-			AddLog(LogType::Normal, LogLevel::Err, std::format("Ignoring disconnected client in {} id={}", __FUNCTION__, client)); \
-			return;                                                                                                                \
-		};                                                                                                                         \
-	}
-
-#define ADDR_UPDATE 0x1BAB4
-#define ADDR_STARTUP 0x1BABC
-#define ADDR_SHUTDOWN 0x1BAB8
-#define ADDR_ANTIdIEMSG 0x39124
-#define ADDR_DISCFENCR 0x6E10D
-#define ADDR_DISCFENCR2 0x6BFA6
-#define ADDR_CRCANTICHEAT 0x6FAF0
-#define ADDR_RCSENDCHAT 0x7F30
-#define ADDR_CPLIST 0x43D74
-#define ADDR_CDPSERVER 0xA284           // 065CA284
-#define ADDR_CREATECHAR 0x6B790         // 06D4B790
-#define ADDR_FLNEW 0x80012              // 06D60012
-#define ADDR_SERVERFLSERVER 0x1BC90     // 0041BC90
-#define ADDR_DISABLENPCSPAWNS1 0x5987B  // 06EF987B
-#define ADDR_DISABLENPCSPAWNS2 0x59CD3  // 06EF9CD3
-#define ADDR_DATAPTR 0x277EC            // 004277EC
-#define ADDR_RC_DISCONNECT 0x93E0       // 06B393E0
-#define ADDR_DALIB_DISC_SUPPRESS 0x49C6 // 065C49C6
-#define ADDR_SRV_GETCOMMODITIES 0x32EC2 // 06D12EC2
-#define ADDR_SRV_MAXGROUPSIZE 0x3A068   // 06D1A068
-#define ADDR_SRV_MAXGROUPSIZE2 0x3A46E  // 06D1A46E
-#define ADDR_SRV_GETINSPECT 0x206C0     // 06D006C0
-#define ADDR_SRV_PLAYERDBMAXPLAYERSPATCH 0x64BC3
-#define ADDR_SRV_PLAYERDBMAXPLAYERS 0xB0264
-#define ADDR_SRV_REPARRAYFREE 0x7F3F0
-#define ADDR_COMMON_VFTABLE_POWER 0x1398F4
-#define ADDR_COMMON_VFTABLE_SCANNER 0x139920
-#define ADDR_COMMON_VFTABLE_LIGHT 0x13994C
-#define ADDR_COMMON_VFTABLE_TRACTOR 0x139978
-#define ADDR_COMMON_VFTABLE_MINE 0x139C64
-#define ADDR_COMMON_VFTABLE_CM 0x139C90
-#define ADDR_COMMON_VFTABLE_GUN 0x139C38
-#define ADDR_COMMON_VFTABLE_SHIELDGEN 0x139BB4
-#define ADDR_COMMON_VFTABLE_THRUSTER 0x139BE0
-#define ADDR_COMMON_VFTABLE_SHIELDBAT 0x1399FC
-#define ADDR_COMMON_VFTABLE_NANOBOT 0x1399D0
-#define ADDR_COMMON_VFTABLE_MUNITION 0x139CE8
-#define ADDR_COMMON_VFTABLE_ENGINE 0x139AAC
 
 class CTimer
 {
@@ -407,6 +331,3 @@ class DebugTools : public Singleton<DebugTools>
 	DebugTools() = default;
 	void Init();
 };
-
-void DetourSendComm();
-void UnDetourSendComm();

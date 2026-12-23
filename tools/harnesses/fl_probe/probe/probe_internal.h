@@ -591,6 +591,7 @@ struct ProbeConfig {
     bool lightCount = false;  // rad/s: the missile's max_angular_velocity (missile01_mark01)
     double missileTestInterval = 16.0;    // real seconds between launches
     double missileTestDelay = 15.0;       // real seconds from the launch into space to the first
+    std::string missileTestObject;
     std::string missileTestLoadout = "MP_ge_fighter";
     std::string missileTestHardpoint = "HpWeapon02";
     std::string missileTestLauncher = "missile01_mark01";
@@ -2489,6 +2490,7 @@ void SceneTick();
 
 // overlay.cpp
 void OverlayReadServerLog();
+void OverlayReadSecondLog();
 void ComposeOverlayInto(uint8_t* bgra, uint32_t width, uint32_t height);
 
 // fl_probe.cpp

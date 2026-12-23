@@ -14,9 +14,8 @@ a21e6902b7ea35d0e554f81ee5c0fd7d6245052b. The files taken from it are those this
 first committed unchanged ("FLHook (HD Edition fork) files for the pilot, unchanged").
 
 The files for the rest of the port were added the same way ("FLHook (HD Edition fork) files for the
-rest of the port, unchanged"), with the 14 other plugins of HD Edition's FLHook. Files that are not in
-project/FLHook.vcxproj or FLHook.sln yet are unchanged and not compiled. The plugins' .vcxproj files are
-those of this port.
+rest of the port, unchanged"), with the 14 other plugins of HD Edition's FLHook. The plugins' .vcxproj
+files are those of this port.
 
 source/Hooks/ServerCalls.cpp is not a file of the fork: it is lines 1-5, 288-689 and 734-907 of the fork's
 source/HkClientServerInterface.cpp (the inner functions of the other IServerImpl hooks).
@@ -30,14 +29,15 @@ Files of this port (new, under the same licence)
 
 port/GameTypes.hpp     the decomp's headers in place of FLHook's SDK includes (FLCoreCommon.h and
                        others), and the names FLHook uses for the decomp's types (Players,
-                       CHAT_ID, INI_Reader, Archetype::Equipment and others)
+                       CHAT_ID, INI_Reader, Archetype::Equipment, the records of a client's calls,
+                       DOCK_HOST_RESPONSE and others)
 port/DecompApi.hpp/.cpp the decomp's host table: log, chat (SubmitChat, SendChat), RDL from XML
                        and back to text, the server's command check, the FLHook.dll import check
+port/CharacterText.hpp/.cpp the text of character files, read and written through the server; also for
+                       plugins, with a template file at any path
 port/DecompHost.cpp    the plugin's exports (DecompPluginAttach, DecompPluginDetach) and the hook
                        functions that call FLHook's handlers
-port/PilotStubs.cpp    FLHook helpers this port does not compile yet: each logs once that it is
-                       not ported and fails
-project/FLHook.vcxproj, plugins/afk/AFK.vcxproj, FLHook.sln, Directory.Build.props,
+project/FLHook.vcxproj, the .vcxproj of each plugin, FLHook.sln, Directory.Build.props,
 Directory.Build.targets, vcpkg.json, vcpkg_install.cmd, triplets/x86-windows-decomp.cmake,
 .gitignore              the build
 README.md, NOTICE
@@ -45,24 +45,47 @@ README.md, NOTICE
 Changes to FLHook's files
 -------------------------
 
-"Behind the switch" means: the lines stay in the file inside #if FLHOOK_PORT_FULL ... #endif and
-are not compiled.
-
 include/Tools/Hk.hpp
   - The st6 declarations and the four SDK includes replaced by port/GameTypes.hpp.
+  - Removed: GetInspect, PlayerRecalculateCRC, AntiCheat, GetFuseFromID, UnLightFuse, GetEqObjFromObjRW
+    (addresses of the original DLLs, no callers left).
+  - CShipFromShipDestroyed removed.
+  - LightFuse takes the ship's id, the fuse's nickname and the delay.
+  - InstantDock declared. New function Hk::Player::MoveToAccount.
+include/Tools/Enums.hpp, source/Features/Error.cpp
+  - New error NotEnoughCargoSpace.
 include/Tools/Deps.hpp
-  - The SQLite and jpcre2 includes and the pcre2 library pragmas behind the switch.
+  - The jpcre2 include and the pcre2 library pragmas removed.
   - magic_enum_iostream.hpp included (newer magic_enum has the stream operators there).
 include/FLHook.hpp
   - disableCharfileEncryption is a std::optional<bool> (see Serializer.hpp).
-  - DataManager and the externs of FLServer's addresses (cdpSrv to OldClient) behind the switch.
+  - DataManager (the light archetypes) and the externs of FLServer's addresses removed.
+  - g_NonGunHitsBase and g_LastHitPts removed (see HkIEngineDamage.cpp).
+  - New setting Socket::bindAddress (default 0.0.0.0, every address): the address the sockets listen on.
+  - CoreGlobals::allBases removed: autobuy reads the market of the one base from the server.
+  - CmdRehash declared. Bug fix: CSocket left its rights, socket and encryption members unset.
+include/Features/TempBan.hpp
+  - #pragma once.
+include/Tools/Utils.hpp
+  - GetFLServerHwnd looks for the window of the process instead of reading FLServer's memory.
+include/Tools/Structs.hpp
+  - BaseInfo and DataMarketItem removed with CoreGlobals::allBases.
+  - HookEntry, PatchInfoEntry and PatchInfo (tables of memory patches) removed.
   - New setting General::consoleWindow (default true): false opens no console window.
 source/Settings.cpp
-  - consoleWindow added to the reflected fields of General.
+  - consoleWindow added to the reflected fields of General, bindAddress to those of Socket.
+  - Bug fix: tempBansEnabled was not reflected, so FLHook.json could not switch it.
+  - Bug fix: the default noBeamBases has nicknames in square brackets, which matched no base, so /beam
+    went there; the brackets are left out for the comparison.
 source/Global.hpp
   - New declarations: FLHookInit_Plugins, the IServerImplHook handlers of the decomp's hooks
     (Startup_Before/After, Shutdown, Update_Before/After, OnConnect_Before/After,
-    SubmitChat_Before/After) and IChatHook::Deliver.
+    SubmitChat_Before/After, ClientCall_Before/After with the table ClientCalls), IChatHook::Deliver
+    and IEngineHook (damage, death, docking, call signs), StartResolver and StopResolver;
+    DisconnectPacketSent returns the delay.
+  - Removed: the asm entry points of damage and death, IServerImplEntries, DetourSendComm, the
+    addresses of FLServer and its DLLs, the macros of the server and client calls, and the
+    declarations of functions the port does not have.
 source/FLHook.cpp
   - Removed: DllMain, the st6 allocator definitions, the exception filter, the loading of the
     plugin libraries and pcre2, DataManager, character and personality loading, the patching of
@@ -73,22 +96,86 @@ source/FLHook.cpp
     DLL itself (the server does).
   - Bug fix: two catch (char*) blocks caught nothing, since LoadSettings and InitHookExports throw
     std::runtime_error; they catch std::runtime_error.
+  - The sockets bind to bindAddress. With the default password in passRightsMap they open only on an
+    address of the machine itself.
+  - The lock of the console's command list is not held while a command runs; the console thread waits
+    100 ms when there is no input and takes only the characters it has read.
+  - Bug fix: the encryption context was cleared with the size of a pointer.
+  - Bug fix: the log named the port of a socket connection with its two bytes swapped.
+  - ProcessEvent also writes the event line to FLHook's log with debugMode.
 source/Tools/Console.cpp
   - Every console line is also written to the server's log (DecompApi::Log).
+source/Features/Logging.cpp
+  - Bug fix: AddCheaterLog and AddKickLog read the value of an error for a player without a character
+    or an account.
+include/Tools/Macros.hpp, include/Tools/Typedefs.hpp
+  - The macros and types for addresses in FLServer and its DLLs removed.
 source/Hooks/ServerHooks.cpp (see Source)
   - The notice about the purpose of the port behind "FLHook Ready".
   - The memory-patched IServerImpl wrappers replaced by the handlers of the decomp's hooks;
     SubmitChat keeps a stack of the lines in progress so that its after-hooks match its
     before-hooks; a line FLHook handled itself runs no after-hooks of FLHook's plugins.
-  - Timers other than ProcessPendingCommands behind the switch (kick, NPC and F1 checks, temporary
-    bans, the resolver).
-  - The server load and player count of Update set to 0 (no FLServer data pointer).
+  - The server load and player count of Update come from the server (GetFrameTime, NextPlayer).
+  - OnConnect does not refuse a client id of a delayed disconnect: the server does not give it away.
+  - Bug fix: a chat line of a player without a character read the value of an error.
+  - An in-game admin command needs the name of the account's folder; without it the path would name
+    one file for all accounts.
   - SubmitChat__Inner takes the line's text from the hook (null for non-text lines, which pass);
     a command line the server knows (DecompServerApi::IsChatCommand) counts as found, so
     suppressInvalidCommands does not drop the server's own commands.
   - Bug fix: an empty chat line read buffer[0] of an empty string.
+  - Bug fix: the chat line "/" read a character behind the end of the string.
   - OnConnect kicks a refused client through ForceClientLogout.
-  - The mail and temporary ban includes removed.
+source/Hooks/ServerCalls.cpp (see Source)
+  - One table (ClientCalls) of the 26 calls with a hook; each row has the steps of the fork's wrapper
+    in the same order: plugins BEFORE, inner function, server, inner function, plugins AFTER. A call
+    that an inner function refuses ends there, without the AFTER steps, as in the fork.
+  - With debugMode each call but SPObjUpdate writes one line to the log.
+  - Plugins get the decomp's record types; TerminateTrade's argument is 1 for accepted, else 0.
+  - A temporary ban also writes an entry to the kick log.
+  - Bug fix: every reason but 0 counted as an accepted trade, a cancelled one too, and saved both
+    characters. Only TradeEndReason COMPLETED does.
+  - Bug fix: AdjustMoneyFix erased from the list it was iterating over.
+  - Bug fix: LaunchComplete, JumpInComplete, ActivateEquip and GFGoodSell used the value of a result
+    without a check (an NPC's ship has no client).
+  - Bug fix: GFGoodSell took the absolute value of the count; a count above the hold is refused.
+  - Bug fix: a character that the server refused ran the steps of a chosen one with a null name.
+  - Bug fix: with an empty allowedFormations the choice of a formation read past the list.
+  - Bug fix: without an account folder the check for the file "banned" read one for all accounts.
+  - Bug fix: after an IP ban the login steps went on for the kicked player.
+  - Bug fix: reservedSlots above the player limit gave a very large limit.
+source/HkIEngineDamage.cpp
+  - The asm hooks replaced by the handlers of the decomp's hooks EXPLOSION_HIT and DAMAGE_ENTRY. The
+    hook names the object and its hit points, so g_NonGunHitsBase, g_LastHitPts and g_LastDmgList are
+    gone. g_DmgTo is set only during a damage entry.
+  - With debugMode damage that FLHook refuses writes one line to the log.
+  - Plugins of GuidedHit get the ids of the object and of the attacker instead of object pointers.
+  - DamageHit removed; no plugin of HD Edition uses it.
+  - Bug fix: torpMissileBaseDamageMultiplier counted only for cruise disruptors; it counts for
+    missiles and torpedoes too.
+  - Bug fix: damage that FLHook refused was still kept as the last damage, given to the AFTER hooks
+    of plugins, and could write the event of a destroyed base.
+  - Bug fix: g_DmgTo kept the last player after damage that FLHook refused.
+source/HkIEngineDeath.cpp
+  - The asm hook replaced by the handler of the decomp's hook SHIP_DESTROYED. The server's own death
+    message is hidden with dieMsg on, instead of a patch of Server.dll.
+  - Plugins of ShipDestroyed get the damage list (empty when no damage destroys the ship), the ship's
+    id and the kind.
+  - The causes have the decomp's names (Suicide is ZONE_DAMAGE, Admin PENDING, UnkDisrupter FUSE).
+  - The base's nickname through Universe::IBase instead of asm.
+  - Bug fix: the death of an NPC's ship wrote to ClientInfo[0].
+source/HkIEngine.cpp
+  - DockCall is the handler of the decomp's hook DOCK; the server's Dock itself is not called here.
+  - Removed: CShip__Init, CShip__Destroy, UpdateTime, ElapseTime and LaunchPosition (no plugin of
+    HD Edition uses them), and the patches the decomp does not need: the freed reputation ids and
+    the pause of ElapseTime against jittering missiles.
+  - Removed: LoadReputationFromCharacterFile, which skipped unknown and repeated factions in a
+    character file. The decomp's loader has no such check.
+source/Hooks/SendComm.cpp
+  - The patches of Content.dll's texts replaced by the handler of the decomp's hook CALL_SIGN.
+  - A player's faction is the server's affiliation, not rep_group of the character file; factions
+    with long nicknames no longer count as Freelancer.
+  - Bug fix: a line about a player used the call sign of the player who was addressed before.
 source/HkIChatServer.cpp
   - The asm hook of IChat::SendChat replaced by IChatHook::Deliver, the decomp's CHAT_DELIVER hook;
     the RDL is turned into text through Common.dll's CBinaryRDLReader.
@@ -96,6 +183,7 @@ source/HkIChatServer.cpp
     "<name>: <text>" line and sent again in FLHook's format, which garbled the server's answers to
     its own commands (/echo, /invite and the others), and read past the end of a message shorter
     than the sender's name. Only the sender's own line is reformatted or ignored now.
+  - Bug fix: a plugin of IChat__SendChat could not drop a message, its return code was ignored.
 source/Helpers/Message.cpp
   - Msg, MsgS and MsgU submit through the host (DecompApi::SubmitChat); FMsgEncodeXML encodes
     through the host's RdlFromXml; FMsgSendChat sends through the host's SendChat.
@@ -103,39 +191,304 @@ source/Helpers/Message.cpp
   - Bug fix: GetWStringFromIdS read past the list of string DLLs for an id of a DLL not loaded.
 source/Helpers/Client.cpp
   - Player database and account names to the decomp's (TraverseActive, ClientID, SystemID, Name);
-    GetAccountDirName takes the folder name from the account's DirectoryPath.
-  - LockAccountAccess, GetInspect and GetEqType (memory addresses of the original DLLs) behind the
-    switch.
+    GetAccountDirName asks the server for the folder name (GetCharacterFileName).
+  - LockAccountAccess without a kick sets the account's Locked flag instead of patching Server.dll.
+  - GetInspect removed; its callers use GetShip.
+  - GetEqType reads the archetype's class and fields instead of comparing virtual table addresses.
+  - GetClientIdByShip searches the server's player list.
+  - Bug fix: GetCharacterNameByID read a null name for a client without a character.
+  - Bug fix: GetBaseNickByID and GetSystemNickByID returned zeros behind the nickname and no error for
+    an unknown id.
   - GetCharFileName and GetItemsForSale ask the server (GetCharacterFileName, GetGoodsForSale) instead
     of calling and patching Server.dll. GetCharFileName returns the name without the zeros behind it.
+  - GetAccountDirName works out the name of the folder of an account that has not logged in yet.
 source/Helpers/Player.cpp
-  - Everything but GetSystem behind the switch.
+  - CShipFromShipDestroyed removed.
+  - Kick, Ban, GetReservedSlot and SetReservedSlot check for a missing account.
+  - Removed: AntiCheat and PlayerRecalculateCRC (no callers).
+  - Player data comes from the server's player list and pub functions instead of FLServer's memory.
+  - GetRank and GetShipValue of a player who is online use the live data, not the last save.
+  - AdjustCash of an offline character writes only the character file (no list of money fixes), and keeps
+    the money between 0 and the server's max_cash.
+  - AddCargo refuses cargo that does not fit into the hold.
+  - AddEquip and SetEquip go through the server (DecompServerApi::AddEquipment, SetEquipment) and only on
+    a base; the item counts as owned in the server's cheat test.
+  - AddToGroup refuses a full group and a player who is in a group.
+  - Beam ends a trade and lands the player with ForceLand; the base exit, base enter and second character
+    selection of FLHook are gone.
+  - InstantDock takes the first port that lands a ship instead of port 1, and has an error for an object
+    without one.
+  - SaveChar saves through the server (SaveCharacter) instead of patching Server.dll, and fails
+    when no character is selected.
+  - ReadCharFile, WriteCharFile and GetOnlineTime read and write through the server
+    (port/CharacterText.cpp). A written file is encoded when the server's setting says so.
+  - Rename moves the character through the server (MoveCharacter) instead of deleting it and
+    creating another one with a login under a client id that does not exist. A failed rename keeps
+    the old character.
+  - NewCharacter creates the character through the server (CreateCharacter), without that login.
+  - New: MoveToAccount and GetMaxCharacters, for the movechar command of the rename plugin.
+  - Bug fix: ReadCharFile and GetOnlineTime of a character that is not in the game looked for the
+    file outside the account's folder.
+  - Bug fix: Rename of an unknown character and GetReservedSlot of one read the value of an error;
+    Rename of a player without a selected character read a null name.
+source/Helpers/Ini.cpp
+  - The asm hook of the character save replaced by CharacterSave, the decomp's CHARACTER_SAVE hook:
+    the server writes the [flhook] section with the file, which is not opened again.
+  - The settings are read with the file name of the server, not with the one the client sent, and
+    also at the first use when CharacterSelect did not run.
+  - GetFromPlayerFile and WriteToPlayerFile use port/CharacterText.cpp.
+  - Bug fix: a line break in a value added lines to the character file. Control characters are
+    dropped, and a line ends after 1000 characters.
+  - Bug fix: a value lost everything after a semicolon when it was read.
+  - Bug fix: GetFromPlayerFile and WriteToPlayerFile of a character that is not in the game looked
+    for the file outside the account's folder.
+source/Features/Mail.cpp
+  - Bug fix: GetUnreadMail counted the mail that has been read too.
+  - Bug fix: CleanUpOldMail deleted nothing, because PurgeAllMail refuses unknown names.
+  - Bug fix: mail to a name typed in other capital letters than the character's was never found.
 source/Helpers/Math.cpp
-  - MatrixToQuaternion to MatrixToEuler behind the switch.
+  - Matrix elements to the decomp's; the map scale from the decomp's Universe.
+  - Distance3DByShip tests the result of the location calls, not a position of 0, 0, 0.
+source/Helpers/Solar.cpp
+  - Prices, affiliation and locations through the decomp's functions, with an error for unknown ids.
+  - Bug fix: GetBaseByWildcard gave /beam a story base of the same name for "Planet Manhattan", where
+    nobody may go. A name no longer finds the bases of noBeamBases.
+  - GetAffiliation takes a base or its object and loads the system of the base.
+source/Helpers/Admin.cpp
+  - GetPlayerIP, GetPlayerInfo, GetPlayers and GetConnectionStats ask the server (GetConnection) instead
+    of DirectPlay and RemoteClient's memory.
+  - ChangeNPCSpawn sets the server's [SpacePop] random_encounters instead of patching Content.dll.
+    Bug fix: it did not set disableNpcs, so serverinfo always answered npcspawn=enabled.
+  - The rights functions fail for an account without a folder name.
+  - GetBaseStatus loads the system of the base and has an error for a base without an object in space.
+  - LightFuse through pub::SpaceObj::LightFuse, which burns the fuse for its own lifetime.
 source/Features/Timers.cpp
-  - The temporary ban include and the timer functions after CTimer::stop behind the switch.
+  - The timers walk the players by client id, since a kick empties the player's place at once.
+  - The end of a delayed disconnect removed: the server ends it itself (HkIEngineDisconnect.cpp).
+  - The idle time in a base also starts for a player who docked before the setting was switched on.
+  - The resolver thread stops with FLHook, starts Winsock itself and checks the results of its calls;
+    the results are handled outside its lock.
+  - Bug fix: a host name that matched several bans kicked the player once for each.
+source/Features/TempBan.cpp
+  - Bug fix: the duration overflowed 32 bits after 71582 minutes.
+  - Bug fix: a ban that was over refused the login until the next check, up to 15 seconds.
+  - Bug fix: the value of the account id was read without a check for an error.
+source/HkIEngineDisconnect.cpp
+  - The asm hook replaced: DisconnectPacketSent answers the server's CONNECTION_LOST hook with the
+    delay in milliseconds.
+source/CInGame.cpp
+  - Bug fix: an answer longer than 1023 characters wrote past the end of the buffer.
 source/Features/UserCommands.cpp
-  - Mail commands and their table rows behind the switch; player database names to the decomp's.
+  - A user command of a player without a selected character is not run: the commands read its name.
+  - Player database names to the decomp's.
   - Invite_Player submits /i through the host, past FLHook's own chat hook as the original did.
 source/Features/PluginManager.cpp
   - A plugin DLL that imports FLHook.dll (compiled for another FLHook) is refused with an ERR
     line before it is loaded.
 include/Tools/Serialization/Serializer.hpp
   - std::optional<bool>: a setting that the file may leave out and that is not written while empty.
+  - Bug fix: a letter such as "ä" made the save fail after the file had been emptied (rename lost all
+    its tags that way), and such letters of a JSON file appeared wrong in the game. Texts are UTF-8 now.
+  - Bug fix: a file that is no valid JSON was overwritten with the default settings. It stays now.
+  - A save writes <file>.tmp first and then replaces the file.
 source/CCmds.cpp
-  - The admin commands (CmdGetCash to CmdHelp) and ExecuteCommandString behind the switch; the
-    stub answers that admin commands are not ported yet.
+  - New command rehash (right settings): FLHook's documentation names the right, the fork has no command.
+  - The decomp's names for the player database and the base; shutdown walks the players by client id.
+  - Bug fix: shutdown accepted any right instead of superadmin.
+  - Bug fix: tempban answered before it checked the right, and kicked the player a second time.
+  - Bug fix: enumcargo went on after an error, move worked for a player in a base.
+  - Bug fix: a command with capital letters and "!" or "?" failed with an exception.
+  - Bug fix: isonserver answered without a line break, getreservedslot answered OK twice.
   - Bug fix: ArgCharname (the "target" argument) returned nothing when the admin's target was a
     player, and read the value of the error when it was not (two inverted has_error checks).
 source/Tools.cpp, source/HkInit.cpp
   - INI_Reader method names to the decomp's; GetUserDataPath from the decomp's Common.dll.
 source/HkInit.cpp
-  - The memory patches and the addresses of FLServer, Server.dll and RemoteClient.dll behind the
-    switch (InitHookExports' patch part, the refire and undock patches, PatchClientImpl, the
-    restore part of UnloadHookExports).
+  - The patch tables, their Patch and RestorePatch, the IServerImpl table, the proxy list and the
+    patches of FLServer, Server.dll, RemoteClient.dll and DALib.dll removed.
+  - The resolver is started and stopped with FLHook.
   - HookRehashed passes disableCharfileEncryption and maxGroupSize to the server's settings
     ([Saves] encrypt_saves, [Group] max_members) instead of patching Server.dll,
     disableCharfileEncryption only when FLHook.json has the key.
   - DamageList::inflictorPlayerId to the decomp's InflictorOwner.
 plugins/afk/Afk.cpp
   - Bug fix: /back removed the first away player from the list instead of the caller.
+plugins/sound_manager/SoundManager.cpp
+  - The login record's name follows the decomp's.
+plugins/stats/Stats.cpp, Stats.h
+  - Ship and system names through the decomp's Archetype and Universe; the reading of shiparch.ini, the
+    list of ship names and the second loading of the string DLLs removed.
+  - The hook functions take their arguments as references, as FLHook passes them.
+  - Bug fix: ship and system names were written in the ANSI code page, and a name with other than ASCII
+    letters stopped the export. They are UTF-8, as the player names were.
+  - Bug fix: the rank or system of a player without one read the value of an error.
+plugins/message/Message.cpp
+  - Names of the decomp (TraverseActive, ClientID, TargetObjectID); the text of a chat line through
+    Common.dll's CBinaryRDLReader.
+  - PlayerLogin takes the character file's name and the client, as FLHook passes them.
+  - SubmitChat and SendChat drop a line with the plugin's return code; their return value was ignored, so
+    lines with swear words and mistyped commands were delivered.
+  - SendChat drops only lines of a player who is in the game, not answers of the server such as
+    "Usage: /teleport ...".
+  - RedText sends through FMsgS.
+  - Bug fix: swear words with capital letters in message.json matched nothing, an empty word every line.
+  - Bug fix: DisConnect and CharacterInfoReq took their second argument by value and got an address;
+    CharacterInfoReq was not registered, so /r and /t could write to a player in the character menu or to
+    another character of the same client.
+  - Bug fix: the time stamps, /time and %time chose local time by dieMsg. They use localTime.
+  - Bug fix: /0 to /9 and the others read the number of the slot from the memory behind the digit.
+  - Bug fix: a preset message that is not defined, or whose #t or #c has no value, was sent empty. #t and
+    #c read the value of an error.
+  - Bug fix: /set chattime with a wrong parameter turned the time off and answered OK.
+  - Bug fix: /pm to an offline character answered "saved" when the mail was refused (too long).
+  - Bug fix: a private message of the console was kept as one from client 0.
+  - Bug fix: /me and /do read the system of a player without one.
+plugins/mark/Mark.cpp, Mark.h, Functions.cpp, Timers.cpp, UserCommands.cpp
+  - Names of the decomp (TraverseActive, ClientID, SystemID, g_LootUnseenRadius).
+  - The settings per character are in the section [flhook] of the character file (mark.automark,
+    mark.automarkradius, mark.ignoregroupmarks) instead of flhookuser.ini.
+  - LoadUserCharSettings is registered AFTER: FLHook raises LoadCharacterSettings only then.
+  - Bug fix: the settings were written with other names than they were read with, so none was kept.
+  - Bug fix: JumpInComplete and LaunchComplete did nothing for a player's ship (inverted test), so no mark
+    was set again after a launch or jump. RestoreMarks is the one function for both.
+  - Bug fix: marks of the character played before stayed with the client.
+  - Bug fix: the timers asked GetLocation for IdType::Ship, which it refuses, and read the value of the
+    error; objects that are gone are removed.
+  - Bug fix: /groupmark and /groupunmark without a target, and /mark of an object that is gone, read the
+    value of an error. /groupmark left out the members when the caller's own ship was marked, not the
+    member whose ship it is.
+include/Tools/Utils.hpp (for the amounts of bountyhunt and betting)
+  - Bug fix: MultiplyUIntBySuffix read the last character of an empty text, and an amount above 32 bits
+    became another amount. They give 0 and the largest value.
+plugins/kill_tracker/KillTracker.cpp
+  - ShipDestroyed takes the damage list and the ship's id of the changed hook.
+  - The hull before a hit is the ship's hull at that moment (new hook before AddDamageEntry), not the
+    value of the last hit or of the launch.
+  - Bug fix: /kills with a name showed the kills and the rank of the caller.
+  - Bug fix: a kill by an NPC read the value of an error and did not end the kill streak.
+  - Bug fix: a death cleared the damage the victim had done instead of the damage it had taken.
+  - Bug fix: without damage by players the messages for kill streaks and milestones were left out.
+  - Bug fix: a player who destroyed his own ship got the message of his last kill again.
+  - Bug fix: rehash kept messages that are no longer in the settings.
+plugins/bountyhunt/BountyHunt.cpp, BountyHunt.h
+  - Bug fix: the payment of one bounty removed others from the list, whose credits were lost.
+  - Bug fix: a killer, or the initiators when the victim left, got only the first bounty on the victim.
+  - Bug fix: a failed payment stopped the other payments. Now the credits go to the initiator, or the
+    console names the character and the amount.
+  - Bug fix: the bounties were lost with the end of the server; the initiators get their credits back.
+  - Bug fix: a player who is not online read the value of an error.
+  - Bug fix: "You already have a bounty" compared client ids, which another player can have later.
+  - Bug fix: the list of bounties showed a wrong number of minutes.
+plugins/betting/Betting.cpp, Betting.h
+  - A duel and a contestant keep the names of the characters.
+  - The plugin may not be unloaded, since the pots are only in memory. When the server ends, the
+    contestants who are left share the pot.
+  - Bug fix: the winner of a duel got the whole amount when the loser had less. He gets what the loser
+    pays.
+  - Bug fix: the pot of a Free-For-All that nobody else had entered was lost. The creator gets it back.
+  - Bug fix: /ffa charged a player who was alone in the system.
+  - Bug fix: a player who left kept his place in a Free-For-All for the next player with his client id;
+    another character ends the bets too.
+  - Bug fix: only the first Free-For-All of a player was handled when he lost.
+  - Bug fix: a pot above 32 bits took the winner's credits. A full pot takes no more players.
+  - Bug fix: /acceptduel and /acceptffa in a base, and players in the character menu, read the value of
+    an error.
+plugins/autobuy/Autobuy.cpp, Autobuy.h
+  - The decomp's names for ship, equipment, launcher, base and INI functions.
+  - The goods for sale come from the server (GetItemsForSale) and the reputation a good needs from the
+    market of the base, not from CoreGlobals::allBases.
+  - The repair goes through SetEquip and the server's requests for money, collision groups and hull,
+    not through copied lists; the client's equipment packet is the server's.
+  - A purchase is one function (BuyItem).
+  - Bug fix: the player pays for the units that are on board afterwards. FLHook took the money for the
+    number it asked for, also when the server refused the goods.
+  - Bug fix: each purchase tests the player's money again. FLHook tested all of them against the money
+    before the first purchase.
+  - Bug fix: a player with more ammunition than the limit bought about 4 billion units; ammunition in
+    several stacks counted only once; two launchers with one ammunition bought it twice.
+  - Bug fix: only the landing buys and repairs. A client that reported its base again bought again.
+  - Bug fix: the settings of a character stayed for the next character of the same client.
+  - Bug fix: the values of errors (affiliation, reputation, money, file name) were read without a check.
+  - Bug fix: one missing file of ammoIniPaths left out the files after it; a rehash kept old limits.
+plugins/condata/Condata.cpp
+  - The decomp's names for the player database; the send queue and saturation of getstats come from
+    the server (GetConnection), not from DirectPlay.
+  - The loop over the client ids above the player limit removed: the server has no such ids.
+  - The kick command no longer logs the player out a second time; ForceLogout has done it.
+  - Bug fix: ClearConData changed a copy, so a client got the averages of the one before with its id.
+  - Bug fix: with kickThreshold 0 nobody was kicked while a server frame took less than 1 ms.
+  - Bug fix: a player above two limits was kicked and banned twice.
+  - Bug fix: pingKickFrame 0 and lossKickFrame below 4 divided by zero.
+  - Bug fix: kick did not check the right kickban.
+plugins/crash_catcher/CrashCatcher.cpp, CrashCatcher.h
+  - All patches of the original DLLs removed, with their exception handlers. The decomp's own code at
+    these places (docs/crash_offsets.md):
+    engbase.dll 124bd, GetRoot hook of server.dll: GetInstanceParent and GetRoot, fixed.
+    engbase.dll 11a6d: GetInstanceUserData.
+    content.dll c608d: PlaceCruising, fixed.
+    content.dll c458f: SetLeaderGuideTargets, fixed.
+    content.dll 47bc4: CGcsFidgetConversation, fixed.
+    content.dll eb4b5: UpdatePlayerObjectives, fixed.
+    content.dll d8e14: RemoveTradeLaneShip, fixed.
+    content.dll c71ae: ResetFormationState, fixed.
+    server.dll 1b221 (switched off in the fork): EnumerateConnections, fixed.
+    RequestBestPath: the server tests the length of the request.
+    FLServer.exe 1b0a0: the correction of a negative or long frame time removed, not replaced.
+  - npcVisibilityDistance and npcPersistDistance set the server's [Visibility] npc_view_distance and
+    [NpcLife] persist_distance_mp from the first timer on, when Content.dll is loaded; 0 leaves the
+    server's value.
+  - npcSpawnDistance stays in the file without an effect, as in the fork.
+  - The time of the save belongs to the character: another character with the same client id is not
+    saved.
+plugins/misc_commands/MiscCommands.cpp
+  - The decomp's names for equipment, the call ActivateEquip and the music; LightFuse as changed.
+  - Bug fix: /stuck moved a ship that flew in a negative direction, and went on after an error.
+  - Bug fix: /togglelights changed its state when no light was switched.
+  - Bug fix: .smiteall accepted any right instead of superadmin, and a player in the character menu or in a
+    base of the same system ended it with an exception.
+  - Bug fix: /droprep took the price when the change of the reputation had failed.
+  - Bug fix: /pos gave the size of its buffer in bytes.
+plugins/restarts/Restarts.cpp, Restarts.h
+  - The template is written through the server with one write of the file (port/CharacterText.cpp); name,
+    description and time stamp stay those of the character.
+  - Bug fix: the price was taken at the command, and the money of that moment was written after the kick,
+    seconds later: credits spent or stored in between came back. The limits and the money are now
+    read from the file when the template is applied, and a failure costs nothing.
+  - Bug fix: /restart without a name went on; a second /restart before the kick was charged too.
+  - Bug fix: a player who was still in the game held up the restarts of the others.
+  - Bug fix: a failed restart was not logged (catch (char*)); enableRestartCost had no default value.
+  - Bug fix: with enableRestartCost a template that is not in availableRestarts was added to the list. It
+    can still be used for nothing.
+plugins/cash_manager/CashManager.cpp, CashManager.h, Sql.cpp
+  - The bank and the character change together (MoveCash): the character is saved before and after, the
+    database is committed last, and after a failure both are as before.
+  - Bug fix: a withdrawal went on with a ship value above cashThreshold, and lost what the character
+    could not hold.
+  - Bug fix: /bank transfer took the amount twice and could leave the sender's bank below 0. A transfer
+    to the own bank is refused, and minimumTransfer and maximumTransfer count.
+  - Bug fix: /bank password confirm and /bank identifier changed nothing in the database.
+  - Bug fix: /bank transactions: the number of entries, the pages and the columns were wrong.
+  - Bug fix: an amount with other text, or one too large, became another amount; /bank withdraw took an
+    identifier that starts with a digit for the amount.
+  - Bug fix: minimumTime was divided by 60 and compared with seconds. It is in seconds.
+  - Bug fix: a cashThreshold of 0 (no limit) stored all the money of a player in the bank.
+  - Bug fix: ConsumeBankCash refused everything with a maximumTransfer of 0 and took the amount as fee.
+  - GetHumanTime removed (no callers, wrote to an empty buffer).
+plugins/rename/Rename.cpp, Rename.h
+  - Rename and move go through the server (Hk::Player::Rename, MoveToAccount) instead of moving files.
+  - The price is taken after the rename or move, from the money in the file. A failure costs nothing.
+  - Bug fix: the creation of a character with a protected tag, a short name or, with asciiCharNameOnly,
+    other letters was refused to the client, but the server created it.
+  - Bug fix: the test for a protected tag was true for almost every name. addtag refused free tags and
+    took those in use.
+  - Bug fix: /movechar without a code took any character that had no code set.
+  - Bug fix: /movechar for a character of the own account paid for nothing. The limit of characters is
+    [Accounts] max_characters instead of 5.
+  - Bug fix: a second request before the kick was charged too, and a player who was still in the game
+    held up the requests of the others.
+  - Bug fix: a failed rename or move was not logged (catch (char*)). The move code and the time of the last
+    rename change only after success.
+  - Bug fix: setaccmovecode found no character file; its admin commands accepted any right.
+  - Bug fix: the hook of a deleted character read its argument as another type.
+  - Bug fix: the plugin answered for every admin command of other plugins.
+  - Bug fix: three usage texts named commands that do not exist.

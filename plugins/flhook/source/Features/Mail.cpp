@@ -96,7 +96,7 @@ cpp::result<std::vector<MailManager::MailItem>, std::string> MailManager::GetMai
 	if (ignoreRead)
 	{
 		SQLite::Statement getUnreadMail(
-		    db, "SELECT id, subject, author, body, timestamp FROM items WHERE unread = TRUE AND characterName = ? ORDER BY timestamp DESC LIMIT 15 OFFSET ?;");
+		    db, "SELECT id, subject, author, body, timestamp FROM items WHERE unread = TRUE AND characterName = ? COLLATE NOCASE ORDER BY timestamp DESC LIMIT 15 OFFSET ?;");
 		getUnreadMail.bind(1, characterName);
 		getUnreadMail.bind(2, (page - 1) * 15);
 
@@ -114,7 +114,7 @@ cpp::result<std::vector<MailManager::MailItem>, std::string> MailManager::GetMai
 		return mail;
 	}
 
-	SQLite::Statement getMail(db, "SELECT id, unread, subject, author, body, timestamp FROM items WHERE characterName = ? ORDER BY timestamp DESC LIMIT 15 OFFSET ?;");
+	SQLite::Statement getMail(db, "SELECT id, unread, subject, author, body, timestamp FROM items WHERE characterName = ? COLLATE NOCASE ORDER BY timestamp DESC LIMIT 15 OFFSET ?;");
 	getMail.bind(1, characterName);
 	getMail.bind(2, (page - 1) * 15);
 
@@ -140,7 +140,7 @@ cpp::result<MailManager::MailItem, std::string> MailManager::GetMailById(const s
 		return cpp::fail(GetErrorCode(ErrorTypes::InvalidCharacter));
 	}
 
-	SQLite::Statement getMail(db, "SELECT unread, subject, author, body, timestamp FROM items WHERE characterName = ? AND id = ?;");
+	SQLite::Statement getMail(db, "SELECT unread, subject, author, body, timestamp FROM items WHERE characterName = ? COLLATE NOCASE AND id = ?;");
 	getMail.bind(1, characterName);
 	getMail.bind(2, index);
 
@@ -179,7 +179,7 @@ cpp::result<void, std::string> MailManager::DeleteMail(const std::variant<uint, 
 		return cpp::fail(GetErrorCode(ErrorTypes::InvalidCharacter));
 	}
 
-	SQLite::Statement deleteMail(db, "DELETE FROM items WHERE id = ? AND characterName = ?;");
+	SQLite::Statement deleteMail(db, "DELETE FROM items WHERE id = ? AND characterName = ? COLLATE NOCASE;");
 	deleteMail.bind(1, index);
 	deleteMail.bind(2, characterName);
 
@@ -207,8 +207,8 @@ cpp::result<int64, std::string> MailManager::PurgeAllMail(const std::variant<uin
 	}
 
 	SQLite::Statement deleteMail = readMailOnly 
-		? SQLite::Statement(db, "DELETE FROM items WHERE unread = FALSE AND characterName = ?;") 
-		: SQLite::Statement(db, "DELETE FROM items WHERE characterName = ?;");
+		? SQLite::Statement(db, "DELETE FROM items WHERE unread = FALSE AND characterName = ? COLLATE NOCASE;") 
+		: SQLite::Statement(db, "DELETE FROM items WHERE characterName = ? COLLATE NOCASE;");
 	deleteMail.bind(1, characterName);
 
 	try
@@ -234,7 +234,7 @@ cpp::result<int64, std::string> MailManager::UpdateCharacterName(const std::stri
 		return cpp::fail(GetErrorCode(ErrorTypes::InvalidCharacter));
 	}
 
-	SQLite::Statement updateName(db, "UPDATE items SET characterName = ? WHERE characterName = ?;");
+	SQLite::Statement updateName(db, "UPDATE items SET characterName = ? WHERE characterName = ? COLLATE NOCASE;");
 	updateName.bind(1, newCharacterName);
 	updateName.bind(2, oldCharacterName);
 
@@ -262,7 +262,8 @@ cpp::result<int64, std::string> MailManager::GetUnreadMail(const std::variant<ui
 		return cpp::fail(GetErrorCode(ErrorTypes::InvalidCharacter));
 	}
 
-	SQLite::Statement count(db, "SELECT COUNT(*) FROM items WHERE characterName = ?;");
+	// Bug fix: the count included the mail that has been read.
+	SQLite::Statement count(db, "SELECT COUNT(*) FROM items WHERE unread = TRUE AND characterName = ? COLLATE NOCASE;");
 	count.bind(1, characterName);
 
 	if (count.executeStep())
@@ -296,14 +297,22 @@ void MailManager::CleanUpOldMail()
 {
 	try
 	{
+		std::vector<std::string> names;
 		SQLite::Statement getAllUniqueCharacterNames(db, "SELECT characterName FROM items GROUP BY characterName;");
 		while (getAllUniqueCharacterNames.executeStep())
 		{
-			const auto name = stows(getAllUniqueCharacterNames.getColumn(0));
-			const auto acc = Hk::Client::GetAccountByCharName(name);
-			if (acc.has_error())
+			names.emplace_back(getAllUniqueCharacterNames.getColumn(0).getString());
+		}
+
+		for (const auto& name : names)
+		{
+			// Bug fix: PurgeAllMail refuses the name of a character that does not exist, so nothing was
+			// deleted.
+			if (Hk::Client::GetAccountByCharName(stows(name)).has_error())
 			{
-				PurgeAllMail(name, false);
+				SQLite::Statement deleteMail(db, "DELETE FROM items WHERE characterName = ? COLLATE NOCASE;");
+				deleteMail.bind(1, name);
+				deleteMail.exec();
 			}
 		}
 	}

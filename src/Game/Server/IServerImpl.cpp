@@ -155,9 +155,10 @@ bool IServerImpl::Startup(const StartupInfo& info)
 // The players must be logged out while the controllers and the client interface still work.
 void IServerImpl::Shutdown()
 {
-    // Decomp-only: the plugins come first, while everything they use still exists.
-    ServerPluginsDetach();
+    // Decomp-only: the plugins still take part in the logout and its saves.
+    ServerPluginsShutdown();
     g_Players.LogoutAll();
+    ServerPluginsDetach();
     Server_CleanupPhysics();
     CObject::ShrinkHeaps();
     Server_ShutdownBases();

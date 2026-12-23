@@ -22,12 +22,27 @@ public:
     void SetClientProxy(unsigned int index, class CDPClientProxy* proxy) { m_ClientProxies[index] = proxy; }
     int GetNumClients() const { return m_NumClients; }
     void CountClient() { ++m_NumClients; }
+    // Decomp-only. Asks the plugins of the server (CONNECTION_LOST). true: the client is gone,
+    // but it is logged out later, and its id stays taken until then.
+    bool DelayLogout(unsigned int clientID);
+    bool IsLogoutDelayed(unsigned int index) const { return m_DelayedLogouts[index].Waiting; }
 
 private:
     class CPacketFactory* m_PacketFactory;
     class CDPServer* m_Host;
     class CDPClientProxy* m_ClientProxies[MAX_REMOTE_CLIENTS];
     int m_NumClients;
+
+    // Start: a time of GetTickCount. Delay: milliseconds.
+    struct DelayedLogout
+    {
+        bool Waiting;
+        unsigned long Start;
+        unsigned long Delay;
+    };
+    DelayedLogout m_DelayedLogouts[MAX_REMOTE_CLIENTS];
+
+    void FinishDelayedLogouts();
 
     // Fills a new packet with its Set function and pushes it.
     template<typename PacketType, typename... ArgType>
@@ -64,6 +79,7 @@ public:
     virtual unsigned int GetSendQSize(unsigned int clientID) override;
     virtual unsigned int GetSendQBytes(unsigned int clientID) override;
     virtual double GetLinkSaturation(unsigned int clientID) override;
+    virtual bool GetConnection(unsigned int clientID, DecompConnectionInfo& info) override;
     virtual void SendServerSetShipArch(unsigned int clientID, unsigned int shipArchID) override;
     virtual void SendServerSetHullStatus(unsigned int clientID, float hullStatus) override;
     virtual void SendServerSetCollisionGroups(unsigned int clientID, const std::list<CollisionGroupDesc>& groups) override;

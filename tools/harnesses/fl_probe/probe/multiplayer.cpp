@@ -2,6 +2,8 @@
 
 #include "probe_internal.h"
 
+#include "../group_message_names.h"
+
 namespace probe {
 
 // ---------------------------------------------------------------------------
@@ -376,6 +378,8 @@ unsigned int PacketObjectId(const unsigned char* bytes, unsigned long size) {
 // CHATMSG (FLPACKET_COMMON_CHATMSG, packet id 0x0105): a chat message, its text in the UTF-16
 // text records of a render display list.
 constexpr unsigned int kPacketChatMsg = 0x0105;
+
+constexpr unsigned int kPacketMarkObj = 0x0246;
 constexpr LONG kChatPacketsLogged = 50;
 
 // The text of a chat message: every run of at least three printable ASCII characters stored as
@@ -421,12 +425,52 @@ void NoteChatPacket(const char* side, int receiver, const unsigned char* bytes, 
                  "\",\"frame\":" + std::to_string(g_TotalFrames));
 }
 
+// A chat message to or from ChatAddress::GROUP_CONTROL carries a group message: the id, the size
+// 8, the type and the player, then the receiver and the sender. Logged as `group_message` (kind =
+// the type, `side`, `to`, `player`), counted as `group_message` and `group_message.<kind>`.
+void NoteGroupMessage(const char* side, int receiver, const unsigned char* bytes, unsigned long size) {
+    constexpr unsigned long kGroupMessagePacketSize = 22;
+    constexpr unsigned int kGroupControl = 0x00010004;
+    if (size != kGroupMessagePacketSize) {
+        return;
+    }
+    unsigned int fields[5] = {};  // size, type, player, receiver, sender
+    std::memcpy(fields, bytes + 2, sizeof(fields));
+    if (fields[0] != 8 || (fields[3] != kGroupControl && fields[4] != kGroupControl)) {
+        return;
+    }
+    const std::string kind = GroupMessageName(fields[1]);
+    CountGameEvent("group_message");
+    CountGameEvent("group_message." + kind);
+    WriteLogLine("\"event\":\"group_message\",\"kind\":\"" + kind + "\",\"side\":\"" + side + "\",\"to\":" +
+                 std::to_string(receiver) + ",\"player\":" + std::to_string(fields[2]) + ",\"frame\":" +
+                 std::to_string(g_TotalFrames));
+}
+
+// MARKOBJ: the object id (bytes 2 to 5), then 1 for a mark and 0 for none. Logged as `mark_packet`
+// (kind = `set` or `cleared`, `to`, `object`), counted as `mark_packet` and `mark_packet.<kind>`.
+void NoteMarkPacket(int receiver, const unsigned char* bytes, unsigned long size) {
+    if (size < 7) {
+        return;
+    }
+    unsigned int object = 0;
+    std::memcpy(&object, bytes + 2, sizeof(object));
+    const std::string kind = bytes[6] != 0 ? "set" : "cleared";
+    CountGameEvent("mark_packet");
+    CountGameEvent("mark_packet." + kind);
+    WriteLogLine("\"event\":\"mark_packet\",\"kind\":\"" + kind + "\",\"to\":" + std::to_string(receiver) +
+                 ",\"object\":" + std::to_string(object) + ",\"frame\":" + std::to_string(g_TotalFrames));
+}
+
 void TracePacket(const char* side, int receiver, const void* data, unsigned long size) {
     InterlockedIncrement(&g_PacketCount);
     const auto* bytes = static_cast<const unsigned char*>(data);
     const unsigned int id = PacketId(bytes, size);
     if (id == kPacketChatMsg) {
         NoteChatPacket(side, receiver, bytes, size);
+        NoteGroupMessage(side, receiver, bytes, size);
+    } else if (id == kPacketMarkObj) {
+        NoteMarkPacket(receiver, bytes, size);
     }
     char body[320];
     int n = std::snprintf(body, sizeof(body),

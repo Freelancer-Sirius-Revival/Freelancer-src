@@ -1,0 +1,8 @@
+{
+    "pingKick": 1000,
+    "pingKickFrame": 3,
+    "lossKickFrame": 8,
+    "lagKick": 1,
+    "lagDetectionFrame": 20,
+    "lagDetectionMin": 0
+}

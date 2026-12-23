@@ -58,50 +58,41 @@ namespace Plugins::Mark
 	}
 
 	/** @ingroup Mark
+	 * @brief Marks the player's objects again after a jump or launch. Objects in other systems wait until the player is there; lost objects are dropped.
+	 */
+	void RestoreMarks(ClientId client, SystemId system)
+	{
+		auto& info = global->Mark[client];
+		std::vector<uint> objects = info.MarkedObjects;
+		objects.insert(objects.end(), info.DelayedSystemMarkedObjects.begin(), info.DelayedSystemMarkedObjects.end());
+		info.MarkedObjects.clear();
+		info.DelayedSystemMarkedObjects.clear();
+
+		for (const uint object : objects)
+		{
+			const auto objectSystem = Hk::Solar::GetSystemBySpaceId(object);
+			if (pub::SpaceObj::ExistsAndAlive(object) != 0 || objectSystem.has_error())
+				continue;
+
+			if (objectSystem.value() == system)
+			{
+				Hk::Player::MarkObj(client, object, 1);
+				info.MarkedObjects.push_back(object);
+			}
+			else
+			{
+				info.DelayedSystemMarkedObjects.push_back(object);
+			}
+		}
+	}
+
+	/** @ingroup Mark
 	 * @brief Hook on JumpInComplete. This marks objects in the new system (for example, a group member might have marked in when they were out of system).
 	 */
 	void JumpInComplete(uint& iSystemId, uint& ship)
 	{
-		const auto err = Hk::Client::GetClientIdByShip(ship);
-		if (!err.has_error())
-			return;
-
-		ClientId client = err.value();
-		std::vector<uint> vTempMark;
-		for (uint i = 0; i < global->Mark[client].DelayedSystemMarkedObjects.size(); i++)
-		{
-			if (pub::SpaceObj::ExistsAndAlive(global->Mark[client].DelayedSystemMarkedObjects[i]))
-			{
-				if (i != global->Mark[client].DelayedSystemMarkedObjects.size() - 1)
-				{
-					global->Mark[client].DelayedSystemMarkedObjects[i] =
-					    global->Mark[client].DelayedSystemMarkedObjects[global->Mark[client].DelayedSystemMarkedObjects.size() - 1];
-					i--;
-				}
-				global->Mark[client].DelayedSystemMarkedObjects.pop_back();
-				continue;
-			}
-
-			SystemId iTargetSystem = Hk::Solar::GetSystemBySpaceId(global->Mark[client].DelayedSystemMarkedObjects[i]).value();
-			if (iTargetSystem == iSystemId)
-			{
-				Hk::Player::MarkObj(client, global->Mark[client].DelayedSystemMarkedObjects[i], 1);
-				vTempMark.push_back(global->Mark[client].DelayedSystemMarkedObjects[i]);
-				if (i != global->Mark[client].DelayedSystemMarkedObjects.size() - 1)
-				{
-					global->Mark[client].DelayedSystemMarkedObjects[i] =
-					    global->Mark[client].DelayedSystemMarkedObjects[global->Mark[client].DelayedSystemMarkedObjects.size() - 1];
-					i--;
-				}
-				global->Mark[client].DelayedSystemMarkedObjects.pop_back();
-			}
-		}
-		for (uint i = 0; i < global->Mark[client].MarkedObjects.size(); i++)
-		{
-			if (!pub::SpaceObj::ExistsAndAlive(global->Mark[client].MarkedObjects[i]))
-				global->Mark[client].DelayedSystemMarkedObjects.push_back(global->Mark[client].MarkedObjects[i]);
-		}
-		global->Mark[client].MarkedObjects = vTempMark;
+		if (const auto client = Hk::Client::GetClientIdByShip(ship); client.has_value())
+			RestoreMarks(client.value(), iSystemId);
 	}
 
 	/** @ingroup Mark
@@ -109,34 +100,36 @@ namespace Plugins::Mark
 	 */
 	void LaunchComplete([[maybe_unused]] BaseId& iBaseId, ShipId& ship)
 	{
-		const auto err = Hk::Client::GetClientIdByShip(ship);
-		if (!err.has_error())
+		const auto client = Hk::Client::GetClientIdByShip(ship);
+		if (client.has_error())
 			return;
 
-		ClientId client = err.value();
-		for (uint i = 0; i < global->Mark[client].MarkedObjects.size(); i++)
-		{
-			if (pub::SpaceObj::ExistsAndAlive(global->Mark[client].MarkedObjects[i]))
-			{
-				if (i != global->Mark[client].MarkedObjects.size() - 1)
-				{
-					global->Mark[client].MarkedObjects[i] = global->Mark[client].MarkedObjects[global->Mark[client].MarkedObjects.size() - 1];
-					i--;
-				}
-				global->Mark[client].MarkedObjects.pop_back();
-				continue;
-			}
-			Hk::Player::MarkObj(client, global->Mark[client].MarkedObjects[i], 1);
-		}
+		if (const auto system = Hk::Player::GetSystem(client.value()); system.has_value())
+			RestoreMarks(client.value(), system.value());
 	}
 
 	/** @ingroup Mark
 	 * @brief Hook on BaseEnter. Clear marked objects.
 	 */
-	void BaseEnter(uint& iBaseId, ClientId& client)
+	void BaseEnter([[maybe_unused]] uint& iBaseId, ClientId& client)
 	{
 		global->Mark[client].AutoMarkedObjects.clear();
 		global->Mark[client].DelayedAutoMarkedObjects.clear();
+	}
+
+	/** @ingroup Mark
+	 * @brief Hook on LoadUserCharSettings. Loads the character's settings from the character file.
+	 */
+	void LoadUserCharSettings(ClientId& client)
+	{
+		// Decomp port: the marks of the character played before are gone too.
+		ClearClientMark(client);
+
+		auto& info = global->Mark[client];
+		info.MarkEverything = Hk::Ini::GetCharacterIniBool(client, SettingAutoMark);
+		info.IgnoreGroupMark = Hk::Ini::GetCharacterIniBool(client, SettingIgnoreGroupMarks);
+		const bool hasRadius = !Hk::Ini::GetCharacterIniString(client, SettingAutoMarkRadius).empty();
+		info.AutoMarkRadius = hasRadius ? Hk::Ini::GetCharacterIniFloat(client, SettingAutoMarkRadius) : global->config->AutoMarkRadiusInM;
 	}
 
 	/** @ingroup Mark
@@ -148,10 +141,10 @@ namespace Plugins::Mark
 		if (bFirstTime)
 		{
 			bFirstTime = false;
-			// check for logged in players and reset their connection data
+			// check for logged in players and load their settings
 			PlayerData* playerData = nullptr;
-			while ((playerData = Players.traverse_active(playerData)))
-				ClearClientMark(playerData->iOnlineId);
+			while ((playerData = Players.TraverseActive(playerData)))
+				LoadUserCharSettings(playerData->ClientID);
 		}
 		for (auto& timer : global->Timers)
 		{
@@ -167,24 +160,9 @@ namespace Plugins::Mark
 	/** @ingroup Mark
 	 * @brief Hook on Disconnect. CallsClearClientMark.
 	 */
-	void DisConnect(ClientId& client, enum EFLConnection& p2)
+	void DisConnect(ClientId& client, [[maybe_unused]] EFLConnection& p2)
 	{
 		ClearClientMark(client);
-	}
-
-	/** @ingroup Mark
-	 * @brief Hook on LoadUserCharSettings. Loads the character's settings from the flhookuser.ini file.
-	 */
-	void LoadUserCharSettings(ClientId& client)
-	{
-		const auto* acc = Players.FindAccountFromClientID(client);
-		const auto dir = Hk::Client::GetAccountDirName(acc);
-		const std::string userFile = CoreGlobals::c()->accPath + wstos(dir) + "\\flhookuser.ini";
-		const auto fileName = Hk::Client::GetCharFileName(client);
-		const std::string section = "general_" + wstos(fileName.value());
-		global->Mark[client].MarkEverything = IniGetB(userFile, section, "automarkenabled", false);
-		global->Mark[client].IgnoreGroupMark = IniGetB(userFile, section, "ignoregroupmarkenabled", false);
-		global->Mark[client].AutoMarkRadius = IniGetF(userFile, section, "automarkradius", global->config->AutoMarkRadiusInM);
 	}
 
 	const std::vector commands = {{
@@ -229,5 +207,5 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->emplaceHook(HookedCall::IServerImpl__BaseEnter, &BaseEnter);
 	pi->emplaceHook(HookedCall::IServerImpl__Update, &Update);
 	pi->emplaceHook(HookedCall::IServerImpl__DisConnect, &DisConnect);
-	pi->emplaceHook(HookedCall::FLHook__LoadCharacterSettings, &LoadUserCharSettings);
+	pi->emplaceHook(HookedCall::FLHook__LoadCharacterSettings, &LoadUserCharSettings, HookStep::After);
 }
