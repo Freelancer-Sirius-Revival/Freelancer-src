@@ -36,7 +36,6 @@
 #include <stdint.h>
 #include <string.h>
 #include <wchar.h>
-#include <sstream>
 #include <string>
 #include <vector>
 
@@ -202,7 +201,7 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
 
     m_StartingDesc->SetAutoScrollbar(true);
 
-    ShowSelection(true);
+    ShowSelection();
 
     m_CharacterName->Activate();
     m_CharacterName->SetMaxLength(_countof(m_Selection->Name) - 1);
@@ -245,7 +244,7 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
 }
 
 // Retail: 0x00560c00
-void CPageCharacterCreate::ShowSelection(bool withCostume)
+void CPageCharacterCreate::ShowSelection()
 {
     m_CharacterName->ClearText();
     m_CharacterName->SetText(m_Selection->Name, nullptr);
@@ -291,9 +290,6 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
             m_StartingDesc->AppendReference(m_PackageDescText);
         }
     }
-
-    if (!withCostume)
-        return;
 
     NewCharPilot const* const pilot = NewChar::g_TheDB->FindPilot(m_Selection->PilotID);
     if (pilot == nullptr)
@@ -511,25 +507,9 @@ void CPageCharacterCreate::Update()
 
         if (m_SlideT <= SLIDE_OUT_HIDDEN)
         {
-            unsigned const direction = (unsigned)m_LeaveDirection;
-            if (direction > CHAR_CREATE_LEAVE_NAME_IN_USE)
-            {
-                if (m_LeaveDirection == CHAR_CREATE_LEAVE_BACK)
-                    m_Result = MENU_STATE_BACK_TO_CHARACTER_SELECT;
-            }
-            else if (direction == CHAR_CREATE_LEAVE_NAME_IN_USE)
-            {
-                CNNError::RunModal(IDS_ERR_CHARACTER_NAME_IN_USE, false, nullptr);
-                m_Result = MENU_STATE_BACK_TO_CHARACTER_SELECT;
-            }
-            else if (direction == CHAR_CREATE_LEAVE_CREATED)
-            {
-                m_Result = MENU_STATE_BACK_TO_CHARACTER_SELECT;
-            }
-            else if (direction == CHAR_CREATE_LEAVE_FAILED)
-            {
-                m_Result = MENU_STATE_SERVER_SELECT;
-            }
+            m_Result = m_LeaveDirection == CHAR_CREATE_LEAVE_FAILED
+                           ? MENU_STATE_SERVER_SELECT
+                           : MENU_STATE_BACK_TO_CHARACTER_SELECT;
             m_Leaving = false;
         }
     }
