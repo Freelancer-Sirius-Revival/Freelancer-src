@@ -15,7 +15,6 @@
 #include "Space/Effects/EffectTypes.h"
 
 #include <map>
-#include <stdio.h>
 #include <string.h>
 
 namespace
@@ -30,12 +29,6 @@ namespace
         IDString name;
         name.ID = arch->NicknameID;
         return name.GetString();
-    }
-
-    void FormatEffectArchMiss(char const* format, char const* a, char const* b)
-    {
-        char buffer[0x2000];
-        _snprintf(buffer, sizeof(buffer), format, a, b);
     }
 
     void LoadEffectSection(INIReader* reader, bool reload)
@@ -214,8 +207,8 @@ bool EffectArch::ParseValue(INIReader* reader)
             VisEffectName = VisEffect->Nickname;
         if (VisEffect == nullptr)
         {
-            FormatEffectArchMiss("[Effect] %s couldn't find [VisEffect] %s.",
-                                 EffectArchNickname(this), name);
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [Effect] %s couldn't find [VisEffect] %s.",
+                  __FILE__, __LINE__, EffectArchNickname(this), name);
         }
         return true;
     }
@@ -225,8 +218,8 @@ bool EffectArch::ParseValue(INIReader* reader)
         VisGeneric = FindVisEffectByNickname(name);
         if (VisGeneric == nullptr)
         {
-            FormatEffectArchMiss("[Effect] %s couldn't find [VisEffect] %s.",
-                                 EffectArchNickname(this), name);
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [Effect] %s couldn't find [VisEffect] %s.",
+                  __FILE__, __LINE__, EffectArchNickname(this), name);
         }
         return true;
     }
@@ -236,8 +229,8 @@ bool EffectArch::ParseValue(INIReader* reader)
         VisBeam = FindBeamEffectArchByNickname(name);
         if (VisBeam == nullptr)
         {
-            FormatEffectArchMiss("[Effect] %s couldn't find [VisBeam] %s.",
-                                 EffectArchNickname(this), name);
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [Effect] %s couldn't find [VisBeam] %s.",
+                  __FILE__, __LINE__, EffectArchNickname(this), name);
         }
         return true;
     }
@@ -250,8 +243,8 @@ bool EffectArch::ParseValue(INIReader* reader)
         if (SndEffect == nullptr)
         {
             char const* const soundText = soundID.GetLogString();
-            FormatEffectArchMiss("[Effect] %s couldn't find [Sound] %s.",
-                                 EffectArchNickname(this), soundText);
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [Effect] %s couldn't find [Sound] %s.",
+                  __FILE__, __LINE__, EffectArchNickname(this), soundText);
         }
         return true;
     }
