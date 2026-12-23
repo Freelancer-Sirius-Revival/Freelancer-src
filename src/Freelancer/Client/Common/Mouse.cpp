@@ -1206,18 +1206,8 @@ void MouseSetCursor(char const* name, bool setDefault)
     MouseCursor* found = nullptr;
     if (name != nullptr)
     {
-        char const* wanted = name;
-        if (_stricmp(name, "DEFAULT") == 0)
-            wanted = s_DefaultCursorName.Data;
-        unsigned index = 0;
-        for (; index < s_CursorCount; ++index)
-        {
-            if (_stricmp(s_Cursors[index]->GetName().Data, wanted) == 0)
-            {
-                found = s_Cursors[index];
-                break;
-            }
-        }
+        bool const isDefault = _stricmp(name, "DEFAULT") == 0;
+        found = FindCursor(isDefault ? s_DefaultCursorName.Data : name);
     }
 
     if (found == nullptr && name != nullptr && name[0] != '\0' && _stricmp(name, "DEFAULT") != 0)
