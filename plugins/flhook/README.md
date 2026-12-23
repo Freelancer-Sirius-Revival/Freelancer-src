@@ -11,8 +11,8 @@ server extensions belong in a framework that is better integrated into the open-
 says so at every start, in its console and in the log.
 
 It has FLHook's start, its settings and logs, its user commands with `/help`, its admin commands,
-timers, temporary bans and mail, its events of players, damage, death and docking, and the `afk`
-plugin. The other plugins are not ported yet (see "Not ported").
+timers, temporary bans and mail, its events of players, damage, death and docking, and some of its
+plugins (see "Plugins").
 
 ## What runs
 
@@ -58,7 +58,7 @@ plugin. The other plugins are not ported yet (see "Not ported").
 - The helpers for FLHook's plugins that read and change players: money, cargo, equipment, reputation,
   rank, ship value, groups, targets, beam, kill, and those for ships, bases and coordinates. Money,
   rank and value also work for a character who is offline.
-- `afk.dll`: `/afk` and `/back`; a player away gets back with the next chat line.
+- The plugins in the table below.
 - Only plugins compiled for this port load. FLHook refuses each DLL in `plugins/` that imports
   `FLHook.dll`, with an `ERR` line.
 - `maxGroupSize` of `FLHook.json` replaces `[Group] max_members` of `decomp_extended.ini` while
@@ -72,6 +72,18 @@ plugin. The other plugins are not ported yet (see "Not ported").
   the old character stays.
 - Mail: `/maillist`, `/mailread`, `/maildel`, in the SQLite database `mail.sqlite` in the server's
   user folder (`My Games/Freelancer`).
+
+## Plugins
+
+FLHook loads every DLL in `bin/plugins/`. A plugin writes its settings file with the default values
+at its first start.
+
+| Plugin | What it does | Commands | Settings file |
+|---|---|---|---|
+| `afk` | A player away gets back with the next chat line. | `/afk`, `/back` | none |
+| `autobuy` | At each landing it repairs the ship and fills up nanobots, shield batteries and ammunition, as far as the base sells them. Every player switches it on for his character. | `/autobuy <type> on\|off`, `/autobuy info` | `config/autobuy.json` |
+| `condata` | Ping, packet loss and lag of every player; can kick and ban for an hour above a limit (all limits are off by default). | `/ping`; admin: `getstats`, `kick` | `config/condata.json` |
+| `crash_catcher` | Saves a character 60 seconds after it jettisons or tractors cargo, and sets two distances of NPCs. The crashes it caught in the original game are fixed in the decomp. | none | `config/crashcatcher.json` |
 
 ## Turning it on
 
@@ -98,7 +110,7 @@ Then open `plugins/flhook/FLHook.sln` and build Release|x86, or:
 MSBuild plugins/flhook/FLHook.sln -p:Configuration=Release -p:Platform=x86
 ```
 
-Output: `bin/flhook_server.dll` and `bin/plugins/afk.dll`.
+Output: `bin/flhook_server.dll` and the plugins in `bin/plugins/`.
 
 The libraries (nlohmann-json, refl-cpp, magic-enum, spdlog with fmt, SQLiteCpp with SQLite) come from vcpkg in manifest
 mode (`vcpkg.json`). The first build runs `vcpkg_install.cmd`, which uses the vcpkg that Visual
@@ -129,7 +141,8 @@ The port compiles with C++20 and the decomp's compiler settings (`src/Directory.
 
 ## Not ported
 
-- FLHook's plugins other than `afk`.
+- FLHook's plugins that are not in the table of "Plugins".
+- The correction of a negative or long frame time in `crash_catcher`.
 - The cheat detection that reads FLServer's memory.
 - The plugin hooks no plugin of HD Edition uses: `Startup` (its argument is FLServer's start-up
   structure), the other 44 calls of a client, the calls to a client, `CShip` creation and
