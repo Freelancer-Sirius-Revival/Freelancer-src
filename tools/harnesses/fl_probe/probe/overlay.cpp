@@ -102,6 +102,12 @@ std::string DescribeSelector(const ProbeStep& step) {
         std::snprintf(buf, sizeof(buf), " [0x%llx]", static_cast<unsigned long long>(step.controlData));
         text += buf;
     }
+    if (!step.controlText.empty()) {
+        text += " \"" + step.controlText + "\"";
+    }
+    if (step.controlGrey >= 0) {
+        text += step.controlGrey == 1 ? " greyed out" : " not greyed out";
+    }
     return text.empty() ? "a control" : text;
 }
 
