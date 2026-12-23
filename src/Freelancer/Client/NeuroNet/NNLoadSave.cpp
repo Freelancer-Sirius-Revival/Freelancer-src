@@ -68,6 +68,15 @@ namespace
     constexpr int SAVE_NAME_MAX_CHARS = 30;
     constexpr long MAX_GENERATED_SAVE_NUMBER = 1000000000;
 
+    void CreateBackground(CNNLoadSave* window, char const* name, char const* mesh,
+                          Vector const& position)
+    {
+        Vector const zero = {0.0f, 0.0f, 0.0f};
+        window->CreateStaticControl(
+            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
+            name, mesh, &position, nullptr, &zero, &zero);
+    }
+
     CNNButtonControl* CreatePageButton(CNNLoadSave* window, char const* name, float y,
                                        int toolTipIDs)
     {
@@ -141,23 +150,41 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
 {
     m_Mode = *static_cast<NNLoadSaveMode const*>(data);
 
-    Vector const zero = {0.0f, 0.0f, 0.0f};
-
-    Vector const planePosition = {0.0f, 0.0f, -1.0f};
-    CreateStaticControl(
-        STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
-        "LoadSave_BlackPlane", BLACK_PLANE_MESH, &planePosition, nullptr, &zero, &zero);
-
-    Vector const framePosition = {0.14f, 0.0f, CONTROL_DEPTH};
-    CreateStaticControl(
-        STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
-        "LoadSave_Frame", FRAME_MESH, &framePosition, nullptr, &zero, &zero);
+    CreateBackground(this, "LoadSave_BlackPlane", BLACK_PLANE_MESH, {0.0f, 0.0f, -1.0f});
+    CreateBackground(this, "LoadSave_Frame", FRAME_MESH, {0.14f, 0.0f, CONTROL_DEPTH});
 
     Vector const titlePosition = {0.145f, 0.25f, CONTROL_DEPTH};
     m_Title = CreateTextControl("LoadSave_Title", "PageHeader", &titlePosition, nullptr, 0.27f,
                                 0.03f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     m_Title->SetTextIDs(IDS_LOAD_SAVE_TITLE);
 
+    CreatePageButtons();
+    CreateSaveInfo();
+    CreateLists();
+    if (m_Mode == NN_LOAD_SAVE_MODE_SAVE)
+        CreateDescriptionEdit();
+    CreateListScroll();
+
+    Vector const closePosition = {0.41500002f, 0.26f, CONTROL_DEPTH};
+    Vector const closeHalf = {0.02f, 0.02f, 0.0f};
+    m_CloseButton = CreateButtonControl(BUTTON_FLAG_ACTION, "LoadSave_Close", CLOSE_MESH, nullptr,
+                                        nullptr, nullptr, &closePosition, nullptr, &closeHalf,
+                                        IDS_TIP_CLOSE, NO_TOOL_TIP, NO_COMMAND);
+
+    LoadSaveNamePrefix();
+    ShowControlsOfMode();
+
+    DrawLayer = NN_LAYER_DIALOG;
+    DrawSubLayer = 6;
+    m_CursorDrawFlag = NNModalPauseGame();
+    RegisterEvent(USER_CANCEL);
+    RefreshSaveList();
+    SelectSave(-1);
+    return CWin3D::Create(newParent, data);
+}
+
+void CNNLoadSave::CreatePageButtons()
+{
     // Save and Load share a place.
     float const buttonY = 0.27f;
     m_Buttons[BUTTON_SAVE] = CreatePageButton(this, "LoadSave_SaveGame", buttonY,
@@ -191,11 +218,12 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
         text->SetBlinkColourOn(g_HUDChromeColorRGBA);
         text->SetBlinkColourOff(g_NNPaletteAmber);
     }
+}
 
-    Vector const infoFramePosition = {BUTTON_X, -0.2f, CONTROL_DEPTH};
-    CreateStaticControl(
-        STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
-        "LoadSave_InfoFrame", INFO_FRAME_MESH, &infoFramePosition, nullptr, &zero, &zero);
+// What the selected save contains.
+void CNNLoadSave::CreateSaveInfo()
+{
+    CreateBackground(this, "LoadSave_InfoFrame", INFO_FRAME_MESH, {BUTTON_X, -0.2f, CONTROL_DEPTH});
 
     float const infoY = -0.125f;
     m_InfoTitles[INFO_LOCATION] = CreateInfoText(this, "LoadSave_InfoLocationTitle", infoY);
@@ -213,13 +241,14 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     m_InfoTitles[INFO_SHIP]->SetTextIDs(IDS_SHIP_COLON);
     for (int index = 0; index < INFO_COUNT; ++index)
         m_InfoValues[index]->SetText(EMPTY_TEXT);
+}
 
-    m_VisibleRows =
-        m_Mode == NN_LOAD_SAVE_MODE_SAVE ? SAVE_MODE_VISIBLE_ROWS : LOAD_MODE_VISIBLE_ROWS;
+void CNNLoadSave::CreateLists()
+{
+    bool const saving = m_Mode == NN_LOAD_SAVE_MODE_SAVE;
+    m_VisibleRows = saving ? SAVE_MODE_VISIBLE_ROWS : LOAD_MODE_VISIBLE_ROWS;
     float const listHeight = LIST_ROW_HEIGHT * (float)m_VisibleRows;
-    float listY = 0.11f;
-    if (m_Mode != NN_LOAD_SAVE_MODE_SAVE)
-        listY = 0.21f;
+    float const listY = saving ? 0.11f : 0.21f;
 
     m_NameList.Create(this, nullptr);
     m_NameList.Height = listHeight;
@@ -233,62 +262,51 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
 
     m_TimeList.Create(this, nullptr);
     m_TimeList.Height = listHeight;
+    m_TimeList.VisibleRows = m_VisibleRows;
     m_TimeList.DrawFrame = false;
     m_TimeList.DrawRowRules = true;
     m_TimeList.Width = 0.14000002f;
-    m_TimeList.VisibleRows = m_VisibleRows;
     m_TimeListOffset[0] = 0.25800002f;
     m_TimeListOffset[1] = listY;
     m_TimeListOffset[2] = CONTROL_DEPTH;
+}
 
-    if (m_Mode == NN_LOAD_SAVE_MODE_SAVE)
-    {
-        float const descripX = 0.125f;
-        float const descripY = 0.158f;
-        Vector const editPosition = {descripX - 0.26f, descripY + 0.015f, CONTROL_DEPTH};
-        m_DescripEdit = CreateUITextEdit("LoadSave_Edit2", &editPosition, 0.52f,
-                                       0.03f, const_cast<wchar_t*>(EMPTY_TEXT));
-        m_DescripEdit->SetMaxLength(SAVE_NAME_MAX_CHARS);
-        m_DescripEdit->Activate();
+void CNNLoadSave::CreateDescriptionEdit()
+{
+    float const descripX = 0.125f;
+    float const descripY = 0.158f;
+    Vector const editPosition = {descripX - 0.26f, descripY + 0.015f, CONTROL_DEPTH};
+    m_DescripEdit = CreateUITextEdit("LoadSave_Edit2", &editPosition, 0.52f, 0.03f,
+                                     const_cast<wchar_t*>(EMPTY_TEXT));
+    m_DescripEdit->SetMaxLength(SAVE_NAME_MAX_CHARS);
+    m_DescripEdit->Activate();
 
-        Vector const descripPosition = {descripX, descripY, CONTROL_DEPTH};
-        Vector const descripHalf = {0.27f, 0.029f, 0.0f};
-        m_DescripButton = CreateButtonControl(
-            BUTTON_FLAG_NO_COLOR_CHANGE, "LoadSave_DescripButton", DESCRIP_BUTTON_MESH, nullptr,
-            nullptr, nullptr, &descripPosition, nullptr, &descripHalf,
-            IDS_TIP_SPECIFIES_DESCRIPTION_SAVEGAME, NO_TOOL_TIP, NO_COMMAND);
-        m_DescripButton->SetNoMeshRender(true);
+    Vector const buttonPosition = {descripX, descripY, CONTROL_DEPTH};
+    Vector const buttonHalf = {0.27f, 0.029f, 0.0f};
+    m_DescripButton = CreateButtonControl(
+        BUTTON_FLAG_NO_COLOR_CHANGE, "LoadSave_DescripButton", DESCRIP_BUTTON_MESH, nullptr,
+        nullptr, nullptr, &buttonPosition, nullptr, &buttonHalf,
+        IDS_TIP_SPECIFIES_DESCRIPTION_SAVEGAME, NO_TOOL_TIP, NO_COMMAND);
+    m_DescripButton->SetNoMeshRender(true);
 
-        Vector const descripTextPosition = {-0.009f, 0.204f, CONTROL_DEPTH};
-        m_DescripText = CreateTextControl("LoadSave_DescripText", "ListText", &descripTextPosition,
-                                          nullptr, 0.27f, 0.03f, NO_TEXT, FONT_ALIGN_START,
-                                          NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-        m_DescripText->SetTextIDs(IDS_SAVE_GAME_DESCRIPTION);
-    }
-    else
-    {
-        m_DescripEdit = nullptr;
-        m_DescripButton = nullptr;
-        m_DescripText = nullptr;
-    }
+    Vector const textPosition = {-0.009f, 0.204f, CONTROL_DEPTH};
+    m_DescripText = CreateTextControl("LoadSave_DescripText", "ListText", &textPosition, nullptr,
+                                      0.27f, 0.03f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
+                                      TEXT_ANCHOR_CENTER);
+    m_DescripText->SetTextIDs(IDS_SAVE_GAME_DESCRIPTION);
+}
 
-    float scrollY = 0.21f;
-    float scrollHeight = 0.465f;
-    if (m_Mode == NN_LOAD_SAVE_MODE_SAVE)
-    {
-        scrollY = 0.107f;
-        scrollHeight = 0.37f;
-    }
-    Vector const scrollPosition = {0.40600002f, scrollY, CONTROL_DEPTH};
-    m_Scroll = CreateUIScroll("LoadSave_Scroll", &scrollPosition, 0.02f, scrollHeight, 0, 100,
-                              m_VisibleRows, WIN_VERTICAL);
+void CNNLoadSave::CreateListScroll()
+{
+    bool const saving = m_Mode == NN_LOAD_SAVE_MODE_SAVE;
+    Vector const position = {0.40600002f, saving ? 0.107f : 0.21f, CONTROL_DEPTH};
+    float const height = saving ? 0.37f : 0.465f;
+    m_Scroll = CreateUIScroll("LoadSave_Scroll", &position, 0.02f, height, 0, 100, m_VisibleRows,
+                              WIN_VERTICAL);
+}
 
-    Vector const closePosition = {0.41500002f, 0.26f, CONTROL_DEPTH};
-    Vector const closeHalf = {0.02f, 0.02f, 0.0f};
-    m_CloseButton = CreateButtonControl(BUTTON_FLAG_ACTION, "LoadSave_Close", CLOSE_MESH, nullptr,
-                                        nullptr, nullptr, &closePosition, nullptr, &closeHalf,
-                                        IDS_TIP_CLOSE, NO_TOOL_TIP, NO_COMMAND);
-
+void CNNLoadSave::LoadSaveNamePrefix()
+{
     wchar_t prefixText[0x100];
     if (GetIDsStringWWithRawFallback(IDS_SAVE_LOWERCASE, prefixText,
                                      (int)(sizeof(prefixText) / sizeof(prefixText[0]))) == 0)
@@ -298,49 +316,42 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     m_SaveNamePrefix.assign(prefixText, wcslen(prefixText));
     m_SaveNamePrefixLength = (int)wcslen(m_SaveNamePrefix.c_str());
     m_NextSaveNumber = 1;
+}
 
-    if (m_Mode == NN_LOAD_SAVE_MODE_LOAD)
+// Sets the title and hides the buttons that the mode does not have.
+void CNNLoadSave::ShowControlsOfMode()
+{
+    switch (m_Mode)
     {
-        m_Title->SetTextIDs(IDS_LOAD_SAVED_GAME);
-        m_Buttons[BUTTON_SAVE]->HideAndDeactivate();
-        m_Buttons[BUTTON_LOAD]->ShowAndActivate();
-        m_ButtonTexts[BUTTON_SAVE]->HideAndDeactivate();
-        m_ButtonTexts[BUTTON_LOAD]->ShowAndActivate();
-    }
-    else if (m_Mode == NN_LOAD_SAVE_MODE_SAVE)
-    {
+    case NN_LOAD_SAVE_MODE_SAVE:
         m_Title->SetTextIDs(IDS_SAVE_GAME);
-        m_Buttons[BUTTON_SAVE]->ShowAndActivate();
-        m_Buttons[BUTTON_LOAD]->HideAndDeactivate();
-        m_ButtonTexts[BUTTON_SAVE]->ShowAndActivate();
-        m_ButtonTexts[BUTTON_LOAD]->HideAndDeactivate();
-    }
-    else if (m_Mode == NN_LOAD_SAVE_MODE_STORY_STAR)
-    {
+        HidePageButton(BUTTON_LOAD);
+        break;
+
+    case NN_LOAD_SAVE_MODE_LOAD:
         m_Title->SetTextIDs(IDS_LOAD_SAVED_GAME);
-        m_Buttons[BUTTON_SAVE]->HideAndDeactivate();
-        m_Buttons[BUTTON_LOAD]->ShowAndActivate();
-        m_ButtonTexts[BUTTON_SAVE]->HideAndDeactivate();
-        m_ButtonTexts[BUTTON_LOAD]->ShowAndActivate();
-        m_Buttons[BUTTON_DELETE]->HideAndDeactivate();
-        m_Buttons[BUTTON_RESUME]->HideAndDeactivate();
-        m_ButtonTexts[BUTTON_DELETE]->HideAndDeactivate();
-        m_ButtonTexts[BUTTON_RESUME]->HideAndDeactivate();
+        HidePageButton(BUTTON_SAVE);
+        break;
+
+    case NN_LOAD_SAVE_MODE_STORY_STAR:
+        m_Title->SetTextIDs(IDS_LOAD_SAVED_GAME);
+        HidePageButton(BUTTON_SAVE);
+        HidePageButton(BUTTON_DELETE);
+        HidePageButton(BUTTON_RESUME);
         m_CloseButton->HideAndDeactivate();
-    }
-    else
-    {
+        break;
+
+    default:
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid load/save mode %d\n", __FILE__, __LINE__,
               m_Mode);
+        break;
     }
+}
 
-    DrawLayer = NN_LAYER_DIALOG;
-    DrawSubLayer = 6;
-    m_CursorDrawFlag = NNModalPauseGame();
-    RegisterEvent(USER_CANCEL);
-    RefreshSaveList();
-    SelectSave(-1);
-    return CWin3D::Create(newParent, data);
+void CNNLoadSave::HidePageButton(ButtonSlot button)
+{
+    m_Buttons[button]->HideAndDeactivate();
+    m_ButtonTexts[button]->HideAndDeactivate();
 }
 
 // The two lists are members and must be destroyed before the window.

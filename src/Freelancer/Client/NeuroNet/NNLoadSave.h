@@ -132,6 +132,16 @@ private:
     CNNButtonControl* m_CloseButton;
 
 private:
+    // The parts of Create.
+    void CreatePageButtons();
+    void CreateSaveInfo();
+    void CreateLists();
+    void CreateDescriptionEdit();
+    void CreateListScroll();
+    void LoadSaveNamePrefix();
+    void ShowControlsOfMode();
+    void HidePageButton(ButtonSlot button);
+
     // Restores the cursor flag, releases the mouse and deletes this object.
     void ResumeAndDelete();
     void ClearListsAndSelection();
