@@ -489,10 +489,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t control, uintptr_t scrollValu
     }
     if (source == m_AbortNoButton)
     {
-        m_AbortYesButton->Hide();
-        m_AbortYesText->Hide();
-        m_AbortNoButton->Hide();
-        m_AbortNoText->Hide();
+        ShowAbortAnswers(false);
         RefreshMissionInfo();
         return 0;
     }
@@ -943,19 +940,21 @@ void CNNNavMap::AskAbortMission()
     m_InfoText->Flags |= WIN3D_VISIBLE;
     SetPaneText(m_InfoText, g_NNTextScratchB);
 
-    m_AbortYesButton->Show();
-    m_AbortYesText->Show();
-    m_AbortNoButton->Show();
-    m_AbortNoText->Show();
+    ShowAbortAnswers(true);
+}
+
+void CNNNavMap::ShowAbortAnswers(bool show)
+{
+    m_AbortYesButton->SetVisible(show);
+    m_AbortYesText->SetVisible(show);
+    m_AbortNoButton->SetVisible(show);
+    m_AbortNoText->SetVisible(show);
 }
 
 // Retail: 0x0049f540
 void CNNNavMap::ConfirmAbortMission()
 {
-    m_AbortYesButton->Hide();
-    m_AbortYesText->Hide();
-    m_AbortNoButton->Hide();
-    m_AbortNoText->Hide();
+    ShowAbortAnswers(false);
     g_NNTextScratchB[0] = 0;
 
     SetPaneText(m_InfoText, g_NNTextScratchB);
