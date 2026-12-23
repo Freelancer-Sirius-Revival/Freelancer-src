@@ -250,6 +250,9 @@ class StagedPathTest(unittest.TestCase):
                 self.assertEqual(runner.resolve_exe_files(scenario, ["src.txt -> config/mark.json"]),
                                  [((folder / "src.txt").resolve(),
                                    staging.resolve() / "bin" / "config" / "mark.json")])
+                self.assertEqual(runner.resolve_exe_files(scenario, ["src.txt -> config/restarts/a.fl"]),
+                                 [((folder / "src.txt").resolve(),
+                                   staging.resolve() / "bin" / "config" / "restarts" / "a.fl")])
                 for entry in ("src.txt", "src.txt -> ../a.ini", "src.txt -> DATA/a.ini", "src.txt -> bin/a.ini",
                               "src.txt -> EXE/a.ini"):
                     with self.subTest(entry=entry), self.assertRaises(ValueError):
