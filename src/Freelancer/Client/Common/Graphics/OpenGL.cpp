@@ -7,7 +7,6 @@
 #include "Core/GameOptions.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "Space/HUD/WidescreenHUDShiftScope.h"    // WidescreenHUDShearModelview
-#include "Common/ClientMath.h"
 #include "Interface/Win3D.h"
 
 #include "Common/CmnMisc.h"

@@ -5,7 +5,6 @@
 #include "ObjectProp.h"
 
 #include "Common/CliArch.h"
-#include "Common/ClientMath.h"
 #include "Core/GameOptions.h"
 #include "Common/MiscUtil.h"
 

@@ -1340,9 +1340,6 @@
     <ClInclude Include="Client\Common\Graphics\GameLight.h">
       <Filter>Common\Graphics</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Common\ClientMath.h">
-      <Filter>Common</Filter>
-    </ClInclude>
     <ClInclude Include="Client\Common\Graphics\GraphLibrary.h">
       <Filter>Common\Graphics</Filter>
     </ClInclude>
