@@ -1097,17 +1097,17 @@ void RunClientReport(const ProbeStep& step) {
         const int amount = std::atoi(StepValue(step, "amount", "1").c_str());
         const HMODULE common = GetModuleHandleA("common.dll");
         const auto descInit = reinterpret_cast<void(__fastcall*)(void*, void*)>(
-            GetProcAddress(common, "??0EquipDesc@@QAE@XZ"));
+            FindExport(common, "??0EquipDesc@@QAE@XZ"));
         const auto setArch = reinterpret_cast<void(__fastcall*)(void*, void*, unsigned int)>(
-            GetProcAddress(common, "?SetArchID@EquipDesc@@QAEXI@Z"));
+            FindExport(common, "?SetArchID@EquipDesc@@QAEXI@Z"));
         const auto setCount = reinterpret_cast<void(__fastcall*)(void*, void*, int)>(
-            GetProcAddress(common, "?SetCount@EquipDesc@@QAEXH@Z"));
+            FindExport(common, "?SetCount@EquipDesc@@QAEXH@Z"));
         const auto listInit = reinterpret_cast<void(__fastcall*)(void*, void*)>(
-            GetProcAddress(common, "??0EquipDescList@@QAE@XZ"));
+            FindExport(common, "??0EquipDescList@@QAE@XZ"));
         const auto listAdd = reinterpret_cast<int(__fastcall*)(void*, void*, const void*, bool)>(
-            GetProcAddress(common, "?AddEquipmentItem@EquipDescList@@QAEHABUEquipDesc@@_N@Z"));
+            FindExport(common, "?AddEquipmentItem@EquipDescList@@QAEHABUEquipDesc@@_N@Z"));
         const auto listFree = reinterpret_cast<void(__fastcall*)(void*, void*)>(
-            GetProcAddress(common, "??1EquipDescList@@QAE@XZ"));
+            FindExport(common, "??1EquipDescList@@QAE@XZ"));
         const auto fn = RemoteServerExport<FnInfoSession>("?ReqEquipment@IServerImpl@@UAEXABVEquipDescList@@I@Z");
         if (descInit != nullptr && setArch != nullptr && setCount != nullptr && listInit != nullptr &&
             listAdd != nullptr && listFree != nullptr && fn != nullptr) {

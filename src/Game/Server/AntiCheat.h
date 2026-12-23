@@ -28,6 +28,7 @@ struct GFGoodBuyInfo;
 struct GFGoodSellInfo;
 struct PlayerData;
 class CSrvGameObject;
+class EquipDescList;
 class Vector;
 
 namespace AntiCheat
@@ -105,13 +106,28 @@ void ReportDetector(const PlayerData& player, const char* reason, long long surp
 int PackageCountThisVisit(GameClientID sessionID, GameArchetypeID archID);
 
 // The requests of a trade on a base, in the order in which they come.
-void OnGoodBuy(const GFGoodBuyInfo& info, GameClientID sessionID);
+// OnGoodBuy: false when the player's reputation is too low for the good. The functions below then
+// refuse the other requests of the purchase, and the server sends the client its own state again.
+bool OnGoodBuy(const GFGoodBuyInfo& info, GameClientID sessionID);
 void OnGoodSell(const GFGoodSellInfo& info, GameClientID sessionID);
-// false for the payment of a sale, which AcceptRemoveItem makes later; otherwise delta is the amount
-// to use.
+// false for the payment of a refused purchase and for that of a sale, which AcceptRemoveItem
+// makes later; otherwise delta is the amount to use.
 bool CashChange(int& delta, GameClientID sessionID);
 // false when the request must be ignored. Can lower cash.
 bool AcceptSetCash(int& cash, GameClientID sessionID);
+// Before the item is added: false for an item of a refused purchase, and for an item that the base
+// sells only at a higher reputation when no purchase of it was accepted.
+bool AcceptAddItem(GameArchetypeID archID, GameClientID sessionID);
+// false when the player would get more of such an item. A ship package bought since the landing
+// accounts for its equipment.
+bool AcceptModifyItem(unsigned short equipID, int count, GameClientID sessionID);
+bool AcceptEquipment(const EquipDescList& equipment, GameClientID sessionID);
+// false for the ship of a refused purchase, and for a ship that the base sells only at a higher
+// reputation when its package was not bought since the landing.
+bool AcceptShipArch(GameArchetypeID shipArchID, GameClientID sessionID);
+// false within a refused ship purchase. The hull status is its last request and ends it.
+bool AcceptCollisionGroups(GameClientID sessionID);
+bool AcceptHullStatus(GameClientID sessionID);
 // After the item was added: charges the ammo of a package.
 void OnAddItem(GameArchetypeID archID, int count, GameClientID sessionID);
 // Before the item is removed: pays the sale. false when the removal does not fit the announced sale:

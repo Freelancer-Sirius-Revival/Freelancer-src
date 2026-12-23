@@ -410,6 +410,7 @@ namespace
 void IServerImpl::ReqShipArch(GameArchetypeID archID, GameClientID sessionID)
 {
     if (!CanChangeShip(sessionID) || Archetype::GetShip(archID) == nullptr) return;
+    if (!AntiCheat::AcceptShipArch(archID, sessionID)) return;
     g_Players[sessionID].SetShipArch(archID);
 }
 // Negative values become 0.
@@ -419,6 +420,7 @@ void IServerImpl::ReqHullStatus(float hullStatus, GameClientID sessionID)
     if (!g_Players.IsValid(sessionID) || !std::isfinite(hullStatus)) return;
     if (!CanChangeShip(sessionID)) return;
     if (!IsSetID(g_Players[sessionID].CurrentBase)) return;
+    if (!AntiCheat::AcceptHullStatus(sessionID)) return;
     if (hullStatus < 0.0f) hullStatus = 0.0f;
     AntiCheat::ObserveHullStatus(sessionID, g_Players[sessionID].GetRelativeHealth(), hullStatus);
     g_Players[sessionID].SetRelativeHealth(hullStatus, true);
@@ -427,12 +429,14 @@ void IServerImpl::ReqHullStatus(float hullStatus, GameClientID sessionID)
 void IServerImpl::ReqCollisionGroups(const std::list<CollisionGroupDesc>& groups, GameClientID sessionID)
 {
     if (!CanChangeShip(sessionID) || !HasFiniteHealth(groups)) return;
+    if (!AntiCheat::AcceptCollisionGroups(sessionID)) return;
     g_Players[sessionID].SetCollisionGroups(groups);
 }
 // Retail: 0x06d17420
 void IServerImpl::ReqEquipment(const EquipDescList& equipment, GameClientID sessionID)
 {
     if (!CanChangeShip(sessionID) || !HasFiniteHealth(equipment) || HasNegativeCount(equipment)) return;
+    if (!AntiCheat::AcceptEquipment(equipment, sessionID)) return;
     g_Players[sessionID].LoadEquipment(equipment);
 }
 
@@ -450,6 +454,7 @@ void IServerImpl::ReqAddItem(GameArchetypeID archID, const char* hardpoint, int 
 {
     if (!CanChangeShip(sessionID) || !std::isfinite(health) || count <= 0) return;
     if (ExceedsCountLimit(g_Players[sessionID].Equipment, archID, count)) return;
+    if (!AntiCheat::AcceptAddItem(archID, sessionID)) return;
     CacheString hp;
     hp.Value = StringAlloc(hardpoint, false);
     const unsigned short equipID = g_Players[sessionID].AddEquipment(archID, hp, count, health, mounted,
@@ -475,6 +480,7 @@ void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, i
                        bool mounted, GameClientID sessionID)
 {
     if (!CanChangeShip(sessionID) || !std::isfinite(health) || count < 0) return;
+    if (!AntiCheat::AcceptModifyItem(equipID, count, sessionID)) return;
     CacheString hp;
     hp.Value = StringAlloc(hardpoint, false);
     g_Players[sessionID].ModifyEquipment(equipID, hp, count, health, mounted);
@@ -674,11 +680,11 @@ void IServerImpl::TradeResponse(const unsigned char* data, int size, GameClientI
     SendToAll<Message::TRADE_RESPONSE>(message);
 }
 
-// The cash request comes next.
+// The cash request comes next. A purchase for which the reputation is too low is refused as a whole.
 // Retail: 0x06d17bb0
 void IServerImpl::GFGoodBuy(const GFGoodBuyInfo& info, GameClientID sessionID)
 {
-    AntiCheat::OnGoodBuy(info, sessionID);
+    if (!AntiCheat::OnGoodBuy(info, sessionID)) return;
     pub::Controller::GoodBuyMessage msgData = { info.BaseID, info.GoodID, info.Count, sessionID };
     SendToAll<Message::GF_GOOD_BUY>(msgData);
 }

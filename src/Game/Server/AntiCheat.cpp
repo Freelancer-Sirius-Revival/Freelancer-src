@@ -149,6 +149,9 @@ namespace
     const double MAX_QUATERNION_LENGTH_SQ = 1.21;
     // Ammo bought within this time after the payment of a package belongs to it, in seconds.
     const double AMMO_PURCHASE_WINDOW = 2.0;
+    // Seconds after a refused purchase within which its cash request and its package's ammo are
+    // refused too. The client sends them all at once.
+    const double REFUSED_PURCHASE_WINDOW = 2.0;
     // Lines per second and session; one line gives the number of the others.
     const unsigned int LINES_PER_SECOND = 5;
 
@@ -163,6 +166,20 @@ namespace
         UniverseBaseID BaseID = NO_BASE_ID;
         TradeGoodID GoodID = NO_GOOD_ID;
         unsigned int Count = 0;
+    };
+
+    // A purchase refused for the player's reputation: the requests that belong to it are refused
+    // as well.
+    struct RefusedBuy
+    {
+        double At = -1.0e9;
+        // The item, and the ammo of its package.
+        GameArchetypeID ArchID = NO_ARCHETYPE_ID;
+        GameArchetypeID AmmoArchID = NO_ARCHETYPE_ID;
+        // The cash request has not arrived yet.
+        bool CashDue = false;
+        // A ship package: the requests of the new ship follow, the hull status last.
+        bool Ship = false;
     };
 
     // Ammo that comes with a launcher. The client buys it after the payment of the launcher and
@@ -232,6 +249,11 @@ namespace
         double MovedAt = 0.0;
 
         PendingBuy Buy;
+        RefusedBuy Refused;
+        // The ammo of the package last bought and when: the client buys it with the launcher,
+        // whatever reputation the ammo alone requires.
+        GameArchetypeID PackageAmmoArchID = NO_ARCHETYPE_ID;
+        double PackageBoughtAt = -1.0e9;
         PendingAmmo Ammo;
         PendingSale Sale;
         // The last cash request on a base.
@@ -606,6 +628,73 @@ namespace
         return &s_Sessions[sessionID];
     }
 
+    // The reputation the dealers of the player's base compare with a good's required one, as the
+    // client reads it (CNNDealer::GetBaseFactionFeeling): the feeling towards the player of the
+    // faction that owns the object the base docks with. False without such a faction, and then
+    // every good is for sale.
+    bool BaseFactionFeeling(const PlayerData& player, float& feeling)
+    {
+        const Universe::IBase* const base = Universe::GetBase(player.CurrentBase);
+        const Universe::ISystem* const system = base != nullptr ? Universe::GetSystem(base->SystemID) : nullptr;
+        if (system == nullptr)
+            return false;
+        const unsigned int objectCount = (unsigned int)system->GetObjectCount();
+        Universe::SystemObject object;
+        for (unsigned int index = 0; index < objectCount; ++index)
+        {
+            if (!system->GetSystemObject(index, &object) || object.DockWith != player.CurrentBase)
+                continue;
+            FixedString<16> groupName;
+            groupName = object.Reputation.Data;
+            const ReputationGroupID group = ::Reputation::GetID(groupName);
+            return group != NO_AFFILIATION &&
+                   ::Reputation::Vibe::GetGroupFeelingsTowards(player.RepVibe, group, feeling) == VIBE_RESULT_OK;
+        }
+        return false;
+    }
+
+    // The entry of a good the player's base sells, or null.
+    const MarketGoodInfo* SoldGood(const PlayerData& player, TradeGoodID goodID)
+    {
+        if (player.CurrentBase == NO_BASE_ID || goodID == NO_GOOD_ID)
+            return nullptr;
+        const BaseEntry* const entry = GetBaseDB()->FindBase(player.CurrentBase);
+        if (entry == nullptr || entry->Data == nullptr)
+            return nullptr;
+        const auto it = entry->Data->Market.find(goodID);
+        if (it == entry->Data->Market.end() ||
+            (it->second.Type != TRANSACTION_BUY_AND_SELL && it->second.Type != TRANSACTION_SALE_ONLY))
+            return nullptr;
+        return &it->second;
+    }
+
+    // Whether the player's base sells the good only at a higher reputation than the player has
+    // now; required and feeling are then set.
+    bool ReputationTooLow(const PlayerData& player, TradeGoodID goodID, float& required, float& feeling)
+    {
+        const MarketGoodInfo* const sold = SoldGood(player, goodID);
+        if (sold == nullptr || !BaseFactionFeeling(player, feeling))
+            return false;
+        required = sold->MinRep;
+        return required > feeling;
+    }
+
+    // Logs an item or ship taken without a purchase the server accepted. A stock client
+    // announces every purchase first.
+    void ReportUnannounced(const PlayerData& player, TradeGoodID goodID, float required,
+                           float feeling)
+    {
+        ReportImpossible(player.ClientID, "buy_unannounced", "good %s without a purchase, needs %.2f, reputation %.2f",
+                         FormatLogID((unsigned int)goodID), (double)required, (double)feeling);
+    }
+
+    // The server's equipment list for the client, whose dealer waits for it after a purchase.
+    void ResendEquipment(const PlayerData& player)
+    {
+        const EquipDescVector wire(player.Equipment);
+        g_ClientInterface->SendServerSetEquipment(player.ClientID, wire);
+    }
+
     // The client whose packet is being handled, 0 for none.
     GameClientID Sender()
     {
@@ -747,6 +836,7 @@ void OnBaseEnter(GameClientID sessionID)
         return;
     state->VisitPackages.clear();
     state->ExpectedBaseID = NO_BASE_ID;
+    state->Refused = RefusedBuy();
 }
 
 void OnBaseExit(GameClientID sessionID)
@@ -755,6 +845,7 @@ void OnBaseExit(GameClientID sessionID)
     if (state == nullptr)
         return;
     state->Buy = PendingBuy();
+    state->Refused = RefusedBuy();
     state->Ammo = PendingAmmo();
     DropSale(*state, sessionID, "the player left the base");
 }
@@ -1262,11 +1353,11 @@ int PackageCountThisVisit(GameClientID sessionID, GameArchetypeID archID)
     return total > (long long)INT_MAX ? INT_MAX : (int)total;
 }
 
-void OnGoodBuy(const GFGoodBuyInfo& info, GameClientID sessionID)
+bool OnGoodBuy(const GFGoodBuyInfo& info, GameClientID sessionID)
 {
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
-        return;
+        return true;
     const PlayerData& player = g_Players[sessionID];
     DropSale(*state, sessionID, "a purchase followed");
 
@@ -1278,11 +1369,44 @@ void OnGoodBuy(const GFGoodBuyInfo& info, GameClientID sessionID)
         if (info.Count < (unsigned int)state->Ammo.MaxCount)
             state->Ammo.MaxCount = (int)info.Count;
         state->Buy = PendingBuy();
-        return;
+        return true;
     }
     state->Ammo = PendingAmmo();
 
     const CGoodInfo* const good = GoodList::FindByID(info.GoodID);
+    const GameArchetypeID archID = Good2Arch(info.GoodID);
+    if (archID != NO_ARCHETYPE_ID && archID == state->Refused.AmmoArchID &&
+        Now() - state->Refused.At <= REFUSED_PURCHASE_WINDOW)
+    {
+        // The ammo of a refused package: no cash request follows it, its price is in the
+        // package's.
+        state->Buy = PendingBuy();
+        return false;
+    }
+    state->Refused = RefusedBuy();
+    const bool packageAmmo = archID != NO_ARCHETYPE_ID && archID == state->PackageAmmoArchID &&
+                             Now() - state->PackageBoughtAt <= AMMO_PURCHASE_WINDOW;
+    float required = 0.0f;
+    float feeling = 0.0f;
+    if (!packageAmmo && ReputationTooLow(player, info.GoodID, required, feeling))
+    {
+        // Observed: the client's copy of the reputation can be some seconds old, and the
+        // original client does not know it at all.
+        ReportObserved(sessionID, "buy_reputation", "%u of good %s refused, needs %.2f, reputation %.2f", info.Count,
+                       FormatLogID((unsigned int)info.GoodID), (double)required, (double)feeling);
+        state->Buy = PendingBuy();
+        state->Refused.At = Now();
+        state->Refused.ArchID = archID;
+        state->Refused.AmmoArchID = good != nullptr && good->FreeAmmoCount > 0 ? good->FreeAmmoArchID : NO_ARCHETYPE_ID;
+        state->Refused.CashDue = true;
+        state->Refused.Ship = good != nullptr && good->Category == (unsigned)GOOD_CATEGORY_SHIP;
+        return false;
+    }
+    if (good != nullptr && good->FreeAmmoArchID != NO_ARCHETYPE_ID && good->FreeAmmoCount > 0)
+    {
+        state->PackageAmmoArchID = good->FreeAmmoArchID;
+        state->PackageBoughtAt = Now();
+    }
     PendingBuy buy;
     buy.Active = true;
     buy.BaseID = info.BaseID;
@@ -1294,6 +1418,7 @@ void OnGoodBuy(const GFGoodBuyInfo& info, GameClientID sessionID)
                     good->Category != (unsigned)GOOD_CATEGORY_SHIP_HULL && info.Count > 0 &&
                     info.Count <= (unsigned int)INT_MAX;
     state->Buy = buy;
+    return true;
 }
 
 void OnGoodSell(const GFGoodSellInfo& info, GameClientID sessionID)
@@ -1320,6 +1445,13 @@ bool CashChange(int& delta, GameClientID sessionID)
     if (state == nullptr)
         return true;
     const PlayerData& player = g_Players[sessionID];
+    if (state->Refused.CashDue && !state->Refused.Ship && delta <= 0 &&
+        Now() - state->Refused.At <= REFUSED_PURCHASE_WINDOW)
+    {
+        state->Refused.CashDue = false;
+        g_ClientInterface->SendServerSetCash(sessionID, player.GetCash());
+        return false;
+    }
     const PendingBuy buy = state->Buy;
     state->Buy = PendingBuy();
     state->Ammo = PendingAmmo();
@@ -1374,6 +1506,12 @@ bool AcceptSetCash(int& cash, GameClientID sessionID)
     if (state == nullptr)
         return true;
     const PlayerData& player = g_Players[sessionID];
+    if (state->Refused.CashDue && state->Refused.Ship)
+    {
+        state->Refused.CashDue = false;
+        g_ClientInterface->SendServerSetCash(sessionID, player.GetCash());
+        return false;
+    }
     const PendingBuy buy = state->Buy;
     state->Buy = PendingBuy();
     state->Ammo = PendingAmmo();
@@ -1398,6 +1536,144 @@ bool AcceptSetCash(int& cash, GameClientID sessionID)
                    FormatLogID((unsigned int)buy.GoodID));
     cash = capped;
     return true;
+}
+
+bool AcceptAddItem(GameArchetypeID archID, GameClientID sessionID)
+{
+    SessionState* const state = MultiplayerState(sessionID);
+    if (state == nullptr)
+        return true;
+    const PlayerData& player = g_Players[sessionID];
+    const RefusedBuy& refused = state->Refused;
+    if (archID != NO_ARCHETYPE_ID && Now() - refused.At <= REFUSED_PURCHASE_WINDOW &&
+        (archID == refused.ArchID || archID == refused.AmmoArchID))
+    {
+        ResendEquipment(player);
+        return false;
+    }
+    const TradeGoodID goodID = Arch2Good(archID);
+    // The purchase announced last, which OnGoodBuy accepted, or the ammo of its package.
+    if (state->Buy.Active && state->Buy.GoodID == goodID && state->Buy.BaseID == player.CurrentBase)
+        return true;
+    if (archID == state->PackageAmmoArchID && Now() - state->PackageBoughtAt <= AMMO_PURCHASE_WINDOW)
+        return true;
+    float required = 0.0f;
+    float feeling = 0.0f;
+    if (!ReputationTooLow(player, goodID, required, feeling))
+        return true;
+    ReportUnannounced(player, goodID, required, feeling);
+    ResendEquipment(player);
+    return false;
+}
+
+bool AcceptModifyItem(unsigned short equipID, int count, GameClientID sessionID)
+{
+    if (MultiplayerState(sessionID) == nullptr)
+        return true;
+    const PlayerData& player = g_Players[sessionID];
+    const EquipDesc* const item = player.Equipment.FindEquipmentItem(equipID);
+    if (item == nullptr || count <= item->Count)
+        return true;
+    const TradeGoodID goodID = Arch2Good(item->ArchID);
+    float required = 0.0f;
+    float feeling = 0.0f;
+    if (!ReputationTooLow(player, goodID, required, feeling))
+        return true;
+    ReportUnannounced(player, goodID, required, feeling);
+    ResendEquipment(player);
+    return false;
+}
+
+bool AcceptEquipment(const EquipDescList& equipment, GameClientID sessionID)
+{
+    SessionState* const state = MultiplayerState(sessionID);
+    if (state == nullptr)
+        return true;
+    const PlayerData& player = g_Players[sessionID];
+    if (state->Refused.Ship)
+    {
+        ResendEquipment(player);
+        return false;
+    }
+    // The items the list has more of than the player.
+    std::map<GameArchetypeID, long long> added;
+    for (const EquipDesc& item : equipment)
+        added[item.ArchID] += item.Count;
+    for (const EquipDesc& item : player.Equipment)
+        added[item.ArchID] -= item.Count;
+    for (const auto& [archID, count] : added)
+    {
+        if (count <= 0 || count <= (long long)PackageCountThisVisit(sessionID, archID))
+            continue;
+        const TradeGoodID goodID = Arch2Good(archID);
+        float required = 0.0f;
+        float feeling = 0.0f;
+        if (!ReputationTooLow(player, goodID, required, feeling))
+            continue;
+        ReportUnannounced(player, goodID, required, feeling);
+        ResendEquipment(player);
+        return false;
+    }
+    return true;
+}
+
+bool AcceptShipArch(GameArchetypeID shipArchID, GameClientID sessionID)
+{
+    SessionState* const state = MultiplayerState(sessionID);
+    if (state == nullptr)
+        return true;
+    const PlayerData& player = g_Players[sessionID];
+    if (state->Refused.Ship)
+    {
+        g_ClientInterface->SendServerSetShipArch(sessionID, player.GetShipArchetype());
+        return false;
+    }
+    if (shipArchID == player.GetShipArchetype())
+        return true;
+    const BaseEntry* const entry = GetBaseDB()->FindBase(player.CurrentBase);
+    if (entry == nullptr || entry->Data == nullptr)
+        return true;
+    // The packages of this ship: one bought during the visit or for sale to the player is enough.
+    TradeGoodID refusedGood = NO_GOOD_ID;
+    float required = 0.0f;
+    float feeling = 0.0f;
+    for (const auto& [goodID, marketGood] : entry->Data->Market)
+    {
+        const CGoodInfo* const package = GoodList::FindByID(goodID);
+        if (package == nullptr || package->Category != (unsigned)GOOD_CATEGORY_SHIP)
+            continue;
+        const CGoodInfo* const hull = GoodList::FindByID(package->HullGoodID);
+        if (hull == nullptr || hull->ShipArchID != shipArchID || SoldGood(player, package->ID) == nullptr)
+            continue;
+        if (state->VisitPackages.count(package->ID) != 0 ||
+            !ReputationTooLow(player, package->ID, required, feeling))
+            return true;
+        refusedGood = package->ID;
+    }
+    if (refusedGood == NO_GOOD_ID)
+        return true;
+    ReportUnannounced(player, refusedGood, required, feeling);
+    g_ClientInterface->SendServerSetShipArch(sessionID, player.GetShipArchetype());
+    return false;
+}
+
+bool AcceptCollisionGroups(GameClientID sessionID)
+{
+    const SessionState* const state = MultiplayerState(sessionID);
+    if (state == nullptr || !state->Refused.Ship)
+        return true;
+    g_ClientInterface->SendServerSetCollisionGroups(sessionID, g_Players[sessionID].GetCollisionGroups());
+    return false;
+}
+
+bool AcceptHullStatus(GameClientID sessionID)
+{
+    SessionState* const state = MultiplayerState(sessionID);
+    if (state == nullptr || !state->Refused.Ship)
+        return true;
+    state->Refused = RefusedBuy();
+    g_ClientInterface->SendServerSetHullStatus(sessionID, g_Players[sessionID].GetRelativeHealth());
+    return false;
 }
 
 void OnAddItem(GameArchetypeID archID, int count, GameClientID sessionID)

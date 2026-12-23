@@ -68,7 +68,7 @@ some reports.
 | End of a comm | `comm_complete` | | Neither ship of the comm is the sender's ship (observed). |
 | Hull health | `repair` | | Hull health increased without a cash request in the preceding five seconds (observed). |
 | Player trade | `trade_item`, `trade_health`, `trade_distance` | The count of an item that the sender offers or takes back is 0 or negative. The trade fails when the sender does not have an offered item, or it is mounted or a mission item. | Both players see the health of the item in the sender's hold. The server logs a higher reported health (observed). The server compares the distance between ships at the end of the trade with 1,500 m (measured). |
-| Transactions at a base | `cash_buy`, `cash_sale`, `cash_no_sale`, `set_cash` | See [cash](#cash). | |
+| Transactions at a base | `cash_buy`, `cash_sale`, `cash_no_sale`, `set_cash`, `buy_reputation`, `buy_unannounced` | See [cash](#cash) and [required reputation](#required-reputation). | |
 
 The original client uses the server's docking queue in multiplayer and sends a landing report
 only in single player, so the landing check does not affect it.
@@ -120,6 +120,26 @@ The client calculates hull repair costs with
 check them. Both sides must use the same
 [`[Economy]`](ini/decomp_extended.md#economy) resale fractions because the server uses its
 own configuration to calculate prices.
+
+## Required reputation
+
+A base can sell a good only from a certain reputation (the third value of `MarketGood`). In the
+original only the client checks this. The decomp's server checks it too, at the moment of each
+purchase, for ships, equipment and commodities. It compares the requirement with the player's
+current reputation with the faction that owns the base, as the client's dealers do.
+
+| Request | Response when the reputation is too low |
+|---|---|
+| Purchase | Refuse it with its payment, items and package ammunition, or with the new ship, its equipment and its balance. Log `buy_reputation` (observed). |
+| Item, larger quantity, equipment list or ship with no purchase before it | Ignore it and log `buy_unannounced` (impossible). |
+
+After a refusal the server sends the client its current balance, equipment and ship, so the
+player keeps the credits and the old ship. Equipment that comes with a ship package and the ammunition sold with
+a launcher need no reputation of their own. The server does not check the required rank.
+
+`buy_reputation` alone does not prove cheating. The client asks for the reputation when a dealer
+opens, so it can have changed since then. The original client's ship dealer does not know the player's reputation in
+multiplayer and can offer ships that this server refuses.
 
 ## Original cheat detector
 
