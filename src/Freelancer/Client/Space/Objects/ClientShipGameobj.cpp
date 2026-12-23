@@ -1640,12 +1640,9 @@ void CClientShipGameobj::RequestLand(CClientGameobj* dockGo, unsigned const* bas
         if (!CSpaceApp::IsDockingCameraCurrent())
         {
             Transform csys;
-            TransformSetIdentity(csys);
-            char hardpointName[0x40];
-            sprintf(hardpointName, "%s%c", "HPDockCam", 'A');
-            if (dockGo->GetHardpoint(hardpointName, &csys.translation, &csys.rotation) == 0)
+            if (GetDockCameraCsys(dockGo, "HPDockCam", 0, &csys))
             {
-                CloseRearAndTurretViewsForDocking();
+                CloseRearAndTurretViews();
                 CSpaceApp::SetDockingCameraTransform(&csys);
             }
         }
@@ -1701,7 +1698,7 @@ void CClientShipGameobj::SetJumpState(JumpState state)
         if (m_JumpEffect != nullptr)
             m_JumpEffect->StartJumpOut();
         if (static_cast<IObjRW*>(this) == GetPlayerObjRW())
-            CSpaceApp::RequestCameraMode("player");
+            CSpaceApp::RequestCameraMode(SPACE_CAMERA_PLAYER);
         if (static_cast<IObjRW*>(this) == GetPlayerObjRW())
         {
             CShip* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
@@ -1876,34 +1873,23 @@ void CClientShipGameobj::LaunchFromDock(CClientGameobj* dockGo, int launchIndex)
     if (static_cast<IObjRW*>(this) != GetPlayerObjRW())
         return;
 
-    // Both calls write to csys.
     Transform csys;
-    TransformSetIdentity(csys);
+    bool const found = GetDockCameraCsys(dockGo, "HPLaunchCam", launchIndex, &csys) ||
+                       GetDockCameraCsys(dockGo, "HPDockCam", launchIndex, &csys);
 
-    char hardpointName[0x40];
-    int const suffix = launchIndex + 'A';
-    sprintf(hardpointName, "%s%c", "HPLaunchCam", suffix);
-
-    bool found = dockGo->GetHardpoint(hardpointName, &csys.translation, &csys.rotation) == 0;
-    if (!found)
-    {
-        sprintf(hardpointName, "%s%c", "HPDockCam", suffix);
-        found = dockGo->GetHardpoint(hardpointName, &csys.translation, &csys.rotation) == 0;
-    }
-
-    CloseRearAndTurretViewsForDocking();
+    CloseRearAndTurretViews();
     if (found)
     {
         CSpaceApp::SetDockingCameraTransform(&csys);
     }
     else
     {
-        CSpaceApp::RequestCameraMode("player");
+        CSpaceApp::RequestCameraMode(SPACE_CAMERA_PLAYER);
     }
 }
 
 // Retail: 0x00549e30
-void CloseRearAndTurretViewsForDocking()
+void CloseRearAndTurretViews()
 {
     // The server can launch the ship before the HUD is loaded. Neither view is on then.
     CHUD_Status const* const status = GetHUDStatus();

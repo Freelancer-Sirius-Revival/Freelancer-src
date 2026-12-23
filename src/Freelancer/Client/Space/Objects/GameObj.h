@@ -347,7 +347,7 @@ public:
 };
 
 // The docking camera needs the front view.
-void CloseRearAndTurretViewsForDocking();
+void CloseRearAndTurretViews();
 
 // Holds the effects and loads the debris of an explosion. Each call needs an
 // ExplosionArchRelease.

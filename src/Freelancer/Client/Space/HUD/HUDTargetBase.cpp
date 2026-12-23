@@ -1432,10 +1432,8 @@ void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
         rotation = MultiplyMatrices(viewedXform.rotation, RotationX(-HALF_PI_FLOAT));
     }
 
-    m_ViewCamera.MarkViewDirty();
-    m_ViewCamera.WorldXform.rotation = rotation;
-    m_ViewCamera.WorldXform.translation =
-        TransformPoint(viewedXform, m_ViewCenter) + GetMatrixColumn(rotation, 2) * distance;
+    m_ViewCamera.SetView(rotation, TransformPoint(viewedXform, m_ViewCenter) +
+                                       GetMatrixColumn(rotation, 2) * distance);
     Win3DSetViewport(AsCamera(&m_ViewCamera),
                      __FILE__, __LINE__);
     Win3DApplyCameraPerspective(AsCamera(&m_ViewCamera));

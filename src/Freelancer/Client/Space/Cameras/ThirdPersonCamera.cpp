@@ -276,10 +276,7 @@ void CThirdPersonCamera::Attach(IObjRW* object)
     s_SwitchOffsetSet = SwitchOffset(WatchedObject(this), s_SwitchOffset);
     Solve(&view, 0.0f, true);
     s_SwitchOffsetSet = false;
-    CSpaceCamera* const space = SpaceCameraOf(this);
-    space->WorldXform.rotation = view.rotation;
-    space->WorldXform.translation = view.translation;
-    space->MarkViewDirty();
+    SetView(view);
     m_JustAttached = true;
 }
 
@@ -294,10 +291,7 @@ void CThirdPersonCamera::Update(float deltaSeconds)
     {
         if (Solve(&view, deltaSeconds, false))
         {
-            CSpaceCamera* const space = SpaceCameraOf(this);
-            space->WorldXform.rotation = view.rotation;
-            space->WorldXform.translation = view.translation;
-            space->MarkViewDirty();
+            SetView(view);
         }
         else
         {

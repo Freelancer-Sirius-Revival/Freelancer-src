@@ -1405,7 +1405,7 @@ void IClientImpl::SendServerSetCamera(const unsigned int& /*clientID*/, const Pa
 // Retail: 0x0053e170
 void IClientImpl::SendServerRevertCamera(const unsigned int& /*clientID*/)
 {
-    CSpaceApp::RequestCameraMode("player");
+    CSpaceApp::RequestCameraMode(SPACE_CAMERA_PLAYER);
 }
 
 // Shared with the server
