@@ -249,6 +249,7 @@ void* DACOM_API CFVMeshLibrary::Load(IFileSystem* file, int lodFilter)
             if (child != nullptr)
                 child->Release();
         } while (file->FindNext((unsigned long)find, &findData) != 0);
+        file->FindClose((unsigned long)find);
     }
 
     file->OpenNode("..");
