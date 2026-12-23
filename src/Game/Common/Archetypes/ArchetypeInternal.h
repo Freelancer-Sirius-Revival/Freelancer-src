@@ -33,6 +33,25 @@ namespace Archetype
         // A null companion is skipped.
         void CliObjAddRef(ICliObj* companion);
         void CliObjRelease(ICliObj* companion);
+
+        // The "inherit" key: record takes the values of donor and keeps its own nickname and its
+        // own companion, which inherits from the companion of donor.
+        template <typename T>
+        void InheritFrom(T& record, T const& donor)
+        {
+            ICliObj* const ownCompanion = record.Companion;
+            // operator= releases the companion of record and refers to the one of donor.
+            CliObjAddRef(ownCompanion);
+            if (donor.Companion != nullptr)
+                CliObjInherit(ownCompanion, donor.Companion);
+            IDString const ownNickname = record.Nickname;
+
+            record = donor;
+
+            record.Nickname = ownNickname;
+            CliObjRelease(record.Companion);
+            record.Companion = ownCompanion;
+        }
     }
 
     using namespace CmnArchetype;
