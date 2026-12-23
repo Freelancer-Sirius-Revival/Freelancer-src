@@ -1491,6 +1491,7 @@ bool PlayerDB::CreateNewCharacter(const CreateCharacterInfo& info, unsigned int 
     return true;
 }
 
+// Decomp-only.
 void PlayerDB::AddCharacter(CAccount* account, const wchar_t* name)
 {
     account->Characters.push_back(CaseInsensitiveWString(name));
