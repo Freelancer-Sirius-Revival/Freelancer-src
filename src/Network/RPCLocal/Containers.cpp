@@ -69,14 +69,9 @@ void RPCCreateObjectHeaderWrite(RPCCreateObjectWire& wire, const CEqObjCreateInf
     }
 
     wire.VoiceID = source.VoiceID;
-    wire.PosX = source.Position.x;
-    wire.PosY = source.Position.y;
-    wire.PosZ = source.Position.z;
-    wire.OrientW = source.Orientation.w;
-    wire.OrientX = source.Orientation.x;
-    wire.OrientY = source.Orientation.y;
-    wire.OrientZ = source.Orientation.z;
-    wire.HitPts = (unsigned int)source.HitPts;
+    wire.Position = source.Position;
+    wire.Orientation = source.Orientation;
+    wire.HitPts = source.HitPts;
     wire.LoadoutID = source.LoadoutID;
 
     wire.Equipment.AddItems(source.Equipment, true);
@@ -103,12 +98,9 @@ void RPCCreateObjectHeaderRead(CEqObjCreateInfo& dest, const RPCCreateObjectWire
     }
 
     dest.VoiceID = wire.VoiceID;
-    dest.Position = {wire.PosX, wire.PosY, wire.PosZ};
-    dest.Orientation.w = wire.OrientW;
-    dest.Orientation.x = wire.OrientX;
-    dest.Orientation.y = wire.OrientY;
-    dest.Orientation.z = wire.OrientZ;
-    dest.HitPts = (int)wire.HitPts;
+    dest.Position = wire.Position;
+    dest.Orientation = wire.Orientation;
+    dest.HitPts = wire.HitPts;
     dest.LoadoutID = wire.LoadoutID;
 
     EquipDescList equipment;
@@ -117,48 +109,6 @@ void RPCCreateObjectHeaderRead(CEqObjCreateInfo& dest, const RPCCreateObjectWire
     dest.CollisionGroups = wire.CollisionGroups;
     dest.Damage = wire.Damage;
 }
-
-// Helpers local to this file.
-namespace
-{
-    // The number of accessories is limited to 0..COSTUME_ACCESSORY_CAPACITY.
-    RPCCostumeWire ToCostumeWire(const Costume& source)
-    {
-        RPCCostumeWire wire;
-        wire.Head = source.PartIDs[COSTUME_HEAD];
-        wire.Body = source.PartIDs[COSTUME_BODY];
-        wire.LeftHand = source.PartIDs[COSTUME_LEFT_HAND];
-        wire.RightHand = source.PartIDs[COSTUME_RIGHT_HAND];
-        wire.Count = (int)source.AccessoryCount;
-        if (wire.Count < 0)
-        {
-            wire.Count = 0;
-        }
-        else if (wire.Count > (int)COSTUME_ACCESSORY_CAPACITY)
-        {
-            wire.Count = (int)COSTUME_ACCESSORY_CAPACITY;
-        }
-        for (int i = 0; i < wire.Count; ++i)
-        {
-            wire.IDs[i] = source.AccessoryIDs[i];
-        }
-        return wire;
-    }
-
-    void FromCostumeWire(Costume& dest, const RPCCostumeWire& wire)
-    {
-        dest = Costume();
-        dest.PartIDs[COSTUME_HEAD] = wire.Head;
-        dest.PartIDs[COSTUME_BODY] = wire.Body;
-        dest.PartIDs[COSTUME_LEFT_HAND] = wire.LeftHand;
-        dest.PartIDs[COSTUME_RIGHT_HAND] = wire.RightHand;
-        dest.AccessoryCount = (unsigned int)wire.Count;
-        for (int i = 0; i < wire.Count; ++i)
-        {
-            dest.AccessoryIDs[i] = wire.IDs[i];
-        }
-    }
-} // namespace
 
 // Internal items keep their hardpoint name here.
 void RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord& wire,
@@ -173,18 +123,18 @@ void RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord& wire,
     wire.TimestampLow = source.TimestampLow;
     wire.TimestampHigh = source.TimestampHigh;
     wire.ShipArchetype = source.ShipArchetype;
-    wire.Money = (unsigned int)source.Money;
+    wire.Money = source.Money;
     wire.SystemID = source.SystemID;
     wire.VoiceID = source.VoiceID;
     wire.Rank = source.Rank;
     wire.BaseID = source.BaseID;
     wire.LocationID = source.LocationID;
     wire.HullStatus = source.HullStatus;
-    wire.NumKills = (unsigned int)source.NumKills;
-    wire.NumMissionFailures = (unsigned int)source.NumMissionFailures;
-    wire.NumMissionSuccesses = (unsigned int)source.NumMissionSuccesses;
-    wire.ComCostume = ToCostumeWire(source.ComCostume);
-    wire.BaseCostume = ToCostumeWire(source.BaseCostume);
+    wire.NumKills = source.NumKills;
+    wire.NumMissionFailures = source.NumMissionFailures;
+    wire.NumMissionSuccesses = source.NumMissionSuccesses;
+    wire.ComCostume.CopyFrom(&source.ComCostume);
+    wire.BaseCostume.CopyFrom(&source.BaseCostume);
     wire.Equipment.AddItems(source.Equipment, HardpointRule::ALWAYS, true);
     wire.CollisionGroups = source.CollisionGroups;
 }
@@ -202,19 +152,18 @@ void RPCCharacterInfoRecordFromWire(CharacterSet::CharacterInfo& dest,
     dest.TimestampLow = wire.TimestampLow;
     dest.TimestampHigh = wire.TimestampHigh;
     dest.ShipArchetype = wire.ShipArchetype;
-    dest.Money = (int)wire.Money;
+    dest.Money = wire.Money;
     dest.VoiceID = wire.VoiceID;
     dest.Rank = wire.Rank;
     dest.BaseID = wire.BaseID;
     dest.LocationID = wire.LocationID;
     dest.SystemID = wire.SystemID;
     dest.HullStatus = wire.HullStatus;
-    dest.NumKills = (int)wire.NumKills;
-    dest.NumMissionFailures = (int)wire.NumMissionFailures;
-    dest.NumMissionSuccesses = (int)wire.NumMissionSuccesses;
-
-    FromCostumeWire(dest.ComCostume, wire.ComCostume);
-    FromCostumeWire(dest.BaseCostume, wire.BaseCostume);
+    dest.NumKills = wire.NumKills;
+    dest.NumMissionFailures = wire.NumMissionFailures;
+    dest.NumMissionSuccesses = wire.NumMissionSuccesses;
+    dest.ComCostume = wire.ComCostume;
+    dest.BaseCostume = wire.BaseCostume;
 
     dest.Equipment.Clear();
     wire.Equipment.ApplyTo(dest.Equipment, true);
@@ -231,6 +180,13 @@ unsigned int RPCFlattenedFmtStrSize(const FmtStr& source)
     return total;
 }
 
+std::vector<unsigned char> RPCFlattenFmtStr(const FmtStr& source)
+{
+    std::vector<unsigned char> flat(RPCFlattenedFmtStrSize(source));
+    source.Flatten(flat.data(), (unsigned int)flat.size());
+    return flat;
+}
+
 void* RPCFlattenFmtStr(const FmtStr& source, unsigned int& outSize)
 {
     const unsigned int size = RPCFlattenedFmtStrSize(source);
@@ -238,6 +194,12 @@ void* RPCFlattenFmtStr(const FmtStr& source, unsigned int& outSize)
     void* block = ::operator new(size);
     source.Flatten(block, size);
     return block;
+}
+
+void RPCUnflattenFmtStr(FmtStr& dest, const std::vector<unsigned char>& flat)
+{
+    // Unflatten takes a pointer that is not const, but only reads.
+    dest.Unflatten(const_cast<unsigned char*>(flat.data()), (unsigned int)flat.size());
 }
 
 void RPCUnflattenFmtStr(FmtStr& dest, void* buffer, unsigned int size)

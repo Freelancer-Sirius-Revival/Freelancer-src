@@ -8,6 +8,7 @@
 
 #include "ContainersInternal.h"
 #include "Server/IServerTypes.h"
+#include "RPC/IClient.h"
 #include "RPC/IClientArgs.h"
 #include "Common/DamageList.h"
 #include "Common/Costume.h"
@@ -15,16 +16,6 @@
 #include <list>
 #include <string>
 #include <vector>
-
-struct PayloadServerDword
-{
-    unsigned int Value;
-};
-
-struct PayloadServerByte
-{
-    unsigned char Value;
-};
 
 // Two ids; the arguments of the IClient method of the packet, in their order.
 struct PayloadServerDwordPair
@@ -39,22 +30,11 @@ struct PayloadServerBlob
     void* Buffer;        // owned by the packet
 };
 
-// GFUPDATEAMBIENTSCRIPT, which has the two fields the other way round.
+// DBGLOADSYSTEM of channel 3, which has the two fields the other way round.
 struct PayloadServerBlobReversed
 {
     void* Buffer;        // owned by the packet
     unsigned int Size;
-};
-
-struct PayloadServerSetHullStatus
-{
-    float HullStatus;
-};
-
-struct PayloadServerDestroyObject
-{
-    unsigned int ObjectID;
-    unsigned char DestroyType;   // DestroyType (SpaceObjInfo.h)
 };
 
 struct PayloadServerRequestCreateShipResp
@@ -65,38 +45,17 @@ struct PayloadServerRequestCreateShipResp
 
 struct PayloadServerSetAddItem
 {
-    unsigned int ArchID;
-    int Count;
-    unsigned int HardpointSize;     // with the terminator; 0 for internal equipment
     // The result of EquipDescList::AddEquipmentItem: 1 when added to an existing item, 0 for a
     // new one.
-    unsigned int AddResult;
-    unsigned int ID;
-    float Health;
-    unsigned char Equipped;
-    unsigned char Mission;
-    char* Hardpoint;                // owned by the packet; null for internal equipment
+    int AddResult;
+    RPCEquipWireRecord Item;
 };
 
 struct PayloadServerSetRemoveItem
 {
-    unsigned int ItemID;
-    unsigned int Count;
-    unsigned int RemoveResult;    // -1, 0 or 1
-};
-
-struct PayloadServerSetMissionObjectiveState
-{
-    unsigned int MissionID;
-    unsigned int ObjectiveIndex;
-    unsigned short State;
-};
-
-struct PayloadServerRepairObject
-{
-    unsigned int ObjectID;
-    unsigned int EquipID;
-    unsigned int Points;
+    int RemoveResult;    // -1, 0 or 1
+    unsigned short ItemID;
+    int Count;
 };
 
 struct PayloadServerRequestReturned
@@ -110,7 +69,7 @@ struct PayloadServerRequestReturned
 struct PayloadServerMarkObj
 {
     unsigned int ObjectID;
-    unsigned char MarkType;         // MarkObjMode
+    MarkObjMode MarkType;
 };
 
 struct PayloadServerSetGuidedTarget
@@ -118,11 +77,6 @@ struct PayloadServerSetGuidedTarget
     unsigned int GuidedID;
     unsigned int TargetID;
     unsigned short TargetSubObjID;
-};
-
-struct PayloadServerConnectResponse
-{
-    unsigned int ClientID;    // always LOCAL_CLIENT_ID
 };
 
 struct PayloadServerFormationUpdate
@@ -137,7 +91,7 @@ struct PayloadServerSetMusic
     unsigned int DangerMusic;
     unsigned int BattleMusic;
     unsigned int OverrideMusic;
-    unsigned char NoLoop;
+    bool PlayOnce;
     float Fade;
 };
 
@@ -146,9 +100,9 @@ struct PayloadServerSetMusic
 struct PayloadServerPlayerList
 {
     unsigned int Kind;          // PLAYER_LIST_KIND_*
-    wchar_t* Name;              // made with _wcsdup, freed by the packet
+    std::wstring Name;
     unsigned int PlayerID;
-    unsigned char AlreadyPresent;
+    bool AlreadyPresent;
 };
 
 // MISCOBJUPDATE. Flags says which fields are set (MISC_OBJ_UPDATE_FLAG_*); the client gets one
@@ -165,14 +119,8 @@ struct PayloadServerMiscObjUpdate
     unsigned int MissionID;
     unsigned int MissionSetBy;
     std::wstring Text;
-    unsigned int Affiliation;          // -1 when not set
+    unsigned int Affiliation = NO_AFFILIATION;
     std::vector<unsigned int> IDs;
-    // The low byte of the number of ids.
-    unsigned char IDCount;
-
-    void SetText(const std::wstring& source);
-
-    void AddID(unsigned int value);
 };
 
 struct PayloadServerDamageObject
@@ -181,110 +129,67 @@ struct PayloadServerDamageObject
     DamageList Damage;
 };
 
-// CREATELOOT. The receiver exchanges X and Y of the orientation, as in Freelancer 1.1.
-
-struct RPCLootWireRecord
-{
-    unsigned int LootID;
-    unsigned int ContentsNickname;
-    float ContentsHitPts;
-    unsigned short Units;
-    unsigned int ContainerNickname;
-    float HitPts;
-    unsigned int NameOverride;
-    Vector Position;
-    Vector Velocity;
-    Quaternion Orientation;          // the receiver exchanges X and Y
-    unsigned char MarkedBy;
-    unsigned char Temporary;
-};
-
+// CREATELOOT.
 struct PayloadServerCreateLoot
 {
     unsigned int OwnerID;
-    unsigned char Kind;       // the low byte of the argument's Kind
-    std::vector<RPCLootWireRecord> Items;
+    LootCreateKind Kind;
+    std::vector<ServerLootDesc> Items;
 };
 
-// The values differ from those of RequestSpaceScriptCameraMode.
-enum SpaceScriptCameraWire : unsigned char
-{
-    SPACE_SCRIPT_CAMERA_WIRE_IDENTITY = 0,
-    SPACE_SCRIPT_CAMERA_WIRE_KEEP_TRANSFORM = 1,
-};
-
-struct PayloadServerRequestSpaceScript
-{
-    unsigned int ObjectID;
-    unsigned int NameSize;          // with the terminator
-    Vector Position;
-    unsigned char CameraModeWire;       // SpaceScriptCameraWire
-    char* Name;                     // owned by the packet
-};
-
-// SETREPUTATION. Attitude and Affiliation are sent in both modes, although a sender may have set
-// only one of them.
+// SETREPUTATION. NameA and NameB are flat FmtStrs (RPCFlattenFmtStr). Attitude and Affiliation are
+// sent in both modes, although a sender may have set only one of them. Rank is not sent.
 struct PayloadServerSetReputation
 {
-    unsigned int NameASize;
-    void* NameABuffer;
-    unsigned int NameBSize;
-    void* NameBBuffer;
+    std::vector<unsigned char> NameA;
+    std::vector<unsigned char> NameB;
+    std::wstring DisplayName;
+    int VibeHandle;
     float Attitude;
-    std::vector< ::Reputation::Relation> Relations;
-    // Not used in single player.
-    unsigned char Flags;
-    unsigned int VibeHandle;
     unsigned int Affiliation;        // 0xffffffff when not set
-    unsigned int DisplayNameLength; // in characters, with the terminator
-    wchar_t* DisplayName;           // owned by the packet
+    std::vector< ::Reputation::Relation> Relations;
 };
 
 struct PayloadServerSetGroupFeelings
 {
-    char* Name;                     // owned by the packet
-    unsigned int NameSize;          // with the terminator
+    std::string Name;
     std::vector< ::Reputation::Relation> Relations;
 };
+
+// The texts of the following three packets are flat FmtStrs (RPCFlattenFmtStr).
 
 struct PayloadServerReplaceMissionObjective
 {
     unsigned int MissionID;
-    unsigned int ObjectiveIndex;
-    unsigned int TextSize;
-    void* TextBuffer;
+    unsigned char ObjectiveIndex;
+    std::vector<unsigned char> Text;
 };
 
 struct PayloadServerSetMissionMessage
 {
-    unsigned int TextSize;
-    void* TextBuffer;
+    std::vector<unsigned char> Text;
     unsigned int Type;
 };
 
 struct RPCMissionObjectiveRecord
 {
     unsigned char State;
-    unsigned int TextSize;
-    void* TextBuffer;               // owned by the packet
+    std::vector<unsigned char> Text;
 };
 
 struct PayloadServerSetMissionObjectives
 {
     unsigned int MissionID;
-    unsigned int MissionType;
-    unsigned int TextASize;
-    void* TextABuffer;
-    unsigned int TextBSize;
-    void* TextBBuffer;
+    unsigned char MissionType;
+    std::vector<unsigned char> Title;
+    std::vector<unsigned char> Description;
     std::vector<RPCMissionObjectiveRecord> Objectives;
 };
 
 // LOADHINT: a serialized CBaseHint.
 struct PayloadServerLoadHint
 {
-    void* Buffer;                   // owned by the packet
-    unsigned int Size;
+    std::vector<unsigned char> Data;
     unsigned int Kind;              // LOAD_HINT_KIND_COSTUME or another kind, for which the client gets
                                     // null
 };
@@ -297,7 +202,7 @@ struct PayloadServerObjectCargoUpdate
     unsigned short EquipID;
     unsigned short Count;           // the low word of the count
     float Status;
-    unsigned char Mission;
+    bool Mission;
 };
 
 // SENDCOMM.
@@ -306,13 +211,12 @@ struct PayloadServerSendComm
     unsigned int SenderID;
     unsigned int ReceiverID;
     unsigned int VoiceID;
-    Costume CommCostume;             // at most eight accessories
+    Costume CommCostume;
     unsigned int CaptionIDs;
-    unsigned int* TextIDs;           // owned by the packet
+    std::vector<unsigned int> TextIDs;
     unsigned char TextCount;      // The low byte of the count. The receiver takes it as signed.
     unsigned int PermutationIDs;
     float Duration;
-    unsigned char ReceiverIsOwnShip;       // not passed on by the receiver
 };
 
 struct PayloadServerRemoteObjectCargoUpdate
@@ -330,10 +234,8 @@ struct PayloadServerCreateSolar
     RPCCreateObjectWire Header;
     unsigned char Destructible;
     unsigned char MarkedBy;
-    unsigned int NameASize;
-    void* NameABuffer;
-    unsigned int NameBSize;
-    void* NameBBuffer;
+    std::vector<unsigned char> NameA;     // a flat FmtStr, like NameB
+    std::vector<unsigned char> NameB;
     unsigned int Affiliation;
     float Attitude;
 };
@@ -353,12 +255,9 @@ struct PayloadServerCreateShip
     unsigned short GroupNameID;
     unsigned char ReputationRank;
     unsigned short GroupID;
-    unsigned int NameASize;
-    void* NameABuffer;
-    unsigned int NameBSize;
-    void* NameBBuffer;
-    unsigned int DisplayNameLength;
-    wchar_t* DisplayName;           // owned by the packet
+    std::vector<unsigned char> NameA;     // a flat FmtStr, like NameB
+    std::vector<unsigned char> NameB;
+    std::wstring DisplayName;
     unsigned int Affiliation;
     float Attitude;
     unsigned char MarkedBy;

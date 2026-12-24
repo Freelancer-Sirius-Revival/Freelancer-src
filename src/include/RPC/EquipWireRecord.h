@@ -19,7 +19,7 @@ struct RPCEquipWireRecord
     float Health = 0.0f;
     unsigned short ID = 0;
     unsigned char Equipped = 0;
-    // Sent only in CHARACTERINFO; 0 everywhere else.
+    // Sent only in CHARACTERINFO and, in single player, in SETADDITEM; 0 everywhere else.
     unsigned char Mission = 0;
     unsigned short HardpointSize = 0;  // with the terminator; 0 for internal equipment
     std::unique_ptr<char[]> Hardpoint; // null for internal equipment
