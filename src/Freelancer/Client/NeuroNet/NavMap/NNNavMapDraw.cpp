@@ -97,7 +97,8 @@ namespace
 
     DecompExtended::Registration s_NavMapDrawKeysRegistration(NAV_MAP_DRAW_KEYS);
 
-    // Half the width of the links and routes. Jump links off the route use g_NavMapJumpLinkWidth.
+    // Half the width of the links and routes. Jump links off the route use
+    // NavMapSettings::JumpLinkWidth.
     float const NAV_MAP_LINK_WIDTH = 0.004999999888241291f;
     float const NAV_MAP_ROUTE_WIDTH = 0.003500000108033419f;
     float const NAV_MAP_GROUP_MARKER_FACTOR = 60.0f;
@@ -351,7 +352,7 @@ void CNNNavMap::DrawFlatMap()
     engine->SetInstanceMatrix(m_ZoomedMapMesh.EngineInstance, &saved);
     engine->UpdateInstance(m_ZoomedMapMesh.EngineInstance, 0, 0.0f);
 
-    if (g_NavMapFilterMode == NAV_MAP_FILTER_LEGEND)
+    if (g_NavMapChoices.FilterMode == NAV_MAP_FILTER_LEGEND)
         DrawLegend();
 }
 
@@ -364,9 +365,9 @@ void CNNNavMap::DrawLegend()
         engine->SetInstancePosition(m_LegendMesh.EngineInstance, &m_MeshPosition);
         Transform legend = *engine->GetInstanceTransform(m_LegendMesh.EngineInstance);
         legend.rotation.e[0][0] =
-            (float)(legend.rotation.e[0][0] * g_NavMapUniverseStretchX);
+            (float)(legend.rotation.e[0][0] * g_NavMapSettings.UniverseStretchX);
         legend.rotation.e[1][1] =
-            (float)(legend.rotation.e[1][1] * g_NavMapUniverseStretchY);
+            (float)(legend.rotation.e[1][1] * g_NavMapSettings.UniverseStretchY);
         engine->SetInstanceMatrix(m_LegendMesh.EngineInstance, &legend);
         engine->UpdateInstance(m_LegendMesh.EngineInstance, 0, 0.0f);
     }
@@ -526,7 +527,7 @@ void CNNNavMap::Draw()
                          __FILE__, __LINE__);
     Win3DApplyCamera(AsCamera(Win3DGetCamera()));
 
-    if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE && g_NavMapShowLabels)
+    if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE && g_NavMapChoices.ShowLabels)
         DrawLabels();
     if (m_OptionBridge->HasFlag(WIN3D_VISIBLE))
         Win3DFlushBeforeOverlayDraw();
@@ -552,10 +553,10 @@ void CNNNavMap::Draw()
             number->Draw();
     }
 
-    if (g_NavMapFilterMode == NAV_MAP_FILTER_BASE_LIST)
+    if (g_NavMapChoices.FilterMode == NAV_MAP_FILTER_BASE_LIST)
         DrawBaseList();
 
-    if (g_NavMapFilterMode == NAV_MAP_FILTER_LEGEND)
+    if (g_NavMapChoices.FilterMode == NAV_MAP_FILTER_LEGEND)
     {
         for (int index = 0; index < LEGEND_LABELS; ++index)
             m_LegendLabels[index]->Draw();
@@ -579,7 +580,7 @@ void CNNNavMap::DrawJumpLinks()
         if (link.Kind == NAV_MAP_LINK_PLAIN)
         {
             NavMapDrawBand(from, to, s_JumpLinkColour, s_JumpLinkEdgeColour,
-                           g_NavMapJumpLinkWidth);
+                           g_NavMapSettings.JumpLinkWidth);
         }
         else if (link.Kind == NAV_MAP_LINK_BEST_PATH || link.Kind == NAV_MAP_LINK_WAYPOINT)
         {
@@ -935,9 +936,9 @@ bool CNNNavMap::LabelRectFits(float x, float y, float w, float h)
         return false;
     if (left < NAV_MAP_LABEL_MIN_LEFT)
         return false;
-    if (h - y > g_NavMapLabelBottomLimit)
+    if (h - y > g_NavMapSettings.LabelBottomLimit)
         return false;
-    if (-y < g_NavMapLabelTopLimit)
+    if (-y < g_NavMapSettings.LabelTopLimit)
         return false;
 
     int const count = (int)m_LabelRects.size();

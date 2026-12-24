@@ -44,8 +44,9 @@ namespace
         {"cruise_accel_time", VALUE_FLOAT, nullptr, &EngineEquipConsts::g_CruiseAccelTime, NO_OPTION},
         {"anomaly_max_velocity", VALUE_FLOAT, nullptr, &PhySys::g_AnomLimitsMaxVelocity, NO_OPTION},
         {"visit_all", VALUE_SWITCH, &g_PlayerVisitAll, nullptr, NO_OPTION},
-        {"house_labels", VALUE_SWITCH, &g_NavMapHouseLabels, nullptr, NO_OPTION},
-        {"patrol_path_filter", VALUE_SWITCH, &g_NavMapZoneBandFilter, nullptr, NO_OPTION},
+        {"house_labels", VALUE_SWITCH, &g_NavMapPluginSwitches.HouseLabels, nullptr, NO_OPTION},
+        {"patrol_path_filter", VALUE_SWITCH, &g_NavMapPluginSwitches.ZoneBandFilter, nullptr,
+         NO_OPTION},
     };
 
     ClientValue const* FindValue(char const* name)

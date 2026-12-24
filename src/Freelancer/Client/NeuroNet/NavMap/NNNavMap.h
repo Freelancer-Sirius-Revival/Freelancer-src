@@ -30,6 +30,7 @@ class IFont;
 struct IRPDraw;
 struct IRPIndexBuffer;
 struct IRPVertexBuffer;
+struct RpVertexSrcDesc;
 class CRichTextWin;
 class CUIScroll;
 
@@ -430,6 +431,8 @@ private:
     // The system to which Update switches, null for none.
     Universe::ISystem const* m_PendingSystem;
     bool m_SystemViewPending;               // the system view is built after the first Draw
+    bool m_ZoomOnRequestedPos;              // NavMapRequestFocus has found a position
+    Vector m_RequestedPos;                  // not scaled
     bool m_DrawnOnce;
     bool m_DebugShowAll;                    // ignore the visit flags of stars, objects and zones
     ShapeDB m_Shapes;
@@ -522,6 +525,17 @@ private:
     float m_TradeLaneFrameTimer;            // in seconds
     int m_LastWaypointCount;                // -1 before the first update
     CSpaceCamera m_Camera;
+    IRPVertexBuffer* m_VertexBuffer;
+    IRPIndexBuffer* m_IndexBuffer;
+    IRPDraw* m_Draw;
+    enum MapBuffer : int
+    {
+        MAP_BUFFER_TERRAIN = 0,
+        MAP_BUFFER_SHADE = 1,
+        MAP_BUFFER_TRADE_LANE = 2,
+        MAP_BUFFERS = 3
+    };
+    void* m_BufferHandles[MAP_BUFFERS];
     // The triangles of the trade lanes and the view for which they were built.
     std::vector<NavMapTexVertex> m_TradeLaneVertices;
     std::vector<unsigned short> m_TradeLaneIndices;
@@ -612,8 +626,7 @@ private:
 
     // Closes the tools when the cursor has moved away from where they were opened.
     void CloseDistantObjectTools();
-    // Opens the system view after the first Draw and zooms on the point that NavMapRequestFocus has
-    // set.
+    // Opens the system view after the first Draw and zooms on m_RequestedPos.
     void BuildPendingSystemView();
     void OpenPendingSystem();
     void UpdateBlink();
@@ -639,6 +652,14 @@ private:
     void DrawFlatMap();
     void DrawLegend();
     void DrawBaseList();
+
+    // Selects the vertex buffer. When the vertices were rebuilt, or the buffer was lost, it is
+    // created again from desc. False on failure.
+    bool UploadVertices(MapBuffer buffer, bool rebuilt, unsigned fvf, int count,
+                        RpVertexSrcDesc* desc, unsigned* outOffset);
+    // Copies the indices to the scratch buffer and selects it. False on failure.
+    bool SelectIndices(std::vector<unsigned short> const& indices, unsigned vertexOffset,
+                       unsigned* outIndexOffset);
 
     // False when the view, system or filter differs, or when the number of matching zones has
     // changed. The zones are counted once a second.
@@ -694,72 +715,26 @@ private:
     CNNNavMap& operator=(CNNNavMap const&) = delete;
 };
 
-extern NavMapFilterMode g_NavMapFilterMode;
-extern NavMapZoneFilter g_NavMapZoneFilter;
-extern bool g_NavMapNoBestPath;             // the server found no best path
-extern unsigned g_NavMapRequestedSystem;    // where the map opens; 0: the player's system
-extern Vector g_NavMapRequestedPos;         // the point on which the map zooms when it opens
-extern bool g_NavMapRequestedPosFlag;       // g_NavMapRequestedPos is valid
-// The offset of the map in the window, added to its corners before they are projected.
-extern float g_NavMapScreenRectOffset[3];
-extern bool g_NavMapRouteChanged;           // the best path has changed
-extern bool g_NavMapShowLabels;
-// Not in Freelancer 1.1: values that a plugin can change (ClientValues.cpp). The labels of the
-// houses in the universe view; whether the political and patrol modes show only the band of the
-// zone filter.
-extern bool g_NavMapHouseLabels;
-extern bool g_NavMapZoneBandFilter;
+// What other code reports to the open map. The map clears a field when it has reacted, and a new map
+// starts with both cleared.
+struct NavMapEvents
+{
+    bool NoBestPath = false;    // the server found no best path
+    bool RouteChanged = false;  // the best path has changed
+};
 
-// The [NavMap] keys of decomp_extended.ini.
-extern float g_NavMapViewSwitchSeconds;     // view_switch_time
-extern float g_NavMapZoomInSeconds;         // zoom_in_time
-extern float g_NavMapZoomOutSeconds;        // zoom_out_time
-// zoom_factor and three values computed from it: the zoomed scale, the zoomed distance per unit of
-// m_MapExtentX and the scale of the zoomed background per unit of zoom.
-extern double g_NavMapZoomFactor;
-extern float g_NavMapZoomedScale;
-extern double g_NavMapZoomedDistance;
-extern float g_NavMapZoomedMeshScale;
-extern float g_NavMapZoomedPanLimit;        // zoomed_pan_limit, as a fraction of m_MapSize
-// Grid labels, in screen units.
-extern float g_NavMapGridLetterStartX;      // grid_letter_start_x
-extern float g_NavMapGridNumberStartY;      // grid_number_start_y
-extern float g_NavMapGridSpacing;           // grid_label_spacing
-extern float g_NavMapGridLetterY;           // grid_letter_y
-extern float g_NavMapGridNumberX;           // grid_number_x
-extern float g_NavMapGridLetterMinX;        // grid_letter_min_x; letters left of it are hidden
-extern float g_NavMapGridLetterMaxX;        // grid_letter_max_x
-extern float g_NavMapGridNumberMinY;        // grid_number_min_y; numbers below it are hidden
-extern float g_NavMapGridNumberMaxY;        // grid_number_max_y
-extern float g_NavMapPickHalfWidth;         // pick_box_half_width
-extern float g_NavMapPickHalfHeight;        // pick_box_half_height
-extern float g_NavMapSystemNameX;           // system_name_x
-extern float g_NavMapSystemNameY;           // system_name_y
-extern float g_NavMapLabelTopLimit;         // label_top_limit
-extern float g_NavMapLabelBottomLimit;      // label_bottom_limit
-// The universe view. The stretch factors also apply to the legend.
-extern double g_NavMapUniverseStretchX;     // universe_map_stretch_x
-extern double g_NavMapUniverseStretchY;     // universe_map_stretch_y
-extern float g_NavMapUniversePosScale;      // universe_pos_scale, per unit of [system] pos
-extern float g_NavMapUniverseSpan;          // universe_map_span
-// The scale of the player marker per unit of [system] pos: universe_pos_scale * universe_map_span.
-extern float g_NavMapUniverseMarkerScale;
-extern float g_NavMapUniverseOffset;        // universe_map_offset
-extern float g_NavMapUniverseLift;          // universe_map_lift
-extern float g_NavMapUniverseExtent;        // universe_map_extent
-extern float g_NavMapUniverseScale;         // universe_map_scale
-extern float g_NavMapJumpLinkWidth;         // jump_link_width
-extern int g_NavMapStarSizeMin;             // universe_star_size_min
-extern int g_NavMapStarSizeRange;           // universe_star_size_range
-extern bool g_NavMapStarPulse;              // universe_star_pulse
-extern float g_NavMapStarPulseRate;         // universe_star_pulse_rate
-extern bool g_NavMapStarHighlightMoves;     // universe_star_highlight_moves
-// The system view.
-extern float g_NavMapSystemExtent;          // system_map_extent
-extern bool g_NavMapDrawTradeLanes;         // draw_trade_lanes
-extern float g_NavMapTradeLaneFrameSeconds; // trade_lane_frame_time
-extern float g_NavMapPlayerMarkerLimit;     // player_marker_limit
-extern float g_NavMapGroupPollSeconds;      // group_position_poll_interval
+extern NavMapEvents g_NavMapEvents;
+
+// Not in Freelancer 1.1: switches that a plugin can change (ClientValues.cpp).
+struct NavMapPluginSwitches
+{
+    // The labels of the houses in the universe view.
+    bool HouseLabels = true;
+    // The political and patrol modes show only the band of the zone filter.
+    bool ZoneBandFilter = true;
+};
+
+extern NavMapPluginSwitches g_NavMapPluginSwitches;
 
 void NavMapScaleMeshRotation(CMeshHolder* holder, float factor);
 
@@ -774,19 +749,7 @@ Universe::IZone const* NavMapZoneAt(Universe::ISystem const* system, Vector cons
 // Opens the map when NavMapRequestFocus has set a system.
 void NavMapPostPendingOpen();
 
-// The map position of a group member, as the server sends it.
-struct NavMapGroupMember
-{
-    Vector Pos;        // +0x00; that of the base for a docked member
-    unsigned BaseID;   // +0x0c; 0 in space
-    unsigned SystemID; // +0x10
-    int RepID;         // +0x14; reputation id
-};
-static_assert(sizeof(NavMapGroupMember) == 0x18, "server record size");
-
-extern std::vector<NavMapGroupMember> g_NavMapGroupPositions;
-
-// Replaces g_NavMapGroupPositions with the list of the server: a count and that many
+// Replaces the positions of the group members with the list of the server: a count and that many
 // NavMapGroupMember. A docked member gets the position of its base. A member within 128 of the
 // origin on all axes is left out. No more records are read than size holds; Freelancer 1.1 stores
 // the first record for every member.

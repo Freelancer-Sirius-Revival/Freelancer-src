@@ -72,6 +72,9 @@ namespace
     float const NAV_MAP_SYSTEM_PICK_SCALE = 1.5f;
     float const NAV_MAP_RAY_OFFSET_X = 0.0024999999441206455f;
     float const NAV_MAP_RAY_OFFSET_Y = 0.0010000000474974513f;
+    // The offset of the map in the window, added to its corners before they are projected.
+    float const NAV_MAP_SCREEN_RECT_OFFSET_X = 0.005f;
+    float const NAV_MAP_SCREEN_RECT_OFFSET_Y = 0.048f;
     // The object tools close when the cursor is farther away than this (squared).
     float const NAV_MAP_TOOLS_CLOSE_DIST2 = 0.004999999888241291f;
     // How far a tool tip appears below the cursor.
@@ -218,7 +221,7 @@ void CNNNavMap::BeginViewFade(NavMapView view)
     m_Transition = true;
     m_TransitionView = view;
     m_TransitionTime = 0.0f;
-    m_TransitionDuration = g_NavMapViewSwitchSeconds;
+    m_TransitionDuration = g_NavMapSettings.ViewSwitchSeconds;
 }
 
 bool NavMapFindDockingObject(Universe::ISystem const& system, unsigned baseID, Vector* outPos)
@@ -297,10 +300,11 @@ void CNNNavMap::PlayerMapPosition(Vector* outPos, float* outHeading, float syste
         {
             if (system->GetID() != GetPlayerStarSystemID())
                 continue;
+            NavMapSettings const& settings = g_NavMapSettings;
             Vector const* const pos = system->GetPos();
-            float const z = pos->y * g_NavMapUniverseMarkerScale - g_NavMapUniverseOffset;
-            *outPos = {pos->x * g_NavMapUniverseMarkerScale - g_NavMapUniverseOffset, 0.0f,
-                       z + g_NavMapUniverseLift};
+            float const z = pos->y * settings.UniverseMarkerScale - settings.UniverseOffset;
+            *outPos = {pos->x * settings.UniverseMarkerScale - settings.UniverseOffset, 0.0f,
+                       z + settings.UniverseLift};
             return;
         }
         return;
@@ -339,7 +343,7 @@ void CNNNavMap::AnimateItems()
 {
     float const dt = (float)GetClientFrameTimeCapped();
 
-    if (g_NavMapStarHighlightMoves)
+    if (g_NavMapSettings.StarHighlightMoves)
         m_PulseTimer -= dt;
     if (m_PulseTimer <= 0.0f)
     {
@@ -383,6 +387,8 @@ namespace
                fabsf(pos.z) < NEAR_ORIGIN;
     }
 } // namespace
+
+std::vector<NavMapGroupMember> g_NavMapGroupPositions;
 
 // Retail: 0x0048d8a0
 void NavMapSetGroupPositions(void const* data, unsigned int size)
@@ -834,7 +840,7 @@ bool CNNNavMap::RefreshWaypointItems()
 
     UpdateObjectiveSource();
 
-    if (g_NavMapRouteChanged)
+    if (g_NavMapEvents.RouteChanged)
     {
         RefreshObjectives();
         RefreshMissionInfo();
@@ -852,27 +858,27 @@ void CNNNavMap::ClampPlayerMarker(NavMapItem* item)
 {
     bool const wasClamped = m_ItemClamped;
     m_ItemClamped = false;
-    if (item->Position.x > g_NavMapPlayerMarkerLimit)
+    if (item->Position.x > g_NavMapSettings.PlayerMarkerLimit)
     {
-        item->Position.x = g_NavMapPlayerMarkerLimit;
+        item->Position.x = g_NavMapSettings.PlayerMarkerLimit;
         m_ItemClamped = true;
         item->Heading = 0.0f;
     }
-    if (item->Position.x < -g_NavMapPlayerMarkerLimit)
+    if (item->Position.x < -g_NavMapSettings.PlayerMarkerLimit)
     {
-        item->Position.x = -g_NavMapPlayerMarkerLimit;
+        item->Position.x = -g_NavMapSettings.PlayerMarkerLimit;
         m_ItemClamped = true;
         item->Heading = 180.0f;
     }
-    if (item->Position.z > g_NavMapPlayerMarkerLimit)
+    if (item->Position.z > g_NavMapSettings.PlayerMarkerLimit)
     {
-        item->Position.z = g_NavMapPlayerMarkerLimit;
+        item->Position.z = g_NavMapSettings.PlayerMarkerLimit;
         m_ItemClamped = true;
         item->Heading = 270.0f;
     }
-    if (item->Position.z < -g_NavMapPlayerMarkerLimit)
+    if (item->Position.z < -g_NavMapSettings.PlayerMarkerLimit)
     {
-        item->Position.z = -g_NavMapPlayerMarkerLimit;
+        item->Position.z = -g_NavMapSettings.PlayerMarkerLimit;
         m_ItemClamped = true;
         item->Heading = 90.0f;
     }
@@ -988,13 +994,12 @@ void CNNNavMap::BuildPendingSystemView()
     BuildSystemItems();
     AddPlayerMarker();
     PlaceItems();
-    if (!g_NavMapRequestedPosFlag)
+    if (!m_ZoomOnRequestedPos)
         return;
 
-    g_NavMapRequestedPosFlag = false;
-    g_NavMapRequestedPos *= m_SystemScale;
-    m_ClickU = (g_NavMapRequestedPos.x + m_MapExtentX) / (2.0f * m_MapExtentX);
-    m_ClickV = (g_NavMapRequestedPos.z + m_MapExtentZ) / (2.0f * m_MapExtentZ);
+    Vector const mapPos = m_RequestedPos * m_SystemScale;
+    m_ClickU = (mapPos.x + m_MapExtentX) / (2.0f * m_MapExtentX);
+    m_ClickV = (mapPos.z + m_MapExtentZ) / (2.0f * m_MapExtentZ);
     ZoomToClick();
 }
 
@@ -1147,8 +1152,8 @@ bool CNNNavMap::UpdateDrag()
     m_PanOffset.x += panX;
     m_PanOffset.y = (float)(moveY * panScale + m_PanOffset.y);
 
-    float const halfX = m_MapSize.x * g_NavMapZoomedPanLimit;
-    float const halfY = m_MapSize.y * g_NavMapZoomedPanLimit;
+    float const halfX = m_MapSize.x * g_NavMapSettings.ZoomedPanLimit;
+    float const halfY = m_MapSize.y * g_NavMapSettings.ZoomedPanLimit;
     if (-halfX > m_PanOffset.x)
         m_PanOffset.x = -halfX;
     else if (m_PanOffset.x > halfX)
@@ -1171,14 +1176,14 @@ void CNNNavMap::UpdateScreenRect()
     // camera of the window.
     CSpaceCamera* const sceneCamera = Win3DGetCamera();
     Vector const end = m_MapOrigin + m_MapSize;
-    Vector const topLeft = {g_NavMapScreenRectOffset[0] + m_MapOrigin.x,
-                            g_NavMapScreenRectOffset[1] + end.y, -1.25f};
+    Vector const topLeft = {NAV_MAP_SCREEN_RECT_OFFSET_X + m_MapOrigin.x,
+                            NAV_MAP_SCREEN_RECT_OFFSET_Y + end.y, -1.25f};
     AsCamera(sceneCamera)->Project(&m_ScreenRectMin.x, &m_ScreenRectMin.y, &m_ScreenRectMin.z,
                                    &topLeft);
     m_ScreenRectMin.x = floorf(m_ScreenRectMin.x);
     m_ScreenRectMin.y = floorf(m_ScreenRectMin.y);
-    Vector const bottomRight = {g_NavMapScreenRectOffset[0] + end.x,
-                                g_NavMapScreenRectOffset[1] + m_MapOrigin.y, -1.25f};
+    Vector const bottomRight = {NAV_MAP_SCREEN_RECT_OFFSET_X + end.x,
+                                NAV_MAP_SCREEN_RECT_OFFSET_Y + m_MapOrigin.y, -1.25f};
     Vector rectEnd;
     AsCamera(sceneCamera)->Project(&rectEnd.x, &rectEnd.y, &rectEnd.z, &bottomRight);
     rectEnd.x = floorf(rectEnd.x);
@@ -1312,9 +1317,9 @@ bool CNNNavMap::UpdateTransition(float frameTime, bool* rebuild)
 
 void CNNNavMap::UpdateTimers()
 {
-    if (g_NavMapNoBestPath)
+    if (g_NavMapEvents.NoBestPath)
     {
-        g_NavMapNoBestPath = false;
+        g_NavMapEvents.NoBestPath = false;
         m_NoBestPathText->Show();
         m_NoBestPathTimer = NAV_MAP_NO_BEST_PATH_SECONDS;
     }
@@ -1331,9 +1336,9 @@ void CNNNavMap::UpdateTimers()
     {
         double const poll = GetClientFrameTimeCapped() + m_GroupPollTimer;
         m_GroupPollTimer = (float)poll;
-        if (poll > g_NavMapGroupPollSeconds)
+        if (poll > g_NavMapSettings.GroupPollSeconds)
         {
-            m_GroupPollTimer = (float)(poll - g_NavMapGroupPollSeconds);
+            m_GroupPollTimer = (float)(poll - g_NavMapSettings.GroupPollSeconds);
             if (!SinglePlayer())
             {
                 unsigned zero = 0;

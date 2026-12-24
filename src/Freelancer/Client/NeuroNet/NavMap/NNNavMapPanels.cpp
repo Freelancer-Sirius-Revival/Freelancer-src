@@ -260,7 +260,7 @@ void CNNNavMap::HideObjectiveRows(int firstRow)
 // Retail: 0x0049f7a0
 void CNNNavMap::RefreshObjectives()
 {
-    g_NavMapRouteChanged = false;
+    g_NavMapEvents.RouteChanged = false;
     int row = 0;
 
     if (!m_BestPathObjectives)
@@ -333,8 +333,9 @@ void CNNNavMap::RefreshObjectives()
 
 bool CNNNavMap::IsMapCovered()
 {
-    return g_NavMapFilterMode == NAV_MAP_FILTER_LEGEND || g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD ||
-           g_NavMapFilterMode == NAV_MAP_FILTER_BASE_LIST;
+    return g_NavMapChoices.FilterMode == NAV_MAP_FILTER_LEGEND ||
+           g_NavMapChoices.FilterMode == NAV_MAP_FILTER_INFO_CARD ||
+           g_NavMapChoices.FilterMode == NAV_MAP_FILTER_BASE_LIST;
 }
 
 // Retail: 0x004a0220
@@ -350,7 +351,8 @@ void CNNNavMap::SetFilterMode(NavMapFilterMode mode)
     m_SystemTitleText->SetClickable(baseList);
 
     // The info card and the base list had covered the other controls.
-    if (g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD || g_NavMapFilterMode == NAV_MAP_FILTER_BASE_LIST)
+    if (g_NavMapChoices.FilterMode == NAV_MAP_FILTER_INFO_CARD ||
+        g_NavMapChoices.FilterMode == NAV_MAP_FILTER_BASE_LIST)
     {
         m_InfoCard->HideAndDeactivate();
         m_CloseInfocardButton->HideAndDeactivate();
@@ -374,16 +376,16 @@ void CNNNavMap::SetFilterMode(NavMapFilterMode mode)
         }
     }
 
-    g_NavMapFilterMode = mode;
-    m_PhysicalFilter->SetLit(g_NavMapFilterMode == NAV_MAP_FILTER_PHYSICAL);
-    m_PoliticalFilter->SetLit(g_NavMapFilterMode == NAV_MAP_FILTER_POLITICAL);
-    m_PatrolFilter->SetLit(g_NavMapFilterMode == NAV_MAP_FILTER_PATROL);
-    m_MissionFilter->SetLit(g_NavMapFilterMode == NAV_MAP_FILTER_MISSION);
-    m_LegendFilter->SetLit(g_NavMapFilterMode == NAV_MAP_FILTER_LEGEND);
-    m_BaseListFilter->SetLit(g_NavMapFilterMode == NAV_MAP_FILTER_BASE_LIST);
-    m_MineableFilter->SetLit(g_NavMapFilterMode == NAV_MAP_FILTER_MINEABLE);
+    g_NavMapChoices.FilterMode = mode;
+    m_PhysicalFilter->SetLit(mode == NAV_MAP_FILTER_PHYSICAL);
+    m_PoliticalFilter->SetLit(mode == NAV_MAP_FILTER_POLITICAL);
+    m_PatrolFilter->SetLit(mode == NAV_MAP_FILTER_PATROL);
+    m_MissionFilter->SetLit(mode == NAV_MAP_FILTER_MISSION);
+    m_LegendFilter->SetLit(mode == NAV_MAP_FILTER_LEGEND);
+    m_BaseListFilter->SetLit(mode == NAV_MAP_FILTER_BASE_LIST);
+    m_MineableFilter->SetLit(mode == NAV_MAP_FILTER_MINEABLE);
 
-    if (g_NavMapFilterMode == NAV_MAP_FILTER_POLITICAL || g_NavMapFilterMode == NAV_MAP_FILTER_PATROL)
+    if (mode == NAV_MAP_FILTER_POLITICAL || mode == NAV_MAP_FILTER_PATROL)
     {
         m_NeutralFilter->Show();
         m_HostileFilter->Show();
@@ -396,7 +398,7 @@ void CNNNavMap::SetFilterMode(NavMapFilterMode mode)
         m_FriendlyFilter->Hide();
     }
 
-    if (g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD)
+    if (mode == NAV_MAP_FILTER_INFO_CARD)
     {
         m_PhysicalFilter->HideAndDeactivate();
         m_PoliticalFilter->HideAndDeactivate();
@@ -408,7 +410,7 @@ void CNNNavMap::SetFilterMode(NavMapFilterMode mode)
         m_LabelButton->HideAndDeactivate();
     }
 
-    m_FilterTitle->SetTextIDs(s_NavMapFilterTitleIds[g_NavMapFilterMode]);
+    m_FilterTitle->SetTextIDs(s_NavMapFilterTitleIds[mode]);
 }
 
 // Retail: 0x004a0580
@@ -434,6 +436,6 @@ void CNNNavMap::RefreshMissionZones()
 
     bool const hasZones = !m_MissionZoneIDs.empty();
     m_MissionFilter->SetVisible(hasZones);
-    if (!hasZones && g_NavMapFilterMode == NAV_MAP_FILTER_MISSION)
+    if (!hasZones && g_NavMapChoices.FilterMode == NAV_MAP_FILTER_MISSION)
         SetFilterMode(NAV_MAP_FILTER_PHYSICAL);
 }
