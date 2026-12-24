@@ -7,7 +7,7 @@
 // mouse, the camera of the interface is sheared: every point moves sideways by the same number of
 // pixels, whatever its depth. Drawing, text and mouse rays then agree.
 //
-// To the right: CHUD_Status, the NeuroNet buttons and the "Version" text of the main menu and the
+// To the right: CHUD_Status, the NeuroNet buttons and the "Version" text of the options and the
 // server list. To the left: CHUDTarget, CHUD_ContactList, CHUD_Receiver, CNNArrivalText, the
 // column of the main menu, CMsgWin except beside the trade window, and CNNRolloverControl except
 // in the menus. The icon of the mission log moves to the right on its way from the middle to its

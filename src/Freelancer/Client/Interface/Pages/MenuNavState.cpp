@@ -19,6 +19,7 @@
 #include "Core/Globals.h"
 #include "Core/FrameTimer.h"
 #include "GameFlow/LocationController.h"
+#include "Common/Fonts/IDsRdl.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "Common/Mouse.h"
 #include "Interface/LoadingScreen.h"
@@ -37,12 +38,14 @@
 #include "Network/ServerConnect.h"
 #include "Common/Audio/SoundConfig.h"
 #include "Space/Letterbox.h"
+#include "Interface/Controls/NNTextControl.h"
 #include "Interface/Controls/TextWin.h"
 #include "TypeSelect.h"
 #include "Interface/UIPage/UIPage.h"
 #include "Interface/UIPage/UIPageDesc.h"
 #include "Interface/Win3D.h"
 #include "Interface/Win3DEngineSubmit.h"
+#include "Interface/WinFactory.h"
 #include "Common/Graphics/OpenGL.h"
 
 #include "GameFlow/GF.h"
@@ -51,6 +54,8 @@
 #include "Common/PlayerAccount.h"
 #include "Common/CmnMisc.h"
 #include "Common/DecompExtended.h"
+#include "Decomp/DecompStrings.h"
+#include "Decomp/DecompVersion.h"
 #include "Resources/StringIDs.h"
 #include "Common/FLIDMaker.h"
 
@@ -65,6 +70,7 @@
 #include <windows.h>
 
 #include <list>
+#include <string>
 
 namespace
 {
@@ -86,6 +92,15 @@ namespace
     // [MainMenu] version_format_ids.
     int s_VersionFormatIDs = IDS_VERSION_FORMAT;
 
+    // "1.3", with the third number only when it is not 0.
+    std::wstring DecompVersionText()
+    {
+        std::wstring text = std::to_wstring(DecompVersion::MAJOR) + L"." + std::to_wstring(DecompVersion::MINOR);
+        if (DecompVersion::PATCH != 0)
+            text += L"." + std::to_wstring(DecompVersion::PATCH);
+        return text;
+    }
+
     const DecompExtended::Key MAIN_MENU_KEYS[] = {
         DecompExtended::Bool("MainMenu", "show_single_player_buttons",
                            &s_ShowSinglePlayerButtons, true, DecompExtended::SIDE_CLIENT,
@@ -96,8 +111,8 @@ namespace
                            "Main menu shows MULTIPLAYER. false: its place stays empty."),
         DecompExtended::Int("MainMenu", "version_format_ids", &s_VersionFormatIDs, IDS_VERSION_FORMAT,
                           DecompExtended::SIDE_CLIENT, "string id",
-                          "String ID of the version text in the main menu and server list. Text "
-                          "needs two %d, for the major and the minor version number.")
+                          "String ID of the version text in the options menu and server "
+                          "list. Text needs two %d, for the major and the minor version number.")
             .Range(0.0, 1048575.0),
     };
 
@@ -143,15 +158,32 @@ bool MainMenuEntryShown(MenuState command)
     return true;
 }
 
-std::wstring GameVersionText()
+// The original shows the version in the main menu instead of the options menu, and only the one of the
+// game in the server list.
+CWin3D* CreateMenuVersionText(CWin3D* parent)
 {
+    const float VERSION_BOX_WIDTH = 0.25f;
+    const float VERSION_BOX_HEIGHT = 0.03f;
+    const Vector versionPos = {0.32f, -0.35f, -1.0f};
+
+    CNNTextControl* const versionText = WinCreate<CNNTextControl>("Version", parent);
+    if (versionText == nullptr)
+        return nullptr;
+    versionText->Init("Normal", &versionPos, nullptr, VERSION_BOX_WIDTH, VERSION_BOX_HEIGHT, NO_TEXT,
+                      FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+
     wchar_t format[0x100];
     GetIDsStringWWithRawFallback((unsigned)s_VersionFormatIDs, format, _countof(format));
     // The game's version is in the high word.
     const unsigned versionWord = HIWORD((unsigned)g_ClientGlobals.PackedVersion);
     wchar_t text[0x100];
     swprintf(text, _countof(text), format, HIBYTE(versionWord), LOBYTE(versionWord));
-    return text;
+    // The version of the decomp follows.
+    const size_t gameVersionLength = wcslen(text);
+    swprintf(text + gameVersionLength, _countof(text) - gameVersionLength,
+             DecompStrings::Get(DecompStrings::MENU_VERSION_SUFFIX), DecompVersionText().c_str());
+    versionText->SetText(text);
+    return versionText;
 }
 
 void MenuNavState::ReleaseActivePage()

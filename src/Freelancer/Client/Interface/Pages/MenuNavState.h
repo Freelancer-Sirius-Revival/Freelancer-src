@@ -10,8 +10,6 @@
 
 #include <windows.h>
 
-#include <string>
-
 class CWinControl;
 struct CWin3D;
 struct IEnvironment;
@@ -115,8 +113,9 @@ IntroMode MenuNavGetIntroModeRequest();
 bool MenuNavIsServerSelectActive();
 void MenuNavConsumeIntroModeRequest(); // moves the request into the latch
 
-// The version of the original game, with the format string of [MainMenu] version_format_ids.
-std::wstring GameVersionText();
+// The version line of the options menu and the server list: the version of the game, then the one
+// of the decomp. The caller deletes it. nullptr if the control cannot be created.
+CWin3D* CreateMenuVersionText(CWin3D* parent);
 
 // [MainMenu] show_single_player_buttons and show_multiplayer_button.
 bool MainMenuEntryShown(MenuState command);

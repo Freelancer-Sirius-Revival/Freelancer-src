@@ -19,6 +19,7 @@ CPageOptions::CPageOptions()
     : UIPage::CMasterWin(nullptr)
     , Result(MENU_STATE_NONE)
     , Preferences(nullptr)
+    , m_Version(nullptr)
 {
 }
 
@@ -36,7 +37,17 @@ bool CPageOptions::Create(CWin3D* newParent, void* /*Payload*/)
     CWin3D* const created =
         WinFactoryCreate("NN_Preferences", "NN_Preferences", nullptr, reinterpret_cast<void*>(1));
     Preferences = created->AsWinControl();
+    // The original shows it in the main menu.
+    m_Version = CreateMenuVersionText(this);
     return true;
+}
+
+// Not in the original, which has nothing to delete here.
+void CPageOptions::Destroy()
+{
+    UIPage::CMasterWin::Destroy();
+    delete m_Version;
+    m_Version = nullptr;
 }
 
 // Retail: 0x005736a0

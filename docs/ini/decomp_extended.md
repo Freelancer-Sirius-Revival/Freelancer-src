@@ -668,7 +668,7 @@ Declared in [MenuNavState.cpp](../../src/Freelancer/Client/Interface/Pages/MenuN
 |---|---|---|---|---|---|---|
 | `show_single_player_buttons` | bool | true | - | true, false | client | Main menu shows NEW GAME and LOAD GAME. false: their places stay empty. |
 | `show_multiplayer_button` | bool | true | - | true, false | client | Main menu shows MULTIPLAYER. false: its place stays empty. |
-| `version_format_ids` | int | 1271 | string id | 0 to 1048575 | client | String ID of the version text in the main menu and server list. Text needs two %d, for the major and the minor version number. |
+| `version_format_ids` | int | 1271 | string id | 0 to 1048575 | client | String ID of the version text in the options menu and server list. Text needs two %d, for the major and the minor version number. |
 | `show_online_notice` | bool | false | - | true, false | client | true: MULTIPLAYER shows a notice about online play until the player has accepted it once since the start of the game, as in the original. false: no notice. |
 | `multiplayer_server_list` | enum | ask | - | one of ask, lan, internet | client | Server list that MULTIPLAYER opens. ask: player chooses LAN or INTERNET. lan or internet: this list opens without a question. |
 

@@ -4,8 +4,8 @@
 
 #pragma once
 
-// The page only holds the window NN_Preferences. MenuNavState::Update leaves the page when that
-// window closes.
+// The page only holds the window NN_Preferences and the version line. MenuNavState::Update leaves
+// the page when that window closes.
 
 #include "Interface/UIPage/UIPage.h"
 
@@ -25,11 +25,15 @@ public:
     ~CPageOptions() override;
 
     bool Create(CWin3D* newParent, void* payload) override;
+    void Destroy() override;
 
     bool ProcessMessage(unsigned msg, unsigned command, unsigned extra) override;
 
     MenuState Result;
     CWinControl* Preferences;
+
+private:
+    CWin3D* m_Version;                   // version line, deleted by Destroy
 };
 
 CPageOptions& GetPageOptions();

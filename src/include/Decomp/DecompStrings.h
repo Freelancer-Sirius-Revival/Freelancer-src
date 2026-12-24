@@ -70,8 +70,8 @@ namespace DecompStrings
     inline constexpr Text ZONE_ENTERING = {13, L"Entering %s"};
     inline constexpr Text ZONE_LEAVING = {14, L"Leaving %s"};
 
-    // The decomp's version after the game's in the main menu's version line, with the number from
-    // DecompVersion for the %ls (TypeSelect.cpp).
+    // The decomp's version after the game's in the version line of the options menu, with the number from
+    // DecompVersion for the %ls (MenuNavState.cpp).
     inline constexpr Text MENU_VERSION_SUFFIX = {15, L" - DECOMP %ls"};
 
     // The message box of RequireResourceDll, with the missing file's name and the program's

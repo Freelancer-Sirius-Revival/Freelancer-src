@@ -1,4 +1,4 @@
-// The version of the decomp. It is shown after the game's version in the main menu, through the
+// The version of the decomp. It is shown after the game's version in the options menu, through the
 // text DecompStrings::MENU_VERSION_SUFFIX. The game's own version (the product version of the
 // exe) is what servers announce and clients compare and stays as it is.
 
