@@ -8,13 +8,10 @@
 #include "AI/Behavior.h"
 #include "Common/PubAI.h"
 
-#include <cstddef>
-
 class CFleeBehavior : public CBehavior  // retail: FleeBehavior
 {
 public:
     CFleeBehavior();
-    ~CFleeBehavior() override;
 
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
 
@@ -27,8 +24,7 @@ public:
     // the leader flees. The personality has the limits.
     int OnEvaluateReadiness(float elapsedTime) override;
 
-    int Perform();
-    int OnUpdate() override { return Perform(); }
+    int OnUpdate() override;
 
     void OnEvent(BehaviorManagerEvent const* event) override;
 

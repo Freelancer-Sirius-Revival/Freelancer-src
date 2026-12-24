@@ -99,7 +99,7 @@
     <ClCompile Include="AI\PathfindManager.cpp">
       <Filter>AI</Filter>
     </ClCompile>
-    <ClCompile Include="AI\SystemManagerTimerTable.cpp">
+    <ClCompile Include="AI\DamageTimers.cpp">
       <Filter>AI</Filter>
     </ClCompile>
     <ClCompile Include="AI\SystemManagerFormationLeader.cpp">
@@ -995,6 +995,12 @@
     <ClInclude Include="..\..\include\Common\ScriptBehavior.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\include\Common\AITargetList.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\Common\DamageTimers.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\include\Common\SystemManager.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
@@ -1021,9 +1027,6 @@
     </ClInclude>
     <ClInclude Include="..\..\include\Common\ICRSplineSegment.h">
       <Filter>Public Headers</Filter>
-    </ClInclude>
-    <ClInclude Include="AI\AITargetList.h">
-      <Filter>AI</Filter>
     </ClInclude>
     <ClInclude Include="AI\Ideas\Idea.h">
       <Filter>AI\Ideas</Filter>

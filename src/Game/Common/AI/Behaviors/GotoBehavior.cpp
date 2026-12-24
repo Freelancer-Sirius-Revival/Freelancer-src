@@ -204,14 +204,7 @@ namespace
 } // namespace
 
 // Retail: 0x062fdb80
-int CGotoBehavior::Update()
-{
-    int const result = RunTick();
-    m_UpdateResult = result;
-    return result;
-}
-
-int CGotoBehavior::RunTick()
+int CGotoBehavior::OnUpdate()
 {
     if (m_DisengageRequested)
         return BEHAVIOR_UPDATE_FINISHED;
@@ -543,14 +536,13 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_DisengageRequested = false;
     pub::AI::CDirectiveGotoOp const& op = *static_cast<pub::AI::CDirectiveGotoOp const*>(directiveOp);
     m_GotoOp = op;
-    SystemManagerTimerTable const* const objDB = &m_SysMgr->Timers;
     m_GotoKind = op.GotoKind;
 
     switch (op.GotoKind)
     {
     case GOTO_KIND_OBJECT:
     {
-        IObjRW* const dest = objDB->FindVerifiedObject((unsigned)m_GotoOp.TargetID);
+        IObjRW* const dest = m_SysMgr->TargetList.FindVerifiedObject((unsigned)m_GotoOp.TargetID);
         m_DestinationWatcher.Set(dest);
         m_Move.SetArrivalRange(m_ArrivalRange);
         IObjRW* const watched = WatchedObject(m_DestinationWatcher);
@@ -598,7 +590,7 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     float proxRatio = 0.0f;
     if (op.TetherObjectID != 0)
     {
-        proxTarget = objDB->FindVerifiedObject(m_GotoOp.TetherObjectID);
+        proxTarget = m_SysMgr->TargetList.FindVerifiedObject(m_GotoOp.TetherObjectID);
         proxNear = op.TetherNearRange;
         proxFar = op.TetherFarRange;
         proxRatio = op.TetherCruiseRatio;

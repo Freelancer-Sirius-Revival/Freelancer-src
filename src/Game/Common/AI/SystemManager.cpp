@@ -10,7 +10,6 @@
 #include "Common/CmnMisc.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/PathfindManager.h"
-#include "AITargetList.h"
 #include "Common/Object.h"
 #include "Common/Equip.h"
 #include "Common/IObjDB.h"
@@ -66,13 +65,12 @@ void SystemManager::ClearFormationLeaderWatcherIfTarget(int targetID)
 void SystemManager::SetObjectDB(IObjDB* objectDB)
 {
     ObjectDB = objectDB;
-    Timers.SetObjectDB(objectDB);
+    TargetList.SetObjectDB(objectDB);
 
-    SystemManager* ownerObject = Timers.GetOwner();
-    if (!IsWatcherLive(ownerObject->Watcher) || objectDB == nullptr)
+    if (!IsWatcherLive(Watcher) || objectDB == nullptr)
         return;
 
-    Timers.ResetAITargetList();
+    TargetList.Reset();
 }
 
 // Retail: 0x062e6950
@@ -80,7 +78,7 @@ void SystemManager::NotifyPersonalityChanged()
 {
     (void)GunGroups.RefreshFromPersonality();
 
-    (void)Timers.RefreshTimerThresholdsFromPersonality();
+    DamageReactions.ReadPersonality(PersonalityData);
 
     (void)Repair.RefreshFromPersonality();
 
@@ -107,13 +105,16 @@ bool SystemManager::Init(IObjRW* object, IBehaviorManager* manager)
 
     Owner = manager;
 
-    (void)Timers.Arm(this);
+    // Without a scanner the maximum health stays 0. Such a ship reacts to any damage, and its damage
+    // level never falls.
+    DamageReactions.SetOwner(this);
+    if (TargetList.Init(this))
+        DamageReactions.ReadMaxHealth();
 
     if (IsWatcherLive(Watcher))
     {
         IObjRW* const own = OwnerObject();
-        IObjRW* const timersOwnerObject = Timers.GetOwner()->OwnerObject();
-        SelfTarget.Init(timersOwnerObject, own);
+        SelfTarget.Init(own, own);
     }
 
     if (IsWatcherLive(Watcher))
@@ -154,11 +155,10 @@ void SystemManager::Update(float dt)
     if (IsWatcherLive(Watcher))
     {
         IObjRW* const own = OwnerObject();
-        IObjRW* const timersOwnerObject = Timers.GetOwner()->OwnerObject();
-        SelfTarget.Init(timersOwnerObject, own);
+        SelfTarget.Init(own, own);
     }
 
-    Timers.ResetAITargetList();
+    TargetList.Reset();
 
     Targeting.UpdateCommitTimer(dt);
     GunGroups.UpdateTimers(dt);
@@ -171,7 +171,8 @@ void SystemManager::Update(float dt)
     if (cruise && !Thrust.IsCruiseUnobstructed())
         Thrust.EngageCruise(false);
 
-    Timers.Update(dt);
+    TargetList.UpdateIncomingMissile();
+    DamageReactions.Update(dt);
 
     Repair.Update(dt);
 

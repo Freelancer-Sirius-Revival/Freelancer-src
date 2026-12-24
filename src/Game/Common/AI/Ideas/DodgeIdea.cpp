@@ -297,7 +297,7 @@ float CDodgeIdea::ComputeDodgeThrottle(SystemManager* sys)
         }
     }
 
-    if (sys->Timers.IsAfterburnerDamageTimerActive())
+    if (sys->DamageReactions.IsActive(DAMAGE_AFTERBURNER))
     {
         m_DamageAfterburner = true;
         sys->Thrust.SetThrustersActive(true);
@@ -331,7 +331,7 @@ void CDodgeIdea::ApplyBankedStyleSteering(SystemManager* sys, IBehaviorManager* 
                              0.0f, DODGE_REFERENCE_ANGLE, true);
     axisThrottle = limited;
 
-    if (sys->Timers.IsRollDamageTimerActive())
+    if (sys->DamageReactions.IsActive(DAMAGE_ROLL))
         axisThrottle = RotateVector(*IfaceOrientation(sys), Vector{ 0.0f, 0.0f, 1.0f });
 
     sys->Thrust.SetAxisThrottle(axisThrottle);

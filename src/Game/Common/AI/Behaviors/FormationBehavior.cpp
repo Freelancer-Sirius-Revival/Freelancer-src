@@ -278,7 +278,7 @@ void CFormationBehavior::UpdateFollowerSteering()
                               adjustedWorld.z + anchor.z };
     m_Face.SetPosition(targetPoint);
 
-    if (m_SysMgr->Timers.IsRollDamageTimerActive())
+    if (m_SysMgr->DamageReactions.IsActive(DAMAGE_ROLL))
         m_Face.SetUpVector(Vector{ 0.0f, 0.0f, 1.0f });
 
     if (m_DirectionSet)

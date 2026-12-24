@@ -10,7 +10,6 @@
 #include "AI/Ideas/FaceIdea.h"
 #include "Common/IObjInspectImpl.h"
 
-#include <cstddef>
 #include <vector>
 
 struct AITarget;
@@ -28,8 +27,7 @@ public:
     void OnDisengage() override;
 
     int OnEvaluateReadiness(float elapsedTime) override;
-    int Update();
-    int OnUpdate() override { return Update(); }
+    int OnUpdate() override;
 
 private:
     void SteerTo(Vector const& goal, float arrivalRange);

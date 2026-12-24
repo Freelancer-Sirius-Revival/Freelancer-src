@@ -16,7 +16,7 @@ symbols:
   - CLaunchAction::Update
   - CLaunchAction::do_simulation_controller
   - CLaunchBehavior
-  - CLaunchBehavior::Update
+  - CLaunchBehavior::OnUpdate
   - CLaunchBehavior::StartLaunchSequence
   - CClientShipGameobj::LaunchFromDock
   - CSrvShip::LaunchComplete
@@ -211,7 +211,7 @@ For a station or capital ship [[CLaunchAction::Start]] sets the control exclusio
 
 A missing point takes the position of the dock mount.
 
-[[CLaunchBehavior::Engage]] switches the shield off and the avoidance of obstacles off. [[CLaunchBehavior::Update]] then steps through these states:
+[[CLaunchBehavior::OnEngage]] switches the shield off and the avoidance of obstacles off. [[CLaunchBehavior::OnUpdate]] then steps through these states:
 
 | State | Action | Next |
 |---|---|---|
@@ -225,7 +225,7 @@ A missing point takes the position of the dock mount.
 :::media media/launching-from-a-base/berth_exit.png
 caption: The track of a launch from berth 0 of Newark Station in single player, 10 s after the launch. The ship stays at HpDockMountA for 4.2 s, flies at full throttle (80 m/s) through HpDockPointA01 to HpDockPointA02, 256 m from the mount, and continues at throttle 0.5 (40 m/s).
 alt: Overhead view of Newark Station's berth with three labelled cyan circles in a line out of the bay, a dotted yellow track through them and the ship beyond the outer point.
-symbols: [CLaunchBehavior::Update, CLaunchBehavior::StartLaunchSequence]
+symbols: [CLaunchBehavior::OnUpdate, CLaunchBehavior::StartLaunchSequence]
 recipe: tools/harnesses/fl_probe/scenarios/scene_launch_berth.ini
 :::
 
@@ -245,7 +245,7 @@ caption: A berth exit faces out of the bay and ends at half throttle. A mooring 
 | `ring`, `pad`, `jump`, `airlock` | turned 180 degrees about their Y axis | throttle unchanged |
 | `moor_small`, `moor_medium`, `moor_large` | as in the model; never a straight path | turns the ship around |
 
-When the behaviour ends, [[CLaunchBehavior::Disengage]] switches the shield and avoidance on and reports the Launch directive as completed, also after an abort. The manager calls [[CLaunchAction::OnDirectiveComplete]], which clears the control exclusion and reports the launch completion.
+When the behaviour ends, [[CLaunchBehavior::OnDisengage]] switches the shield and avoidance on and reports the Launch directive as completed, also after an abort. The manager calls [[CLaunchAction::OnDirectiveComplete]], which clears the control exclusion and reports the launch completion.
 
 With `[Launch] manual_launch = true`, `Start` gives no directive and calls `OnDirectiveComplete` at once, so the pilot controls the ship inside the bay. The key does not change a docking ring launch.
 

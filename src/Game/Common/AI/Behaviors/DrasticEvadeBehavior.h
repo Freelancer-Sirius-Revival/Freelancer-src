@@ -8,8 +8,6 @@
 #include "AI/Behavior.h"
 #include "Common/INIReader.h"
 
-#include <cstddef>
-
 // Any other value ends the behavior at once.
 enum DrasticEvadeMode
 {
@@ -21,7 +19,6 @@ class CDrasticEvadeBehavior : public CBehavior  // retail: DrasticEvadeBehavior
 {
 public:
     CDrasticEvadeBehavior();
-    ~CDrasticEvadeBehavior() override;
 
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
 

@@ -10,57 +10,17 @@
 // IObjInspectImpl.h includes this header right after TargetManager, so TargetManager is complete
 // in any order of the includes.
 #include "IObjInspectImpl.h"
+#include "Common/AITargetList.h"
+#include "Common/DamageTimers.h"
 #include "Common/IBehaviorManager.h"
 #include "Common/TargetManager.h"
 
-#include <cfloat>
 #include <cstddef>
-#include <list>
-#include <vector>
 
 class SystemManager;
 class IBehaviorManager;
-struct BehaviorDamageEvent;
-struct BehaviorMissileLaunchedEvent;
 struct IObjDB;
 struct IObjInspect;
-
-// A possible target. The values are read at the first use and stay for one update.
-struct AITarget
-{
-    // From -1 to 1. Up to -0.6 or -0.2 counts as hostile, depending on the caller. 0 if it is not
-    // known.
-    float CachedAttitude = 0.0f;
-    float CachedReverseAttitude = 0.0f;
-
-    unsigned CachedFlags = 0;
-
-    unsigned char AttitudeValid = 0;
-    unsigned char FlagsValid = 0;
-
-    // AttitudeRefIface is the ship whose attitude counts, Iface this object.
-    IObjInspect* AttitudeRefIface = nullptr;
-    IObjInspect* Iface = nullptr;
-
-    // Also forgets the stored values.
-    void Init(IObjInspect const* newAttitudeRef, IObjInspect const* newIface);
-
-    unsigned GetFlags();
-
-    // The centre and the radius, read from the object once per update.
-    Vector const& Position();
-    float Radius();
-
-    // The first is the attitude of the ship towards this object.
-    void GetCachedAttitudes(float* outAttitude, float* outReverseAttitude);
-
-private:
-    void ReadPosition();
-
-    Vector m_Position{};
-    float m_Radius = 0.0f;
-    bool m_PositionValid = false;
-};
 
 // Any other value has no effect.
 enum ThrottleMode
@@ -124,140 +84,6 @@ struct ThrustManager
 
     // Goes over to worldDir over time. deltaTime is in seconds.
     void BlendNudgeDirection(Vector const& worldDir, float deltaTime);
-};
-
-// Stays active for some time after a level has passed a limit.
-struct SustainedThresholdTimer
-{
-    unsigned char Active = 0;
-    float TriggerThreshold = 100.0f;
-    float Duration = 1.0f;      // in seconds
-    float Accumulator = 0.0f;   // in seconds
-
-    // Returns whether the timer is active.
-    bool Update(float deltaTime, float level);
-};
-
-// What an AI ship knows about its surroundings: the objects in the range of its scanner, the damage
-// it has taken and the missiles that follow it.
-struct SystemManagerTimerTable
-{
-private:
-    // Null before SystemManager::SetObjectDB.
-    IObjDB* m_ObjectDB = nullptr;
-
-    SystemManager* m_Owner = nullptr;
-
-    // Without a working scanner the list stays empty.
-    unsigned short m_ScannerEquipID = 0;
-
-    std::vector<AITarget> m_Targets;
-
-    unsigned char m_Built = 0;
-    // Off: BuildAITargetList makes the list new at each call.
-    unsigned char m_KeepCache = 0;
-
-    // Hull and shield. The limits of the timers are parts of it.
-    float m_MaxCombinedHealth = 0.0f;
-    // In hit points, falls over time.
-    float m_DamageLevel = 0.0f;
-
-public:
-    enum TimerChannel : int
-    {
-        TIMER_EVADE_BREAK_DAMAGE = 0,
-        TIMER_EVADE_DODGE_MORE_DAMAGE = 1,
-        TIMER_BRAKE_REVERSE_DAMAGE = 2,
-        TIMER_ENGINE_KILL_FACE_DAMAGE = 3,
-        TIMER_AFTERBURNER_DAMAGE = 4,
-        TIMER_ROLL_DAMAGE = 5,
-        TIMER_FIRE_GUNS_DAMAGE = 6,
-        TIMER_DROP_MINES_DAMAGE = 7,
-        TIMER_FIRE_MISSILES_DAMAGE = 8,
-        TIMER_BREAK_FORMATION_DAMAGE = 9,
-        TIMER_BREAK_APART_FORMATION_DAMAGE = 10,
-        TIMER_CHANNEL_COUNT = 11,
-    };
-private:
-    SustainedThresholdTimer m_Timers[TIMER_CHANNEL_COUNT];
-
-    float m_DecayScale = 0.5f;
-    // The missiles that were fired at the ship, oldest first.
-    std::list<BaseWatcher> m_LaunchedMissiles;
-    // The missile that the ship reacts to.
-    BaseWatcher m_BestCandidateWatcher;
-    float m_MinMissileImpactTime = FLT_MAX;  // in seconds, FLT_MAX without a missile
-
-public:
-    IObjDB* GetObjectDB() const { return m_ObjectDB; }
-    void SetObjectDB(IObjDB* value) { m_ObjectDB = value; }
-    SystemManager* GetOwner() const { return m_Owner; }
-    void SetKeepCache(unsigned char value) { m_KeepCache = value; }
-    SustainedThresholdTimer const* GetTimers() const { return m_Timers; }
-    // Null for none.
-    IObjRW* GetBestCandidate() const { return WatchedObject(m_BestCandidateWatcher); }
-    float GetMinMissileImpactTime() const { return m_MinMissileImpactTime; }
-
-    bool IsEvadeBreakDamageTimerActive() const;
-    bool IsEvadeDodgeMoreDamageTimerActive() const;
-    bool IsBrakeReverseDamageTimerActive() const;
-    bool IsEngineKillFaceDamageTimerActive() const;
-    bool IsAfterburnerDamageTimerActive() const;
-    bool IsRollDamageTimerActive() const;
-
-    // Null for none.
-    IObjRW* FindVerifiedObject(unsigned id) const;
-
-    // The docking ring of a planet. Null for none.
-    IObjRW* FindObjectDockingAtBase(IObjInspect const* baseIface) const;
-
-    // maxAngle is in radians, maxRange in metres.
-    bool HasHostileInMineCone(float maxAngle, float maxRange);
-
-    // False without a working scanner.
-    bool GetOwnScanList(ScanList const*& outList, unsigned filterMask);
-
-    void OnMissileLaunched(BehaviorMissileLaunchedEvent const& launch);
-
-    void OnDamageTaken(BehaviorDamageEvent const& damage);
-
-    bool HasMissileReactionTarget() const;
-
-    // False without a ship.
-    bool Arm(SystemManager* owner);
-
-    // Always true.
-    bool RefreshTimerThresholdsFromPersonality();
-
-    // m_MinMissileImpactTime is the shortest time of all updates, until no missile follows the ship
-    // any more.
-    void UpdateCandidateScan(float deltaTime);
-
-    // deltaTime is in seconds.
-    void Update(float deltaTime);
-
-    // The nearest object that the ship hits if it flies on. Null for none.
-    // typeMask has OBJ_ types.
-    IObjInspect* FindClosestObstacleToAvoid(unsigned excludeID, unsigned typeMask);
-
-    bool IsMissileWithinEvadeBreakTime() const;
-    bool IsMissileWithinEvadeSlideTime() const;
-    bool IsMissileWithinEvadeAfterburnTime() const;
-
-    // The next BuildAITargetList makes it new.
-    void ResetAITargetList();
-
-    // The objects in the range of the scanner. Returns the old list if it is still good or if there
-    // is no working scanner.
-    std::vector<AITarget>& BuildAITargetList();
-
-    // The distance of the nearest hostile ship that is behind the owner and has it as its target,
-    // but not a player. FLT_MAX for none.
-    float GetClosestTrailingShipDistance();
-
-    // The nearest hostile ship within 100,000 metres, or null. maxClearance limits the distance
-    // between the two ships, a negative value means no limit.
-    IObjInspect* FindClosestHostileTarget(float maxClearance);
 };
 
 // Fires guns, missiles and mines. The fields with a value of the Personality have the name of the
@@ -570,7 +396,8 @@ public:
     unsigned char LeaderParamsBorrowed;
     ThrustManager Thrust;
 
-    SystemManagerTimerTable Timers;
+    AITargetList TargetList;
+    DamageTimers DamageReactions;
     SystemManagerGunGroupManager GunGroups;
     FormationLeaderState FormationLeaders;
     TargetManager Targeting;

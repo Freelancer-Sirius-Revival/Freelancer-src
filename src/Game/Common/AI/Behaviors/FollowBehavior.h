@@ -8,8 +8,6 @@
 #include "BaseFollowerBehavior.h"
 #include "Common/INIReader.h"
 
-#include <cstddef>
-
 class CFollowBehavior : public CBaseFollowerBehavior  // retail: FollowBehavior
 {
 public:

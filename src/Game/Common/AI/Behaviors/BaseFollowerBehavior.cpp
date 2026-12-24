@@ -52,11 +52,6 @@ CBaseFollowerBehavior::CBaseFollowerBehavior()
 {
 }
 
-// Retail: 0x062cb3b0
-CBaseFollowerBehavior::~CBaseFollowerBehavior()
-{
-}
-
 bool CBaseFollowerBehavior::MayLead(IObjInspect const* follower, IObjRW* candidate)
 {
     // In multiplayer two players must be in the same group.
@@ -129,7 +124,6 @@ bool CBaseFollowerBehavior::UpdatePlayerCatchUp(IObjRW* watched, int& outResult)
             int const childResult = m_GotoDelegate->Run();
             if (childResult == BEHAVIOR_UPDATE_RUNNING || childResult == BEHAVIOR_UPDATE_BUSY)
             {
-                m_UpdateResult = childResult;
                 outResult = childResult;
                 return true;
             }
@@ -147,7 +141,6 @@ bool CBaseFollowerBehavior::UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiv
     {
         if (order.OrderPending != 0 || !m_LeftTradeLane)
         {
-            m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
             outResult = BEHAVIOR_UPDATE_BUSY;
             return true;
         }
@@ -161,8 +154,8 @@ bool CBaseFollowerBehavior::UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiv
 
     // The ship enters the lane at once if it is inside the ring, or if the leader joins between two
     // rings.
-    IObjInspect const* const entranceRing = sys->Timers.FindVerifiedObject(order.EntranceRingID);
-    IObjRW* const nextRing = sys->Timers.FindVerifiedObject(order.NextRingID);
+    IObjInspect const* const entranceRing = sys->TargetList.FindVerifiedObject(order.EntranceRingID);
+    IObjRW* const nextRing = sys->TargetList.FindVerifiedObject(order.NextRingID);
     // The IDs can come from a packet. An order with an unknown ring has no effect.
     if (entranceRing == nullptr || nextRing == nullptr)
         return false;
@@ -188,12 +181,10 @@ bool CBaseFollowerBehavior::UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiv
         int const committed = affect->GoTradelane(entranceRing, nextRing, order.MidLane != 0, order.SpawnOffset);
         if (committed != 0)
         {
-            m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
             outResult = BEHAVIOR_UPDATE_RUNNING;
             return true;
         }
         m_InTradeLane = true;
-        m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
         outResult = BEHAVIOR_UPDATE_BUSY;
         return true;
     }
@@ -208,7 +199,6 @@ bool CBaseFollowerBehavior::UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiv
         m_DockDelegate->OnEngage();
     }
     m_DockDelegateActive = true;
-    m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
     outResult = BEHAVIOR_UPDATE_RUNNING;
     return true;
 }
@@ -221,16 +211,10 @@ int CBaseFollowerBehavior::OnUpdate()
 {
     IObjRW* const owner = m_OwnerContext;
     if (owner == nullptr)
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
         return BEHAVIOR_UPDATE_ABORTED;
-    }
 
     if (m_LeaderLeftSystem)
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
         return BEHAVIOR_UPDATE_BUSY;
-    }
 
     SystemManager* const sys = m_SysMgr;
     FormationLeaderState* const rec = &sys->FormationLeaders;
@@ -239,10 +223,7 @@ int CBaseFollowerBehavior::OnUpdate()
 
     IObjRW* const lead = WatchedObject(m_LeadWatcher);
     if (sys->SelfTarget.Iface->IsPlayer() && (lead == nullptr || !MayLead(owner, lead)))
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
         return BEHAVIOR_UPDATE_ABORTED;
-    }
 
     {
         unsigned int pendingDockTargetID = 0;
@@ -250,17 +231,13 @@ int CBaseFollowerBehavior::OnUpdate()
         {
             m_MatchThrottle.Commit();
             m_Face.Commit();
-            m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
             return BEHAVIOR_UPDATE_RUNNING;
         }
     }
 
     IObjRW* const watched = WatchedObject(m_LeadWatcher);
     if (watched == nullptr)
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
-    }
 
     int delegateResult = BEHAVIOR_UPDATE_RUNNING;
     if (m_PlayerCatchUp)
@@ -279,10 +256,7 @@ int CBaseFollowerBehavior::OnUpdate()
         m_DockDelegate->SetDeltaTime(m_DeltaTime);
         int const childResult = m_DockDelegate->Run();
         if (childResult == BEHAVIOR_UPDATE_RUNNING || childResult == BEHAVIOR_UPDATE_BUSY)
-        {
-            m_UpdateResult = childResult;
             return childResult;
-        }
         m_DockDelegateActive = false;
         m_DockDelegate->OnDisengage();
     }
@@ -298,7 +272,6 @@ int CBaseFollowerBehavior::OnUpdate()
         {
             rec->SetLeaderExitGateID(0);
             m_LeaderLeftSystem = true;
-            m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
             return BEHAVIOR_UPDATE_BUSY;
         }
     }
@@ -312,7 +285,6 @@ int CBaseFollowerBehavior::OnUpdate()
     {
         UpdateFollowerSteering();
     }
-    m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
     return BEHAVIOR_UPDATE_RUNNING;
 }
 

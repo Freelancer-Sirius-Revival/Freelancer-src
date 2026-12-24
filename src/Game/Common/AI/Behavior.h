@@ -58,8 +58,6 @@ Transform const* Behavior_GetTransform(IObjInspect const* node);
 // An attitude up to this is hostile. [NPC] hostile_attitude in decomp_extended.ini.
 extern float g_BehaviorHostileAttitude;
 
-struct SystemManagerTimerTable;
-
 // The result of CBehavior::OnUpdate.
 enum BehaviorUpdateResult
 {
@@ -130,8 +128,11 @@ public:
     void SetDeltaTime(float value) { m_DeltaTime = value; }
 
 private:
-protected:
+    // The result of the last OnUpdate, a BehaviorUpdateResult. OnEngage sets it to
+    // BEHAVIOR_UPDATE_RUNNING.
     int m_UpdateResult;
+
+protected:
     IObjRW* m_OwnerContext;           // the ship
     IObjDB* m_ObjectDB;
     // In seconds since the last update.

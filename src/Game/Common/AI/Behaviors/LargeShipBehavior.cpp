@@ -6,7 +6,6 @@
 
 #include "LargeShipBehavior.h"
 #include "Common/AISteer.h"
-#include "AI/AITargetList.h"
 #include "Common/SystemManager.h"
 #include "Common/INIReader.h"
 #include "AI/AISteerInternal.h"
@@ -269,7 +268,7 @@ void CLargeShipBehavior::ScanForAvoidance(bool canChangeGoal)
     SystemManager* const sys = m_SysMgr;
     Vector const selfPos = sys->OwnerObject()->GetPosition();
     Vector hostileCentre = {};
-    std::vector<AITarget>& list = GetAITargetList(sys)->BuildAITargetList();
+    std::vector<AITarget>& list = sys->TargetList.Build();
     if (FindHostileCentre(list, hostileCentre) && canChangeGoal)
     {
         ChooseAvoidanceGoal(sys, list, selfPos, hostileCentre);
@@ -296,14 +295,11 @@ void CLargeShipBehavior::ScanForAvoidance(bool canChangeGoal)
 }
 
 // Retail: 0x062d0050
-int CLargeShipBehavior::Update()
+int CLargeShipBehavior::OnUpdate()
 {
     IObjRW* const handle = m_SysMgr->Targeting.GetTarget();
     if (handle == nullptr)
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
-    }
 
     AITarget target = {};
     target.Init(m_OwnerContext, handle);
@@ -320,7 +316,6 @@ int CLargeShipBehavior::Update()
     {
         Vector const threatPos = target.Position();
         SteerTo(threatPos, LARGE_TARGET_ARRIVAL_RANGE);
-        m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
         return BEHAVIOR_UPDATE_RUNNING;
     }
 
@@ -334,6 +329,5 @@ int CLargeShipBehavior::Update()
     m_Face.Update(m_DeltaTime);
     m_Move.Update(m_DeltaTime);
 
-    m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
     return BEHAVIOR_UPDATE_RUNNING;
 }

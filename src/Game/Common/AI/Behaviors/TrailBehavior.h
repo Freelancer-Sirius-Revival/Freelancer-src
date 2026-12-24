@@ -11,8 +11,6 @@
 #include "AI/Ideas/MatchThrottle2Idea.h"
 #include "AI/Ideas/FaceIdea.h"
 
-#include <cstddef>
-
 class IBehaviorManager;
 class SystemManager;
 struct IObjRW;
@@ -21,7 +19,6 @@ class CTrailBehavior : public CBehavior  // retail: TrailBehavior
 {
 public:
     CTrailBehavior();
-    ~CTrailBehavior() override;
 
     CTrailBehavior(CTrailBehavior const&) = delete;
     CTrailBehavior& operator=(CTrailBehavior const&) = delete;
@@ -39,6 +36,7 @@ public:
     void SetCruise(bool on) override;
 
 private:
+    // True if the update ends with outResult.
     bool UpdateNpcLagManoeuvre(IObjRW* leader, int& outResult);
 
     CMatchThrottle2Idea m_MatchThrottle;

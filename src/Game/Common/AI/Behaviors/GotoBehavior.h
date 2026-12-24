@@ -13,15 +13,12 @@
 #include "AI/Ideas/SplineMoveIdea.h"
 #include "ProximityWatcher.h"
 
-#include <cstddef>
-
 class CGotoBehavior : public CBehavior  // retail: GotoBehavior
 {
 public:
     CGotoBehavior();
     ~CGotoBehavior() override;
 
-public:
     void SetWaitForFace(unsigned char value) { m_WaitForFace = value; }
 
 protected:
@@ -64,11 +61,7 @@ protected:
     pub::AI::CDirectiveGotoOp m_GotoOp;
 
 public:
-
-    int Update();
-
-    int OnUpdate() override { return Update(); }
-
+    int OnUpdate() override;
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
     void OnEngage() override;
     void OnDisengage() override;
@@ -87,8 +80,7 @@ public:
     IObjRW const* GetTarget() override;
 
 private:
-    // The parts of Update.
-    int RunTick();
+    // The parts of OnUpdate.
     float ChooseThrottle(AITarget* self) const;
     int EndGoto(int result);
     bool SteerTowardPoint(AITarget* self, float clearance);

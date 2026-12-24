@@ -16,11 +16,6 @@ CDrasticEvadeBehavior::CDrasticEvadeBehavior()
 {
 }
 
-// Retail: 0x062c7090
-CDrasticEvadeBehavior::~CDrasticEvadeBehavior()
-{
-}
-
 // Retail: 0x062cf3e0
 bool CDrasticEvadeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
@@ -63,12 +58,10 @@ int CDrasticEvadeBehavior::OnUpdate()
         {
             Vector const nudge = { m_NudgeOffset.x, m_NudgeOffset.y, 0.0f };
             affect->SetNudgeVec(nudge);
-            m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
             return BEHAVIOR_UPDATE_RUNNING;
         }
         Vector const zero = { 0.0f, 0.0f, 0.0f };
         affect->SetNudgeVec(zero);
-        m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
     }
 
@@ -80,15 +73,12 @@ int CDrasticEvadeBehavior::OnUpdate()
         if (timer < (double)m_Duration)
         {
             thrust->SetThrottle(-1.0f, THROTTLE_MODE_ENGINE);
-            m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
             return BEHAVIOR_UPDATE_RUNNING;
         }
         thrust->SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
-        m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
     }
 
-    m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
     return BEHAVIOR_UPDATE_ABORTED;
 }
 
