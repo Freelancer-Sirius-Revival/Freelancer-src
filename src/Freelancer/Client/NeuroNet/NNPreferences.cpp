@@ -862,55 +862,69 @@ void CNNPreferences::RequestPage(PrefPage page)
 
 // Tooltips also work during a page change and while a prompt is open.
 // Retail: 0x004ac0a0
-intptr_t CNNPreferences::SetProperty(int msg, uintptr_t control, uintptr_t scrollValue)
+intptr_t CNNPreferences::OnControlNotify(WinControlNotify event, CWinControl* sender,
+                                         uintptr_t value)
 {
-    CWin3D* const source = reinterpret_cast<CWin3D*>(control);
+    if (event == WIN_NOTIFY_TEXT_HOVER || event == WIN_NOTIFY_HOVER)
+        ShowControlTip(sender);
 
-    if (msg == WIN_NOTIFY_TEXT_HOVER || msg == WIN_NOTIFY_HOVER)
-        ShowControlTip(source);
-
-    if (msg == WIN_NOTIFY_TOOL_TIP && m_Anim < 0.0)
+    if (event == WIN_NOTIFY_TOOL_TIP && m_Anim < 0.0)
         return 1;
     if (m_Flipping)
         return 0;
 
+    if (event == WIN_NOTIFY_CLICK)
+    {
+        OnClick(sender);
+        return 0;
+    }
+    if (m_ConfirmMode || m_VideoConfirm || m_KeyCapture)
+        return 0;
+
+    if (event == WIN_NOTIFY_SCROLL_VALUE)
+        HandleSliderChange(sender, (int)value);
+    else if (event == WIN_NOTIFY_RELEASE && m_CurPage == PREF_PAGE_AUDIO)
+        StopTestSound(sender);
+    return 0;
+}
+
+void CNNPreferences::StopTestSound(CWin3D const* slider)
+{
+    for (int index = 0; index < PREF_OPTION_ROWS; ++index)
+    {
+        if (slider != m_OptScroll[index])
+            continue;
+        if (m_AudioOptions[index].ID == IDS_DIALOGUE_VOLUME)
+            StopUISoundSlot(UI_SOUND_VOICE_TEST);
+        if (m_AudioOptions[index].ID == IDS_SOUND_EFFECTS_VOLUME)
+            StopUISoundSlot(UI_SOUND_EFFECTS_TEST);
+        if (m_AudioOptions[index].ID == IDS_MUSIC_VOLUME)
+            StopUISoundSlot(UI_SOUND_MUSIC_TEST);
+        if (m_AudioOptions[index].ID == IDS_INTERFACE_VOLUME)
+            StopUISoundSlot(UI_SOUND_INTERFACE_TEST);
+        if (m_AudioOptions[index].ID == IDS_AMBIANCE_VOLUME)
+            StopUISoundSlot(UI_SOUND_AMBIANCE_TEST);
+    }
+}
+
+void CNNPreferences::OnClick(CWin3D* source)
+{
+    // An open question gets the click alone.
     if (m_ConfirmMode)
-        return msg == WIN_NOTIFY_CLICK && HandlePageConfirmation(source);
+    {
+        HandlePageConfirmation(source);
+        return;
+    }
     if (m_VideoConfirm)
-        return msg == WIN_NOTIFY_CLICK && HandleVideoConfirmation(source);
+    {
+        HandleVideoConfirmation(source);
+        return;
+    }
     if (m_KeyCapture)
-        return msg == WIN_NOTIFY_CLICK && HandleKeyConfirmation(source);
-
-    if (msg == WIN_NOTIFY_SCROLL_VALUE)
     {
-        HandleSliderChange(source, (int)scrollValue);
-        return 0;
+        HandleKeyConfirmation(source);
+        return;
     }
-
-    if (msg == WIN_NOTIFY_RELEASE)
-    {
-        if (m_CurPage != PREF_PAGE_AUDIO)
-            return 0;
-        for (int index = 0; index < PREF_OPTION_ROWS; ++index)
-        {
-            if (source != m_OptScroll[index])
-                continue;
-            if (m_AudioOptions[index].ID == IDS_DIALOGUE_VOLUME)
-                StopUISoundSlot(UI_SOUND_VOICE_TEST);
-            if (m_AudioOptions[index].ID == IDS_SOUND_EFFECTS_VOLUME)
-                StopUISoundSlot(UI_SOUND_EFFECTS_TEST);
-            if (m_AudioOptions[index].ID == IDS_MUSIC_VOLUME)
-                StopUISoundSlot(UI_SOUND_MUSIC_TEST);
-            if (m_AudioOptions[index].ID == IDS_INTERFACE_VOLUME)
-                StopUISoundSlot(UI_SOUND_INTERFACE_TEST);
-            if (m_AudioOptions[index].ID == IDS_AMBIANCE_VOLUME)
-                StopUISoundSlot(UI_SOUND_AMBIANCE_TEST);
-        }
-        return 0;
-    }
-
-    if (msg != WIN_NOTIFY_CLICK)
-        return 0;
 
     switch (m_CurPage)
     {
@@ -937,7 +951,6 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t control, uintptr_t scrol
 
     if (source == m_CloseButton || source == m_PageButtons[PREF_PAGE_CLOSE])
         RequestPage(PREF_PAGE_CLOSE);
-    return 0;
 }
 
 // True when the key is used, also when it only starts the question about a conflict.

@@ -97,7 +97,7 @@ public:
     bool MouseEvent(Win3DMouseEvent const* event) override;
     bool KeyEvent(unsigned key, unsigned char* modifiers) override;
     bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
-    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t scrollValue) override;
+    intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
     // Sets the graphics options from the score of the machine.
     static bool SeedGraphicsDefaults();
@@ -207,6 +207,9 @@ private:
     int ResolutionRow() const;
     void SelectDefaultResolution();
     void HandleSliderChange(CWin3D* source, int value);
+    // The test sound of a volume slider plays while the slider moves.
+    void StopTestSound(CWin3D const* slider);
+    void OnClick(CWin3D* source);
     void HandleKeyMapClick(CWin3D* source);
     void HandleOptionClick(CWin3D* source, std::vector<PrefOption> const& options);
     void RequestPage(PrefPage page);
