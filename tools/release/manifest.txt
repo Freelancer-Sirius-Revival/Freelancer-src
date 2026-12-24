@@ -35,6 +35,31 @@ bin/remoteserver.dll        EXE/remoteserver.dll        # project RemoteServer
 bin/gundll.dll              EXE/gundll.dll              # project gundll
 bin/DecompResources.dll     EXE/DecompResources.dll     # project DecompResources (the decomp's own texts)
 
+# Plugins of the game and the server (docs/plugins.md). The console is on by default.
+bin/console_client.dll      EXE/console_client.dll      # project ConsoleClient
+bin/console_server.dll      EXE/console_server.dll      # project ConsoleServer
+
+# FLHook, off by default, GNU GPL version 3. Built by plugins\flhook\FLHook.sln after the solution above.
+bin/flhook_server.dll       EXE/flhook_server.dll
+bin/plugins/afk.dll         EXE/plugins/afk.dll
+bin/plugins/autobuy.dll     EXE/plugins/autobuy.dll
+bin/plugins/betting.dll     EXE/plugins/betting.dll
+bin/plugins/bountyhunt.dll  EXE/plugins/bountyhunt.dll
+bin/plugins/cash_manager.dll EXE/plugins/cash_manager.dll
+bin/plugins/condata.dll     EXE/plugins/condata.dll
+bin/plugins/crash_catcher.dll EXE/plugins/crash_catcher.dll
+bin/plugins/kill_tracker.dll EXE/plugins/kill_tracker.dll
+bin/plugins/mark.dll        EXE/plugins/mark.dll
+bin/plugins/message.dll     EXE/plugins/message.dll
+bin/plugins/misc_commands.dll EXE/plugins/misc_commands.dll
+bin/plugins/rename.dll      EXE/plugins/rename.dll
+bin/plugins/restarts.dll    EXE/plugins/restarts.dll
+bin/plugins/sound_manager.dll EXE/plugins/sound_manager.dll
+bin/plugins/stats.dll       EXE/plugins/stats.dll
+plugins/flhook/README.md    plugins/flhook/README.md
+plugins/flhook/NOTICE       plugins/flhook/NOTICE
+plugins/flhook/LICENSE      plugins/flhook/LICENSE
+
 # Settings files: the template of this project, and the original's files as this project
 # changed them (the programs do not start correctly with the original's versions).
 bin/decomp_extended.ini     EXE/decomp_extended.ini
@@ -53,6 +78,7 @@ docs/developer_switches.md  docs/developer_switches.md
 docs/retail_bugs_fixed.md   docs/retail_bugs_fixed.md
 docs/retail_bugs_kept.md    docs/retail_bugs_kept.md
 docs/hd_edition.md          docs/hd_edition.md
+docs/plugins.md             docs/plugins.md
 docs/security.md            docs/security.md
 docs/ini/decomp_extended.md docs/ini/decomp_extended.md
 
@@ -66,6 +92,7 @@ docs/media/retail_bugs_fixed/cb025_sun_glare_pair.png  docs/media/retail_bugs_fi
 docs/media/retail_bugs_fixed/cb141_waypoint_name_pair.png  docs/media/retail_bugs_fixed/cb141_waypoint_name_pair.png
 docs/media/retail_bugs_fixed/cb142_muzzle_flash_loop.webp  docs/media/retail_bugs_fixed/cb142_muzzle_flash_loop.webp
 docs/media/retail_bugs_fixed/cb177_nebula_shell_pair.png  docs/media/retail_bugs_fixed/cb177_nebula_shell_pair.png
+docs/media/retail_bugs_fixed/cb272_dreadnought_plates_loop.webp  docs/media/retail_bugs_fixed/cb272_dreadnought_plates_loop.webp
 docs/media/retail_bugs_fixed/en022_engine_smoke_pair.png  docs/media/retail_bugs_fixed/en022_engine_smoke_pair.png
 docs/media/retail_bugs_fixed/ga073_platform_turrets_pair.png  docs/media/retail_bugs_fixed/ga073_platform_turrets_pair.png
 
@@ -78,6 +105,13 @@ tools/release/licenses/FLSharp-LICENSE.txt            LICENSES/FLSharp-LICENSE.t
 tools/release/licenses/flplusplus-LICENSE.txt         LICENSES/flplusplus-LICENSE.txt
 tools/release/licenses/DynamicTargetScreen-LICENSE.txt LICENSES/DynamicTargetScreen-LICENSE.txt
 tools/release/licenses/cyrillic_chat-LICENSE.txt      LICENSES/cyrillic_chat-LICENSE.txt
+# The libraries inside the DLLs of FLHook (SQLite is in the public domain).
+tools/release/licenses/fmt-LICENSE.txt                LICENSES/fmt-LICENSE.txt
+tools/release/licenses/magic_enum-LICENSE.txt         LICENSES/magic_enum-LICENSE.txt
+tools/release/licenses/nlohmann-json-LICENSE.txt      LICENSES/nlohmann-json-LICENSE.txt
+tools/release/licenses/refl-cpp-LICENSE.txt           LICENSES/refl-cpp-LICENSE.txt
+tools/release/licenses/spdlog-LICENSE.txt             LICENSES/spdlog-LICENSE.txt
+tools/release/licenses/SQLiteCpp-LICENSE.txt          LICENSES/SQLiteCpp-LICENSE.txt
 
 # Not shipped (owner's decisions, 2026-12-11): the eight resource DLLs of the original, which the
 # solution does not build, flconfigdatabase.txt, NewPlayer.fl and MPNewCharacter.fl (for all of

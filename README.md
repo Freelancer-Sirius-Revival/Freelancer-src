@@ -13,6 +13,7 @@ read online, together with the source code and the guides, at
 ```
 src\          the Visual Studio solution (Freelancer.sln) and all source code
 bin\          Release binaries, configuration files and resource DLLs
+plugins\      plugins of the game and the server: the single player console and FLHook
 docs\         documentation
 tools\        the code explorer, the settings file generator and the test harness
 EBUEula.dll   the license dialog of the original game
@@ -92,7 +93,8 @@ other default settings are those of Freelancer: HD Edition. The differences are 
   [optional fixes](docs/deviations.md#optional-fixes) under `[Fixes]`. Some original bugs are
   [kept for compatibility](docs/retail_bugs_kept.md).
 - **Features of [Freelancer: HD Edition](docs/hd_edition.md)**, rebuilt in C++ without the
-  mod's artwork, game data or plugins ([credits](CREDITS.md)).
+  mod's artwork or game data ([credits](CREDITS.md)). Its single player console and its FLHook with
+  15 plugins are [plugins](docs/plugins.md) of the decomp. [FLHook](plugins/flhook/README.md) is off by default.
 - **Server checks.** FLServer validates network packets and player reports and limits
   pending logins ([server security](docs/security.md)).
 
@@ -111,8 +113,8 @@ template and change its value. Keys missing from both files use the built-in def
 - The decomp client can join an original Freelancer server.
 - Data mods can supply INI files, models, textures and sounds.
 - [Binary plugins and patches](docs/dll_inventory.md) that depend on the original code
-  addresses or exported names are incompatible. This includes server plugins, hook libraries
-  and client DLL mods.
+  addresses or exported names are incompatible. This includes FLHook plugins compiled for the
+  original server, hook libraries and client DLL mods.
 
 ## Code Explorer
 
@@ -127,7 +129,7 @@ document or guide section.
 The source code of Freelancer Decomp is released into the public domain under
 [The Unlicense](LICENSE). This does not cover third-party code and files in the repository: the
 libraries under `src\ThirdParty\zlib\vendor` and `src\ThirdParty\qhull\vendor` keep their own
-licenses, and the files taken from the original game (`EBUEula.dll` and `EULA.RTF`) and the game
+licenses, [FLHook](plugins/flhook/README.md) in `plugins\flhook` is under the GNU GPL version 3, and the files taken from the original game (`EBUEula.dll` and `EULA.RTF`) and the game
 data remain the property of their owners.
 
 ## Credits

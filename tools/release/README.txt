@@ -1,4 +1,4 @@
-Freelancer Decomp 1.1
+Freelancer Decomp 1.2
 
 This archive contains the rebuilt game client, dedicated server and engine libraries.
 You need an installed copy of Freelancer for the game data and original text resources.
@@ -16,7 +16,7 @@ Installation
 2. Copy the contents of the archive's EXE folder into the game's EXE folder. Replace the
    matching files and keep the other files in place.
 3. Start EXE\freelancer.exe to play or EXE\FLServer.exe to host a dedicated server.
-   The game shows DECOMP 1.1 in the main menu.
+   The game shows DECOMP 1.2 in the main menu.
 
 To switch back, start the original installation or restore your EXE.original backup.
 
@@ -24,6 +24,12 @@ Settings
 EXE\decomp_extended.ini lists each setting commented out at its default. If DATA and EXE
 both set a value, the one in EXE takes precedence. The [Developer] section in
 EXE\freelancer.ini is active. Uncomment only the switches you want and restart the game.
+
+Plugins
+In single player, a line typed into the chat is a command of the console; help lists them. FLHook
+for the dedicated server is off. To turn it on, write in EXE\decomp_extended.ini, section [Plugins]:
+   server = flhook
+plugins\flhook\README.md describes its commands and settings.
 
 Documentation
 The docs folder includes the settings reference, developer switches and lists of fixes.
