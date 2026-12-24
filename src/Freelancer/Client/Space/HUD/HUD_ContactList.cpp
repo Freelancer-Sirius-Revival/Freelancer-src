@@ -123,7 +123,8 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Int("ContactList", "range_metres_limit", &s_RangeMetresLimit, 2000,
                           DecompExtended::SIDE_CLIENT, "m",
-                          "Display shorter distances in metres. At this distance, switch to kilometres.")
+                          "Distances below this limit are shown in metres, from the limit on in "
+                          "kilometres.")
             .AtLeast(0.0),
         DecompExtended::Int("ContactList", "range_decimal_limit", &s_RangeDecimalLimit, 10000,
                           DecompExtended::SIDE_CLIENT, "m",

@@ -45,8 +45,8 @@ namespace
     const DecompExtended::Key PAUSE_KEYS[] = {
         DecompExtended::Bool("Interface", "pause_menu_in_space_multiplayer",
                            &s_PauseMenuInSpaceMultiplayer, true, DecompExtended::SIDE_CLIENT,
-                           "Allow the multiplayer pause menu to open in space. Disable "
-                           "to limit it to bases. Single player is unaffected."),
+                           "Allow the multiplayer pause menu to open in space. Off, it opens "
+                           "only on bases."),
     };
 
     DecompExtended::Registration s_PauseKeysRegistration(PAUSE_KEYS);

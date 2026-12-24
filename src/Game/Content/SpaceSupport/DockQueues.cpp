@@ -56,12 +56,12 @@ namespace
             .Range(-1.0, 1.0),
         DecompExtended::Bool("Docking", "jump_gates_ignore_reputation", &s_JumpGatesIgnoreReputation,
                            true, DecompExtended::SIDE_SERVER,
-                           "Jump gates take every ship; false makes them refuse ships they are "
-                           "hostile to, like bases."),
+                           "Jump gates accept every ship. Off, they refuse ships they are "
+                           "hostile to, as bases do."),
         DecompExtended::Bool("Docking", "jump_holes_ignore_reputation", &s_JumpHolesIgnoreReputation,
                            true, DecompExtended::SIDE_SERVER,
-                           "Jump holes take every ship; false makes them refuse ships they are "
-                           "hostile to, like bases."),
+                           "Jump holes accept every ship. Off, they refuse ships they are "
+                           "hostile to, as bases do."),
     };
 
     DecompExtended::Registration s_DockingKeysRegistration(DOCKING_KEYS);

@@ -113,7 +113,7 @@ namespace
     const DecompExtended::Key DEALER_KEYS[] = {
         DecompExtended::Bool("Dealer", "rank_requirement", &g_DealerRankRequirement, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Equipment and ships whose market entry asks for a higher rank than "
+                           "Equipment and ships whose market entry requires a higher rank than "
                            "the player's cannot be bought (single player; multiplayer with "
                            "rank_requirement_in_multiplayer). The server does not check rank."),
         DecompExtended::Bool("Dealer", "rank_requirement_in_multiplayer",
@@ -123,14 +123,14 @@ namespace
                            "rank the server reports for the player."),
         DecompExtended::Flags("Dealer", "unsellable_classes", &s_UnsellableClasses,
                             DEALER_CLASS_ENGINE, DEALER_CLASS_NAMES, DecompExtended::SIDE_CLIENT,
-                            "Equipment classes the commodity and equipment dealers do not buy; "
-                            "the refusal always shows the engine message. Without engine a "
-                            "player can sell the engine and has none; the server does not check "
-                            "this."),
+                            "Equipment classes the commodity and equipment dealers do not buy. "
+                            "The message is the engine message for every class. Without engine "
+                            "in the list a player can sell the ship's engine; the server does "
+                            "not check this."),
         DecompExtended::Flags("Dealer", "untransferable_classes", &s_UntransferableClasses,
                             DEALER_CLASS_ENGINE, DEALER_CLASS_NAMES, DecompExtended::SIDE_CLIENT,
-                            "Equipment classes the ship dealer refuses to move between the old "
-                            "and the new ship. The refusal shows the engine message for every "
+                            "Equipment classes the ship dealer does not move between the old "
+                            "and the new ship. The message is the engine message for every "
                             "class."),
         DecompExtended::Flags("ShipDealer", "classes_left_on_old_ship", &g_ClassesLeftOnOldShip,
                             DEALER_CLASS_ENGINE | DEALER_CLASS_SCANNER | DEALER_CLASS_TRACTOR |
@@ -142,14 +142,15 @@ namespace
         DecompExtended::Int("Dealer", "reputation_too_low_ids", &g_ReputationTooLowIDs,
                             IDS_ERR_REPUTATION_TOO_LOW_TO_BUY,
                           DecompExtended::SIDE_CLIENT, "string id",
-                          "Message the equipment and ship dealers show for a good or ship "
-                          "whose required reputation the base does not meet.")
+                          "Message the equipment and ship dealers show when the player's "
+                          "reputation with the base's faction is below the one a good or ship "
+                          "requires.")
             .Range(0.0, 1048575.0),
         DecompExtended::Bool("Dealer", "show_reputation_requirement",
                            &g_DealerShowsReputationRequirement, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Dealers that refuse a good or ship for reputation name the "
-                           "reputation it needs (-100 to 100) instead of showing "
+                           "When the player's reputation is too low for a good or ship, the "
+                           "dealers show the reputation it requires (-100 to 100) instead of "
                            "reputation_too_low_ids. The text is English in every language "
                            "version."),
         DecompExtended::Bool("EquipmentDealer", "require_capable_hardpoint",

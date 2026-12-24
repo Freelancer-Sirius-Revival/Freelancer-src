@@ -66,8 +66,8 @@ namespace
                              "File format of the screen shots: bmp, png or jpg."),
         DecompExtended::Bool("Screenshots", "name_with_place", &s_ScreenShotNameWithPlace, false,
                              DecompExtended::SIDE_CLIENT,
-                             "The file name of a screen shot carries the player's ship, base and "
-                             "system after the number (screen12 - Patriot - Manhattan - New "
+                             "The file name of a screen shot includes the player's ship, base "
+                             "and system after the number (screen12 - Patriot - Manhattan - New "
                              "York); false names it screen12 only."),
     };
 

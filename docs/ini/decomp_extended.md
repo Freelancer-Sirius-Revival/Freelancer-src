@@ -1,10 +1,10 @@
 # decomp_extended.ini
 
-Use `decomp_extended.ini` to adjust settings such as distances, speeds and time limits. Freelancer 1.1 hardcodes these values. The decomp uses the defaults below for any missing keys. See [differences from the original](../deviations.md#defaults-that-differ-from-the-original) for changed defaults, including display mode and object lighting.
+This page lists the settings of `decomp_extended.ini`: values that Freelancer 1.1 hardcodes, such as distances, speeds and time limits, and options that the decomp adds. A missing key has the default listed below. See [differences from the original](../deviations.md#defaults-that-differ-from-the-original) for changed defaults, including display mode and object lighting.
 
 **File locations and overrides**
 
-The game reads `decomp_extended.ini` from the data folder first, then applies overrides from the file beside `freelancer.exe` or `FLServer.exe`. A mod can supply defaults in `DATA`. To override one setting, uncomment the key in the [local template](../../bin/decomp_extended.ini) and edit its value. An invalid override leaves the data folder's value in effect.
+The game reads `decomp_extended.ini` from the data folder first, then applies overrides from the file beside `freelancer.exe` or `FLServer.exe`. A mod can supply defaults in `DATA`. To override one setting, uncomment the key in the [local template](../../bin/decomp_extended.ini) and edit its value.
 
 To change the filename, set `decomp_extended = <name or path>` under `[Data]` in `freelancer.ini`. A relative path uses both folders in the same order. An absolute path loads only that file. Set the value to `none` or leave it empty to skip both files.
 
@@ -76,7 +76,7 @@ Declared in [NNArrivalText.cpp](../../src/Freelancer/Client/NeuroNet/NNArrivalTe
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
 | `typewriter` | bool | true | - | true, false | client | Display the arrival caption one letter at a time. Disable to show the full caption immediately. |
-| `show_system_arrival` | bool | true | - | true, false | client | Show the system name on entering space. Base arrival captions are independent. |
+| `show_system_arrival` | bool | true | - | true, false | client | Show the system name on entering space. Does not affect base arrival captions. |
 | `show_region` | bool | true | - | true, false | client | The system arrival caption of the original systems names the region ('<system> System, <region> Space'); off, it names the system alone. |
 | `region_source` | enum | table | - | one of table, system_name_plus_one | client | Region name in the system arrival caption. table: one of four strings, chosen by strid_name; only the original systems have one. system_name_plus_one: the string after strid_name; every system needs one. |
 | `system_name_ids_offset` | int | 0 | string ids | -1048575 to 1048575 | client | Added to a system's strid_name for the name its arrival caption shows; 1 shows the string after it. |
@@ -129,7 +129,7 @@ Declared in [GameCam.cpp](../../src/Freelancer/Client/Space/Cameras/GameCam.cpp)
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
-| `screen_shake` | bool | true | - | true, false | client | Hull hits, shield hits and jumps shake the camera; off, nothing does. Multiplayer advantage when off: a steady camera under fire. |
+| `screen_shake` | bool | true | - | true, false | client | Hull hits, shield hits and jumps shake the camera. Multiplayer advantage when off: a steady camera under fire. |
 | `hull_hit_shake` | float | 0.02 | radians | at least 0 | client | Initial camera shake after a hull hit. The amplitude drops by 0.001 per frame. |
 | `shield_hit_shake` | float | 0.005 | radians | at least 0 | client | Minimum camera shake amplitude after a shield hit. |
 | `chase_look_ahead_time` | float | 0.05 | s | any | client | The chase camera looks ahead by the ship's speed multiplied by this time. |
@@ -163,7 +163,7 @@ Declared in [IClientImpl.cpp](../../src/Freelancer/Client/Network/IClientImpl.cp
 | `show_incoming_chat` | bool | true | - | true, false | client | Display incoming chat. Disabling this also hides server and console messages. Group invitations still arrive. |
 | `history_y` | float | 0.215 | screen units | any | client | Vertical position of the chat history pane in the Chat window; its title moves with it. |
 | `notice_colour` | colour | 191, 29, 29 | - | r, g, b, each 0 to 255 | client | Colour of the chat notices, such as the joining and departing player messages. |
-| `history_lines` | int | 127 | messages | 1 to 1024 | client | Number of chat messages the chat history keeps; a new message replaces the oldest. Every entry is allocated at startup, and the store needs at least one. |
+| `history_lines` | int | 127 | messages | 1 to 1024 | client | Number of messages in the chat history; a new message replaces the oldest. All entries are allocated at startup. |
 | `recent_lines` | int | 33 | messages | 0 to 1024 | client | Maximum messages visible in recent chat, capped at history_lines. Set to 0 to hide recent chat. |
 | `display_time` | int | 10000 | ms | 0 to 86400000 | client | Time a message stays in the recent chat on screen; message times count in whole seconds. |
 | `show_new_player_messages` | bool | true | - | true, false | client | A chat notice names each player who joins the server. |
@@ -180,7 +180,7 @@ Declared in [ScriptSequence.cpp](../../src/Freelancer/Client/GameFlow/Thorn/Scri
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
-| `escape_skips_all` | bool | true | - | true, false | client | Allow Escape to skip any letterboxed cutscene. Disable to respect the mission's skip restrictions. |
+| `escape_skips_all` | bool | true | - | true, false | client | Allow Escape to skip any letterboxed cutscene. Off, the mission's skip restrictions apply. |
 | `letterbox_aspect` | float | 1.85 | width / height | at least 0.1 | client | Aspect ratio of the picture between the letterbox bars of a cutscene; a screen at least this wide gets no bars. |
 
 ## `[Cloak]`
@@ -200,7 +200,7 @@ Declared in [HUDComm.cpp](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp), [G
 | `show_window_on_nav_map` | bool | false | - | true, false | client | The comm window stays visible while the nav map is open; false hides it there. |
 | `report_complete_in_multiplayer` | bool | false | - | true, false | client | The client tells a multiplayer server when a comm line finishes or is cancelled, as it always does in single player; mission scripts that wait for Cnd_CommComplete need it in multiplayer. |
 | `static_noise_step` | float | 0.00390625 | texture coordinates | at least 0 | client | Step of the random offset of the static noise texture in the comm window; each frame shifts the texture by 0 to 255 steps horizontally and 0 to 252 vertically. |
-| `npc_chatter` | bool | true | - | true, false | server | Enable NPC radio traffic in space, including combat, docking and mission calls. Disable to silence these conversations. |
+| `npc_chatter` | bool | true | - | true, false | server | Enable NPC radio traffic in space, including combat, docking and mission calls. |
 | `base_name_separator` | text | - | - | any text, up to 15 characters | server | Appended to a base's msg_id_prefix where NPC voice lines name the base as a place; the voice lines have to exist under the new names. |
 | `jump_target_separator` | text | - | - | any text, up to 15 characters | server | Appended to a jump gate's or jump hole's target system msg_id_prefix where NPC voice lines name it as a place. |
 | `short_faction_suffix` | text | _short | - | any text, up to 31 characters | server | Appended to a faction's msg_id_prefix (faction_prop.ini), or to short_faction_fallback, for the short faction name in NPC voice lines. |
@@ -234,7 +234,7 @@ Declared in [HUD_ContactList.cpp](../../src/Freelancer/Client/Space/HUD/HUD_Cont
 |---|---|---|---|---|---|---|
 | `rebuild_interval` | float | 1.5 | s | at least 0 | client | Time between two rebuilds of the contact list (which objects it lists, their order and range); 0 rebuilds every frame. |
 | `solar_range` | float | 14000 | m | at least 0 | client | Range of stations, planets, jump gates and other solars that are not large. Lane rings, platforms, depots and nomads keep 14000 m. Multiplayer advantage: solars listed at a longer range. |
-| `range_metres_limit` | int | 2000 | m | at least 0 | client | Display shorter distances in metres. At this distance, switch to kilometres. |
+| `range_metres_limit` | int | 2000 | m | at least 0 | client | Distances below this limit are shown in metres, from the limit on in kilometres. |
 | `range_decimal_limit` | int | 10000 | m | at least 0 | client | Round kilometre readings to whole kilometres (12K) at this distance. Shorter readings use one decimal place (5.2K). |
 | `range_far_limit` | int | 999999 | m | at least 0 | client | Replace the numeric distance with 'Far' at this range. |
 | `important_shows_ships` | bool | true | - | true, false | client | The Important filter lists hostile ships and other players. |
@@ -279,7 +279,7 @@ Declared in [EquippedObj.cpp](../../src/Freelancer/Client/Space/Objects/Equipped
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
-| `fire_with_weapons` | bool | false | - | true, false | client | The fire weapons command also drops countermeasures from every active countermeasure dropper; false leaves them to the countermeasure command. |
+| `fire_with_weapons` | bool | false | - | true, false | client | The fire weapons command also drops countermeasures from every active countermeasure dropper. Off, only the countermeasure command drops them. |
 | `watch_when_inactive` | bool | false | - | true, false | client and server | On: a countermeasure dropper that is switched off still drops a countermeasure by itself when a missile comes at its ship within the dropper's AI range; a disabled or destroyed dropper does not. |
 
 ## `[Credits]`
@@ -337,12 +337,12 @@ Declared in [NNDealer.cpp](../../src/Freelancer/Client/NeuroNet/Economy/NNDealer
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
-| `rank_requirement` | bool | true | - | true, false | client | Equipment and ships whose market entry asks for a higher rank than the player's cannot be bought (single player; multiplayer with rank_requirement_in_multiplayer). The server does not check rank. |
+| `rank_requirement` | bool | true | - | true, false | client | Equipment and ships whose market entry requires a higher rank than the player's cannot be bought (single player; multiplayer with rank_requirement_in_multiplayer). The server does not check rank. |
 | `rank_requirement_in_multiplayer` | bool | false | - | true, false | client | rank_requirement applies in multiplayer too; the client keeps the rank the server reports for the player. |
-| `unsellable_classes` | flags | engine | - | any of commodity, power, engine, shield_generator, thruster, gun, mine_dropper, countermeasure_dropper, scanner, light, tractor, attached_fx, internal_fx, repair_droid, repair_kit, shield_battery, cloaking_device, munition, mine, countermeasure, armor, separated by commas, or nothing | client | Equipment classes the commodity and equipment dealers do not buy; the refusal always shows the engine message. Without engine a player can sell the engine and has none; the server does not check this. |
-| `untransferable_classes` | flags | engine | - | any of commodity, power, engine, shield_generator, thruster, gun, mine_dropper, countermeasure_dropper, scanner, light, tractor, attached_fx, internal_fx, repair_droid, repair_kit, shield_battery, cloaking_device, munition, mine, countermeasure, armor, separated by commas, or nothing | client | Equipment classes the ship dealer refuses to move between the old and the new ship. The refusal shows the engine message for every class. |
-| `reputation_too_low_ids` | int | 1564 | string id | 0 to 1048575 | client | Message the equipment and ship dealers show for a good or ship whose required reputation the base does not meet. |
-| `show_reputation_requirement` | bool | true | - | true, false | client | Dealers that refuse a good or ship for reputation name the reputation it needs (-100 to 100) instead of showing reputation_too_low_ids. The text is English in every language version. |
+| `unsellable_classes` | flags | engine | - | any of commodity, power, engine, shield_generator, thruster, gun, mine_dropper, countermeasure_dropper, scanner, light, tractor, attached_fx, internal_fx, repair_droid, repair_kit, shield_battery, cloaking_device, munition, mine, countermeasure, armor, separated by commas, or nothing | client | Equipment classes the commodity and equipment dealers do not buy. The message is the engine message for every class. Without engine in the list a player can sell the ship's engine; the server does not check this. |
+| `untransferable_classes` | flags | engine | - | any of commodity, power, engine, shield_generator, thruster, gun, mine_dropper, countermeasure_dropper, scanner, light, tractor, attached_fx, internal_fx, repair_droid, repair_kit, shield_battery, cloaking_device, munition, mine, countermeasure, armor, separated by commas, or nothing | client | Equipment classes the ship dealer does not move between the old and the new ship. The message is the engine message for every class. |
+| `reputation_too_low_ids` | int | 1564 | string id | 0 to 1048575 | client | Message the equipment and ship dealers show when the player's reputation with the base's faction is below the one a good or ship requires. |
+| `show_reputation_requirement` | bool | true | - | true, false | client | When the player's reputation is too low for a good or ship, the dealers show the reputation it requires (-100 to 100) instead of reputation_too_low_ids. The text is English in every language version. |
 
 ## `[Display]`
 
@@ -366,8 +366,8 @@ Declared in [DockBehavior.cpp](../../src/Game/Common/AI/Behaviors/DockBehavior.c
 | `ignore_freighters` | bool | true | - | true, false | client | The Dock maneuver is not offered with a freighter targeted; false offers it for a freighter that has dock hardpoints. |
 | `ignore_capital_ships` | bool | true | - | true, false | client | The Dock maneuver is not offered with a capital ship targeted; false offers it for a capital ship that has dock hardpoints. |
 | `hostile_attitude` | float | -0.6 | attitude | -1 to 1 | server | Refuse docking when the target's attitude towards the approaching ship is at or below this value. Applies to players and NPCs. |
-| `jump_gates_ignore_reputation` | bool | true | - | true, false | server | Jump gates take every ship; false makes them refuse ships they are hostile to, like bases. |
-| `jump_holes_ignore_reputation` | bool | true | - | true, false | server | Jump holes take every ship; false makes them refuse ships they are hostile to, like bases. |
+| `jump_gates_ignore_reputation` | bool | true | - | true, false | server | Jump gates accept every ship. Off, they refuse ships they are hostile to, as bases do. |
+| `jump_holes_ignore_reputation` | bool | true | - | true, false | server | Jump holes accept every ship. Off, they refuse ships they are hostile to, as bases do. |
 
 ## `[Economy]`
 
@@ -432,7 +432,7 @@ Declared in [NebulaClouds.cpp](../../src/Freelancer/Client/Space/Environment/Neb
 | `nebula_cloud_dest_blend` | bool | false | - | true, false | client | Nebula clouds whose puff texture has no alpha channel blend as source plus destination times the inverse source colour. Off, as in the original, they keep the destination factor of the previous draw. |
 | `nebula_shell_untinted` | bool | false | - | true, false | client | Draw the shell of a nebula exclusion zone without exclusion_tint untinted: whitish wisps in the exclusion zones of five Kusari nebulas (Ku02, Ku04). Off, as in the original, it is black and does not show. |
 | `npc_loot_scan_skips_unwanted` | bool | false | - | true, false | server | An NPC looking for loot skips crates it does not want or cannot take, so it collects all wanted crates in range and the player loses more loot. Off, as in the original, it stops at the first such crate. |
-| `npc_attack_candidate_check` | bool | false | - | true, false | server | An NPC that passes over a player with more than player_enemy_clamp_max attackers examines the next candidate, which spreads attackers more evenly. Off, as in the original, that candidate escapes both clamp limits. |
+| `npc_attack_candidate_check` | bool | false | - | true, false | server | An NPC that passes over a player with more than player_enemy_clamp_max attackers examines the next candidate, which spreads attackers more evenly. Off, as in the original, that candidate is not compared with the clamp limits. |
 | `debris_type_weights` | bool | false | - | true, false | client | Read the weights of debris_type lines below 1, so the pieces of exploding ships and stations use the listed debris: they trail smoke, stay longer and explode. Off, as in the original, such a weight counts as 0 and most pieces are plain debris. |
 | `turret_aim_wraparound` | bool | false | - | true, false | client and server | Test the real aim error of a turret with an unlimited joint. Off, as in the original, any error below 180 degrees counts as aimed at a target behind the mount. On the server: NPC turrets fire less at a player who circles behind them. On the client: the missile lock timer of the player's guns stops while the barrel is off target. |
 | `ammo_per_barrel` | bool | true | - | true, false | server | A shot uses one round of ammunition per projectile, so launchers with several barrels empty faster. Off, as in the original, it uses one round for any number of barrels. |
@@ -500,7 +500,7 @@ Declared in [HUD_Core.cpp](../../src/Freelancer/Client/Space/HUD/HUD_Core.cpp).
 | `chip_step` | double | 0.0106811523 | 4:3 screen widths | 0 to 1 | client | Distance from one gauge chip to the next; a gauge is 16 steps long. |
 | `chip_fill` | double | 0.8 | steps | at least 0 | client | Width of a gauge chip as a fraction of the step; 1 leaves no gap. |
 | `speed_text_max` | int | 99999 | m/s | any | client | Display dashes above this speed. |
-| `cruise_speed_text_cap` | float | 99999 | m/s | at least 0 | client | Cap the displayed forward speed during cruise. The ship's actual speed is unchanged. |
+| `cruise_speed_text_cap` | float | 99999 | m/s | at least 0 | client | Cap the displayed forward speed during cruise. |
 
 ## `[Goto]`
 
@@ -586,7 +586,7 @@ Declared in [MiscUtil.cpp](../../src/Freelancer/Client/Common/MiscUtil.cpp), [Na
 | `menu_button_text_colour` | colour | 135, 195, 224 | - | r, g, b, each 0 to 255 | client | Start menu button text colour when the pointer is elsewhere. |
 | `menu_button_disabled_text_colour` | colour | 128, 128, 128 | - | r, g, b, each 0 to 255 | client | Text colour for disabled start menu buttons. |
 | `neuronet_bar_animation_time` | float | 0.3 | s | 0.001 to 60 | client | Time the NeuroNet button bar in space takes to slide and scale its buttons in and out. |
-| `pause_menu_in_space_multiplayer` | bool | true | - | true, false | client | Allow the multiplayer pause menu to open in space. Disable to limit it to bases. Single player is unaffected. |
+| `pause_menu_in_space_multiplayer` | bool | true | - | true, false | client | Allow the multiplayer pause menu to open in space. Off, it opens only on bases. |
 
 ## `[Inventory]`
 
@@ -649,7 +649,7 @@ Declared in [EngineSettings.cpp](../../src/Freelancer/Client/Core/EngineSettings
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
 | `stream_source_errors` | bool | true | - | true, false | client | A failed vertex stream bind in the renderer is written to FLSpew.txt. |
-| `spew_log` | bool | true | - | true, false | client | The game writes its log FLSpew.txt into the user's local data folder; false writes none, and crash reports then carry no log. |
+| `spew_log` | bool | true | - | true, false | client | The game writes its log FLSpew.txt into the user's local data folder; false writes none, and crash reports then contain no log. |
 | `spew_file` | text | FLSpew.txt | - | a file or folder name, no path, up to 63 characters | client | File name of the game's log in the user's local data folder. |
 | `spew_collapse_repeats` | bool | true | - | true, false | client | Summarise repeated messages or pairs in FLSpew.txt and the optional console. Errors and fatal messages always appear in full. |
 | `spew_timestamps` | bool | true | - | true, false | client | Prefix each client log message in FLSpew.txt and the optional console with the local date and time, including milliseconds. |
@@ -677,7 +677,7 @@ Declared in [MenuNavState.cpp](../../src/Freelancer/Client/Interface/Pages/MenuN
 | `version_format_ids` | int | 1271 | string id | 0 to 1048575 | client | Format string for the main menu and server list version. Include two %d placeholders for the major and minor numbers. |
 | `intro_bases` | int | 3 | bases | 0 to 99 | client | Number of intro bases the main menu picks its scene from at random: Intro1_Base up to IntroN_Base of universe.ini. 0 counts them from Intro1_Base on up to the first that is missing. |
 | `new_intro_each_visit` | bool | true | - | true, false | client | Each return to the main menu picks a new intro scene at random; false keeps the one picked at startup for the whole session. |
-| `show_online_notice` | bool | false | - | true, false | client | MULTIPLAYER in the main menu shows the online-play notice until it has been accepted once per run; false goes on without it. |
+| `show_online_notice` | bool | false | - | true, false | client | MULTIPLAYER in the main menu shows the online-play notice until it has been accepted once per run; false skips the notice. |
 | `multiplayer_server_list` | enum | ask | - | one of ask, lan, internet | client | Server list MULTIPLAYER opens: ask (the LAN or INTERNET prompt), lan or internet (without the prompt). |
 
 ## `[Market]`
@@ -803,12 +803,12 @@ Declared in [AIFireControl.cpp](../../src/Game/Common/AI/AIFireControl.cpp), [Bu
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
-| `gun_burst_pauses` | bool | true | - | true, false | server | NPC guns rest between bursts for the pilot's gun_fire_no_burst_interval_time; false lets them fire on every refire tick. |
+| `gun_burst_pauses` | bool | true | - | true, false | server | NPC guns pause between bursts for the pilot's gun_fire_no_burst_interval_time; false lets them fire on every refire tick. |
 | `gun_fire_cone_angle` | float | 3 | degrees | 0.001 to 180 | server | Half-angle of the cone around a gun's direction in which an NPC gun or auto turret counts as pointing at its target and fires. |
-| `buzz_target_types` | flags | fighter, freighter | - | any of fighter, freighter, gunboat, cruiser, transport, capital, mining, separated by commas, or nothing | server | Ship types of a target NPCs make head-on and pass-by runs at (the buzz behaviour); nothing turns the runs off. |
+| `buzz_target_types` | flags | fighter, freighter | - | any of fighter, freighter, gunboat, cruiser, transport, capital, mining, separated by commas, or nothing | server | Ship types of a target NPCs make head-on and pass-by runs at (the buzz behaviour); an empty list turns the runs off. |
 | `hostile_attitude` | float | -0.6 | attitude (-1 to 1) | -1 to 1 | client and server | Attitude at or below which a ship counts as hostile when a ship picks a formation leader and when a capital ship gathers the positions of hostile ships. The other hostility tests keep -0.6. |
 | `target_scan_range` | float | 5000 | m | at least 0 | server | Radius within which an NPC looks for hostile ships to attack; attack_preference ranges apply only to ships inside it. A pilot's range threshold uses two thirds or one third of it. |
-| `player_enemy_clamp_min` | int | 2 | ships | at least 0 | server | An NPC attacks a player outright when fewer than this many enemies target him. Act_PlayerEnemyClamp of a mission replaces the value for the rest of the session. |
+| `player_enemy_clamp_min` | int | 2 | ships | at least 0 | server | An NPC attacks a player before its other candidates when fewer than this many enemies target the player. Act_PlayerEnemyClamp of a mission replaces the value for the rest of the session. |
 | `player_enemy_clamp_max` | int | 2 | ships | at least 0 | server | An NPC passes over a player that more than this many enemies target while it has other candidates. Act_PlayerEnemyClamp of a mission replaces the value for the rest of the session. |
 | `player_enemy_clamp` | bool | true | - | true, false | server | NPCs apply player_enemy_clamp_min and player_enemy_clamp_max when they choose a player to attack; false picks among the candidates at random. |
 | `player_matches_as_fighter_freighter` | bool | true | - | true, false | server | A player's ship matches an NPC's attack_preference entries as a fighter or freighter whatever it is; false matches it by its own ship type. |
@@ -926,7 +926,7 @@ Declared in [NNMissionMessage.cpp](../../src/Freelancer/Client/NeuroNet/Missions
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
 | `pause_in_space` | bool | true | - | true, false | client | A mission pop-up dialog in space pauses the game until it closes. |
-| `lock_controls` | bool | true | - | true, false | client | A mission pop-up dialog takes the flight controls until a button closes it. |
+| `lock_controls` | bool | true | - | true, false | client | A mission pop-up dialog blocks the flight controls until a button closes it. |
 
 ## `[RandomMission]`
 
@@ -1010,7 +1010,7 @@ Declared in [MainCommandHandler.cpp](../../src/Freelancer/Client/Core/MainComman
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
 | `format` | enum | png | - | one of bmp, png, jpg | client | File format of the screen shots: bmp, png or jpg. |
-| `name_with_place` | bool | false | - | true, false | client | The file name of a screen shot carries the player's ship, base and system after the number (screen12 - Patriot - Manhattan - New York); false names it screen12 only. |
+| `name_with_place` | bool | false | - | true, false | client | The file name of a screen shot includes the player's ship, base and system after the number (screen12 - Patriot - Manhattan - New York); false names it screen12 only. |
 
 ## `[Server]`
 
@@ -1065,7 +1065,7 @@ Declared in [EngineSettings.cpp](../../src/Freelancer/Client/Core/EngineSettings
 |---|---|---|---|---|---|---|
 | `inactive_volume` | float | 0 | - | 0 to 1 | client | Volume while another window has focus. 0 mutes the game, 0.5 halves the signal level and 1 keeps the normal volume. Overrides mute_when_inactive. |
 | `mute_when_inactive` | bool | true | - | true, false | client | Legacy setting used only when inactive_volume is absent. True mutes background audio and false keeps full volume. |
-| `load_sound_effects` | bool | true | - | true, false | client | Sound effects, voices and interface sounds load; false leaves the game without them (streamed music stays). |
+| `load_sound_effects` | bool | true | - | true, false | client | Sound effects, voices and interface sounds load; false loads none of them (streamed music stays). |
 | `interface_volume_follows_sfx` | bool | true | - | true, false | client | The sound effects volume slider also sets the interface volume; off, the interface volume keeps its value from PerfOptions.ini. |
 | `ambience_volume_follows_music` | bool | true | - | true, false | client | The music volume slider also sets the ambience volume; off, the ambience volume keeps its value from PerfOptions.ini. |
 | `sound_elements_min` | int | 32 | sounds | 8 to 128 | client | Lowest setting of the total sound elements slider. The mixer plays at least 8 and at most 128 sounds. |
@@ -1120,8 +1120,8 @@ Declared in [HUD_Status.cpp](../../src/Freelancer/Client/Space/HUD/HUD_Status.cp
 |---|---|---|---|---|---|---|
 | `refresh_interval` | float | 0.1 | s | at least 0 | client | Time between two refreshes of the weapon list and the panel's states; 0 refreshes every frame. |
 | `animation_time` | float | 0.3 | s | at least 0 | client | Duration of each stage of the panel's open and close animations. |
-| `nanobot_count_max` | int | 999 | count | at least 0 | client | Maximum displayed nanobot count. Higher counts still display this value. |
-| `battery_count_max` | int | 999 | count | at least 0 | client | Maximum displayed shield battery count. Higher counts still display this value. |
+| `nanobot_count_max` | int | 999 | count | at least 0 | client | Nanobot counts above this value are shown as this value. |
+| `battery_count_max` | int | 999 | count | at least 0 | client | Shield battery counts above this value are shown as this value. |
 | `nanobot_button_clickable` | bool | true | - | true, false | client | A click on the nanobot icon uses nanobots (the key always does). |
 | `battery_button_clickable` | bool | true | - | true, false | client | A click on the shield battery icon uses a battery (the key always does). |
 | `show_nanobot_count` | bool | true | - | true, false | client | Shows the nanobot count. |

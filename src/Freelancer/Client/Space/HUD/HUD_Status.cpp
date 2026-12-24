@@ -121,12 +121,11 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Int("StatusPanel", "nanobot_count_max", &s_NanobotCountMax, 999,
                           DecompExtended::SIDE_CLIENT, "count",
-                          "Maximum displayed nanobot count. Higher counts still display this value.")
+                          "Nanobot counts above this value are shown as this value.")
             .AtLeast(0.0),
         DecompExtended::Int("StatusPanel", "battery_count_max", &s_BatteryCountMax, 999,
                           DecompExtended::SIDE_CLIENT, "count",
-                          "Maximum displayed shield battery count. "
-                          "Higher counts still display this value.")
+                          "Shield battery counts above this value are shown as this value.")
             .AtLeast(0.0),
         DecompExtended::Bool("StatusPanel", "nanobot_button_clickable", &s_NanobotButtonClickable,
                            true, DecompExtended::SIDE_CLIENT,

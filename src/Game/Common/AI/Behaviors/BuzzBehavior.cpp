@@ -42,7 +42,7 @@ namespace
                             OBJ_FIGHTER | OBJ_FREIGHTER, SHIP_TYPE_NAMES,
                             DecompExtended::SIDE_SERVER,
                             "Ship types of a target NPCs make head-on and pass-by runs at (the "
-                            "buzz behaviour); nothing turns the runs off."),
+                            "buzz behaviour); an empty list turns the runs off."),
     };
 
     DecompExtended::Registration s_BuzzKeysRegistration(BUZZ_KEYS);
