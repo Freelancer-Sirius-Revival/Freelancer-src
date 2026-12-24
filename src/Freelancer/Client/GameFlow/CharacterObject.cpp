@@ -753,22 +753,11 @@ GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, bool
     if (scriptName == nullptr || scriptName[0] == '\0')
         return nullptr;
 
-    GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(Owner, false);
-    if (sequence == nullptr)
-    {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
-              "Cannot allocate thorn script\n");
-        return sequence;
-    }
-
     // Decomp-only: GFLoadScriptEngine refuses a path outside the data folder.
     IScriptEngine* const engine = GFLoadScriptEngine(scriptName);
     // Decomp-only: a script that cannot be loaded is skipped; the original crashes.
     if (engine == nullptr)
-    {
-        g_GFScriptManager.DestroySequence(sequence);
         return nullptr;
-    }
     Csys const scriptFrame = ThornScriptGetCsys(engine, nullptr);
     Csys frame;
     frame.Pos = {0.0f, 0.0f, 0.0f};
@@ -784,18 +773,17 @@ GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, bool
     }
 
     // The script controls this character as its first entity.
+    GFScriptSettings settings;
+    settings.BindMode = SCRIPT_BIND_MIRROR_FIRST;
+    settings.OwnScript = true;
+    settings.Loop = true;
+    settings.Letterbox = false;
+    settings.ApplySpatial = spatial;
+    settings.RestoreCamera = false;
+    settings.HoldTime = false;
+    GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(Owner, settings);
     sequence->AddScript(scriptName, SCRIPT_ENTRY_PLAIN, &frame, engine);
     sequence->AddMirror(this, nullptr);
-    sequence->SetBindMode(SCRIPT_BIND_MIRROR_FIRST);
-    sequence->SetOwnScript(true);
-    sequence->SetLoop(true);
-    sequence->SetLetterbox(false);
-    sequence->SetApplySpatial(spatial);
-    sequence->SetRestoreCamera(false);
-    sequence->SetHoldTime(false);
-    sequence->SetPriority(0);
-    sequence->SetCallback(nullptr);
-    sequence->SetCallbackContext(nullptr);
     if (placementName != nullptr)
         sequence->SetName(placementName);
     return sequence;
@@ -1107,7 +1095,7 @@ CCharacterObject* CreateCharacterObject(CharacterProperties const& props, CharPl
 // Retail: 0x00435dd0
 void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* room,
                                   CharPlaceInfo const* placement, unsigned behaviorKey,
-                                  GFScriptSequence::StopCallback callback, void* context)
+                                  GFScriptSettings::StopCallback callback, void* context)
 {
     unsigned const roomID = (room != nullptr) ? room->GetRoomID() : 0;
     char const* const placementName = (placement != nullptr) ? placement->Name.c_str() : nullptr;
@@ -1119,9 +1107,25 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
     if (behavior == nullptr)
         return;
 
-    GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(room, false);
-    if (sequence == nullptr)
-        return;
+    GFScriptSettings settings;
+    // The script controls either this character alone or the characters that the behaviour lists by
+    // name.
+    settings.BindMode = behavior->BindSingleCharacter != 0 ? SCRIPT_BIND_MIRROR_FIRST
+                                                           : SCRIPT_BIND_MIRROR_BY_NAME;
+    settings.ApplySpatial = behavior->ApplySpatial != 0;
+    settings.DuckAmbient = true;
+    settings.DuckMusic = true;
+    settings.Skippable = behavior->GenericScript != 0;
+    // The script of a dealer leads to another screen.
+    CharacterRole const role = character->GetRole();
+    settings.Transition = role == CHARACTER_ROLE_TRADER || role == CHARACTER_ROLE_SHIP_DEALER ||
+                          role == CHARACTER_ROLE_EQUIPMENT_DEALER;
+    settings.Location = behavior->RelocateLocationID;
+    settings.RTCID = behavior->RTCID;
+    settings.Callback = callback;
+    settings.CallbackContext = context;
+    GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(room, settings);
+    sequence->SetName(placementName);
 
     // The scripts play at the origin of the room.
     Csys frame;
@@ -1140,13 +1144,9 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
                         (pub::Controller::MissionOfferKind)behavior->OfferKind, behavior->NameFmtStr,
                         behavior->DescFmtStr);
 
-    // The script controls either this character alone or the characters that the behaviour lists by
-    // name.
-    ScriptBindMode bindMode = SCRIPT_BIND_MIRROR_BY_NAME;
     if (behavior->BindSingleCharacter != 0)
     {
         sequence->AddMirror(character, nullptr);
-        bindMode = SCRIPT_BIND_MIRROR_FIRST;
     }
     else
     {
@@ -1159,22 +1159,6 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
         }
     }
 
-    // The script of a dealer leads to another screen.
-    sequence->SetBindMode(bindMode);
-    sequence->SetLetterbox(true);
-    sequence->SetApplySpatial(behavior->ApplySpatial != 0);
-    sequence->SetName(placementName);
-    sequence->SetPriority(0);
-    sequence->SetCallback(callback);
-    sequence->SetDuckAmbient(true);
-    sequence->SetDuckMusic(true);
-    sequence->SetCallbackContext(context);
-    sequence->SetLocation(behavior->RelocateLocationID);
-    sequence->SetSkippable(behavior->GenericScript != 0);
-    sequence->SetRTCID(behavior->RTCID);
-    CharacterRole const role = character->GetRole();
-    sequence->SetTransition((role == CHARACTER_ROLE_TRADER || role == CHARACTER_ROLE_SHIP_DEALER ||
-                             role == CHARACTER_ROLE_EQUIPMENT_DEALER));
     sequence->Play();
 }
 

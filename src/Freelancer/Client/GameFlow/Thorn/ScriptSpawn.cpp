@@ -183,7 +183,7 @@ void GFScript::ApplySceneUserStrings(int index)
         NNArrivalTextShowRaw(textStart, (uintptr_t)textString);
     char const* const scenePriority = ThornGetUserString(m_Engine, index, "priority");
     if (scenePriority != nullptr)
-        m_Priority = MsvcrtAtoi(scenePriority);
+        m_Settings.Priority = MsvcrtAtoi(scenePriority);
 }
 
 void GFScript::ApplySnapshot(ThornEntitySnap const* snap, CThornComponent* object)
@@ -200,7 +200,7 @@ void GFScript::ApplySnapshot(ThornEntitySnap const* snap, CThornComponent* objec
         object->SetAudioProps(&snap->Audio, ALL_AUDIO_PROPS);
     }
 
-    if (m_ApplySpatial)
+    if (m_Settings.ApplySpatial)
     {
         if (type == THORN_ENTITY_COMPOUND || type == THORN_ENTITY_DEFORMABLE ||
             type == THORN_ENTITY_CAMERA || type == THORN_ENTITY_SOUND || type == THORN_ENTITY_PSYS)
@@ -310,7 +310,7 @@ CThornComponent* GFScript::SpawnMonitor(ThornEntitySnap const* snap)
     if ((snap->Flags & THORN_ENTITY_FLAG_REFERENCE) != 0)
         return nullptr;
     CThornCamera* const camera = new CThornCamera(m_Frame, this, snap);
-    camera->Register(GetRoomRuntimeRoomCamera(m_Room), m_Priority, true);
+    camera->Register(GetRoomRuntimeRoomCamera(m_Room), m_Settings.Priority, true);
     return camera;
 }
 
@@ -354,7 +354,7 @@ void GFScript::ApplySpecialCamera(ThornEntitySnap const* snap, CThornComponent* 
 CThornComponent* GFScript::SpawnCamera(ThornEntitySnap const* snap)
 {
     CThornCamera* const camera = new CThornCamera(m_Frame, this, snap);
-    camera->Register(GetRoomRuntimeRoomCamera(m_Room), m_Priority, false);
+    camera->Register(GetRoomRuntimeRoomCamera(m_Room), m_Settings.Priority, false);
     return camera;
 }
 
@@ -381,7 +381,7 @@ CThornComponent* GFScript::SpawnCameraReference(ThornEntitySnap const* snap)
     }
 
     CThornCamera* const camera = new CThornCamera(m_Frame, this, snap);
-    camera->Register(GetRoomRuntimeRoomCamera(m_Room), m_Priority, false);
+    camera->Register(GetRoomRuntimeRoomCamera(m_Room), m_Settings.Priority, false);
     float fov;
     float nearValue;
     float farValue;
@@ -501,7 +501,7 @@ CThornComponent* GFScript::SpawnSound(int index, ThornEntitySnap const* snap)
         }
         sound->SetSpeaker(speaker);
     }
-    sound->SetUseScriptFade(m_SoundsUseFade);
+    sound->SetUseScriptFade(m_Settings.SoundsUseFade);
     sound->SetSpatial(spatial);
     return sound;
 }
@@ -606,14 +606,14 @@ void GFScript::ResolveCompoundTarget(int index, CRoomObject** outObject, long* o
     *outObject = prop;
     *outInstance = prop->GetEngineInstance();
     *outAnimScript = reinterpret_cast<void*>((uintptr_t)prop->GetMainScript());
-    if (!m_PropsToRoom)
+    if (!m_Settings.PropsToRoom)
         m_Sequence->AddProp(prop, data.Name.c_str());
     else
         m_Room->AddProp(prop);
 }
 
 // The player and the dealers come from the room. Other actors come from the mirror database, as
-// m_BindMode says, or from the sequence; when both have none, a new character is created for the
+// m_Settings.BindMode says, or from the sequence; when both have none, a new character is created for the
 // sequence.
 // Retail: 0x0044e870
 CCharacterObject* GFScript::ResolveCharacter(ThornEntitySnap const* snap, char const* actor)
@@ -641,7 +641,7 @@ CCharacterObject* GFScript::ResolveCharacter(ThornEntitySnap const* snap, char c
                   "Player hardpoint is missing, so script cannot connect to the player.\n");
             return nullptr;
         }
-        character->TakeOverForScript(m_OwnScript);
+        character->TakeOverForScript(m_Settings.OwnScript);
         return character;
     }
     if (role)
@@ -649,20 +649,20 @@ CCharacterObject* GFScript::ResolveCharacter(ThornEntitySnap const* snap, char c
         character = m_Room->FindCharacterByName(actor);
         if (character == nullptr)
             return nullptr;
-        character->TakeOverForScript(m_OwnScript);
+        character->TakeOverForScript(m_Settings.OwnScript);
         return character;
     }
 
-    if (m_BindMode == SCRIPT_BIND_MIRROR_FIRST)
+    if (m_Settings.BindMode == SCRIPT_BIND_MIRROR_FIRST)
     {
         character = m_Mirror->First();
     }
-    else if (m_BindMode == SCRIPT_BIND_MIRROR_BY_NAME)
+    else if (m_Settings.BindMode == SCRIPT_BIND_MIRROR_BY_NAME)
     {
         if (actor != nullptr)
             character = m_Mirror->Find(actor);
     }
-    else if (m_BindMode != SCRIPT_BIND_SEQUENCE)
+    else if (m_Settings.BindMode != SCRIPT_BIND_SEQUENCE)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "Invalid character binding method\n");
@@ -683,6 +683,6 @@ CCharacterObject* GFScript::ResolveCharacter(ThornEntitySnap const* snap, char c
             return nullptr;
         m_Sequence->AddCharacter(character, actor);
     }
-    character->TakeOverForScript(m_OwnScript);
+    character->TakeOverForScript(m_Settings.OwnScript);
     return character;
 }

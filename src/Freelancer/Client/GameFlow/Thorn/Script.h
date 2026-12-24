@@ -61,13 +61,47 @@ enum ScriptBindMode : int
     SCRIPT_BIND_MIRROR_BY_NAME = 2,
 };
 
+// How a sequence plays its scripts.
+struct GFScriptSettings
+{
+    typedef void(__cdecl* StopCallback)(void* context, bool aborted);
+
+    ScriptBindMode BindMode = SCRIPT_BIND_SEQUENCE;
+    bool Findable = false;          // references of other scripts can use the entities
+    bool Loop = false;
+    // A character's own script: CCharacterObject::TakeOverForScript keeps it.
+    bool OwnScript = false;
+    bool Letterbox = true;          // black bars, no cursor, no hotspots
+    bool Fade = false;              // fade to black at the end of each script
+    bool ApplySpatial = true;       // use the poses of the entities
+    bool RestoreCamera = true;      // when the sequence stops
+    bool RestorePlayer = true;      // the player's pose, when the sequence stops
+    bool DuckAmbient = false;       // fade out the ambient sound of the room
+    bool DuckMusic = false;         // fade out the music of the room
+    // The audio fade applies to the sounds of the scripts. A flag of the original for a fixed fade
+    // rate (-20 dB at 2.5 dB per second) is left out, because nothing sets it.
+    bool SoundsUseFade = false;
+    bool HoldTime = true;           // hold the time of the game when a script starts
+    bool PropsToRoom = false;       // the room owns the props instead of the sequence
+    // The player can skip the sequence. [Cinematics] escape_skips_all allows it for all.
+    bool Skippable = true;
+    // The option skip_transition_scripts skips the sequence. Set for scripts on entering a room,
+    // launching and dealers.
+    bool Transition = false;
+    int Priority = 0;               // of the cameras
+    // Called with CallbackContext and the argument of StopPlayback.
+    StopCallback Callback = nullptr;
+    void* CallbackContext = nullptr;
+    unsigned RTCID = 0;             // when not 0, the server is told that this script has ended
+    unsigned Location = 0;          // where the player goes at the end, 0 = nowhere
+};
+
 struct GFScript
 {
     GFScript();
     // Deletes the spawned objects.
     ~GFScript();
 
-    // Does not reset m_Sequence, m_PropsToRoom and m_SoundsUseFade.
     void Init();
     void SetRoom(CRoomRuntime* room, GFScriptSequence* sequence);
     // Stops the sounds and objects, detaches them from the engine and deletes the props of the
@@ -93,10 +127,8 @@ struct GFScript
     ISoundSource* PlayStreamedSoundEvent(int eventID, int offset);
 
     // Creates the objects and starts the script.
-    void Start(IScriptEngine* engine, char const* scriptFile, ScriptBindMode bindMode,
-               bool loop, bool ownScript, bool applySpatial,
-               int priority, bool fade, char const* name,
-               bool propsToRoom, bool soundsUseFade);
+    void Start(IScriptEngine* engine, char const* scriptFile, char const* name,
+               GFScriptSettings const& settings);
     // Returns true when the script has ended.
     bool Update(int ms);
     void Restart();
@@ -139,7 +171,7 @@ struct GFScript
     void SetMirror(GFMirrorDatabase* mirror) { m_Mirror = mirror; }
     bool IsSkippingToEnd() const { return m_SkipToEnd; }
     std::vector<CThornComponent*> const& GetSpawned() const { return m_Spawned; }
-    bool GetOwnScript() const { return m_OwnScript; }
+    bool GetOwnScript() const { return m_Settings.OwnScript; }
     bool HasPlayerActor() const { return m_PlayerActor; }
     Csys const& GetPlayerCsys() const { return m_PlayerCsys; }
     float GetPlayerFloorHeight() const { return m_PlayerFloorHeight; }
@@ -157,17 +189,9 @@ private:
     bool m_SkipToEnd;
     bool m_TornDown;
     std::vector<CThornComponent*> m_Spawned; // one per entity, or null
-    ScriptBindMode m_BindMode;
-    bool m_Loop;
-    // A character's own script: CCharacterObject::TakeOverForScript keeps it.
-    bool m_OwnScript;
-    bool m_ApplySpatial;               // use the poses of the entities
-    int m_Priority;                     // of the script's cameras
-    bool m_PropsToRoom;                // the room owns the props instead of the sequence
-    bool m_Fade;                       // fade to black at the end
+    GFScriptSettings m_Settings;        // of the sequence; the scene can set another Priority
     bool m_FadeStarted;
     bool m_Finished;
-    bool m_SoundsUseFade;              // the audio fade applies to the sounds
     bool m_PlayerActor;                // the script moves the player's character
     Csys m_PlayerCsys;                  // its pose before the script
     float m_PlayerFloorHeight;

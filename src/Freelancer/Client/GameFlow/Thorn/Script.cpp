@@ -48,12 +48,9 @@ namespace
     constexpr int SCRIPT_END_EXTRA_TICK_MS = 100;
 } // namespace
 
-// SetRoom and Start set the three members.
 // Retail: 0x0044eab0
 GFScript::GFScript()
-    : m_Sequence(nullptr),
-      m_PropsToRoom(false),
-      m_SoundsUseFade(false)
+    : m_Sequence(nullptr)
 {
     Init();
 }
@@ -82,12 +79,6 @@ void GFScript::Init()
     m_PlayerCsys.SetIdentity();
     m_PlayerFloorHeight = 0.0f;
     m_PlayerDeformInstance = nullptr;
-    m_BindMode = SCRIPT_BIND_SEQUENCE;
-    m_Loop = false;
-    m_OwnScript = false;
-    m_ApplySpatial = true;
-    m_Priority = 0;
-    m_Fade = false;
     m_FadeStarted = false;
     m_Name = nullptr;
     m_ScriptFile = nullptr;
@@ -292,22 +283,12 @@ ISoundSource* GFScript::PlayStreamedSoundEvent(int eventID, int offset)
 }
 
 // Retail: 0x0044f720
-void GFScript::Start(IScriptEngine* engine, char const* scriptFile, ScriptBindMode bindMode,
-                      bool loop, bool ownScript,
-                      bool applySpatial, int priority, bool fade,
-                      char const* name, bool propsToRoom,
-                      bool soundsUseFade)
+void GFScript::Start(IScriptEngine* engine, char const* scriptFile, char const* name,
+                     GFScriptSettings const& settings)
 {
     m_Engine = engine;
-    m_BindMode = bindMode;
-    m_OwnScript = ownScript;
-    m_ApplySpatial = applySpatial;
-    m_Loop = loop;
-    m_PropsToRoom = propsToRoom;
-    m_Fade = fade;
-    m_Priority = priority;
+    m_Settings = settings;
     m_FadeStarted = false;
-    m_SoundsUseFade = soundsUseFade;
     MallocStrcpy(&m_Name, name);
     MallocStrfree(&m_ScriptFile);
     MallocStrcpy(&m_ScriptFile, scriptFile);
@@ -317,7 +298,7 @@ void GFScript::Start(IScriptEngine* engine, char const* scriptFile, ScriptBindMo
     Spawn();
     CollectSoundEvents();
     StartScriptSounds();
-    m_Engine->SetLooping(m_Loop);
+    m_Engine->SetLooping(m_Settings.Loop);
     m_Engine->StartPlayback(0);
     m_Engine->TickPlayback(0);
 }
@@ -337,9 +318,9 @@ bool GFScript::Update(int ms)
         {
             m_Engine->TickPlayback(GetSoundTailMs() + ms);
             int const clock = m_Engine->GetClockMs();
-            if (!m_Loop && (unsigned)clock >= (unsigned)m_Duration)
+            if (!m_Settings.Loop && (unsigned)clock >= (unsigned)m_Duration)
                 m_Finished = true;
-            if (m_Fade && !m_FadeStarted)
+            if (m_Settings.Fade && !m_FadeStarted)
             {
                 unsigned const remainingMs =
                     (unsigned)m_Duration - (unsigned)clock;
@@ -358,7 +339,7 @@ bool GFScript::Update(int ms)
         else
         {
             m_Engine->TickPlayback(m_Duration - m_Engine->GetClockMs());
-            if (m_Fade)
+            if (m_Settings.Fade)
             {
                 SetFadeImmediate(FADE_LEVEL_COVERED);
                 m_FadeStarted = true;
@@ -371,7 +352,7 @@ bool GFScript::Update(int ms)
         return m_Finished;
 
     m_Engine->TickPlayback(SCRIPT_END_EXTRA_TICK_MS);
-    if (m_Fade)
+    if (m_Settings.Fade)
     {
         SetFadeImmediate(FADE_LEVEL_COVERED);
         m_FadeStarted = true;
