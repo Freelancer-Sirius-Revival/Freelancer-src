@@ -203,15 +203,7 @@ void CCliShieldEquipFX::OnCollisionHit(ClientCollisionRecord const* hitInfo, CCl
     float const speed = Length(otherVelocity - hostVelocity);
     float const damage = other->GetMass() * g_CollisionDamageFactor * speed;
     EffectArch* const hitArch = Archetype::CliShieldGeneratorPickHitEffect(comp, damage);
-    EffectCompanion companion = {nullptr, nullptr, nullptr, nullptr};
-    m_Host->SpawnSurfaceHitEffect(other->GetID(), hitArch, &hitInfo->Point, &hitInfo->SurfaceNormal, &companion);
-    // SpawnSurfaceHitEffect does not write companion, so the effect is always null.
-    CEffectBase* const effect = companion.Effect;
-    if (effect != nullptr)
-    {
-        effect->SetIntensity(m_Equip->GetRelativeHealth());
-    }
-    companion.Clear();
+    m_Host->SpawnSurfaceHitEffect(other->GetID(), hitArch, &hitInfo->Point, &hitInfo->SurfaceNormal);
 }
 
 // The hit counts for the owner of the shot.
@@ -228,20 +220,12 @@ void CCliShieldEquipFX::OnMunitionHit(ClientCollisionRecord const* hitInfo, CCli
     float const damage =
         munArch->HullDamage * ShieldEquipConsts::g_HullDamageFactor + munArch->EnergyDamage;
     EffectArch* const hitArch = Archetype::CliShieldGeneratorPickHitEffect(comp, damage);
-    EffectCompanion companion = {nullptr, nullptr, nullptr, nullptr};
     CProjectile const* const shot = ObjectCast<CProjectile>(munObject, CObject::CLASS_MUNITION);
-    m_Host->SpawnSurfaceHitEffect(shot->GetOwner(), hitArch, &hitInfo->Point, &hitInfo->SurfaceNormal, &companion);
-    // Always null, see OnCollisionHit.
-    CEffectBase* const effect = companion.Effect;
-    if (effect != nullptr)
-    {
-        effect->SetIntensity(m_Equip->GetRelativeHealth());
-    }
+    m_Host->SpawnSurfaceHitEffect(shot->GetOwner(), hitArch, &hitInfo->Point, &hitInfo->SurfaceNormal);
     // One of the effects of the shot at random.
     EffectArch* const liveEffect =
         Archetype::CliMunitionPickLiveEffect(projectile->GetArchetype()->Companion);
     CObject* const object = ObjectCast<CObject>(munObject, CObject::CLASS_OBJECT);
     Vector const velocity = object->GetVelocity();
     m_Host->SpawnSplashHitEffect(liveEffect, &hitInfo->Point, &hitInfo->SurfaceNormal, &velocity, nullptr);
-    companion.Clear();
 }

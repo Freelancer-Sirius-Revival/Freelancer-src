@@ -468,7 +468,7 @@ void CClientGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
     float const damage = Collision::CalcCollisionDamage(speed, myMass, otherMass);
     EffectArch* const effect =
         Archetype::CliObjPickDistanceRecord(CompanionOfObjectArchetype(m_Object), damage);
-    SpawnSurfaceHitEffect(other->GetID(), effect, &contact->Point, &contact->SurfaceNormal, nullptr);
+    SpawnSurfaceHitEffect(other->GetID(), effect, &contact->Point, &contact->SurfaceNormal);
 }
 
 // The effect on the surface depends on the hull damage. The splash is a random effect of the
@@ -483,7 +483,7 @@ void CClientGameobj::OnMunitionHit(ClientCollisionRecord const* contact, void co
     EffectArch* const hullEffect =
         Archetype::CliObjPickDistanceRecord(CompanionOfObjectArchetype(m_Object), munArch->HullDamage);
     CProjectile const* const shot = ObjectCast<CProjectile>(munition->m_Object, CObject::CLASS_MUNITION);
-    SpawnSurfaceHitEffect(shot->GetOwner(), hullEffect, hit, &contact->SurfaceNormal, nullptr);
+    SpawnSurfaceHitEffect(shot->GetOwner(), hullEffect, hit, &contact->SurfaceNormal);
     EffectArch* const liveEffect = Archetype::CliMunitionPickLiveEffect(
         ObjectCast<CObject>(munition->m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->Companion);
     Vector const velocity = ObjectCast<CObject>(munition->m_Object, CObject::CLASS_OBJECT)->GetVelocity();
@@ -608,8 +608,7 @@ void CClientGameobj::PlayHitSound(unsigned sourceID, Archetype::ISound* soundArc
 // The sound also plays when the particle does not start.
 // Retail: 0x00539f90
 void CClientGameobj::SpawnSurfaceHitEffect(unsigned sourceID, EffectArch* effectArch,
-                                           Vector const* pos, Vector const* normal,
-                                           EffectCompanion*)
+                                           Vector const* pos, Vector const* normal)
 {
     if (static_cast<IObjRW*>(this) == GetPlayerObjRW() &&
         GetGameOption(GAME_OPT_SURFACE_HIT_EFFECTS) == 0)
