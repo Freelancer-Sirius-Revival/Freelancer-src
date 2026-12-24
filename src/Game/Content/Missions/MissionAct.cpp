@@ -1694,7 +1694,7 @@ void CActGiveObjList::Execute()
         return;
     if (ship->SpaceObjID != player->GetShipID())
         static_cast<CContentNpcShip*>(ship)->SetGuide(nullptr, true, false);
-    ship->SetDirectives(&it->second.Items, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
+    ship->SetDirectives(&it->second, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
 }
 
 // Constants local to this file.

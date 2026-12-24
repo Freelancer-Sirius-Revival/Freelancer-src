@@ -87,13 +87,6 @@ namespace
         ship->Guide->SetShip(nullptr);
     }
 
-    void TakeDirectives(MissionDirectiveList* target, CContentNpcShip const* npc)
-    {
-        MissionDirectiveList copied;
-        copied.Items = npc->CopyDirectives();
-        *target = copied;
-    }
-
     void ReadPlacement(CContentNpcShip const* npc, Transform* out)
     {
         Vector position;
@@ -132,10 +125,10 @@ namespace
             std::fprintf(file, "%s", static_cast<CFLineGuide*>(guide)->GetLine().Data);
             return;
         }
-        if (directives->Items.empty())
+        if (directives->empty())
             return;
         std::fprintf(file, "\n[MObjective]\n");
-        for (CObjListDirective* directive : directives->Items)
+        for (CObjListDirective* directive : *directives)
             directive->Save(file);
     }
 } // namespace
@@ -197,7 +190,7 @@ namespace
             return;
         }
         ship.InitObjectives.ID = ID_LOCAL_OBJECTIVE;
-        TakeDirectives(&ship.Directives, npc);
+        ship.Directives = npc->GetDirectives();
     }
 
     // The record holds no reference on the guide.
@@ -210,7 +203,7 @@ namespace
             npc->GetGuide()->SetShip(nullptr);
         }
         else
-            TakeDirectives(&record.Directives, npc);
+            record.Directives = npc->GetDirectives();
     }
 } // namespace
 
@@ -687,14 +680,14 @@ void CMissionObject::LoadSavedShip(INIReader* reader, std::vector<CMissionShip>&
     ship.Directives = objectiveList;
     if (!metaList.Items.empty())
     {
-        ship.Directives.Clear();
+        ship.Directives.clear();
         ship.InitMetaBehavior.ID = ID_LOCAL_OBJECTIVE;
         CreateGuide(metaList.Items.front(), &ship.Guide.Pointer);
     }
     // The ship waits for its [MsnWingSave]. The meta behavior is not used for the next ship
     // (GA-016).
     pendingShips.push_back(ship);
-    objectiveList.Clear();
+    objectiveList.clear();
     for (CMetaBehavior* behavior : metaList.Items)
         behavior->Release();
     metaList.Items.clear();
@@ -748,7 +741,7 @@ void CMissionObject::LoadSavedEncounter(INIReader* reader, MissionDirectiveList&
     }
     record.Directives = objectiveList;
     RandEncRespawns.push_back(record);
-    objectiveList.Clear();
+    objectiveList.clear();
 }
 
 // The wing header follows the ship records that belong to it.
@@ -793,7 +786,7 @@ void CMissionObject::LoadMissionSave(INIReader* reader)
             // Appends to the list; the nickname is not used.
             IDString nickname;
             nickname.Clear();
-            LoadObjList(reader, &objectiveList.Items, &nickname.ID);
+            LoadObjList(reader, &objectiveList, &nickname.ID);
         }
         else if (reader->IsHeader("MetaBehavior"))
         {

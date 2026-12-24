@@ -12,7 +12,6 @@
 #include <list>
 #include <vector>
 
-class CObjListDirective;
 struct EquipDesc;
 struct EquipDescVector;
 struct LootAcquiredMessage;
@@ -105,7 +104,7 @@ public:
     // Only the cargo scanner uses the message.
     virtual GuideRouteStatus HandleEvent(pub::Controller::Message msgID, void const* parms);
     // Appends the next directives to *out.
-    virtual GuideRouteStatus Update(std::list<CObjListDirective*>* out) = 0;
+    virtual GuideRouteStatus Update(MissionDirectiveList* out) = 0;
     virtual void SetShip(CContentNpcShip* ship);
 
 protected:
@@ -138,16 +137,16 @@ public:
     CGuideRoute* Clone() override;
     GuideRouteType GetType() override;
     GuideRouteStatus GetStatus() override;
-    GuideRouteStatus Update(std::list<CObjListDirective*>* out) override;
+    GuideRouteStatus Update(MissionDirectiveList* out) override;
 
     // Adds a delay of one second while another ship of the formation is in a trade lane.
-    bool AddFormationWaitDirective(std::list<CObjListDirective*>* out);
+    bool AddFormationWaitDirective(MissionDirectiveList* out);
 
 private:
     friend class CTradeGuide;
 
     // The next part of the way from start to the target. Without one the route is done.
-    void AddPathDirectives(Vector const& start, std::list<CObjListDirective*>* out);
+    void AddPathDirectives(Vector const& start, MissionDirectiveList* out);
 
     TradeRouteState m_State = TRADE_ROUTE_START;
     Vector m_Center = {};
@@ -211,7 +210,7 @@ public:
     CGuideRoute* Clone() override;
     GuideRouteType GetType() override;
     GuideRouteStatus GetStatus() override;
-    GuideRouteStatus Update(std::list<CObjListDirective*>* out) override;
+    GuideRouteStatus Update(MissionDirectiveList* out) override;
     virtual bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
                                         Vector& outPosition, unsigned int& outParam,
                                         float& outFloat);
@@ -224,7 +223,7 @@ public:
 private:
     friend class CPatrolGuide;
 
-    void AddPointDirective(std::list<CObjListDirective*>* out);
+    void AddPointDirective(MissionDirectiveList* out);
     bool IsPointReached() const;
 
     PatrolPath* m_Path = nullptr;
@@ -266,14 +265,14 @@ public:
     GuideRouteStatus GetStatus() override;
     GuideRouteStatus HandleEvent(pub::Controller::Message msgID, void const* parms) override;
     // Replaces the directives in out by the scanner's own.
-    GuideRouteStatus Update(std::list<CObjListDirective*>* out) override;
+    GuideRouteStatus Update(MissionDirectiveList* out) override;
     void SetShip(CContentNpcShip* ship) override;
 
     virtual void SetScanEnabled(bool enabled);
     virtual void Reset();
-    virtual void AddTractorBeamDirective(unsigned int targetID, std::list<CObjListDirective*>* list);
+    virtual void AddTractorBeamDirective(unsigned int targetID, MissionDirectiveList* list);
     // Also makes the target the ship's forced target.
-    virtual void AddGotoShipDirective(unsigned int targetID, std::list<CObjListDirective*>* list);
+    virtual void AddGotoShipDirective(unsigned int targetID, MissionDirectiveList* list);
 
     // Also true while a target is set.
     bool FindScanTarget();
@@ -521,7 +520,5 @@ private:
     bool m_Docking = false;                       // the way to the dock is done
 };
 
-// *slot releases its old directive and holds a reference on the new one.
-void AssignDirective(CObjListDirective** slot, CObjListDirective* newObject);
 // Replaces the ship's directives and starts them.
 void IssueOnlyDirective(CContentNpcShip* ship, CObjListDirective* directive);

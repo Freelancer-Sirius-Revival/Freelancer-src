@@ -148,7 +148,7 @@ void CMissionObject::SetInitialShipOrders(CMissionShip const& ship, ContentNpcSh
     if (meta == MetaBehaviors.end())
         return;
 
-    params.Directives.Clear();
+    params.Directives.clear();
     params.GuideDesc = GuideDescHandle(meta->second.Items.front());
 }
 

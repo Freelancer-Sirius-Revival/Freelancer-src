@@ -1631,26 +1631,20 @@ namespace
 
     void RmAddStayInRange(RmShipGroup const& group, ContentNpcShipParams* params)
     {
-        RefHandle<CObjListDirective> stayInRange;
-        CreateObjListDirective(OBJLIST_STAY_IN_RANGE, &stayInRange.Pointer);
-        static_cast<CObjListStayInRange*>(stayInRange.Pointer)
-            ->SetSphere(group.Position, g_RmNpcLeashRange);
-        CObjListDirective* const added = stayInRange.Pointer;
-        params->Directives.Items.push_back(added);
-        added->AddRef();
+        RefHandle<CObjListStayInRange> stayInRange;
+        stayInRange.Adopt(new CObjListStayInRange());
+        stayInRange->SetSphere(group.Position, g_RmNpcLeashRange);
+        params->Directives.emplace_back(stayInRange);
     }
 
     void RmAddGotoGroup(RmShipGroup const& group, ContentNpcShipParams* params)
     {
-        RefHandle<CObjListDirective> gotoGroup;
-        CreateObjListDirective(OBJLIST_GOTO_VEC, &gotoGroup.Pointer);
-        CObjListGotoVec* const objListGotoVec = static_cast<CObjListGotoVec*>(gotoGroup.Pointer);
+        RefHandle<CObjListGotoVec> gotoGroup;
+        gotoGroup.Adopt(new CObjListGotoVec());
         constexpr float GOTO_GROUP_RANGE = 500.0f;
-        objListGotoVec->SetDestination(group.Position, GOTO_GROUP_RANGE, -1.0f, 0, false, false);
-        objListGotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
-        CObjListDirective* const added = gotoGroup.Pointer;
-        params->Directives.Items.push_back(added);
-        added->AddRef();
+        gotoGroup->SetDestination(group.Position, GOTO_GROUP_RANGE, -1.0f, 0, false, false);
+        gotoGroup->Op.Priority = pub::AI::DIR_PRI_LOW;
+        params->Directives.emplace_back(gotoGroup);
     }
 } // namespace
 

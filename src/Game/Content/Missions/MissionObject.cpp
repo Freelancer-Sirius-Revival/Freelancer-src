@@ -1347,7 +1347,7 @@ void CMissionObject::RespawnMissionObjects(bool keepHitPoints)
             if (respawn.EncounterID.ID != encounter.NicknameID.ID)
                 continue;
             encounter.Params->SpawnFormation(respawn.Placement, respawn.Count,
-                                             respawn.Directives.Items, &respawn.Choices,
+                                             respawn.Directives, &respawn.Choices,
                                              &respawn.Names, respawn.Priority, 0);
             break;
         }
@@ -1363,7 +1363,7 @@ void CMissionObject::RespawnMissionObjects(bool keepHitPoints)
         if (first.Guide.Pointer != nullptr)
             npc->SetGuide(first.Guide.Pointer, true, true);
         else
-            npc->SetDirectives(&first.Directives.Items, npc->GetPriority());
+            npc->SetDirectives(&first.Directives, npc->GetPriority());
     }
     RespawnShips.clear();
     RandEncRespawns.clear();

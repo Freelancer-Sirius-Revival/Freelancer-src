@@ -155,14 +155,12 @@ void CRandEncParams::Spawn(bool forced)
     turn.e[2][2] = turnCos;
 
     MissionDirectiveList leaderDirectives;
-    RefHandle<CObjListDirective> leader;
-    CreateObjListDirective(OBJLIST_GOTO_SHIP, &leader.Pointer);
-    CObjListGotoShip* const objListGotoShip = static_cast<CObjListGotoShip*>(leader.Pointer);
-    objListGotoShip->SetTarget(GotoTargetID, GOTO_TARGET_RANGE, -1.0f);
-    objListGotoShip->Op.GotoCruise = 0;
-    objListGotoShip->Op.FlyThrough = 1;
-    leaderDirectives.Items.push_back(leader.Pointer);
-    leader->AddRef();
+    RefHandle<CObjListGotoShip> gotoShip;
+    gotoShip.Adopt(new CObjListGotoShip());
+    gotoShip->SetTarget(GotoTargetID, GOTO_TARGET_RANGE, -1.0f);
+    gotoShip->Op.GotoCruise = 0;
+    gotoShip->Op.FlyThrough = 1;
+    leaderDirectives.emplace_back(gotoShip);
 
     for (int index = 0; index < FormationsToSpawn; ++index)
     {
@@ -200,7 +198,7 @@ void CRandEncParams::Spawn(bool forced)
         if (picked != freePositions.end())
             freePositions.erase(picked);
         placement.rotation = MultiplyMatrices(turn, target.rotation);
-        SpawnFormation(placement, -1, leaderDirectives.Items, nullptr, nullptr, 0, DockTarget);
+        SpawnFormation(placement, -1, leaderDirectives, nullptr, nullptr, 0, DockTarget);
     }
     FormationsToSpawn = 0;
 }
@@ -209,7 +207,7 @@ void CRandEncParams::Spawn(bool forced)
 // when a ship has no archetype.
 // Retail: 0x06efba30
 bool CRandEncParams::SpawnFormation(Transform const& placement, int count,
-                                    std::list<CObjListDirective*> const& directives,
+                                    MissionDirectiveList const& directives,
                                     std::list<RandEncShipChoice> const* choices,
                                     std::list<FixedString<0x30>>* names, int priority,
                                     unsigned int formationDockTarget)
@@ -276,13 +274,7 @@ bool CRandEncParams::SpawnFormation(Transform const& placement, int count,
         }
 
         if (index == 0)
-        {
-            for (CObjListDirective* directive : directives)
-            {
-                params.Directives.Items.push_back(directive);
-                directive->AddRef();
-            }
-        }
+            params.Directives = directives;
         blocks.push_back(params);
     }
 
@@ -702,13 +694,11 @@ void CRandEncTLParams::Spawn(bool forced)
     placement.translation = {0.0f, 0.0f, 0.0f};
 
     MissionDirectiveList leaderDirectives;
-    RefHandle<CObjListDirective> leader;
-    CreateObjListDirective(OBJLIST_DELAY, &leader.Pointer);
-    CObjListDelay* const delay = static_cast<CObjListDelay*>(leader.Pointer);
+    RefHandle<CObjListDelay> delay;
+    delay.Adopt(new CObjListDelay());
     delay->SetDelay(TL_ATTACK_LEADER_DELAY);
     delay->Op.Priority = pub::AI::DIR_PRI_LOW;
-    leaderDirectives.Items.push_back(leader.Pointer);
-    leader->AddRef();
+    leaderDirectives.emplace_back(delay);
 
     for (int index = 0; index < FormationsToSpawn; ++index)
     {
@@ -724,7 +714,7 @@ void CRandEncTLParams::Spawn(bool forced)
         freePositions.erase(picked);
 
         placement.rotation = MultiplyMatrices(turn, targetMatrix);
-        SpawnLaneFormation(placement, -1, leaderDirectives.Items, nullptr, nullptr);
+        SpawnLaneFormation(placement, -1, leaderDirectives, nullptr, nullptr);
     }
 
     FormationsToSpawn = 0;
@@ -733,7 +723,7 @@ void CRandEncTLParams::Spawn(bool forced)
 // Returns true also when no ship is created.
 // Retail: 0x06f832b0
 bool CRandEncTLParams::SpawnLaneFormation(Transform const& placement, int count,
-                                          std::list<CObjListDirective*> const& directives,
+                                          MissionDirectiveList const& directives,
                                           std::list<RandEncShipChoice> const* choices,
                                           std::list<FixedString<0x30>>* names)
 {
@@ -810,13 +800,7 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const& placement, int count,
         }
 
         if (index == 0)
-        {
-            for (CObjListDirective* directive : directives)
-            {
-                params.Directives.Items.push_back(directive);
-                directive->AddRef();
-            }
-        }
+            params.Directives = directives;
         blocks.push_back(params);
     }
 

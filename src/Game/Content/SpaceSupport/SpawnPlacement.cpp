@@ -195,13 +195,6 @@ namespace
         }
     }
 
-    // The list holds a reference of its own.
-    void AddLeaderDirective(ContentNpcShipParams* leader, CObjListDirective* directive)
-    {
-        leader->Directives.Items.push_front(directive);
-        directive->AddRef();
-    }
-
     // Keeps 300 m from the centre of every ship and more from large ones.
     // Retail: 0x06f61350
     bool IsClearOfObjects(Vector const& position, CSystemInfo* system)
@@ -707,11 +700,10 @@ namespace
         leader.Position = position;
         leader.Orientation = orientation;
 
-        RefHandle<CObjListDirective> directive;
-        CreateObjListDirective(OBJLIST_INSTANT_TRADELANE, &directive.Pointer);
-        static_cast<CObjListInstantTradelane*>(directive.Pointer)->SetLane(ringID, offset,
-                                                                           nextRingID);
-        AddLeaderDirective(&leader, directive);
+        RefHandle<CObjListInstantTradelane> tradeLane;
+        tradeLane.Adopt(new CObjListInstantTradelane());
+        tradeLane->SetLane(ringID, offset, nextRingID);
+        leader.Directives.emplace_front(tradeLane);
         return true;
     }
 
@@ -914,14 +906,13 @@ namespace
         Matrix const orientation = BuildColumnMatrix(right, up, forward);
         SetBlocksOrientation(blocks, orientation);
 
-        RefHandle<CObjListDirective> directive;
-        CreateObjListDirective(OBJLIST_GOTO_VEC, &directive.Pointer);
-        CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(directive.Pointer);
-        objListGotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
+        RefHandle<CObjListGotoVec> gotoVec;
+        gotoVec.Adopt(new CObjListGotoVec());
+        gotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
         float const range = blocks->front().GuideDesc->Type == GUIDE_TYPE_PATROL_PATH ? PATH_GOTO_RANGE : CRUISE_GOTO_RANGE;
-        objListGotoVec->SetDestination(destination, range, -1.0f, 0, false, false);
-        objListGotoVec->Op.FlyThrough = 1;
-        AddLeaderDirective(&blocks->front(), directive);
+        gotoVec->SetDestination(destination, range, -1.0f, 0, false, false);
+        gotoVec->Op.FlyThrough = 1;
+        blocks->front().Directives.emplace_front(gotoVec);
         return true;
     }
 
@@ -1015,13 +1006,12 @@ namespace
 
         leader.Position += up * BUZZ_LEADER_RISE;
 
-        RefHandle<CObjListDirective> directive;
-        CreateObjListDirective(OBJLIST_GOTO_VEC, &directive.Pointer);
-        CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(directive.Pointer);
-        objListGotoVec->SetDestination(destination, BUZZ_GOTO_RANGE, -1.0f, 0, false, false);
-        objListGotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
-        objListGotoVec->Op.FlyThrough = 1;
-        AddLeaderDirective(&leader, directive);
+        RefHandle<CObjListGotoVec> gotoVec;
+        gotoVec.Adopt(new CObjListGotoVec());
+        gotoVec->SetDestination(destination, BUZZ_GOTO_RANGE, -1.0f, 0, false, false);
+        gotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
+        gotoVec->Op.FlyThrough = 1;
+        leader.Directives.emplace_front(gotoVec);
         return true;
     }
 } // namespace

@@ -123,21 +123,6 @@ Vector GetShipPosition(CContentNpcShip* ship)
     return position;
 }
 
-// Retail: 0x06f0de80
-void AssignDirective(CObjListDirective** slot, CObjListDirective* newObject)
-{
-    if (*slot == newObject)
-        return;
-    if (*slot != nullptr)
-    {
-        (*slot)->Release();
-        *slot = nullptr;
-    }
-    *slot = newObject;
-    if (newObject != nullptr)
-        newObject->AddRef();
-}
-
 void IssueOnlyDirective(CContentNpcShip* ship, CObjListDirective* directive)
 {
     ship->CancelDirectives();
@@ -333,34 +318,32 @@ void CTargetGuide::IssueDelayDirective()
 {
     constexpr int MIN_DOCKED_SECONDS = 20;
     constexpr int DOCKED_SECONDS_CHOICES = 11;
-    RefHandle<CObjListDirective> directive;
-    CreateObjListDirective(OBJLIST_DELAY, &directive.Pointer);
+    RefHandle<CObjListDelay> delay;
+    delay.Adopt(new CObjListDelay());
     int const seconds = RandomIndex(DOCKED_SECONDS_CHOICES) + MIN_DOCKED_SECONDS;
-    CObjListDelay* delay = static_cast<CObjListDelay*>(directive.Pointer);
     delay->SetDelay((float)(long long)seconds);
     delay->Op.Priority = pub::AI::DIR_PRI_LOW;
-    IssueOnlyDirective(m_Ship, directive);
+    IssueOnlyDirective(m_Ship, delay);
 }
 
 // Retail: 0x06f069c0
 void CTargetGuide::IssueLaunchDirective()
 {
-    RefHandle<CObjListDirective> directive;
-    CreateObjListDirective(OBJLIST_LAUNCH, &directive.Pointer);
-    static_cast<CObjListLaunch*>(directive.Pointer)->SetOpPriority(pub::AI::DIR_PRI_LOW);
-    IssueOnlyDirective(m_Ship, directive);
+    RefHandle<CObjListLaunch> launch;
+    launch.Adopt(new CObjListLaunch());
+    launch->SetOpPriority(pub::AI::DIR_PRI_LOW);
+    IssueOnlyDirective(m_Ship, launch);
 }
 
 // Retail: 0x06f06920
 void CTargetGuide::IssueDockDirective()
 {
-    RefHandle<CObjListDirective> directive;
-    CreateObjListDirective(OBJLIST_DOCK, &directive.Pointer);
+    RefHandle<CObjListDock> dock;
+    dock.Adopt(new CObjListDock());
     unsigned int const zero = 0;
-    CObjListDock* dock = static_cast<CObjListDock*>(directive.Pointer);
     dock->SetTarget(m_DestinationID, zero);
     dock->Op.Priority = pub::AI::DIR_PRI_LOW;
-    IssueOnlyDirective(m_Ship, directive);
+    IssueOnlyDirective(m_Ship, dock);
 }
 
 // Flees to the nearer target. When that is the origin, the targets change places.
@@ -391,28 +374,26 @@ bool CTargetGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
     float const range = 2500.0f;
     bool const toOrigin = originDistanceSq < destinationDistanceSq;
     BuildPathDirectives(m_Ship->GetSystem(), GetShipPosition(m_Ship),
-                        toOrigin ? originPosition : destinationPosition, &directives.Items, range);
+                        toOrigin ? originPosition : destinationPosition, &directives, range);
     if (toOrigin)
         SwapTargets();
-    if (directives.Items.empty())
+    if (directives.empty())
         return false;
 
-    RefHandle<CObjListDirective> const first(directives.Items.front());
+    CObjListDirective* const first = directives.front();
     ObjListDirectiveType const type = first->GetType();
     if (type == OBJLIST_GOTO_VEC)
     {
-        RefHandle<CObjListDirective> typed(first);
         outType = pub::AI::CContentCallback::FLEE_DEST_POINT;
-        outPosition = static_cast<CObjListGotoVec*>(typed.Pointer)->Op.Destination;
+        outPosition = static_cast<CObjListGotoVec*>(first)->Op.Destination;
         outFloat = 2000.0f;
         return true;
     }
     if (type != OBJLIST_DOCK)
         return false;
 
-    RefHandle<CObjListDirective> typed(first);
     outType = pub::AI::CContentCallback::FLEE_DEST_DOCK;
-    outParam = static_cast<CObjListDock*>(typed.Pointer)->Op.DockObjectID;
+    outParam = static_cast<CObjListDock*>(first)->Op.DockObjectID;
     return true;
 }
 
@@ -480,7 +461,7 @@ GuideRouteStatus CTradeRoute::GetStatus()
     return m_State == TRADE_ROUTE_DONE ? GUIDE_ROUTE_FINISHED : GUIDE_ROUTE_BUSY;
 }
 
-void CTradeRoute::AddPathDirectives(Vector const& start, std::list<CObjListDirective*>* out)
+void CTradeRoute::AddPathDirectives(Vector const& start, MissionDirectiveList* out)
 {
     BuildPathDirectives(m_Ship->GetSystem(), start, m_Center, out, m_Range);
     if (out->empty())
@@ -494,7 +475,7 @@ void CTradeRoute::AddPathDirectives(Vector const& start, std::list<CObjListDirec
 // The path is built again after each part. After a trade lane the ship waits until its
 // formation has left the lane.
 // Retail: 0x06f077b0
-GuideRouteStatus CTradeRoute::Update(std::list<CObjListDirective*>* out)
+GuideRouteStatus CTradeRoute::Update(MissionDirectiveList* out)
 {
     for (;;)
     {
@@ -506,7 +487,7 @@ GuideRouteStatus CTradeRoute::Update(std::list<CObjListDirective*>* out)
         case TRADE_ROUTE_GOTO:
         {
             // From the point where the current directive ends.
-            CObjListDirective* const active = *m_Ship->GetActiveDirectiveSlot();
+            CObjListDirective* const active = m_Ship->GetActiveDirective();
             Vector const start = active != nullptr && active->GetType() == OBJLIST_GOTO_VEC
                                      ? static_cast<CObjListGotoVec*>(active)->Op.Destination
                                      : GetShipPosition(m_Ship);
@@ -530,7 +511,7 @@ GuideRouteStatus CTradeRoute::Update(std::list<CObjListDirective*>* out)
 }
 
 // Retail: 0x06f07950
-bool CTradeRoute::AddFormationWaitDirective(std::list<CObjListDirective*>* out)
+bool CTradeRoute::AddFormationWaitDirective(MissionDirectiveList* out)
 {
     std::vector<CContentShipBase*> members;
     CollectFormationMembers(&members, m_Ship->GetFormationID());
@@ -541,13 +522,11 @@ bool CTradeRoute::AddFormationWaitDirective(std::list<CObjListDirective*>* out)
         if (!member->IsInTradeLane())
             continue;
         constexpr float FORMATION_WAIT_SECONDS = 1.0f;
-        RefHandle<CObjListDirective> directive;
-        CreateObjListDirective(OBJLIST_DELAY, &directive.Pointer);
-        CObjListDelay* delay = static_cast<CObjListDelay*>(directive.Pointer);
+        RefHandle<CObjListDelay> delay;
+        delay.Adopt(new CObjListDelay());
         delay->SetDelay(FORMATION_WAIT_SECONDS);
         delay->Op.Priority = pub::AI::DIR_PRI_LOW;
-        out->push_back(directive.Pointer);
-        directive->AddRef();
+        out->emplace_back(delay);
         return true;
     }
     return false;
@@ -603,12 +582,12 @@ void CTradeGuide::Start()
         case TRADE_GUIDE_ROUTE:
         {
             MissionDirectiveList next;
-            if (m_Route->Update(&next.Items) == GUIDE_ROUTE_FINISHED)
+            if (m_Route->Update(&next) == GUIDE_ROUTE_FINISHED)
             {
                 m_State = TRADE_GUIDE_DOCK;
                 continue;
             }
-            m_Ship->SetDirectives(&next.Items, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
+            m_Ship->SetDirectives(&next, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
             return;
         }
         case TRADE_GUIDE_DOCK:
@@ -767,25 +746,21 @@ void CWanderGuide::OnDirectivesDone()
 
 void CWanderGuide::SetGotoDirective(Vector const& destination, float arrivalRange)
 {
-    RefHandle<CObjListDirective> newObject;
-    CreateObjListDirective(OBJLIST_GOTO_VEC, &newObject.Pointer);
-    CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(newObject.Pointer);
-    objListGotoVec->SetDestination(destination, arrivalRange, -1.0f, 0, false, false);
-    objListGotoVec->Op.GotoCruise = 0;
-    objListGotoVec->Op.GotoNoCruise = 1;
-    objListGotoVec->Op.FlyThrough = 1;
-    objListGotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
-    AssignDirective(&m_Directive.Pointer, newObject);
+    CObjListGotoVec* const gotoVec = new CObjListGotoVec();
+    m_Directive.Adopt(gotoVec);
+    gotoVec->SetDestination(destination, arrivalRange, -1.0f, 0, false, false);
+    gotoVec->Op.GotoCruise = 0;
+    gotoVec->Op.GotoNoCruise = 1;
+    gotoVec->Op.FlyThrough = 1;
+    gotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
 }
 
 void CWanderGuide::SetDelayDirective(float seconds)
 {
-    RefHandle<CObjListDirective> newObject;
-    CreateObjListDirective(OBJLIST_DELAY, &newObject.Pointer);
-    CObjListDelay* delay = static_cast<CObjListDelay*>(newObject.Pointer);
+    CObjListDelay* const delay = new CObjListDelay();
+    m_Directive.Adopt(delay);
     delay->SetDelay(seconds);
     delay->Op.Priority = pub::AI::DIR_PRI_LOW;
-    AssignDirective(&m_Directive.Pointer, newObject);
 }
 
 // Tries each point once. A point that was drawn before gives the next one.

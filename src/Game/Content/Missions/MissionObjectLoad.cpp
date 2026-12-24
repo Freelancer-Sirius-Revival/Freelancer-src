@@ -603,7 +603,7 @@ void CMissionObject::LoadMission(INIReader* reader)
             MissionDirectiveList directives;
             IDString nickname;
             nickname.Clear();
-            LoadObjList(reader, &directives.Items, &nickname.ID);
+            LoadObjList(reader, &directives, &nickname.ID);
             ObjLists.insert(std::map<unsigned int, MissionDirectiveList>::value_type(nickname.ID,
                                                                                     directives));
         }

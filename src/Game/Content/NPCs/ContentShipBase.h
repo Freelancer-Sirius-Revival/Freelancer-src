@@ -47,8 +47,8 @@ public:
     // True only for a CContentNpcShip.
     virtual bool IsNpcShip();
     virtual bool IsInCombat();
-    virtual CObjListDirective** GetActiveDirectiveSlot();
-    virtual void ReleaseActiveDirective();
+    // The directive that was started last, or the one to the last flee destination. Can be null.
+    virtual CObjListDirective* GetActiveDirective();
 
     void OnDirectiveComplete(int completedBehavior, int directiveResult) override;
 
@@ -70,14 +70,12 @@ public:
     void GetTradeLaneRings(unsigned int* entryRing, unsigned int* endRing) const;
     void CancelDirectives();
     void AddDirective(CObjListDirective* directive);
-    void SetDirectives(std::list<CObjListDirective*> const* newList, int priority);
+    void SetDirectives(MissionDirectiveList const* newList, int priority);
     void AdvanceDirective();
     void RestartDirectives();
     // The two ships share the directives. A first Dock directive gets the docking target of this
     // ship.
     void FollowDirectivesOf(CContentShipBase* leader);
-    // The caller must release each directive.
-    std::list<CObjListDirective*> CopyDirectives() const;
     bool HasNoDirectives() const;
     bool SubmitDirective(pub::AI::CBaseOp* op);
     int GetPriority() const;
@@ -113,13 +111,12 @@ private:
     Formation* m_Formation;
     // Ships with the same id fly together.
     unsigned int m_FormationID;
-    // Holds a reference to each directive.
     MissionDirectiveList m_Directives;
-    std::list<CObjListDirective*>::iterator m_CurrentDirective;
+    MissionDirectiveList::iterator m_CurrentDirective;
     int m_Priority;
 
 protected:
-    CObjListDirective* m_ActiveDirective = nullptr;
+    RefHandle<CObjListDirective> m_ActiveDirective;
 
 private:
     // The mission or population controller that owns the ship.

@@ -180,7 +180,7 @@ CContentNpcShip::CContentNpcShip(ContentNpcShipParams const* params)
     pub::AI::SubmitState(SpaceObjID, &personalize);
 
     SetPriority(0);
-    SetDirectives(&params->Directives.Items, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
+    SetDirectives(&params->Directives, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
 
     CGuideDescBase* desc = params->GuideDesc;
     if (desc != nullptr)
@@ -209,7 +209,7 @@ CContentNpcShip::CContentNpcShip(ContentNpcShipParams const* params)
             if (desc->Type != GUIDE_TYPE_NONE)
             {
                 CreateGuide(desc, &m_Guide.Pointer);
-                if (start && GetDirectives().Items.empty())
+                if (start && GetDirectives().empty())
                     m_Guide->Start();
             }
         }
@@ -426,21 +426,9 @@ bool CContentNpcShip::RequestFleeDestination(Uint objectID, FleeReason reason,
                         destination = outPosition;
                     }
                 }
-                RefHandle<CObjListDirective> directive;
-                CreateObjListDirective(OBJLIST_GOTO_VEC, &directive.Pointer);
-                static_cast<CObjListGotoVec*>(directive.Pointer)
-                    ->SetDestination(destination, outFloat, -1.0f, 0, false, false);
-                if (m_ActiveDirective != directive.Pointer)
-                {
-                    if (m_ActiveDirective != nullptr)
-                    {
-                        m_ActiveDirective->Release();
-                        m_ActiveDirective = nullptr;
-                    }
-                    m_ActiveDirective = directive.Pointer;
-                    if (m_ActiveDirective != nullptr)
-                        m_ActiveDirective->AddRef();
-                }
+                CObjListGotoVec* const gotoVec = new CObjListGotoVec();
+                gotoVec->SetDestination(destination, outFloat, -1.0f, 0, false, false);
+                m_ActiveDirective.Adopt(gotoVec);
             }
         }
         break;
@@ -579,8 +567,8 @@ void CContentNpcShip::OnCommLineDone()
     pub::Controller::GuideNotFollowedMessage msg;
     msg.ShipID = SpaceObjID;
     msg.FailTextID = DEFAULT_FAIL_TEXT_ID;
-    if (!GetDirectives().Items.empty())
-        msg.FailTextID = (unsigned int)GetDirectives().Items.front()->GetFailTextID();
+    if (!GetDirectives().empty())
+        msg.FailTextID = (unsigned int)GetDirectives().front()->GetFailTextID();
     unsigned int controller = GetControllerID();
     pub::Controller::_SendMessage(controller, pub::Controller::Message::GUIDE_NOT_FOLLOWED, &msg);
 }
@@ -638,7 +626,7 @@ void CContentNpcShip::SetGuideFromDesc(CGuideDescBase* desc, bool start)
     if (desc->Type == GUIDE_TYPE_NONE)
         return;
     CreateGuide(desc, &m_Guide.Pointer);
-    if (start && GetDirectives().Items.empty())
+    if (start && GetDirectives().empty())
         m_Guide->Start();
 }
 
@@ -651,7 +639,7 @@ void CContentNpcShip::SetGuide(CContentGuide* newGuide, bool start, bool reset)
         m_Guide->SetShip(this);
         if (reset)
             m_Guide->Reset();
-        if (start && GetDirectives().Items.empty())
+        if (start && GetDirectives().empty())
             m_Guide->Start();
         return;
     }

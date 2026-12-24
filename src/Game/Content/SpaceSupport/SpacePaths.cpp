@@ -759,11 +759,9 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const& from, Vector const& 
     return true;
 }
 
-// The list holds a reference to each directive.
 // Retail: 0x06f60020
 void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const& from, Vector const& to,
-                                 std::list<CObjListDirective*>* directives,
-                                 float range)
+                                 MissionDirectiveList* directives, float range)
 {
     std::list<NNPathLeg> legs;
     BuildNNPath(system, from, to, &legs, range);
@@ -771,23 +769,19 @@ void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const& from, Vector
     {
         if (leg.Kind == NN_PATH_LEG_TRADE_LANE)
         {
-            RefHandle<CObjListDirective> directive;
-            CreateObjListDirective(OBJLIST_DOCK, &directive.Pointer);
-            CObjListDock* dock = static_cast<CObjListDock*>(directive.Pointer);
+            RefHandle<CObjListDock> dock;
+            dock.Adopt(new CObjListDock());
             dock->SetTarget(leg.ObjectA, leg.ObjectB);
             dock->Op.Priority = pub::AI::DIR_PRI_LOW;
-            directives->push_back(directive.Pointer);
-            directive->AddRef();
+            directives->emplace_back(dock);
         }
         else if (leg.Kind == NN_PATH_LEG_FLIGHT)
         {
-            RefHandle<CObjListDirective> directive;
-            CreateObjListDirective(OBJLIST_GOTO_VEC, &directive.Pointer);
-            CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(directive.Pointer);
-            objListGotoVec->SetDestination(leg.PointB, range, -1.0f, 0, false, false);
-            objListGotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
-            directives->push_back(directive.Pointer);
-            directive->AddRef();
+            RefHandle<CObjListGotoVec> gotoVec;
+            gotoVec.Adopt(new CObjListGotoVec());
+            gotoVec->SetDestination(leg.PointB, range, -1.0f, 0, false, false);
+            gotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
+            directives->emplace_back(gotoVec);
         }
     }
 }

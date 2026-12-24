@@ -651,12 +651,11 @@ void CMissionScript::RevertStaticCam()
     if (ship != nullptr)
     {
         MissionDirectiveList directives;
-        RefHandle<CObjListDirective> directive;
-        CreateObjListDirective(OBJLIST_AVOIDANCE, &directive.Pointer);
-        static_cast<CObjListAvoidance*>(directive.Pointer)->SetAvoidance(true);
-        directives.Items.push_back(directive.Pointer);
-        directive.Pointer->AddRef();
-        ship->SetDirectives(&directives.Items, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
+        RefHandle<CObjListAvoidance> avoidance;
+        avoidance.Adopt(new CObjListAvoidance());
+        avoidance->SetAvoidance(true);
+        directives.emplace_back(avoidance);
+        ship->SetDirectives(&directives, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
     }
     SpacePopSetGcsClampEnabled(false);
 }

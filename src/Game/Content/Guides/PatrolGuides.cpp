@@ -114,23 +114,21 @@ GuideRouteStatus CPatrolRoute::GetStatus()
     }
 }
 
-void CPatrolRoute::AddPointDirective(std::list<CObjListDirective*>* out)
+void CPatrolRoute::AddPointDirective(MissionDirectiveList* out)
 {
-    RefHandle<CObjListDirective> directive;
-    CreateObjListDirective(OBJLIST_GOTO_VEC, &directive.Pointer);
-    CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(directive.Pointer);
-    objListGotoVec->SetDestination(m_Path->Points[m_NextPoint], PATROL_POINT_RANGE, -1.0f, 0, false, false);
-    objListGotoVec->Op.FlyThrough = 1;
-    objListGotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
-    out->push_back(directive.Pointer);
-    directive->AddRef();
+    RefHandle<CObjListGotoVec> gotoVec;
+    gotoVec.Adopt(new CObjListGotoVec());
+    gotoVec->SetDestination(m_Path->Points[m_NextPoint], PATROL_POINT_RANGE, -1.0f, 0, false, false);
+    gotoVec->Op.FlyThrough = 1;
+    gotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
+    out->emplace_back(gotoVec);
 }
 
 // The directive of the ship tells which point it was sent to. A new leader that takes over the
 // guide may not have had a directive yet.
 bool CPatrolRoute::IsPointReached() const
 {
-    CObjListDirective* const active = *m_Ship->GetActiveDirectiveSlot();
+    CObjListDirective* const active = m_Ship->GetActiveDirective();
     if (active == nullptr || active->GetType() != OBJLIST_GOTO_VEC)
         return false;
     Vector const& destination = static_cast<CObjListGotoVec*>(active)->Op.Destination;
@@ -143,7 +141,7 @@ bool CPatrolRoute::IsPointReached() const
 }
 
 // Retail: 0x06f0bfe0
-GuideRouteStatus CPatrolRoute::Update(std::list<CObjListDirective*>* out)
+GuideRouteStatus CPatrolRoute::Update(MissionDirectiveList* out)
 {
     if (m_State == PATROL_ROUTE_FLEE)
         m_State = PATROL_ROUTE_GOTO;
@@ -336,7 +334,7 @@ void CCargoScanRoute::Reset()
 {
     ReleaseTarget();
     m_LootIDs.clear();
-    m_Directives.Clear();
+    m_Directives.clear();
     m_LootTimer = -1.0f;
     if (m_State != SCAN_OFF)
         m_State = SCAN_IDLE;
@@ -397,45 +395,31 @@ void CCargoScanRoute::SetShip(CContentNpcShip* ship)
 }
 
 // Retail: 0x06f0ca10
-void CCargoScanRoute::AddTractorBeamDirective(unsigned int targetID,
-                                              std::list<CObjListDirective*>* list)
+void CCargoScanRoute::AddTractorBeamDirective(unsigned int targetID, MissionDirectiveList* list)
 {
-    RefHandle<CObjListDirective> directive;
-    CreateObjListDirective(OBJLIST_TRACTOR_BEAM, &directive.Pointer);
-    CObjListTractorBeam* tractor = static_cast<CObjListTractorBeam*>(directive.Pointer);
+    RefHandle<CObjListTractorBeam> tractor;
+    tractor.Adopt(new CObjListTractorBeam());
     tractor->SetTarget(targetID);
     tractor->SetOpPriority(pub::AI::DIR_PRI_NONE);
-    list->push_back(directive.Pointer);
-    directive->AddRef();
+    list->emplace_back(tractor);
 }
 
 // Retail: 0x06f0cad0
-void CCargoScanRoute::AddGotoShipDirective(unsigned int targetID,
-                                           std::list<CObjListDirective*>* list)
+void CCargoScanRoute::AddGotoShipDirective(unsigned int targetID, MissionDirectiveList* list)
 {
-    RefHandle<CObjListDirective> directive;
-    CreateObjListDirective(OBJLIST_GOTO_SHIP, &directive.Pointer);
-    CObjListGotoShip* objListGotoShip = static_cast<CObjListGotoShip*>(directive.Pointer);
-    objListGotoShip->SetTarget(targetID, LOOT_GOTO_RANGE, -1.0f);
-    objListGotoShip->Op.Priority = pub::AI::DIR_PRI_NONE;
-    list->push_back(directive.Pointer);
-    directive->AddRef();
+    RefHandle<CObjListGotoShip> gotoShip;
+    gotoShip.Adopt(new CObjListGotoShip());
+    gotoShip->SetTarget(targetID, LOOT_GOTO_RANGE, -1.0f);
+    gotoShip->Op.Priority = pub::AI::DIR_PRI_NONE;
+    list->emplace_back(gotoShip);
     pub::AI::SubmitForcedTarget(m_Ship->SpaceObjID, targetID);
 }
 
 // Retail: 0x06f0dbd0
-GuideRouteStatus CCargoScanRoute::Update(std::list<CObjListDirective*>* out)
+GuideRouteStatus CCargoScanRoute::Update(MissionDirectiveList* out)
 {
-    for (CObjListDirective* directive : *out)
-        directive->Release();
-    out->clear();
-    if (out != &m_Directives.Items)
-        *out = m_Directives.Items;
-    for (CObjListDirective* directive : *out)
-        directive->AddRef();
-    for (CObjListDirective* directive : m_Directives.Items)
-        directive->Release();
-    m_Directives.Items.clear();
+    *out = m_Directives;
+    m_Directives.clear();
     return GetStatus();
 }
 
@@ -711,13 +695,11 @@ void CCargoScanRoute::SelectScanCargo(EquipDescVector* cargo)
 
 void CCargoScanRoute::AddTrailDirective()
 {
-    RefHandle<CObjListDirective> directive;
-    CreateObjListDirective(OBJLIST_TRAIL, &directive.Pointer);
-    CObjListTrail* trail = static_cast<CObjListTrail*>(directive.Pointer);
+    RefHandle<CObjListTrail> trail;
+    trail.Adopt(new CObjListTrail());
     trail->SetTarget(m_TargetID, (float)m_ScanRange);
     trail->SetOpPriority(pub::AI::DIR_PRI_LOW);
-    m_Directives.Items.push_back(directive.Pointer);
-    directive->AddRef();
+    m_Directives.emplace_back(trail);
 }
 
 bool CCargoScanRoute::ScanTarget()
@@ -860,9 +842,9 @@ bool CCargoScanRoute::RunStep(float deltaSeconds)
         if (m_LootIDs.empty())
             return false;
         if (m_State == SCAN_TRACTORING)
-            AddTractorBeamDirective(m_LootIDs[0], &m_Directives.Items);
+            AddTractorBeamDirective(m_LootIDs[0], &m_Directives);
         else
-            AddGotoShipDirective(m_LootIDs[0], &m_Directives.Items);
+            AddGotoShipDirective(m_LootIDs[0], &m_Directives);
         return false;
     }
     case SCAN_HOSTILE:
@@ -936,12 +918,12 @@ void CPatrolGuide::Start()
         case PATROL_GUIDE_ROUTE:
         {
             MissionDirectiveList next;
-            if (m_Route->Update(&next.Items) == GUIDE_ROUTE_FINISHED)
+            if (m_Route->Update(&next) == GUIDE_ROUTE_FINISHED)
             {
                 m_State = PATROL_GUIDE_DOCK;
                 continue;
             }
-            m_Ship->SetDirectives(&next.Items, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
+            m_Ship->SetDirectives(&next, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
             return;
         }
         case PATROL_GUIDE_DOCK:
@@ -986,10 +968,10 @@ void CPatrolGuide::Start()
         case PATROL_GUIDE_SCAN:
         {
             MissionDirectiveList next;
-            if (m_Scanner->Update(&next.Items) == GUIDE_ROUTE_BUSY)
+            if (m_Scanner->Update(&next) == GUIDE_ROUTE_BUSY)
             {
-                if (!next.Items.empty())
-                    m_Ship->SetDirectives(&next.Items, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
+                if (!next.empty())
+                    m_Ship->SetDirectives(&next, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
                 return;
             }
             m_State = PATROL_GUIDE_ROUTE;
