@@ -8,11 +8,9 @@
 #include "PacketClassesInternal.h"
 #include "Server/IServer.h"
 
-#include <list>
-
-// The packets that carry one argument itself, a record or a number, use the general Fill of
-// CLocalPacket. So do those with a PayloadClient record of several arguments; IServerImpl makes
-// the record. The texts of the arguments must not be null; the record copies them.
+// Most packets use the general Fill of CLocalPacket: they carry the one argument of their method, or
+// a PayloadClient record that IServerImpl makes from several. A text argument must not be null; the
+// record copies it.
 
 inline void Fill(CRPCCharacterIDPacket& packet, const CharacterID& charID)
 {

@@ -1,6 +1,6 @@
-// The channel 3 packets (client to server): the Fill function of each (PayloadChannel3Internal.h)
-// stores the arguments of IServerImpl's method, the Deliver function calls the IServer of
-// Server.dll. RPCDispatchToServer hands the packets of channels 1 and 3 to the server.
+// The channel 3 packets (client to server): the Deliver functions and the table that call the
+// IServer of Server.dll with the arguments that the packets hold. RPCDispatchToServer hands the
+// packets of channels 1 and 3 to the server.
 //
 // Retail: rpclocal.dll, the channel-3 packet types and Network\FLServerPacketHandler.cpp.
 
@@ -8,25 +8,16 @@
 #include "CodecInternal.h"
 #include "PacketClassesInternal.h"
 #include "ContainersInternal.h"
-#include "Server/Pub.h"
 #include "Server/IServer.h"
-#include "Decomp/BitCast.h"
-#include "Common/Object.h"
+#include "Common/EquipDesc.h"
 
-#include <cstring>
-#include <list>
-#include <new>
-
-// A value that the packet carries wider or narrower than the argument is cut or widened without a
-// test. GFREQUESTSHIPINFO is registered, but nothing sends it and it has no codec.
+// GFREQUESTSHIPINFO is registered, but nothing sends it and it has no codec.
 //
 // RPC/Packet.h lists the packets and their numbers.
 
 // Helpers local to this file.
 namespace
 {
-    // Delivery functions for several packets.
-
     // The packets that carry the argument of a method that takes the session last.
     template<typename PacketType, auto Method>
     void DeliverRecordWithSession(const PacketType& packet, IServer* server, unsigned int sessionID)
@@ -34,27 +25,20 @@ namespace
         (server->*Method)(packet.Wire, sessionID);
     }
 
-    template<typename PacketType, void (IServer::*Method)(unsigned int)>
+    // The packets without an argument.
+    template<typename PacketType, auto Method>
     void DeliverSession(const PacketType&, IServer* server, unsigned int sessionID)
     {
         (server->*Method)(sessionID);
     }
-} // namespace
 
-// Helpers local to this file.
-namespace
-{
     // sendEmpty is not sent; the server gets false.
     void DeliverCharacterInfoReq(const CClientRequestCharInfoPacket&, IServer* server,
                                  unsigned int sessionID)
     {
         server->CharacterInfoReq(sessionID, false);
     }
-} // namespace
 
-// Helpers local to this file.
-namespace
-{
     void DeliverBaseInfoRequest(const CClientRequestBaseInfoPacket& packet,
                                 IServer* server, unsigned int sessionID)
     {
@@ -68,22 +52,14 @@ namespace
         const PayloadClientInfoRequest& wire = packet.Wire;
         server->LocationInfoRequest(wire.ID, sessionID, wire.Full);
     }
-} // namespace
 
-// Helpers local to this file.
-namespace
-{
     void DeliverMissionResponse(const CClientMissionResponsePacket& packet,
                                 IServer* server, unsigned int sessionID)
     {
         const PayloadClientMissionResponse& wire = packet.Wire;
         server->MissionResponse(wire.OfferID, wire.OfferKind, wire.Accepted, sessionID);
     }
-} // namespace
 
-// Helpers local to this file.
-namespace
-{
     void DeliverReqAddItem(const CClientRequestAddItemPacket& packet, IServer* server,
                            unsigned int sessionID)
     {
@@ -91,11 +67,7 @@ namespace
         server->ReqAddItem(wire.ArchID, wire.Hardpoint.c_str(), wire.Count, wire.Health,
                            wire.Mounted, sessionID);
     }
-} // namespace
 
-// Helpers local to this file.
-namespace
-{
     void DeliverReqModifyItem(const CClientRequestModifyItemPacket& packet,
                               IServer* server, unsigned int sessionID)
     {
@@ -103,32 +75,20 @@ namespace
         server->ReqModifyItem(wire.EquipID, wire.Hardpoint.c_str(), wire.Count, wire.Health,
                               wire.Mounted, sessionID);
     }
-} // namespace
 
-// Helpers local to this file.
-namespace
-{
     void DeliverReqRemoveItem(const CClientRequestRemoveItemPacket& packet,
                               IServer* server, unsigned int sessionID)
     {
         const PayloadClientReqRemoveItem& wire = packet.Wire;
         server->ReqRemoveItem(wire.EquipID, wire.Count, sessionID);
     }
-} // namespace
 
-// Helpers local to this file.
-namespace
-{
     void DeliverSaveGame(const CClientSaveGamePacket& packet, IServer* server,
                          unsigned int sessionID)
     {
         server->SaveGame(packet.Wire.CharID, packet.Wire.Description.c_str(), sessionID);
     }
-} // namespace
 
-// Helpers local to this file.
-namespace
-{
     void DeliverMineAsteroid(const CClientMineAsteroidPacket& packet, IServer* server,
                              unsigned int sessionID)
     {
@@ -136,40 +96,21 @@ namespace
         server->MineAsteroid(wire.SystemID, wire.Position, wire.LootID, wire.SecondaryLoot,
                              wire.Quantity, sessionID);
     }
-} // namespace
 
-// data and size are not tested.
-void Fill(CClientTradeResponsePacket& packet, const unsigned char* data, int size)
-{
-    packet.Wire.Size = (unsigned int)size;
-    packet.Wire.Buffer = RPCCopyBlock(data, (unsigned int)size);
-}
-
-// Helpers local to this file.
-namespace
-{
     void DeliverTradeResponse(const CClientTradeResponsePacket& packet,
                               IServer* server, unsigned int sessionID)
     {
         const PayloadClientBlob& wire = packet.Wire;
         server->TradeResponse(static_cast<const unsigned char*>(wire.Buffer), (int)wire.Size, sessionID);
     }
-} // namespace
 
-// Helpers local to this file.
-namespace
-{
     void DeliverSPScanCargo(const CClientCargoScanPacket& packet, IServer* server,
                             unsigned int sessionID)
     {
         const PayloadClientScanCargo& wire = packet.Wire;
         server->SPScanCargo(wire.ScannerID, wire.TargetID, sessionID);
     }
-} // namespace
 
-// Helpers local to this file.
-namespace
-{
     void DeliverRequestEvent(const CClientRequestEventPacket& packet,
                              IServer* server, unsigned int sessionID)
     {
@@ -185,22 +126,14 @@ namespace
         server->RequestCancel((RequestEventType)wire.EventType, wire.ShipID, wire.TargetID,
                               wire.UnusedValue, sessionID);
     }
-} // namespace
 
-// Helpers local to this file.
-namespace
-{
     void DeliverCommComplete(const CClientCommCompletePacket& packet, IServer* server,
                              unsigned int)
     {
         const PayloadClientCommComplete& wire = packet.Wire;
         server->CommComplete(wire.SenderID, wire.ReceiverID, wire.MsgID, wire.Result);
     }
-} // namespace
 
-// Helpers local to this file.
-namespace
-{
     void DeliverLaunchComplete(const CClientLaunchCompletePacket& packet,
                                IServer* server, unsigned int)
     {
@@ -214,21 +147,13 @@ namespace
         const PayloadClientJumpInComplete& wire = packet.Wire;
         server->JumpInComplete(wire.SystemID, wire.ShipID);
     }
-} // namespace
 
-// Helpers local to this file.
-namespace
-{
     void DeliverHail(const CClientHailPacket& packet, IServer* server, unsigned int)
     {
         const PayloadClientHail& wire = packet.Wire;
         server->Hail(wire.ShipID, wire.TargetID, wire.SystemID);
     }
-} // namespace
 
-// Helpers local to this file.
-namespace
-{
     void DeliverSPRequestInvincibility(const CClientRequestInvincibilityPacket& packet,
                                        IServer* server, unsigned int sessionID)
     {
@@ -273,7 +198,36 @@ namespace
     {
         ReportDebugPacket(__LINE__, "FLPACKET_CLIENT_DBGRELOCATE_SHIP encountered in Final Release mode");
     }
+
+    // The server takes the list as the complete equipment or cargo of the ship.
+    EquipDescList ToEquipDescList(const RPCEquipWireList& equipment)
+    {
+        EquipDescList list;
+        equipment.ApplyTo(list, false);
+        return list;
+    }
+
+    // Retail: 0x06d87ec0
+    void DeliverReqEquipment(const CClientRequestEquipmentPacket& packet, IServer* server,
+                             unsigned int sessionID)
+    {
+        server->ReqEquipment(ToEquipDescList(packet.Wire), sessionID);
+    }
+
+    // Retail: 0x06d880a0
+    void DeliverReqCargo(const CClientRequestCargoPacket& packet, IServer* server,
+                         unsigned int sessionID)
+    {
+        server->ReqCargo(ToEquipDescList(packet.Wire), sessionID);
+    }
 } // namespace
+
+// data and size are not tested.
+void Fill(CClientTradeResponsePacket& packet, const unsigned char* data, int size)
+{
+    packet.Wire.Size = (unsigned int)size;
+    packet.Wire.Buffer = RPCCopyBlock(data, (unsigned int)size);
+}
 
 // Internal items are sent without a hardpoint name.
 void Fill(CClientRequestEquipmentPacket& packet, const EquipDescList& equipment)
@@ -285,41 +239,6 @@ void Fill(CClientRequestCargoPacket& packet, const EquipDescList& cargo)
 {
     packet.Wire.AddItems(cargo, HardpointRule::SKIP_INTERNAL, false);
 }
-
-// Helpers local to this file.
-namespace
-{
-    // The server takes the list as the complete equipment or cargo of the ship.
-    void DeliverReqEquipmentCommon(const RPCEquipWireList& equipment, IServer* server,
-                                   unsigned int sessionID, bool cargo)
-    {
-        EquipDescList list;
-        equipment.ApplyTo(list, false);
-
-        if (cargo)
-        {
-            server->ReqCargo(list, sessionID);
-        }
-        else
-        {
-            server->ReqEquipment(list, sessionID);
-        }
-    }
-
-    // Retail: 0x06d87ec0
-    void DeliverReqEquipment(const CClientRequestEquipmentPacket& packet, IServer* server,
-                             unsigned int sessionID)
-    {
-        DeliverReqEquipmentCommon(packet.Wire, server, sessionID, false);
-    }
-
-    // Retail: 0x06d880a0
-    void DeliverReqCargo(const CClientRequestCargoPacket& packet, IServer* server,
-                         unsigned int sessionID)
-    {
-        DeliverReqEquipmentCommon(packet.Wire, server, sessionID, true);
-    }
-} // namespace
 
 // In the order of the opcodes.
 const RPCServerBoundCodec CLIENT_PACKET_CODECS[] = {
