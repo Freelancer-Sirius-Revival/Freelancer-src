@@ -37,13 +37,13 @@ namespace
             else if (reader.IsValue("damage_notification"))
             {
                 CollisionGroupDamageNotification notification;
-                notification.NNVoiceMsgID = CreateNicknameID(reader.GetValueString(0));
+                notification.NNVoiceMsgID = (VoiceLineID)CreateNicknameID(reader.GetValueString(0));
                 notification.RelativeHealth = reader.GetValueFloat(1);
                 type.DamageNotifications.push_back(notification);
             }
             else if (reader.IsValue("destruction_notification"))
             {
-                type.DestructionNNVoiceMsgID = CreateNicknameID(reader.GetValueString(0));
+                type.DestructionNNVoiceMsgID = (VoiceLineID)CreateNicknameID(reader.GetValueString(0));
             }
         }
         s_CollisionGroupTypes.push_back(type);

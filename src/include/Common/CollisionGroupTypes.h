@@ -8,14 +8,15 @@
 #pragma once
 
 #include "Exports.h"
+#include "IDTypes.h"
 
 #include <vector>
 
 // One damage_notification line.
 struct CollisionGroupDamageNotification
 {
-    unsigned NNVoiceMsgID;    // CreateID of an NNVoice message
-    float RelativeHealth;  // plays when the group falls below this share of its hit points, 0 to 1
+    VoiceLineID NNVoiceMsgID;  // an NNVoice message
+    float RelativeHealth;      // plays when the group falls below this share of its hit points, 0 to 1
 };
 
 // One [CollisionGroupType] section.
@@ -24,7 +25,7 @@ struct CollisionGroupType
     unsigned NicknameID;  // CreateID of the nickname, which ignores case
     int IDsName;
     std::vector<CollisionGroupDamageNotification> DamageNotifications;  // in file order
-    unsigned DestructionNNVoiceMsgID;  // CreateID of an NNVoice message, 0: none
+    VoiceLineID DestructionNNVoiceMsgID;  // an NNVoice message, NO_LINE_ID: none
 };
 
 COMMON_API void __cdecl CollisionGroupTypesLoad(const char* path);

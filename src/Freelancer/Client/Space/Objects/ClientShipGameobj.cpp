@@ -13,6 +13,7 @@
 #include "DALib/DALib.h"
 #include "Space/Effects/CliLauncher.h"
 #include "Common/CliArch.h"
+#include "Common/CollisionGroupTypes.h"
 #include "Debris.h"
 #include "Space/Effects/ClientEquipFX.h"
 #include "Space/Effects/Action_Explode.h"
@@ -80,8 +81,6 @@
 namespace
 {
     constexpr double RAND_SCALE = 1.0 / 32768.0;
-    // Below this health of an engine the voice warns.
-    constexpr double ENGINE_CRITICAL_HEALTH = 0.05;
     // Seconds.
     constexpr float JUMP_MAX_STEP_SECONDS = 0.1f;
     // Seconds after the arrival.
@@ -103,7 +102,6 @@ namespace
 
     const VoiceLineID SHIP_VOICE_CARGO_EXPIRED_ID = (VoiceLineID)CreateNicknameID("cargo_expired");
     const VoiceLineID SHIP_VOICE_WEAPON_EXPIRED_ID = (VoiceLineID)CreateNicknameID("weapon_expired");
-    const VoiceLineID SHIP_VOICE_ENGINE_CRITICAL_ID = (VoiceLineID)CreateNicknameID("engine_critical");
     const VoiceLineID SHIP_VOICE_HULL_BREACH_ID = (VoiceLineID)CreateNicknameID("hull_breach_imminent");
     const VoiceLineID SHIP_VOICE_DANGER_ID = (VoiceLineID)CreateNicknameID("danger");
     const VoiceLineID SHIP_VOICE_ENTERING_SUN_CORONA_ID =
@@ -287,14 +285,52 @@ void CClientShipGameobj::PlayCargoJettisonSound()
         PlayBaySurfaceSound(this, &g_GameConsts.SndCargoJettisoned);
 }
 
+// Helpers local to this file.
 namespace
 {
-    const unsigned ENGINE_GROUP_TYPE_MASK =
-        Archetype::CollisionGroup::GROUP_TYPE_ENGINE | Archetype::CollisionGroup::GROUP_TYPE_PORT_ENGINE |
-        Archetype::CollisionGroup::GROUP_TYPE_MIDDLE_ENGINE |
-        Archetype::CollisionGroup::GROUP_TYPE_STARBOARD_ENGINE |
-        Archetype::CollisionGroup::GROUP_TYPE_TOP_ENGINE |
-        Archetype::CollisionGroup::GROUP_TYPE_BOTTOM_ENGINE;
+    // Plays the damage_notification whose share of the hit points the latest hit crossed, the lowest
+    // one if it crossed several. The original plays "engine_critical" for the six engine types at
+    // every hit below 0.05.
+    void NotifyGroupDamage(const ArchGroup& group)
+    {
+        const CollisionGroupType* const type = CollisionGroupTypeFind(group.GetCollisionGroupType());
+        if (type == nullptr)
+            return;
+
+        const double health = group.GetRelativeHealth();
+        const double previousHealth = group.GetPreviousHitPoints() / group.GetMaxHitPoints();
+        const CollisionGroupDamageNotification* lowest = nullptr;
+        for (const CollisionGroupDamageNotification& notification : type->DamageNotifications)
+        {
+            if (!(health < notification.RelativeHealth) || previousHealth < notification.RelativeHealth)
+                continue;
+            if (lowest == nullptr || notification.RelativeHealth < lowest->RelativeHealth)
+                lowest = &notification;
+        }
+        if (lowest != nullptr)
+            NNVoiceEnqueue(lowest->NNVoiceMsgID, false);
+    }
+
+    // Plays the destruction_notification of the groups that the damage destroys. The damage must not be
+    // applied yet, while the groups are still alive.
+    void NotifyGroupDestruction(CEqObj& eqObj, const DamageList& damage)
+    {
+        // Not when the ship itself is lost.
+        if (damage.Destroyed || !(eqObj.GetHitPts() > 0.0f))
+            return;
+
+        for (const DamageEntry& entry : damage.Entries)
+        {
+            if (entry.Fate == DamageEntry::SubObjFate::NONE || !SubObjectID::IsArchGroupID(entry.SubObjID))
+                continue;
+            const ArchGroup* const group = eqObj.GetArchGroups().FindByID(entry.SubObjID);
+            if (group == nullptr || group->IsDead())
+                continue;
+            const CollisionGroupType* const type = CollisionGroupTypeFind(group->GetCollisionGroupType());
+            if (type != nullptr && type->DestructionNNVoiceMsgID != NO_LINE_ID)
+                NNVoiceEnqueue(type->DestructionNNVoiceMsgID, false);
+        }
+    }
 } // namespace
 
 // Retail: 0x00545670
@@ -318,13 +354,8 @@ void CClientShipGameobj::Notify(Event code, void* param)
         if (!IsPlayerShip())
             break;
         const ArchGroup* const group = static_cast<ArchGroup*>(param);
-        if (group == nullptr)
-            break;
-        if ((group->GetCollisionGroupType() & ENGINE_GROUP_TYPE_MASK) == 0)
-            break;
-        if (group->GetRelativeHealth() >= ENGINE_CRITICAL_HEALTH)
-            break;
-        NNVoiceEnqueue(SHIP_VOICE_ENGINE_CRITICAL_ID, false);
+        if (group != nullptr)
+            NotifyGroupDamage(*group);
         break;
     }
     default:
@@ -789,6 +820,9 @@ void CClientShipGameobj::ApplyDamageList(const DamageList& damage)
         if (behavior != nullptr)
             behavior->UpdateCurrentBehaviorCruise(false);
     }
+
+    if (this == GetPlayerObjRW())
+        NotifyGroupDestruction(*ObjectCast<CEqObj>(m_Object, CObject::CLASS_SHIP), damage);
 
     CClientEquippedObj::ApplyDamageList(damage);
 

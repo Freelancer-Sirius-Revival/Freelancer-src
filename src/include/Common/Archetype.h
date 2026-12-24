@@ -319,31 +319,9 @@ namespace Archetype
         CollisionGroup* Next;
         unsigned short ID;
         CacheString ObjName;                          // "obj"
-        // The values of the "type" key.
-        enum GroupType : unsigned
-        {
-            GROUP_TYPE_NONE = 0,   // damage that is not for a collision group
-            GROUP_TYPE_FIN = 0x2,
-            GROUP_TYPE_TOP_FIN = 0x4,
-            GROUP_TYPE_PORT_FIN = 0x8,
-            GROUP_TYPE_STARBOARD_FIN = 0x10,
-            GROUP_TYPE_PORT_WING = 0x20,
-            GROUP_TYPE_STARBOARD_WING = 0x40,
-            GROUP_TYPE_MIDDLE_WING = 0x80,
-            GROUP_TYPE_ENGINE = 0x100,
-            GROUP_TYPE_PORT_ENGINE = 0x200,
-            GROUP_TYPE_MIDDLE_ENGINE = 0x400,
-            GROUP_TYPE_STARBOARD_ENGINE = 0x800,
-            GROUP_TYPE_TOP_ENGINE = 0x1000,
-            GROUP_TYPE_BOTTOM_ENGINE = 0x2000,
-            GROUP_TYPE_SPOILER = 0x4000,
-            GROUP_TYPE_TAIL = 0x8000,
-            GROUP_TYPE_PORT_SIDE_PANEL = 0x10000,
-            GROUP_TYPE_STARBOARD_SIDE_PANEL = 0x20000,
-            GROUP_TYPE_PORT_ARM = 0x40000,
-            GROUP_TYPE_STARBOARD_ARM = 0x80000,
-        };
-        unsigned Type;                                // GroupType, or 1 without a known "type"
+        // The "type" key, a nickname of collision_groups.ini. The original stores one bit for each of 19
+        // fixed names.
+        IDString Type;
         int HitPts;
         bool Separable;
         bool DestroyParent;

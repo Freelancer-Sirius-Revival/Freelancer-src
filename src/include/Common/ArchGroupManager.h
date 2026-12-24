@@ -51,7 +51,10 @@ public:
     int InstDepthInGroup(long instIndex) const;
     float GetHitPoints() const;
     void SetHitPoints(float newHitPts);
+    // Before the latest SetHitPoints, for the listeners of ARCH_GROUP_DAMAGED. Not in the original.
+    float GetPreviousHitPoints() const;
     double GetMaxHitPoints() const;
+    // The id of the group's type in collision_groups.ini, 0 without one.
     unsigned GetCollisionGroupType() const;
     // The caller takes over the reference.
     CObject* RetrieveDestroyedObj();
@@ -99,6 +102,7 @@ private:
     const Archetype::CollisionGroup* m_Arch;
     int m_RootIndex;                              // -1 for none
     float m_HitPts;
+    float m_PreviousHitPts;
     State m_State;
     DamageEntry::SubObjFate m_Fate;
     CObject* m_DestroyedObj;
