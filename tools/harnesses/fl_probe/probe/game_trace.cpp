@@ -242,6 +242,15 @@ int __cdecl HookSendComm(unsigned int sender, unsigned int target, unsigned int 
 // Ships that got a directive, sampled by the trace_positions option (at most 16).
 std::vector<unsigned int> g_TracedShips;
 
+// The directives of OpType (src/include/Common/PubTypes.h), from 3 on.
+const char* DirectiveName(unsigned int opType) {
+    constexpr const char* kNames[] = {
+        "goto", "follow", "trail", "strafe", "face", "ram", "tractor_beam", "evade", "drastic_evade", "delay",
+        "dock", "launch", "instant_tradelane", "formation", "guide", "wait_for_ship", "wait_for_player_maneuver",
+        "idle", "cancel"};
+    return opType >= 3 && opType - 3 < std::size(kNames) ? kNames[opType - 3] : "other";
+}
+
 int __cdecl HookSubmitDirective(unsigned int ship, void* op) {
     if (g_TracedShips.size() < 16 &&
         std::find(g_TracedShips.begin(), g_TracedShips.end(), ship) == g_TracedShips.end()) {
@@ -259,10 +268,11 @@ int __cdecl HookSubmitDirective(unsigned int ship, void* op) {
     unsigned int laneWords[6] = {};
     const bool haveLane = haveOp && words[1] == 15 && ReadDwordsGuarded(op, laneWords, 6);
     const int result = g_OrigSubmitDirective(ship, op);
+    const std::string kind = DirectiveName(haveOp ? words[1] : ~0u);
     char msg[512];
     int len = std::snprintf(msg, sizeof(msg),
-                            "\"event\":\"submit_directive\",\"frame\":%d,\"ship_id\":%u,\"op_type\":%d,\"priority\":%u,\"result\":%d",
-                            g_TotalFrames, ship, haveOp ? static_cast<int>(words[1]) : -1,
+                            "\"event\":\"submit_directive\",\"kind\":\"%s\",\"frame\":%d,\"ship_id\":%u,\"op_type\":%d,\"priority\":%u,\"result\":%d",
+                            kind.c_str(), g_TotalFrames, ship, haveOp ? static_cast<int>(words[1]) : -1,
                             haveOp ? words[2] : 0u, result);
     if (haveGoto) {
         float f[0x68 / 4];
@@ -278,6 +288,7 @@ int __cdecl HookSubmitDirective(unsigned int ship, void* op) {
     (void)len;
     WriteGameEvent(msg);
     CountGameEvent("submit_directive");
+    CountGameEvent("submit_directive." + kind);
     if (haveLane) {
         char laneMsg[384];
         std::snprintf(laneMsg, sizeof(laneMsg),

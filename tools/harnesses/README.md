@@ -213,7 +213,7 @@ Events that scenarios check most. `wait_event` can wait for the events marked wi
 | `mission_message`* | `type` (`failure`, `success`, `objective`, `history` and others), `text_id`, `text_id_hex`; also counted as `mission_message.<type>` |
 | `npc_goto`* | A goto order for the ship of a marker `npc_route`. Counted only. |
 | `send_comm`* | `sender`, `target`, `voice`, `line_count`, `first_line`, `line_ids`, `duration` |
-| `submit_directive`* | `ship_id`, `op_type`, `priority`, `result`; for a goto `goto_kind`, `dest`, `max_speed`, `tether_object`, `tether_near`, `tether_far` |
+| `submit_directive`* | `ship_id`, `kind` (the name of the order), `op_type`, `priority`, `result`; for a goto `goto_kind`, `dest`, `max_speed`, `tether_object`, `tether_near`, `tether_far`; also counted as `submit_directive.<kind>` |
 | `instant_tradelane`* | `ship_id`, `lane_id`, `exit_ring` (the next ring), `lane_speed_bits`, `lane_speed_hex` (the spawn offset in metres as float bits), `result` |
 | `set_timer`* | `controller`, `timer_id`, `user_data`, `timeout` |
 | `positions` | Player ship and ships with a directive (`trace_positions`); `npc_comm` with `muted` and `lines_left` (`trace_npc_comm`) |
