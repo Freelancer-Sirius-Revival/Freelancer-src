@@ -990,12 +990,7 @@ void __cdecl NameFormationBlocks(std::list<ContentNpcShipParams>* blocks,
         if (BuildNpcName(formation->Faction, &request, &name, true))
         {
             ApplyNpcShipFaction(formation->Faction, name.Gender, &*block);
-            if (block->ReputationHandle != nullptr)
-            {
-                block->ReputationHandle->Release();
-                block->ReputationHandle = nullptr;
-            }
-            CreateNpcNameReputation(&name, &block->ReputationHandle);
+            CreateNpcNameReputation(&name, block->ReputationHandle.GetAddress());
         }
         if (block == blocks->begin())
         {

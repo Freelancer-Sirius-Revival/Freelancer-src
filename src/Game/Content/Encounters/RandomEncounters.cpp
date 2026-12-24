@@ -264,10 +264,7 @@ bool CRandEncParams::SpawnFormation(Transform const& placement, int count,
                 ApplyNpcShipFaction((unsigned int)AttackerRep, name.Gender,
                                     &params);
                 ApplyNpcShipArch(&params, arch, nullptr, nullptr);
-                if (params.ReputationHandle != nullptr)
-                    params.ReputationHandle->Release();
-                params.ReputationHandle = nullptr;
-                CreateNpcNameReputation(&name, &params.ReputationHandle);
+                CreateNpcNameReputation(&name, params.ReputationHandle.GetAddress());
             }
             params.Level = arch->Level;
         }
@@ -787,12 +784,7 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const& placement, int count,
                 ApplyNpcShipFaction((unsigned int)AttackerRep, name.Gender, &params);
                 ApplyNpcShipArch(&params, arch, &PilotID, nullptr);
                 params.PilotPersonality.JobParams.ScanChance = 1.0f;
-                if (params.ReputationHandle != nullptr)
-                {
-                    params.ReputationHandle->Release();
-                    params.ReputationHandle = nullptr;
-                }
-                CreateNpcNameReputation(&name, &params.ReputationHandle);
+                CreateNpcNameReputation(&name, params.ReputationHandle.GetAddress());
             }
             params.Level = arch->Level;
         }

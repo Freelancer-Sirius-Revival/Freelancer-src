@@ -1610,21 +1610,11 @@ namespace
                 NpcNameRequest request;
                 BuildNpcName(ship.Npc.Affiliation, &request, &name, true);
             }
-            if (params->ReputationHandle != nullptr)
-            {
-                params->ReputationHandle->Release();
-                params->ReputationHandle = nullptr;
-            }
-            CreateNpcNameReputation(&name, &params->ReputationHandle);
+            CreateNpcNameReputation(&name, params->ReputationHandle.GetAddress());
         }
         else
         {
-            if (params->ReputationHandle != nullptr)
-            {
-                params->ReputationHandle->Release();
-                params->ReputationHandle = nullptr;
-            }
-            CreateMsnNpcReputation(&ship.Npc, &params->ReputationHandle);
+            CreateMsnNpcReputation(&ship.Npc, params->ReputationHandle.GetAddress());
         }
         return name.Gender;
     }

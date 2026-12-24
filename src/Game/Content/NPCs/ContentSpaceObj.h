@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "Core/ContentRef.h"
 #include "Common/INIReader.h"
 #include "Common/Csys.h"
 #include "Common/FixedString.h"
@@ -17,7 +18,7 @@ struct CSystemInfo;
 
 struct ContentSpaceObjParams
 {
-    CContentPlayerStateBase* ReputationHandle = nullptr;
+    RefHandle<CContentPlayerStateBase> ReputationHandle;
     CContentBase* Base = nullptr;
     FixedString<0x30> Nickname;
     CSystemInfo* System = nullptr;
@@ -25,7 +26,6 @@ struct ContentSpaceObjParams
     int HitPoints = -1;
 
     ContentSpaceObjParams();
-    // Releases ReputationHandle.
     ~ContentSpaceObjParams();
     ContentSpaceObjParams(ContentSpaceObjParams const& other);
     ContentSpaceObjParams& operator=(ContentSpaceObjParams const&) = delete;
@@ -86,7 +86,7 @@ public:
     bool FindOrAllocAttacker(unsigned int victimID, SpaceObjAttacker** out);
 
     unsigned int SpaceObjID;
-    CContentPlayerStateBase* ReputationHandle;            // the derived classes release it
+    RefHandle<CContentPlayerStateBase> ReputationHandle;
 
     CContentBase* Base;
 

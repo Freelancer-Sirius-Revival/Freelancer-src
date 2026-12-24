@@ -47,15 +47,10 @@ namespace
             BuildNpcName(npc.Affiliation, &request, &name, false);
         }
 
-        if (params.ReputationHandle != nullptr)
-        {
-            params.ReputationHandle->Release();
-            params.ReputationHandle = nullptr;
-        }
         if (ship.RandomName)
-            CreateNpcNameReputation(&name, &params.ReputationHandle);
+            CreateNpcNameReputation(&name, params.ReputationHandle.GetAddress());
         else
-            CreateMsnNpcReputation(&npc, &params.ReputationHandle);
+            CreateMsnNpcReputation(&npc, params.ReputationHandle.GetAddress());
     }
 
     // A costume without a head is replaced by one of the faction. The voice is replaced

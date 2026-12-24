@@ -40,7 +40,6 @@ public:
 
     void CombatStateNotification(CSNType type, Uint objectID, Uint targetID) override;
 
-    void DeleteReputationHandle();
     void SubmitPersonalityState(bool submit);
 
 private:

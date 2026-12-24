@@ -133,9 +133,6 @@ CContentNpcShip::CContentNpcShip(ContentNpcShipParams const* params)
     m_PilotID.Clear();
     m_EncounterParamsID.Clear();
 
-    // The base class does not take a reference; the destructor of this class releases one.
-    ReputationHandle->AddRef();
-
     pub::SpaceObj::ShipInfo info = {};
     info.ControllerID = GetControllerID();
     info.SystemID = params->System->GetSystemID();
@@ -221,7 +218,8 @@ CContentNpcShip::CContentNpcShip(ContentNpcShipParams const* params)
 // Retail: 0x06f34680
 CContentNpcShip::~CContentNpcShip()
 {
-    ReputationHandle->Release();
+    // The reputation goes before the guide and the directives.
+    ReputationHandle.Reset();
 }
 
 // Retail: 0x06ea1460
