@@ -274,8 +274,8 @@ void CContentPlayerState::RestartRandomMission(INIReader* reader)
     char missionType[0x3c];
     std::strncpy(missionType, reader->GetValueString(0), sizeof(missionType));
 
-    CRandomMissionLoader* loader = nullptr;
-    CreateRandomMissionLoader(missionType, &loader);
+    RefHandle<CRandomMissionLoader> loader;
+    CreateRandomMissionLoader(missionType, loader.GetAddress());
 
     CRandomMissionData* mission = nullptr;
     if (loader->Load(reader, &mission, m_PlayerID))
@@ -284,7 +284,6 @@ void CContentPlayerState::RestartRandomMission(INIReader* reader)
             "content.dll", missionType, mission, pub::Controller::ABOVE_NORMAL);
         JoinMission(controllerID, m_PlayerID, false, 0);
     }
-    loader->Release();
 }
 
 // Also restarts a saved random mission. The reader returns to its position.

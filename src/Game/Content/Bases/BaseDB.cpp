@@ -93,45 +93,6 @@ CBaseFixture::CBaseFixture()
     Role.Clear();
 }
 
-BaseFixtureList::BaseFixtureList(BaseFixtureList const& other)
-    : Fixtures(other.Fixtures)
-{
-    for (CBaseFixture* fixture : Fixtures)
-        fixture->AddRef();
-}
-
-// Assigning a list to itself empties it.
-// Retail: 0x06f20230
-BaseFixtureList& BaseFixtureList::operator=(BaseFixtureList const& other)
-{
-    Clear();
-    if (this != &other)
-        Fixtures = other.Fixtures;
-    for (CBaseFixture* fixture : Fixtures)
-        fixture->AddRef();
-    return *this;
-}
-
-// Retail: 0x06eacbf0
-BaseFixtureList::~BaseFixtureList()
-{
-    Clear();
-}
-
-void BaseFixtureList::Add(CBaseFixture* fixture)
-{
-    Fixtures.push_back(fixture);
-    fixture->AddRef();
-}
-
-// Retail: 0x06ed2a00
-void BaseFixtureList::Clear()
-{
-    for (CBaseFixture* fixture : Fixtures)
-        fixture->Release();
-    Fixtures.clear();
-}
-
 bool g_BaseMissionTypesInSinglePlayer = true;
 bool g_BaseMissionTypesInMultiplayer = true;
 
@@ -237,7 +198,8 @@ void CContentBase::LoadRoom(INIReader* reader)
         }
         else if (reader->IsValue("fixture"))
         {
-            CBaseFixture* fixture = new CBaseFixture;
+            RefHandle<CBaseFixture> fixture;
+            fixture.Adopt(new CBaseFixture);
             unsigned int npcID = CreateID(reader->GetValueString(0));
             std::map<unsigned int, BaseNpc>::iterator npcIt = Npcs.find(npcID);
             if (npcIt != Npcs.end())
@@ -248,10 +210,9 @@ void CContentBase::LoadRoom(INIReader* reader)
                 {
                     fixture->Fidget = reader->GetValueString(2);
                     fixture->Role = reader->GetValueString(3);
-                    room.Fixtures.Add(fixture);
+                    room.Fixtures.push_back(fixture);
                 }
             }
-            fixture->Release();
         }
     }
     if (IsSetID(room.RoomID))
@@ -600,11 +561,8 @@ void CContentBase::OnPlayerEnter(unsigned int playerID)
 {
     for (BaseRoom& room : Rooms)
     {
-        std::list<CBaseFixture*>& fixtures = room.Fixtures.Fixtures;
-        for (CBaseFixture* placedFixture : fixtures)
+        for (RefHandle<CBaseFixture> const& fixture : room.Fixtures)
         {
-            RefHandle<CBaseFixture> const fixture(placedFixture);
-
             BaseRoomState* state = FindRoomState(room.RoomID);
             if (state != nullptr && FillsFixture(*state, *fixture, playerID))
                 continue;

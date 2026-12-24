@@ -123,27 +123,12 @@ struct CBaseFixture : public CContentRefObject
     FixedString<32> Role;               // "bartender", "trader", ...
 };
 
-// The fixtures of a room, with one reference on each.
-class BaseFixtureList
-{
-public:
-    BaseFixtureList() = default;
-    BaseFixtureList(BaseFixtureList const& other);
-    BaseFixtureList& operator=(BaseFixtureList const& other);
-    ~BaseFixtureList();
-
-    void Add(CBaseFixture* fixture);
-    void Clear();
-
-    std::list<CBaseFixture*> Fixtures;
-};
-
 // One [mRoom].
 struct BaseRoom
 {
     unsigned int RoomID = 0;
     int CharacterDensity = 0;
-    BaseFixtureList Fixtures;
+    std::list<RefHandle<CBaseFixture>> Fixtures;
 };
 
 // "mission_type = type, min, max, weight" of a [BaseFaction]. The type is not read; it is
