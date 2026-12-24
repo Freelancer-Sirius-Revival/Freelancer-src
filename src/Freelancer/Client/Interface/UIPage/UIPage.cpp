@@ -145,14 +145,11 @@ namespace UIPage
     }
 
     // Retail: 0x00594590
-    CPage* CreatePage(UIPageData* data, Transform const* mat, CWin3D* parent)
+    std::unique_ptr<CPage> CreatePage(UIPageData* data, Transform const* mat, CWin3D* parent)
     {
-        CPage* newPage = new CPage();
+        std::unique_ptr<CPage> newPage = std::make_unique<CPage>();
         if (!newPage->Instantiate(data->Entries, parent, mat))
-        {
-            delete newPage;
             return nullptr;
-        }
         return newPage;
     }
 
@@ -160,18 +157,12 @@ namespace UIPage
     CMasterWin::CMasterWin(UIPageData* data)
         : CWin3D()
         , m_PageData(data)
-        , m_PageObject(nullptr)
     {
     }
 
     // Retail: 0x00591ba0
     CMasterWin::~CMasterWin()
     {
-        if (m_PageObject != nullptr)
-        {
-            delete m_PageObject;
-            m_PageObject = nullptr;
-        }
     }
 
     // Retail: 0x0053f330
@@ -221,11 +212,7 @@ namespace UIPage
     // Retail: 0x00591de0
     void CMasterWin::Destroy()
     {
-        if (m_PageObject != nullptr)
-        {
-            delete m_PageObject;
-            m_PageObject = nullptr;
-        }
+        m_PageObject.reset();
         HideAndDeactivate();
         for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
             child->Destroy();

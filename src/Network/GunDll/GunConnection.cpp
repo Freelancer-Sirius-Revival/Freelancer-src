@@ -109,7 +109,6 @@ CGunConnection::CGunConnection()
     m_FlushPosted = false;
     m_ConnectionAttributes = nullptr;
     m_SessionItems = nullptr;
-    m_LastSentItems = nullptr;
 }
 
 // Destroying the session key after its context fails without harm.

@@ -15,7 +15,9 @@
 #include "Text.h"
 #include "GunDll/Protocol.h"
 
+#include <memory>
 #include <new>
+#include <utility>
 
 // Types and helpers local to this file.
 namespace
@@ -102,19 +104,12 @@ namespace
         GunHostData* const data = static_cast<GunHostData*>(dataIn);
         if (old == nullptr)
         {
-            GunAttributeTable* const copy = new (std::nothrow) GunAttributeTable(GunHashName, GunCompareName, nullptr, GUN_TABLE_BUCKETS);
-            if (copy == nullptr)
+            std::unique_ptr<GunAttributeTable> copy(
+                new (std::nothrow) GunAttributeTable(GunHashName, GunCompareName, nullptr, GUN_TABLE_BUCKETS));
+            if (copy == nullptr || copy->CopyFrom(current) < 0)
                 return false;
-            if (copy->CopyFrom(current) < 0)
-            {
-                delete copy;
-                return false;
-            }
             copy->ID = current->ID;
-            if (data->NewItems->Insert(copy))
-                return true;
-            delete copy;
-            return false;
+            return data->NewItems->Insert(std::move(copy));
         }
         if (current == nullptr)
         {
@@ -122,12 +117,12 @@ namespace
             ++data->DelCount;
             return true;
         }
-        GunAttributeTable* const mod = GunAttributeTable::Create(current->ID);
+        std::unique_ptr<GunAttributeTable> mod(GunAttributeTable::Create(current->ID));
         if (mod == nullptr)
             return false;
         GunDiffPass<GunAttribute> pass;
         pass.DiffCallback = &GunDiffAttribute;
-        pass.Context = mod;
+        pass.Context = mod.get();
         pass.Other = old;
         pass.Second = false;
         current->ForEach(GunMatchAttribute, &pass);
@@ -135,14 +130,8 @@ namespace
         pass.Second = true;
         old->ForEach(GunMatchAttribute, &pass);
         if (mod->GetCount() == 0)
-        {
-            delete mod;
             return true;
-        }
-        if (data->Mod->Insert(mod))
-            return true;
-        delete mod;
-        return false;
+        return data->Mod->Insert(std::move(mod));
     }
 
     // Retail: 0x1001c0c0
@@ -164,24 +153,19 @@ namespace
 // Retail: 0x1001b800
 HRESULT GunHostData::Allocate(unsigned long delCapacity)
 {
-    GunItemList* const newList = GunItemList::Create();
+    std::unique_ptr<GunItemList> newList(GunItemList::Create());
     if (newList == nullptr)
         return E_OUTOFMEMORY;
-    GunItemList* const modList = GunItemList::Create();
-    if (modList != nullptr)
-    {
-        int* const delList = static_cast<int*>(GunAlloc((delCapacity + 1) * sizeof(int)));
-        if (delList != nullptr)
-        {
-            Del = delList;
-            NewItems = newList;
-            Mod = modList;
-            return S_OK;
-        }
-    }
-    delete newList;
-    delete modList;
-    return E_OUTOFMEMORY;
+    std::unique_ptr<GunItemList> modList(GunItemList::Create());
+    if (modList == nullptr)
+        return E_OUTOFMEMORY;
+    int* const delList = static_cast<int*>(GunAlloc((delCapacity + 1) * sizeof(int)));
+    if (delList == nullptr)
+        return E_OUTOFMEMORY;
+    Del = delList;
+    NewItems = newList.release();
+    Mod = modList.release();
+    return S_OK;
 }
 
 // Lists that stay empty are freed and set to null.
@@ -235,7 +219,6 @@ HRESULT GunHostData::Compute(GunItemList* old, GunItemList* current)
     return result;
 }
 
-// When a later step fails, m_ConnectionAttributes stays set.
 // Retail: 0x10004790
 long __stdcall CGunConnection::CreateSession(const wchar_t* sessionName)
 {
@@ -245,38 +228,27 @@ long __stdcall CGunConnection::CreateSession(const wchar_t* sessionName)
         return E_INVALIDARG;
     if (m_SessionItems != nullptr)
         return GUN_E_ALREADYINITIALIZED;
-    GunItemList* const items = GunItemList::Create();
+    std::unique_ptr<GunItemList> items(GunItemList::Create());
     if (items == nullptr)
         return E_OUTOFMEMORY;
-    HRESULT result = E_OUTOFMEMORY;
-    GunAttributeTable* const session = GunAttributeTable::Create(0);
-    GunAttributeTable* connection = nullptr;
-    if (session != nullptr)
-    {
-        connection = GunAttributeTable::Create(0);
-        if (connection != nullptr)
-        {
-            result = connection->SetAttribute(GUN_PROP_GAME_V, m_GameVersion);
-            if (result >= 0)
-                result = connection->SetAttributeInt(GUN_PROP_LOCALE, (int)m_Locale);
-            if (result >= 0)
-                result = session->SetAttribute(GUN_PROP_G_NAME, sessionName);
-            if (result >= 0)
-            {
-                if (items->Insert(session))
-                {
-                    m_SessionItems = items;
-                    m_ConnectionAttributes = connection;
-                    ScheduleHostDataFlush();
-                    return result;
-                }
-                result = E_OUTOFMEMORY;
-            }
-        }
-    }
-    delete items;
-    delete session;
-    delete connection;
+    std::unique_ptr<GunAttributeTable> session(GunAttributeTable::Create(0));
+    if (session == nullptr)
+        return E_OUTOFMEMORY;
+    std::unique_ptr<GunAttributeTable> connection(GunAttributeTable::Create(0));
+    if (connection == nullptr)
+        return E_OUTOFMEMORY;
+    HRESULT result = connection->SetAttribute(GUN_PROP_GAME_V, m_GameVersion);
+    if (result >= 0)
+        result = connection->SetAttributeInt(GUN_PROP_LOCALE, (int)m_Locale);
+    if (result >= 0)
+        result = session->SetAttribute(GUN_PROP_G_NAME, sessionName);
+    if (result < 0)
+        return result;
+    if (!items->Insert(std::move(session)))
+        return E_OUTOFMEMORY;
+    m_SessionItems = items.release();
+    m_ConnectionAttributes = connection.release();
+    ScheduleHostDataFlush();
     return result;
 }
 
@@ -308,11 +280,7 @@ long __stdcall CGunConnection::SetProperty(unsigned long itemID, const char* key
 // Retail: 0x10005a90
 void CGunConnection::FreeLastSentHostData()
 {
-    if (m_LastSentItems != nullptr)
-    {
-        delete m_LastSentItems;
-        m_LastSentItems = nullptr;
-    }
+    m_LastSentItems.reset();
 }
 
 // After a failure the data stays marked as changed, but it is sent only after the next change.
@@ -321,7 +289,7 @@ HRESULT __stdcall CGunConnection::SendHostData()
 {
     CGunHostDataMsg message;
     GunHostData* data = nullptr;
-    GunItemList* snapshot = nullptr;
+    std::unique_ptr<GunItemList> snapshot;
     HRESULT result = S_OK;
     if (m_Status == IGunConnection::STATUS_CONNECTED)
     {
@@ -338,15 +306,13 @@ HRESULT __stdcall CGunConnection::SendHostData()
             else
             {
                 data->Clear();
-                data->Compute(m_LastSentItems, snapshot);
+                data->Compute(m_LastSentItems.get(), snapshot.get());
                 result = message.Init(0, data);
                 if (result >= 0)
                     result = SendGunMessage(&message);
                 if (result >= 0)
                 {
-                    delete m_LastSentItems;
-                    m_LastSentItems = snapshot;
-                    snapshot = nullptr;
+                    m_LastSentItems = std::move(snapshot);
                     m_HostDataDirty = false;
                 }
             }
@@ -356,7 +322,6 @@ HRESULT __stdcall CGunConnection::SendHostData()
     {
         FreeLastSentHostData();
     }
-    delete snapshot;
     if (data != nullptr)
     {
         data->Free();
@@ -367,38 +332,24 @@ HRESULT __stdcall CGunConnection::SendHostData()
 
 // GUN_E_INTERNAL when the session has no item 0.
 // Retail: 0x10005d90
-HRESULT __stdcall CGunConnection::CopyHostTables(GunItemList** copy)
+HRESULT __stdcall CGunConnection::CopyHostTables(std::unique_ptr<GunItemList>* copy)
 {
     if (m_SessionItems == nullptr)
         return S_OK;
-    GunItemList* const items = GunItemList::Create();
+    std::unique_ptr<GunItemList> items(GunItemList::Create());
     if (items == nullptr)
         return E_OUTOFMEMORY;
-    HRESULT result;
-    if (!m_SessionItems->ForEach(GunItemList::CopyItem, items))
-    {
-        result = E_FAIL;
-    }
-    else
-    {
-        GunAttributeTable* const session = items->Find(0);
-        if (session == nullptr)
-        {
-            result = GUN_E_INTERNAL;
-        }
-        else
-        {
-            result = m_ConnectionAttributes->ForEach(GunAttributeTable::CopyAttribute, session) ? S_OK : E_FAIL;
-            if (result >= 0)
-                result = session->SetAttributeInt(GUN_PROP_NUM_P, items->GetCount() - 1);
-            if (result >= 0)
-            {
-                *copy = items;
-                return result;
-            }
-        }
-    }
-    delete items;
+    if (!m_SessionItems->ForEach(GunItemList::CopyItem, items.get()))
+        return E_FAIL;
+    GunAttributeTable* const session = items->Find(0);
+    if (session == nullptr)
+        return GUN_E_INTERNAL;
+    if (!m_ConnectionAttributes->ForEach(GunAttributeTable::CopyAttribute, session))
+        return E_FAIL;
+    const HRESULT result = session->SetAttributeInt(GUN_PROP_NUM_P, items->GetCount() - 1);
+    if (result < 0)
+        return result;
+    *copy = std::move(items);
     return result;
 }
 

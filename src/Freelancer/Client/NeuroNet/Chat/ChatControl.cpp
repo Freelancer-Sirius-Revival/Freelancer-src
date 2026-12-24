@@ -532,7 +532,7 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
             continue;
         ChatControlEntry& entry = entries[(size_t)count];
         entry.Key = key;
-        entry.Name = name;
+        entry.Name = name.get();
         entry.Info = ChatControlInfoFor(m_Table, key);
         ++count;
     }
@@ -701,7 +701,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
             continue;
         ChatControlEntry entry;
         entry.Key = key;
-        entry.Name = name;
+        entry.Name = name.get();
         entry.Info = ChatControlInfoFor(m_Table, key);
         if (key == ownKey)
             entries.push_back(entry);

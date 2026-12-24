@@ -18,6 +18,7 @@
 #include <windows.h>
 
 #include <cstddef>
+#include <memory>
 
 class CryptContext;
 class CryptKey;
@@ -88,7 +89,7 @@ public:
     HRESULT __stdcall SendHostData();
     // A copy of the session's items; item 0 also gets the attributes of the connection and NumP,
     // the number of players. Without a session *copy is not written.
-    HRESULT __stdcall CopyHostTables(GunItemList** copy);
+    HRESULT __stdcall CopyHostTables(std::unique_ptr<GunItemList>* copy);
 
     // Sends the text of the message as UTF-8, one transport message.
     HRESULT __stdcall SendGunMessage(CGunMessage* message);
@@ -138,5 +139,5 @@ private:
     GunAttributeTable* m_ConnectionAttributes;    // GameV and Locale
     GunItemList* m_SessionItems;                  // the host session; null without one
     // The items as last sent.
-    GunItemList* m_LastSentItems;
+    std::unique_ptr<GunItemList> m_LastSentItems;
 };

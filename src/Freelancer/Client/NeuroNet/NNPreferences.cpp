@@ -52,6 +52,7 @@
 
 #include <algorithm>
 #include <math.h>
+#include <memory>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1837,16 +1838,13 @@ void CNNPreferences::ApplyPercent(int percent)
 // Retail: 0x004a9380
 bool CNNPreferences::SeedGraphicsDefaults()
 {
-    CNNPreferences* const dialog = new CNNPreferences();
+    std::unique_ptr<CNNPreferences> const dialog = std::make_unique<CNNPreferences>();
     dialog->m_SeedMode = true;
     dialog->LoadOptList(OPT_LIST_PATH);
     float const score = ProbeMachineGraphicsLevel();
 
     if (score < 0.0f)
-    {
-        delete dialog;
         return false;
-    }
 
     PerfOption* const defaultObject = FindPerfOption("default_graphics");
     if (defaultObject != nullptr)
@@ -1859,7 +1857,6 @@ bool CNNPreferences::SeedGraphicsDefaults()
         SetPerfOptionValue(advanced, 0.0f);
 
     dialog->ApplyPercent((int)(score * PERCENT_PER_UNIT));
-    delete dialog;
     return true;
 }
 

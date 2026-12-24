@@ -79,17 +79,7 @@ namespace
     }
 } // namespace
 
-GateTunnelList g_GateTunnels;
-
-// Retail: 0x004fe0f0
-GateTunnelList::~GateTunnelList()
-{
-    for (size_t index = 0; index < size(); ++index)
-    {
-        CGateTunnel* const tunnel = (*this)[index];
-        delete tunnel;
-    }
-}
+std::vector<std::unique_ptr<CGateTunnel>> g_GateTunnels;
 
 // Retail: 0x00501c40
 double GateTunnelCoeff::Eval(double t) const
@@ -637,10 +627,10 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int laye
 CGateTunnel* GateTunnelFind(IDString const* id)
 {
     unsigned const wanted = id->ID;
-    for (CGateTunnel* const tunnel : g_GateTunnels)
+    for (std::unique_ptr<CGateTunnel> const& tunnel : g_GateTunnels)
     {
         if (tunnel->GetID().ID == wanted)
-            return tunnel;
+            return tunnel.get();
     }
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: GateTunnel %s not found", __FILE__, __LINE__,
           id->GetLogString());
@@ -656,8 +646,6 @@ void CGateTunnel::SetShip(CClientShipGameobj* ship)
 // Retail: 0x004fe180
 void GateTunnelsClear()
 {
-    for (CGateTunnel* const tunnel : g_GateTunnels)
-        delete tunnel;
     g_GateTunnels.clear();
 }
 
@@ -785,9 +773,8 @@ void CGateTunnel::LoadINI(char const* path)
     {
         if (reader.IsHeader("gate_tunnel"))
         {
-            tunnel = new (std::nothrow) CGateTunnel();
+            tunnel = g_GateTunnels.emplace_back(std::make_unique<CGateTunnel>()).get();
             tunnel->ReadTunnelSection(reader);
-            g_GateTunnels.push_back(tunnel);
         }
         else if (reader.IsHeader("layer"))
         {

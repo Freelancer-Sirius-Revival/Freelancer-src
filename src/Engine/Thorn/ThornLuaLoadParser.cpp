@@ -1407,20 +1407,19 @@ namespace
             FdumpLuaError(__LINE__, "LUA unable to read file \n");
             return GR_GENERIC;
         }
-        char* buffer = new char[size + 1];
+        std::unique_ptr<char[]> buffer(new char[size + 1]);
         unsigned long bytesRead = 0;
-        fileSystem->Read(0, buffer, size, &bytesRead, 0);
+        fileSystem->Read(0, buffer.get(), size, &bytesRead, 0);
         if (bytesRead != size)
         {
             FdumpLuaError(__LINE__, "LUA unable to read file \n");
-            delete[] buffer;
             return GR_GENERIC;
         }
         char chunkName[80];
         fileSystem->GetFileSysPath(chunkName, sizeof(chunkName));
         chunkName[sizeof(chunkName) - 1] = '\0';
-        const int parseResult = lua_dobuffer(buffer, size, chunkName);
-        delete[] buffer;
+        const int parseResult = lua_dobuffer(buffer.get(), size, chunkName);
+        buffer.reset();
         if (parseResult != 0)
         {
             FdumpLuaError(__LINE__, "LUA unable to parse file \n");

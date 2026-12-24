@@ -61,6 +61,8 @@
 
 #include <stdint.h>
 #include <string.h>
+#include <memory>
+#include <utility>
 #include <vector>
 
 // Helpers local to this file.
@@ -368,29 +370,27 @@ void IClientImpl::SendServerCreateSolar(unsigned int /*clientID*/, const CSolarC
     {
         return;
     }
-    CClientSolarGameobj* const go = new CClientSolarGameobj();
+    std::unique_ptr<CClientSolarGameobj> created = std::make_unique<CClientSolarGameobj>();
     EquipDescVector equipment;
     BuildCreateEquipment(&info, equipment);
 
     if (SinglePlayer())
     {
-        if (!go->Find(info.ObjID))
+        if (!created->Find(info.ObjID))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: SolarCreate - CObject %d not found.",
                   __FILE__, __LINE__, info.ObjID);
-            delete go;
             return;
         }
     }
     else
     {
-        if (!MultiplayerCreateSolar(go, &info, equipment))
-        {
-            delete go;
+        if (!MultiplayerCreateSolar(created.get(), &info, equipment))
             return;
-        }
     }
 
+    // The object database deletes it.
+    CClientSolarGameobj* const go = created.release();
     FinishCreate(go, &equipment);
     go->SetWatchListed((int)GetPlayerConnectionID(), info.MarkedBy);
     ClientObjDB_RegisterGameobj(go, false);
@@ -506,7 +506,7 @@ void IClientImpl::SendServerCreateShip(unsigned int /*clientID*/, const CShipCre
     {
         return;
     }
-    CClientShipGameobj* const go = new CClientShipGameobj();
+    std::unique_ptr<CClientShipGameobj> go = std::make_unique<CClientShipGameobj>();
     EquipDescVector equipment;
     BuildCreateEquipment(&info, equipment);
 
@@ -516,7 +516,6 @@ void IClientImpl::SendServerCreateShip(unsigned int /*clientID*/, const CShipCre
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: ShipCreate - CObject %d not found.",
                   __FILE__, __LINE__, info.ObjID);
-            delete go;
             return;
         }
         if (info.MarkedBy)
@@ -526,16 +525,13 @@ void IClientImpl::SendServerCreateShip(unsigned int /*clientID*/, const CShipCre
     }
     else
     {
-        if (!MultiplayerCreateShip(go, &info, equipment))
-        {
-            delete go;
+        if (!MultiplayerCreateShip(go.get(), &info, equipment))
             return;
-        }
     }
 
-    FinishCreate(go, &equipment);
+    FinishCreate(go.get(), &equipment);
     go->SetWatchListed((int)GetPlayerConnectionID(), info.MarkedBy);
-    ClientObjDB_RegisterGameobj(go, false);
+    ClientObjDB_RegisterGameobj(go.release(), false);
 
     if (SinglePlayer())
     {
@@ -583,17 +579,14 @@ namespace
     }
 
     // A mine or a countermeasure. When the object cannot be created, the launcher still fires.
-    void CreateDroppedProjectile(CClientProjectileGameobj* go, CObject::Class mask,
+    void CreateDroppedProjectile(std::unique_ptr<CClientProjectileGameobj> go, CObject::Class mask,
                                  Archetype::AClassType archClass,
                                  ServerCreateProjectileInfo const* info)
     {
         if (SinglePlayer())
         {
             if (!go->Find(info->ObjID))
-            {
-                delete go;
-                go = nullptr;
-            }
+                go.reset();
         }
         else
         {
@@ -601,8 +594,7 @@ namespace
             Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(info->ArchetypeNickname);
             if (arch == nullptr || arch->GetClassType() != archClass)
             {
-                delete go;
-                go = nullptr;
+                go.reset();
             }
             else
             {
@@ -626,8 +618,8 @@ namespace
         }
         if (go != nullptr)
         {
-            FinishCreate(go, nullptr);
-            ClientObjDB_RegisterGameobj(go, false);
+            FinishCreate(go.get(), nullptr);
+            ClientObjDB_RegisterGameobj(go.release(), false);
         }
 
         // The other player's launcher shows its effect.
@@ -657,14 +649,13 @@ void IClientImpl::SendServerCreateLoot(unsigned int /*clientID*/, const ServerCr
     ServerLootDesc const* desc = info.Items;
     for (unsigned left = info.Count; left != 0; --left, ++desc)
     {
-        CClientLootGameobj* const go = new CClientLootGameobj();
+        std::unique_ptr<CClientLootGameobj> go = std::make_unique<CClientLootGameobj>();
         if (SinglePlayer())
         {
             if (!go->Find(desc->LootID))
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
                       "LootCreate - CObject not found.");
-                delete go;
                 continue;
             }
         }
@@ -675,10 +666,7 @@ void IClientImpl::SendServerCreateLoot(unsigned int /*clientID*/, const ServerCr
             Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc->ContainerNickname);
             Archetype::CEquipmentArchetype* const contents = Archetype::GetEquipment(desc->ContentsNickname);
             if (arch == nullptr || contents == nullptr)
-            {
-                delete go;
                 continue;
-            }
             arch->Load();
             go->Create(arch);
             arch->Release();
@@ -704,9 +692,9 @@ void IClientImpl::SendServerCreateLoot(unsigned int /*clientID*/, const ServerCr
             PhySys::RCBegin(loot, desc->Position, desc->Velocity, desc->Orientation, noSpin);
         }
 
-        FinishCreate(go, nullptr);
+        FinishCreate(go.get(), nullptr);
         go->SetWatchListed((int)GetPlayerConnectionID(), desc->MarkedBy);
-        ClientObjDB_RegisterGameobj(go, false);
+        ClientObjDB_RegisterGameobj(go.release(), false);
     }
 
     if (info.Kind != LOOT_CREATE_JETTISONED)
@@ -726,7 +714,7 @@ void IClientImpl::SendServerCreateMine(unsigned int /*clientID*/, const ServerCr
     {
         return;
     }
-    CreateDroppedProjectile(new CClientMineGameobj(), CObject::CLASS_MINE, Archetype::A_CLASS_MINE,
+    CreateDroppedProjectile(std::make_unique<CClientMineGameobj>(), CObject::CLASS_MINE, Archetype::A_CLASS_MINE,
                             &info);
 }
 
@@ -738,14 +726,11 @@ void IClientImpl::SendServerCreateGuided(unsigned int /*clientID*/, const Server
     {
         return;
     }
-    CClientGuidedGameobj* go = new CClientGuidedGameobj();
+    std::unique_ptr<CClientGuidedGameobj> go = std::make_unique<CClientGuidedGameobj>();
     if (SinglePlayer())
     {
         if (!go->Find(info.ObjID))
-        {
-            delete go;
-            go = nullptr;
-        }
+            go.reset();
     }
     else
     {
@@ -753,8 +738,7 @@ void IClientImpl::SendServerCreateGuided(unsigned int /*clientID*/, const Server
         Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(info.ArchetypeNickname);
         if (arch == nullptr || arch->GetClassType() != Archetype::A_CLASS_MUNITION)
         {
-            delete go;
-            go = nullptr;
+            go.reset();
         }
         else
         {
@@ -780,8 +764,8 @@ void IClientImpl::SendServerCreateGuided(unsigned int /*clientID*/, const Server
     }
     if (go != nullptr)
     {
-        FinishCreate(go, nullptr);
-        ClientObjDB_RegisterGameobj(go, false);
+        FinishCreate(go.get(), nullptr);
+        ClientObjDB_RegisterGameobj(go.release(), false);
     }
 
     // Forward is the negative z axis.
@@ -807,7 +791,7 @@ void IClientImpl::SendServerCreateCounter(unsigned int /*clientID*/,
     {
         return;
     }
-    CreateDroppedProjectile(new CClientCounterMeasureGameobj(), CObject::CLASS_COUNTER_MEASURE,
+    CreateDroppedProjectile(std::make_unique<CClientCounterMeasureGameobj>(), CObject::CLASS_COUNTER_MEASURE,
                             Archetype::A_CLASS_COUNTER_MEASURE, &info);
 }
 

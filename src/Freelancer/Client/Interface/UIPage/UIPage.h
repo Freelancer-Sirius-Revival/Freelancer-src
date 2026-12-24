@@ -11,6 +11,7 @@
 #include "X86Math/X86Math.h"
 
 #include <map>
+#include <memory>
 #include <string>
 
 // Size of a widget after the rotation mat. z is the depth of the widget.
@@ -64,7 +65,7 @@ namespace UIPage
     };
 
     // Null for an unknown widget type.
-    CPage* CreatePage(UIPageData* data, Transform const* mat, CWin3D* parent);
+    std::unique_ptr<CPage> CreatePage(UIPageData* data, Transform const* mat, CWin3D* parent);
 
     // Base of the pages of the main menu.
     class CMasterWin : public CWin3D, public IUIPage, public CEventHandler  // retail: MasterWin
@@ -87,7 +88,7 @@ namespace UIPage
 
     protected:
         UIPageData* m_PageData;
-        CPage* m_PageObject;
+        std::unique_ptr<CPage> m_PageObject;
 
     private:
         CMasterWin(CMasterWin const&) = delete;

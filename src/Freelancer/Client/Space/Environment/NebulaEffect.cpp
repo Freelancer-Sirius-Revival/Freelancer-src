@@ -43,6 +43,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <utility>
 #include "Common/DecompExtended.h"
 
 #include <windows.h>
@@ -444,9 +445,9 @@ void CNebulaEffect::ParseNebulaLightSection(INIReader& reader)
 namespace
 {
     // Null when the mesh does not load.
-    NebulaZoneShell* LoadZoneShell(char const* name)
+    std::unique_ptr<NebulaZoneShell> LoadZoneShell(char const* name)
     {
-        NebulaZoneShell* const newShell = new NebulaZoneShell;
+        std::unique_ptr<NebulaZoneShell> newShell(new NebulaZoneShell);
         newShell->UserData = {{1.0f, 1.0f, 1.0f, 1.0f}, 1.0f};
         newShell->ShellScalar = 1.0f;
         newShell->MaxAlpha = 1.0f;
@@ -457,10 +458,7 @@ namespace
         newShell->Tint.b = defaultTint;
 
         if (!newShell->Handle.Load(name, nullptr))
-        {
-            delete newShell;
             return nullptr;
-        }
 
         DALib::g_Engine->SetInstanceUserData(newShell->Handle.EngineInstance, &newShell->UserData);
         newShell->UserData.Ambient.r = 1.0f;
@@ -474,7 +472,7 @@ namespace
 void CNebulaEffect::ParseExclusionZonesSection(INIReader& reader)
 {
     if (m_ExclusionMgr == nullptr)
-        m_ExclusionMgr = new Exclusion::CNebulaExclusionZoneMgr();
+        m_ExclusionMgr = std::make_unique<Exclusion::CNebulaExclusionZoneMgr>();
 
     int zonesAdded = 0;
     NebulaZoneShell* shell = nullptr;
@@ -517,16 +515,16 @@ void CNebulaEffect::ParseExclusionZonesSection(INIReader& reader)
             NebulaZoneShellMap::iterator const found = NebulaFindZoneShell(shells, key);
             if (found != shells.end())
             {
-                shell = found->second;
+                shell = found->second.get();
                 continue;
             }
 
-            NebulaZoneShell* const newShell = LoadZoneShell(name);
+            std::unique_ptr<NebulaZoneShell> newShell = LoadZoneShell(name);
             if (newShell == nullptr)
                 continue;
 
-            shells.insert(NebulaZoneShellMap::value_type(back->ZoneShellName.ID, newShell));
-            shell = newShell;
+            shell = newShell.get();
+            shells.emplace(back->ZoneShellName.ID, std::move(newShell));
         }
         else if (reader.IsValue("shell_scalar"))
         {
@@ -1007,9 +1005,6 @@ CNebulaEffect::CNebulaEffect()
     m_InsideFade = 0.0f;
     m_MaxCloudsReach = 0.0f;
     m_FillShape = nullptr;
-    m_ExclusionMgr = nullptr;
-
-    m_ZoneShells.clear();
 
     m_BackLightningFlash = false;
     m_DynamicLight = nullptr;
@@ -1264,7 +1259,7 @@ void CNebulaEffect::UpdateActiveExclusionZone(Vector const& camPos)
             if (found != shells.end())
             {
                 m_HasExclusionShell = true;
-                m_ActiveExclusionShell = found->second;
+                m_ActiveExclusionShell = found->second.get();
             }
         }
     }
@@ -1340,7 +1335,7 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
     if (depth < CLOUDS_UPDATE_OUTSIDE_RANGE)
     {
         for (NebulaClouds& clouds : m_Clouds)
-            clouds.Update(camera, dt, m_InsideFade, m_ExclusionMgr);
+            clouds.Update(camera, dt, m_InsideFade, m_ExclusionMgr.get());
     }
 
     // The lightning is visible only fully inside.
@@ -1621,17 +1616,9 @@ void CNebulaEffect::Shutdown()
 
     m_Clouds.clear();
 
-    if (m_ExclusionMgr != nullptr)
-    {
-        delete m_ExclusionMgr;
-        m_ExclusionMgr = nullptr;
-    }
+    m_ExclusionMgr.reset();
 
-    {
-        for (std::pair<unsigned const, NebulaZoneShell*> const& entry : m_ZoneShells)
-            delete entry.second;
-        m_ZoneShells.clear();
-    }
+    m_ZoneShells.clear();
 
     m_Lightning.Disable();
 
@@ -1675,7 +1662,7 @@ void CNebulaEffect::DrawCloudsPanels(CSpaceCamera* camera)
     PipelineSetRenderState(DALib::g_Pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
 
     for (NebulaClouds& clouds : m_Clouds)
-        clouds.DrawClouds(camera, m_ExclusionMgr);
+        clouds.DrawClouds(camera, m_ExclusionMgr.get());
 
     DALib::g_MaterialBatcher->SetBinOrder(1, 1);
     PipelineSetRenderState(DALib::g_Pipeline, D3DRS_CULLMODE, D3DCULL_CW);

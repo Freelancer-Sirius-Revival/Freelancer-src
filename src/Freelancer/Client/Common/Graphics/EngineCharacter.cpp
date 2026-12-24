@@ -379,32 +379,22 @@ EngineCharacterBody* EngineCharacterCache::FindOrCreate(Costume const& key)
         if (CostumeIsEqual(node.CostumeKey, key))
         {
             ++node.RefCount;
-            return node.Body;
+            return node.Body.get();
         }
     }
 
-    EngineCharacterCacheNode node;
-    node.CostumeKey.CopyFrom(&key);
-
-    EngineCharacterBody* body = new EngineCharacterBody();
+    std::unique_ptr<EngineCharacterBody> body = std::make_unique<EngineCharacterBody>();
     if (!body->Build(key))
-    {
-        delete body;
-        body = nullptr;
-    }
+        body.reset();
 
-    node.Body = body;
+    EngineCharacterCacheNode& node = m_Nodes.emplace_back();
+    node.CostumeKey.CopyFrom(&key);
+    node.Body = std::move(body);
     node.RefCount = 1;
-    m_Nodes.push_back(node);
-    return body;
+    return node.Body.get();
 }
 
 void EngineCharacterCache::DeleteAll()
 {
-    std::list<EngineCharacterCacheNode>::iterator it = m_Nodes.begin();
-    while (it != m_Nodes.end())
-    {
-        delete it->Body;
-        it = m_Nodes.erase(it);
-    }
+    m_Nodes.clear();
 }

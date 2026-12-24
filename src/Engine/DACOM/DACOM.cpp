@@ -17,6 +17,7 @@
 #include <cstring>
 #include <list>
 #include <map>
+#include <memory>
 #include <new>
 #include <string>
 
@@ -820,26 +821,18 @@ extern "C" Genresult __cdecl DACOM_GetDllVersion(const char* module, unsigned in
     if (size == 0)
         return GR_GENERIC;
 
-    unsigned char* block = new unsigned char[size];
-    if (!GetFileVersionInfoA(path, 0, size, block))
-    {
-        delete[] block;
+    const std::unique_ptr<unsigned char[]> block(new unsigned char[size]);
+    if (!GetFileVersionInfoA(path, 0, size, block.get()))
         return GR_GENERIC;
-    }
 
     VS_FIXEDFILEINFO* info = nullptr;
     UINT infoLength = 0;
-    if (!VerQueryValueA(block, "\\", reinterpret_cast<void**>(&info), &infoLength))
-    {
-        delete[] block;
+    if (!VerQueryValueA(block.get(), "\\", reinterpret_cast<void**>(&info), &infoLength))
         return GR_GENERIC;
-    }
 
-    const VS_FIXEDFILEINFO fixed = *info;
-    delete[] block;
-    *major = HIWORD(fixed.dwProductVersionMS);
-    *minor = LOWORD(fixed.dwProductVersionMS);
-    *build = LOWORD(fixed.dwProductVersionLS);
+    *major = HIWORD(info->dwProductVersionMS);
+    *minor = LOWORD(info->dwProductVersionMS);
+    *build = LOWORD(info->dwProductVersionLS);
     return GR_OK;
 }
 

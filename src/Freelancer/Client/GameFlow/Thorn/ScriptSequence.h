@@ -12,6 +12,7 @@
 #include "Server/Controller.h"
 
 #include <deque>
+#include <memory>
 
 enum OfferAnswer : int;
 
@@ -73,12 +74,12 @@ struct GFScriptSequence
 
     struct Prop
     {
-        CObjectProp* Prop;
+        std::unique_ptr<CObjectProp> Prop;
         std::string Name;
     };
     struct Character
     {
-        CCharacterObject* Character;
+        std::unique_ptr<CCharacterObject> Character;
         std::string Name;
     };
 

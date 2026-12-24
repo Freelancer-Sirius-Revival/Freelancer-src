@@ -9,6 +9,7 @@
 #include "Server/Controller.h"
 
 #include <list>
+#include <memory>
 
 class CContentMessageRouter;
 
@@ -39,7 +40,7 @@ public:
     virtual void OnTimerExpired(pub::Controller::TimerExpired const* timer);
 
 private:
-    std::list<CStateMachineMessage*> m_PendingMessages;   // ordered by delivery time
+    std::list<std::unique_ptr<CStateMachineMessage>> m_PendingMessages;   // ordered by delivery time
     unsigned int m_TimerID;
     unsigned int m_LastHandlerID;
     std::list<CMessageHandler*> m_Handlers;

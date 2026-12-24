@@ -10,6 +10,8 @@
 #include <string.h>
 #include <wchar.h>
 
+#include <utility>
+
 // Constants local to this file.
 namespace
 {
@@ -354,9 +356,12 @@ GunAttributeTable* GunItemList::Find(unsigned long itemID)
     return nullptr;
 }
 
-bool GunItemList::Insert(GunAttributeTable* item)
+bool GunItemList::Insert(std::unique_ptr<GunAttributeTable> item)
 {
-    return LinkFront(item, m_Hash(item->ID) & m_Mask);
+    if (!LinkFront(item.get(), m_Hash(item->ID) & m_Mask))
+        return false;
+    item.release();
+    return true;
 }
 
 // Retail: 0x10006730
@@ -364,23 +369,15 @@ bool __stdcall GunItemList::CopyItem(GunAttributeTable* item, Node* node, void* 
 {
     (void)node;
     GunItemList* const destination = static_cast<GunItemList*>(destinationIn);
-    GunAttributeTable* const copy =
-        new (std::nothrow) GunAttributeTable(GunHashName, GunCompareName, nullptr, GUN_TABLE_BUCKETS);
+    std::unique_ptr<GunAttributeTable> copy(
+        new (std::nothrow) GunAttributeTable(GunHashName, GunCompareName, nullptr, GUN_TABLE_BUCKETS));
     // Out of memory: ends the walk.
     if (copy == nullptr)
         return false;
-    if (!item->ForEach(GunAttributeTable::CopyAttribute, copy))
-    {
-        delete copy;
+    if (!item->ForEach(GunAttributeTable::CopyAttribute, copy.get()))
         return false;
-    }
     copy->ID = item->ID;
     GunAttributeTable* const old = destination->Remove(item->ID);
     delete old;
-    if (!destination->LinkFront(copy, destination->m_Hash(copy->ID) & destination->m_Mask))
-    {
-        delete copy;
-        return false;
-    }
-    return true;
+    return destination->Insert(std::move(copy));
 }

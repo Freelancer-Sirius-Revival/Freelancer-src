@@ -225,9 +225,6 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, float radius, void*
 int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, PhyArch::Part const& part,
                                    void*& outHandle)
 {
-    CPhantom* const newPhantom = new CPhantom();
-    newPhantom->SystemID = parms.SystemID;
-
     // A part without a surface gives 1 and a null handle.
     if (part.Surface == nullptr)
     {
@@ -235,6 +232,9 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, PhyArch::Part const
         outHandle = nullptr;
         return 1;
     }
+
+    CPhantom* const newPhantom = new CPhantom();
+    newPhantom->SystemID = parms.SystemID;
 
     IVP_RealObjectConstructionTemplate bodyTemplate;
     bodyTemplate.set_short_name(parms.Name);

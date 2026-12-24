@@ -112,7 +112,6 @@ void CLoadingProgressBar::Draw()
 // Retail: 0x00579110
 CLoadingScreen::CLoadingScreen()
 {
-    m_Screen = nullptr;
     g_LoadingScreenStarted = false;
     m_Clear = true;
     m_Disabled = false;
@@ -122,7 +121,6 @@ CLoadingScreen::CLoadingScreen()
 // Retail: 0x00579150
 CLoadingScreen::~CLoadingScreen()
 {
-    delete m_Screen;
 }
 
 // Retail: 0x00578e90
@@ -248,8 +246,7 @@ void CLoadingScreen::Reset()
 // Retail: 0x005791c0
 void CLoadingScreen::Shutdown()
 {
-    delete s_LoadingScreen.m_Screen;
-    s_LoadingScreen.m_Screen = nullptr;
+    s_LoadingScreen.m_Screen.reset();
 
     CLoadingProgressBar* const bar = s_LoadingScreen.m_ProgressBar;
     if (bar != nullptr)
@@ -263,12 +260,8 @@ void CLoadingScreen::Shutdown()
 // Retail: 0x00579220
 bool CLoadingScreen::SetImage(char const* path)
 {
-    if (s_LoadingScreen.m_Screen != nullptr)
-    {
-        delete s_LoadingScreen.m_Screen;
-        s_LoadingScreen.m_Screen = nullptr;
-    }
-    s_LoadingScreen.m_Screen = CreateImage();
+    s_LoadingScreen.m_Screen.reset();
+    s_LoadingScreen.m_Screen.reset(CreateImage());
     if (s_LoadingScreen.m_Screen != nullptr)
         return s_LoadingScreen.m_Screen->Load(path);
     return false;
@@ -277,11 +270,7 @@ bool CLoadingScreen::SetImage(char const* path)
 // Retail: 0x00579260
 void CLoadingScreen::ReleaseImage()
 {
-    if (s_LoadingScreen.m_Screen != nullptr)
-    {
-        delete s_LoadingScreen.m_Screen;
-        s_LoadingScreen.m_Screen = nullptr;
-    }
+    s_LoadingScreen.m_Screen.reset();
 }
 
 bool CLoadingScreen::HasImage()

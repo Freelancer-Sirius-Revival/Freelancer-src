@@ -168,17 +168,7 @@ GFScriptSequence::~GFScriptSequence()
     delete m_InfoDialog;
     m_InfoDialog = nullptr;
     MallocStrfree(&m_Name);
-    for (Prop& prop : m_Props)
-    {
-        delete prop.Prop;
-        prop.Prop = nullptr;
-    }
-    m_Props.clear();
-    for (Character& character : m_Characters)
-    {
-        delete character.Character;
-        character.Character = nullptr;
-    }
+    ClearProps();
     m_Characters.clear();
 }
 
@@ -541,20 +531,14 @@ void __cdecl GFScriptSequence::OnInfoDialogClosed(void* context, OfferAnswer)
 // Retail: 0x00455b80
 void GFScriptSequence::AddProp(CObjectProp* prop, char const* propName)
 {
-    Prop entry;
-    entry.Prop = prop;
+    Prop& entry = m_Props.emplace_back();
+    entry.Prop.reset(prop);
     entry.Name = TextOrEmpty(propName);
-    m_Props.push_back(entry);
 }
 
 // Retail: 0x00455ca0
 void GFScriptSequence::ClearProps()
 {
-    for (Prop& prop : m_Props)
-    {
-        delete prop.Prop;
-        prop.Prop = nullptr;
-    }
     m_Props.clear();
 }
 
@@ -574,10 +558,9 @@ void GFScriptSequence::SetPropDetached(InstanceIndex instance, bool detached)
 // Retail: 0x00455d70
 void GFScriptSequence::AddCharacter(CCharacterObject* character, char const* charName)
 {
-    Character entry;
-    entry.Character = character;
+    Character& entry = m_Characters.emplace_back();
+    entry.Character.reset(character);
     entry.Name = TextOrEmpty(charName);
-    m_Characters.push_back(entry);
 }
 
 // Retail: 0x00455ed0
@@ -588,7 +571,7 @@ CCharacterObject* GFScriptSequence::FindCharacter(char const* charName) const
     for (Character const& character : m_Characters)
     {
         if (_stricmp(character.Name.c_str(), charName) == 0)
-            return character.Character;
+            return character.Character.get();
     }
     return nullptr;
 }

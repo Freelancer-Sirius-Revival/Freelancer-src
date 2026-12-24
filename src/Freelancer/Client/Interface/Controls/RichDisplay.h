@@ -13,6 +13,7 @@
 #include "Common/RenderDisplayList.h"
 #include "XImage/XImage.h"
 
+#include <memory>
 #include <set>
 #include <stddef.h>
 #include <stdint.h>
@@ -259,7 +260,7 @@ protected:
     wchar_t m_ReplacementChar;
     bool m_FilterIsAllowList;
     bool m_IMEEnabled;
-    CFLIMEInputBox* m_IMEBox;
+    std::unique_ptr<CFLIMEInputBox> m_IMEBox;
 
     void AppendTextRun(int start, int count);
     // position limited to the text.
