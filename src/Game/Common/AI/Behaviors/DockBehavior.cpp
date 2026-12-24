@@ -122,18 +122,6 @@ CDockBehavior::CDockBehavior()
     m_ProxWatcher.NearDistance = 0.0f;
 }
 
-// Retail: 0x062c30d0
-CDockBehavior::~CDockBehavior()
-{
-}
-
-// Retail: 0x062c35c0
-int CDockBehavior::SetModeFromFlags()
-{
-    BehaviorReadiness mode = m_DirectiveAccepted ? BEHAVIOR_READINESS_WEIGHTED : BEHAVIOR_READINESS_NOT_READY;
-    return mode;
-}
-
 // Retail: 0x062c5650
 void CDockBehavior::SetThrottle(float throttle)
 {
@@ -180,19 +168,13 @@ IObjRW* CDockBehavior::GetWatchedTarget() const
 
 // Waits while the target moves.
 // Retail: 0x062c3b70
-int CDockBehavior::Update()
+int CDockBehavior::OnUpdate()
 {
     if (m_DisengageRequested)
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
-    }
 
     if (m_OwnerContext == nullptr || m_TargetWatcher.Target() == nullptr)
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
         return BEHAVIOR_UPDATE_ABORTED;
-    }
 
     IObjRW* const owner = m_OwnerContext;
 
@@ -224,7 +206,6 @@ int CDockBehavior::Update()
             m_Face.Commit();
             m_Move.SetStopStyle(MOVE_STOP_THROTTLE_CUT);
             m_Move.Commit();
-            m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
             return BEHAVIOR_UPDATE_RUNNING;
         }
     }
@@ -235,7 +216,7 @@ int CDockBehavior::Update()
     proxWatcher->NotifyZoneChange(m_SysMgr, m_BehaviorMgr,
         WatchedObject(m_TargetWatcher)->GetPosition());
 
-    return UpdateApproachTail();
+    return UpdateState();
 }
 
 // False without a directive.
@@ -338,7 +319,7 @@ bool CDockBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
 }
 
 // Retail: 0x062c3720
-void CDockBehavior::RecomputeApproach()
+void CDockBehavior::OnEngage()
 {
     m_TradeLaneExited = false;
     m_RequestActive = false;
@@ -409,7 +390,7 @@ void CDockBehavior::RecomputeApproach()
 }
 
 // Retail: 0x062c3910
-void CDockBehavior::Disengage()
+void CDockBehavior::OnDisengage()
 {
     if (m_DockState == DOCK_STATE_IDLE)
     {
@@ -487,8 +468,9 @@ void CDockBehavior::CancelOwnerRequest(RequestEventType requestType)
 
 // The HUD asks this before the player docks.
 // Retail: 0x062c35f0
-EvaluateResult CDockBehavior::EvaluateDockTarget()
+EvaluateResult CDockBehavior::Evaluate(unsigned int context)
 {
+    (void)context;
     if (m_InTradeLane)
         return EVAL_AVAILABLE;
 
@@ -593,7 +575,7 @@ pub::AI::CDirectiveGotoOp CDockBehavior::MakeGotoOp() const
 
 // The docking is done when the ship has left the lane or the system.
 // Retail: 0x062c54b0
-void CDockBehavior::HandleDockEvent(BehaviorManagerEvent const* event)
+void CDockBehavior::OnEvent(BehaviorManagerEvent const* event)
 {
     int const typeCode = event->EventType;
     void const* const payload = event->Data;
@@ -822,13 +804,13 @@ void CDockBehavior::EnterState(DockState newState)
         return;
     case DOCK_STATE_DONE:
         m_DisengageRequested = true;
-        Disengage();
+        OnDisengage();
         m_DirectiveAccepted = false;
         m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_DOCK, pub::AI::DIRECTIVE_RESULT_COMPLETED);
         return;
     case DOCK_STATE_FAILED:
         m_DisengageRequested = true;
-        Disengage();
+        OnDisengage();
         m_DirectiveAccepted = false;
         m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_DOCK, pub::AI::DIRECTIVE_RESULT_FAILED);
         return;
@@ -880,9 +862,8 @@ void CDockBehavior::RefreshApproachState()
 
 // A base assigns a port first. At a gate or ring the ship must first be on the entry side.
 // Retail: 0x062c4900
-int CDockBehavior::UpdateApproachTail()
+int CDockBehavior::UpdateState()
 {
-    m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
     UpdateApproachSpeedLimits();
 
     if (m_DockState == DOCK_STATE_GOTO)
@@ -890,17 +871,15 @@ int CDockBehavior::UpdateApproachTail()
         CBehavior* const pilot = m_GotoPilot;
         pilot->SetDeltaTime(m_DeltaTime);
         if (pilot->Run() != BEHAVIOR_UPDATE_FINISHED)
-            return m_UpdateResult;
+            return BEHAVIOR_UPDATE_RUNNING;
 
         if ((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0)
         {
             EnterState(DOCK_STATE_APPROACH);
-            m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
-            return m_UpdateResult;
+            return BEHAVIOR_UPDATE_RUNNING;
         }
         EnterState(DOCK_STATE_REQUEST);
-        m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
-        return m_UpdateResult;
+        return BEHAVIOR_UPDATE_RUNNING;
     }
 
     bool aborted = false;
@@ -921,17 +900,15 @@ int CDockBehavior::UpdateApproachTail()
             m_Move.SetStopStyle(MOVE_STOP_THROTTLE_CUT);
             m_Move.Commit();
             m_Face.Commit();
-            m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
-            return m_UpdateResult;
+            return BEHAVIOR_UPDATE_RUNNING;
         }
     }
 
     if (!CheckCanProceed())
     {
-        Disengage();
-        RecomputeApproach();
-        m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
-        return m_UpdateResult;
+        OnDisengage();
+        OnEngage();
+        return BEHAVIOR_UPDATE_RUNNING;
     }
 
     switch (m_DockState)
@@ -943,8 +920,7 @@ int CDockBehavior::UpdateApproachTail()
             ((m_TargetType & OBJ_TRADELANE_RING) != 0))
         {
             EnterState(DOCK_STATE_DONE);
-            m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
-            return m_UpdateResult;
+            return BEHAVIOR_UPDATE_RUNNING;
         }
 
         bool const directional = (m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0;
@@ -956,8 +932,7 @@ int CDockBehavior::UpdateApproachTail()
         }
 
         EnterState(((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING | OBJ_JUMP_HOLE)) == 0) ? DOCK_STATE_OUTER_POINT : DOCK_STATE_REQUEST);
-        m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
-        return m_UpdateResult;
+        return BEHAVIOR_UPDATE_RUNNING;
     }
     case DOCK_STATE_REQUEST:
     {
@@ -972,8 +947,7 @@ int CDockBehavior::UpdateApproachTail()
         if (m_HasAssignedPort)
         {
             EnterState(DOCK_STATE_OUTER_POINT);
-            m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
-            return m_UpdateResult;
+            return BEHAVIOR_UPDATE_RUNNING;
         }
 
         // The answer can come during RequestEvent.
@@ -984,15 +958,13 @@ int CDockBehavior::UpdateApproachTail()
 
         (void)ObjAffectOf(m_OwnerContext)->RequestEvent(
             requestType, &dockObjectID, &nextRingID, false, this);
-        m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
-        return m_UpdateResult;
+        return BEHAVIOR_UPDATE_RUNNING;
     }
     case DOCK_STATE_OUTER_POINT:
         if ((m_TargetType & OBJ_JUMP_HOLE) != 0)
         {
             EnterState(DOCK_STATE_DOCK_POINT);
-            m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
-            return m_UpdateResult;
+            return BEHAVIOR_UPDATE_RUNNING;
         }
         {
             int moveResult = m_Move.Update(m_DeltaTime);
@@ -1000,14 +972,12 @@ int CDockBehavior::UpdateApproachTail()
             if (((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0) && (faceResult == IDEA_RESULT_DONE))
             {
                 EnterState(DOCK_STATE_SPLINE);
-                m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
-                return m_UpdateResult;
+                return BEHAVIOR_UPDATE_RUNNING;
             }
             if (moveResult != IDEA_RESULT_DONE)
                 break;
             EnterState(m_StraightApproach ? DOCK_STATE_DOCK_POINT : DOCK_STATE_MIDDLE_POINT);
-            m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
-            return m_UpdateResult;
+            return BEHAVIOR_UPDATE_RUNNING;
         }
     case DOCK_STATE_MIDDLE_POINT:
         (void)m_Face.Update(m_DeltaTime);
@@ -1015,27 +985,25 @@ int CDockBehavior::UpdateApproachTail()
             EnterState(DOCK_STATE_DOCK_POINT);
         [[fallthrough]];
     case DOCK_STATE_IN_TRADELANE:
-        m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
-        return m_UpdateResult;
+        return BEHAVIOR_UPDATE_BUSY;
     case DOCK_STATE_SPLINE:
     {
         if (m_SplineMove.Update(m_DeltaTime) == IDEA_RESULT_DONE)
         {
             m_SplineMove.Commit();
             EnterState(DOCK_STATE_DOCK_POINT);
-            m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
-            return m_UpdateResult;
+            return BEHAVIOR_UPDATE_RUNNING;
         }
         if (!(m_SplineMove.GetFaceAngle() < SPLINE_REBUILD_FACE_ANGLE))
         {
             BuildFinalApproachSpline();
-            m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
-            return m_UpdateResult;
+            return BEHAVIOR_UPDATE_RUNNING;
         }
         break;
     }
     case DOCK_STATE_DOCK_POINT:
-        return UpdateDockPointState();
+        UpdateDockPointState();
+        return BEHAVIOR_UPDATE_BUSY;
     case DOCK_STATE_WAIT_FOR_DOCK:
     {
         m_DockWaitSeconds += m_DeltaTime;
@@ -1045,25 +1013,22 @@ int CDockBehavior::UpdateApproachTail()
         if (!(threshold < m_DockWaitSeconds))
             break;
 
-        Disengage();
-        RecomputeApproach();
-        m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
-        return m_UpdateResult;
+        OnDisengage();
+        OnEngage();
+        return BEHAVIOR_UPDATE_RUNNING;
     }
     case DOCK_STATE_DONE:
     case DOCK_STATE_FAILED:
-        m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
-        break;
+        return BEHAVIOR_UPDATE_FINISHED;
     default:
         break;
     }
 
-    return m_UpdateResult;
+    return BEHAVIOR_UPDATE_RUNNING;
 }
 
-int CDockBehavior::UpdateDockPointState()
+void CDockBehavior::UpdateDockPointState()
 {
-    m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
     (void)m_Face.Update(m_DeltaTime);
     int const moveResult = m_Move.Update(m_DeltaTime);
 
@@ -1077,7 +1042,7 @@ int CDockBehavior::UpdateDockPointState()
             float const backZ = (float)((double)m_ApproachDirection.z * -DOCK_LANE_ENTRY_OFFSET);
             entryThreshold.z = (float)((double)backZ + m_DockPoint.translation.z);
             if (!IsPointOutsideHeadingCone(entryThreshold, m_OwnerContext, 0.0f))
-                return m_UpdateResult;
+                return;
         }
 
         m_Move.Commit();
@@ -1088,7 +1053,7 @@ int CDockBehavior::UpdateDockPointState()
         if (ObjAffectOf(m_OwnerContext)->GoTradelane(entranceRing, m_LaneNextRing, false, 0.0f) != 0)
         {
             EnterState(DOCK_STATE_FAILED);
-            return m_UpdateResult;
+            return;
         }
         m_BehaviorMgr->QueueNotification(
             m_OwnerContext, FORMATION_NOTIFY_UPDATE_FORMATION, 0.0f);
@@ -1096,21 +1061,20 @@ int CDockBehavior::UpdateDockPointState()
         EnterState(DOCK_STATE_IN_TRADELANE);
         m_InTradeLane = true;
         m_RequestActive = true;
-        return m_UpdateResult;
+        return;
     }
 
     if (moveResult != IDEA_RESULT_DONE)
-        return m_UpdateResult;
+        return;
     if (m_TerminalType != TERM_MOOR_SMALL && m_TerminalType != TERM_MOOR_MEDIUM && m_TerminalType != TERM_MOOR_LARGE)
     {
         EnterState(DOCK_STATE_WAIT_FOR_DOCK);
-        return m_UpdateResult;
+        return;
     }
     m_Move.Commit();
     m_Face.Commit();
     (void)ObjAffectOf(m_OwnerContext)->SetTarget(nullptr, SUBOBJ_ID_NONE, NO_SOURCE_CLIENT);
     EnterState(DOCK_STATE_DONE);
-    return m_UpdateResult;
 }
 
 // m_ApproachDirection points through the gate or ring.
