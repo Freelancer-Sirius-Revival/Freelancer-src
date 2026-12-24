@@ -51,9 +51,17 @@ The default settings are those of [Freelancer: HD Edition](hd_edition.md), excep
 | Scene of the main menu | Picked once per start of the game. | Picked at each return to the menu. `[MainMenu] new_intro_each_visit = false` |
 | Sector names | Row number first (Sector 4C). | Column letter first (Sector C4). `[Interface] sector_letter_first = false` |
 | Caption for entering or leaving a named zone, such as a nebula | None. | Shown. `[ArrivalText] show_zone_names = false` |
-| Values of power plants, engines, scanners, tractor beams and armour in infocards | Not listed. | Listed. `[Inventory] extra_equipment_stats = false` |
+| Values of power plants, engines, scanners, tractor beams and armour in infocards | Not listed. | Listed. The stock game has no goods of these kinds, so only mods change. `[Inventory] extra_equipment_stats = false` |
 | Dealer message for a good that needs a better reputation | Says that the reputation is too low. | Names the required reputation. `[Dealer] show_reputation_requirement = false` |
 | Game cursor while the mouse is outside the window | Drawn. | Hidden. `[Mouse] hide_cursor_outside_window = false` |
+
+![A fighter in a blue nebula with the caption ENTERING TAHOE ICE CLOUD at the upper left](media/deviations/zone_caption.png)
+
+The caption on entering the Tahoe Ice Cloud in California.
+
+![Two infocards of an engine: both give a theoretical top speed of 0, the right one also a top speed of 80 m/s and a cruise charge time of 5 seconds](media/deviations/infocard_values_pair.png)
+
+The infocard of an engine in a mod that sells engines, with `extra_equipment_stats` off (left) and on (right).
 
 **Flight controls and instruments**
 
@@ -102,6 +110,10 @@ The default settings are those of [Freelancer: HD Edition](hd_edition.md), excep
 | Debris near an exploding large ship or station | Stays in place, because the blasts of the game data do nothing ([CB-272](retail_bugs_fixed.md#cb-272)). | Is pushed away, with a tenth of the force in the game data. `[Effects] fuse_impulse_scale = 0` |
 
 A small solar is drawn within the smaller of draw range and search range. The search range does not apply to ships, projectiles, loot and debris.
+
+![Planet Manhattan and Newark Station seen from 13 km, and below two framed places magnified: on the right, ships, trade lane rings and docking rings appear there](media/hd_edition/distance_keys_pair.png)
+
+Planet Manhattan and Newark Station from 13 km, with the distances of the original (left) and the defaults of the decomp, which are HD Edition's values (right).
 
 **Image quality**
 
@@ -194,6 +206,14 @@ These changes are always active. The [HD Edition page](hd_edition.md#features-wi
 - **Server start.** The original opens every character file to read the name of the character. The decomp keeps the names in `Accts\MultiPlayer\character_names.txt` and opens only files that are new or have changed. The file can be deleted at any time. With `[Accounts] character_name_index = false` the server opens every file.
 - **Crash reports.** The original waits up to 60 seconds for a hardware report of `dxdiag.exe`. The decomp makes none.
 
+![Two target windows with the wireframe of a Liberty Navy fighter: only the right one has two arrow buttons at the edge](media/deviations/subtarget_arrows_pair.png)
+
+The target window for a fighter without (left) and with (right) the sub-target arrows.
+
+![The information window of the player Wingman with the line ATTITUDE: GROUP MEMBER, and a pink arrow at the target window](media/deviations/group_member.png)
+
+The information window of a group member. The pink targeting cursor points to the member's ship outside the view.
+
 ## Per-object light limit
 
 The original lights an object with the four lights of the longest range. In New York, the system light and the lights of three planets and moons can take all four places, so an explosion does not light the ship. The decomp uses up to ten lights, or fewer if the graphics device supports fewer (usually 8). `[Lighting] object_light_count = 4` restores the original limit.
@@ -207,6 +227,10 @@ Six ships explode 30 m from the player: four lights (left), eight lights (centre
 Some spotlights of cutscenes have the same angle for the fully lit inner cone and the outer edge. On current Windows this leaves the underside of a ship brightly lit and draws sharp black bands across faces, for example when Trent first meets Orillion on the Osiris.
 
 The decomp divides the inner angle of every spotlight by 1.75, as [BC46's lighting fix](https://github.com/FLHDE/fl-lighting-bug-fix) of HD Edition does, so the light fades towards the outer edge. This is always active.
+
+![Orillion's face in the hangar of the Osiris: on the left with bright areas and hard-edged dark bands, on the right evenly lit](media/deviations/spotlight_falloff_pair.png)
+
+Orillion on the Osiris with the inner angles of the original (left) and of the decomp (right).
 
 ## Background audio
 
