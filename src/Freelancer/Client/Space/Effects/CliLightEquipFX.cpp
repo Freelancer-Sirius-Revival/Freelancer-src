@@ -271,12 +271,6 @@ CCliLightEquipFX::CCliLightEquipFX(CEquip* equip, CClientGameobj* host)
         Activate();
 }
 
-// Retail: 0x005323c0
-CCliLightEquipFX::~CCliLightEquipFX()
-{
-    m_Companion.Clear();
-}
-
 // At most one running light.
 // Retail: 0x00531c20
 void CCliLightEquipFX::Notify(Event code, void* /*param*/)

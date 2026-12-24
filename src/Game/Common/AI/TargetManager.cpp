@@ -9,7 +9,6 @@
 #include "Common/SystemManager.h"
 #include "Common/AISteer.h"
 #include "AISteerInternal.h"
-#include "AITargetList.h"
 #include "Common/PathfindManager.h"
 #include "Common/Object.h"
 #include "Common/IObjDB.h"
@@ -179,9 +178,9 @@ namespace
         DecompExtended::Int("NPC", "player_enemy_clamp_min", &s_TargetManagerEnemyClampMin,
                           DEFAULT_PLAYER_ENEMY_CLAMP_MIN,
                           DecompExtended::SIDE_SERVER, "ships",
-                          "An NPC attacks a player outright when fewer than this many enemies "
-                          "target him. Act_PlayerEnemyClamp of a mission replaces the value for "
-                          "the rest of the session.")
+                          "An NPC attacks a player before its other candidates when fewer than "
+                          "this many enemies target the player. Act_PlayerEnemyClamp of a "
+                          "mission replaces the value for the rest of the session.")
             .AtLeast(0.0),
         DecompExtended::Int("NPC", "player_enemy_clamp_max", &s_TargetManagerEnemyClampMax,
                           DEFAULT_PLAYER_ENEMY_CLAMP_MAX,
@@ -204,8 +203,8 @@ namespace
                              false, DecompExtended::SIDE_SERVER,
                              "An NPC that passes over a player with more than "
                              "player_enemy_clamp_max attackers examines the next candidate, "
-                             "which spreads attackers more evenly. Off, as in the original, that "
-                             "candidate escapes both clamp limits."),
+                             "which spreads attackers more evenly. Off, as in the original, "
+                             "that candidate is not compared with the clamp limits."),
     };
 
     DecompExtended::Registration s_NpcTargetKeysRegistration(NPC_TARGET_KEYS,
@@ -317,7 +316,7 @@ double TargetManager::GetHostilePowerRatio()
     IObjRW* const self = m_Owner->OwnerObject();
     float own = (float)(self->GetToughness());
 
-    std::vector<AITarget>& list = GetAITargetList(m_Owner)->BuildAITargetList();
+    std::vector<AITarget>& list = m_Owner->TargetList.Build();
     for (AITarget& target : list)
     {
         if ((target.GetFlags() & (OBJ_SHIP_MASK | OBJ_MISSION_SATELLITE | OBJ_STATION | OBJ_SATELLITE)) == 0)
@@ -358,7 +357,7 @@ double TargetManager::GetHostilePowerRatio()
 // Retail: 0x062eeb70
 pub::AI::ScanResponse TargetManager::GetScanResponse()
 {
-    GetAITargetList(m_Owner)->ResetAITargetList();
+    m_Owner->TargetList.Reset();
 
     double const ratio = GetHostilePowerRatio();
 
@@ -613,7 +612,7 @@ void TargetManager::UpdateAttackTargetOverride()
 
     bool const useAmbientTier = IsInTargetableZoneTier(sys->SelfTarget.Iface);
 
-    std::vector<AITarget>& targets = GetAITargetList(sys)->BuildAITargetList();
+    std::vector<AITarget>& targets = sys->TargetList.Build();
     float const hostileThreshold = HostileAttitudeLimit(targets, selfPos);
 
     if (IsAggressionAboveThreshold())

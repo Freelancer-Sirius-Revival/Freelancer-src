@@ -102,7 +102,7 @@ bool CFollowBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     {
         pub::AI::CDirectiveFollowOp const* const op = static_cast<pub::AI::CDirectiveFollowOp const*>(directiveOp);
 
-        IObjRW* const candidate = m_SysMgr->Timers.FindVerifiedObject(op->TargetID);
+        IObjRW* const candidate = m_SysMgr->TargetList.FindVerifiedObject(op->TargetID);
         m_LeadWatcher.Set(candidate);
 
         if (WatchedObject(m_LeadWatcher) != nullptr)

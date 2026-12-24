@@ -17,7 +17,7 @@ Paths are relative to the [Data directory](parsers.md#file-path-resolution) (def
 | `interface\KnowledgeMap.ini` | fixed name | `KnowledgeMap::Load` | 5.3 |
 | `interface\ButtonMontage.ini` | fixed name | `LoadButtonMontage` | 5.4 |
 
-The scripts that drive the same windows (`PAGE_*` text files, character and base screens) are not INI and are not covered here.
+The scripts of the same windows (`PAGE_*` text files, character and base screens) are not INI files.
 
 ---
 
@@ -39,10 +39,10 @@ offset = 0.1, 0.0, 0.0
 tooltip = 1234
 ```
 
-* `[BaseFrame]` configures the parent window. Loading stops silently if the file or this section is missing.
+* `[BaseFrame]` configures the parent window. Loading stops without a message if the file or this section is missing.
 * After `[BaseFrame]`, each section can create one child control. The section name becomes the child's name, truncated to 31 characters.
 * The loader skips the keys before the first `class_name` of a section, so `class_name` must come first. It selects a registered factory, and the created control parses the remaining lines (section 2).
-* Class names are **case-sensitive**. An unknown or missing `class_name` silently skips child creation. The separate `[NavBar]` section (section 3) uses this behaviour.
+* Class names are **case-sensitive**. A section with an unknown or missing `class_name` creates no child and logs nothing. The separate `[NavBar]` section (section 3) uses this behaviour.
 
 Registered `class_name` values (`WINFACTORY` statics): `BlockingDialog`, `ButtonControl`, `CargoBarControl`, `ChatControl`, `ChatTextInputDisplay`, `EditControl`, `MissionLogMoveFromNNWindow`, `MissionLogMoveToNNWindow`, `MissionObjectiveWindow`, `MsgWin`, `NN_ArrivalText`, `NN_CommodityByBase`, `NN_Confirm`, `NN_Dealer`, `NN_Error`, `NN_Exit`, `NN_GroupControl`, `NN_Help`, `NN_Inventory`, `NN_LoadSave`, `NN_MainButton`, `NN_MissionVendor`, `NN_NetworkOperation`, `NN_News`, `NN_OfferDialog`, `NN_Pause`, `NN_PlayerInfo`, `NN_Preferences`, `NN_Prompt`, `NN_Repair`, `NN_Scanner`, `NN_ShipTrader`, `NN_Trade`, `NavBar`, `NeuroNetMissionMessage`, `NeuroNetNavMap`, `NeuroNetStoryStar`, `RichTextButtonControl`, `RichTextEditWin`, `RichTextWin`, `RichTextWireButtonControl`, `Rollover`, `ScrollControl`, `ServerFilterDialog`, `ShipViewControl`, `StaticControl`, `TextControl`, `ToggleButtonControl`, `ToolTip`, `UICycle`, `UIFastTable`, `UIListBox`, `UIRichTextWin`, `UIScroll`, `UIScrollTable`, `UIShipViewControl`, `UIStaticText`, `UITable`, `UITextEdit`, `UITextMsgButton`, `UIWinDeform`, `UIWinObject`, `WinControl`, `WireButtonControl`, `WireStaticControl` (each is a `WINFACTORY<T>` static, see [WinFactory.h](../../src/Freelancer/Client/Interface/WinFactory.h); the case-sensitive lookup is `WinFactoryCreate` in [WinFactory.cpp](../../src/Freelancer/Client/Interface/WinFactory.cpp)).
 
@@ -75,7 +75,7 @@ All three use the same parser ([NNButtonControl.cpp](../../src/Freelancer/Client
 | `mesh` | string | none | Button model. The same string (case-insensitive) is the key into `ButtonMontage.ini` (section 5.4): if a tile of that name exists the button is drawn from the icon montage. |
 | `mesh2` | string | empty | Second model (used by `ToggleButtonControl`). |
 | `button_sound` | string | none | Name of a UI sound slot played by the button; an empty value is ignored; not validated. |
-| `event` | string | none | Ties the button to a game command. Recognised values (case-insensitive): `tractor`, `next`, `prev`, `next_subtarget`, `prev_subtarget`. Other values give the button no command and no tooltip. A recognised value also sets the tooltip. |
+| `event` | string | none | Game command of the button. Recognised values (case-insensitive): `tractor`, `next`, `prev`, `next_subtarget`, `prev_subtarget`. Other values give the button no command and no tooltip. A recognised value also sets the tooltip. |
 | `offset` | vector | `0, 0, 0` | Position relative to the parent (or hardpoint). |
 | `hardpoint` | string | none | See above. |
 | `mouse_size` | vector | `0, 0, 0` | Half-extents of the click box. |
@@ -174,8 +174,6 @@ All three use the same parser ([NNButtonControl.cpp](../../src/Freelancer/Client
 | `rect_color` | number ×4 | - | R, G, B, A, each `0 ... 1`. Read and ignored. |
 | `wire_color` | number ×4 | - | R, G, B, A, each `0 ... 1`. Read and ignored. |
 
-Use `0 ... 255` for `CargoBarControl` colours.
-
 ---
 
 ## 3. `[NavBar]` (in `navbar.ini`)
@@ -233,13 +231,13 @@ A section name that no element accepts logs `HUD - unknown INI entry` and is ski
 | `btn_pos` | vector | `0, 0, -2` | Position of the comm button. |
 | `win_pos` | vector | `0.3, 0.3, -1` | Window position. Parsed, but the first channel's window position is afterwards overwritten with a fixed `-1.068, 0.65, -2.392`, so the key has no effect there. |
 | `win_size` | number, number | `0.2, 0.2` | Window width and height. |
-| `fly_time` | number | none | Without effect. The window opens and closes at once. |
+| `fly_time` | number | none | No effect. The window opens and closes at once. |
 | `static` | flag | on | Show the static/noise overlay on the portrait. |
 | `speaker_offset` | - | - | Obsolete: logs a warning that names the two keys below; the value is not read. |
 | `male_speaker_offset` | vector | `0, 0, 0` | Position of a male speaker's head model. |
 | `female_speaker_offset` | vector | `0, 0, 0` | Position of a female speaker's head model. |
 | `speaker_rotate` | number ×3 | zero rotation | Euler angles of the speaker model (units as consumed by `EulerMatrix`; not validated). |
-| `video_fovx` | number | camera default | **Half** horizontal field of view, in degrees, of the speaker-portrait camera (note: `fovx` in `cameras.ini` is the *full* angle). |
+| `video_fovx` | number | camera default | **Half** horizontal field of view, in degrees, of the speaker-portrait camera (`fovx` in `cameras.ini` is the *full* angle). |
 | `backdrop` | string | none | Texture drawn behind the speaker. |
 
 ### 4.5 `[Maneuvers]`
@@ -301,5 +299,3 @@ Within each `[Montage]` section the keys are processed in order:
 | `texture` | int | `0` | Atlas selector: `2` -> `HUD_targetingelement`, `3` -> `HUD_talkelement` (tile step fixed at `0.5`); any other value picks the shape by `size`. |
 | `num_pages` | int | - | Read and discarded. |
 | *any other key* | `<anything> [, scale]` | - | The **key name is a tile name**: it is matched (case-insensitively) against the button's `mesh` string (or a maneuver's mesh strings). Tiles are assigned to atlas cells in file order, left to right then top to bottom (a page wraps back to the start after the last row). The first parameter is ignored; the optional second parameter is the icon scale (default `0`). |
-
-Because the tile name must equal a mesh path, `mesh = interface\...\example.3db` in a button section uses the montage tile named `interface\...\example.3db` when one exists.

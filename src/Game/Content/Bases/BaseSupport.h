@@ -37,8 +37,7 @@ extern std::vector<NewsItem> g_NewsItems;
 
 void __cdecl LoadNewsItems(INIReader* reader);
 
-// A mission vendor offer of a docked player. The record owns the mission and one reference on
-// the loader.
+// A mission vendor offer of a docked player.
 struct BaseVendorOffer
 {
     unsigned long VendorHandle;

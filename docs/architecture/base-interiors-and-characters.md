@@ -40,8 +40,6 @@ Trading is out of scope: the guide names the hotspot that opens each dealer scre
 
 The fixes in this code are always active: [CA-012](../retail_bugs_fixed.md#ca-012) in the room runtime, [CB-073](../retail_bugs_fixed.md#cb-073), [CB-160](../retail_bugs_fixed.md#cb-160) and [CB-161](../retail_bugs_fixed.md#cb-161) in the navigation bar, and [GA-005](../retail_bugs_fixed.md#ga-005) in `Content.dll`. The `[Bar]` keys of [decomp_extended.ini](../ini/decomp_extended.md#bar) set the reputation limits of the offers. [Original bugs and decomp differences](#/guide/base-interiors-and-characters?section=original-bugs-and-decomp-differences) lists them.
 
-The guide is for modders who change the rooms or the population of a base and for contributors who change the room runtime or the bar code.
-
 ## Base and room files
 
 Four files define a room. [World data](../ini/world-data.md#3-base-files-basedata) lists the keys of the first three.
@@ -280,7 +278,7 @@ The offer is then made from the lines of the chosen kind:
 
 [[BuildBarBehavior]] builds the character's conversation from segments of `genericScripts.ini`: greeting, offer, and the answers for accept and decline. A character whose faction's reputation with the player is below 0 (`[Bar] offer_min_reputation`) gives a brush-off and no offer, except the bartender and the dealers. The client sets the cursor and the offer dialog from the conversation's dialog type: bribe, rumour, mission, information, story or brush-off.
 
-When the player clicks a character, `BaseSupport` counts the talk ([[CBaseSupport::HandleMessage]], `GF_OBJ_SELECT`). A rumour is told by the click: the player's state records it, `RUMOR_HEARD` goes to the missions (`Cnd_RumorHeard`), and the other characters of the room with the same rumour lose their offer. The other offers need the player's answer in the offer dialog, which the client sends as `MissionResponse`. [[BarOffer::Accept]] carries it out:
+When the player clicks a character, `BaseSupport` counts the talk ([[CBaseSupport::HandleMessage]], `GF_OBJ_SELECT`). A rumour is told by the click: the player's state records it, `RUMOR_HEARD` is sent to the missions (`Cnd_RumorHeard`), and the other characters of the room with the same rumour lose their offer. The other offers need the player's answer in the offer dialog, which the client sends as `MissionResponse`. [[BarOffer::Accept]] carries it out:
 
 | Offer | Effect of acceptance |
 |---|---|
@@ -359,7 +357,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_rtc_juni.ini
 
 | ID or setting | Code | Original | Decomp |
 |---|---|---|---|
-| [GA-005](../retail_bugs_fixed.md#ga-005) | [[CBaseSupport::HandleMessage]], `CBasePop` | A debug breakpoint ends the process for a base exit without a visit record and for a second `BasePop` controller. | Goes on. |
+| [GA-005](../retail_bugs_fixed.md#ga-005) | [[CBaseSupport::HandleMessage]], `CBasePop` | A debug breakpoint ends the process for a base exit without a visit record and for a second `BasePop` controller. | The process continues. |
 | [CA-012](../retail_bugs_fixed.md#ca-012) | [[CRoomRuntime::UpdateCharacter]] | A 65th character of a room overwrites the scene flags. | It is not created. |
 | [CB-073](../retail_bugs_fixed.md#cb-073), [CB-160](../retail_bugs_fixed.md#cb-160), [CB-161](../retail_bugs_fixed.md#cb-161) | [[CNavBar::Update]], [[CNavBar::ActivateButton]], [[CNavBar::CharacterClicked]] | The location frame flickers, a second dealer click leaves the dealer closed, and a dealer click during a room change can crash. | Fixed. |
 | [Crash offset 12e10](../crash_offsets.md) | [[CContentBase::Load]] | A `[BaseFaction] npc` without `[GF_NPC]` crashes the bar population. | The NPC is left out with an error line. |

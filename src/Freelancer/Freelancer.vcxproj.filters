@@ -1034,6 +1034,9 @@
     <ClInclude Include="Client\NeuroNet\Dialogs\NNExit.h">
       <Filter>NeuroNet\Dialogs</Filter>
     </ClInclude>
+    <ClInclude Include="Client\NeuroNet\ListRow.h">
+      <Filter>NeuroNet</Filter>
+    </ClInclude>
     <ClInclude Include="Client\NeuroNet\NNHelp.h">
       <Filter>NeuroNet</Filter>
     </ClInclude>
@@ -1298,9 +1301,6 @@
     <ClInclude Include="Client\NeuroNet\Missions\NNMissionVendor.h">
       <Filter>NeuroNet\Missions</Filter>
     </ClInclude>
-    <ClInclude Include="Client\NeuroNet\Missions\ListRow.h">
-      <Filter>NeuroNet\Missions</Filter>
-    </ClInclude>
     <ClInclude Include="Client\NeuroNet\Missions\NNNews.h">
       <Filter>NeuroNet\Missions</Filter>
     </ClInclude>
@@ -1455,6 +1455,9 @@
       <Filter>Space\HUD</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\HUD\HUDTargetBase.h">
+      <Filter>Space\HUD</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\HUD\PanelRowControl.h">
       <Filter>Space\HUD</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\HUD\WeaponGroups.h">

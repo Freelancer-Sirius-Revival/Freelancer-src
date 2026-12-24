@@ -111,6 +111,7 @@
     <ClInclude Include="Client\Common\Audio\ISound.h" />
     <ClInclude Include="Client\GameFlow\CharacterInfoDB.h" />
     <ClInclude Include="Client\NeuroNet\Dialogs\NNExit.h" />
+    <ClInclude Include="Client\NeuroNet\ListRow.h" />
     <ClInclude Include="Client\NeuroNet\NNHelp.h" />
     <ClInclude Include="Client\NeuroNet\NNPlayerInfo.h" />
     <ClInclude Include="Client\NeuroNet\Dialogs\NNOfferDialog.h" />
@@ -199,7 +200,6 @@
     <ClInclude Include="Client\Common\Graphics\SwappedMaterial.h" />
     <ClInclude Include="Client\GameFlow\MirrorPropertyBucket.h" />
     <ClInclude Include="Client\NeuroNet\Missions\NNMissionVendor.h" />
-    <ClInclude Include="Client\NeuroNet\Missions\ListRow.h" />
     <ClInclude Include="Client\NeuroNet\Missions\NNNews.h" />
     <ClInclude Include="Client\NeuroNet\NavMap\NNNavMap.h" />
     <ClInclude Include="Client\NeuroNet\NavMap\NNNavMapInternal.h" />
@@ -269,6 +269,7 @@
     <ClInclude Include="Client\Space\HUD\HUDButton.h" />
     <ClInclude Include="Client\Space\HUD\HUD_Core.h" />
     <ClInclude Include="Client\Space\HUD\HUD_Status.h" />
+    <ClInclude Include="Client\Space\HUD\PanelRowControl.h" />
     <ClInclude Include="Client\Common\Mouse.h" />
     <ClInclude Include="Client\Core\PerfOptions.h" />
     <ClInclude Include="Client\Common\Audio\Voice.h" />

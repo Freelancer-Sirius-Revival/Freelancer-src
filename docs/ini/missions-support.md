@@ -11,7 +11,7 @@ At startup, `LoadContentGameTables` ([GameTables.cpp](../../src/Game/Content/Cor
 3. `equipment\commodities_per_faction.ini`, `missions\shipclasses.ini`, `ships\shiparch.ini` (second pass), `missions\lootprops.ini`.
 4. `scripts\GCS\GCSExcl.ini`, `missions\PTough.ini`, `missions\RankDiff.ini`, `missions\news.ini`.
 
-The loader silently skips missing files. For tables other than voices, voice properties, `GCSExcl` and `PTough`, see [AI and encounters](ai-and-encounters.md), [random missions](random-missions.md) and [systems and bases](systems-and-bases.md).
+The loader skips missing files without a message. For tables other than voices, voice properties, `GCSExcl` and `PTough`, see [AI and encounters](ai-and-encounters.md), [random missions](random-missions.md) and [systems and bases](systems-and-bases.md).
 
 `missions\specific_npc.ini` is loaded by the `StoryLauncher` controller ([StoryLauncher.cpp](../../src/Game/Content/Missions/StoryLauncher.cpp)) and `scripts\gcs\genericScripts.ini` by the base-support controller ([BaseSupport.cpp](../../src/Game/Content/Bases/BaseSupport.cpp)).
 

@@ -42,7 +42,7 @@ namespace
                             OBJ_FIGHTER | OBJ_FREIGHTER, SHIP_TYPE_NAMES,
                             DecompExtended::SIDE_SERVER,
                             "Ship types of a target NPCs make head-on and pass-by runs at (the "
-                            "buzz behaviour); nothing turns the runs off."),
+                            "buzz behaviour); an empty list turns the runs off."),
     };
 
     DecompExtended::Registration s_BuzzKeysRegistration(BUZZ_KEYS);
@@ -112,7 +112,7 @@ bool CBuzzBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
 }
 
 // Retail: 0x062c5dd0
-void CBuzzBehavior::RecomputeApproach()
+void CBuzzBehavior::OnEngage()
 {
     CBehavior::OnEngage();
 
@@ -189,7 +189,7 @@ void CBuzzBehavior::RecomputeApproach()
 }
 
 // Retail: 0x062c60a0
-void CBuzzBehavior::Disengage()
+void CBuzzBehavior::OnDisengage()
 {
     m_Face.Commit();
     m_Move.Commit();
@@ -202,8 +202,9 @@ void CBuzzBehavior::Disengage()
 
 // After its time has run out, the behavior is not ready once.
 // Retail: 0x062c60f0
-int CBuzzBehavior::EvaluateReadiness()
+int CBuzzBehavior::OnEvaluateReadiness(float elapsedTime)
 {
+    (void)elapsedTime;
     BehaviorReadiness mode = BEHAVIOR_READINESS_NOT_READY;
     if (m_HeadAwayElapsed >= m_MaxTimeToHeadAway)
     {
@@ -279,7 +280,7 @@ void CBuzzBehavior::MoveAlongHeading()
 
 void CBuzzBehavior::UpdateFaceIdea()
 {
-    if (IsRollDamageTimerActive(m_SysMgr))
+    if (m_SysMgr->DamageReactions.IsActive(DAMAGE_ROLL))
     {
         Vector const worldUp{ 0.0f, 0.0f, 1.0f };
         m_Face.SetUpVector(worldUp);
@@ -299,7 +300,7 @@ void CBuzzBehavior::NotifyFormationLeader(bool breakApart, float breakTime, bool
 
 // The evade break damage timer ends the maneuver.
 // Retail: 0x062c62a0
-int CBuzzBehavior::Update()
+int CBuzzBehavior::OnUpdate()
 {
     IObjRW* const handle = m_SysMgr->Targeting.GetTarget();
 
@@ -307,10 +308,7 @@ int CBuzzBehavior::Update()
     target.Init(m_OwnerContext, handle);
 
     if (m_OwnerContext == nullptr || handle == nullptr)
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
         return BEHAVIOR_UPDATE_ABORTED;
-    }
 
     AITarget* const self = &m_SysMgr->SelfTarget;
 
@@ -322,10 +320,8 @@ int CBuzzBehavior::Update()
     else
         result = FlyStages(self, target, handle);
 
-    if (IsEvadeBreakDamageTimerActive(m_SysMgr))
-        result = BEHAVIOR_UPDATE_FINISHED;
-
-    m_UpdateResult = result;
+    if (m_SysMgr->DamageReactions.IsActive(DAMAGE_EVADE_BREAK))
+        return BEHAVIOR_UPDATE_FINISHED;
     return result;
 }
 
@@ -483,7 +479,7 @@ void CBuzzBehavior::StartPassBy()
     m_Face.Commit();
     m_Move.Commit();
 
-    if (IsAfterburnerDamageTimerActive(m_SysMgr))
+    if (m_SysMgr->DamageReactions.IsActive(DAMAGE_AFTERBURNER))
     {
         m_Afterburner.Update(m_DeltaTime);
     }
@@ -639,21 +635,6 @@ Matrix const& CBuzzBehavior::FetchHandleBasis(IObjInspect const* handle)
 Matrix const& CBuzzBehavior::GetOwnerBasis(SystemManager* sysMgr)
 {
     return sysMgr->SelfTarget.Iface->GetTransform().rotation;
-}
-
-bool CBuzzBehavior::IsEvadeBreakDamageTimerActive(SystemManager* sysMgr)
-{
-    return sysMgr->Timers.IsEvadeBreakDamageTimerActive();
-}
-
-bool CBuzzBehavior::IsRollDamageTimerActive(SystemManager* sysMgr)
-{
-    return sysMgr->Timers.IsRollDamageTimerActive();
-}
-
-bool CBuzzBehavior::IsAfterburnerDamageTimerActive(SystemManager* sysMgr)
-{
-    return sysMgr->Timers.IsAfterburnerDamageTimerActive();
 }
 
 double CBuzzBehavior::AngleToTarget(SystemManager* sysMgr, Vector const& candidatePos)

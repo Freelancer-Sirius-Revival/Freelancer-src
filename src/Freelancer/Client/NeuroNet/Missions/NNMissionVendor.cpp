@@ -507,15 +507,8 @@ void CNNMissionVendor::Draw()
         if (m_Clicked >= 0)
             SetSelectedDrawLayer(NN_LAYER_CLICKED_ROW);
 
-        CWinControl* iconFrames[MISSION_VENDOR_ROWS];
-        CWinControl* boxes[MISSION_VENDOR_ROWS];
-        for (int row = 0; row < MISSION_VENDOR_ROWS; ++row)
-        {
-            iconFrames[row] = m_Rows[row].IconFrame;
-            boxes[row] = m_Rows[row].Box;
-        }
-        CWireStaticControl::JoinColumn(iconFrames, MISSION_VENDOR_ROWS);
-        CWireStaticControl::JoinColumn(boxes, MISSION_VENDOR_ROWS);
+        CWireStaticControl::JoinColumn(m_Rows, MISSION_VENDOR_ROWS, &MissionVendorRow::IconFrame);
+        CWireStaticControl::JoinColumn(m_Rows, MISSION_VENDOR_ROWS, &MissionVendorRow::Box);
         m_Background->DrawLayer = NN_LAYER_BACKGROUND;
         m_FullText->DrawLayer = NN_LAYER_DETAIL_TEXT;
     }

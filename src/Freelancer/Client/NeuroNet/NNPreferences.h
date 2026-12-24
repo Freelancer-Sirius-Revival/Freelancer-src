@@ -73,6 +73,38 @@ struct KeyRow
     bool Editable;
 };
 
+// The controls of a line of the key map.
+struct KeyRowControls
+{
+    CNNTextControl* Command = nullptr;
+    CNNTextControl* Key = nullptr;
+    CNNTextControl* AltKey = nullptr;
+    CWireButtonControl* KeyButton = nullptr;
+    CWireButtonControl* AltKeyButton = nullptr;
+
+    void SetTextsShown(bool shown);
+    void SetButtonsShown(bool shown);
+};
+
+// The controls of a line of an option page. Each option uses only some of them.
+struct OptionRowControls
+{
+    CNNTextControl* Title = nullptr;       // instead of the caption in a line that is a header
+    CNNTextControl* Caption = nullptr;
+    CNNButtonControl* Toggle = nullptr;
+    CNNTextControl* ToggleText = nullptr;
+    CUIScroll* Slider = nullptr;
+    CNNTextControl* SliderTextLeft = nullptr;
+    CNNTextControl* SliderTextRight = nullptr;
+    CNNTextControl* Value = nullptr;       // of the slider
+    CWireButtonControl* Button = nullptr;  // applies the selected resolution
+    CNNTextControl* ButtonText = nullptr;
+
+    void Hide();
+    void HideAllButCaption();
+    void SetGreyed(bool greyed);
+};
+
 // m_Modes holds the resolutions with 16 bits, then those with 32 bits.
 struct PrefVideoMode
 {
@@ -119,12 +151,8 @@ private:
     CWinControl* m_CloseButton = nullptr; // in game only
     CNNButtonControl* m_PageButtons[PREF_PAGE_BUTTON_COUNT] = {}; // by PrefPage
     CNNTextControl* m_PageTexts[PREF_PAGE_BUTTON_COUNT] = {}; // by PrefPage
-    CNNTextControl* m_CommandRows[PREF_KEY_ROWS] = {};
-    CNNTextControl* m_KeyRows[PREF_KEY_ROWS] = {};
-    CNNTextControl* m_KeyAltRows[PREF_KEY_ROWS] = {};
+    KeyRowControls m_KeyRows[PREF_KEY_ROWS];
     CWireStaticControl* m_StaticRows[PREF_KEY_SEPARATORS] = {};
-    CWireButtonControl* m_KeyBtnRows[PREF_KEY_ROWS] = {};
-    CWireButtonControl* m_KeyAltBtnRows[PREF_KEY_ROWS] = {};
     CUIScroll* m_KeyScroll = nullptr;
     CNNTextControl* m_PrimaryKeyHeading = nullptr;
     CNNTextControl* m_SecondaryKeyHeading = nullptr;
@@ -142,16 +170,7 @@ private:
     CWireStaticControl* m_VideoTextFrame = nullptr;
     CWireStaticControl* m_VideoCycleFrame = nullptr;
     CNNTextControl* m_VideoModeText = nullptr;
-    CNNTextControl* m_OptTitleText[PREF_OPTION_ROWS] = {};
-    CNNTextControl* m_OptText[PREF_OPTION_ROWS] = {};
-    CNNButtonControl* m_OptToggle[PREF_OPTION_ROWS] = {};
-    CNNTextControl* m_OptToggleText[PREF_OPTION_ROWS] = {};
-    CUIScroll* m_OptScroll[PREF_OPTION_ROWS] = {};
-    CNNTextControl* m_ScrollTextLeft[PREF_OPTION_ROWS] = {};
-    CNNTextControl* m_ScrollTextRight[PREF_OPTION_ROWS] = {};
-    CNNTextControl* m_SmallText[PREF_OPTION_ROWS] = {};
-    CWireButtonControl* m_SmallButton[PREF_OPTION_ROWS] = {};
-    CNNTextControl* m_SmallButtonText[PREF_OPTION_ROWS] = {};
+    OptionRowControls m_OptionRows[PREF_OPTION_ROWS];
     CWireStaticControl* m_StaticBar = nullptr;
     CWireButtonControl* m_CancelButton = nullptr;
     CNNTextControl* m_CancelText = nullptr;
@@ -224,10 +243,7 @@ private:
     void SetRowsHidden(bool hide);
     void ShowKeyDialog();
     bool TryBindKey(int vk, unsigned mods);
-    void HideOptionRow(int index);
     void HideVideoConfirmDialog();
-    CWinControl* ToggleTextSlot(int row);
-    void SetOptionRowGreyed(int index, bool greyed);
     std::vector<KeyRow> const& CurrentKeyGroup() const;
     void SelectGroup(int group);
     void StartPageChange(PrefPage page);
@@ -253,10 +269,10 @@ private:
     // Selects the current video mode again. The control does not change when row is NO_ROW.
     void RevertVideoMode(int row);
     void MoveVideoModeCycleToRow(int index);
-    void ShowApplyResolutionButton(int index);
-    void ShowDifficultyRow(int index, PerfOption const* option);
-    void ShowSoundElementsRow(int index);
-    void ShowDetailPresetRow(int index);
+    void ShowApplyResolutionButton(OptionRowControls& controls);
+    static void ShowDifficultyRow(OptionRowControls& controls, PerfOption const* option);
+    static void ShowSoundElementsRow(OptionRowControls& controls);
+    void ShowDetailPresetRow(OptionRowControls& controls);
     void RefreshRows(int id);
     void SetSliderOption(int id, int value, int row);
     // Sets each video option that has a range, and general_graphics.

@@ -1,7 +1,7 @@
 # Packet compatibility with Freelancer 1.1
 
-This page lists the packets whose bytes are surprising: fields that are not sent, that are cut, or
-that the encoder and the decoder treat differently. It is for contributors who change a packet
+This page lists the packets with fields that are not sent, that are cut, or that the encoder and the
+decoder treat differently. It is for contributors who change a packet
 class or a codec and for authors of tools that read the packets.
 
 Clients and servers of Freelancer 1.1 and of the decomp must agree on every byte, so the decomp
@@ -97,8 +97,8 @@ The field at `+0x04` is not sent.
 ### `0x28` CREATELOOT
 
 - Velocity and orientation are not sent in multiplayer.
-- In single player the receiver exchanges X and Y of the orientation, so loot is turned differently
-  from what the server asked for.
+- In single player the receiver exchanges X and Y of the orientation, so the loot does not have the
+  orientation that the server set.
 
 ### `0x29` SETREPUTATION
 

@@ -14,7 +14,6 @@
 #include "Common/Csys.h"
 #include "X86Math/X86Math.h"
 #include "Common/GoodList.h"
-#include "AI/AITargetList.h"
 #include "Common/CmnMisc.h"
 #include "Common/NewCharDB.h"
 #include "Common/PubAI.h"

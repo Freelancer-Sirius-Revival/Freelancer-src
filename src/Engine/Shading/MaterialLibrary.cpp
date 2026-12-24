@@ -7,6 +7,7 @@
 
 #include "Material.h"
 #include "MaterialBatcher.h"
+#include "ReadFile/UtfNode.h"
 
 #include <cstdlib>
 #include <cstring>
@@ -172,26 +173,6 @@ namespace
 {
     constexpr unsigned long MATERIAL_TYPE_NAME_SIZE = 0x104;
 
-    bool ReadMaterialType(IFileSystem* files, char (&type)[MATERIAL_TYPE_NAME_SIZE])
-    {
-        FileSystemDesc desc;
-        desc.Init("Type", "FileSystem");
-        const int typeHandle = files->OpenByDesc(&desc);
-        if (typeHandle == NO_FILE_HANDLE)
-            return false;
-
-        unsigned long size = files->GetSize((unsigned long)typeHandle, 0);
-        if (size >= sizeof(type) - 1)
-            size = sizeof(type) - 1;
-        unsigned long bytesRead;
-        const int readResult = files->Read((unsigned long)typeHandle, type, size, &bytesRead, 0);
-        const bool typeRead = readResult != 0 && bytesRead == size;
-        if (typeRead)
-            type[bytesRead] = '\0';
-        files->CloseFile((unsigned long)typeHandle);
-        return typeRead;
-    }
-
     // The group gets a reference to the material.
     void AddLoadedMember(MaterialLibraryRecord* slot, unsigned long crc, std::vector<unsigned long>& members)
     {
@@ -239,17 +220,6 @@ Genresult DACOM_API CMaterialLibrary::LoadFromFileSystem(IFileSystem* fileSystem
         return GR_GENERIC;
     }
 
-    FileSystemDesc desc;
-    desc.Init("Material count", "FileSystem");
-    const int countHandle = files->OpenByDesc(&desc);
-    if (countHandle != NO_FILE_HANDLE)
-    {
-        unsigned long materialCount;
-        unsigned long bytesRead;
-        files->Read((unsigned long)countHandle, &materialCount, sizeof(materialCount), &bytesRead, 0);
-        files->CloseFile((unsigned long)countHandle);
-    }
-
     std::vector<unsigned long> loadedMembers;
     WIN32_FIND_DATAA findData;
     const int findHandle = files->FindFirst("*.*", &findData);
@@ -273,7 +243,7 @@ Genresult DACOM_API CMaterialLibrary::LoadFromFileSystem(IFileSystem* fileSystem
                 continue;
 
             char type[MATERIAL_TYPE_NAME_SIZE];
-            if (ReadMaterialType(files, type))
+            if (ReadUtfText(files, "Type", type, sizeof(type)))
             {
                 slot = LoadMaterial(fileSystem, childName, type);
                 if (slot != nullptr && outGroupID != nullptr)

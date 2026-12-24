@@ -128,7 +128,7 @@ The comments at the top of the source files in `fl_probe/probe/` describe the ho
 - `[ListServer]` names `127.0.0.1`. The runner refuses staged `.ini` and `.cfg` files with an address outside this machine, also in comments.
 - `[Login]` names the character of `save_file`.
 
-The runner writes a settings file beside the staged EXE for every run: `[Graphics] frame_cap_sleep = true` (the virtual clock needs it), `[Plugins] game =` (no plugin), the name of the log file (`[Log] spew_file`) and, in single player, `[Paths] folders_beside_game = true`. A scenario line of the same key replaces the first two. Staged saves have a name with `fl_probe_` and are removed after the run.
+The runner writes a settings file beside the staged EXE for every run: `[Graphics] frame_cap_sleep = true` (the virtual clock needs it), `[Plugins] game =` and `[Plugins] server =` (no plugins), the name of the log file (`[Log] spew_file`) and, in single player, `[Paths] folders_beside_game = true`. A scenario line of the same key replaces the first two. Staged saves have a name with `fl_probe_` and are removed after the run.
 
 A build needs its PDBs in the binary folder: control lookup, cursor position, game state, scene cameras, zone and effect markers and the fault log read addresses and offsets from them.
 
@@ -543,7 +543,7 @@ The comment at the top of `second_player.cpp` lists the events. The most used:
 | Event | Fields and meaning |
 |---|---|
 | `login` | `kind`: `accepted`, `banned`, `already_logged_in`, `no_account`, `no_character`, `account_locked` |
-| `chat` | A received line: `kind` `console`, `universe`, `system`, `local`, `group`, `private`; `player`: the other player of a private message; `text` with the name of the speaker in front. The server also sends every speaker his own line. |
+| `chat` | A received line: `kind` `console`, `universe`, `system`, `local`, `group`, `private`; `player`: the other player of a private message; `text` with the name of the speaker in front. The server also sends every speaker their own line. |
 | `group` | A group message: `kind` `invite_sent`, `invite_received`, `joined_group`, `member_joined`, `member_left`, `not_invited` and others; `player` |
 | `player_joined`, `player_left` | `player`. The player list of the server. |
 | `ship_created`, `ship_destroyed` | `kind` `own` or `other`, `player`, `ship`. The ships of players. |
@@ -633,7 +633,7 @@ The fixtures (saves, mission scripts, data files) are in the subfolders of `scen
 
 ### Settings file scenarios
 
-`decompext_*.ini` stage their file as `DATA/fl_probe_decomp_extended.ini` and name it in `[Data] decomp_extended` of the staged `freelancer.ini`. The own name makes the comparison possible: with `--set freelancer_ini=off` the game does not find the file and uses the defaults, so the checks of changed values fail. `[Data] decomp_extended = none` turns loading off for one process (`freelancer_ini_server`, `freelancer_ini_client`).
+`decompext_*.ini` stage their file as `DATA/fl_probe_decomp_extended.ini` and name it in `[Data] decomp_extended` of the staged `freelancer.ini`. The game finds a file of this name only through that key, so with `--set freelancer_ini=off` it uses the defaults and the checks of changed values fail. `[Data] decomp_extended = none` turns loading off for one process (`freelancer_ini_server`, `freelancer_ini_client`).
 
 ### Paired captures
 

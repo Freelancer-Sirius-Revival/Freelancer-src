@@ -338,7 +338,6 @@ namespace
         {
             // The mission belongs to its controller now.
             pub::GF::MissionVendorOfferDestroy(&offer->VendorHandle);
-            offer->Data.Loader->Release();
             offers.erase(offer);
         }
         return true;

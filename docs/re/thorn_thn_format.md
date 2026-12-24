@@ -169,7 +169,7 @@ Each point contains four unnamed numbers. The meaning of the last two is not kno
 
 Curve factory names: `CatmullRomPCurve`, `ThornParamCurve`, `LinearPCurve`, `ThornLPCurve`, `SmoothPCurve`, `StepPCurve`, `RampUpPCurve`, `RampDownPCurve`, `BumpOutPCurve`, `BumpInPCurve`, `FreeFormPCurve`.
 
-For MOTION_PATH an explicitly given `path_type` selects the factory; `path_data` is loaded through its `IPersistString`. Without `path_type`, `CV_CRSplinePath` is selected and `control_pts = {{x,y,z}, ...}` are passed to the spline interface. These two load branches are not merged. For an orientation path the factory `CV_CROrientationSplinePath` exists; the `path_data` format is determined by the selected object.
+For MOTION_PATH an explicitly given `path_type` selects the factory; `path_data` is loaded through its `IPersistString`. Without `path_type`, `CV_CRSplinePath` is selected and `control_pts = {{x,y,z}, ...}` are passed to the spline interface. With `path_type`, `control_pts` is not read. For an orientation path the factory `CV_CROrientationSplinePath` exists; the `path_data` format is determined by the selected object.
 
 ## Load and save asymmetries
 

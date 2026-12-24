@@ -1900,8 +1900,7 @@ bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, RefHandle<CR
     constexpr int HOSTILE_AFTER_30_S_DELAY = 8;
     constexpr int FRIENDLY_AFTER_30_S_DELAY = 9;
 
-    RefHandle<CRmVignetteOffer> offer;
-    offer.Adopt(new CRmVignetteOffer(RM_MACHINE_DESTROY_SOLARS));
+    RefHandle<CRmVignetteOffer> const offer = MakeRef<CRmVignetteOffer>(RM_MACHINE_DESTROY_SOLARS);
 
     offer->General.Active = true;
     offer->Type = RM_MISSION_TYPE_DESTROY_SOLARS;
@@ -2146,9 +2145,8 @@ void CRmDestroySolarsFilter::SpawnSolars(
 // Retail: 0x06f9b790
 bool CRmAssassinateFilter::CreateOffer(RmOfferQuery const* query, RefHandle<CRmOffer>* outOffer)
 {
-    RefHandle<CRmVignetteOffer> offer;
-    offer.Adopt(new CRmVignetteOffer(
-        m_Flags[RM_ASN_ASSASSINATE_SHIP] ? RM_MACHINE_ASSASSINATE_SHIP : RM_MACHINE_ASSASSINATE_SOLAR));
+    RefHandle<CRmVignetteOffer> const offer = MakeRef<CRmVignetteOffer>(
+        m_Flags[RM_ASN_ASSASSINATE_SHIP] ? RM_MACHINE_ASSASSINATE_SHIP : RM_MACHINE_ASSASSINATE_SOLAR);
 
     offer->General.Active = true;
     if (m_Flags[RM_ASN_ASSASSINATE_SHIP])

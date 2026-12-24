@@ -124,7 +124,7 @@ pilot = pilot_solar_easiest
 
 Each `[zone]` defines a volume with `pos`, `rotate`, `size` and a shape: `SPHERE`, `ELLIPSOID`, `BOX`, `CYLINDER`, `RING` or `MESH`. Li01 has 267 cylinders (all of them path zones), 113 spheres, 19 ellipsoids and 15 boxes.
 
-`edge_fraction` sets the width of the transition from zero immersion at the boundary to full immersion inside. `GetImmersion` on [[Universe::IZone]] returns the immersion, and each subsystem applies it in its own way.
+`edge_fraction` sets the width of the transition from zero immersion at the boundary to full immersion inside. `GetImmersion` on [[Universe::IZone]] returns the immersion.
 
 Each module reads a different set of `[zone]` keys.
 
@@ -241,7 +241,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_system_overview.ini
 
 ### Trade lanes
 
-A lane is a chain of `Trade_Lane_Ring` objects linked by `prev_ring` and `next_ring`. Content builds the chains in [[CSystemInfo::BuildTradeLanes]]. Li01 has 10 lanes of 5 to 12 rings, 30 to 82.5 km long. The rings stand 7,500 m apart (one lane has legs of 7,164 and 7,839 m). The end rings carry `tradelane_space_name`, the name of the place at that end shown on the lane's target and arrival text (196766 at ring 147 is Planet Manhattan).
+A lane is a chain of `Trade_Lane_Ring` objects linked by `prev_ring` and `next_ring`. Content builds the chains in [[CSystemInfo::BuildTradeLanes]]. Li01 has 10 lanes of 5 to 12 rings, 30 to 82.5 km long. The rings stand 7,500 m apart (one lane has legs of 7,164 and 7,839 m). The end rings have `tradelane_space_name`, the name of the place at that end shown on the lane's target and arrival text (196766 at ring 147 is Planet Manhattan).
 
 ```ini
 [Object]
@@ -269,7 +269,7 @@ A gate's `goto = Li02, Li02_to_Li01, gate_tunnel_bretonia` names the target syst
 
 ### Docking rings
 
-A `dock_ring` has two docking spheres of 40 m (`HpDockMountA`, `HpDockMountB`) and leads with `dock_with` to the base of its planet. The [docking trail](#/trail/docking-at-a-base) follows a dock request.
+A `dock_ring` has two docking spheres of 40 m (`HpDockMountA`, `HpDockMountB`). Its `dock_with` names the base of its planet. The [docking trail](#/trail/docking-at-a-base) follows a dock request.
 
 ## Client environment rendering
 

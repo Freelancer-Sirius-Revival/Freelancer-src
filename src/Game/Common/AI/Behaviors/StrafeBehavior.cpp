@@ -93,11 +93,6 @@ CStrafeBehavior::CStrafeBehavior()
 {
 }
 
-// Retail: 0x062c95e0
-CStrafeBehavior::~CStrafeBehavior()
-{
-}
-
 // Retail: 0x062c9660
 bool CStrafeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
@@ -118,7 +113,7 @@ bool CStrafeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     if (directiveOp != nullptr)
     {
         unsigned const opTarget = static_cast<pub::AI::CDirectiveStrafeOp const*>(directiveOp)->TargetID;
-        if (m_SysMgr->Timers.FindVerifiedObject(opTarget) != nullptr)
+        if (m_SysMgr->TargetList.FindVerifiedObject(opTarget) != nullptr)
         {
             m_DirectiveAccepted = true;
             return true;
@@ -216,29 +211,20 @@ int CStrafeBehavior::OnUpdate()
 
     IObjRW* const target = sys->Targeting.GetTarget();
     if (target == nullptr)
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
         return BEHAVIOR_UPDATE_ABORTED;
-    }
 
     m_Move.PublishTargetID(target->GetID());
 
     if ((GetObjectTypeOrZero(target) & (OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_GUNBOAT)) != 0 ||
         (SelfRecord(sys)->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_GUNBOAT)) == 0)
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
         return BEHAVIOR_UPDATE_ABORTED;
-    }
     {
         Vector const velocity = target->GetVelocity();
         double const speedSq =
             ((double)velocity.x * velocity.x + (double)velocity.y * velocity.y) +
             (double)velocity.z * velocity.z;
         if (speedSq > MAX_STRAFE_TARGET_SPEED * MAX_STRAFE_TARGET_SPEED)
-        {
-            m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
             return BEHAVIOR_UPDATE_ABORTED;
-        }
     }
 
     AITarget* const self = SelfRecord(sys);
@@ -323,7 +309,6 @@ int CStrafeBehavior::OnUpdate()
 
     (void)m_Move.Update(m_DeltaTime);
     (void)m_Face.Update(m_DeltaTime);
-    m_UpdateResult = result;
     return result;
 }
 

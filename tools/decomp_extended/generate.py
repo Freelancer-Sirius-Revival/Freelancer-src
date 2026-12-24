@@ -421,9 +421,9 @@ def doc_text(keys):
     lines = [
         "# decomp_extended.ini",
         "",
-        "Use `decomp_extended.ini` to adjust settings such as distances, speeds and time limits. "
-        "Freelancer 1.1 hardcodes these values. The decomp uses the defaults below for any "
-        "missing keys. See [differences from the "
+        "This page lists the settings of `decomp_extended.ini`: values that Freelancer 1.1 "
+        "hardcodes, such as distances, speeds and time limits, and options that the decomp adds. "
+        "A missing key has the default listed below. See [differences from the "
         "original](../deviations.md#defaults-that-differ-from-the-original) for changed defaults, "
         "including display mode and object lighting.",
         "",
@@ -432,8 +432,7 @@ def doc_text(keys):
         "The game reads `decomp_extended.ini` from the data folder first, then applies overrides "
         "from the file beside `freelancer.exe` or `FLServer.exe`. A mod can supply defaults in "
         "`DATA`. To override one setting, uncomment the key in the [local "
-        "template](../../bin/decomp_extended.ini) and edit its value. An invalid override leaves "
-        "the data folder's value in effect.",
+        "template](../../bin/decomp_extended.ini) and edit its value.",
         "",
         "To change the filename, set `decomp_extended = <name or path>` under `[Data]` in "
         "`freelancer.ini`. A relative path uses both folders in the same order. An absolute path "

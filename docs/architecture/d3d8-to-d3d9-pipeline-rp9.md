@@ -112,7 +112,7 @@ Direct3D 9 moved the sampler properties out of the texture stage states. [[CDire
 
 ### Texture formats and image loading
 
-[[src/Engine/RP9/Image.cpp]] contains DDS and TGA decoders, Windows Imaging Component loading for BMP, PNG, JPG and other formats, pixel format conversion and resampling. It decides the created format and mip levels of a texture file. [[src/Engine/RP9/Texture.cpp]] connects these functions to textures, cubemaps and `IFileSystem`. [[CDirectX9::LoadFormatClasses]] reads `[TextureFormatClasses]`, which replaces the candidate formats of a format class such as `DAA8` or `DXT1`. A `clear` line empties all lists.
+[[src/Engine/RP9/Image.cpp]] contains DDS and TGA decoders, Windows Imaging Component loading for BMP, PNG, JPG and other formats, pixel format conversion and resampling. It selects the format and mip levels in which a texture file is created. [[src/Engine/RP9/Texture.cpp]] connects these functions to textures, cubemaps and `IFileSystem`. [[CDirectX9::LoadFormatClasses]] reads `[TextureFormatClasses]`, which replaces the candidate formats of a format class such as `DAA8` or `DXT1`. A `clear` line empties all lists.
 
 ### Other calls that differ
 

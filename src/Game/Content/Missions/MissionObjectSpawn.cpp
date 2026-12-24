@@ -47,15 +47,10 @@ namespace
             BuildNpcName(npc.Affiliation, &request, &name, false);
         }
 
-        if (params.ReputationHandle != nullptr)
-        {
-            params.ReputationHandle->Release();
-            params.ReputationHandle = nullptr;
-        }
         if (ship.RandomName)
-            CreateNpcNameReputation(&name, &params.ReputationHandle);
+            CreateNpcNameReputation(&name, params.ReputationHandle.GetAddress());
         else
-            CreateMsnNpcReputation(&npc, &params.ReputationHandle);
+            CreateMsnNpcReputation(&npc, params.ReputationHandle.GetAddress());
     }
 
     // A costume without a head is replaced by one of the faction. The voice is replaced
@@ -148,8 +143,8 @@ void CMissionObject::SetInitialShipOrders(CMissionShip const& ship, ContentNpcSh
     if (meta == MetaBehaviors.end())
         return;
 
-    params.Directives.Clear();
-    params.GuideDesc = GuideDescHandle(meta->second.Items.front());
+    params.Directives.clear();
+    params.GuideDesc = GuideDescHandle(meta->second.front());
 }
 
 // Retail: 0x06f15e20

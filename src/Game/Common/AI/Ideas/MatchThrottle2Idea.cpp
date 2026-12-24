@@ -376,7 +376,7 @@ int CMatchThrottle2Idea::Update(float deltaTime)
             throttle = s_CatchUpCruiseThrottle;
             mode = THROTTLE_MODE_CRUISE;
         }
-        if (m_AllowAfterburner || sys->Timers.IsAfterburnerDamageTimerActive())
+        if (m_AllowAfterburner || sys->DamageReactions.IsActive(DAMAGE_AFTERBURNER))
         {
             bool const thrustersAllowed =
                 !sys->SelfTarget.Iface->IsPlayer() || !s_CatchUpThrustersNpcOnly;

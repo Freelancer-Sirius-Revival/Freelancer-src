@@ -15,25 +15,9 @@ ContentSpaceObjParams::ContentSpaceObjParams()
     Nickname.Clear();
 }
 
-ContentSpaceObjParams::~ContentSpaceObjParams()
-{
-    if (ReputationHandle != nullptr)
-    {
-        ReputationHandle->Release();
-        ReputationHandle = nullptr;
-    }
-}
+ContentSpaceObjParams::~ContentSpaceObjParams() = default;
 
-ContentSpaceObjParams::ContentSpaceObjParams(ContentSpaceObjParams const& other)
-    : ReputationHandle(other.ReputationHandle)
-    , Base(other.Base)
-    , Nickname(other.Nickname)
-    , System(other.System)
-    , HitPoints(other.HitPoints)
-{
-    if (ReputationHandle != nullptr)
-        ReputationHandle->AddRef();
-}
+ContentSpaceObjParams::ContentSpaceObjParams(ContentSpaceObjParams const& other) = default;
 
 // Retail: 0x06eb7190
 CContentSpaceObj::CContentSpaceObj(ContentSpaceObjParams const* params)
@@ -55,7 +39,6 @@ CContentSpaceObj::CContentSpaceObj(ContentSpaceObjParams const* params)
     }
 }
 
-// The derived classes release ReputationHandle.
 // Retail: 0x06eb7230
 CContentSpaceObj::~CContentSpaceObj() = default;
 

@@ -7,6 +7,7 @@
 #include "DACOM/ProfileValue.h"
 #include "Decomp/BitCast.h"
 #include "Decomp/MsvcrtCompat.h"
+#include "ReadFile/UtfNode.h"
 #include "Render/Slots.h"
 
 #include <cmath>
@@ -676,20 +677,6 @@ namespace
         desc.Init(name, "FileSystem");
         return desc;
     }
-
-    bool ReadTextureProperty(IFileSystem* fileSystem, const char* name, void* buffer,
-                             unsigned long size)
-    {
-        FileSystemDesc desc = MakeTextureDescriptor(name);
-        const int handle = fileSystem->OpenByDesc(&desc);
-        if (handle == NO_FILE_HANDLE)
-            return false;
-        unsigned long bytesRead = 0;
-        const int result = fileSystem->Read((unsigned long)handle, buffer,
-                                            size, &bytesRead, 0);
-        fileSystem->CloseFile((unsigned long)handle);
-        return result != 0 && bytesRead == size;
-    }
 } // namespace
 
 // An animated texture: the textures <name>_0, <name>_1, ... and for each frame the number of the
@@ -700,7 +687,7 @@ Genresult CTextureLibrary::LoadLegacyTextureRecord(IFileSystem* rootFileSystem,
                                                   bool retain)
 {
     unsigned long textureCount = 0;
-    if (!ReadTextureProperty(textureFileSystem, "Texture count", &textureCount, sizeof(textureCount)))
+    if (!ReadUtfValue(textureFileSystem, "Texture count", &textureCount))
         return GR_NOT_FOUND;
     std::vector<TextureEntry*> children;
     for (unsigned long index = 0; index < textureCount; ++index)
@@ -720,12 +707,10 @@ Genresult CTextureLibrary::LoadLegacyTextureRecord(IFileSystem* rootFileSystem,
         children.push_back(child);
     }
     float framesPerSecond = DEFAULT_FRAMES_PER_SECOND;
-    float storedFramesPerSecond;
-    if (ReadTextureProperty(textureFileSystem, "FPS", &storedFramesPerSecond, sizeof(storedFramesPerSecond)))
-        framesPerSecond = storedFramesPerSecond;
+    ReadUtfValue(textureFileSystem, "FPS", &framesPerSecond);
     unsigned long frameCount = 0;
     // The textures of the frames keep their references after an error.
-    if (!ReadTextureProperty(textureFileSystem, "Frame count", &frameCount, sizeof(frameCount)))
+    if (!ReadUtfValue(textureFileSystem, "Frame count", &frameCount))
         return GR_GENERIC;
     FileSystemDesc rectDesc = MakeTextureDescriptor("Frame rects");
     const int rectHandle = textureFileSystem->OpenByDesc(&rectDesc);

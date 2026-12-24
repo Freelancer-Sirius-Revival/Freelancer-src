@@ -166,7 +166,7 @@ struct ServerMissionObjectiveStateInfo
 {
     unsigned int MissionID;
     unsigned char ObjectiveIndex;
-    unsigned int State;    // sent as a word
+    unsigned int State;    // sent as a word in multiplayer
 };
 
 // BURNFUSE. Lit is 1 to light the fuse and 0 to put it out.
@@ -250,11 +250,11 @@ static_assert(sizeof(ServerLandInfo) == 0x0c, "LAND argument struct 0x0c");
 struct ServerDestroyObjectInfo
 {
     unsigned int ObjectID;
-    // DestroyType (SpaceObjInfo.h); sent as a byte.
+    // DestroyType (SpaceObjInfo.h); sent as a byte in multiplayer.
     unsigned int DestroyType;
 };
 
-// REPAIROBJECT. The packet carries EquipID as a dword.
+// REPAIROBJECT. In multiplayer the packet carries EquipID as a dword.
 struct ServerRepairObjectInfo
 {
     unsigned int ObjectID;
@@ -262,8 +262,8 @@ struct ServerRepairObjectInfo
     unsigned int Points;
 };
 
-// CFGINTERFACENOTIFICATION. The receiver makes Enable 0 or 1. The client ignores the
-// notification.
+// CFGINTERFACENOTIFICATION. In multiplayer the receiver makes Enable 0 or 1. The client ignores
+// the notification.
 struct PayloadServerCfgInterfaceNotification
 {
     unsigned int NotifType;

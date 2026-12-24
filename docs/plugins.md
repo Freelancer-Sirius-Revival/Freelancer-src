@@ -1,7 +1,7 @@
 # Plugin interface
 
-The plugin interface runs HD Edition's single player console and its FLHook fork
-([plugins/flhook](../plugins/flhook/README.md), off by default) as plugins. It is not a general
+The plugin interface loads HD Edition's single player console and its FLHook fork
+([plugins/flhook](../plugins/flhook/README.md)) as plugins. It is not a general
 modding API (see [features beyond the original](MISSION.md#features-beyond-the-original)).
 
 The headers are `src/include/Decomp/Plugin.h` (loading, the host table),
@@ -26,7 +26,7 @@ commas:
 | Key | Default | Read by |
 |---|---|---|
 | `[Plugins] game` | `console` | `freelancer.exe` (`N_client.dll`) and its single player server (`N_server.dll`) |
-| `[Plugins] server` | empty | `FLServer.exe` (`N_server.dll`) |
+| `[Plugins] server` | `flhook` | `FLServer.exe` (`N_server.dll`) |
 
 For each name the host checks the file before it runs any code of it. It maps the DLL as an image
 resource and reads the data export `DecompPluginInfoData`. The host refuses the DLL, with a
@@ -51,11 +51,11 @@ A plugin that uses only the C functions of the interface leaves its stamp empty 
 every build of the same API version.
 
 A plugin that also includes the decomp's C++ headers or imports its classes (for example
-`pub::` functions from `Server.lib`) is bound to the build whose headers it saw. Its project
+`pub::` functions from `Server.lib`) runs only with the build whose headers it was compiled with. Its project
 imports `src/BuildStamp.targets`, which writes `DecompBuildStamp.h` with `DECOMP_BUILD_STAMP` (a
 hash of every header under `src/include`) into the project's intermediate folder. The plugin
-passes `DECOMP_BUILD_STAMP` as its stamp. A host of another build refuses it. Any change to a
-header under `src/include` changes the stamp, so such a plugin is rebuilt with the game.
+passes `DECOMP_BUILD_STAMP` as its stamp. Any change to a header under `src/include` changes the
+stamp, so such a plugin is rebuilt with the game.
 For C++ plugins, `DecompBuildStamp.h` checks that `_ITERATOR_DEBUG_LEVEL` matches the decomp
 (1 in Release, 2 in Debug and DebugASan).
 
@@ -92,7 +92,7 @@ thread for the server hosts).
 | `RegisterHook` | Calls a function at a hook id and step (`BEFORE`, `AFTER`), by ascending priority. |
 | `GetSetting` | Reads a `decomp_extended.ini` key as text. |
 | `SetSetting` | Sets a `decomp_extended.ini` key with the file's rules for its type. |
-| `RdlFromXml` | Encodes chat XML (`<RDL>` text as FLHook writes it) into the binary display list chat carries. |
+| `RdlFromXml` | Encodes chat XML (`<RDL>` text as FLHook writes it) into the binary display list of a chat message. |
 | `Client` | The game's functions (host `GAME`), else null. |
 | `Server` | The server's functions (server hosts), else null. |
 
@@ -162,7 +162,6 @@ can refuse: the remaining hooks of that step and the host's own action are then 
 | `DECOMP_SERVER_CHAT_DELIVER` | `BEFORE` | One chat message goes to one client. `Partner` is the other player of a private message, else the channel id. | yes: this delivery is dropped |
 | `DECOMP_SERVER_CONNECT` | `BEFORE`, `AFTER` | A client has connected. | no |
 | `DECOMP_SERVER_CHARACTER_SAVE` | `BEFORE` | The server has written a character file, except for the lines that the hooks add with `WriteLine`, and has not replaced the previous file yet. The server ignores sections it does not know, and a save without the plugin has none of the added lines. | no |
-
 | `DECOMP_SERVER_CONNECTION_LOST` | `BEFORE` | The connection of a logged in client is gone. A hook can set `DelayMs`: the player stays, with its ship in space, for that time, and `DECOMP_SERVER_DISCONNECT` and the logout follow. No other client gets the client id in the meantime. Not called when the server itself ends the session (a kick). | no |
 
 Chat calls nest: a hook may call `SubmitChat` or `SendChat`, and the hooks run again for that

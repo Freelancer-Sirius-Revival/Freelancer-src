@@ -19,7 +19,7 @@ subjects: [missions-and-story]
 - [[CActCloak]] (effect): cloaks or decloaks every object with a label.
 - [[CActDeactTrig]] (mission): deactivates another trigger of the mission.
 - [[CActDebugMsg]] (file): holds a debug text that is never shown.
-- [[CActDestroy]] (gun): destroys a labelled object, with an explosion or silently.
+- [[CActDestroy]] (gun): destroys a labelled object, with or without an explosion.
 - [[CActDisableEnc]] (fleet): turns a `[MsnRandEnc]` encounter of the mission off.
 - [[CActDisableFriendlyFire]] (shield): disables friendly fire for objects with the specified labels.
 - [[CActDisableTradelane]] (lane): shuts a trade lane ring down by draining its shields.

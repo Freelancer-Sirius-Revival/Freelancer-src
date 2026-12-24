@@ -7,6 +7,7 @@
 
 #include "Interface/EventHandler.h"
 #include "Interface/WinControl.h"
+#include "NeuroNet/ListRow.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -36,6 +37,23 @@ struct RepairItem
 
 int const REPAIR_ROWS = 9;
 
+struct RepairRow : ListRow
+{
+    CWinControl* CheckBox = nullptr;
+    CWinControl* CheckBoxFrame = nullptr;
+    CWinControl* Icon = nullptr;
+    CWinControl* Name = nullptr;
+    CWinControl* Price = nullptr;
+    CWinControl* Health = nullptr;         // the bar below the icon
+
+    // Whether the row is highlighted while the mouse is over control.
+    bool ReactsToMouse(CWinControl const* control) const
+    {
+        return HasFrame(control) || control == CheckBox || control == CheckBoxFrame;
+    }
+    // The control under the mouse highlights itself.
+    void HighlightOthers(CWinControl const* underMouse, bool on);
+};
 
 class CNNRepair : public CWinControl, public CEventHandler
 {
@@ -63,21 +81,14 @@ private:
     int m_ScrollOffset;                    // the entry in row 0
     CWinControl* m_OkButton;
     CWinControl* m_CancelButton;
-    CWinControl* m_CheckBoxes[REPAIR_ROWS];
-    CWinControl* m_CheckBoxFrames[REPAIR_ROWS];
-    CWinControl* m_IconFrames[REPAIR_ROWS];
-    CWinControl* m_SmallIcons[REPAIR_ROWS];
-    CWinControl* m_TextAreas[REPAIR_ROWS];
-    CWinControl* m_ItemNames[REPAIR_ROWS];
-    CWinControl* m_ItemPrices[REPAIR_ROWS];
-    CWinControl* m_ItemDamages[REPAIR_ROWS];
+    RepairRow m_Rows[REPAIR_ROWS];
     CUIScroll* m_Scroll;
     CWinControl* m_ToggleChecks;
     CWinControl* m_TotalCost;
     CWinControl* m_RepairText;
     CWinControl* m_PlayerCash;
     CWinControl* m_NotEnoughCash;
-    int m_Hovered;
+    int m_HoveredRow;
     unsigned m_EquipRevision;              // of the list that is shown
     unsigned m_CollisionRevision;          // of the list that is shown
     float m_HealthScale;                   // of the list that is shown
@@ -89,6 +100,8 @@ private:
     void AddCollisionGroupItems(Archetype::CShipArchetype const* ship, float repairScale);
     void AddEquipmentItems();
     void RefreshRows();
+    static void ShowItem(RepairRow& row, RepairItem const& item);
+    static void ClearRow(RepairRow& row);
     // Does nothing when the player has too few credits.
     void DoRepair();
     // NO_ROW when sender is no frame, text area or check box of a row.

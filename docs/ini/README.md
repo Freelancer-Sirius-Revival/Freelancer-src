@@ -56,4 +56,3 @@ For text and binary (BINI) formats, comments, `@include` and path resolution, se
 ## Updating the reference
 
 Update the corresponding reference page whenever you change how `src/` reads an INI file.
-These pages document the implementation. Runtime testing does not cover every data file.

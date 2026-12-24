@@ -186,7 +186,7 @@ Avoidance = false
 GotoVec = goto_no_cruise, -32730, 150, -26810, 20, false, 50
 ```
 
-King flies east along the X axis from X = -32900. The near edge of the sphere is at X = -32750, 120 m before the `outbound` destination at X = -32630, so King turns about 120 m before his waypoint. In the recording, the position samples before and after the order change are 53 m and 48 m from the centre. `Act_GiveObjList` replaces the order when the condition passes, and his [pilot AI](#/guide/npc-ai) then flies the turn.
+King flies east along the X axis from X = -32900. The near edge of the sphere is at X = -32750, 120 m before the `outbound` destination at X = -32630, so King turns about 120 m before his waypoint. `Act_GiveObjList` replaces the order when the condition passes, and his [pilot AI](#/guide/npc-ai) then flies the turn.
 
 :::media media/mission-scripting/checkpoint.mp4
 caption: Cyan is King's track, the orange dot his current order and the yellow sphere the 50 m checkpoint. At about 6.9 s the outbound destination turns grey while King is still 120 m short of it.
@@ -249,7 +249,7 @@ Spawn both ships before assigning the patrol. The route is in the [NPC orders](#
 
 ## Ring distance and King's dialogue
 
-`d_order` activates two independent triggers. `dst_P1_TL1_early` waits for the player within 2,000 m of `Li01_Trade_Lane_Ring_146`. `com_0380` waits for the end of King's line `DX_M01_0380_KING`, which `tm_kingmusings` sends. When the player reaches the ring, `com_0380` is `ACTIVE` while the line has not finished and `COMPLETE` after it has. `dst_P1_TL1_early` sets the objective `mlog_stop` and queues two watchers of `com_0380`. The viewer below takes the player's distance and the state of `com_0380` and shows which watcher fires. Each setting is one heartbeat with `dst_P1_TL1_early` active. The distance test is strict, so at exactly 2,000 m the trigger still waits. Trigger definitions holds the three sections from M01A.
+`d_order` activates two independent triggers. `dst_P1_TL1_early` waits for the player within 2,000 m of `Li01_Trade_Lane_Ring_146`. `com_0380` waits for the end of King's line `DX_M01_0380_KING`, which `tm_kingmusings` sends. When the player reaches the ring, `com_0380` is `ACTIVE` while the line has not finished and `COMPLETE` after it has. `dst_P1_TL1_early` sets the objective `mlog_stop` and queues two watchers of `com_0380`. The viewer below takes the player's distance and the state of `com_0380` and shows which watcher fires. Each setting is one heartbeat with `dst_P1_TL1_early` active. The distance test is strict, so at exactly 2,000 m the trigger still waits. The "Trigger definitions" part of the viewer contains the three `[Trigger]` sections from M01A.
 
 ```mission-branch
 [Trigger]

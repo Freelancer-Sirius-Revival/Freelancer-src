@@ -2,7 +2,7 @@
 
 `Content.dll` loads an INI script when a story mission, `GenericMission` or scripted scene starts. `[Mission]` sets the title, offer and reward. Other sections define characters, ships, solar objects, loot, objectives and dialogue. Each `[Trigger]` combines one condition with the actions to run when it becomes true.
 
-The tables follow `src/Game/Content/` and list accepted values where the code checks them. See [related files](#related-files) for individual trigger conditions (`Cnd_*`), actions (`Act_*`) and NPC orders (`[ObjList]`).
+Where the code checks a value, the tables list the accepted ones. See [related files](#related-files) for individual trigger conditions (`Cnd_*`), actions (`Act_*`) and NPC orders (`[ObjList]`).
 
 ## File locations and loading order
 
@@ -25,11 +25,11 @@ See [Loading a custom mission from a save](../architecture/mission-scripting.md#
 * See [common types](parsers.md#conventions-used-in-the-other-pages) for `int`, `float`, `bool`, `str` and `id`. `nick` is the same hash as `id`, made with `pub::GetNicknameID`, typically for objects defined elsewhere.
 * A **label** names an object or group in this mission. At runtime, `GetLabelObjectID` and `GetLabelShipID` check `Player`, `[MsnShip]` and `[MsnFormation]` ship nicknames, `[MsnSolar]` nicknames, `[MsnLoot]` nicknames, then extra `label =` entries. Give several records the same label to apply group actions and conditions to every member.
 
-* **`TString<N>`** silently truncates names at `N-1` characters (`TString<0x30>` = 47 chars, `TString<0x20>` = 31, `TString<0x40>` = 63, `TString<0x80>` = 127).
+* **`TString<N>`** truncates names at `N-1` characters (`TString<0x30>` = 47 chars, `TString<0x20>` = 31, `TString<0x40>` = 63, `TString<0x80>` = 127).
 
 ## Load order inside a mission file
 
-`CMissionScript::LoadMission` ([MissionScript.cpp](../../src/Game/Content/Missions/MissionScript.cpp)) first calls the base `CMissionObject::LoadMission` ([MissionObjectLoad.cpp](../../src/Game/Content/Missions/MissionObjectLoad.cpp)), which processes the first-pass sections in file order. The script loader then rewinds to read `[Trigger]`, `[NPC]` and `[Dialog]` (to register costumes). Both passes silently skip unknown headers.
+`CMissionScript::LoadMission` ([MissionScript.cpp](../../src/Game/Content/Missions/MissionScript.cpp)) first calls the base `CMissionObject::LoadMission` ([MissionObjectLoad.cpp](../../src/Game/Content/Missions/MissionObjectLoad.cpp)), which processes the first-pass sections in file order. The script loader then rewinds to read `[Trigger]`, `[NPC]` and `[Dialog]` (to register costumes). Both passes skip unknown headers without a message.
 
 | Header | Pass | Meaning | Section |
 |---|---|---|---|
@@ -166,10 +166,10 @@ Type-specific values (value 0 is the type itself):
 | `type` | Name | Values |
 |---|---|---|
 | 1 | `base` | 1: base nickname or number (number if it starts with a digit or `-`; else `pub::GetBaseID`), 2: string-table id |
-| 2 | `navmarker` | 1: system nickname or number, 2: string id, 3: int (stored; role not identified in source), 4,5,6: x,y,z (float) |
+| 2 | `navmarker` | 1: system nickname or number, 2: string id, 3: string id of the marker's name, inserted in the text of value 2, 4,5,6: x,y,z (float) |
 | 3 | `ids` | 1: string id |
-| 4 | `rep_inst` | 1: system, 2: string id, 3: int, 4,5,6: x,y,z, 7: label (47 chars) |
-| 5, 6 | (unnamed) | 1: string id, 2: system id (number), 3: rep instance (int), 4,5: ints (marker data), 6,7,8: z,y,x (float). |
+| 4 | `rep_inst` | 1: system, 2: string id, 3: string id of the marker's name, 4,5,6: x,y,z, 7: label (47 chars) |
+| 5, 6 | (unnamed) | 1: string id, 2: system id (number), 3: rep instance (int), 4: string id of the marker's name, 5: system id of the marker, 6,7,8: z,y,x (float). |
 | 7, 8 | (unnamed) | no values are parsed |
 
 Positions in types 2 and 4 are `x = value 4`, `y = value 5`, `z = value 6`.
@@ -207,7 +207,7 @@ A named list of guide behaviours. `[MsnShip] init_metabehavior` and `Act_GiveMB`
 | 1,2,3 | float | 0 | First position x,y,z. |
 | 4,5,6 | float | 0 | Destination x,y,z. |
 | 7 | int | 0 | Range (stored as float; integer parse). |
-| 8 | bool | true (internal flag = 1) | Only read when not empty. Role of the flag not identified in the source. |
+| 8 | bool | true (internal flag = 1) | Only read when not empty. `StartFollowing` of the guide directive, as value 13 of [`Guide`](missions-objlist.md#directives). |
 | 9 | str | priority 0 | Optional. `NORMAL` -> priority 1, `ALWAYS_EXECUTE` -> priority 0, anything else leaves priority 0. |
 
 `MB_DockGuide`:
@@ -235,7 +235,7 @@ Use a separate `[Trigger]` section for each trigger and put `nickname` first. Th
 | `Cnd_*` | per condition | | | **Use exactly one condition.** It determines which events wake the trigger. A second `Cnd_*` replaces the first and leaks the previous object. With no condition, the loader logs an error and skips the trigger. |
 | `Act_*` | per action | | | **Actions executed when the condition holds**, in file order. Any number; each line adds one action. |
 
-The loader uses `stricmp` and takes the first match in the condition and action tables. The loader silently skips unknown keys. Each condition or action reads arguments by position in `Parse`, ignoring extras and treating missing values as empty strings or zero.
+The loader uses `stricmp` and takes the first match in the condition and action tables. It skips unknown keys without a message. Each condition or action reads arguments by position in `Parse`, ignoring extras and treating missing values as empty strings or zero.
 
 `CMissionScript::ActivateTrigger` and `CMissionScript::DispatchTriggerEvent` process a trigger in this order:
 

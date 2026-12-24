@@ -28,9 +28,9 @@ DACOM_Acquire()->QueryInterface(IID_IProfileParser, (void**)&parser);
 
 `LoadSystemComponents` creates each component with the container as its outer object and logs the result. A component that cannot be created is skipped. Then `Initialize` calls `Initialize` of each component and removes one that fails.
 
-`QueryInterface` on the container asks the components in the order of the file and returns the first match. The order in `[System]` therefore decides which component answers.
+`QueryInterface` on the container queries the components in the order of `[System]` and returns the first match.
 
-`Shutdown` only reaches components with the interface `ISystemComponent`. The components of the game do not have it. They are released with the container.
+`Shutdown` only calls components with the interface `ISystemComponent`. The components of the game do not have it and are released with the container.
 
 ## Error output
 

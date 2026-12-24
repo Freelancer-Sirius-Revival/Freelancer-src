@@ -187,7 +187,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_thorn_camera.ini
 
 With `flags = LOOK_AT`, [[CThornAttachEvent::Update]] turns the camera towards the position of `Lookat_FP7` plus `offset`. The event has no `ENTITY_RELATIVE` flag, so the offset is in system axes and the aim point is 28 m below the marker. `offset = {0, 0, 0}` aims higher without moving the camera. `target_type = ROOT` selects the entity itself, so `target_part = "hpfx10"` has no effect.
 
-The marker moves too. `START_SPATIAL_PROP_ANIM` with `Lookat_FP7` and `Lookat_FP7_b` moves `Lookat_FP7` from Y = 1025 to Y = 1114.433, the height of `Lookat_FP7_b`, over 20 s ([[CThornSpatialPropEvent::Update]]). A shorter `duration` on this event finishes the upward tilt sooner; a shorter `duration` on the attachment ends the tracking sooner.
+`START_SPATIAL_PROP_ANIM` with `Lookat_FP7` and `Lookat_FP7_b` also moves the marker: `Lookat_FP7` rises from Y = 1025 to Y = 1114.433, the height of `Lookat_FP7_b`, over 20 s ([[CThornSpatialPropEvent::Update]]). A shorter `duration` on this event finishes the upward tilt sooner; a shorter `duration` on the attachment ends the tracking sooner.
 
 :::media media/thorn-scenes/shot1.mp4
 caption: Camera_shot1 in the recipe's test mission, which spawns Freeport 7 and its domes but no transport or escorts. The camera approaches the station and tilts up towards the tower while Lookat_FP7 rises.

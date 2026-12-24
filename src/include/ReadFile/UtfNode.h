@@ -6,6 +6,10 @@
 
 #include "ReadFile/ReadFile.h"
 
+#include <cstring>
+#include <memory>
+#include <new>
+#include <string>
 #include <vector>
 
 // False when the leaf is missing or shorter than size. out can be changed then.
@@ -49,6 +53,26 @@ inline bool ReadUtfText(IFileSystem* fs, const char* name, char* buffer, unsigne
     const bool ok = fs->Read(handle, buffer, length, &got, 0) != 0 && got == length;
     if (ok)
         buffer[length] = '\0';
+    fs->CloseFile(handle);
+    return ok;
+}
+
+// The whole text, which ends at its first zero or with the leaf. False when the leaf is missing or
+// cannot be read. out is unchanged then.
+inline bool ReadUtfString(IFileSystem* fs, const char* name, std::string* out)
+{
+    FileSystemDesc desc;
+    desc.Init(name, "FileSystem");
+    const unsigned long handle = (unsigned long)fs->OpenByDesc(&desc);
+    if (handle == NO_FILE_HANDLE)
+        return false;
+    // In a damaged file the length can be more than there is memory for.
+    const unsigned long length = fs->GetSize(handle, 0);
+    const std::unique_ptr<char[]> text(new (std::nothrow) char[length]);
+    unsigned long got = 0;
+    const bool ok = text != nullptr && fs->Read(handle, text.get(), length, &got, 0) != 0 && got == length;
+    if (ok)
+        out->assign(text.get(), strnlen(text.get(), length));
     fs->CloseFile(handle);
     return ok;
 }

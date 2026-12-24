@@ -14,8 +14,6 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/AISteer.h"
 
-#include <cstddef>
-
 enum BuzzState
 {
     BUZZ_STATE_HEAD_AWAY = 0,
@@ -43,25 +41,19 @@ class CBuzzBehavior : public CBehavior  // retail: BuzzBehavior
 {
 public:
     CBuzzBehavior();
-    ~CBuzzBehavior();
+    ~CBuzzBehavior() override;
 
-    bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys);
+    bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
 
     // Starts with flying away. Chooses the styles and the distance at random.
-    void RecomputeApproach();
+    void OnEngage() override;
 
-    void Disengage();
+    void OnDisengage() override;
 
     // Not ready without a target of the right type, or while the ship has to stay in its formation.
-    int EvaluateReadiness();
+    int OnEvaluateReadiness(float elapsedTime) override;
 
-    int Update();
-
-    int OnUpdate() override { return Update(); }
-
-    void OnEngage() override { RecomputeApproach(); }
-    void OnDisengage() override { Disengage(); }
-    int OnEvaluateReadiness(float) override { return EvaluateReadiness(); }
+    int OnUpdate() override;
 
 private:
     int FlyFastPath(AITarget& target);
@@ -89,9 +81,6 @@ private:
     // Turns and flies to the target.
     void AcquireLockEffects();
 
-    static bool IsEvadeBreakDamageTimerActive(SystemManager* sysMgr);
-    static bool IsRollDamageTimerActive(SystemManager* sysMgr);
-    static bool IsAfterburnerDamageTimerActive(SystemManager* sysMgr);
 
     static Matrix const& FetchHandleBasis(IObjInspect const* handle);
     static Matrix const& GetOwnerBasis(SystemManager* sysMgr);

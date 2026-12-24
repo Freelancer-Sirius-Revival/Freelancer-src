@@ -167,13 +167,6 @@ CNNPlayerInfo::CNNPlayerInfo()
     , m_FirstRow(0)
     , m_StatsRequestTimer(0.0f)
 {
-    for (int row = 0; row < FACTION_ROWS; ++row)
-    {
-        m_FactionFrames[row] = nullptr;
-        m_FactionNames[row] = nullptr;
-        m_UnfriendlyBars[row] = nullptr;
-        m_FriendlyBars[row] = nullptr;
-    }
     for (int stat = 0; stat < PLAYER_STAT_COUNT; ++stat)
     {
         m_StatValues[stat] = nullptr;
@@ -199,52 +192,53 @@ CNNPlayerInfo::~CNNPlayerInfo()
     g_NNPlayerInfo = nullptr;
 }
 
-void CNNPlayerInfo::CreateFactionRow(int row)
+void CNNPlayerInfo::CreateFactionRow(int index)
 {
+    FactionRow& row = m_Rows[index];
     char controlName[0x80];
 
-    float const rowY = -0.01f - (float)row * 0.068f;
+    float const rowY = -0.01f - (float)index * 0.068f;
 
-    sprintf(controlName, "PlayerInfoFactionFrame%d", row);
+    sprintf(controlName, "PlayerInfoFactionFrame%d", index);
     {
         Vector const position = {-0.231f, rowY + 0.149f, 0.0f};
         Vector const half = {0.173f, 0.034f, 0.0f};
-        m_FactionFrames[row] = CreateWireButtonControl(
+        row.Frame = CreateWireButtonControl(
             WIRE_FLAGS_NONE, controlName, "ui_item_select", &position, &half, NO_TOOL_TIP,
             NO_COMMAND, WIRE_EDGE_DEFAULT);
     }
 
-    sprintf(controlName, "PlayerInfoFactionName%d", row);
+    sprintf(controlName, "PlayerInfoFactionName%d", index);
     {
         Vector const position = {-0.22500001f, rowY + 0.16f, 0.0f};
-        m_FactionNames[row] = CreateTextControl(controlName, "ItemName", &position, nullptr, 0.358f,
-                                                0.04f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                                                TEXT_ANCHOR_CENTER);
+        row.Name = CreateTextControl(controlName, "ItemName", &position, nullptr, 0.358f,
+                                     0.04f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                     TEXT_ANCHOR_CENTER);
     }
 
     float const barY = rowY + 0.134f;
     Vector const half = {0.061f, 0.014f, 0.0f};
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
-    sprintf(controlName, "PlayerInfoUnfriendlyBar%d", row);
+    sprintf(controlName, "PlayerInfoUnfriendlyBar%d", index);
     {
         Vector const position = {-0.292f, barY, 0.0f};
-        m_UnfriendlyBars[row] = CreateStaticControl(
+        row.UnfriendlyBar = CreateStaticControl(
             STATIC_FLAG_NO_MESH_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, controlName,
             UNFRIENDLY_BAR_MESH, &position, nullptr, &half, &zero);
     }
     ColorRGBA8 colour = g_HUDChromeColorRGBA;
     colour.a = (unsigned char)(colour.a / 3);
-    m_UnfriendlyBars[row]->SetMeshColours(colour, colour);
+    row.UnfriendlyBar->SetMeshColours(colour, colour);
 
-    sprintf(controlName, "PlayerInfofriendlyBar%d", row);
+    sprintf(controlName, "PlayerInfofriendlyBar%d", index);
     {
         Vector const position = {-0.17040001f, barY, 0.0f};
-        m_FriendlyBars[row] = CreateStaticControl(
+        row.FriendlyBar = CreateStaticControl(
             STATIC_FLAG_NO_MESH_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, controlName,
             FRIENDLY_BAR_MESH, &position, nullptr, &half, &zero);
     }
-    m_FriendlyBars[row]->SetMeshColours(colour, colour);
+    row.FriendlyBar->SetMeshColours(colour, colour);
 }
 
 void CNNPlayerInfo::CreateStatRows()
@@ -391,7 +385,7 @@ void CNNPlayerInfo::OnClick(CWinControl const* sender)
     }
     for (int row = 0; row < FACTION_ROWS; ++row)
     {
-        if (sender == m_FactionFrames[row])
+        if (sender == m_Rows[row].Frame)
         {
             ShowFactionInfocard(m_FirstRow + row);
             return;
@@ -426,25 +420,19 @@ bool CNNPlayerInfo::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
     return true;
 }
 
-void CNNPlayerInfo::UpdateFactionRow(int row, unsigned affiliation)
+void CNNPlayerInfo::HideRow(FactionRow& row)
 {
-    int const index = m_FirstRow + row;
-    if (index >= (int)m_Factions.size())
-    {
-        m_FactionNames[row]->HideAndDeactivate();
-        m_FactionFrames[row]->HideAndDeactivate();
-        m_UnfriendlyBars[row]->HideAndDeactivate();
-        m_FriendlyBars[row]->HideAndDeactivate();
-        return;
-    }
-    m_FactionNames[row]->ShowAndActivate();
-    m_FactionFrames[row]->ShowAndActivate();
-    m_UnfriendlyBars[row]->ShowAndActivate();
-    m_FriendlyBars[row]->ShowAndActivate();
+    for (CWinControl* const control : {row.Name, row.Frame, row.UnfriendlyBar, row.FriendlyBar})
+        control->HideAndDeactivate();
+}
 
-    NNPlayerInfoFaction const& faction = m_Factions[index];
+void CNNPlayerInfo::ShowFaction(FactionRow& row, NNPlayerInfoFaction const& faction,
+                                unsigned affiliation)
+{
+    for (CWinControl* const control : {row.Name, row.Frame, row.UnfriendlyBar, row.FriendlyBar})
+        control->ShowAndActivate();
 
-    m_FactionNames[row]->SetTextIDs(Reputation::GetName(faction.GroupID));
+    row.Name->SetTextIDs(Reputation::GetName(faction.GroupID));
 
     ColorRGBA8 colour = {0, 0, 0, 0};
     NNReputationColor(&colour, faction.Attitude);
@@ -454,7 +442,7 @@ void CNNPlayerInfo::UpdateFactionRow(int row, unsigned affiliation)
         NNUIPulseBlendFrom(&pulsed, colour);
         colour = pulsed;
     }
-    m_FactionNames[row]->SetColourOverride(colour, true);
+    row.Name->SetColourOverride(colour, true);
 
     HUDReputationBandValue const band = HUDReputationBand(faction.Attitude);
     unsigned captionIDs = IDS_PLAYER_INFO_NEUTRAL;
@@ -462,7 +450,7 @@ void CNNPlayerInfo::UpdateFactionRow(int row, unsigned affiliation)
         captionIDs = IDS_PLAYER_INFO_FRIENDLY;
     else if (band == REPUTATION_BAND_HOSTILE)
         captionIDs = IDS_PLAYER_INFO_HOSTILE;
-    m_FactionFrames[row]->SetToolTipIDs(captionIDs);
+    row.Frame->SetToolTipIDs(captionIDs);
 }
 
 // Retail: 0x004a8200
@@ -474,9 +462,15 @@ void CNNPlayerInfo::Draw()
     unsigned const affiliation = PlayerAffiliation();
 
     for (int row = 0; row < FACTION_ROWS; ++row)
-        UpdateFactionRow(row, affiliation);
+    {
+        int const index = m_FirstRow + row;
+        if (index < (int)m_Factions.size())
+            ShowFaction(m_Rows[row], m_Factions[index], affiliation);
+        else
+            HideRow(m_Rows[row]);
+    }
 
-    CWireStaticControl::JoinColumn(m_FactionFrames, FACTION_ROWS);
+    CWireStaticControl::JoinColumn(m_Rows, FACTION_ROWS, &FactionRow::Frame);
     CWinControl::Draw();
 
     // The part of the bar beyond the attitude is darkened.
@@ -491,14 +485,14 @@ void CNNPlayerInfo::Draw()
         CWinControl* bar = nullptr;
         if (faction.Attitude < 0.0f)
         {
-            bar = m_UnfriendlyBars[row];
+            bar = m_Rows[row].UnfriendlyBar;
             float const halfX = bar->HalfExtents.x;
             float const x = halfX * (1.0f + 2.0f * faction.Attitude);
             DrawBarShade(bar, x, -halfX);
         }
         else
         {
-            bar = m_FriendlyBars[row];
+            bar = m_Rows[row].FriendlyBar;
             float const halfX = bar->HalfExtents.x;
             float const x = halfX * (1.0f - 2.0f * faction.Attitude);
             DrawBarShade(bar, -x, halfX);

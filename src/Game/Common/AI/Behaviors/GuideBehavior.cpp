@@ -134,7 +134,7 @@ bool CGuideBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_GotoOp = op->GotoParams;
     m_FollowOp = op->FollowParams;
     bool result = true;
-    IObjRW* const gotoTarget = m_SysMgr->Timers.FindVerifiedObject((unsigned)m_GotoOp.TargetID);
+    IObjRW* const gotoTarget = m_SysMgr->TargetList.FindVerifiedObject((unsigned)m_GotoOp.TargetID);
     m_DestinationWatcher.Set(gotoTarget);
     m_SampleInterval = op->SampleInterval;
     m_CourseAngleThreshold = op->CourseAngleThreshold;
@@ -142,7 +142,7 @@ bool CGuideBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_ProgressLowThreshold = op->ProgressLowThreshold;
     if (op->GotoParams.TetherObjectID != 0)
     {
-        IObjRW* const escort = m_SysMgr->Timers.FindVerifiedObject(op->GotoParams.TetherObjectID);
+        IObjRW* const escort = m_SysMgr->TargetList.FindVerifiedObject(op->GotoParams.TetherObjectID);
         m_EscortWatcher.Set(escort);
         if (WatchedObject(m_EscortWatcher) != nullptr)
         {
@@ -205,7 +205,6 @@ bool CGuideBehavior::RefreshGuideDestination()
         {
             m_DirectiveAccepted = false;
             m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GUIDE, pub::AI::DIRECTIVE_RESULT_TARGET_LOST);
-            m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
             return false;
         }
         Vector destinationPos;
@@ -316,20 +315,16 @@ void CGuideBehavior::EvaluateGotoEvents(IObjRW* escort, AITarget* self, float cl
 }
 
 // Retail: 0x062cf5f0
-int CGuideBehavior::Update()
+int CGuideBehavior::OnUpdate()
 {
     IObjRW* const escort = WatchedObject(m_EscortWatcher);
     if (escort == nullptr)
     {
         m_DirectiveAccepted = false;
-        m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
         return BEHAVIOR_UPDATE_ABORTED;
     }
     if (m_OwnerContext == nullptr)
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
         return BEHAVIOR_UPDATE_ABORTED;
-    }
 
     AITarget* const self = &m_SysMgr->SelfTarget;
 
@@ -408,19 +403,12 @@ int CGuideBehavior::Update()
     if (!skipRadialTermination)
     {
         if (!(GetSignedRadialClearanceToPoint(self, m_GuideDestination) <= m_ArrivalRadius))
-        {
-            m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
             return BEHAVIOR_UPDATE_RUNNING;
-        }
     }
     if (!(GetInterceptClearanceOfIface(self, escort) <= m_GotoOp.TetherNearRange))
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
         return BEHAVIOR_UPDATE_RUNNING;
-    }
 
     m_DirectiveAccepted = false;
     m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GUIDE, pub::AI::DIRECTIVE_RESULT_COMPLETED);
-    m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
     return BEHAVIOR_UPDATE_FINISHED;
 }

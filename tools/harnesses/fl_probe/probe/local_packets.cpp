@@ -35,10 +35,10 @@ namespace probe {
 // pairs these two.
 // Three container shapes become arrays: a list (a `Head` / `_Myhead` pointer to nodes with
 // `Next` and `Prev` and a `Size` / `_Mysize` count; the nodes' values), a range (`Begin` /
-// `_Myfirst` to `End` / `_Mylast`) and a string (`_Bx`, `_Mysize`, `_Myres`; its text). A struct
-// whose only member's name starts with `_` (a standard library wrapper) is written as that
-// member. Floats have 9 significant digits, doubles 17; a value that is no finite number is
-// written as its bit pattern.
+// `_Myfirst` to `End` / `_Mylast`; bytes are written as their number and hash) and a string
+// (`_Bx`, `_Mysize`, `_Myres`; its text). A struct whose only member's name starts with `_` (a
+// standard library wrapper) is written as that member. Floats have 9 significant digits,
+// doubles 17; a value that is no finite number is written as its bit pattern.
 
 namespace {
 
@@ -749,10 +749,16 @@ void AppendRange(std::string& out, const TypePlan& plan, const unsigned char* da
         out += "[]";
         return;
     }
-    const uint64_t count = (std::min)(static_cast<uint64_t>((end - begin) / elementSize), static_cast<uint64_t>(kMaxItems));
+    const bool isBytes = plan.item.kind == ValueKind::Unsigned && elementSize == 1;
+    const uint64_t maxItems = isBytes ? kMaxBlock : kMaxItems;
+    const uint64_t count = (std::min)(static_cast<uint64_t>((end - begin) / elementSize), maxItems);
     std::vector<unsigned char> elements(static_cast<size_t>(count * elementSize));
     if (!CopyGuarded(reinterpret_cast<const void*>(begin), elements.data(), elements.size())) {
         out += "\"unreadable\"";
+        return;
+    }
+    if (isBytes) {
+        AppendHash(out, elements.data(), elements.size());
         return;
     }
     out += "[";

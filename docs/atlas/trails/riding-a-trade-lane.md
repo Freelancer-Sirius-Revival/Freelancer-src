@@ -8,9 +8,9 @@ A trade lane connects a series of rings. The ship uses its normal docking behavi
 
 ## Lane access request
 
-At a trade lane ring, [[CDockBehavior::UpdateApproachTail]] requests `REQUEST_EVENT_TRADELANE` and supplies the next ring's ID as the second argument.
+At a trade lane ring, [[CDockBehavior::UpdateState]] requests `REQUEST_EVENT_TRADELANE` and supplies the next ring's ID as the second argument.
 
-:::excerpt CDockBehavior::UpdateApproachTail
+:::excerpt CDockBehavior::UpdateState
 from: RequestEventType requestType = REQUEST_EVENT_DOCK;
 to: requestType = REQUEST_EVENT_TRADELANE;
 :::
@@ -78,7 +78,7 @@ to: m_EntryPathPos = traveller->GetPosition\(\);
 
 ## NPC formation placement
 
-For an NPC formation that spawns in transit, [[PlaceOnTradeLane]] places the leader on the first segment at the distance from the first ring that `[NpcSpawn] tradelane_arrival_offset` sets (3,750 m by default), or at the ring in zones ahead of the player. `[TradeLane] travel_speed` sets the travel speed.
+For an NPC formation that spawns in transit, [[PlaceOnTradeLane]] places the leader on the first segment at the distance from the first ring that `[NpcSpawn] tradelane_arrival_offset` sets (3,750 m by default), or at the ring in zones ahead of the player.
 
 :::excerpt PlaceOnTradeLane
 from: float const offset =

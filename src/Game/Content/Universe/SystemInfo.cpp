@@ -356,7 +356,7 @@ void CSystemInfo::UnloadFull()
     for (CSolarNpc& npc : m_SolarNpcs)
     {
         npc.SubmitPersonalityState(false);
-        npc.DeleteReputationHandle();
+        npc.ReputationHandle.Reset();
     }
     m_SolarNpcs.clear();
     m_MissionObjects.clear();

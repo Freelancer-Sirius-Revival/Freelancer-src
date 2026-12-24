@@ -17,13 +17,8 @@ class INIReader;
 class CContentShipBase;
 struct Formation;
 
-// False, with *out null, for a type without a class.
-bool __cdecl CreateObjListDirective(ObjListDirectiveType type, CObjListDirective** out);
-
-// Appends a new directive for every directive key; the list holds one reference on each.
-// *outNickname is the id of the "nickname" key.
-void __cdecl LoadObjList(INIReader* reader, std::list<CObjListDirective*>* list,
-                         unsigned int* outNickname);
+// Appends a new directive for every directive key. *outNickname is the id of the "nickname" key.
+void __cdecl LoadObjList(INIReader* reader, MissionDirectiveList* list, unsigned int* outNickname);
 
 // "Avoidance": turns collision avoidance on or off for the ship and its formation mates.
 class CObjListAvoidance : public CObjListDirective

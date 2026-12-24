@@ -285,20 +285,6 @@ void CNNInventory::ResetFields()
     m_FullCargoBar = nullptr;
     m_CloseButton = nullptr;
 
-    for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
-    {
-        m_ItemName[row] = nullptr;
-        m_ItemView[row] = nullptr;
-        m_ItemPrice[row] = nullptr;
-        m_ItemQuantity[row] = nullptr;
-        m_ItemButton[row] = nullptr;
-        m_ItemMesh[row] = nullptr;
-        m_ItemGoodDeal[row] = nullptr;
-        m_CargoMissionText[row] = nullptr;
-        m_ItemDamage[row] = nullptr;
-        m_EquipToggle[row] = nullptr;
-    }
-
     m_LastEquipRevision = UNKNOWN_REVISION;
     m_LastCollisionRevision = UNKNOWN_REVISION;
     m_NoTransaction = false;
@@ -1064,7 +1050,7 @@ void CNNInventory::CreateItemRow(int row, Vector const& base, float priceX)
     sprintf(name, "CargoMissionText%d", number);
     {
         Vector const missionPosition = base + Vector{0.183f, buttonY, 0.0f};
-        m_CargoMissionText[row] = CreateTextControl(name, "ItemName", &missionPosition, nullptr,
+        m_Rows[row].MissionText = CreateTextControl(name, "ItemName", &missionPosition, nullptr,
                                                     0.17f, 0.04f, NO_TEXT, FONT_ALIGN_END,
                                                     NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
@@ -1352,9 +1338,9 @@ int CNNInventory::VisibleRow(int listIndex) const
 
 bool CNNInventory::IsRowControl(int row, CWinControl const* control) const
 {
-    return control == m_ItemButton[row] || control == m_ItemView[row] ||
-           control == m_ItemDamage[row] || control == m_EquipToggle[row] ||
-           control == m_ItemMesh[row];
+    ItemRowControls const& controls = m_Rows[row];
+    return controls.HasFrame(control) || control == controls.Health ||
+           control == controls.MountToggle || control == controls.Icon;
 }
 
 // The hold space that the trade of the selected item would free or take. What it frees goes into
@@ -1473,8 +1459,8 @@ void CNNInventory::Draw()
             child->DrawLayer = SELECTED_ROW_DRAW_LAYER;
     }
 
-    CWireStaticControl::JoinColumn(m_ItemButton, NN_INVENTORY_ROWS);
-    CWireStaticControl::JoinColumn(m_ItemView, NN_INVENTORY_ROWS);
+    CWireStaticControl::JoinColumn(m_Rows, NN_INVENTORY_ROWS, &ItemRowControls::IconFrame);
+    CWireStaticControl::JoinColumn(m_Rows, NN_INVENTORY_ROWS, &ItemRowControls::Box);
     CWinControl::Draw();
 
     DrawCargoBar();
@@ -1644,12 +1630,12 @@ bool CNNInventory::ShowItemToolTip(CWinControl* control)
     int row = 0;
     for (; row < NN_INVENTORY_ROWS; ++row)
     {
-        if (control == m_ItemButton[row])
+        if (control == m_Rows[row].IconFrame)
             break;
     }
     if (row == NN_INVENTORY_ROWS)
         return false;
-    CWinControl* const toggle = m_EquipToggle[row];
+    CWinControl* const toggle = m_Rows[row].MountToggle;
     if (toggle == nullptr || !toggle->HasFlag(WIN3D_VISIBLE))
         return false;
     if (control->GetToolTipIDs() == 0)
@@ -1667,13 +1653,13 @@ bool CNNInventory::ShowItemToolTip(CWinControl* control)
     ToolTipHoverSetCaption(&info, g_NNTextScratchB);
     info.IDsAlt = (int)reinterpret_cast<intptr_t>(control);
     info.IDs = 0;
-    CWireStaticControl const* const wire = static_cast<CWireStaticControl const*>(m_ItemButton[row]);
+    CWireStaticControl const* const wire = static_cast<CWireStaticControl const*>(m_Rows[row].IconFrame);
     info.WorldPos[0] = wire->GetWireCenter().x;
     info.WorldPos[1] = wire->GetWireCenter().y;
     info.WorldPos[2] = wire->GetWireCenter().z;
-    info.HalfExtents[0] = m_ItemButton[row]->HalfExtents.x;
-    info.HalfExtents[1] = m_ItemButton[row]->HalfExtents.y;
-    info.HalfExtents[2] = m_ItemButton[row]->HalfExtents.z;
+    info.HalfExtents[0] = m_Rows[row].IconFrame->HalfExtents.x;
+    info.HalfExtents[1] = m_Rows[row].IconFrame->HalfExtents.y;
+    info.HalfExtents[2] = m_Rows[row].IconFrame->HalfExtents.z;
     info.Live = true;
     NNToolTipFeedHover(&info);
     return true;
@@ -1769,9 +1755,9 @@ void CNNInventory::HighlightRowOf(CWinControl const* control, bool highlighted)
     int row = 0;
     for (; row < NN_INVENTORY_ROWS; ++row)
     {
-        if (control == m_ItemButton[row] || control == m_ItemView[row] ||
-            control == m_ItemGoodDeal[row] || control == m_ItemDamage[row] ||
-            control == m_EquipToggle[row])
+        ItemRowControls const& controls = m_Rows[row];
+        if (controls.HasFrame(control) || control == controls.DealIcon ||
+            control == controls.Health || control == controls.MountToggle)
             break;
     }
     if (row == NN_INVENTORY_ROWS)
@@ -1782,10 +1768,10 @@ void CNNInventory::HighlightRowOf(CWinControl const* control, bool highlighted)
     else if (m_HoverIndex == m_FirstRow + row)
         m_HoverIndex = NO_ROW;
 
-    if (control != m_ItemButton[row])
-        m_ItemButton[row]->SetHighlighted(highlighted);
-    if (control != m_ItemView[row])
-        m_ItemView[row]->SetHighlighted(highlighted);
+    if (control != m_Rows[row].IconFrame)
+        m_Rows[row].IconFrame->SetHighlighted(highlighted);
+    if (control != m_Rows[row].Box)
+        m_Rows[row].Box->SetHighlighted(highlighted);
 }
 
 // text is null when the field is empty. A number outside of the limits is corrected in the field.
@@ -1854,8 +1840,8 @@ void CNNInventory::HandleRowClick(CWinControl const* control)
 {
     for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
     {
-        if (control == m_ItemButton[row] || control == m_ItemView[row] ||
-            control == m_ItemGoodDeal[row])
+        ItemRowControls const& controls = m_Rows[row];
+        if (controls.HasFrame(control) || control == controls.DealIcon)
         {
             SelectRow(row);
             m_ShowShipInfoCard = false;
@@ -1863,10 +1849,10 @@ void CNNInventory::HandleRowClick(CWinControl const* control)
                 Dealer->ClearSelection();
             return;
         }
-        if (control == m_EquipToggle[row])
+        if (control == controls.MountToggle)
         {
             SelectRow(row);
-            bool const mounted = m_EquipToggle[row]->IsInSecondState();
+            bool const mounted = controls.MountToggle->IsInSecondState();
             EquipDesc* const item = GetSelectedItem();
             if (item != nullptr)
                 ToggleEquip(item, mounted);
@@ -2196,7 +2182,7 @@ namespace
 
 void CNNInventory::SetItemName(unsigned row, unsigned archID, bool selected, bool transfer)
 {
-    CWinControl* const nameText = m_ItemName[row];
+    CWinControl* const nameText = m_Rows[row].Name;
     if (nameText == nullptr)
         return;
 
@@ -2250,7 +2236,7 @@ void CNNInventory::SetItemName(unsigned row, unsigned archID, bool selected, boo
 
 void CNNInventory::SetItemPrice(unsigned row, int price, bool mission, bool selected, bool transfer)
 {
-    CWinControl* const priceText = m_ItemPrice[row];
+    CWinControl* const priceText = m_Rows[row].Price;
     if (priceText == nullptr)
         return;
 
@@ -2273,14 +2259,14 @@ void CNNInventory::SetItemPrice(unsigned row, int price, bool mission, bool sele
             else
                 m_TransferItemGoodDeal->HideAndDeactivate();
         }
-        if (m_ItemGoodDeal[row] != nullptr)
-            m_ItemGoodDeal[row]->Enable();
+        if (m_Rows[row].DealIcon != nullptr)
+            m_Rows[row].DealIcon->Enable();
     }
     else
     {
         priceText->SetText(L"");
-        if (m_ItemGoodDeal[row] != nullptr)
-            m_ItemGoodDeal[row]->Disable();
+        if (m_Rows[row].DealIcon != nullptr)
+            m_Rows[row].DealIcon->Disable();
         if (transfer)
         {
             m_TransferItemPrice->SetText(L"");
@@ -2338,8 +2324,8 @@ void CNNInventory::SetDealIcon(unsigned row, CGoodInfo const& good, unsigned arc
             }
         }
     }
-    m_ItemGoodDeal[row]->SetMesh(NN_GOOD_DEAL_ICONS[iconIndex], nullptr);
-    m_ItemGoodDeal[row]->SetToolTipIDs(ids);
+    m_Rows[row].DealIcon->SetMesh(NN_GOOD_DEAL_ICONS[iconIndex], nullptr);
+    m_Rows[row].DealIcon->SetToolTipIDs(ids);
     if (transfer)
     {
         m_TransferItemGoodDeal->SetToolTipIDs(ids);
@@ -2349,8 +2335,9 @@ void CNNInventory::SetDealIcon(unsigned row, CGoodInfo const& good, unsigned arc
 
 void CNNInventory::SetItemMesh(unsigned row, CGoodInfo const* good, bool selected, bool transfer)
 {
-    CWinControl* const mesh = m_ItemMesh[row];
-    if (mesh == nullptr || m_ItemButton[row] == nullptr)
+    CWinControl* const mesh = m_Rows[row].Icon;
+    CWinControl* const frame = m_Rows[row].IconFrame;
+    if (mesh == nullptr || frame == nullptr)
         return;
 
     int nameIDs = 0;
@@ -2372,8 +2359,8 @@ void CNNInventory::SetItemMesh(unsigned row, CGoodInfo const* good, bool selecte
     }
     mesh->SetRenderFlags(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING);
     mesh->SetLit(selected);
-    m_ItemButton[row]->SetLit(selected);
-    m_ItemButton[row]->SetToolTipIDs(nameIDs);
+    frame->SetLit(selected);
+    frame->SetToolTipIDs(nameIDs);
 }
 
 // Rows outside of the page are only counted. Returns whether the row is the selected one.
@@ -2413,9 +2400,10 @@ bool CNNInventory::FillItemRow(int* counter, ItemRow const& item)
     unsigned const row = (unsigned)(*counter - m_FirstRow);
     if (row < NN_INVENTORY_ROWS)
     {
+        ItemRowControls const& controls = m_Rows[row];
         SetItemName(row, archID, selected, transfer);
 
-        CWinControl* const quantityText = m_ItemQuantity[row];
+        CWinControl* const quantityText = controls.Quantity;
         if (quantityText != nullptr)
         {
             int shown = item.Count;
@@ -2451,19 +2439,19 @@ bool CNNInventory::FillItemRow(int* counter, ItemRow const& item)
 
         SetItemPrice(row, item.Price, item.Mission, selected, transfer);
 
-        if (m_CargoMissionText[row] != nullptr)
+        if (controls.MissionText != nullptr)
         {
             if (item.Mission)
-                m_CargoMissionText[row]->SetTextIDs(IDS_MISSION_CARGO);
+                controls.MissionText->SetTextIDs(IDS_MISSION_CARGO);
             else
-                m_CargoMissionText[row]->SetText(L"");
+                controls.MissionText->SetText(L"");
         }
 
-        if (m_ItemDamage[row] != nullptr)
+        if (controls.Health != nullptr)
         {
-            m_ItemDamage[row]->SetBarFill(FULL_HEALTH_PERCENT, item.Health);
+            controls.Health->SetBarFill(FULL_HEALTH_PERCENT, item.Health);
             ColorRGBA8 const colour = CCargoBarControl::HealthColour(item.Health);
-            m_ItemDamage[row]->SetBarColour(colour);
+            controls.Health->SetBarColour(colour);
             if (transfer)
             {
                 m_TransferItemDamage->SetBarFill(FULL_HEALTH_PERCENT, item.Health);
@@ -2472,7 +2460,7 @@ bool CNNInventory::FillItemRow(int* counter, ItemRow const& item)
         }
 
         // A weapon that is not mounted needs a free hardpoint.
-        if (m_EquipToggle[row] != nullptr)
+        if (controls.MountToggle != nullptr)
         {
             bool toggle = item.ShowToggle;
             if (!s_MountToggle || archID == g_NanobotArchID || archID == g_ShieldBatteryArchID)
@@ -2486,34 +2474,34 @@ bool CNNInventory::FillItemRow(int* counter, ItemRow const& item)
                 else if (m_Ship.ShipView->FindHardpointForGood(good->ID, false) == nullptr)
                     toggle = false;
             }
-            m_EquipToggle[row]->SetVisible(toggle);
+            controls.MountToggle->SetVisible(toggle);
             if (toggle)
-                m_EquipToggle[row]->SetSecondState(item.Equipped);
+                controls.MountToggle->SetSecondState(item.Equipped);
         }
 
-        if (m_ItemGoodDeal[row] != nullptr && good != nullptr)
+        if (controls.DealIcon != nullptr && good != nullptr)
             SetDealIcon(row, *good, archID, transfer);
 
-        if (m_ItemView[row] != nullptr)
-            m_ItemView[row]->SetLit(selected);
+        if (controls.Box != nullptr)
+            controls.Box->SetLit(selected);
 
         SetItemMesh(row, good, selected, transfer);
 
-        if (m_ItemButton[row] != nullptr && m_ItemView[row] != nullptr && m_ItemName[row] != nullptr &&
-            m_ItemPrice[row] != nullptr && m_ItemQuantity[row] != nullptr)
+        if (controls.IconFrame != nullptr && controls.Box != nullptr && controls.Name != nullptr &&
+            controls.Price != nullptr && controls.Quantity != nullptr)
         {
             bool grey = !item.Usable && !selected;
             ColorRGBA8 const dark = {0x80, 0x80, 0x80, 0xff};
-            m_ItemButton[row]->SetColourOverride(dark, grey);
-            m_ItemView[row]->SetColourOverride(dark, grey);
+            controls.IconFrame->SetColourOverride(dark, grey);
+            controls.Box->SetColourOverride(dark, grey);
             ColorRGBA8 const light = {0xc0, 0xc0, 0xc0, 0xff};
-            m_ItemPrice[row]->SetColourOverride(light, grey);
+            controls.Price->SetColourOverride(light, grey);
             if (archID == 0)
                 grey = true;
-            m_ItemName[row]->SetColourOverride(light, grey);
+            controls.Name->SetColourOverride(light, grey);
             if (item.EmptyIDs != 0)
                 grey = true;
-            m_ItemQuantity[row]->SetColourOverride(light, grey);
+            controls.Quantity->SetColourOverride(light, grey);
         }
     }
 
@@ -2530,67 +2518,38 @@ void CNNInventory::BindControls()
 
     m_InventoryScroll = FindChild("Inventory_Scroll");
     m_PlayerCash = FindChild("PlayerCash");
-    m_ItemName[0] = FindChild("ItemName01");
-    m_ItemName[1] = FindChild("ItemName02");
-    m_ItemName[2] = FindChild("ItemName03");
-    m_ItemName[3] = FindChild("ItemName04");
-    m_ItemName[4] = FindChild("ItemName05");
-    m_ItemView[0] = FindChild("ItemView01");
-    m_ItemView[1] = FindChild("ItemView02");
-    m_ItemView[2] = FindChild("ItemView03");
-    m_ItemView[3] = FindChild("ItemView04");
-    m_ItemView[4] = FindChild("ItemView05");
-    m_ItemPrice[0] = FindChild("ItemPrice01");
-    m_ItemPrice[1] = FindChild("ItemPrice02");
-    m_ItemPrice[2] = FindChild("ItemPrice03");
-    m_ItemPrice[3] = FindChild("ItemPrice04");
-    m_ItemPrice[4] = FindChild("ItemPrice05");
-    m_ItemQuantity[0] = FindChild("ItemQuantity01");
-    m_ItemQuantity[1] = FindChild("ItemQuantity02");
-    m_ItemQuantity[2] = FindChild("ItemQuantity03");
-    m_ItemQuantity[3] = FindChild("ItemQuantity04");
-    m_ItemQuantity[4] = FindChild("ItemQuantity05");
-    m_ItemButton[0] = FindChild("ItemButton1");
-    m_ItemButton[1] = FindChild("ItemButton2");
-    m_ItemButton[2] = FindChild("ItemButton3");
-    m_ItemButton[3] = FindChild("ItemButton4");
-    m_ItemButton[4] = FindChild("ItemButton5");
-    m_ItemMesh[0] = FindChild("ItemMesh1");
-    m_ItemMesh[1] = FindChild("ItemMesh2");
-    m_ItemMesh[2] = FindChild("ItemMesh3");
-    m_ItemMesh[3] = FindChild("ItemMesh4");
-    m_ItemMesh[4] = FindChild("ItemMesh5");
-    m_ItemGoodDeal[0] = FindChild("ItemGoodDeal01");
-    m_ItemGoodDeal[1] = FindChild("ItemGoodDeal02");
-    m_ItemGoodDeal[2] = FindChild("ItemGoodDeal03");
-    m_ItemGoodDeal[3] = FindChild("ItemGoodDeal04");
-    m_ItemGoodDeal[4] = FindChild("ItemGoodDeal05");
-    m_ItemDamage[0] = FindChild("ItemDamage1");
-    m_ItemDamage[1] = FindChild("ItemDamage2");
-    m_ItemDamage[2] = FindChild("ItemDamage3");
-    m_ItemDamage[3] = FindChild("ItemDamage4");
-    m_ItemDamage[4] = FindChild("ItemDamage5");
-    m_EquipToggle[0] = FindChild("EquipToggle1");
-    m_EquipToggle[1] = FindChild("EquipToggle2");
-    m_EquipToggle[2] = FindChild("EquipToggle3");
-    m_EquipToggle[3] = FindChild("EquipToggle4");
-    m_EquipToggle[4] = FindChild("EquipToggle5");
-
     for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
     {
-        if (m_ItemGoodDeal[row] != nullptr)
-            m_ItemGoodDeal[row]->HitPriority = 100;
-        if (m_CargoMissionText[row] != nullptr)
-            m_CargoMissionText[row]->HitPriority = 100;
-        if (m_ItemDamage[row] != nullptr)
-            m_ItemDamage[row]->SetRenderFlags(STATIC_FLAG_NO_WIRE_RENDER);
-        if (m_EquipToggle[row] != nullptr)
+        auto const findControl = [this, row](char const* format)
         {
-            m_EquipToggle[row]->HitPriority = 100;
-            m_EquipToggle[row]->SetDrawInactive(true);
+            char name[0x20];
+            sprintf(name, format, row + 1);
+            return FindChild(name);
+        };
+        ItemRowControls& controls = m_Rows[row];
+        controls.IconFrame = findControl("ItemButton%d");
+        controls.Box = findControl("ItemView0%d");
+        controls.Icon = findControl("ItemMesh%d");
+        controls.Name = findControl("ItemName0%d");
+        controls.Quantity = findControl("ItemQuantity0%d");
+        controls.MountToggle = findControl("EquipToggle%d");
+        controls.Health = findControl("ItemDamage%d");
+        controls.Price = findControl("ItemPrice0%d");
+        controls.DealIcon = findControl("ItemGoodDeal0%d");
+
+        if (controls.DealIcon != nullptr)
+            controls.DealIcon->HitPriority = 100;
+        if (controls.MissionText != nullptr)
+            controls.MissionText->HitPriority = 100;
+        if (controls.Health != nullptr)
+            controls.Health->SetRenderFlags(STATIC_FLAG_NO_WIRE_RENDER);
+        if (controls.MountToggle != nullptr)
+        {
+            controls.MountToggle->HitPriority = 100;
+            controls.MountToggle->SetDrawInactive(true);
         }
-        if (m_ItemButton[row] != nullptr)
-            m_ItemButton[row]->SetGlow(true);
+        if (controls.IconFrame != nullptr)
+            controls.IconFrame->SetGlow(true);
     }
 
     m_InfoCardInfo = static_cast<CRichTextWin*>(FindChild("InfoCard_Info"));
@@ -2904,50 +2863,51 @@ void CNNInventory::UpdateRowVisibility(int count)
 
     for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
     {
+        ItemRowControls const& controls = m_Rows[row];
         bool const visible = (unsigned)(m_FirstRow + row) < (unsigned)count && !previewsShip;
 
         bool const priceVisible = visible && ShowsPrices();
 
-        if (m_ItemName[row] != nullptr)
-            m_ItemName[row]->SetVisible(visible);
-        if (m_ItemPrice[row] != nullptr)
-            m_ItemPrice[row]->SetVisible(priceVisible);
-        if (m_ItemQuantity[row] != nullptr && !visible)
-            m_ItemQuantity[row]->Hide();
-        if (m_ItemGoodDeal[row] != nullptr)
-            m_ItemGoodDeal[row]->SetVisible(priceVisible);
-        if (m_ItemDamage[row] != nullptr)
-            m_ItemDamage[row]->SetVisible(visible);
-        if (m_CargoMissionText[row] != nullptr)
-            m_CargoMissionText[row]->SetVisible(visible);
+        if (controls.Name != nullptr)
+            controls.Name->SetVisible(visible);
+        if (controls.Price != nullptr)
+            controls.Price->SetVisible(priceVisible);
+        if (controls.Quantity != nullptr && !visible)
+            controls.Quantity->Hide();
+        if (controls.DealIcon != nullptr)
+            controls.DealIcon->SetVisible(priceVisible);
+        if (controls.Health != nullptr)
+            controls.Health->SetVisible(visible);
+        if (controls.MissionText != nullptr)
+            controls.MissionText->SetVisible(visible);
 
-        if (m_EquipToggle[row] != nullptr)
+        if (controls.MountToggle != nullptr)
         {
             if (!visible || m_Mode == NN_FILTER_COMMODITY || m_Mode == NN_FILTER_AMMO)
-                m_EquipToggle[row]->Hide();
+                controls.MountToggle->Hide();
             if (m_DealerMode)
             {
                 if (!IsShipDealer())
-                    m_EquipToggle[row]->Disable();
+                    controls.MountToggle->Disable();
             }
             else if (!IsPlayerDocked())
             {
-                m_EquipToggle[row]->Disable();
+                controls.MountToggle->Disable();
             }
         }
 
-        if (m_ItemView[row] == nullptr || m_ItemButton[row] == nullptr || m_ItemMesh[row] == nullptr)
+        if (controls.Box == nullptr || controls.IconFrame == nullptr || controls.Icon == nullptr)
             continue;
 
-        m_ItemButton[row]->Show();
-        m_ItemMesh[row]->SetVisible(visible);
-        m_ItemView[row]->Show();
-        m_ItemView[row]->SetEnabled(visible);
-        m_ItemButton[row]->SetEnabled(visible);
+        controls.IconFrame->Show();
+        controls.Icon->SetVisible(visible);
+        controls.Box->Show();
+        controls.Box->SetEnabled(visible);
+        controls.IconFrame->SetEnabled(visible);
         if (!visible)
         {
-            m_ItemView[row]->SetToolTipIDs(NO_TOOL_TIP);
-            m_ItemButton[row]->SetToolTipIDs(NO_TOOL_TIP);
+            controls.Box->SetToolTipIDs(NO_TOOL_TIP);
+            controls.IconFrame->SetToolTipIDs(NO_TOOL_TIP);
         }
     }
 

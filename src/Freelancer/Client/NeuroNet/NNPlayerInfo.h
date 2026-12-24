@@ -26,6 +26,15 @@ struct NNPlayerInfoFaction
     float Attitude;
 };
 
+// The controls of a faction. One of the bars shows the attitude.
+struct FactionRow
+{
+    CWinControl* Frame = nullptr;
+    CWinControl* Name = nullptr;
+    CWinControl* UnfriendlyBar = nullptr;
+    CWinControl* FriendlyBar = nullptr;
+};
+
 enum PlayerStatSlot
 {
     PLAYER_STAT_LEVEL,
@@ -72,10 +81,7 @@ private:
 
     CWinControl* m_CloseButton;
     CWinControl* m_PlayerStatsTitle;
-    CWinControl* m_FactionFrames[FACTION_ROWS];
-    CWinControl* m_FactionNames[FACTION_ROWS];
-    CWinControl* m_UnfriendlyBars[FACTION_ROWS];
-    CWinControl* m_FriendlyBars[FACTION_ROWS];
+    FactionRow m_Rows[FACTION_ROWS];
     CUIScroll* m_Scroll;
     CWinControl* m_StatValues[PLAYER_STAT_COUNT];
     CWinControl* m_StatHeadings[PLAYER_STAT_COUNT];
@@ -87,13 +93,15 @@ private:
     float m_StatsRequestTimer;
 
 private:
-    void CreateFactionRow(int row);
+    void CreateFactionRow(int index);
     void CreateStatRows();
     void OnClick(CWinControl const* sender);
     // Shows the statistics again.
     void CloseFactionInfocard();
-    // Hides the controls of a row without a faction.
-    void UpdateFactionRow(int row, unsigned affiliation);
+    // affiliation is the player's own faction, whose name pulses.
+    static void ShowFaction(FactionRow& row, NNPlayerInfoFaction const& faction,
+                            unsigned affiliation);
+    static void HideRow(FactionRow& row);
 
     CNNPlayerInfo(CNNPlayerInfo const&) = delete;
     CNNPlayerInfo& operator=(CNNPlayerInfo const&) = delete;

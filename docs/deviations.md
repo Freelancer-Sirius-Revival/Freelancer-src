@@ -87,6 +87,8 @@ The default settings are those of [Freelancer: HD Edition](hd_edition.md), excep
 | Ctrl+Up and Ctrl+Down in the chat input | Change the recipient, like Up and Down. | Recall sent lines that start with the text before the cursor. `[Chat] input_history_keys = false` |
 | Server list | Asks the list server and the local network. | Also asks `127.0.0.1:2302`, a server on the same computer. `[ServerList] direct_servers =` (empty) |
 | Formation with a group member of a hostile faction | Refused. | Allowed. `[Group] formation_with_hostile_members = false` |
+| Extensions of FLServer | None. | [FLHook](../plugins/flhook/README.md#turning-it-off) with 15 plugins. `[Plugins] server =` (empty) |
+| Console commands in single player | None. | Typed into the chat; `help` lists them. `[Plugins] game =` (empty) |
 
 **Viewing distance, model detail and debris**
 
@@ -311,6 +313,6 @@ The [crash offsets](crash_offsets.md) list crashes of the original by address.
 Gameplay, physics and network code calculates in the same order as the original, but does not keep every intermediate value with the precision of an 80-bit register. In drawing and sound, the last digits can differ. No difference in play is known.
 
 - Physics: the argument of a sine, cosine or tangent is rounded to 53 bits, in the original to 64 bits.
-- Spheres of planets and suns: a vertex can differ by one rounding step. In a test picture of Planet Manhattan, 4 pixels differ by one colour step.
+- Spheres of planets and suns: a vertex can differ by one rounding step.
 - Property animations of scripts: equal at the precision that the game uses.
 - Values that are not a number, other rounding modes and the switch `+X`, which makes floating-point errors end the program: results and the place where the program ends can differ.

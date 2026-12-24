@@ -6,7 +6,7 @@
 #include "X86Math/X86Math.h"
 #include "EngBaseInternal.h"
 #include "Decomp/BitCast.h"
-#include "ReadFile/ReadFile.h"
+#include "ReadFile/UtfNode.h"
 
 #include <cmath>
 #include <cstdarg>
@@ -147,18 +147,8 @@ Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
     if (fileSystem == nullptr)
         return GR_INVALID_PARMS;
 
-    FileSystemDesc desc;
-    desc.Init(NAME_HEADER, NAME_FILE_SYSTEM);
-    desc.Implementation = NAME_DOS;
-    const int headerHandle = fileSystem->OpenByDesc(&desc);
-    if (headerHandle == (int)NO_FILE_HANDLE)
-        return CHANNEL_READ_FAILED;
     ChannelHeaderRecord header;
-    unsigned long bytesRead = 0;
-    const int headerOk = fileSystem->Read((unsigned long)headerHandle, &header, sizeof(header),
-                                  &bytesRead, 0);
-    fileSystem->CloseFile((unsigned long)headerHandle);
-    if (headerOk == 0 || bytesRead != sizeof(header))
+    if (!ReadUtfValue(fileSystem, NAME_HEADER, &header))
         return CHANNEL_READ_FAILED;
 
     m_FrameCount = header.FrameCount;
@@ -166,7 +156,8 @@ Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
     m_Flags = header.Flags;
     m_Stride = ChannelStrideFromHeader(m_Flags, m_SampleRate);
 
-    desc.Path = NAME_FRAMES;
+    FileSystemDesc desc;
+    desc.Init(NAME_FRAMES, NAME_FILE_SYSTEM);
     const int framesHandle = fileSystem->OpenByDesc(&desc);
     if (framesHandle == (int)NO_FILE_HANDLE)
         return CHANNEL_READ_FAILED;
@@ -210,6 +201,7 @@ Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
         }
     }
 
+    unsigned long bytesRead = 0;
     const int framesOk = fileSystem->Read((unsigned long)framesHandle, frames, fileSize,
                                           &bytesRead, 0);
     fileSystem->CloseFile((unsigned long)framesHandle);

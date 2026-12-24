@@ -1,6 +1,6 @@
-// The channel 3 packets (client to server): the Fill function of each (PayloadChannel3Internal.h)
-// stores the arguments of IServerImpl's method, the Deliver function calls the IServer of
-// Server.dll. RPCDispatchToServer hands the packets of channels 1 and 3 to the server.
+// The channel 3 packets (client to server): the Deliver functions and the table that call the
+// IServer of Server.dll with the arguments that the packets hold. RPCDispatchToServer hands the
+// packets of channels 1 and 3 to the server.
 //
 // Retail: rpclocal.dll, the channel-3 packet types and Network\FLServerPacketHandler.cpp.
 
@@ -8,398 +8,87 @@
 #include "CodecInternal.h"
 #include "PacketClassesInternal.h"
 #include "ContainersInternal.h"
-#include "Server/Pub.h"
 #include "Server/IServer.h"
-#include "Decomp/BitCast.h"
-#include "Common/Object.h"
+#include "Common/EquipDesc.h"
 
-#include <cstring>
-#include <list>
-#include <new>
-
-// A value that the packet carries wider or narrower than the argument is cut or widened without a
-// test. GFREQUESTSHIPINFO is registered, but nothing sends it and it has no codec.
+// GFREQUESTSHIPINFO is registered, but nothing sends it and it has no codec.
 //
 // RPC/Packet.h lists the packets and their numbers.
 
 // Helpers local to this file.
 namespace
 {
-    // In characters, without the terminator. text must not be null.
-    unsigned int RPCWideLength(const wchar_t* text)
+    // The packets that carry the argument of a method that takes the session last.
+    template<typename PacketType, auto Method>
+    void DeliverRecordWithSession(const PacketType& packet, IServer* server, unsigned int sessionID)
     {
-        unsigned int length = 0;
-        while (text[length] != 0)
-        {
-            ++length;
-        }
-        return length;
+        (server->*Method)(packet.Wire, sessionID);
     }
 
-    // hardpoint must not be null.
-    template<typename PayloadType>
-    void CopyHardpoint(PayloadType& wire, const char* hardpoint)
-    {
-        const unsigned int size = RPCStringLength(hardpoint) + 1;
-        wire.Hardpoint = static_cast<char*>(RPCCopyBlock(hardpoint, size));
-        wire.HardpointSize = size;
-    }
-
-    // Delivery functions for several packets.
-
-    // Passes the value of the packet, converted to ParamType, and the session.
-    template<typename PacketType, typename ParamType,
-             void (IServer::*Method)(ParamType, unsigned int)>
-    void DeliverValue(const PacketType& packet, IServer* server, unsigned int sessionID)
-    {
-        (server->*Method)((ParamType)packet.Wire.Value, sessionID);
-    }
-
-    // The same for the methods that take the session first.
-    template<typename PacketType, typename ParamType,
-             void (IServer::*Method)(unsigned int, ParamType)>
-    void DeliverSessionAndValue(const PacketType& packet, IServer* server, unsigned int sessionID)
-    {
-        (server->*Method)(sessionID, (ParamType)packet.Wire.Value);
-    }
-
-    template<typename PacketType, void (IServer::*Method)(unsigned int)>
+    // The packets without an argument.
+    template<typename PacketType, auto Method>
     void DeliverSession(const PacketType&, IServer* server, unsigned int sessionID)
     {
         (server->*Method)(sessionID);
     }
-} // namespace
 
-// The rest of both fields is 0.
-void Fill(CClientLoginPacket& packet, const LoginInfo& info)
-{
-    PayloadClientLogin& wire = packet.Wire;
-    wire = {};
-    wcscpy(wire.AccountName, info.AccountName);
-    wcscpy(wire.Password, info.Password);
-    wire.CreateFlag = info.CreateFlag ? 1 : 0;
-}
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverLogin(const CClientLoginPacket& packet, IServer* server,
-                      unsigned int sessionID)
-    {
-        const PayloadClientLogin* wire =
-            &packet.Wire;
-        // A longer name is cut.
-        LoginInfo info = {};
-        wcsncpy(info.AccountName, wire->AccountName, _countof(info.AccountName));
-        wcsncpy(info.Password, wire->Password, _countof(info.Password));
-        info.CreateFlag = wire->CreateFlag != 0;
-        info.AccountName[_countof(info.AccountName) - 1] = L'\0';
-        info.Password[_countof(info.Password) - 1] = L'\0';
-        server->Login(info, sessionID);
-    }
-} // namespace
-
-void Fill(CClientMunitionCollisionPacket& packet, const SPMunitionCollisionInfo& info)
-{
-    packet.Wire = info;
-}
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverMunCollision(const CClientMunitionCollisionPacket& packet, IServer* server,
-                             unsigned int sessionID)
-    {
-        server->SPMunitionCollision(packet.Wire, sessionID);
-    }
-} // namespace
-
-void Fill(CClientRequestLaunchPacket& packet, unsigned int shipID)
-{
-    packet.Wire.Value = shipID;
-}
-
-void Fill(CClientRequestHullStatusPacket& packet, float hullStatus)
-{
-    packet.Wire.Value = hullStatus;
-}
-
-void Fill(CClientRequestDifficultyScalePacket& packet, float scale)
-{
-    packet.Wire.Value = scale;
-}
-
-void Fill(CClientRTCDonePacket& packet, unsigned int rtcID)
-{
-    packet.Wire.Value = rtcID;
-}
-
-// Helpers local to this file.
-namespace
-{
     // sendEmpty is not sent; the server gets false.
     void DeliverCharacterInfoReq(const CClientRequestCharInfoPacket&, IServer* server,
                                  unsigned int sessionID)
     {
         server->CharacterInfoReq(sessionID, false);
     }
-} // namespace
 
-void Fill(CRPCCharacterIDPacket& packet, const CharacterID& charID)
-{
-    packet.CharID = charID;
-}
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverCharacterSelect(const CClientSelectCharacterPacket& packet,
-                                IServer* server, unsigned int sessionID)
-    {
-        server->CharacterSelect(packet.CharID, sessionID);
-    }
-
-    void DeliverDestroyCharacter(const CClientDestroyCharacterPacket& packet,
-                                 IServer* server, unsigned int sessionID)
-    {
-        server->DestroyCharacter(packet.CharID, sessionID);
-    }
-} // namespace
-
-void Fill(CClientRequestBaseInfoPacket& packet, unsigned int baseID, bool full)
-{
-    packet.Wire.ID = baseID;
-    packet.Wire.Full = (unsigned char)(full ? 1 : 0);
-}
-
-void Fill(CClientRequestLocationInfoPacket& packet, unsigned int locationID, bool full)
-{
-    packet.Wire.ID = locationID;
-    packet.Wire.Full = (unsigned char)(full ? 1 : 0);
-}
-
-// Helpers local to this file.
-namespace
-{
     void DeliverBaseInfoRequest(const CClientRequestBaseInfoPacket& packet,
                                 IServer* server, unsigned int sessionID)
     {
         const PayloadClientInfoRequest& wire = packet.Wire;
-        server->BaseInfoRequest(wire.ID, sessionID, wire.Full != 0);
+        server->BaseInfoRequest(wire.ID, sessionID, wire.Full);
     }
 
     void DeliverLocationInfoRequest(const CClientRequestLocationInfoPacket& packet,
                                     IServer* server, unsigned int sessionID)
     {
         const PayloadClientInfoRequest& wire = packet.Wire;
-        server->LocationInfoRequest(wire.ID, sessionID, wire.Full != 0);
-    }
-} // namespace
-
-void Fill(CClientObjectCollisionPacket& packet, const SPObjCollisionInfo& info)
-{
-    packet.Wire = info;
-}
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverObjCollision(const CClientObjectCollisionPacket& packet, IServer* server,
-                             unsigned int sessionID)
-    {
-        server->SPObjCollision(packet.Wire, sessionID);
-    }
-} // namespace
-
-void Fill(CClientBadlandsObjectCollisionPacket& packet, const SPBadLandsObjCollisionInfo& info)
-{
-    PayloadClientBadLandsObjCollision& wire = packet.Wire;
-    wire.ObjectID = info.ObjectID;
-    wire.SubObjID = info.SubObjID;
-    wire.BadLandsObjID = info.BadLandsObjID;
-}
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverBadLandsObjCollision(const CClientBadlandsObjectCollisionPacket& packet,
-                                     IServer* server, unsigned int sessionID)
-    {
-        const PayloadClientBadLandsObjCollision& wire = packet.Wire;
-        SPBadLandsObjCollisionInfo info = {};
-        info.BadLandsObjID = wire.BadLandsObjID;
-        info.ObjectID = wire.ObjectID;
-        info.SubObjID = wire.SubObjID;
-        server->SPBadLandsObjCollision(info, sessionID);
-    }
-} // namespace
-
-void Fill(CClientGFGoodSellPacket& packet, const GFGoodSellInfo& info)
-{
-    packet.Wire = info;
-}
-
-void Fill(CClientGFGoodVaporizedPacket& packet, const GFGoodVaporizedInfo& info)
-{
-    packet.Wire = info;
-}
-
-void Fill(CClientGFGoodBuyPacket& packet, const GFGoodBuyInfo& info)
-{
-    PayloadClientGFGoodBuy& wire = packet.Wire;
-    wire.BaseID = info.BaseID;
-    wire.UnusedZero = info.UnusedZero;
-    wire.GoodID = info.GoodID;
-    wire.Count = info.Count;
-}
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverGFGoodSell(const CClientGFGoodSellPacket& packet, IServer* server,
-                           unsigned int sessionID)
-    {
-        server->GFGoodSell(packet.Wire, sessionID);
+        server->LocationInfoRequest(wire.ID, sessionID, wire.Full);
     }
 
-    void DeliverGFGoodVaporized(const CClientGFGoodVaporizedPacket& packet,
-                                IServer* server, unsigned int sessionID)
-    {
-        server->GFGoodVaporized(packet.Wire, sessionID);
-    }
-
-    void DeliverGFGoodBuy(const CClientGFGoodBuyPacket& packet, IServer* server,
-                          unsigned int sessionID)
-    {
-        const PayloadClientGFGoodBuy& wire = packet.Wire;
-        GFGoodBuyInfo info;
-        info.BaseID = wire.BaseID;
-        info.UnusedZero = wire.UnusedZero;
-        info.GoodID = wire.GoodID;
-        info.Count = wire.Count;
-        server->GFGoodBuy(info, sessionID);
-    }
-} // namespace
-
-void Fill(CClientMissionResponsePacket& packet, unsigned int offerID,
-          pub::Controller::MissionOfferKind offerKind, bool accepted)
-{
-    PayloadClientMissionResponse& wire = packet.Wire;
-    wire.OfferID = offerID;
-    wire.OfferKind = (unsigned int)offerKind;
-    wire.Accepted = accepted ? 1 : 0;
-}
-
-// Helpers local to this file.
-namespace
-{
     void DeliverMissionResponse(const CClientMissionResponsePacket& packet,
                                 IServer* server, unsigned int sessionID)
     {
         const PayloadClientMissionResponse& wire = packet.Wire;
-        server->MissionResponse(wire.OfferID, (pub::Controller::MissionOfferKind)wire.OfferKind,
-                                wire.Accepted != 0, sessionID);
+        server->MissionResponse(wire.OfferID, wire.OfferKind, wire.Accepted, sessionID);
     }
-} // namespace
 
-void Fill(CClientRequestAddItemPacket& packet, unsigned int archID, const char* hardpoint, int count,
-          float health, bool mounted)
-{
-    PayloadClientReqAddItem& wire = packet.Wire;
-    wire.ArchID = archID;
-    wire.Count = count;
-    wire.Health = health;
-    wire.Mounted = mounted ? 1 : 0;
-    CopyHardpoint(wire, hardpoint);
-}
-
-// Helpers local to this file.
-namespace
-{
     void DeliverReqAddItem(const CClientRequestAddItemPacket& packet, IServer* server,
                            unsigned int sessionID)
     {
         const PayloadClientReqAddItem& wire = packet.Wire;
-        server->ReqAddItem(wire.ArchID, wire.Hardpoint, wire.Count, wire.Health,
-                           wire.Mounted != 0, sessionID);
+        server->ReqAddItem(wire.ArchID, wire.Hardpoint.c_str(), wire.Count, wire.Health,
+                           wire.Mounted, sessionID);
     }
-} // namespace
 
-void Fill(CClientRequestModifyItemPacket& packet, unsigned short equipID, const char* hardpoint,
-          int count, float health, bool mounted)
-{
-    PayloadClientReqModifyItem& wire = packet.Wire;
-    wire.Count = count;
-    wire.EquipID = equipID;
-    wire.Health = health;
-    wire.Mounted = mounted ? 1 : 0;
-    CopyHardpoint(wire, hardpoint);
-}
-
-// Helpers local to this file.
-namespace
-{
     void DeliverReqModifyItem(const CClientRequestModifyItemPacket& packet,
                               IServer* server, unsigned int sessionID)
     {
         const PayloadClientReqModifyItem& wire = packet.Wire;
-        server->ReqModifyItem((unsigned short)wire.EquipID, wire.Hardpoint, wire.Count,
-                              wire.Health, wire.Mounted != 0, sessionID);
+        server->ReqModifyItem(wire.EquipID, wire.Hardpoint.c_str(), wire.Count, wire.Health,
+                              wire.Mounted, sessionID);
     }
-} // namespace
 
-void Fill(CClientRequestRemoveItemPacket& packet, unsigned short equipID, int count)
-{
-    packet.Wire.EquipID = equipID;
-    packet.Wire.Count = (unsigned int)count;
-}
-
-// Helpers local to this file.
-namespace
-{
     void DeliverReqRemoveItem(const CClientRequestRemoveItemPacket& packet,
                               IServer* server, unsigned int sessionID)
     {
         const PayloadClientReqRemoveItem& wire = packet.Wire;
-        server->ReqRemoveItem((unsigned short)wire.EquipID, (int)wire.Count, sessionID);
+        server->ReqRemoveItem(wire.EquipID, wire.Count, sessionID);
     }
-} // namespace
 
-// description must not be null.
-void Fill(CClientSaveGamePacket& packet, const CharacterID& charID, const wchar_t* description)
-{
-    packet.Wire.CharID = charID;
-    const unsigned int count = RPCWideLength(description) + 1;
-    packet.Wire.Description =
-        static_cast<wchar_t*>(RPCCopyBlock(description, count * (unsigned int)sizeof(wchar_t)));
-    packet.Wire.DescriptionCount = count;
-}
-
-// Helpers local to this file.
-namespace
-{
     void DeliverSaveGame(const CClientSaveGamePacket& packet, IServer* server,
                          unsigned int sessionID)
     {
-        const wchar_t* description = packet.Wire.Description;
-        server->SaveGame(packet.Wire.CharID, description, sessionID);
+        server->SaveGame(packet.Wire.CharID, packet.Wire.Description.c_str(), sessionID);
     }
-} // namespace
 
-void Fill(CClientMineAsteroidPacket& packet, unsigned int systemID, const Vector& position,
-          unsigned int lootID, unsigned int secondaryLoot, unsigned int quantity)
-{
-    PayloadClientMineAsteroid& wire = packet.Wire;
-    wire.SystemID = systemID;
-    wire.Position = position;
-    wire.LootID = lootID;
-    wire.SecondaryLoot = secondaryLoot;
-    wire.Quantity = quantity;
-}
-
-// Helpers local to this file.
-namespace
-{
     void DeliverMineAsteroid(const CClientMineAsteroidPacket& packet, IServer* server,
                              unsigned int sessionID)
     {
@@ -408,95 +97,25 @@ namespace
                              wire.Quantity, sessionID);
     }
 
-    void DeliverDock(const CClientDockPacket& packet, IServer* server,
-                     unsigned int sessionID)
-    {
-        server->Dock(packet.Wire.Value, sessionID);
-    }
-} // namespace
-
-// data and size are not tested.
-void Fill(CClientTradeResponsePacket& packet, const unsigned char* data, int size)
-{
-    packet.Wire.Size = (unsigned int)size;
-    packet.Wire.Buffer = RPCCopyBlock(data, (unsigned int)size);
-}
-
-// Helpers local to this file.
-namespace
-{
     void DeliverTradeResponse(const CClientTradeResponsePacket& packet,
                               IServer* server, unsigned int sessionID)
     {
-        const PayloadClientBlob& wire = packet.Wire;
-        server->TradeResponse(static_cast<const unsigned char*>(wire.Buffer), (int)wire.Size, sessionID);
+        server->TradeResponse(packet.Wire.data(), (int)packet.Wire.size(), sessionID);
     }
-} // namespace
 
-void Fill(CClientCargoScanPacket& packet, unsigned int scannerID, unsigned int targetID)
-{
-    packet.Wire.ScannerID = scannerID;
-    packet.Wire.TargetID = targetID;
-}
-
-// Helpers local to this file.
-namespace
-{
     void DeliverSPScanCargo(const CClientCargoScanPacket& packet, IServer* server,
                             unsigned int sessionID)
     {
-        const PayloadClientScanCargo* wire =
-            &packet.Wire;
-        server->SPScanCargo(wire->ScannerID, wire->TargetID, sessionID);
+        const PayloadClientScanCargo& wire = packet.Wire;
+        server->SPScanCargo(wire.ScannerID, wire.TargetID, sessionID);
     }
-} // namespace
 
-void Fill(CClientSetManeuverPacket& packet, const SetManeuverInfo& info)
-{
-    packet.Wire = info;
-}
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverSetManeuver(const CClientSetManeuverPacket& packet, IServer* server,
-                            unsigned int sessionID)
-    {
-        server->SetManeuver(sessionID, packet.Wire);
-    }
-} // namespace
-
-// The event type and the last argument are cut to a byte.
-void Fill(CClientRequestEventPacket& packet, RequestEventType eventType, unsigned int shipID, unsigned int targetID,
-          unsigned int secondID, bool noTimeout)
-{
-    PayloadClientRequestEvent& wire = packet.Wire;
-    wire.EventType = (unsigned char)eventType;
-    wire.ShipID = shipID;
-    wire.TargetID = targetID;
-    wire.SecondID = secondID;
-    wire.Flag = noTimeout ? 1 : 0;
-}
-
-void Fill(CClientRequestCancelPacket& packet, RequestEventType eventType, unsigned int shipID, unsigned int targetID,
-          unsigned long unusedValue)
-{
-    PayloadClientRequestCancel& wire = packet.Wire;
-    wire.EventType = (unsigned char)eventType;
-    wire.ShipID = shipID;
-    wire.TargetID = targetID;
-    wire.UnusedValue = (unsigned char)unusedValue;
-}
-
-// Helpers local to this file.
-namespace
-{
     void DeliverRequestEvent(const CClientRequestEventPacket& packet,
                              IServer* server, unsigned int sessionID)
     {
         const PayloadClientRequestEvent& wire = packet.Wire;
         server->RequestEvent((RequestEventType)wire.EventType, wire.ShipID, wire.TargetID, wire.SecondID,
-                             wire.Flag == 1, sessionID);
+                             wire.NoTimeout, sessionID);
     }
 
     void DeliverRequestCancel(const CClientRequestCancelPacket& packet,
@@ -504,78 +123,16 @@ namespace
     {
         const PayloadClientRequestCancel& wire = packet.Wire;
         server->RequestCancel((RequestEventType)wire.EventType, wire.ShipID, wire.TargetID,
-                              (unsigned long)wire.UnusedValue, sessionID);
+                              wire.UnusedValue, sessionID);
     }
-} // namespace
 
-void Fill(CClientCommCompletePacket& packet, unsigned int senderID, unsigned int receiverID,
-          unsigned int msgID, CommResult result)
-{
-    PayloadClientCommComplete& wire = packet.Wire;
-    wire.SenderID = senderID;
-    wire.ReceiverID = receiverID;
-    wire.MsgID = msgID;
-    wire.Result = (unsigned int)result;
-}
-
-// Helpers local to this file.
-namespace
-{
     void DeliverCommComplete(const CClientCommCompletePacket& packet, IServer* server,
                              unsigned int)
     {
         const PayloadClientCommComplete& wire = packet.Wire;
-        server->CommComplete(wire.SenderID, wire.ReceiverID, wire.MsgID, (CommResult)wire.Result);
+        server->CommComplete(wire.SenderID, wire.ReceiverID, wire.MsgID, wire.Result);
     }
-} // namespace
 
-// A name is at most 63 characters long here.
-void Fill(CClientCreateNewCharacterPacket& packet, const CreateCharacterInfo& info)
-{
-    PayloadClientCreateNewChar& wire = packet.Wire;
-    wcsncpy(wire.Name, info.Name, _countof(wire.Name));
-    wire.Name[_countof(wire.Name) - 1] = L'\0';
-    wire.FactionID = info.FactionID;
-    wire.BaseID = info.BaseID;
-    wire.PackageID = info.PackageID;
-    wire.PilotID = info.PilotID;
-}
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverCreateNewCharacter(const CClientCreateNewCharacterPacket& packet,
-                                   IServer* server, unsigned int sessionID)
-    {
-        const PayloadClientCreateNewChar& wire = packet.Wire;
-        // A longer name is cut.
-        CreateCharacterInfo info = {};
-        const unsigned int nameLength = sizeof(info.Name) / sizeof(info.Name[0]);
-        wcsncpy(info.Name, wire.Name, nameLength - 1);
-        info.Name[nameLength - 1] = 0;
-        info.FactionID = wire.FactionID;
-        info.BaseID = wire.BaseID;
-        info.PackageID = wire.PackageID;
-        info.PilotID = wire.PilotID;
-        server->CreateNewCharacter(info, sessionID);
-    }
-} // namespace
-
-void Fill(CClientLaunchCompletePacket& packet, unsigned int baseObjID, unsigned int shipID)
-{
-    packet.Wire.BaseObjID = baseObjID;
-    packet.Wire.ShipID = shipID;
-}
-
-void Fill(CClientJumpInCompletePacket& packet, unsigned int systemID, unsigned int shipID)
-{
-    packet.Wire.SystemID = systemID;
-    packet.Wire.ShipID = shipID;
-}
-
-// Helpers local to this file.
-namespace
-{
     void DeliverLaunchComplete(const CClientLaunchCompletePacket& packet,
                                IServer* server, unsigned int)
     {
@@ -589,67 +146,19 @@ namespace
         const PayloadClientJumpInComplete& wire = packet.Wire;
         server->JumpInComplete(wire.SystemID, wire.ShipID);
     }
-} // namespace
 
-void Fill(CClientHailPacket& packet, unsigned int shipID, unsigned int targetID, unsigned int systemID)
-{
-    PayloadClientHail& wire = packet.Wire;
-    wire.ShipID = shipID;
-    wire.TargetID = targetID;
-    wire.SystemID = systemID;
-}
-
-// Helpers local to this file.
-namespace
-{
     void DeliverHail(const CClientHailPacket& packet, IServer* server, unsigned int)
     {
         const PayloadClientHail& wire = packet.Wire;
         server->Hail(wire.ShipID, wire.TargetID, wire.SystemID);
     }
-} // namespace
 
-void Fill(CClientRequestUseItemPacket& packet, const SPUseItem& info)
-{
-    PayloadClientUseItem& wire = packet.Wire;
-    wire.ObjectID = info.ObjectID;
-    wire.ItemID = info.ItemID;
-    wire.Count = info.Count;
-}
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverSPRequestUseItem(const CClientRequestUseItemPacket& packet,
-                                 IServer* server, unsigned int sessionID)
-    {
-        const PayloadClientUseItem& wire = packet.Wire;
-        SPUseItem info;
-        info.ObjectID = wire.ObjectID;
-        info.ItemID = wire.ItemID;
-        info.Count = wire.Count;
-        server->SPRequestUseItem(info, sessionID);
-    }
-} // namespace
-
-void Fill(CClientRequestInvincibilityPacket& packet, unsigned int shipID, bool invincible,
-          InvincibilityReason reason)
-{
-    PayloadClientInvincibility& wire = packet.Wire;
-    wire.ShipID = shipID;
-    wire.Reason = (unsigned char)reason;
-    wire.Invincible = invincible ? 1 : 0;
-}
-
-// Helpers local to this file.
-namespace
-{
     void DeliverSPRequestInvincibility(const CClientRequestInvincibilityPacket& packet,
                                        IServer* server, unsigned int sessionID)
     {
         const PayloadClientInvincibility& wire = packet.Wire;
-        server->SPRequestInvincibility(wire.ShipID, wire.Invincible != 0,
-                                       (InvincibilityReason)wire.Reason, sessionID);
+        server->SPRequestInvincibility(wire.ShipID, wire.Invincible, (InvincibilityReason)wire.Reason,
+                                       sessionID);
     }
 
     // The debug packets have no sender. One that arrives is only logged.
@@ -688,6 +197,28 @@ namespace
     {
         ReportDebugPacket(__LINE__, "FLPACKET_CLIENT_DBGRELOCATE_SHIP encountered in Final Release mode");
     }
+
+    // The server takes the list as the complete equipment or cargo of the ship.
+    EquipDescList ToEquipDescList(const RPCEquipWireList& equipment)
+    {
+        EquipDescList list;
+        equipment.ApplyTo(list, false);
+        return list;
+    }
+
+    // Retail: 0x06d87ec0
+    void DeliverReqEquipment(const CClientRequestEquipmentPacket& packet, IServer* server,
+                             unsigned int sessionID)
+    {
+        server->ReqEquipment(ToEquipDescList(packet.Wire), sessionID);
+    }
+
+    // Retail: 0x06d880a0
+    void DeliverReqCargo(const CClientRequestCargoPacket& packet, IServer* server,
+                         unsigned int sessionID)
+    {
+        server->ReqCargo(ToEquipDescList(packet.Wire), sessionID);
+    }
 } // namespace
 
 // Internal items are sent without a hardpoint name.
@@ -701,132 +232,100 @@ void Fill(CClientRequestCargoPacket& packet, const EquipDescList& cargo)
     packet.Wire.AddItems(cargo, HardpointRule::SKIP_INTERNAL, false);
 }
 
-void Fill(CClientRequestCollisionGroupsPacket& packet, const std::list<CollisionGroupDesc>& groups)
-{
-    packet.Wire = groups;
-}
-
-// Helpers local to this file.
-namespace
-{
-    // The server takes the list as the complete equipment or cargo of the ship.
-    void DeliverReqEquipmentCommon(const RPCEquipWireList& equipment, IServer* server,
-                                   unsigned int sessionID, bool cargo)
-    {
-        EquipDescList list;
-        equipment.ApplyTo(list, false);
-
-        if (cargo)
-        {
-            server->ReqCargo(list, sessionID);
-        }
-        else
-        {
-            server->ReqEquipment(list, sessionID);
-        }
-    }
-
-    // Retail: 0x06d87ec0
-    void DeliverReqEquipment(const CClientRequestEquipmentPacket& packet, IServer* server,
-                             unsigned int sessionID)
-    {
-        DeliverReqEquipmentCommon(packet.Wire, server, sessionID, false);
-    }
-
-    // Retail: 0x06d880a0
-    void DeliverReqCargo(const CClientRequestCargoPacket& packet, IServer* server,
-                         unsigned int sessionID)
-    {
-        DeliverReqEquipmentCommon(packet.Wire, server, sessionID, true);
-    }
-
-    void DeliverReqCollisionGroups(const CClientRequestCollisionGroupsPacket& packet,
-                                   IServer* server, unsigned int sessionID)
-    {
-        server->ReqCollisionGroups(packet.Wire, sessionID);
-    }
-} // namespace
-
 // In the order of the opcodes.
 const RPCServerBoundCodec CLIENT_PACKET_CODECS[] = {
-    { FLPacketOpcode(FLPACKET_CLIENT_LOGIN),                    RPCDeliverToServerAs<DeliverLogin> },
-    { FLPacketOpcode(FLPACKET_CLIENT_MUNCOLLISION),             RPCDeliverToServerAs<DeliverMunCollision> },
+    { FLPacketOpcode(FLPACKET_CLIENT_LOGIN),
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientLoginPacket, &IServer::Login>> },
+    { FLPacketOpcode(FLPACKET_CLIENT_MUNCOLLISION),
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientMunitionCollisionPacket, &IServer::SPMunitionCollision>> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQUESTLAUNCH),
-      RPCDeliverToServerAs<DeliverValue<CClientRequestLaunchPacket, unsigned int, &IServer::PlayerLaunch>> },
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientRequestLaunchPacket, &IServer::PlayerLaunch>> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQUESTCHARINFO),          RPCDeliverToServerAs<DeliverCharacterInfoReq> },
-    { FLPacketOpcode(FLPACKET_CLIENT_SELECTCHARACTER),          RPCDeliverToServerAs<DeliverCharacterSelect> },
+    { FLPacketOpcode(FLPACKET_CLIENT_SELECTCHARACTER),
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientSelectCharacterPacket, &IServer::CharacterSelect>> },
     { FLPacketOpcode(FLPACKET_CLIENT_ENTERBASE),
-      RPCDeliverToServerAs<DeliverValue<CClientEnterBasePacket, unsigned int, &IServer::BaseEnter>> },
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientEnterBasePacket, &IServer::BaseEnter>> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQUESTBASEINFO),          RPCDeliverToServerAs<DeliverBaseInfoRequest> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQUESTLOCATIONINFO),      RPCDeliverToServerAs<DeliverLocationInfoRequest> },
     { FLPacketOpcode(FLPACKET_CLIENT_SYSTEM_SWITCH_OUT_COMPLETE),
-      RPCDeliverToServerAs<DeliverValue<CClientSystemSwitchOutCompletePacket, unsigned int, &IServer::SystemSwitchOutComplete>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_OBJCOLLISION),             RPCDeliverToServerAs<DeliverObjCollision> },
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientSystemSwitchOutCompletePacket, &IServer::SystemSwitchOutComplete>> },
+    { FLPacketOpcode(FLPACKET_CLIENT_OBJCOLLISION),
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientObjectCollisionPacket, &IServer::SPObjCollision>> },
     { FLPacketOpcode(FLPACKET_CLIENT_EXITBASE),
-      RPCDeliverToServerAs<DeliverValue<CClientExitBasePacket, unsigned int, &IServer::BaseExit>> },
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientExitBasePacket, &IServer::BaseExit>> },
     { FLPacketOpcode(FLPACKET_CLIENT_ENTERLOCATION),
-      RPCDeliverToServerAs<DeliverValue<CClientEnterLocationPacket, unsigned int, &IServer::LocationEnter>> },
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientEnterLocationPacket, &IServer::LocationEnter>> },
     { FLPacketOpcode(FLPACKET_CLIENT_EXITLOCATION),
-      RPCDeliverToServerAs<DeliverValue<CClientExitLocationPacket, unsigned int, &IServer::LocationExit>> },
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientExitLocationPacket, &IServer::LocationExit>> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQUESTCREATESHIP),
       RPCDeliverToServerAs<DeliverSession<CClientRequestCreateShipPacket, &IServer::RequestCreateShip>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_GFGOODSELL),               RPCDeliverToServerAs<DeliverGFGoodSell> },
-    { FLPacketOpcode(FLPACKET_CLIENT_GFGOODBUY),                RPCDeliverToServerAs<DeliverGFGoodBuy> },
+    { FLPacketOpcode(FLPACKET_CLIENT_GFGOODSELL),
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientGFGoodSellPacket, &IServer::GFGoodSell>> },
+    { FLPacketOpcode(FLPACKET_CLIENT_GFGOODBUY),
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientGFGoodBuyPacket, &IServer::GFGoodBuy>> },
     { FLPacketOpcode(FLPACKET_CLIENT_GFSELECTOBJECT),
-      RPCDeliverToServerAs<DeliverValue<CClientGFSelectObjectPacket, unsigned int, &IServer::GFObjSelect>> },
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientGFSelectObjectPacket, &IServer::GFObjSelect>> },
     { FLPacketOpcode(FLPACKET_CLIENT_MISSIONRESPONSE),          RPCDeliverToServerAs<DeliverMissionResponse> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQSHIPARCH),
-      RPCDeliverToServerAs<DeliverValue<CClientRequestShipArchPacket, unsigned int, &IServer::ReqShipArch>> },
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientRequestShipArchPacket, &IServer::ReqShipArch>> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQEQUIPMENT),             RPCDeliverToServerAs<DeliverReqEquipment> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQCARGO),                 RPCDeliverToServerAs<DeliverReqCargo> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQADDITEM),               RPCDeliverToServerAs<DeliverReqAddItem> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQREMOVEITEM),            RPCDeliverToServerAs<DeliverReqRemoveItem> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQMODIFYITEM),            RPCDeliverToServerAs<DeliverReqModifyItem> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQSETCASH),
-      RPCDeliverToServerAs<DeliverValue<CClientRequestSetCashPacket, int, &IServer::ReqSetCash>> },
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientRequestSetCashPacket, &IServer::ReqSetCash>> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQCHANGECASH),
-      RPCDeliverToServerAs<DeliverValue<CClientRequestChangeCashPacket, int, &IServer::ReqChangeCash>> },
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientRequestChangeCashPacket, &IServer::ReqChangeCash>> },
     { FLPacketOpcode(FLPACKET_CLIENT_SAVEGAME),                 RPCDeliverToServerAs<DeliverSaveGame> },
     { FLPacketOpcode(FLPACKET_CLIENT_MINEASTEROID),             RPCDeliverToServerAs<DeliverMineAsteroid> },
     { FLPacketOpcode(FLPACKET_CLIENT_DBGCREATESHIP),            RPCDeliverToServerAs<DeliverDbgCreateShip> },
     { FLPacketOpcode(FLPACKET_CLIENT_DBGLOADSYSTEM),            RPCDeliverToServerAs<DeliverDbgLoadSystem> },
-    { FLPacketOpcode(FLPACKET_CLIENT_DOCK),                     RPCDeliverToServerAs<DeliverDock> },
+    { FLPacketOpcode(FLPACKET_CLIENT_DOCK),
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientDockPacket, &IServer::Dock>> },
     { FLPacketOpcode(FLPACKET_CLIENT_DBGDESTROYOBJECT),         RPCDeliverToServerAs<DeliverDbgDestroyObject> },
     { FLPacketOpcode(FLPACKET_CLIENT_TRADERESPONSE),            RPCDeliverToServerAs<DeliverTradeResponse> },
     { FLPacketOpcode(FLPACKET_CLIENT_CARGOSCAN),                RPCDeliverToServerAs<DeliverSPScanCargo> },
     { FLPacketOpcode(FLPACKET_CLIENT_DBGCONSOLE),               RPCDeliverToServerAs<DeliverDbgConsole> },
     { FLPacketOpcode(FLPACKET_CLIENT_DBGFREESYSTEM),            RPCDeliverToServerAs<DeliverDbgFreeSystem> },
-    { FLPacketOpcode(FLPACKET_CLIENT_SETMANEUVER),              RPCDeliverToServerAs<DeliverSetManeuver> },
+    { FLPacketOpcode(FLPACKET_CLIENT_SETMANEUVER),
+      RPCDeliverToServerAs<DeliverRecordToServer<CClientSetManeuverPacket, &IServer::SetManeuver>> },
     { FLPacketOpcode(FLPACKET_CLIENT_DBGRELOCATE_SHIP),         RPCDeliverToServerAs<DeliverDbgRelocateShip> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQUEST_EVENT),            RPCDeliverToServerAs<DeliverRequestEvent> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQUEST_CANCEL),           RPCDeliverToServerAs<DeliverRequestCancel> },
     { FLPacketOpcode(FLPACKET_CLIENT_INTERFACEITEMUSED),
-      RPCDeliverToServerAs<DeliverSessionAndValue<CClientInterfaceItemUsedPacket, unsigned int, &IServer::InterfaceItemUsed>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_REQCOLLISIONGROUPS),       RPCDeliverToServerAs<DeliverReqCollisionGroups> },
+      RPCDeliverToServerAs<DeliverRecordToServer<CClientInterfaceItemUsedPacket, &IServer::InterfaceItemUsed>> },
+    { FLPacketOpcode(FLPACKET_CLIENT_REQCOLLISIONGROUPS),
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientRequestCollisionGroupsPacket, &IServer::ReqCollisionGroups>> },
     { FLPacketOpcode(FLPACKET_CLIENT_COMMCOMPLETE),             RPCDeliverToServerAs<DeliverCommComplete> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQUESTNEWCHARINFO),
       RPCDeliverToServerAs<DeliverSession<CClientRequestNewCharInfoPacket, &IServer::NewCharacterInfoReq>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_CREATENEWCHAR),            RPCDeliverToServerAs<DeliverCreateNewCharacter> },
-    { FLPacketOpcode(FLPACKET_CLIENT_DESTROYCHAR),              RPCDeliverToServerAs<DeliverDestroyCharacter> },
+    { FLPacketOpcode(FLPACKET_CLIENT_CREATENEWCHAR),
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientCreateNewCharacterPacket, &IServer::CreateNewCharacter>> },
+    { FLPacketOpcode(FLPACKET_CLIENT_DESTROYCHAR),
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientDestroyCharacterPacket, &IServer::DestroyCharacter>> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQHULLSTATUS),
-      RPCDeliverToServerAs<DeliverValue<CClientRequestHullStatusPacket, float, &IServer::ReqHullStatus>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_GFGOODVAPORIZED),          RPCDeliverToServerAs<DeliverGFGoodVaporized> },
-    { FLPacketOpcode(FLPACKET_CLIENT_BADLANDSOBJCOLLISION),     RPCDeliverToServerAs<DeliverBadLandsObjCollision> },
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientRequestHullStatusPacket, &IServer::ReqHullStatus>> },
+    { FLPacketOpcode(FLPACKET_CLIENT_GFGOODVAPORIZED),
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientGFGoodVaporizedPacket, &IServer::GFGoodVaporized>> },
+    { FLPacketOpcode(FLPACKET_CLIENT_BADLANDSOBJCOLLISION),
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientBadlandsObjectCollisionPacket, &IServer::SPBadLandsObjCollision>> },
     { FLPacketOpcode(FLPACKET_CLIENT_LAUNCHCOMPLETE),           RPCDeliverToServerAs<DeliverLaunchComplete> },
     { FLPacketOpcode(FLPACKET_CLIENT_HAIL),                     RPCDeliverToServerAs<DeliverHail> },
-    { FLPacketOpcode(FLPACKET_CLIENT_REQUEST_USE_ITEM),         RPCDeliverToServerAs<DeliverSPRequestUseItem> },
+    { FLPacketOpcode(FLPACKET_CLIENT_REQUEST_USE_ITEM),
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientRequestUseItemPacket, &IServer::SPRequestUseItem>> },
     { FLPacketOpcode(FLPACKET_CLIENT_ABORT_MISSION),
-      RPCDeliverToServerAs<DeliverSessionAndValue<CClientAbortMissionPacket, unsigned int, &IServer::AbortMission>> },
+      RPCDeliverToServerAs<DeliverRecordToServer<CClientAbortMissionPacket, &IServer::AbortMission>> },
     { FLPacketOpcode(FLPACKET_CLIENT_SKIP_AUTOSAVE),
       RPCDeliverToServerAs<DeliverSession<CClientSkipAutosavePacket, &IServer::CharacterSkipAutosave>> },
     { FLPacketOpcode(FLPACKET_CLIENT_JUMPINCOMPLETE),           RPCDeliverToServerAs<DeliverJumpInComplete> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQINVINCIBILITY),         RPCDeliverToServerAs<DeliverSPRequestInvincibility> },
     { FLPacketOpcode(FLPACKET_CLIENT_MISSIONSAVEB),
-      RPCDeliverToServerAs<DeliverSessionAndValue<CClientMissionSaveBPacket, unsigned long, &IServer::MissionSaveB>> },
+      RPCDeliverToServerAs<DeliverRecordToServer<CClientMissionSaveBPacket, &IServer::MissionSaveB>> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQDIFFICULTYSCALE),
-      RPCDeliverToServerAs<DeliverValue<CClientRequestDifficultyScalePacket, float, &IServer::ReqDifficultyScale>> },
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientRequestDifficultyScalePacket, &IServer::ReqDifficultyScale>> },
     { FLPacketOpcode(FLPACKET_CLIENT_RTCDONE),
-      RPCDeliverToServerAs<DeliverSessionAndValue<CClientRTCDonePacket, unsigned int, &IServer::RTCDone>> },
+      RPCDeliverToServerAs<DeliverRecordToServer<CClientRTCDonePacket, &IServer::RTCDone>> },
 };
 
 const unsigned int CLIENT_PACKET_CODEC_COUNT =

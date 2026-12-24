@@ -77,7 +77,7 @@ namespace
                            "A mission pop-up dialog in space pauses the game until it closes."),
         DecompExtended::Bool("PopUpDialog", "lock_controls", &s_PopUpLocksControls, true,
                            DecompExtended::SIDE_CLIENT,
-                           "A mission pop-up dialog takes the flight controls until a button "
+                           "A mission pop-up dialog blocks the flight controls until a button "
                            "closes it."),
     };
 

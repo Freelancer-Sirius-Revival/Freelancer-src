@@ -64,9 +64,8 @@ namespace
                              "player messages."),
         DecompExtended::Int("Chat", "history_lines", &s_ChatHistoryLines, 127,
                           DecompExtended::SIDE_CLIENT, "messages",
-                          "Number of chat messages the chat history keeps; a new message "
-                          "replaces the oldest. Every entry is allocated at startup, and the "
-                          "store needs at least one.")
+                          "Number of messages in the chat history; a new message replaces the "
+                          "oldest. All entries are allocated at startup.")
             .Range(1.0, 1024.0),
         DecompExtended::Int("Chat", "recent_lines", &s_ChatRecentLines, 33,
                           DecompExtended::SIDE_CLIENT, "messages",

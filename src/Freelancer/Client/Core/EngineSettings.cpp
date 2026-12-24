@@ -109,8 +109,8 @@ namespace
                            "True mutes background audio and false keeps full volume."),
         DecompExtended::Bool("Sound", "load_sound_effects", &s_LoadSoundEffects, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Sound effects, voices and interface sounds load; false leaves the "
-                           "game without them (streamed music stays)."),
+                           "Sound effects, voices and interface sounds load; false loads none "
+                           "of them (streamed music stays)."),
         DecompExtended::Float("Graphics", "single_lod_draw_distance", &s_SingleLodDrawDistance,
                             1000000.0f, DecompExtended::SIDE_CLIENT, "m",
                             "Draw distance of objects with a single level of detail (sphere "

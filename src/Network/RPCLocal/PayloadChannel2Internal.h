@@ -13,13 +13,6 @@
 #include <string>
 #include <vector>
 
-// The packets with one dword.
-template<FLPacket ID>
-inline void Fill(CLocalPacket<ID, PayloadServerDword>& packet, unsigned int value)
-{
-    packet.Wire.Value = value;
-}
-
 // The packets with two dwords.
 template<FLPacket ID>
 inline void Fill(CLocalPacket<ID, PayloadServerDwordPair>& packet, unsigned int first,
@@ -29,12 +22,12 @@ inline void Fill(CLocalPacket<ID, PayloadServerDwordPair>& packet, unsigned int 
     packet.Wire.Second = second;
 }
 
-// The packet gets a copy of the bytes. data and size are not tested.
-template<FLPacket ID, typename BlobType>
-inline void Fill(CLocalBlobPacket<ID, BlobType>& packet, const unsigned char* data, unsigned int size)
+// The packets with one byte block. data and size are not tested.
+template<FLPacket ID>
+inline void Fill(CLocalPacket<ID, std::vector<unsigned char>>& packet, const unsigned char* data,
+                 unsigned int size)
 {
-    packet.Wire.Buffer = RPCCopyBlock(data, size);
-    packet.Wire.Size = size;
+    packet.Wire.assign(data, data + size);
 }
 
 // The messages of PLAYERLIST and MISCOBJUPDATE.
@@ -50,60 +43,33 @@ struct MiscObjUpdatePlayerGroup {};
 struct MiscObjUpdateSystem {};
 struct MiscObjUpdateFormation {};
 
-void Fill(CServerConnectResponsePacket& packet);
-void Fill(CServerLoginResponsePacket& packet, unsigned char status);
 void Fill(CDAPCharacterInfo& packet, const CharacterSet& characters);
 void Fill(CServerCreateShipPacket& packet, const CShipCreateInfo& info);
 void Fill(CDAPDamageSpaceObj& packet, unsigned int objectID, const DamageList& damage);
-void Fill(CServerDestroyObjectPacket& packet, const ServerDestroyObjectInfo& info);
-void Fill(CServerLaunchPacket& packet, const ServerLaunchInfo& info);
-void Fill(CServerCharSelectVerifiedPacket& packet, const ServerCharSelectVerifiedInfo& info);
-void Fill(CServerActivateObjectPacket& packet, const PayloadServerActivateObject& info);
-void Fill(CServerLandPacket& packet, const ServerLandInfo& info);
-void Fill(CServerSystemSwitchOutPacket& packet, const ServerSystemSwitchOutInfo& info);
-void Fill(CServerSystemSwitchInPacket& packet, const PayloadServerSystemSwitchIn& info);
-void Fill(CServerSetShipArchPacket& packet, unsigned int shipArchID);
 void Fill(CServerSetEquipmentPacket& packet, const EquipDescVector& equipment);
 void Fill(CServerSetCargoPacket& packet, const EquipDescVector& cargo);
 void Fill(CServerRequestCreateShipRespPacket& packet, bool success, unsigned int shipID);
 void Fill(CServerCreateLootPacket& packet, const ServerCreateLootRequest& info);
 void Fill(CServerSetReputationPacket& packet, const ServerSetReputationInfo& info);
-void Fill(CServerAdjustAttitudePacket& packet, const PayloadServerAdjustAttitude& info);
 void Fill(CServerSetGroupFeelingsPacket& packet, const ServerSetGroupFeelingsInfo& info);
-void Fill(CServerCreateMinePacket& packet, const ServerCreateProjectileInfo& info);
-void Fill(CServerCreateCounterPacket& packet, const ServerCreateProjectileInfo& info);
 void Fill(CServerSetAddItemPacket& packet, int addResult, const EquipDesc& item);
 void Fill(CServerSetRemoveItemPacket& packet, int removeResult, unsigned short itemID, int count);
-void Fill(CServerExplodeAsteroidMinePacket& packet, const MineExplosion& info);
 void Fill(CServerRequestSpaceScriptPacket& packet, const ServerRequestSpaceScriptInfo& info);
-void Fill(CServerSetMissionObjectiveStatePacket& packet, const ServerMissionObjectiveStateInfo& info);
 void Fill(CServerReplaceMissionObjectivePacket& packet, const ServerReplaceMissionObjectiveInfo& info);
 void Fill(CServerSetMissionObjectivesPacket& packet, const ServerSetMissionObjectivesInfo& info);
-void Fill(CServerCreateGuidedPacket& packet, const ServerCreateGuidedInfo& info);
-void Fill(CServerItemTractoredPacket& packet, const PayloadServerItemTractored& info);
-void Fill(CServerRepairObjectPacket& packet, const ServerRepairObjectInfo& info);
 void Fill(CServerRemoteObjectCargoUpdatePacket& packet, unsigned int objectID,
           const EquipDescVector& cargo, unsigned char flag);
-void Fill(CServerBurnFusePacket& packet, const ServerBurnFuseInfo& info);
 void Fill(CServerCreateSolarPacket& packet, const CSolarCreateInfo& info);
 void Fill(CServerRequestReturnedPacket& packet, unsigned int shipID, int requestType, int response,
           int extra);
 void Fill(CServerSetMissionMessagePacket& packet, const SetMissionMessageInfo& message);
 void Fill(CServerMarkObjPacket& packet, unsigned int objectID, MarkObjMode markType);
-void Fill(CServerCfgInterfaceNotificationPacket& packet,
-          const PayloadServerCfgInterfaceNotification& info);
-void Fill(CServerSetCollisionGroupsPacket& packet, const std::list<CollisionGroupDesc>& groups);
-void Fill(CServerSetHullStatusPacket& packet, float hullStatus);
 void Fill(CServerSetGuidedTargetPacket& packet, unsigned int guidedID, unsigned int targetID,
           unsigned short targetSubObjID);
-void Fill(CServerSetCameraPacket& packet, const PayloadServerSetCamera& info);
 void Fill(CServerLoadHintPacket& packet, CBaseHint* hint);
-void Fill(CServerSetDirectivePacket& packet, const PayloadServerSetDirective& info);
 void Fill(CServerSendCommPacket& packet, unsigned int senderID, unsigned int receiverID,
           unsigned int voiceID, const Costume& commCostume, unsigned int captionIDs,
-          const unsigned int* textIDs, int textCount, unsigned int permutationIDs, float duration,
-          bool receiverIsOwnShip);
-void Fill(CServerUseItemPacket& packet, const PayloadServerUseItem& info);
+          const unsigned int* textIDs, int textCount, unsigned int permutationIDs, float duration);
 void Fill(CServerPlayerListPacket& packet, PlayerListAdd, const wchar_t* name, unsigned int playerID,
           bool alreadyPresent);
 void Fill(CServerPlayerListPacket& packet, PlayerListRemove, unsigned int playerID);
@@ -124,7 +90,6 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateSystem, unsigned int 
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateFormation,
           const std::vector<unsigned int>& memberIDs);
 void Fill(CServerObjectCargoUpdatePacket& packet, unsigned int objectID, const EquipDesc& item);
-void Fill(CServerSendNNMessagePacket& packet, unsigned int messageID);
 void Fill(CServerSetMusicPacket& packet, unsigned int spaceMusic, unsigned int dangerMusic,
-          unsigned int battleMusic, unsigned int overrideMusic, bool flag, float fade);
+          unsigned int battleMusic, unsigned int overrideMusic, bool playOnce, float fade);
 void Fill(CServerGFMissionVendorWhyEmptyPacket& packet, unsigned int reason);

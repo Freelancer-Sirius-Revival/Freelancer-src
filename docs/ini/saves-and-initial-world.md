@@ -12,7 +12,7 @@ The default user directory is `<Documents>\My Games\Freelancer`. [`[Paths]`](dec
 | Character saves `<name>.fl` | `Accts\<account folder>\` under the user directory in single player, `Accts\MultiPlayer\<account folder>\` on a multiplayer server | The account folder is the account name in single player and a hash of it in multiplayer. |
 | `character_names.txt` | `Accts\MultiPlayer\` on a multiplayer server | Fixed name. The names of all characters, written by the server at its start ([`[Accounts] character_name_index`](decomp_extended.md#accounts)). |
 | `Restart.fl`, `AutoSave.fl` | Single-player account folder | Reserved names by default (see below) |
-| `NewCharacter.fl` (single-player), `MPNewCharacter.fl` (multiplayer), `NewPlayer.fl` | **directory of the running executable** | fixed names. The repository's `bin` folder contains `MPNewCharacter.fl` and `NewPlayer.fl`; `NewCharacter.fl` is not present in this checkout. |
+| `NewCharacter.fl` (single-player), `MPNewCharacter.fl` (multiplayer), `NewPlayer.fl` | **directory of the running executable** | fixed names. The repository's `bin` folder contains `MPNewCharacter.fl` and `NewPlayer.fl`, but no `NewCharacter.fl`. |
 
 ## Container format of `.fl` files
 
@@ -47,7 +47,7 @@ After decoding, `INIReader::OpenMemory` applies the [text parsing rules](parsers
 | 2. `ids_name` | int | 0 | String-resource ID of the group's name. The key name is not checked. |
 | 3. `ids_info` | int | 0 | String-resource ID of the group's infocard. Only taken if this line's key is `ids_info`; otherwise 0 (the line is consumed either way). |
 | 4. `ids_short_name` | int | 0 | String-resource ID of the short name. Same rule as `ids_info`. |
-| `rep` (repeated) | `[float, string]` | none | `rep = <feeling>, <other group nickname>`: how this group feels about the other (a signed fraction; not range-checked). `Reputation::LoadFeelings` reads these lines when a world or save is loaded. For each group the first `rep` towards a given other group wins. A group with no `rep` line logs "save game has corrupted reputation data". |
+| `rep` (repeated) | `[float, string]` | none | `rep = <feeling>, <other group nickname>`: the feeling of this group towards the other (a signed fraction; not range-checked). `Reputation::LoadFeelings` reads these lines when a world or save is loaded. For each group the first `rep` towards a given other group wins. A group with no `rep` line logs "save game has corrupted reputation data". |
 
 When loading a save, `LoadFeelings` treats the first value in each `[Group]` as the nickname regardless of the key name. It skips unknown groups and reads only `rep` entries for known groups.
 
@@ -106,7 +106,7 @@ Per-section defaults set at the start of every `[Player]`: position `0,0,0`, ide
 | `rep_group` | string | `""` | The character's own affiliation group. An empty value resolves the empty name. | yes |
 | `house` | `[float, string]` (repeated) | none | `house = <feeling>, <group nickname>` sets the character's reputation with one faction. | yes |
 | `voice` | string (max 31 chars) | none | Voice nickname. | yes |
-| `<part>` and `com_<part>` | string | none | Costume parts of the worn costume and of the comm (conversation) costume. `<part>` is one of `body`, `head`, `lefthand`, `righthand` (looked up in the body-part table), `accessory` (repeated, looked up in the accessory table), `costume` (a whole costume nickname) or `hair` (obsolete: warns and is ignored). Matching is case-sensitive. A name the tables do not know warns and yields ID 0. | the four parts only |
+| `<part>` and `com_<part>` | string | none | Costume parts of the worn costume and of the comm (conversation) costume. `<part>` is one of `body`, `head`, `lefthand`, `righthand` (looked up in the body-part table), `accessory` (repeated, looked up in the accessory table), `costume` (a whole costume nickname) or `hair` (obsolete: warns and is ignored). Matching is case-sensitive. A name that is not in the tables logs a warning and gives ID 0. | the four parts only |
 | `equip` | `[arch, hardpoint, health]` (repeated) | none | Mounted equipment. `arch` is a decimal ID or a nickname; an empty hardpoint makes the item internal; `health` is optional (float). | yes |
 | `cargo` | `[arch, count, hardpoint, health, mission]` (repeated) | none | Cargo item; `count` is optional; `mission` is a bool. | yes |
 | `base_equip`, `base_cargo` | as `equip`, `cargo` | none | The same lists for the character's equipment as stored at the base. | yes |

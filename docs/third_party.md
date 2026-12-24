@@ -131,6 +131,29 @@ freed once, and the last bits of trigonometric results can [differ](deviations.m
 - **Dr. Watson SDK header:** `src/include/SDK/DwSharedMem.h` replaces it, because the Windows SDK does
   not include it.
 
+## FLHook
+
+The server plugin [FLHook](../plugins/flhook/README.md) in `plugins/flhook` is a port of HD Edition's fork
+(`FLHDE/FLHook`, 4.0.33 line). Its [NOTICE](../plugins/flhook/NOTICE) names the source commit and every change.
+Only `flhook_server.dll` and the DLLs in `bin/plugins/` contain its code and these libraries, which vcpkg builds
+in the versions of the `builtin-baseline` in `plugins/flhook/vcpkg.json`:
+
+| Library | Use | Licence |
+|---|---|---|
+| `fmt`, `spdlog` | text formatting, logs | MIT |
+| `nlohmann-json` | settings files | MIT |
+| `magic-enum`, `refl-cpp` | names of enum values and members | MIT |
+| `SQLite`, `SQLiteCpp` | mail and bank databases | public domain, MIT |
+
+FLHook's own source files include two more, in `plugins/flhook/include/ext`:
+
+| File | Use | Licence |
+|---|---|---|
+| `result.hpp` | return values with an error | MIT |
+| `Wildcard.hpp` | wildcards in the ban list | GNU GPL version 2 or later |
+
+**Licence:** GNU General Public License version 3, for the whole folder.
+
 ## Windows components and original files
 
 - **MP3 codec:** `SoundManager.dll` and `SoundStreamer.dll` decode MP3 with the Fraunhofer codec of Windows

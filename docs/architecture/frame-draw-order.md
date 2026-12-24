@@ -137,7 +137,7 @@ stage: s03
 
 Manhattan is within the draw range and in bucket 0. Its surface is drawn after the stations and the docking ring because of the radius subtraction in [[EnqueueObject]].
 
-[[CHUDCamera::DrawSceneAndHUD]] clears the depth buffer after draw 263. Seven of the portrait draws come from [[CDeformInstance::DrawParts]], the character renderer that also draws the bar characters. They depth-test against each other and not against the planet and the ships.
+[[CHUDCamera::DrawSceneAndHUD]] clears the depth buffer after draw 263. [[CDeformInstance::DrawParts]], which also draws the bar characters, issues seven of the portrait draws. They depth-test against each other and not against the planet and the ships.
 
 ### Planet surface and atmosphere
 
@@ -198,8 +198,6 @@ caption: Light collection and the opaque pass over all layers.
 | 166 | [[CBaseRichTextWin::Draw]]: the picture beside the offer list, one quad from a 1024 × 256 `A1R5G5B5` image. |
 | 167–168 | Button batch and immediate-mode batch. |
 | 169–189 | [[UIOverlayPrepPipeline]]: text. [[MouseFrameUpdate]]: cursor. |
-
-The picture and the text of the same pane have different callers: [[CBaseRichTextWin::Draw]] for the picture, [[UIOverlayPrepPipeline]] for the text.
 
 ## Mesh submission and material selection
 

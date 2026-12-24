@@ -19,7 +19,7 @@ to: break;
 
 [[CDockBehavior]] enters `DOCK_STATE_AWAIT_REPLY` before calling `RequestEvent` because a local request can get an immediate reply. A directive that already specifies a port skips the request.
 
-:::excerpt CDockBehavior::UpdateApproachTail
+:::excerpt CDockBehavior::UpdateState
 from: case DOCK_STATE_REQUEST:
 to: this\);
 :::
@@ -78,9 +78,9 @@ to: EnterState\(DOCK_STATE_APPROACH\);
 
 At the final point the behaviour waits for the server to confirm docking and, without confirmation within 3 s (10 s for a player's ship in multiplayer), cancels the request and starts a new approach. At a mooring point the maneuver ends at once.
 
-:::excerpt CDockBehavior::UpdateApproachTail
+:::excerpt CDockBehavior::UpdateState
 from: case DOCK_STATE_WAIT_FOR_DOCK:
-to: RecomputeApproach\(\);
+to: OnEngage\(\);
 :::
 
 ## Bay arrival detection

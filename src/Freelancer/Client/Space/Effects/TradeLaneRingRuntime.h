@@ -31,7 +31,7 @@ struct TradeLaneRingRuntime
     float GlowScale = 0.0f;          // 0 to 1
     float GlowRate = 0.0f;           // per second
     // tl_ring_active
-    EffectCompanion Companion = {};
+    OwnedEffectCompanion Companion;
 
 private:
     void SetGlowRange(float rate, float a, float b);

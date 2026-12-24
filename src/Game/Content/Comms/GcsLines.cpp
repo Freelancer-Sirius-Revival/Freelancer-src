@@ -239,7 +239,7 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(GcsObjectReference kind, CCont
         if (static_cast<CContentShipBase*>(object)->IsNpcShip())
         {
             int value = 0;
-            if (!static_cast<CNpcNameReputation*>(object->ReputationHandle)
+            if (!static_cast<CNpcNameReputation*>(object->ReputationHandle.Get())
                      ->GetFormationDesig(&value))
                 return result;
             FormatTString64(&result, "gcs_refer_formationdesig_%02d",
@@ -254,7 +254,7 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(GcsObjectReference kind, CCont
         if (static_cast<CContentShipBase*>(object)->IsNpcShip())
         {
             int value = 0;
-            if (!static_cast<CNpcNameReputation*>(object->ReputationHandle)
+            if (!static_cast<CNpcNameReputation*>(object->ReputationHandle.Get())
                      ->GetFormationDesigNumber(&value))
                 return result;
             if (suffix != nullptr)
@@ -271,7 +271,7 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(GcsObjectReference kind, CCont
         if (static_cast<CContentShipBase*>(object)->IsNpcShip())
         {
             int value = 0;
-            static_cast<CNpcNameReputation*>(object->ReputationHandle)->RollNameValue(&value);
+            static_cast<CNpcNameReputation*>(object->ReputationHandle.Get())->RollNameValue(&value);
             FormatTString64(&result, "gcs_misc_number_%d-", value);
             return result;
         }

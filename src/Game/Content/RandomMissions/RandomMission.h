@@ -5,10 +5,10 @@
 
 #pragma once
 
-#include "Bases/BaseDB.h"
 #include "Core/ContentRef.h"
 #include "Server/Controller.h"
 #include "Common/FmtStr.h"
+#include "Common/Reputation.h"
 #include "X86Math/X86Math.h"
 
 #include <cstdio>

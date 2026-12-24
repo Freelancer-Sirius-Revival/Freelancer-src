@@ -8,12 +8,12 @@ This page documents the client effect files: effect archetypes (`[Effect]`, `[Vi
 |---|---|---|
 | `effects` (repeatable) | `EffectArchLoadINI(path, false)` ([EffectArch.cpp](../../src/Freelancer/Client/Common/Graphics/EffectArch.cpp)) via `LoadClientDataValue` ([DataConfigProgress.cpp](../../src/Freelancer/Client/Core/DataConfigProgress.cpp)) | Client startup, in the order the keys appear in `[Data]`. |
 | `effect_shapes` | queued, loaded into the effect shape library (format in [client-audio-misc.md](client-audio-misc.md#5-shape-databases-texture-and-shape)) | End of engine initialisation; the shape names of gate tunnel layers are looked up there. |
-| `gate_tunnels` | `CGateTunnel::LoadINI` ([GateTunnel.cpp](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp)); the value is captured by `DisplaySettings::LoadStartupConfig` ([Config.cpp](../../src/Freelancer/Client/Core/Config.cpp)) | At every system load of the player (space entry), before the system file is read ([SpaceApp.cpp](../../src/Freelancer/Client/Space/SpaceApp.cpp)). |
-| `jump_effect` | `JumpEffectINILoad` ([JumpEffect.cpp](../../src/Freelancer/Client/Space/Effects/JumpEffect.cpp)); value captured as above | Each time a system is entered, before the system file is read. |
+| `gate_tunnels` | `CGateTunnel::LoadINI` ([GateTunnel.cpp](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp)); the value is read by `DisplaySettings::LoadStartupConfig` ([Config.cpp](../../src/Freelancer/Client/Core/Config.cpp)) | At every system load of the player (space entry), before the system file is read ([SpaceApp.cpp](../../src/Freelancer/Client/Space/SpaceApp.cpp)). |
+| `jump_effect` | `JumpEffectINILoad` ([JumpEffect.cpp](../../src/Freelancer/Client/Space/Effects/JumpEffect.cpp)); value read as above | Each time a system is entered, before the system file is read. |
 | `fuses` (repeatable) | queued by Common (`FuseDB::AddFuseINIFile`), loaded by `ClientFuseDB::LoadAll` ([ClientFuse.cpp](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp)); the server reads the same files ([server.md](server.md)) | At every system load of the player (space entry), before the system file is read. |
 | (literal) `fx\lightanim.ini` | `LightAnimationLoad` ([GameLight.cpp](../../src/Freelancer/Client/Common/Graphics/GameLight.cpp)) | At every system load of the player (space entry), before the system file is read. |
 
-The loaders silently skip files they cannot open. See [notation](client-world-fx.md#notation) for `byte`.
+The loaders log nothing for a file they cannot open. See [notation](client-world-fx.md#notation) for `byte`.
 
 ## 1. Effect archive files (`[Data] effects`)
 
@@ -148,7 +148,7 @@ Read by `CGateTunnel::ReadTunnelSection`.
 | `num_s_steps` | float | 12 | Segments around the circumference. |
 | `min_rotation` | float | -pi | Lower bound of the random twist per control point (radians). |
 | `max_rotation` | float | +pi | Upper bound. |
-| `min_rgb` | int x3 (0..255, /255) | `0, 0, 0` | Lower bound of the random colour offset. Read with `GetValueInt`. The blue offset is sampled from the blue curve (the original mistakenly sampled the red curve for blue as well; see CB-016 in [retail_bugs_fixed.md](../retail_bugs_fixed.md)). |
+| `min_rgb` | int x3 (0..255, /255) | `0, 0, 0` | Lower bound of the random colour offset. Read with `GetValueInt`. The original samples the blue offset from the red curve (CB-016 in [retail_bugs_fixed.md](../retail_bugs_fixed.md)). |
 | `max_rgb` | int x3 (0..255, /255) | `0, 0, 0` | Upper bound. |
 
 ### 3.2 `[layer]`
@@ -246,7 +246,7 @@ jump_in_effect = demo_jump_in
 
 A fuse is a timed sequence of actions on an object, for example the explosions and the loss of parts of a dying ship. Client and server read the same files (stock: `fx\fuse.ini` and `fx\fuse_*.ini`), each its own actions, and skip the others. The `fuse` keys of [ships, solars and collision groups](archetypes-ships-solars-asteroids.md) name the fuses.
 
-A `[fuse]` section owns the action sections up to the next `[fuse]`. `CClientFuse::Read` in [ClientFuse.cpp](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp) reads the actions of 5.2 to 5.6, `CServerFuse::Read` in [ServerFuse.cpp](../../src/Game/Server/ServerFuse.cpp) those of 5.5 to 5.7. Both keep the first fuse of a name.
+The action sections up to the next `[fuse]` belong to the `[fuse]` before them. `CClientFuse::Read` in [ClientFuse.cpp](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp) reads the actions of 5.2 to 5.6, `CServerFuse::Read` in [ServerFuse.cpp](../../src/Game/Server/ServerFuse.cpp) those of 5.5 to 5.7. Both keep the first fuse of a name.
 
 ### 5.1 `[fuse]` and `at_t`
 

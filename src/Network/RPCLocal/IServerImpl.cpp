@@ -17,6 +17,7 @@
 #include <cstring>
 #include <cstdio>
 #include <new>
+#include <vector>
 
 // rpclocal stands between freelancer.exe and Server.dll in single player: freelancer.exe asks it
 // for IServer, Server.dll asks it for IClient, and every call becomes a CDAPacket on one of three
@@ -276,29 +277,31 @@ void IServerImpl::ReqCargo(const EquipDescList& cargo, unsigned int sessionID)
 void IServerImpl::ReqAddItem(unsigned int archID, const char* hardpoint, int count, float health,
                 bool mounted, unsigned int sessionID)
 {
-    SendToServer<CClientRequestAddItemPacket>(this, archID, hardpoint, count, health, mounted);
+    SendToServer<CClientRequestAddItemPacket>(
+        this, PayloadClientReqAddItem{archID, hardpoint, count, health, mounted});
 }
 // Retail: 0x06d8d2b0
 void IServerImpl::ReqRemoveItem(unsigned short equipID, int count, unsigned int sessionID)
 {
-    SendToServer<CClientRequestRemoveItemPacket>(this, equipID, count);
+    SendToServer<CClientRequestRemoveItemPacket>(this, PayloadClientReqRemoveItem{equipID, count});
 }
 // Retail: 0x06d8d300
 void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, int count, float health,
                    bool mounted, unsigned int sessionID)
 {
-    SendToServer<CClientRequestModifyItemPacket>(this, equipID, hardpoint, count, health, mounted);
+    SendToServer<CClientRequestModifyItemPacket>(
+        this, PayloadClientReqModifyItem{equipID, hardpoint, count, health, mounted});
 }
 
 // Retail: 0x06d8d380
 void IServerImpl::ReqSetCash(int cash, unsigned int sessionID)
 {
-    SendToServer<CClientRequestSetCashPacket>(this, (unsigned int)cash);
+    SendToServer<CClientRequestSetCashPacket>(this, cash);
 }
 // Retail: 0x06d8d3c0
 void IServerImpl::ReqChangeCash(int delta, unsigned int sessionID)
 {
-    SendToServer<CClientRequestChangeCashPacket>(this, (unsigned int)delta);
+    SendToServer<CClientRequestChangeCashPacket>(this, delta);
 }
 
 // Retail: 0x06d8d480
@@ -324,12 +327,12 @@ void IServerImpl::LocationExit(unsigned int locationID, unsigned int sessionID)
 // Retail: 0x06d8d500
 void IServerImpl::BaseInfoRequest(unsigned int baseID, unsigned int sessionID, bool full)
 {
-    SendToServer<CClientRequestBaseInfoPacket>(this, baseID, full);
+    SendToServer<CClientRequestBaseInfoPacket>(this, PayloadClientInfoRequest{baseID, full});
 }
 // Retail: 0x06d8d550
 void IServerImpl::LocationInfoRequest(unsigned int locationID, unsigned int sessionID, bool full)
 {
-    SendToServer<CClientRequestLocationInfoPacket>(this, locationID, full);
+    SendToServer<CClientRequestLocationInfoPacket>(this, PayloadClientInfoRequest{locationID, full});
 }
 
 // Retail: 0x06d8da40
@@ -345,13 +348,13 @@ void IServerImpl::GFGoodVaporized(const GFGoodVaporizedInfo& info, unsigned int 
 // Retail: 0x06d8da80
 void IServerImpl::MissionResponse(unsigned int offerID, pub::Controller::MissionOfferKind offerKind, bool accepted, unsigned int sessionID)
 {
-    SendToServer<CClientMissionResponsePacket>(this, offerID, offerKind, accepted);
+    SendToServer<CClientMissionResponsePacket>(this, PayloadClientMissionResponse{offerID, offerKind, accepted});
 }
 // Retail: 0x06d8dad0
 void IServerImpl::TradeResponse(const unsigned char* data, int size, unsigned int sessionID)
 {
-    // The packet copies the block.
-    SendToServer<CClientTradeResponsePacket>(this, data, size);
+    // The packet copies the block. data and size are not tested.
+    SendToServer<CClientTradeResponsePacket>(this, std::vector<unsigned char>(data, data + size));
 }
 // Retail: 0x06d8d5a0
 void IServerImpl::GFGoodBuy(const GFGoodBuyInfo& info, unsigned int sessionID)
@@ -377,17 +380,17 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID)
 // Retail: 0x06d8d8e0
 void IServerImpl::LaunchComplete(unsigned int baseObjID, unsigned int shipID)
 {
-    SendToServer<CClientLaunchCompletePacket>(this, baseObjID, shipID);
+    SendToServer<CClientLaunchCompletePacket>(this, PayloadClientLaunchComplete{baseObjID, shipID});
 }
 // Retail: 0x06d8d930
 void IServerImpl::JumpInComplete(unsigned int systemID, unsigned int shipID)
 {
-    SendToServer<CClientJumpInCompletePacket>(this, systemID, shipID);
+    SendToServer<CClientJumpInCompletePacket>(this, PayloadClientJumpInComplete{systemID, shipID});
 }
 // Retail: 0x06d8d980
 void IServerImpl::Hail(unsigned int shipID, unsigned int targetID, unsigned int systemID)
 {
-    SendToServer<CClientHailPacket>(this, shipID, targetID, systemID);
+    SendToServer<CClientHailPacket>(this, PayloadClientHail{shipID, targetID, systemID});
 }
 
 // Retail: 0x06d8dc30
@@ -421,42 +424,45 @@ void IServerImpl::SPRequestUseItem(const SPUseItem& info, unsigned int sessionID
 void IServerImpl::SPRequestInvincibility(unsigned int shipID, bool invincible,
                             InvincibilityReason reason, unsigned int sessionID)
 {
-    // Both are sent as bytes.
-    SendToServer<CClientRequestInvincibilityPacket>(this, shipID, invincible, reason);
+    SendToServer<CClientRequestInvincibilityPacket>(
+        this, PayloadClientInvincibility{shipID, invincible, (unsigned char)reason});
 }
 // Retail: 0x06d8db10
 void IServerImpl::SaveGame(const CharacterID& charID, const wchar_t* description, unsigned int sessionID)
 {
-    SendToServer<CClientSaveGamePacket>(this, charID, description);
+    SendToServer<CClientSaveGamePacket>(this, PayloadClientSaveGame{charID, description});
 }
 // Retail: 0x06d8db70
 void IServerImpl::MissionSaveB(unsigned int sessionID, unsigned long missionID)
 {
-    SendToServer<CClientMissionSaveBPacket>(this, (unsigned int)missionID);
+    SendToServer<CClientMissionSaveBPacket>(this, missionID);
 }
 
 // Retail: 0x06d8eaf0
 void IServerImpl::RequestEvent(RequestEventType eventType, unsigned int shipID, unsigned int targetID, unsigned int secondID,
                   bool noTimeout, unsigned int sessionID)
 {
-    SendToServer<CClientRequestEventPacket>(this, eventType, shipID, targetID, secondID, noTimeout);
+    SendToServer<CClientRequestEventPacket>(
+        this, PayloadClientRequestEvent{(unsigned char)eventType, shipID, targetID, secondID, noTimeout});
 }
 // Retail: 0x06d8eb60
 void IServerImpl::RequestCancel(RequestEventType eventType, unsigned int shipID, unsigned int targetID,
                                 unsigned long unusedValue, unsigned int sessionID)
 {
-    SendToServer<CClientRequestCancelPacket>(this, eventType, shipID, targetID, unusedValue);
+    SendToServer<CClientRequestCancelPacket>(
+        this, PayloadClientRequestCancel{(unsigned char)eventType, shipID, targetID, (unsigned char)unusedValue});
 }
 // Retail: 0x06d8dcf0
 void IServerImpl::MineAsteroid(unsigned int systemID, const Vector& position, unsigned int lootID,
                   unsigned int secondaryLoot, unsigned int quantity, unsigned int sessionID)
 {
-    SendToServer<CClientMineAsteroidPacket>(this, systemID, position, lootID, secondaryLoot, quantity);
+    SendToServer<CClientMineAsteroidPacket>(
+        this, PayloadClientMineAsteroid{systemID, position, lootID, secondaryLoot, quantity});
 }
 // Retail: 0x06d8dd70
 void IServerImpl::CommComplete(unsigned int senderID, unsigned int receiverID, unsigned int msgID, CommResult result)
 {
-    SendToServer<CClientCommCompletePacket>(this, senderID, receiverID, msgID, result);
+    SendToServer<CClientCommCompletePacket>(this, PayloadClientCommComplete{senderID, receiverID, msgID, result});
 }
 
 // Retail: 0x06d8d9d0
@@ -467,7 +473,7 @@ void IServerImpl::RequestCreateShip(unsigned int sessionID)
 // Retail: 0x06d8ebd0
 void IServerImpl::SPScanCargo(const unsigned int& scannerID, const unsigned int& targetID, unsigned int sessionID)
 {
-    SendToServer<CClientCargoScanPacket>(this, scannerID, targetID);
+    SendToServer<CClientCargoScanPacket>(this, PayloadClientScanCargo{scannerID, targetID});
 }
 // Retail: 0x06d8e670
 void IServerImpl::SetManeuver(unsigned int sessionID, const SetManeuverInfo& info)

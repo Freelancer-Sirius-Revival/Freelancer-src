@@ -14,17 +14,6 @@ namespace
     constexpr float UNREACHABLE_COORDINATE = 1000000.0f;
 } // namespace
 
-// Retail: 0x062c6d10
-CFreeFlightBehavior::CFreeFlightBehavior()
-    : CGotoBehavior()
-{
-}
-
-// Retail: 0x062c6df0
-CFreeFlightBehavior::~CFreeFlightBehavior()
-{
-}
-
 // Retail: 0x062c6ee0
 void CFreeFlightBehavior::OnEngage()
 {

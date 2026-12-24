@@ -45,8 +45,8 @@ Freelancer Patch or Freelancer: HD Edition replaces them, the game displays the 
 - The mission log shows the waypoint hint after the objective of 101 story mission steps,
   because the objective's text in the original's `resources.dll` ends in the placeholder `%M`,
   which the log replaces with the waypoint's text (`FormatFmtStrMadLib`,
-  `src/Freelancer/Client/NeuroNet/Missions/NNStoryStar.cpp`); DLLs made from the texts of Jason's
-  Freelancer Patch lack the placeholder and show the objective alone.
+  `src/Freelancer/Client/NeuroNet/Missions/NNStoryStar.cpp`). DLLs made from the texts of Jason's
+  Freelancer Patch lack the placeholder, so the log shows only the objective.
 - The original's DLLs hold the news item with the headline 15263 and the text 15264
   (`resources.dll`) and the bar rumour 131460 (`misctext.dll`); DLLs made from the texts of
   Jason's Freelancer Patch lack these entries. The stock data lists no base for the news item,

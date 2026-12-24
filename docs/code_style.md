@@ -18,7 +18,7 @@ When two forms give the same result, use the readable one, even if the compiled 
 example, write an ordinary virtual call. A qualified call `Class::Method()` is only for places where
 the virtual call would reach a different function, such as an override that calls its base.
 
-For a calculation, the use of the result decides:
+For a calculation, the rule depends on the use of the result:
 
 - **Gameplay (also decisions on the server), physics, packets, files:** keep the order of operations
   and the intermediate types. Compare the compiled functions before and after the change and explain
@@ -32,7 +32,7 @@ Apart from the comparison in the first case, the build, the tests and reading ar
 
 ## Names
 
-The rules apply to all names, including DLL exports, and win over the original's names.
+The rules apply to all names, including DLL exports, and take precedence over the original's names.
 
 | Kind | Form | Examples |
 |---|---|---|

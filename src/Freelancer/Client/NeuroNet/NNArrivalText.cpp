@@ -114,8 +114,8 @@ namespace
                            "Disable to show the full caption immediately."),
         DecompExtended::Bool("ArrivalText", "show_system_arrival", &s_ShowSystemArrival, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Show the system name on entering space. "
-                           "Base arrival captions are independent."),
+                           "Show the system name on entering space. Does not affect base "
+                           "arrival captions."),
         DecompExtended::Bool("ArrivalText", "show_region", &s_ArrivalShowsRegion, true,
                            DecompExtended::SIDE_CLIENT,
                            "The system arrival caption of the original systems names the region "

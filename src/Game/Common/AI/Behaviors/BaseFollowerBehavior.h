@@ -13,13 +13,10 @@
 #include "AI/Ideas/FaceIdea.h"
 #include "AI/Ideas/BreakAwayIdea.h"
 
-#include <cstddef>
-
 class CBaseFollowerBehavior : public CBehavior  // retail: BaseFollowerBehavior
 {
 public:
     CBaseFollowerBehavior();
-    ~CBaseFollowerBehavior() override;
 
     CBaseFollowerBehavior(CBaseFollowerBehavior const&) = delete;
     CBaseFollowerBehavior& operator=(CBaseFollowerBehavior const&) = delete;
@@ -52,6 +49,7 @@ protected:
     void UpdateFormationExit(float delta);
 
 private:
+    // True if the update ends with outResult.
     bool UpdatePlayerCatchUp(IObjRW* watched, int& outResult);
     bool UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiveOrder const& order, int& outResult);
 

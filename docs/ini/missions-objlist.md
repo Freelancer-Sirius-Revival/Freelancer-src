@@ -4,7 +4,7 @@ An `[ObjList]` is a named list of directives that an NPC ship runs in file order
 
 ## File locations and loading order
 
-`LoadObjList` reads both `[ObjList]` in [mission scripts](missions.md#file-locations-and-loading-order) and `[MObjective]` in [saved games](missions-saves.md) ([MissionObjList.cpp](../../src/Game/Content/Missions/MissionObjList.cpp)). Each key names a directive. Its `Parse` function reads the arguments by position. The loader matches keys in table order, ignoring case. It silently skips unknown keys.
+`LoadObjList` reads both `[ObjList]` in [mission scripts](missions.md#file-locations-and-loading-order) and `[MObjective]` in [saved games](missions-saves.md) ([MissionObjList.cpp](../../src/Game/Content/Missions/MissionObjList.cpp)). Each key names a directive. Its `Parse` function reads the arguments by position. The loader matches keys in table order, ignoring case. It skips unknown keys without a message.
 
 Every directive keeps the **entire source line** (up to 255 characters) so that it can be saved again verbatim.
 
@@ -18,7 +18,7 @@ Every directive keeps the **entire source line** (up to 255 characters) so that 
 
 ## Conventions
 
-* The game looks up targets (ships, solars, labels and `Player`) **when the ship starts the directive**, in that ship's current system. If it cannot find the target, the ship silently skips to the next directive.
+* The game looks up targets (ships, solars, labels and `Player`) **when the ship starts the directive**, in that ship's current system. If it cannot find the target, the ship continues with the next directive.
 * `goto_no_cruise` forbids cruise and `goto_cruise` forces it. `goto` and unrecognised values leave both flags clear.
 * `GetValueInt` truncates decimal fractions like `atoi`. Check the integer fields in `GotoVec`, `Guide`, `GuideShip`, `Follow`, `Trail`, `Dock` and the sphere forms of `StayInRange` and `StayOutOfRange` before entering fractional coordinates or ranges.
 * See [directive fields](../../src/include/Common/DirectiveOps.h) and [constructor defaults](../../src/include/Common/PubAI.h). Goto operations require `ArrivalRange >= 0` and `TetherFarRange >= TetherNearRange`.
@@ -57,7 +57,7 @@ At zero the mission fails. [ContentNpcShip.cpp](../../src/Game/Content/NPCs/Cont
 | `GuideShip` | 0: target name (str 47)<br>1,2,3: follow offset (int)<br>4: kind (str)<br>5: destination object name (str 47)<br>6: range (int)<br>7: fly through (bool)<br>8: maximum speed (int)<br>9,10: near and far tether ranges (int)<br>11..16: same optional fields as 13..18 of `Guide`<br>17: failure text id (opt.; default 1, never used) | mixed | as `Guide` | As `Guide`, but the destination is another object. Both the target and the destination must resolve at execution time (an empty name resolves to nothing) or the directive is skipped. |
 | `Face` | 0: `OBJECT` or `POINT`<br>`OBJECT`: 1: target name (str 47), 2: bool (opt.)<br>`POINT`: 1,2,3: x,y,z (float), 4: bool (opt.) | str | mode unset | Turn to face an object or a point. A value 0 other than `OBJECT`/`POINT` leaves the mode unset and the rest of the line is ignored. The optional bool sets `KillEngine` of the face op. |
 | `MakeNewFormation` | 0: formation nickname<br>1...: member names or `ADD_FOLLOWERS` | id<br>str (47) | none | Forms this ship and the named ships into the formation from `formations.ini`. `ADD_FOLLOWERS` (case-insensitive) sets a flag; every other word, including `Player`, is a member name. If the formation id is unknown the line is ignored. |
-| `FollowPlayer` | 0: formation nickname<br>1...: ship names | id<br>str (47) | none | Orders each named ship to follow this ship at the offset between its formation slot and the leader's slot (follow distance 1000.0). Up to *slot count + 1* values are read (empty ones skipped); an unknown formation or one without slots makes the line a no-op. |
+| `FollowPlayer` | 0: formation nickname<br>1...: ship names | id<br>str (47) | none | Orders each named ship to follow this ship at the offset between its formation slot and the leader's slot (follow distance 1000.0). Up to *slot count + 1* values are read (empty ones skipped); a line with an unknown formation or one without slots has no effect. |
 | `SetPriority` | 0: priority | str | unchanged | `NORMAL` -> 1, `ALWAYS_EXECUTE` -> 0; other words keep the previous value. |
 | `SetLifeTime` | 0: seconds | int | 0 | Sets the lifetime of the ship and its formation mates. |
 | `StayInRange` | `x,y,z,radius [,bool]` **or** `name,radius [,bool]` **or** box form | float/int | see text | Keep the ship inside a sphere/box (see below). |

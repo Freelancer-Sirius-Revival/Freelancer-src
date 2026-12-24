@@ -142,7 +142,7 @@ private:
     int m_BayCloseCount;
     CRequestCB* m_PendingRequestCB;
     ISoundSource* m_ThrusterSound;
-    EffectCompanion m_AtmosphereBurnCompanion;
+    OwnedEffectCompanion m_AtmosphereBurnCompanion;
     Archetype::CRootArchetype* m_PilotMeshArch;
     CMeshHolder m_PilotMeshHolder;
     Transform m_PilotTransform;
@@ -155,8 +155,8 @@ private:
 public:
     // Null outside of a trade lane.
     TradeLaneRingRuntime* TradeLaneRing;
-    EffectCompanion TradeLaneShipCompanion;
-    EffectCompanion TradeLaneTunnelCompanion;
+    OwnedEffectCompanion TradeLaneShipCompanion;
+    OwnedEffectCompanion TradeLaneTunnelCompanion;
 private:
     struct TradeLaneFlags
     {

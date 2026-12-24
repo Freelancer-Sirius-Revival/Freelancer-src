@@ -344,7 +344,7 @@ namespace
 
         FmtStr reason;
         CBarMissionOffer const* offer =
-            static_cast<CBarMissionOffer const*>(scripts.Character->Offer.Object);
+            static_cast<CBarMissionOffer const*>(scripts.Character->Offer.Object.Get());
         int code = 0;
         if (!offer->GetData().Loader->CanAccept(offer->GetData().Mission, &reason, &code))
         {
@@ -463,7 +463,8 @@ namespace
             scripts.Add(GSEG_C01AR, SCRIPT_ENTRY_OFFER);
             scripts.Add(GSEG_F07AP, SCRIPT_ENTRY_ACCEPT);
             scripts.Add(GSEG_F07CP, SCRIPT_ENTRY_DECLINE);
-            CBarBribeOffer const* bribe = static_cast<CBarBribeOffer const*>(character->Offer.Object);
+            CBarBribeOffer const* bribe =
+                static_cast<CBarBribeOffer const*>(character->Offer.Object.Get());
             scripts.Add(CanAfford(character->PlayerID, bribe->Price) ? GSEG_F10AR : GSEG_F08DR,
                         SCRIPT_ENTRY_ACCEPT);
             scripts.Add(pub::SinglePlayer() ? GSEG_F10BR : GSEG_F10BRM, SCRIPT_ENTRY_DECLINE);

@@ -19,7 +19,7 @@ The client writes `PerfOptions.ini`, the server writes [.fl saves](saves-and-ini
 
 ### Opening a file and detecting the format
 
-* `Open(path, fatal)` maps the file into memory. If the first 12 bytes form a valid `BINI` header (magic `BINI`, and `StringTableOffset` smaller than the file size) the reader decodes binary records. Otherwise it reads text. The file extension has no effect, and there is no separate call to force text mode. The `Version` field is not validated (stock data files carry `1`).
+* `Open(path, fatal)` maps the file into memory. If the first 12 bytes form a valid `BINI` header (magic `BINI`, and `StringTableOffset` smaller than the file size) the reader decodes binary records. Otherwise it reads text. The file extension has no effect, and there is no separate call to force text mode. The `Version` field is not validated (`1` in the stock files).
 * `Open` returns `false` on failure. With `fatal = true`, it first calls the host's fatal-error hook (error code 200). Every call site in the decomp passes `false` except the key-map loader in the client.
 * `OpenMemory(buffer, bytes)` copies a block of text into the reader. The save and template loaders use this after [decoding a `.fl` file](saves-and-initial-world.md). It skips BINI detection and rejects a null buffer or zero length.
 * `Reset()` rewinds the reader. `FindHeader(name)` rewinds before searching. `GetState` and `SetState` let the server scan a save for `[Time]` and then resume at its previous position.
@@ -63,7 +63,7 @@ if (reader.Open(path, false))
 | Key / value | `name = params`. The name runs up to the first `=` or `;` and is trimmed, so names may contain spaces (`data path`). The parameter string is everything after the `=` up to the first `;`, with leading and trailing blanks trimmed. A line without `=` is a key with empty parameters (this is how `bin\freelancer.ini` writes `bases`, and how `.fl` templates write `%%PACKAGE%%`). |
 | Comments | `;` starts a comment: at the start of a line (after blanks), or after a value. Because `;` ends the parameter string, a value can never contain `;`. There is no `//` or `/* */` comment syntax in the parser (the `.fl` loaders add a pseudo block comment of their own, see the saves page). |
 | Quoting, escapes, continuation | None. Quotes are ordinary characters (the one exception is the char literal in number parsing, below). |
-| `@include` | **Not supported** by `INIReader`. Only the DACOM parser has it. |
+| `@include` | **Not supported** by `INIReader`. |
 | Maximum sizes | Section name, key name and parameter string are each held in a 0x400-byte buffer. |
 
 ### Parameters and getters
@@ -118,7 +118,7 @@ The DACOM component manager loads its INI database once at startup. Engine DLLs 
 | Sections | `[` words `]`; the words are joined with single spaces. Sections are kept sorted case-insensitively. **Duplicate sections are kept**; a lookup returns the first one that was added. |
 | Lines | `key = value`. Keys and values are phrases: the words are re-joined with single spaces, so tabs and repeated blanks collapse. If several words precede the `=`, the key is "first word + space + remaining words". A line without `=` is stored as a bare key with no value (this is how the `[Libraries]` DLL names and the `[System]` component names are stored). `=` and `[` inside a value are kept as text. |
 | Lookup | `OpenSection(name, 3)` returns a handle (only flag value 3 is answered). `GetString(handle, key, buf, n)` returns the **first** key in that section that compares equal case-insensitively and gives its length (0 when missing or empty). `ReadLine(handle, i, buf, n)` returns the i-th line (0-based) as `key = value` or the bare key, so repeated keys and bare lines are only reachable this way. |
-| `@include <file>` | Parsed inline. A relative path is resolved against the directory of the file that contains the directive; an include that cannot be opened is silently ignored. |
+| `@include <file>` | Parsed inline. A relative path is resolved against the directory of the file that contains the directive; an include that cannot be opened is ignored without a message. |
 | Errors | A stray `=` or `]`, an over-long word and a `key = value` line before the first `[section]` are skipped with a warning. A value or section name that does not end where it should ends the parse of that file with a warning. |
 | Value types | The parser only stores text. Each module converts values itself. Typical copies of the helper accept `true`/`yes` and `false`/`no`, treat text containing `x` as hexadecimal, and otherwise use `atoi`; see [engine-dacom.md](engine-dacom.md) for what each module accepts. |
 

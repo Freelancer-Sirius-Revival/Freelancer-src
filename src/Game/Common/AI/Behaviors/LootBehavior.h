@@ -9,8 +9,6 @@
 #include "AI/Ideas/MoveIdea.h"
 #include "AI/Ideas/FaceIdea.h"
 
-#include <cstddef>
-
 class IBehaviorManager;
 class SystemManager;
 struct IObjRW;
@@ -19,13 +17,11 @@ class CLootBehavior : public CBehavior  // retail: LootBehavior
 {
 public:
     CLootBehavior();
-    ~CLootBehavior() override;
 
     CLootBehavior(CLootBehavior const&) = delete;
     CLootBehavior& operator=(CLootBehavior const&) = delete;
 
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
-    void OnEngage() override;
     void OnDisengage() override;
     int OnEvaluateReadiness(float elapsedTime) override;
     int OnUpdate() override;

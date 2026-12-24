@@ -39,11 +39,6 @@ CFleeBehavior::CFleeBehavior()
 {
 }
 
-// Retail: 0x062c7090
-CFleeBehavior::~CFleeBehavior()
-{
-}
-
 // Retail: 0x062cf3e0
 bool CFleeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
@@ -134,7 +129,7 @@ int CFleeBehavior::OnEvaluateReadiness(float elapsedTime)
 
 // The order of the current directive is saved, OnDisengage gives it back.
 // Retail: 0x062c72c0
-int CFleeBehavior::Perform()
+int CFleeBehavior::OnUpdate()
 {
     SystemManager* const sys = m_SysMgr;
 
@@ -210,10 +205,7 @@ int CFleeBehavior::Perform()
         }
 
         if (!m_FleeActive)
-        {
-            m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
             return BEHAVIOR_UPDATE_RUNNING;
-        }
     }
 
     if (m_FollowFleeingTarget)
@@ -221,7 +213,6 @@ int CFleeBehavior::Perform()
         m_FormationDelegate->OnEngage();
         m_FormationDelegate->SetDeltaTime(m_DeltaTime);
         (void)m_FormationDelegate->Run();
-        m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
         return BEHAVIOR_UPDATE_RUNNING;
     }
 
@@ -231,15 +222,11 @@ int CFleeBehavior::Perform()
         delegate->SetDeltaTime(m_DeltaTime);
         int const childResult = delegate->Run();
         if (childResult != BEHAVIOR_UPDATE_FINISHED && childResult != BEHAVIOR_UPDATE_ABORTED)
-        {
-            m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
             return BEHAVIOR_UPDATE_RUNNING;
-        }
     }
 
     m_FleeActive = false;
     m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_FLEE, pub::AI::DIRECTIVE_RESULT_COMPLETED);
-    m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
     return BEHAVIOR_UPDATE_FINISHED;
 }
 

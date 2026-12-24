@@ -558,10 +558,7 @@ void CNNNews::Draw()
     if (m_Clicked >= 0)
         SetSelectedDrawLayer(NN_LAYER_CLICKED_ROW);
 
-    CWinControl* boxes[NEWS_ROWS];
-    for (int row = 0; row < NEWS_ROWS; ++row)
-        boxes[row] = m_Rows[row].Box;
-    CWireStaticControl::JoinColumn(boxes, NEWS_ROWS);
+    CWireStaticControl::JoinColumn(m_Rows, NEWS_ROWS, &NewsRow::Box);
     m_Background->DrawLayer = NN_LAYER_BACKGROUND;
     m_StoryText->DrawLayer = NN_LAYER_DETAIL_TEXT;
 

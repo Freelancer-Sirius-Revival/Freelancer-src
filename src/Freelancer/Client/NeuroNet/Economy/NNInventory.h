@@ -7,6 +7,7 @@
 
 #include "Interface/WinControl.h"
 #include "InventoryShipModel.h"
+#include "NeuroNet/ListRow.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -44,6 +45,20 @@ typedef void (*NNInventoryResultFn)(bool result, void* resultArg);
 enum
 {
     NN_INVENTORY_ROWS = 5
+};
+
+// The controls of a row of the item list. The windows do not create all of them; a missing one is
+// null.
+struct ItemRowControls : ListRow
+{
+    CWinControl* Icon = nullptr;
+    CWinControl* Name = nullptr;
+    CWinControl* Quantity = nullptr;
+    CWinControl* MountToggle = nullptr;
+    CWinControl* Health = nullptr;       // the bar below the icon
+    CWinControl* Price = nullptr;
+    CWinControl* DealIcon = nullptr;     // whether the price is good or bad
+    CWinControl* MissionText = nullptr;  // marks mission cargo
 };
 
 // The property ids of the inventory windows.
@@ -221,16 +236,7 @@ protected:
     CWinControl* m_FilterEquipment;
     CWinControl* m_FilterCommodity;
     CWinControl* m_FilterAmmo;
-    CWinControl* m_ItemName[NN_INVENTORY_ROWS];
-    CWinControl* m_ItemView[NN_INVENTORY_ROWS];
-    CWinControl* m_ItemPrice[NN_INVENTORY_ROWS];
-    CWinControl* m_ItemQuantity[NN_INVENTORY_ROWS];
-    CWinControl* m_ItemButton[NN_INVENTORY_ROWS];
-    CWinControl* m_ItemMesh[NN_INVENTORY_ROWS];
-    CWinControl* m_ItemGoodDeal[NN_INVENTORY_ROWS];
-    CWinControl* m_ItemDamage[NN_INVENTORY_ROWS];
-    CWinControl* m_EquipToggle[NN_INVENTORY_ROWS];
-    CWinControl* m_CargoMissionText[NN_INVENTORY_ROWS];
+    ItemRowControls m_Rows[NN_INVENTORY_ROWS];
     CWinControl* m_JettisonButton;
     CRichTextWin* m_InfoCardInfo;
     CWinControl* m_EmptyCargoBar;

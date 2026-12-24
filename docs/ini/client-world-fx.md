@@ -89,7 +89,7 @@ The renderer draws basic stars first, then complex stars, then nebulae. When gam
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `spacedust` | str (whole value) | empty | Name of the system-wide space dust effect, handed to `SpaceDustSetSystemDust`. (The zone-level `spacedust` key is read by Common, see [world-data.md](world-data.md).) |
+| `spacedust` | str (whole value) | empty | Name of the system-wide space dust effect, passed to `SpaceDustSetSystemDust`. (The zone-level `spacedust` key is read by Common, see [world-data.md](world-data.md).) |
 
 ### 1.7 `[LightSource]`
 
@@ -168,7 +168,7 @@ Selected by the `star =` nickname of the object.
 | `spines` | str (whole value) | empty | Nickname of a `[spines]` block. Applied once. |
 | `intensity_fade_in` | float | 1.0 | Seconds for the star to fade in; exactly 0 is replaced by 1e-7. |
 | `intensity_fade_out` | float | 1.0 | Seconds to fade out; exactly 0 becomes 1e-7. |
-| `zone_occlusion_fade_in` | float | 2.0 | Fade-in time of the sun's zone occlusion. Stored into the zone-occlusion fade-in field (the original mistakenly stored it into the intensity fade-in field and left zone occlusion at 2.0; see CB-025 in [retail_bugs_fixed.md](../retail_bugs_fixed.md)). Exactly 0 is replaced by 1e-7. |
+| `zone_occlusion_fade_in` | float | 2.0 | Fade-in time in seconds of the sun's zone occlusion. The original stores it in the intensity fade-in field, so its zone occlusion stays at 2.0 (CB-025 in [retail_bugs_fixed.md](../retail_bugs_fixed.md)). Exactly 0 is replaced by 1e-7. |
 | `zone_occlusion_fade_out` | float | 2.0 | The same for the fade-out field. |
 
 ### 2.2 `[star_glow]`
@@ -182,7 +182,7 @@ Used for both `star_glow` and `star_center`. Colours are plain floats (0..1), no
 | `scale` | float | 1.0 | Size multiplier (times the star radius). |
 | `inner_color` | float x3 | `1, 1, 1` | Colour at the centre of the billboard. |
 | `outer_color` | float x3 | `1, 1, 1` | Colour at the rim. |
-| `alpha` | float | 1.0 | Read and stored; no code uses it. The billboard alpha comes from the caller: 1 for the normal draw, `[NebulaLight] sun_burnthrough_intensity` * inside fade through a nebula (`StarGlowDesc::DrawBillboard`). |
+| `alpha` | float | 1.0 | Read and stored; no code uses it. The billboard alpha is 1 in the normal draw and `[NebulaLight] sun_burnthrough_intensity` * inside fade through a nebula (`StarGlowDesc::DrawBillboard`). |
 
 ### 2.3 `[lens_glow]`
 
@@ -267,7 +267,7 @@ The [client](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp) read
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `cube_size` | float, truncated to int | 250 | Edge length of one cube of the field; also handed to Common's field loader. |
+| `cube_size` | float, truncated to int | 250 | Edge length of one cube of the field; also passed to Common's field loader. |
 | `fill_dist` | float, truncated to int | 1200 | Distance around the camera in which cubes are populated; multiplied by the detail-slider scale before it is given to the common field. |
 | `LOD` | float, truncated to int | 0 | Level of detail forced on the asteroid meshes; clamped to `0..(lod count - 1)` of each mesh when applied. |
 | `tint_field` | float x3 (0..255) | `1, 1, 1` (after /255) | Sets **both** diffuse and ambient tint (each /255). |
@@ -378,7 +378,7 @@ size = 300, 800
 | `shape` | str (whole value) | - | Adds one shape (shape-library name). At most eight are kept, further `shape` keys are ignored. All bits use the texture of the first shape, each with the texture rectangle of its own shape (`DrawExteriorBits`). A shape that is not found logs an error, and the nebula then has no exterior bits, as it has without any `shape` key (`Rebuild`). |
 | `shape_weights` | float, one parameter per shape read so far | all 1.0 | Relative selection weight of each shape, normalised to sum 1 (`Rebuild`). Must come after the `shape` keys. |
 | `fill_shape` | str (whole value) | none | Texture of two fill sheets through the zone centre, coloured with `[Fog] color`. One sheet spans 1.15 times the longer horizontal zone extent, the other 1.15 times the vertical extent, and each turns about its axis to face the camera and fades out when viewed along that axis (`DrawFillSheets`). The sheets are drawn while the camera's inside fade is below 1. Without the key, or with a name that is not found, no sheets are drawn. |
-| `plane_slices` | float, truncated to int | 1 | Number of latitude rings of exterior bits (`Rebuild`). Two more bits sit at the poles. 0 or less creates no bits. |
+| `plane_slices` | float, truncated to int | 1 | Number of latitude rings of exterior bits (`Rebuild`). Two more bits are at the poles. 0 or less creates no bits. |
 | `min_bits` | float, truncated to int | 4 | Number of bits in the first and last ring. The rings in between step linearly to `max_bits`. Both counts are scaled by the Nebula detail option (0.35 at detail 0). |
 | `max_bits` | float, truncated to int | 8 | Number of bits in the middle ring, and in the only ring when `plane_slices` is 1. |
 | `bit_radius_random_variation` | float | 0 | Relative random size variation v: each bit's half-width is a uniform 1 - v to 1 + v times `bit_radius` (`Rebuild`). Clamped to `0..0.9999`. |

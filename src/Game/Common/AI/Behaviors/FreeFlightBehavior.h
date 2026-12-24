@@ -7,14 +7,9 @@
 #include "Common/Exports.h"
 #include "GotoBehavior.h"
 
-#include <cstddef>
-
 class CFreeFlightBehavior : public CGotoBehavior  // retail: FreeFlightBehavior
 {
 public:
-    CFreeFlightBehavior();
-    ~CFreeFlightBehavior() override;
-
     void OnEngage() override;
     void OnDisengage() override;
     EvaluateResult Evaluate(unsigned int context) override;

@@ -12,11 +12,9 @@
 #include "AI/Ideas/MoveIdea.h"
 #include "AI/Ideas/FaceIdea.h"
 
-#include <cstddef>
-
 enum LaunchState
 {
-    LAUNCH_STATE_NONE = 0,           // before Engage
+    LAUNCH_STATE_NONE = 0,           // before OnEngage
     LAUNCH_STATE_DWELL = 1,          // waits in the bay for m_LaunchDwellDuration
     LAUNCH_STATE_PLAN_APPROACH = 2,   // gets the dock hardpoints
     LAUNCH_STATE_AWAIT_PORT = 3,      // waits for m_DockPortIndex
@@ -31,28 +29,21 @@ public:
     CLaunchBehavior();
     ~CLaunchBehavior() override;
 
-    bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys);
+    bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
 
     // Switches the shield off.
-    void Engage();
+    void OnEngage() override;
 
     // Switches the shield on and reports the directive as completed.
-    void Disengage();
+    void OnDisengage() override;
 
-    int SetModeFromFlags();
+    // Not ready after the end of a launch, until the next OnEngage.
+    int OnEvaluateReadiness(float elapsedTime) override;
 
-    // False if the base or ship does not exist.
-    bool ApplyDirective(pub::AI::CDirectiveLaunchOp const* op);
+    // directiveOp is a CDirectiveLaunchOp. False if the base or ship does not exist.
+    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 
-    int Update();
-
-    int OnUpdate() override { return Update(); }
-
-    void OnEngage() override { Engage(); }
-    void OnDisengage() override { Disengage(); }
-    int OnEvaluateReadiness(float) override { return SetModeFromFlags(); }
-    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override
-    { return ApplyDirective(static_cast<pub::AI::CDirectiveLaunchOp const*>(directiveOp)); }
+    int OnUpdate() override;
 
 private:
     unsigned FetchSystemID() const;

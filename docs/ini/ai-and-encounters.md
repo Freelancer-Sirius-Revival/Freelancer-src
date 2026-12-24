@@ -84,7 +84,7 @@ Read by `LoadBuzzHeadTowardBlock`.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `buzz_head_toward_style_weight` | weight key | all 0 | Relative weights of `STRAIGHT_TO`, `SLIDE`, `WAGGLE`, drawn each time the buzz engages (`CBuzzBehavior::RecomputeApproach`). All 0 gives `STRAIGHT_TO`. The style selects the manoeuvre of the head-away and head-toward stages. |
+| `buzz_head_toward_style_weight` | weight key | all 0 | Relative weights of `STRAIGHT_TO`, `SLIDE`, `WAGGLE`, drawn each time the buzz engages (`CBuzzBehavior::OnEngage`). All 0 gives `STRAIGHT_TO`. The style selects the manoeuvre of the head-away and head-toward stages. |
 | `buzz_min_distance_to_head_toward` | float | 200 | Gap in metres to the target: closer, the buzz flies away from the target (head-away stage). Farther, it turns towards it. During the head-toward run the style's manoeuvre runs inside this distance and a full-throttle lock-on outside it. |
 | `buzz_min_distance_to_head_toward_variance_percent` | float | 1.0 | Fraction: each time the buzz engages, the distance is multiplied by a factor drawn uniformly from 1 - value to 1 + value (0 to 2 for the default). |
 | `buzz_max_time_to_head_away` | float | 4.0 | Seconds the head-away stage may last before the buzz ends. |
@@ -186,7 +186,7 @@ Read by `LoadGunBlock`, `LoadMineBlock` and `LoadMissileBlock`.
 
 `LoadDamageReactionBlock` and `LoadMissileReactionBlock` read the first two sections, `LoadPilotPersonalities` reads `[CountermeasureBlock]`.
 
-Each `_percent` key of `[DamageReactionBlock]` and `[FormationBlock]` is a threshold on the ship's damage level, as a fraction of maximum shield plus maximum hull: the level adds the weapon damage the ship takes (guns, missiles, torpedoes, cruise disruptors, mines, explosions) and drops by half of maximum shield plus hull per second. A reaction stays active for its `_time` key's seconds, or 1 s without one, after the level exceeds the threshold ([`RefreshTimerThresholdsFromPersonality`](../../src/Game/Common/AI/SystemManagerTimerTable.cpp)).
+Each `_percent` key of `[DamageReactionBlock]` and `[FormationBlock]` is a threshold on the ship's damage level, as a fraction of maximum shield plus maximum hull: the level adds the weapon damage the ship takes (guns, missiles, torpedoes, cruise disruptors, mines, explosions) and drops by half of maximum shield plus hull per second. A reaction stays active for its `_time` key's seconds, or 1 s without one, after the level exceeds the threshold ([`DamageTimers::ReadPersonality`](../../src/Game/Common/AI/DamageTimers.cpp)).
 
 | Section | Key | Type | Default | Meaning |
 |---|---|---|---|---|
@@ -205,7 +205,7 @@ Each `_percent` key of `[DamageReactionBlock]` and `[FormationBlock]` is a thres
 | | `fire_guns_damage_trigger_time` | float | 1.0 | Seconds the fire-guns reaction stays active. |
 | | `fire_missiles_damage_trigger_percent` | float | 1.0 | While active, launchers fire without pointing at the target within the launch cone. |
 | | `fire_missiles_damage_trigger_time` | float | 0.5 | Seconds the fire-missiles reaction stays active. |
-| `[MissileReactionBlock]` | `evade_missile_distance` | float | 250 | Metres: the nearest guided missile closing on the ship within this distance gives the estimated impact time (distance / closing speed) that the reaction times below and the `[FormationBlock]` missile keys compare with (`UpdateCandidateScan`). |
+| `[MissileReactionBlock]` | `evade_missile_distance` | float | 250 | Metres: the nearest guided missile closing on the ship within this distance gives the estimated impact time (distance / closing speed) that the reaction times below and the `[FormationBlock]` missile keys compare with (`AITargetList::UpdateIncomingMissile`). |
 | | `evade_break_missile_reaction_time` | float | 0 | Seconds: at an estimated impact time at or below this, the evade behaviour is selected and dodges the missile in `BREAK` mode (tested first). |
 | | `evade_slide_missile_reaction_time` | float | 0 | Seconds: the same in `SLIDE` mode (tested second). |
 | | `evade_afterburn_missile_reaction_time` | float | 0 | Seconds: the same in `AFTERBURN` mode (tested third). |
@@ -322,7 +322,7 @@ Define one section per possible formation. `EncounterFormation::ParseSection` pr
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `ship_by_class` | int min, int max, id class, [int offset] | - | Adds a ship line that is filled from a class of NPC ships. Value 0 minimum count, value 1 maximum count (both read unconditionally, a missing one is 0), value 2 class id: either the nickname of a `[ShipClass]` in `missions\shipclasses.ini` (an NPC ship archetype fits if one of that class's `member` ids is in its `npc_class` list) or directly an `npc_class` word of an archetype (or a mission property of its ship in `shiparch.ini`); see [random-missions.md](random-missions.md), value 3 optional difficulty offset (0 if absent). When the encounter is bound to a zone with level L the class `diff<N>` is added to the line, with `N = max(1, L + offset)`; an archetype fits a line only if it satisfies **every** class of the line, so archetypes are expected to carry the matching `diff<N>` word in their `npc_class`. |
+| `ship_by_class` | int min, int max, id class, [int offset] | - | Adds a ship line that is filled from a class of NPC ships. Value 0 minimum count, value 1 maximum count (both read unconditionally, a missing one is 0), value 2 class id: either the nickname of a `[ShipClass]` in `missions\shipclasses.ini` (an NPC ship archetype fits if one of that class's `member` ids is in its `npc_class` list) or directly an `npc_class` word of an archetype (or a mission property of its ship in `shiparch.ini`); see [random-missions.md](random-missions.md), value 3 optional difficulty offset (0 if absent). When the encounter is bound to a zone with level L the class `diff<N>` is added to the line, with `N = max(1, L + offset)`; an archetype fits a line only if it satisfies **every** class of the line, so the `npc_class` of an archetype needs the matching `diff<N>` word. |
 | `ship_by_npc_arch` | int min, int max, id arch | - | Adds a ship line that names one `[NPCShipArch]` nickname directly (section 6). |
 | `make_class` | list of ids | - | All values are added (duplicates ignored) to the last ship line's extra class list (accepted as additional classes of the line). Ignored if no ship line precedes. |
 | `pilot` | - | - | Recognised and ignored. |

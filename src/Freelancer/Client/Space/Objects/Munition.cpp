@@ -86,12 +86,6 @@ CClientProjectileGameobj::CClientProjectileGameobj(ClientGameobjKind kind)
     m_ConstEffectDelay = CONST_EFFECT_NOT_ARMED;
 }
 
-// Retail: 0x005425f0
-CClientProjectileGameobj::~CClientProjectileGameobj()
-{
-    m_OneShotCompanion.Clear();
-}
-
 void CClientProjectileGameobj::StartConstEffect(IDString const* effect, long engineIndex,
                                                 Transform const& xform)
 {
@@ -187,7 +181,6 @@ CClientBeamGameobj::CClientBeamGameobj()
 // Retail: 0x0053f1e0
 CClientBeamGameobj::~CClientBeamGameobj()
 {
-    m_Companion.Clear();
     if (m_BeamAlloc != nullptr)
     {
         m_BeamAlloc->Release();

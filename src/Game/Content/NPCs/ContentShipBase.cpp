@@ -25,14 +25,11 @@ CContentShipBase::CContentShipBase(ContentShipParams const* params)
     , m_Priority(params->Priority)
     , m_ControllerID(params->ControllerID)
 {
-    m_CurrentDirective = m_Directives.Items.end();
+    m_CurrentDirective = m_Directives.end();
 }
 
 // Retail: 0x06f33d20
-CContentShipBase::~CContentShipBase()
-{
-    CContentShipBase::ReleaseActiveDirective();
-}
+CContentShipBase::~CContentShipBase() = default;
 
 // Retail: 0x06ea1480
 bool CContentShipBase::IsNpcShip()
@@ -47,19 +44,9 @@ bool CContentShipBase::IsInCombat()
 }
 
 // Retail: 0x06f57c30
-CObjListDirective** CContentShipBase::GetActiveDirectiveSlot()
+CObjListDirective* CContentShipBase::GetActiveDirective()
 {
-    return &m_ActiveDirective;
-}
-
-// Retail: 0x06f57c40
-void CContentShipBase::ReleaseActiveDirective()
-{
-    if (m_ActiveDirective != nullptr)
-    {
-        m_ActiveDirective->Release();
-        m_ActiveDirective = nullptr;
-    }
+    return m_ActiveDirective;
 }
 
 // Retail: 0x06f57820
@@ -67,7 +54,7 @@ void CContentShipBase::OnDirectiveComplete(int completedBehavior, int directiveR
 {
     (void)completedBehavior;
     (void)directiveResult;
-    if (!m_Directives.Items.empty())
+    if (!m_Directives.empty())
         AdvanceDirective();
 }
 
@@ -208,44 +195,25 @@ void CContentShipBase::CancelDirectives()
     g_NpcShipEvents.EndRepeat(this);
     pub::AI::CDirectiveCancelOp op;
     pub::AI::SubmitDirective(SpaceObjID, &op);
-    std::list<CObjListDirective*>& items = m_Directives.Items;
-    for (CObjListDirective* directive : items)
-        directive->Release();
-    std::list<CObjListDirective*>::iterator node = items.begin();
-    while (node != items.end())
-        node = items.erase(node);
-    m_CurrentDirective = items.end();
+    m_Directives.clear();
+    m_CurrentDirective = m_Directives.end();
 }
 
 // Retail: 0x06f577d0
 void CContentShipBase::AddDirective(CObjListDirective* directive)
 {
-    m_Directives.Items.push_back(directive);
-    directive->AddRef();
+    m_Directives.emplace_back(directive);
 }
 
 // Retail: 0x06f57840
-void CContentShipBase::SetDirectives(std::list<CObjListDirective*> const* newList, int priority)
+void CContentShipBase::SetDirectives(MissionDirectiveList const* newList, int priority)
 {
     m_Priority = priority;
     pub::AI::CDirectiveCancelOp op;
     pub::AI::SubmitDirective(SpaceObjID, &op);
 
-    std::list<CObjListDirective*>& items = m_Directives.Items;
-    for (CObjListDirective* directive : items)
-        directive->Release();
-    items.clear();
-    m_CurrentDirective = items.end();
-    for (CObjListDirective* directive : items)
-        directive->Release();
-    items.clear();
-
-    if (newList != &items)
-        items = *newList;
-
-    for (CObjListDirective* directive : items)
-        directive->AddRef();
-    m_CurrentDirective = items.end();
+    m_Directives = *newList;
+    m_CurrentDirective = m_Directives.end();
     AdvanceDirective();
 }
 
@@ -255,34 +223,15 @@ void CContentShipBase::SetDirectives(std::list<CObjListDirective*> const* newLis
 void CContentShipBase::AdvanceDirective()
 {
     g_NpcShipEvents.EndRepeat(this);
-    RefHandle<CObjListDirective> next;
-    std::list<CObjListDirective*>& items = m_Directives.Items;
-    if (m_CurrentDirective != items.end())
-    {
-        if (*m_CurrentDirective != nullptr)
-            (*m_CurrentDirective)->Release();
-        m_CurrentDirective = items.erase(m_CurrentDirective);
-        if (m_CurrentDirective == items.end() || *m_CurrentDirective == nullptr)
-            return;
-        next = RefHandle<CObjListDirective>(*m_CurrentDirective);
-    }
+    if (m_CurrentDirective != m_Directives.end())
+        m_CurrentDirective = m_Directives.erase(m_CurrentDirective);
     else
-    {
-        if (items.empty())
-            return;
-        m_CurrentDirective = items.begin();
-        if (*m_CurrentDirective == nullptr)
-            return;
-        next = RefHandle<CObjListDirective>(*m_CurrentDirective);
-    }
+        m_CurrentDirective = m_Directives.begin();
+    if (m_CurrentDirective == m_Directives.end())
+        return;
 
-    if (m_ActiveDirective != nullptr)
-    {
-        m_ActiveDirective->Release();
-        m_ActiveDirective = nullptr;
-    }
+    RefHandle<CObjListDirective> const next = *m_CurrentDirective;
     m_ActiveDirective = next;
-    next->AddRef();
     if (!next->Execute(this))
         AdvanceDirective();
 }
@@ -290,7 +239,7 @@ void CContentShipBase::AdvanceDirective()
 // Retail: 0x06f57c00
 void CContentShipBase::RestartDirectives()
 {
-    m_CurrentDirective = m_Directives.Items.end();
+    m_CurrentDirective = m_Directives.end();
     AdvanceDirective();
 }
 
@@ -302,21 +251,11 @@ void CContentShipBase::FollowDirectivesOf(CContentShipBase* leader)
     pub::AI::CDirectiveCancelOp op;
     pub::AI::SubmitDirective(SpaceObjID, &op);
 
-    std::list<CObjListDirective*>& items = m_Directives.Items;
-    for (CObjListDirective* directive : items)
-        directive->Release();
-    items.clear();
-    m_CurrentDirective = items.end();
-    for (CObjListDirective* directive : items)
-        directive->Release();
-    items.clear();
-
-    items = leader->m_Directives.Items;
-    for (CObjListDirective* directive : items)
-        directive->AddRef();
+    m_Directives = leader->m_Directives;
 
     // GetType is no test for a Dock directive: InstantTradelane returns the same type.
-    CObjListDock* dock = items.empty() ? nullptr : dynamic_cast<CObjListDock*>(items.front());
+    CObjListDock* dock =
+        m_Directives.empty() ? nullptr : dynamic_cast<CObjListDock*>(m_Directives.front().Get());
     if (dock != nullptr)
     {
         unsigned int ownID = SpaceObjID;
@@ -328,23 +267,14 @@ void CContentShipBase::FollowDirectivesOf(CContentShipBase* leader)
         }
     }
 
-    m_CurrentDirective = items.end();
+    m_CurrentDirective = m_Directives.end();
     AdvanceDirective();
-}
-
-// Retail: 0x06f14400
-std::list<CObjListDirective*> CContentShipBase::CopyDirectives() const
-{
-    std::list<CObjListDirective*> copy = m_Directives.Items;
-    for (CObjListDirective* directive : copy)
-        directive->AddRef();
-    return copy;
 }
 
 // Retail: 0x06f57c20
 bool CContentShipBase::HasNoDirectives() const
 {
-    return m_Directives.Items.empty();
+    return m_Directives.empty();
 }
 
 // Retail: 0x06f57c60

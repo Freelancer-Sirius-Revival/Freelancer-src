@@ -23,26 +23,7 @@
 // Helpers local to this file.
 namespace
 {
-    // The packets that carry the argument record of their methods.
-    template<typename PacketType, auto Method>
-    void DeliverRecord(const PacketType& packet, IClient* client, IChatClient*)
-    {
-        (client->*Method)(LOCAL_CLIENT_ID, packet.Wire);
-    }
-
-    template<typename PacketType, auto Method>
-    void DeliverRecordToServer(const PacketType& packet, IServer* server, unsigned int sessionID)
-    {
-        (server->*Method)(sessionID, packet.Wire);
-    }
-
     // The packets with one byte block.
-    template<typename PacketType, auto Method>
-    void DeliverBuffer(const PacketType& packet, IClient* client, IChatClient*)
-    {
-        (client->*Method)(LOCAL_CLIENT_ID, static_cast<unsigned char*>(packet.Wire.Buffer), packet.Wire.Size);
-    }
-
     template<typename PacketType, void (IServer::*Method)(unsigned int, unsigned char*, int)>
     void DeliverBufferToServer(const PacketType& packet, IServer* server, unsigned int sessionID)
     {
@@ -203,8 +184,8 @@ namespace
         const PayloadCommonPopUpDialog& wire = packet.Wire;
         FmtStr title;
         FmtStr text;
-        RPCUnflattenFmtStr(title, wire.TitleData, wire.TitleSize);
-        RPCUnflattenFmtStr(text, wire.TextData, wire.TextSize);
+        RPCUnflattenFmtStr(title, wire.Title);
+        RPCUnflattenFmtStr(text, wire.Text);
         client->SendCommonPopUpDialog(LOCAL_CLIENT_ID, title, text, wire.Buttons);
     }
 
@@ -333,8 +314,8 @@ void Fill(CCommonPopUpDialogPacket& packet, ClientBound, const FmtStr& title, co
           unsigned int buttons)
 {
     PayloadCommonPopUpDialog& wire = packet.Wire;
-    wire.TitleData = RPCFlattenFmtStr(title, wire.TitleSize);
-    wire.TextData = RPCFlattenFmtStr(text, wire.TextSize);
+    wire.Title = RPCFlattenFmtStr(title);
+    wire.Text = RPCFlattenFmtStr(text);
     wire.Buttons = buttons;
 }
 

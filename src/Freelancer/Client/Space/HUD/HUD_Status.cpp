@@ -72,13 +72,12 @@ namespace
     float const MIN_SHOWN_REFIRE_DELAY = 1.0f;
     unsigned const ACTIVE_GROUP_DIGIT_COLOUR = 0xff75eaff;
     unsigned const GROUP_DIGIT_COLOUR = 0xffc2b9af;
-    // Above any price, for the order of the loot.
-    // The lower border of the screen.
-    float const ROW_LOWERED_Y = -0.4f;
+
     Vector const MINIMIZED_FRAME_POSITION = {0.4101f, -0.37f, -1.0f};
-    Vector const MINIMIZED_FRAME_LOWERED = {0.4101f, ROW_LOWERED_Y, -1.0f};
+    Vector const MINIMIZED_FRAME_LOWERED = {0.4101f, PANEL_ROW_LOWERED_Y, -1.0f};
     Vector const TOGGLE_OPEN_POSITION = {0.371f, -0.27f, 0.0f};
 
+    // Above any price, for the order of the loot.
     float const ZERO_VOLUME_LOOT_VALUE = 1.0e30f;
     float const REPAIR_LOOT_VALUE = 1.0e20f;
 } // namespace
@@ -122,12 +121,11 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Int("StatusPanel", "nanobot_count_max", &s_NanobotCountMax, 999,
                           DecompExtended::SIDE_CLIENT, "count",
-                          "Maximum displayed nanobot count. Higher counts still display this value.")
+                          "Nanobot counts above this value are shown as this value.")
             .AtLeast(0.0),
         DecompExtended::Int("StatusPanel", "battery_count_max", &s_BatteryCountMax, 999,
                           DecompExtended::SIDE_CLIENT, "count",
-                          "Maximum displayed shield battery count. "
-                          "Higher counts still display this value.")
+                          "Shield battery counts above this value are shown as this value.")
             .AtLeast(0.0),
         DecompExtended::Bool("StatusPanel", "nanobot_button_clickable", &s_NanobotButtonClickable,
                            true, DecompExtended::SIDE_CLIENT,
@@ -318,11 +316,6 @@ void CHUD_Status::HideExpandedControls(bool hide)
     }
     m_ViewPanel->SetVisible(!hide);
     m_CloseButton->SetVisible(!hide);
-}
-
-Vector PanelRowControl::Lowered() const
-{
-    return {Closed.x, ROW_LOWERED_Y, Closed.z};
 }
 
 // Retail: 0x004da930

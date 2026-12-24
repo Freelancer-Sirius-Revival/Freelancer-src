@@ -149,9 +149,6 @@ bool IsTargetCoAlignedAndBehind(AITarget* target, AITarget* reference, float cos
 // Like Behavior_GetObjectExtent, with the values that target keeps.
 float GetAITargetEffectiveRadius(AITarget* target);
 
-// Defined in SystemManager.h (retail: FAiTargetList).
-struct SystemManagerTimerTable;
-
 // Zero for null.
 void GetNegatedIfaceDirection(Vector* outDir, IObjInspect const* iface);
 

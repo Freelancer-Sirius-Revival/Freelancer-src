@@ -63,6 +63,8 @@ include/FLHook.hpp
   - disableCharfileEncryption is a std::optional<bool> (see Serializer.hpp).
   - DataManager (the light archetypes) and the externs of FLServer's addresses removed.
   - g_NonGunHitsBase and g_LastHitPts removed (see HkIEngineDamage.cpp).
+  - antiBaseIdle (7200) and noBeamBases (intro4_base to intro9_base added) have the values of HD Edition's
+    FLHook.json.
   - New setting Socket::bindAddress (default 0.0.0.0, every address): the address the sockets listen on.
   - CoreGlobals::allBases removed: autobuy reads the market of the one base from the server.
   - CmdRehash declared. Bug fix: CSocket left its rights, socket and encryption members unset.

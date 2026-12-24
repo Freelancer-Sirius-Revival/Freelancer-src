@@ -159,8 +159,7 @@ namespace
                           "above this speed."),
         DecompExtended::Float("Gauges", "cruise_speed_text_cap", &s_CruiseSpeedTextCap, 99999.0f,
                             DecompExtended::SIDE_CLIENT, "m/s",
-                            "Cap the displayed forward speed during "
-                            "cruise. The ship's actual speed is unchanged.")
+                            "Cap the displayed forward speed during cruise.")
             .AtLeast(0.0),
     };
 

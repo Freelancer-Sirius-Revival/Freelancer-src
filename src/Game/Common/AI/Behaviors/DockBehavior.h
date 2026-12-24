@@ -15,8 +15,6 @@
 #include "AI/Ideas/SplineMoveIdea.h"
 #include "ProximityWatcher.h"
 
-#include <cstddef>
-
 // A base assigns a port before the approach. At a gate or ring the ship must first be on the entry
 // side.
 enum DockState
@@ -40,23 +38,23 @@ class CDockBehavior : public CBehavior, public IObjAffect::CRequestCB  // retail
 {
 public:
     CDockBehavior();
-    ~CDockBehavior() override;
 
-    bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* systemManager);
+    bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* systemManager) override;
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
     void OnObjectLeftSystem(unsigned int leftID) override;
-    void OnEngage() override { RecomputeApproach(); }
-    void OnDisengage() override { Disengage(); }
-    int OnUpdate() override { return Update(); }
-    int OnEvaluateReadiness(float) override { return SetModeFromFlags(); }
-    EvaluateResult Evaluate(unsigned int) override { return EvaluateDockTarget(); }
+    void OnEngage() override;
+    void OnDisengage() override;
+    int OnUpdate() override;
+    int OnEvaluateReadiness(float) override
+    { return m_DirectiveAccepted ? BEHAVIOR_READINESS_WEIGHTED : BEHAVIOR_READINESS_NOT_READY; }
+    EvaluateResult Evaluate(unsigned int context) override;
     bool AllowUserSteering() override;
     void SetDirection(Vector const& direction) override;
     void SetThrottle(float throttle) override;
     void SetCruise(bool on) override;
     void SetAfterburner(bool on) override;
     void SlideStrafeBurst(StrafeDir dir) override;
-    void OnEvent(BehaviorManagerEvent const* event) override { HandleDockEvent(event); }
+    void OnEvent(BehaviorManagerEvent const* event) override;
 
     // True keeps the callback, for a second answer when the port is busy.
     bool OnResult(RequestEventType requestType, int response, int dockPortIndex) override;
@@ -69,16 +67,11 @@ public:
     void SetMiddlePointOffset(Vector const& offset);
 
 private:
-    int SetModeFromFlags();
-    EvaluateResult EvaluateDockTarget();
-    int Update();
-    int UpdateApproachTail();
-    void RecomputeApproach();
-    void Disengage();
-    void HandleDockEvent(BehaviorManagerEvent const* event);
+    // The part of OnUpdate for m_DockState. Returns the result of the update.
+    int UpdateState();
     void EnterState(DockState newState);
     void ComputeDirectionalIntercept();
-    int UpdateDockPointState();
+    void UpdateDockPointState();
     bool IsOnEntrySide();
     bool CheckCanProceed();
     void BuildFinalApproachSpline();

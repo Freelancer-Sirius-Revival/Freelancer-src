@@ -147,11 +147,6 @@ CLootBehavior::CLootBehavior()
 {
 }
 
-// Retail: 0x062ce4c0
-CLootBehavior::~CLootBehavior()
-{
-}
-
 // Retail: 0x062ce550
 bool CLootBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
@@ -180,12 +175,6 @@ bool CLootBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
         }
     }
     return ok;
-}
-
-// Retail: 0x062cd5d0
-void CLootBehavior::OnEngage()
-{
-    CBehavior::OnEngage();
 }
 
 // Retail: 0x062ce660
@@ -224,7 +213,7 @@ bool CLootBehavior::IsLootUnclaimed(IObjRW* loot)
         return true;
 
     ScanList const* list = nullptr;
-    (void)m_SysMgr->Timers.GetOwnScanList(list, OBJ_SHIP_MASK);
+    (void)m_SysMgr->TargetList.GetOwnScanList(list, OBJ_SHIP_MASK);
     if (list == nullptr)
         return false;
 
@@ -269,7 +258,7 @@ bool CLootBehavior::AcquireLootTarget()
     IObjRW* best = nullptr;
     float bestDistance = FLT_MAX;
     ScanList const* list = nullptr;
-    (void)sys->Timers.GetOwnScanList(list, OBJ_LOOT);
+    (void)sys->TargetList.GetOwnScanList(list, OBJ_LOOT);
     if (list == nullptr)
         return false;
 
@@ -310,22 +299,15 @@ bool CLootBehavior::AcquireLootTarget()
 int CLootBehavior::OnUpdate()
 {
     if (m_OwnerContext == nullptr)
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
         return BEHAVIOR_UPDATE_ABORTED;
-    }
     IObjRW* const loot = WatchedObject(m_TargetWatcher);
     if (loot == nullptr)
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
-    }
 
     SystemManager* const sys = m_SysMgr;
     if (!OwnHoldHasRoom(sys))
     {
         m_TargetWatcher.Set(nullptr);
-        m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
     }
 
@@ -338,13 +320,9 @@ int CLootBehavior::OnUpdate()
         {
             m_Move.Commit();
             if (!TractorActivate(sys, loot))
-            {
-                m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
                 return BEHAVIOR_UPDATE_RUNNING;
-            }
         }
         m_TargetWatcher.Set(nullptr);
-        m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
     }
 
@@ -355,15 +333,15 @@ int CLootBehavior::OnUpdate()
     {
         m_Move.Commit();
         m_Face.SetWatchObject(loot);
+        // The result of the last update stays when the tractor beam starts.
         if (m_Face.Update(m_DeltaTime) == IDEA_RESULT_DONE && TractorActivate(sys, loot))
-            return m_UpdateResult;
+            return GetStatus();
     }
     else
     {
         m_Face.SetWatchObject(loot);
         m_Face.Update(m_DeltaTime);
     }
-    m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
     return BEHAVIOR_UPDATE_RUNNING;
 }
 
@@ -371,7 +349,7 @@ int CLootBehavior::OnUpdate()
 bool CLootBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     pub::AI::CDirectiveTractorBeamOp const* const op = static_cast<pub::AI::CDirectiveTractorBeamOp const*>(directiveOp);
-    IObjRW* const found = m_SysMgr->Timers.FindVerifiedObject(op->TargetID);
+    IObjRW* const found = m_SysMgr->TargetList.FindVerifiedObject(op->TargetID);
     m_TargetWatcher.Set(found);
     if (WatchedObject(m_TargetWatcher) != nullptr)
     {

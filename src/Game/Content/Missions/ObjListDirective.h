@@ -94,45 +94,4 @@ public:
     }
 };
 
-// A list of [ObjList] directives that holds one reference on each.
-class MissionDirectiveList
-{
-public:
-    MissionDirectiveList() = default;
-    MissionDirectiveList(MissionDirectiveList const& other);
-    MissionDirectiveList& operator=(MissionDirectiveList const& other);
-    ~MissionDirectiveList();
-
-    void Clear();
-
-    std::list<CObjListDirective*> Items;
-};
-
-inline MissionDirectiveList::MissionDirectiveList(MissionDirectiveList const& other)
-    : Items(other.Items)
-{
-    for (CObjListDirective* directive : Items)
-        directive->AddRef();
-}
-
-// Assigning a list to itself empties it.
-inline MissionDirectiveList& MissionDirectiveList::operator=(MissionDirectiveList const& other)
-{
-    Clear();
-    Items = other.Items;
-    for (CObjListDirective* directive : Items)
-        directive->AddRef();
-    return *this;
-}
-
-inline MissionDirectiveList::~MissionDirectiveList()
-{
-    Clear();
-}
-
-inline void MissionDirectiveList::Clear()
-{
-    for (CObjListDirective* directive : Items)
-        directive->Release();
-    Items.clear();
-}
+using MissionDirectiveList = std::list<RefHandle<CObjListDirective>>;

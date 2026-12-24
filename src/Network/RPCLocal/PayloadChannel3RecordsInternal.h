@@ -6,24 +6,18 @@
 
 #pragma once
 
+#include "Server/Controller.h"
 #include "Server/IServerTypes.h"
+
+#include <string>
+#include <vector>
 
 // The session id is never in the packet; the receiver uses that of the pump.
 
-struct PayloadClientDword
-{
-    unsigned int Value;
-};
-
-struct PayloadClientFloat
-{
-    float Value;
-};
-
 struct PayloadClientReqRemoveItem
 {
-    unsigned int EquipID;
-    unsigned int Count;
+    unsigned short EquipID;
+    int Count;
 };
 
 struct PayloadClientScanCargo
@@ -60,65 +54,45 @@ struct PayloadClientCommComplete
     unsigned int SenderID;
     unsigned int ReceiverID;
     unsigned int MsgID;
-    unsigned int Result;          // CommResult
-};
-
-struct PayloadClientGFGoodBuy
-{
-    unsigned int BaseID;
-    unsigned int UnusedZero;      // GFGoodBuyInfo::UnusedZero
-    unsigned int GoodID;
-    unsigned int Count;
-};
-
-// LOGIN. The receiver cuts the account name to 39 characters and the password to 15. The rest of
-// both fields is 0.
-struct PayloadClientLogin
-{
-    wchar_t AccountName[0x100];
-    wchar_t Password[0x100];
-    unsigned char CreateFlag;
+    CommResult Result;
 };
 
 // REQUESTBASEINFO and REQUESTLOCATIONINFO.
 struct PayloadClientInfoRequest
 {
     unsigned int ID;              // base or location
-    unsigned char Full;
+    bool Full;
 };
 
 struct PayloadClientMissionResponse
 {
     unsigned int OfferID;
-    unsigned int OfferKind;       // pub::Controller::MissionOfferKind
-    unsigned char Accepted;
+    pub::Controller::MissionOfferKind OfferKind;
+    bool Accepted;
 };
 
 struct PayloadClientReqAddItem
 {
     unsigned int ArchID;
+    std::string Hardpoint;
     int Count;
-    unsigned int HardpointSize;   // with the terminator
     float Health;
-    unsigned char Mounted;
-    char* Hardpoint;              // owned by the packet
+    bool Mounted;
 };
 
 struct PayloadClientReqModifyItem
 {
+    unsigned short EquipID;
+    std::string Hardpoint;
     int Count;
-    unsigned int HardpointSize;   // with the terminator
-    unsigned int EquipID;
     float Health;
-    unsigned char Mounted;
-    char* Hardpoint;              // owned by the packet
+    bool Mounted;
 };
 
 struct PayloadClientSaveGame
 {
     CharacterID CharID;
-    wchar_t* Description;             // owned by the packet
-    unsigned int DescriptionCount;    // in characters, with the terminator; the receiver does not read it
+    std::wstring Description;
 };
 
 struct PayloadClientMineAsteroid
@@ -131,7 +105,7 @@ struct PayloadClientMineAsteroid
 };
 
 // DBGCREATESHIP. Nothing sends it, and the receiver only logs it. The meaning of the Unused members
-// is not known. The packet owns the four blocks.
+// is not known.
 struct PayloadClientDbgCreateShip
 {
     unsigned int UnusedValue1;
@@ -143,18 +117,14 @@ struct PayloadClientDbgCreateShip
     Vector UnusedVector2;
     Quaternion Orientation;
     unsigned int UnusedValue6;
-    wchar_t* NameChars;
-    unsigned int NameCharCount;     // in characters
-    unsigned int BlockASize;        // in bytes
-    unsigned int BlockBSize;        // in bytes
+    std::wstring Name;
     unsigned int CostumeHead;
     unsigned int CostumeBody;
     unsigned int CostumeLeftHand;
     unsigned int CostumeRightHand;
-    unsigned int CostumeAccessoryCount;
-    unsigned int* CostumeAccessories;
-    void* BlockA;
-    void* BlockB;
+    std::vector<unsigned int> CostumeAccessories;
+    std::vector<unsigned char> BlockA;
+    std::vector<unsigned char> BlockB;
 };
 
 // DBGDESTROYOBJECT. Nothing sends it, and the receiver only logs it. The meaning of the members is
@@ -173,12 +143,6 @@ struct PayloadClientDbgRelocateShip
     Vector Position;
 };
 
-struct PayloadClientBlob
-{
-    unsigned int Size;
-    void* Buffer;                 // owned by the packet
-};
-
 // DBGCONSOLE. Nothing sends it.
 struct PayloadClientDbgConsole
 {
@@ -186,53 +150,29 @@ struct PayloadClientDbgConsole
     char Text[128];
 };
 
-// REQUEST_EVENT.
+// REQUEST_EVENT. The event type is cut to a byte.
 struct PayloadClientRequestEvent
 {
     unsigned char EventType;      // RequestEventType
     unsigned int ShipID;
     unsigned int TargetID;
     unsigned int SecondID;
-    unsigned char Flag;          // the noTimeout argument
+    bool NoTimeout;
 };
 
+// REQUEST_CANCEL. The event type and the last argument are cut to a byte.
 struct PayloadClientRequestCancel
 {
     unsigned char EventType;      // RequestEventType
     unsigned int ShipID;
     unsigned int TargetID;
-    // The low byte of the fourth argument of IServer::RequestCancel. Nothing reads it.
-    unsigned char UnusedValue;
+    unsigned char UnusedValue;    // nothing reads it
 };
 
-// CREATENEWCHAR. CreateCharacterInfo::Name is shorter; the receiver cuts the name to 23
-// characters.
-struct PayloadClientCreateNewChar
-{
-    wchar_t Name[0x40];
-    unsigned int FactionID;
-    unsigned int BaseID;
-    unsigned int PackageID;
-    unsigned int PilotID;
-};
-
-struct PayloadClientBadLandsObjCollision
-{
-    unsigned int ObjectID;
-    unsigned short SubObjID;
-    unsigned int BadLandsObjID;
-};
-
-struct PayloadClientUseItem
-{
-    unsigned int ObjectID;
-    unsigned short ItemID;
-    unsigned short Count;
-};
-
+// REQINVINCIBILITY. The reason is cut to a byte.
 struct PayloadClientInvincibility
 {
     unsigned int ShipID;
+    bool Invincible;
     unsigned char Reason;         // InvincibilityReason
-    unsigned char Invincible;
 };

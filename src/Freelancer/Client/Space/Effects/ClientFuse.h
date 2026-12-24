@@ -123,8 +123,6 @@ class CStartEffectAction : public CClientFuseAction
 {
 public:
     CStartEffectAction();
-    // Ends the effect.
-    ~CStartEffectAction() override;
 
     CFuseAction* Clone() const override;
     bool Read(INIReader& reader) override;
@@ -145,7 +143,7 @@ private:
     std::vector<StartEffectHardpoint> m_Hardpoints;
     EffectArch* m_EffectArch;                        // null until Load
     // Empty without an attached effect.
-    EffectCompanion m_Companion;
+    OwnedEffectCompanion m_Companion;
 
     // The steps of Trigger.
     bool ResolveHardpoint(StartEffectHardpoint const& entry, long& outEngineIndex,

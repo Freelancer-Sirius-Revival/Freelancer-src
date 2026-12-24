@@ -104,8 +104,8 @@ namespace
 
     const DecompExtended::Key SPEW_LOG_KEYS[] = {
         DecompExtended::Bool("Log", "spew_log", &s_WriteSpewLog, true, DecompExtended::SIDE_CLIENT,
-                           "The game writes its log FLSpew.txt into the user's local data folder; "
-                           "false writes none, and crash reports then carry no log."),
+                           "The game writes its log FLSpew.txt into the user's local data "
+                           "folder; false writes none, and crash reports then contain no log."),
         DecompExtended::Text("Log", "spew_file", s_SpewFileName, "FLSpew.txt",
                            DecompExtended::SIDE_CLIENT,
                            "File name of the game's log in the user's local data folder.")
