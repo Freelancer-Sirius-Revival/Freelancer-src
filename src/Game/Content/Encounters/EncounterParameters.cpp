@@ -942,7 +942,7 @@ void EncounterParameters::BuildFormationBlocks(EncounterFormation const* formati
         ContentNpcShipParams params;
         params.ControllerID = controllerID;
         CGuideDesc* desc = new CGuideDesc();
-        params.GuideDesc = desc;
+        params.GuideDesc.Adopt(desc);
         NpcShipArch* arch = line->Arch;
         params.Level = arch->Level;
         if (lineIndex == 0)
@@ -950,10 +950,9 @@ void EncounterParameters::BuildFormationBlocks(EncounterFormation const* formati
             desc->WanderZone = &zone->ZoneID;
             desc->Type = formation->Behavior;
         }
-        else if (params.GuideDesc != nullptr)
+        else
         {
-            params.GuideDesc->Release();
-            params.GuideDesc = nullptr;
+            params.GuideDesc.Reset();
         }
         params.Longevity = (float)formation->Longevity;
         params.InitialLifeTime = (float)((double)formation->Longevity * 2.0);
@@ -963,11 +962,8 @@ void EncounterParameters::BuildFormationBlocks(EncounterFormation const* formati
         {
             ApplyNpcShipArch(&params, arch, nullptr,
                              line->PilotJob.IsEmpty() ? nullptr : &line->PilotJob);
-            if (shipIndex > 0 && params.GuideDesc != nullptr)
-            {
-                params.GuideDesc->Release();
-                params.GuideDesc = nullptr;
-            }
+            if (shipIndex > 0)
+                params.GuideDesc.Reset();
             for (unsigned int classID : line->MakeClasses)
             {
                 if (!Contains(params.ClassIDs, classID))

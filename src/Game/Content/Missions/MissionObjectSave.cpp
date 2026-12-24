@@ -83,15 +83,8 @@ namespace
     // The ship shares the guide, and the guide loses its NPC.
     void TakeGuide(CMissionShip* ship, CContentGuide* guide)
     {
-        if (ship->Guide.Pointer != guide)
-        {
-            if (ship->Guide.Pointer != nullptr)
-                ship->Guide.Pointer->Release();
-            ship->Guide = guide;
-            if (guide != nullptr)
-                guide->AddRef();
-        }
-        ship->Guide.Pointer->SetShip(nullptr);
+        ship->Guide = ContentGuideHandle(guide);
+        ship->Guide->SetShip(nullptr);
     }
 
     void TakeDirectives(MissionDirectiveList* target, CContentNpcShip const* npc)

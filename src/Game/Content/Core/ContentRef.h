@@ -23,33 +23,52 @@ class RefHandle
 {
 public:
     RefHandle() = default;
-    RefHandle(RefHandle const& other)
-        : Pointer(other.Pointer)
+    // Adds a reference.
+    explicit RefHandle(T* object)
+        : Pointer(object)
     {
         if (Pointer != nullptr)
             Pointer->AddRef();
     }
-    RefHandle& operator=(RefHandle const&) = delete;
-    ~RefHandle()
+    RefHandle(RefHandle const& other)
+        : RefHandle(other.Pointer)
+    {
+    }
+    RefHandle& operator=(RefHandle const& other)
+    {
+        // The other handle can hold the last reference to the object of this one.
+        T* const old = Pointer;
+        Pointer = other.Pointer;
+        if (Pointer != nullptr)
+            Pointer->AddRef();
+        if (old != nullptr)
+            old->Release();
+        return *this;
+    }
+    ~RefHandle() { Reset(); }
+
+    // Takes over the reference that a new object starts with.
+    void Adopt(T* object)
+    {
+        Reset();
+        Pointer = object;
+    }
+    void Reset()
     {
         if (Pointer != nullptr)
             Pointer->Release();
+        Pointer = nullptr;
+    }
+    // For a function that stores a pointer whose reference this handle then owns.
+    T** GetAddress()
+    {
+        Reset();
+        return &Pointer;
     }
 
-    // Takes over the reference of raw. The reference to the old object is not released.
-    RefHandle& operator=(T* raw)
-    {
-        Pointer = raw;
-        return *this;
-    }
-    T* operator->() const
-    {
-        return Pointer;
-    }
-    operator T*() const
-    {
-        return Pointer;
-    }
+    T* Get() const { return Pointer; }
+    T* operator->() const { return Pointer; }
+    operator T*() const { return Pointer; }
 
     T* Pointer = nullptr;
 };

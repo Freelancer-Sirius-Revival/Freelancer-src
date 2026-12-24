@@ -90,8 +90,8 @@ public:
     // The offer is built from it again on load; 0 when the save has no seed.
     unsigned int RandomSeed = 0;
     CRmTreePath TreePath;
-    // Each holds a reference. Only the first one is used for the description.
-    std::list<CRmOffer*> Offers;
+    // Only the first one is used for the description.
+    std::list<RefHandle<CRmOffer>> Offers;
 
     static bool Create(CRandomMissionData** outMission);
 
@@ -102,16 +102,6 @@ public:
 private:
     CRandomMissionData() = default;
 };
-
-inline void RmRefAddRef(CRmMissionDataBase* object)
-{
-    static_cast<CContentRefObject*>(object)->AddRef();
-}
-
-inline void RmRefRelease(CRmMissionDataBase* object)
-{
-    static_cast<CContentRefObject*>(object)->Release();
-}
 
 // The objective zones of the running missions. No new mission gets one of them.
 extern std::vector<unsigned int> g_RmObjectiveZones;
@@ -137,7 +127,7 @@ struct RmMissionRequest
 class CRandomMissionLoader : public CContentRefObject
 {
 private:
-    CRandomMissionData* m_Mission = nullptr;      // holds a reference
+    RefHandle<CRandomMissionData> m_Mission;
 
 public:
     ~CRandomMissionLoader() override;

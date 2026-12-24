@@ -8,6 +8,7 @@
 #pragma once
 
 #include "RandomMissionLoot.h"
+#include "Core/ContentRef.h"
 #include "X86Math/X86Math.h"
 
 #include <list>
@@ -15,60 +16,6 @@
 #include <vector>
 
 class INIReader;
-
-// Holds one reference on a mission or an offer. RefHandle (ContentRef.h) is for objects whose
-// first base class counts the references.
-template <typename T>
-class RmRef
-{
-public:
-    RmRef() = default;
-    explicit RmRef(T* object)
-        : m_Object(object)
-    {
-        if (m_Object != nullptr)
-            RmRefAddRef(m_Object);
-    }
-    RmRef(RmRef const& other)
-        : m_Object(other.m_Object)
-    {
-        if (m_Object != nullptr)
-            RmRefAddRef(m_Object);
-    }
-    RmRef& operator=(RmRef const&) = delete;
-    ~RmRef()
-    {
-        Reset();
-    }
-
-    void Reset()
-    {
-        if (m_Object != nullptr)
-        {
-            RmRefRelease(m_Object);
-            m_Object = nullptr;
-        }
-    }
-
-    // For a function that stores a pointer whose reference this handle then owns.
-    T** GetAddress()
-    {
-        return &m_Object;
-    }
-
-    T* Get() const
-    {
-        return m_Object;
-    }
-
-    T* operator->() const
-    {
-        return m_Object;
-    }
-
-private:
-    T* m_Object = nullptr;
-};
 
 struct RmNamedValue
 {

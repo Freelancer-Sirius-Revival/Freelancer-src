@@ -187,11 +187,7 @@ CContentNpcShip::CContentNpcShip(ContentNpcShipParams const* params)
     {
         if (desc->Type == GUIDE_TYPE_NONE)
         {
-            if (m_Guide != nullptr)
-            {
-                m_Guide->Release();
-                m_Guide = nullptr;
-            }
+            m_Guide.Reset();
         }
         else
         {
@@ -208,11 +204,7 @@ CContentNpcShip::CContentNpcShip(ContentNpcShipParams const* params)
             {
                 pub::AI::CDirectiveCancelOp cancel;
                 SubmitDirective(&cancel);
-                if (m_Guide != nullptr)
-                {
-                    m_Guide->Release();
-                    m_Guide = nullptr;
-                }
+                m_Guide.Reset();
             }
             if (desc->Type != GUIDE_TYPE_NONE)
             {
@@ -641,11 +633,7 @@ void CContentNpcShip::SetGuideFromDesc(CGuideDescBase* desc, bool start)
     {
         pub::AI::CDirectiveCancelOp cancel;
         SubmitDirective(&cancel);
-        if (m_Guide != nullptr)
-        {
-            m_Guide->Release();
-            m_Guide = nullptr;
-        }
+        m_Guide.Reset();
     }
     if (desc->Type == GUIDE_TYPE_NONE)
         return;
@@ -659,16 +647,7 @@ void CContentNpcShip::SetGuide(CContentGuide* newGuide, bool start, bool reset)
 {
     if (newGuide != nullptr)
     {
-        if (m_Guide != newGuide)
-        {
-            if (m_Guide != nullptr)
-            {
-                m_Guide->Release();
-                m_Guide = nullptr;
-            }
-            m_Guide = newGuide;
-            newGuide->AddRef();
-        }
+        m_Guide = ContentGuideHandle(newGuide);
         m_Guide->SetShip(this);
         if (reset)
             m_Guide->Reset();
@@ -682,11 +661,7 @@ void CContentNpcShip::SetGuide(CContentGuide* newGuide, bool start, bool reset)
         pub::AI::CDirectiveCancelOp cancel;
         SubmitDirective(&cancel);
     }
-    if (m_Guide != nullptr)
-    {
-        m_Guide->Release();
-        m_Guide = nullptr;
-    }
+    m_Guide.Reset();
 }
 
 // Retail: 0x06f34c30
@@ -695,11 +670,8 @@ void CContentNpcShip::ForwardToGuide(pub::Controller::Message msgID, void const*
     if (m_Guide == nullptr)
         return;
     m_Guide->HandleEvent(msgID, parms);
-    if (m_Guide->IsDone() && m_Guide != nullptr)
-    {
-        m_Guide->Release();
-        m_Guide = nullptr;
-    }
+    if (m_Guide->IsDone())
+        m_Guide.Reset();
 }
 
 // Retail: 0x06f34c80

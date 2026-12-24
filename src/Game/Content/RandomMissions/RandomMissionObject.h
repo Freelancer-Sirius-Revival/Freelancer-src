@@ -74,8 +74,7 @@ protected:
 
     // Player name and faction of the changes made so far.
     std::multimap<std::wstring, unsigned int> m_ReputationChanges;
-    // Holds a reference.
-    RmRef<CRandomMissionData> m_Data;
+    RefHandle<CRandomMissionData> m_Data;
     // In group order; in id order once a player has left or loaded.
     std::vector<CContentPlayerState*> m_PlayerStates;
     // By player id.

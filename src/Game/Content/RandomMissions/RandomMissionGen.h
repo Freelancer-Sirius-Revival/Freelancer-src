@@ -290,7 +290,7 @@ public:
     virtual bool ApplyNode(CRmVignetteNode const* node, bool bit);
     // The filter for the mission type, null when there is none.
     virtual std::unique_ptr<CRmPathFilter> Specialize() const;
-    virtual bool CreateOffer(RmOfferQuery const* query, CRmOffer** outOffer);
+    virtual bool CreateOffer(RmOfferQuery const* query, RefHandle<CRmOffer>* outOffer);
     virtual bool SupportsTextParam(int param) const;
 };
 
@@ -319,7 +319,7 @@ public:
     bool HasMissionType() const override;
     bool ApplyNode(CRmVignetteNode const* node, bool bit) override;
     std::unique_ptr<CRmPathFilter> Specialize() const override;
-    bool CreateOffer(RmOfferQuery const* query, CRmOffer** outOffer) override;
+    bool CreateOffer(RmOfferQuery const* query, RefHandle<CRmOffer>* outOffer) override;
     bool SupportsTextParam(int param) const override;
 
     // False without a fitting formation or solar.
@@ -381,7 +381,7 @@ public:
     bool HasMissionType() const override;
     bool ApplyNode(CRmVignetteNode const* node, bool bit) override;
     std::unique_ptr<CRmPathFilter> Specialize() const override;
-    bool CreateOffer(RmOfferQuery const* query, CRmOffer** outOffer) override;
+    bool CreateOffer(RmOfferQuery const* query, RefHandle<CRmOffer>* outOffer) override;
     bool SupportsTextParam(int param) const override;
 
     // Places the target's ships in a ring around the objective.
@@ -437,7 +437,7 @@ public:
     virtual ~CRandomMissionGenerator();
     virtual void Load(INIReader* reader);
     virtual void Unload();
-    virtual bool BuildOffer(RmOfferQuery const* query, CRmOffer** outOffer,
+    virtual bool BuildOffer(RmOfferQuery const* query, RefHandle<CRmOffer>* outOffer,
                             CRmTreePath* outPath);
 
     void Link();
@@ -451,15 +451,15 @@ public:
                           CRmDifficultyWindow window, int offerGroup);
     CRmTreePath* PickTreePath(std::vector<CRmTreePath>* paths);
     bool BuildOfferFromPath(CRmTreePath const* path, RmOfferQuery const* query,
-                            CRmOffer** outOffer);
+                            RefHandle<CRmOffer>* outOffer);
     // Adds the comm sequences of the nodes on the path to the offer.
-    void BuildCommSequences(CRmTreePath const* path, RmRef<CRmOffer> offer);
+    void BuildCommSequences(CRmTreePath const* path, RefHandle<CRmOffer> offer);
     // Adds the texts and objectives of the nodes on the path to the offer. source gives the
     // values of the text parameters.
     void BuildOfferTexts(RmOfferQuery const* query, CRmTreePath const* path,
-                         CRmPathFilter* filter, CRmOffer* source, CRmOffer** outOffer);
+                         CRmPathFilter* filter, CRmOffer* source, RefHandle<CRmOffer>* outOffer);
     // Adds one objective per text to the offer.
-    void BuildObjectives(RmOfferQuery const* query, CRmOffer** outOffer,
+    void BuildObjectives(RmOfferQuery const* query, RefHandle<CRmOffer>* outOffer,
                          CRmObjectiveText const* texts, CRmPathFilter* filter);
 };
 

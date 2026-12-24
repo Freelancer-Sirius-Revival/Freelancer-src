@@ -179,7 +179,7 @@ unsigned int CDestroyMission::GetReasonIDs(RmFailReason reason)
 // Retail: 0x06ef0100
 void CDestroyMission::CreateRuntimeMachines()
 {
-    for (CRmOffer* offer : m_Data->Offers)
+    for (RefHandle<CRmOffer> const& offer : m_Data->Offers)
     {
         CRmRuntimeMachine* machine = nullptr;
         offer->Mission = this;

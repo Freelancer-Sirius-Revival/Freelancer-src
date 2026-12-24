@@ -203,11 +203,6 @@ void CRandEncParams::Spawn(bool forced)
         SpawnFormation(placement, -1, leaderDirectives.Items, nullptr, nullptr, 0, DockTarget);
     }
     FormationsToSpawn = 0;
-    if (leader.Pointer != nullptr)
-    {
-        leader.Pointer->Release();
-        leader.Pointer = nullptr;
-    }
 }
 
 // A ship class with exactly the chosen classes is tried first, then the classes themselves. False
@@ -608,9 +603,7 @@ namespace
         CGuideDesc* const desc = new CGuideDesc(GUIDE_TYPE_PATROL_PATH, nullptr);
         desc->Plan = *plan;
         desc->WanderZone = wanderZone;
-        if (leader->GuideDesc != nullptr)
-            leader->GuideDesc->Release();
-        leader->GuideDesc = desc;
+        leader->GuideDesc.Adopt(desc);
     }
 
     // The values after the name: weight, smallest and largest number of ships, then pairs of ship
@@ -735,11 +728,6 @@ void CRandEncTLParams::Spawn(bool forced)
     }
 
     FormationsToSpawn = 0;
-    if (leader.Pointer != nullptr)
-    {
-        leader.Pointer->Release();
-        leader.Pointer = nullptr;
-    }
 }
 
 // Returns true also when no ship is created.

@@ -237,14 +237,12 @@ void __cdecl LoadMetaBehavior(INIReader* reader, std::list<CMetaBehavior*>* list
             continue;
         }
         RefHandle<CMetaBehavior> behavior;
-        behavior = created;
-        behavior->AddRef();
+        behavior.Adopt(created);
         behavior->Type = type;
         behavior->Line = reader->GetLinePtr();
         behavior->Parse(reader);
         list->push_back(behavior);
         behavior->AddRef();
-        created->Release();
     }
 }
 
@@ -399,10 +397,7 @@ bool CTargetGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
     if (directives.Items.empty())
         return false;
 
-    RefHandle<CObjListDirective> first;
-    first = directives.Items.front();
-    if (first.Pointer != nullptr)
-        first->AddRef();
+    RefHandle<CObjListDirective> const first(directives.Items.front());
     ObjListDirectiveType const type = first->GetType();
     if (type == OBJLIST_GOTO_VEC)
     {

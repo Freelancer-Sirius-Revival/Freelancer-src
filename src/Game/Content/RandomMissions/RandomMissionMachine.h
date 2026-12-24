@@ -358,7 +358,7 @@ protected:
     MissionObjectiveList m_Objectives;
     std::vector<CRmObjective*> m_ActiveObjectives;
     CRandomMissionObject* m_Mission;
-    RmRef<CRmOffer> m_Offer;
+    RefHandle<CRmOffer> m_Offer;
     Vector m_Position = {};                           // centre of the mission area
     // The area triggers use it, with a margin ([RandomMission] combat_area_margin). It is
     // larger from the end of the target battle to the main battle.
@@ -470,7 +470,7 @@ private:
 
     // The game time at which the players left the combat area; -1 while they are in it.
     float m_LeftAreaTime = -1.0f;
-    RmRef<CRmVignetteOffer> m_VignetteOffer;
+    RefHandle<CRmVignetteOffer> m_VignetteOffer;
 };
 
 // The radius of the combat area from the end of the target battle to the main battle.

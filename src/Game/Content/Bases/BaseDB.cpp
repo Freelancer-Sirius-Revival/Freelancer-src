@@ -603,10 +603,7 @@ void CContentBase::OnPlayerEnter(unsigned int playerID)
         std::list<CBaseFixture*>& fixtures = room.Fixtures.Fixtures;
         for (CBaseFixture* placedFixture : fixtures)
         {
-            RefHandle<CBaseFixture> fixture;
-            fixture = placedFixture;
-            if (fixture != nullptr)
-                fixture->AddRef();
+            RefHandle<CBaseFixture> const fixture(placedFixture);
 
             BaseRoomState* state = FindRoomState(room.RoomID);
             if (state != nullptr && FillsFixture(*state, *fixture, playerID))
