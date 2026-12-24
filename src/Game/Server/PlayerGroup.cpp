@@ -250,7 +250,15 @@ unsigned int CPlayerGroup::GetID() { return m_GroupID; }
 // Retail: 0x06ce10e0
 bool CPlayerGroup::IsFull() { return m_Members.size() >= DEFAULT_GROUP_MEMBERS; }
 
-// Deletes the group when it is empty.
+void CPlayerGroup::RemoveMember(unsigned int playerID)
+{
+    DelMember(playerID);
+    if (m_Members.empty())
+    {
+        delete this;
+    }
+}
+
 // Retail: 0x06d5bd60
 void CPlayerGroup::HandleClientLogout(unsigned int playerID)
 {
@@ -259,11 +267,7 @@ void CPlayerGroup::HandleClientLogout(unsigned int playerID)
     {
         m_Invites.erase(it);
     }
-    DelMember(playerID);
-    if (m_Members.empty())
-    {
-        delete this;
-    }
+    RemoveMember(playerID);
 }
 
 // Sends a control message of 8 bytes to every member.

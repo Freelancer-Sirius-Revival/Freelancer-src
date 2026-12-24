@@ -584,7 +584,7 @@ SERVER_API int __cdecl RemoveFromGroup(unsigned int playerID)
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     CPlayerGroup* group = player ? player->Group : nullptr;
     if (!group) return -3;
-    group->DelMember(playerID);
+    group->RemoveMember(playerID);
     return 0;
 }
 

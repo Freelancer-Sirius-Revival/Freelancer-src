@@ -236,7 +236,7 @@ namespace
             return;
         }
         if (oldGroup != nullptr)
-            oldGroup->DelMember(joinerSlot.ClientID);
+            oldGroup->RemoveMember(joinerSlot.ClientID);
         ChatGroup_Send(joinerSlot.ClientID, BaseGroupMessage::JOINED_GROUP, inviterSlot.ClientID);
         group->AddMember(joinerSlot.ClientID);
         group->DelInvite(joinerSlot.ClientID);
@@ -252,7 +252,7 @@ namespace
         CPlayerGroup* const group = slot.Group;
         if (group != nullptr)
         {
-            group->DelMember(slot.ClientID);
+            group->RemoveMember(slot.ClientID);
             return;
         }
         ChatGroup_Send(slot.ClientID, BaseGroupMessage::NOT_IN_GROUP, slot.ClientID);
