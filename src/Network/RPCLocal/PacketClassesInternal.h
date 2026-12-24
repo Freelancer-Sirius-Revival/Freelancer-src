@@ -40,7 +40,7 @@ protected:
     explicit CRPCCharacterIDPacket(unsigned int packetID) : CDAPacket(packetID) {}
 public:
     void Dump(std::ostream& out) const override;
-    ::CharacterID CharID;
+    CharacterID Wire;
 };
 
 // The classes that have only an id and a payload, or own one block, are aliases of the following
@@ -746,17 +746,9 @@ using CClientRequestShipArchPacket = CLocalPacket<FLPACKET_CLIENT_REQSHIPARCH, P
 
 using CClientRequestEquipmentPacket = CLocalPacket<FLPACKET_CLIENT_REQEQUIPMENT, RPCEquipWireList>;
 
-class CClientMunitionCollisionPacket : public CDAPacket
-{
-public:
-    CClientMunitionCollisionPacket() : CDAPacket(FLPACKET_CLIENT_MUNCOLLISION)
-    {
-        Wire.SubObjID = SUBOBJ_ID_NONE;
-    }
-    SPMunitionCollisionInfo Wire{};
-};
+using CClientMunitionCollisionPacket = CLocalPacket<FLPACKET_CLIENT_MUNCOLLISION, SPMunitionCollisionInfo>;
 
-using CClientBadlandsObjectCollisionPacket = CLocalPacket<FLPACKET_CLIENT_BADLANDSOBJCOLLISION, PayloadClientBadLandsObjCollision>;
+using CClientBadlandsObjectCollisionPacket = CLocalPacket<FLPACKET_CLIENT_BADLANDSOBJCOLLISION, SPBadLandsObjCollisionInfo>;
 
 using CClientObjectCollisionPacket = CLocalPacket<FLPACKET_CLIENT_OBJCOLLISION, SPObjCollisionInfo>;
 
@@ -788,12 +780,10 @@ using CClientCommCompletePacket = CLocalPacket<FLPACKET_CLIENT_COMMCOMPLETE, Pay
 
 using CClientRequestNewCharInfoPacket = CLocalNoPayloadPacket<FLPACKET_CLIENT_REQUESTNEWCHARINFO>;
 
-class CClientCreateNewCharacterPacket : public CDAPacket
+class CClientCreateNewCharacterPacket : public CLocalPacket<FLPACKET_CLIENT_CREATENEWCHAR, CreateCharacterInfo>
 {
 public:
-    CClientCreateNewCharacterPacket() : CDAPacket(FLPACKET_CLIENT_CREATENEWCHAR) {}
     void Dump(std::ostream& out) const override;
-    PayloadClientCreateNewChar Wire{};
 };
 
 class CClientDestroyCharacterPacket : public CRPCCharacterIDPacket
@@ -802,12 +792,10 @@ public:
     CClientDestroyCharacterPacket() : CRPCCharacterIDPacket(FLPACKET_CLIENT_DESTROYCHAR) {}
 };
 
-class CClientLoginPacket : public CDAPacket
+class CClientLoginPacket : public CLocalPacket<FLPACKET_CLIENT_LOGIN, LoginInfo>
 {
 public:
-    CClientLoginPacket() : CDAPacket(FLPACKET_CLIENT_LOGIN) {}
     void Dump(std::ostream& out) const override;
-    PayloadClientLogin Wire{};
 };
 
 using CClientEnterBasePacket = CLocalPacket<FLPACKET_CLIENT_ENTERBASE, PayloadClientDword>;
@@ -845,7 +833,7 @@ using CClientJumpInCompletePacket = CLocalPacket<FLPACKET_CLIENT_JUMPINCOMPLETE,
 
 using CClientHailPacket = CLocalPacket<FLPACKET_CLIENT_HAIL, PayloadClientHail>;
 
-using CClientGFGoodBuyPacket = CLocalPacket<FLPACKET_CLIENT_GFGOODBUY, PayloadClientGFGoodBuy>;
+using CClientGFGoodBuyPacket = CLocalPacket<FLPACKET_CLIENT_GFGOODBUY, GFGoodBuyInfo>;
 
 using CClientGFGoodSellPacket = CLocalPacket<FLPACKET_CLIENT_GFGOODSELL, GFGoodSellInfo>;
 
@@ -933,7 +921,7 @@ using CClientRequestCollisionGroupsPacket = CLocalPacket<FLPACKET_CLIENT_REQCOLL
 
 using CClientRequestHullStatusPacket = CLocalPacket<FLPACKET_CLIENT_REQHULLSTATUS, PayloadClientFloat>;
 
-using CClientRequestUseItemPacket = CLocalPacket<FLPACKET_CLIENT_REQUEST_USE_ITEM, PayloadClientUseItem>;
+using CClientRequestUseItemPacket = CLocalPacket<FLPACKET_CLIENT_REQUEST_USE_ITEM, SPUseItem>;
 
 using CClientRequestInvincibilityPacket = CLocalPacket<FLPACKET_CLIENT_REQINVINCIBILITY, PayloadClientInvincibility>;
 

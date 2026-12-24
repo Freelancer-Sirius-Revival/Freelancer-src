@@ -63,23 +63,6 @@ struct PayloadClientCommComplete
     unsigned int Result;          // CommResult
 };
 
-struct PayloadClientGFGoodBuy
-{
-    unsigned int BaseID;
-    unsigned int UnusedZero;      // GFGoodBuyInfo::UnusedZero
-    unsigned int GoodID;
-    unsigned int Count;
-};
-
-// LOGIN. The receiver cuts the account name to 39 characters and the password to 15. The rest of
-// both fields is 0.
-struct PayloadClientLogin
-{
-    wchar_t AccountName[0x100];
-    wchar_t Password[0x100];
-    unsigned char CreateFlag;
-};
-
 // REQUESTBASEINFO and REQUESTLOCATIONINFO.
 struct PayloadClientInfoRequest
 {
@@ -203,31 +186,6 @@ struct PayloadClientRequestCancel
     unsigned int TargetID;
     // The low byte of the fourth argument of IServer::RequestCancel. Nothing reads it.
     unsigned char UnusedValue;
-};
-
-// CREATENEWCHAR. CreateCharacterInfo::Name is shorter; the receiver cuts the name to 23
-// characters.
-struct PayloadClientCreateNewChar
-{
-    wchar_t Name[0x40];
-    unsigned int FactionID;
-    unsigned int BaseID;
-    unsigned int PackageID;
-    unsigned int PilotID;
-};
-
-struct PayloadClientBadLandsObjCollision
-{
-    unsigned int ObjectID;
-    unsigned short SubObjID;
-    unsigned int BadLandsObjID;
-};
-
-struct PayloadClientUseItem
-{
-    unsigned int ObjectID;
-    unsigned short ItemID;
-    unsigned short Count;
 };
 
 struct PayloadClientInvincibility

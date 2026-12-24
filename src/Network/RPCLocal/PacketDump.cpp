@@ -117,7 +117,7 @@ void CClientRequestLaunchPacket::Dump(std::ostream& out) const
 // Retail: 0x06dafab0
 void CRPCCharacterIDPacket::Dump(std::ostream& out) const
 {
-    const void* character = static_cast<const void*>(&CharID);
+    const void* character = static_cast<const void*>(&Wire);
     out << "   Character: ";
     out << character;                                         // the address
     out << RPC_DUMP_EOL;
