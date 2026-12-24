@@ -101,8 +101,8 @@ to: client->SendServerCreateShip
 [[IClientImpl::SendServerCreateShip]] creates a [[CClientShipGameobj]] over the `CObject`, which single player looks up by ID in the shared database and multiplayer creates in [[MultiplayerCreateShip]]. The client then loads the companion meshes and registers the object.
 
 :::excerpt IClientImpl::SendServerCreateShip
-from: CClientShipGameobj\* const go = new CClientShipGameobj\(\);
-to: ClientObjDB_RegisterGameobj\(go, false\);
+from: std::unique_ptr<CClientShipGameobj> go =
+to: ClientObjDB_RegisterGameobj\(go\.release\(\), false\);
 :::
 
 ## Shared ship initialisation

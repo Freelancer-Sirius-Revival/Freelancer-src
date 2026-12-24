@@ -82,7 +82,7 @@ For an NPC formation that spawns in transit, [[PlaceOnTradeLane]] places the lea
 
 :::excerpt PlaceOnTradeLane
 from: float const offset =
-to: AddLeaderDirective\(&leader, directive\);
+to: leader\.Directives\.emplace_front\(tradeLane\);
 :::
 
 ## Entry replication
