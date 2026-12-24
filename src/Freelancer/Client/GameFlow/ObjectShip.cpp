@@ -28,7 +28,6 @@
 #include "EngBase/EngBase.h"
 #include "SoundManager/SoundManager.h"
 #include "X86Math/X86Math.h"
-#include "Decomp/BitCast.h"
 
 #include <list>
 #include <stdarg.h>
@@ -155,9 +154,8 @@ void ObjectShipEngineFX::Update(float delta)
     Transform xform = MultiplyTransforms(*instanceXform, local);
 
     Particles.GetEffect()->SetTransform(FX_TRANSFORM_WORLD, &xform);
-    // The interface passes the time as the bits of a pointer.
-    Particles.GetEffect()->ComposeTransforms(BitCast<void*>(delta));
-    Particles.GetEffect()->Update(BitCast<void*>(delta));
+    Particles.GetEffect()->ComposeTransforms(delta);
+    Particles.GetEffect()->Update(delta);
 
     if (!Stopping)
     {

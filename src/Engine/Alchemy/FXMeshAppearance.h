@@ -23,7 +23,7 @@ namespace AlchemyImpl
         }
         Genresult DACOM_API UpdateNode(float dt) override;
 
-        Genresult DACOM_API ComposeNodeTransform(void* deltaBits, const Transform* parent) override;
+        Genresult DACOM_API ComposeNodeTransform(float dt, const Transform* parent) override;
         Genresult DACOM_API DrawOrEnqueue() override;
 
         Genresult DACOM_API GetQueuedVertCount(unsigned long* out) override;

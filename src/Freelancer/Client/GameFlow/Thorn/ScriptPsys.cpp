@@ -9,7 +9,6 @@
 #include "DACOM/DACOM.h"
 #include "GameFlow/ObjectShip.h"
 #include "Common/Graphics/VisEffectArch.h"
-#include "Decomp/BitCast.h"
 
 #include <cstdint>
 #include <cstring>
@@ -109,9 +108,8 @@ Genresult DACOM_API CThornPsys::Tick(int deltaMs)
     xform.rotation = m_Local.Orient;
     xform.translation = m_Local.Pos;
     m_Particles.GetEffect()->SetTransform(FX_TRANSFORM_LOCAL, &xform);
-    // Both take the float in a pointer argument.
-    m_Particles.GetEffect()->ComposeTransforms(BitCast<void*>(dt));
-    m_Particles.GetEffect()->Update(BitCast<void*>(dt));
+    m_Particles.GetEffect()->ComposeTransforms(dt);
+    m_Particles.GetEffect()->Update(dt);
     return GR_OK;
 }
 

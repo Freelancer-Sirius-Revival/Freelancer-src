@@ -178,7 +178,7 @@ namespace AlchemyImpl
     // With m_NodeLocalXform set from outside, the animation is applied after it; otherwise the
     // animation is the local transform. A world transform set from outside is kept once.
     // Retail: 0x062401a0
-    Genresult DACOM_API CGenericFXObjectBase::ComposeNodeTransform(void* /*deltaBits*/,
+    Genresult DACOM_API CGenericFXObjectBase::ComposeNodeTransform(float /*dt*/,
                                                                    const Transform* parent)
     {
         const unsigned long flags = m_NodeFlags;

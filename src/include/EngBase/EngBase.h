@@ -229,11 +229,6 @@ inline void* AsOpaqueDword(unsigned long value)
     return (void*)value;
 }
 
-inline float FloatFromOpaqueDword(void* value)
-{
-    return BitCast<float>(value);
-}
-
 struct ChannelBinding;
 
 // The name of a script or an animation.

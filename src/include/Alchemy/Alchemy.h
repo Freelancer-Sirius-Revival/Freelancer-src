@@ -116,11 +116,9 @@ struct IAlchemy : IFxNodeLibrary
 {
     virtual Genresult DACOM_API CreateVertexBuffer() = 0;
     virtual Genresult DACOM_API ReleaseVertexBuffer() = 0;
-    virtual Genresult DACOM_API ComposeNodeTransforms(void* deltaBits, IDAComponent* startNode) = 0;
-    // deltaBits holds the frame duration as the bits of a float.
-    virtual Genresult DACOM_API UpdateNodes(void* deltaBits, IDAComponent* startNode) = 0;
-    // cookie is the camera shared by the draw calls for this subtree.
-    virtual Genresult DACOM_API DrawNodes(void* cookie, IDAComponent* startNode) = 0;
+    virtual Genresult DACOM_API ComposeNodeTransforms(float dt, IDAComponent* startNode) = 0;
+    virtual Genresult DACOM_API UpdateNodes(float dt, IDAComponent* startNode) = 0;
+    virtual Genresult DACOM_API DrawNodes(ICamera* camera, IDAComponent* startNode) = 0;
     virtual Genresult DACOM_API GetDrawCookie() = 0;
     virtual Genresult DACOM_API CreateNamedNode(const char* name, void* unused) = 0;
     virtual Genresult DACOM_API AttachNode(IDAComponent* parent, IDAComponent* child) = 0;
@@ -157,8 +155,8 @@ struct IFxMesh : IDAComponent
     virtual Genresult DACOM_API SetTransform(const Transform* xform) = 0;
     // IEngine::GetInstanceTransform.
     virtual const Transform* DACOM_API GetTransform() = 0;
-    // IEngine::UpdateInstance(inst, 0, deltaBits).
-    virtual Genresult DACOM_API Update(void* deltaBits) = 0;
+    // IEngine::UpdateInstance(inst, 0, dt).
+    virtual Genresult DACOM_API Update(float dt) = 0;
     // Draws with ZWRITEENABLE off and ZFUNC LESSEQUAL.
     virtual Genresult DACOM_API Render(ICamera* camera) = 0;
     // Drops the material and the instance.
@@ -239,9 +237,9 @@ struct IFxEffect : IDAComponent
     virtual Genresult DACOM_API SetAge(float age) = 0;
     // Forwards to every node's SetNodeOuterTime.
     virtual Genresult DACOM_API SetOuterTime(float outerTime) = 0;
-    virtual Genresult DACOM_API ComposeTransforms(void* deltaBits) = 0;
-    virtual Genresult DACOM_API Update(void* deltaBits) = 0;
-    virtual Genresult DACOM_API Draw(void* cookie) = 0;
+    virtual Genresult DACOM_API ComposeTransforms(float dt) = 0;
+    virtual Genresult DACOM_API Update(float dt) = 0;
+    virtual Genresult DACOM_API Draw(ICamera* camera) = 0;
     // Return the matching node without adding a reference. A miss leaves out untouched.
     virtual Genresult DACOM_API FindNodeByID(void* id, void** out) = 0;
     // Returns 1 when no live nodes of the selected classes remain.

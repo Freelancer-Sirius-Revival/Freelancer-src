@@ -69,7 +69,7 @@ namespace
 
         Genresult DACOM_API SetTransform(const Transform* xform) override;
         const Transform* DACOM_API GetTransform() override;
-        Genresult DACOM_API Update(void* deltaBits) override;
+        Genresult DACOM_API Update(float dt) override;
         Genresult DACOM_API Render(ICamera* camera) override;
         Genresult DACOM_API Destroy() override;
     };
@@ -139,9 +139,9 @@ namespace
     }
 
     // Retail: 0x004f6940
-    Genresult DACOM_API CFLFXMesh::Update(void* deltaBits)
+    Genresult DACOM_API CFLFXMesh::Update(float dt)
     {
-        DALib::g_Engine->UpdateInstance(EngineInstance, 0, FloatFromOpaqueDword(deltaBits));
+        DALib::g_Engine->UpdateInstance(EngineInstance, 0, dt);
         return GR_OK;
     }
 
