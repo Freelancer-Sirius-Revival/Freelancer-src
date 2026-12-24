@@ -635,8 +635,8 @@ namespace
         return true;
     }
 
-    // Loads the library named by the first word of each line in [Libraries]. Quotes around the name
-    // are not removed, so such a library is not found.
+    // Loads the library named by the first word of each line in [Libraries]. A name with
+    // spaces must be in quotes.
     // Retail: 0x065b2eb0
     bool CFCOManager::LoadLibraries()
     {
@@ -657,11 +657,17 @@ namespace
             return loaded;
         do
         {
-            char* const start = line + std::strspn(line, " \t\n\r");
-            if (*start == ';')
+            char* name = line + std::strspn(line, " \t\n\r");
+            if (*name == ';')
                 continue;
-            start[std::strcspn(start, " \t;\n\r")] = '\0';
-            if (AddLibrary(start) >= 0)
+            const char* nameEnd = " \t;\n\r";
+            if (*name == '"')
+            {
+                ++name;
+                nameEnd = "\"\n\r";
+            }
+            name[std::strcspn(name, nameEnd)] = '\0';
+            if (AddLibrary(name) >= 0)
                 loaded = true;
         } while (m_Parser->ReadLine(section, lineIndex++, line, sizeof(line)) != 0);
         return loaded;
