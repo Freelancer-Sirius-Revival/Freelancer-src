@@ -34,6 +34,7 @@
 #include "Resources/StringIDs.h"
 #include "Decomp/BitCast.h"
 
+#include <algorithm>
 #include <list>
 #include <stdio.h>
 #include <wchar.h>
@@ -536,7 +537,9 @@ void CNNRepair::PopulateList()
     AddCollisionGroupItems(ship, repairScale);
     AddEquipmentItems();
 
+    // The range moves the bar when the list has become shorter. The bar of an empty list is at -1.
     m_Scroll->SetScrollRange(0, (int)m_Items.size() - 1);
+    m_ScrollOffset = std::max<int>((int)m_Scroll->GetValue(), 0);
 }
 
 // Retail: 0x004b3dd0
