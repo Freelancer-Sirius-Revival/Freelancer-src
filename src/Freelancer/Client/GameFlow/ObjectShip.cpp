@@ -320,7 +320,7 @@ void CObjectShip::Update(double deltaSeconds)
     if (GetGameOption(GAME_OPT_SHIPS) == 0)
         return;
 
-    float const delta = deltaSeconds;
+    float const delta = (float)deltaSeconds;
     for (int index = 0; index < m_Visuals.GetCount(); ++index)
     {
         ObjectShipEngineSound& loop = m_LoopSounds[index];

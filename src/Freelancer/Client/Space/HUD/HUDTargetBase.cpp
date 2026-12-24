@@ -1426,7 +1426,7 @@ void CHUDTargetBase::ColourGroupParts()
     while (ArchGroup* group = eqObj->GetArchGroups().Traverse(groupWalk))
     {
         ColorRGBA8 colour = g_HUDChromeColorRGBA;
-        float const damage = 1.0f - group->GetRelativeHealth();
+        float const damage = (float)(1.0f - group->GetRelativeHealth());
         if (damage > 0.0f)
             colour = HUDDamageColor(damage);
 
@@ -1466,7 +1466,7 @@ void CHUDTargetBase::ColourEquipParts()
     while (CEquip* equip = eqObj->GetEquipManager().Traverse(equipWalk))
     {
         ColorRGBA8 colour = g_NNPaletteBlue;
-        float const damage = 1.0f - equip->GetRelativeHealth();
+        float const damage = (float)(1.0f - equip->GetRelativeHealth());
         // A destroyed part with a fixed color.
         bool fixedColour = false;
         if (s_ZeroHealthPartColour != ZERO_HEALTH_PART_FLASHING && damage == 1.0f)

@@ -454,7 +454,7 @@ void CHUD_Core::Draw()
     {
         return;
     }
-    float const hull = static_cast<CSimple*>(hullObject)->GetRelativeHealth();
+    float const hull = (float)static_cast<CSimple*>(hullObject)->GetRelativeHealth();
     DrawBars(HULL_GAUGE_DESIGN_Y, s_HullBarColour, hull);
 
     int const speed = DisplayedSpeed(ship);

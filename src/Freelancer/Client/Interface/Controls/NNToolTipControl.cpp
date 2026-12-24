@@ -395,7 +395,7 @@ void CNNToolTipControl::TickToolTip(double deltaSeconds)
     int cursorZ = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
     if (s_TipCursorX == cursorX && s_TipCursorY == cursorY)
-        m_CursorStillSeconds += deltaSeconds;
+        m_CursorStillSeconds = (float)(m_CursorStillSeconds + deltaSeconds);
     else
     {
         s_TipCursorX = cursorX;

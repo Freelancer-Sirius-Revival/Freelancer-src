@@ -274,11 +274,11 @@ void CharacterLODSet::ReadLODs(Bodypart const* const* bodyParts, DeformPartDesc 
         {
             DetailSwitchTable* const detailSwitchTable = part->SwitchTable;
             float const percent = entries[entryIndex].LODs[lod].Fraction * 100.0f;
-            SwitchDistances[index][lod] = detailSwitchTable->GetSwitchDistance(percent);
+            SwitchDistances[index][lod] = (float)detailSwitchTable->GetSwitchDistance(percent);
             Tables[index] = detailSwitchTable;
         }
         if (Counts[index] > 0)
-            SwitchDistances[index][Counts[index] - 1] = part->SwitchTable->GetSwitchDistance(0.0f);
+            SwitchDistances[index][Counts[index] - 1] = (float)part->SwitchTable->GetSwitchDistance(0.0f);
         ++entryIndex;
     }
 }
@@ -652,7 +652,7 @@ void CCharacterObject::PickLods(ICamera* camera)
             pick = index;
             if (RtcSlider::IsEnabled("low_character_lod"))
             {
-                float const full = m_LOD.Tables[part]->GetSwitchDistance(100.0f);
+                float const full = (float)m_LOD.Tables[part]->GetSwitchDistance(100.0f);
                 if (full < adjusted)
                 {
                     if (index + 1 < count)

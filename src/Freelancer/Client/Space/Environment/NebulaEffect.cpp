@@ -1240,7 +1240,7 @@ void CNebulaEffect::UpdateActiveExclusionZone(Vector const& camPos)
     Exclusion::NebulaExclusionZone** const exclSlot = &m_ActiveExclusionZone;
     if (*exclSlot != nullptr)
     {
-        float const immersion = (*exclSlot)->ZonePtr->GetImmersion(camPos);
+        float const immersion = (float)(*exclSlot)->ZonePtr->GetImmersion(camPos);
         m_ExclusionImmersion = immersion;
         if (immersion < EXCLUSION_LEAVE_IMMERSION)
         {
