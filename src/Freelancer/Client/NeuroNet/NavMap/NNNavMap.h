@@ -224,7 +224,7 @@ public:
     // Starts a drag in the zoomed view, opens the info card on a double click and the object tools
     // on a release, or teleports.
     bool MouseEvent(Win3DMouseEvent const* event) override;
-    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t scrollValue) override;
+    intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
     // The base of the object of the current system with this id, 0 for none.
     unsigned ObjectBaseID(unsigned objectID);
     void ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsigned baseID);
