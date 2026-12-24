@@ -60,15 +60,6 @@ extern float g_BehaviorHostileAttitude;
 
 struct SystemManagerTimerTable;
 
-// Bits of CBehavior::m_StateFlags.
-enum BehaviorStateFlags
-{
-    // The behavior ends at its next OnUpdate.
-    BEHAVIOR_FLAG_DISENGAGE_REQUESTED = 0x1,
-    // The behavior carries out a directive.
-    BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED = 0x2,
-};
-
 // The result of CBehavior::OnUpdate.
 enum BehaviorUpdateResult
 {
@@ -101,6 +92,7 @@ public:
     virtual void OnDisengage();
     virtual int OnEvaluateReadiness(float elapsedTime) = 0;
     virtual EvaluateResult Evaluate(unsigned int context) { (void)context; return EVAL_UNAVAILABLE; }
+    // The work of one update. Callers use Run.
     virtual int OnUpdate() = 0;
     virtual void PostUpdate() {}
     virtual int GetStatus();
@@ -125,6 +117,9 @@ public:
 
     CBehavior();
 
+    // Calls OnUpdate and keeps its result for GetStatus.
+    int Run() { return m_UpdateResult = OnUpdate(); }
+
     CBehavior(CBehavior const&) = delete;
     CBehavior& operator=(CBehavior const&) = delete;
 
@@ -143,8 +138,10 @@ protected:
     float m_DeltaTime;
     IBehaviorManager* m_BehaviorMgr;
     SystemManager* m_SysMgr;
-    // BehaviorStateFlags.
-    unsigned char m_StateFlags;
+    // The behavior ends at its next OnUpdate.
+    bool m_DisengageRequested = false;
+    // The behavior carries out a directive.
+    bool m_DirectiveAccepted = false;
 
 public:
     void ReleaseDirectiveTarget();

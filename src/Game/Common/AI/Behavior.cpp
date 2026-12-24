@@ -44,7 +44,8 @@ float Behavior_GetProjectedThrottle(IObjInspect const* obj, float value, ThrustE
 // Retail: 0x062d21c0
 void CBehavior::ReleaseDirectiveTarget()
 {
-    m_StateFlags = (unsigned char)((m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
+    m_DirectiveAccepted = false;
+    m_DisengageRequested = true;
 }
 
 // Retail: 0x062e5af0
@@ -204,7 +205,6 @@ Transform const* Behavior_GetTransform(IObjInspect const* node)
 // Retail: 0x062d2020
 CBehavior::CBehavior()
     : m_BehaviorMgr(nullptr)
-    , m_StateFlags(0)
 {
     m_OwnerContext = nullptr;
     m_SysMgr = nullptr;
@@ -222,14 +222,14 @@ void CBehavior::SetObjectDB(IObjDB* objectDB)
 // Retail: 0x062c2f50
 void CBehavior::CancelNotify()
 {
-    m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+    m_DirectiveAccepted = false;
 }
 
 // Retail: 0x062d20d0
 void CBehavior::OnEngage()
 {
     m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
-    m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
+    m_DisengageRequested = false;
     m_DeltaTime = 0.0f;
 }
 

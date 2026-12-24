@@ -134,7 +134,7 @@ int CGotoBehavior::OnEvaluateReadiness(float elapsedTime)
 {
     (void)elapsedTime;
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
-    if ((m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) != 0)
+    if (m_DirectiveAccepted)
         result = BEHAVIOR_READINESS_WEIGHTED;
     return result;
 }
@@ -213,10 +213,10 @@ int CGotoBehavior::Update()
 
 int CGotoBehavior::RunTick()
 {
-    if ((m_StateFlags & BEHAVIOR_FLAG_DISENGAGE_REQUESTED) != 0)
+    if (m_DisengageRequested)
         return BEHAVIOR_UPDATE_FINISHED;
 
-    if (m_OwnerContext == nullptr || (m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) == 0)
+    if (m_OwnerContext == nullptr || !m_DirectiveAccepted)
         return BEHAVIOR_UPDATE_ABORTED;
 
     AITarget* const self = &m_SysMgr->SelfTarget;
@@ -284,10 +284,10 @@ float CGotoBehavior::ChooseThrottle(AITarget* self) const
 // Returns result.
 int CGotoBehavior::EndGoto(int result)
 {
-    m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
+    m_DisengageRequested = true;
     m_Cruising = false;
     OnDisengage();
-    m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+    m_DirectiveAccepted = false;
     if (result == BEHAVIOR_UPDATE_FINISHED)
         m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, pub::AI::DIRECTIVE_RESULT_COMPLETED);
     else
@@ -333,9 +333,9 @@ bool CGotoBehavior::SteerTowardPoint(AITarget* self, float clearance)
 // Reports the end twice, and the first time leaves m_Cruising as it is.
 int CGotoBehavior::EndWithLostDestination(AITarget* self)
 {
-    m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
+    m_DisengageRequested = true;
     OnDisengage();
-    m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+    m_DirectiveAccepted = false;
     m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, pub::AI::DIRECTIVE_RESULT_FAILED);
 
     if (self->Iface->IsPlayer())
@@ -543,7 +543,7 @@ bool CGotoBehavior::WaitsForTether() const
 // Retail: 0x062fe670
 bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
-    m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
+    m_DisengageRequested = false;
     pub::AI::CDirectiveGotoOp const& op = *static_cast<pub::AI::CDirectiveGotoOp const*>(directiveOp);
     m_GotoOp = op;
     SystemManagerTimerTable const* const objDB = &m_SysMgr->Timers;
@@ -577,7 +577,7 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         m_ActiveTargetPos = m_Spline.P2;
         break;
     default:
-        m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+        m_DirectiveAccepted = false;
         return false;
     }
 
@@ -609,7 +609,7 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_ProxWatcher.Init(m_SysMgr, proxTarget,
                     proxNear, proxFar, proxRatio);
 
-    m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+    m_DirectiveAccepted = true;
     m_SteerAxisSet = false;
     return true;
 }
@@ -618,7 +618,7 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 bool CGotoBehavior::CopyGotoOp(pub::AI::CDirectiveGotoOp* out) const
 {
     *out = m_GotoOp;
-    return (m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) != 0;
+    return m_DirectiveAccepted;
 }
 
 // Helpers local to this file.

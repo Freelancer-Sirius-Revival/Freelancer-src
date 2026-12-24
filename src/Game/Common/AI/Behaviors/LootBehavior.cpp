@@ -356,7 +356,7 @@ int CLootBehavior::OnUpdate()
         m_Move.Commit();
         m_Face.SetWatchObject(loot);
         if (m_Face.Update(m_DeltaTime) == IDEA_RESULT_DONE && TractorActivate(sys, loot))
-            return BEHAVIOR_UPDATE_FINISHED;
+            return m_UpdateResult;
     }
     else
     {
@@ -375,9 +375,9 @@ bool CLootBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_TargetWatcher.Set(found);
     if (WatchedObject(m_TargetWatcher) != nullptr)
     {
-        m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+        m_DirectiveAccepted = true;
         return true;
     }
-    m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+    m_DirectiveAccepted = false;
     return false;
 }

@@ -155,7 +155,8 @@ void CLaunchBehavior::Disengage()
 
     SetAvoidanceAllowed(true);
 
-    m_StateFlags = (unsigned char)((m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
+    m_DirectiveAccepted = false;
+    m_DisengageRequested = true;
 
     m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_LAUNCH, pub::AI::DIRECTIVE_RESULT_COMPLETED);
 }
@@ -163,7 +164,7 @@ void CLaunchBehavior::Disengage()
 // Retail: 0x062cd910
 int CLaunchBehavior::SetModeFromFlags()
 {
-    BehaviorReadiness mode = (m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) ? BEHAVIOR_READINESS_SELECT : BEHAVIOR_READINESS_NOT_READY;
+    BehaviorReadiness mode = m_DirectiveAccepted ? BEHAVIOR_READINESS_SELECT : BEHAVIOR_READINESS_NOT_READY;
     if (m_UpdateResult == BEHAVIOR_UPDATE_FINISHED || m_UpdateResult == BEHAVIOR_UPDATE_ABORTED)
         mode = BEHAVIOR_READINESS_NOT_READY;
     return mode;
@@ -182,12 +183,12 @@ bool CLaunchBehavior::ApplyDirective(pub::AI::CDirectiveLaunchOp const* op)
 
     if (WatchedObject(m_TargetWatcher) != nullptr)
     {
-        m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+        m_DirectiveAccepted = true;
         m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
         return true;
     }
 
-    m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+    m_DirectiveAccepted = false;
     return false;
 }
 
@@ -330,7 +331,8 @@ int CLaunchBehavior::Update()
             return BEHAVIOR_UPDATE_BUSY;
         }
 
-        m_StateFlags = (unsigned char)((m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
+        m_DirectiveAccepted = false;
+        m_DisengageRequested = true;
         m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
     }
@@ -344,7 +346,8 @@ int CLaunchBehavior::Update()
             m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
             return BEHAVIOR_UPDATE_BUSY;
         }
-        m_StateFlags = (unsigned char)((m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
+        m_DirectiveAccepted = false;
+        m_DisengageRequested = true;
         m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
     }

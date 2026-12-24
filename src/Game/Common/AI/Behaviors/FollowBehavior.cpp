@@ -69,7 +69,7 @@ int CFollowBehavior::OnEvaluateReadiness(float elapsedTime)
 {
     (void)elapsedTime;
     IObjRW* const lead = WatchedObject(m_LeadWatcher);
-    if ((m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) == 0 || lead == nullptr)
+    if (!m_DirectiveAccepted || lead == nullptr)
     {
         return BEHAVIOR_READINESS_NOT_READY;
     }
@@ -121,7 +121,7 @@ bool CFollowBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
             m_SysMgr->FormationLeaders.SetFollowLeader(
                 WatchedObject(m_LeadWatcher));
 
-            m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+            m_DirectiveAccepted = true;
             return true;
         }
 
@@ -130,7 +130,7 @@ bool CFollowBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         m_EngageRange = op->EngageRange;
     }
 
-    m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+    m_DirectiveAccepted = false;
     return false;
 }
 

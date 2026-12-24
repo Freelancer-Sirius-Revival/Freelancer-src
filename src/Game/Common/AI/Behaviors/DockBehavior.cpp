@@ -130,7 +130,7 @@ CDockBehavior::~CDockBehavior()
 // Retail: 0x062c35c0
 int CDockBehavior::SetModeFromFlags()
 {
-    BehaviorReadiness mode = (m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) ? BEHAVIOR_READINESS_WEIGHTED : BEHAVIOR_READINESS_NOT_READY;
+    BehaviorReadiness mode = m_DirectiveAccepted ? BEHAVIOR_READINESS_WEIGHTED : BEHAVIOR_READINESS_NOT_READY;
     return mode;
 }
 
@@ -182,7 +182,7 @@ IObjRW* CDockBehavior::GetWatchedTarget() const
 // Retail: 0x062c3b70
 int CDockBehavior::Update()
 {
-    if (m_StateFlags & BEHAVIOR_FLAG_DISENGAGE_REQUESTED)
+    if (m_DisengageRequested)
     {
         m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
@@ -243,7 +243,7 @@ int CDockBehavior::Update()
 bool CDockBehavior::CopyDockOp(pub::AI::CDirectiveDockOp* out) const
 {
     *out = m_DockOp;
-    return (m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) != 0;
+    return m_DirectiveAccepted;
 }
 
 // The answer to the request. True keeps the callback.
@@ -318,7 +318,7 @@ bool CDockBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
     m_SplineMove.SetContext(m_OwnerContext, m_SysMgr, manager);
 
     m_MiddlePointOffset = {0.0f, 0.0f, 0.0f};
-    m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+    m_DirectiveAccepted = false;
 
     Vector hpPos;
     if (m_OwnerContext->GetHardpoint("hpmount", &hpPos, nullptr) != 0)
@@ -454,7 +454,7 @@ void CDockBehavior::Disengage()
             ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT;
         m_Move.SetStopStyle(stopStyle);
 
-        if ((m_StateFlags & BEHAVIOR_FLAG_DISENGAGE_REQUESTED) == 0)
+        if (!m_DisengageRequested)
         {
             m_TerminalType = TERM_NONE;
             m_HasAssignedPort = false;
@@ -822,15 +822,15 @@ void CDockBehavior::EnterState(DockState newState)
         m_DockWaitSeconds = 0.0f;
         return;
     case DOCK_STATE_DONE:
-        m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
+        m_DisengageRequested = true;
         Disengage();
-        m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+        m_DirectiveAccepted = false;
         m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_DOCK, pub::AI::DIRECTIVE_RESULT_COMPLETED);
         return;
     case DOCK_STATE_FAILED:
-        m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
+        m_DisengageRequested = true;
         Disengage();
-        m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+        m_DirectiveAccepted = false;
         m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_DOCK, pub::AI::DIRECTIVE_RESULT_FAILED);
         return;
     default:
@@ -890,7 +890,7 @@ int CDockBehavior::UpdateApproachTail()
     {
         CBehavior* const pilot = m_GotoPilot;
         pilot->SetDeltaTime(m_DeltaTime);
-        if (pilot->OnUpdate() != BEHAVIOR_UPDATE_FINISHED)
+        if (pilot->Run() != BEHAVIOR_UPDATE_FINISHED)
             return m_UpdateResult;
 
         if ((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0)
@@ -1242,7 +1242,8 @@ bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     IObjRW* const watched = WatchedObject(m_TargetWatcher);
     if (watched == nullptr)
     {
-        m_StateFlags = (unsigned char)((m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
+        m_DirectiveAccepted = false;
+        m_DisengageRequested = true;
         return true;
     }
 
@@ -1269,7 +1270,8 @@ bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     IObjRW* const prox = objDB->FindVerifiedObject((unsigned)m_DockOp.TetherObjectID);
     m_ProxWatcher.Init(m_SysMgr, prox, m_DockOp.TetherNearRange, m_DockOp.TetherFarRange,
                        m_DockOp.TetherCruiseRatio);
-    m_StateFlags = (unsigned char)((m_StateFlags & ~BEHAVIOR_FLAG_DISENGAGE_REQUESTED) | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+    m_DisengageRequested = false;
+    m_DirectiveAccepted = true;
     return true;
 }
 

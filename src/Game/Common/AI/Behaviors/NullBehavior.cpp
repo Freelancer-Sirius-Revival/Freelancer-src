@@ -6,23 +6,9 @@
 
 #include "NullBehavior.h"
 
-CNullBehavior::CNullBehavior()
-    : CBehavior()
-{
-}
-
-CNullBehavior::~CNullBehavior()
-{
-}
-
 // Retail: 0x062d76a0
 bool CNullBehavior::SetContext(IObjRW* /*owner*/, IBehaviorManager* /*manager*/,
                                SystemManager* /*sys*/)
 {
     return true;
-}
-
-int CNullBehavior::Update()
-{
-    return BEHAVIOR_UPDATE_FINISHED;
 }

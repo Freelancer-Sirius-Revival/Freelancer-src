@@ -126,7 +126,7 @@ bool CBaseFollowerBehavior::UpdatePlayerCatchUp(IObjRW* watched, int& outResult)
                 m_GotoDelegateActive = true;
             }
             m_GotoDelegate->SetDeltaTime(m_DeltaTime);
-            int const childResult = m_GotoDelegate->OnUpdate();
+            int const childResult = m_GotoDelegate->Run();
             if (childResult == BEHAVIOR_UPDATE_RUNNING || childResult == BEHAVIOR_UPDATE_BUSY)
             {
                 m_UpdateResult = childResult;
@@ -277,7 +277,7 @@ int CBaseFollowerBehavior::OnUpdate()
     if (m_DockDelegateActive && m_DockDelegate != nullptr)
     {
         m_DockDelegate->SetDeltaTime(m_DeltaTime);
-        int const childResult = m_DockDelegate->OnUpdate();
+        int const childResult = m_DockDelegate->Run();
         if (childResult == BEHAVIOR_UPDATE_RUNNING || childResult == BEHAVIOR_UPDATE_BUSY)
         {
             m_UpdateResult = childResult;

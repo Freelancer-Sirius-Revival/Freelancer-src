@@ -220,7 +220,7 @@ int CFleeBehavior::Perform()
     {
         m_FormationDelegate->OnEngage();
         m_FormationDelegate->SetDeltaTime(m_DeltaTime);
-        (void)m_FormationDelegate->OnUpdate();
+        (void)m_FormationDelegate->Run();
         m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
         return BEHAVIOR_UPDATE_RUNNING;
     }
@@ -229,7 +229,7 @@ int CFleeBehavior::Perform()
     {
         CBehavior* const delegate = (m_FleeDestType == CContentCallback::FLEE_DEST_DOCK) ? m_DockDelegate : m_GotoDelegate;
         delegate->SetDeltaTime(m_DeltaTime);
-        int const childResult = delegate->OnUpdate();
+        int const childResult = delegate->Run();
         if (childResult != BEHAVIOR_UPDATE_FINISHED && childResult != BEHAVIOR_UPDATE_ABORTED)
         {
             m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;

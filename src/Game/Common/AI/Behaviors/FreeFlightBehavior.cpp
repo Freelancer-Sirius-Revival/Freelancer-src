@@ -29,7 +29,7 @@ CFreeFlightBehavior::~CFreeFlightBehavior()
 void CFreeFlightBehavior::OnEngage()
 {
     CBehavior::OnEngage();
-    m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+    m_DirectiveAccepted = true;
     m_CruiseRangePending = true;
     m_Move.SetMaxThrustBearing(PI_FLOAT);
     m_ArrivalRange = 0.0f;
@@ -72,7 +72,8 @@ EvaluateResult CFreeFlightBehavior::Evaluate(unsigned int context)
 bool CFreeFlightBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     (void)directiveOp;
-    m_StateFlags = (unsigned char)((m_StateFlags & ~BEHAVIOR_FLAG_DISENGAGE_REQUESTED) | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+    m_DisengageRequested = false;
+    m_DirectiveAccepted = true;
     m_SteerAxis = {0.0f, 0.0f, 0.0f};
     m_UserThrottle = 0.0f;
     m_UserCruise = false;

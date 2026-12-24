@@ -6,17 +6,6 @@
 
 #include "IdleBehavior.h"
 
-// Retail: 0x062cd530
-CIdleBehavior::CIdleBehavior()
-    : CBehavior()
-    , m_Idle()
-{
-}
-
-CIdleBehavior::~CIdleBehavior()
-{
-}
-
 // Retail: 0x062cd590
 bool CIdleBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
@@ -26,42 +15,13 @@ bool CIdleBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
     return ok;
 }
 
-// Retail: 0x062cd5d0
-void CIdleBehavior::ResetTickState()
-{
-    CBehavior::OnEngage();
-}
-
-// Retail: 0x062cd5e0
-void CIdleBehavior::Disengage()
-{
-    CBehavior::OnDisengage();
-}
-
-// Retail: 0x062ce3c0
-int CIdleBehavior::SetModeFromFlags()
-{
-    return BEHAVIOR_READINESS_WEIGHTED;
-}
-
 // Retail: 0x062cd600
-int CIdleBehavior::Update()
+int CIdleBehavior::OnUpdate()
 {
     if (m_OwnerContext == nullptr)
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
-        return m_UpdateResult;
-    }
+        return BEHAVIOR_UPDATE_ABORTED;
 
     m_Idle.Update(m_DeltaTime);
 
-    m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
-    return m_UpdateResult;
-}
-
-// Retail: 0x062cd630
-bool CIdleBehavior::RequestFlag()
-{
-    m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
-    return true;
+    return BEHAVIOR_UPDATE_RUNNING;
 }
