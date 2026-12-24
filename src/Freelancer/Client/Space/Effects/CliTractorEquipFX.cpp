@@ -52,8 +52,6 @@ CCliTractorEquipFX::~CCliTractorEquipFX()
         m_OperatingEffect->Release();
     if (m_CompleteSound != nullptr)
         m_CompleteSound->Release();
-    m_OperatingCompanion.Clear();
-    m_BeamCompanion.Clear();
 }
 
 // Retail: 0x0052fa10

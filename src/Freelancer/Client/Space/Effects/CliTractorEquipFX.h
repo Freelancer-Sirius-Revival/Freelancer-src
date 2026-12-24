@@ -24,9 +24,9 @@ struct CCliTractorEquipFX : CClientEquip
     void DropLoot(unsigned lootID, int units);
 
 private:
-    EffectCompanion m_BeamCompanion = {}; // the beam
+    OwnedEffectCompanion m_BeamCompanion; // the beam
     // operating_effect while the tractor works
-    EffectCompanion m_OperatingCompanion = {};
+    OwnedEffectCompanion m_OperatingCompanion;
     EffectArch* m_OperatingEffect; // holds a reference
     // tractor_complete_snd, holds a reference
     Archetype::ISound* m_CompleteSound;

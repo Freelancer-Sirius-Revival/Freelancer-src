@@ -60,7 +60,6 @@ private:
 struct CCliLightEquipFX : CClientEquip
 {
     CCliLightEquipFX(CEquip* equip, CClientGameobj* host);
-    ~CCliLightEquipFX() override;
 
     void Notify(Event code, void* param) override;
     // Adds a new light to the effects of the host.
@@ -68,5 +67,5 @@ struct CCliLightEquipFX : CClientEquip
 
 private:
     // Only the effect is set.
-    EffectCompanion m_Companion = {};
+    OwnedEffectCompanion m_Companion;
 };
