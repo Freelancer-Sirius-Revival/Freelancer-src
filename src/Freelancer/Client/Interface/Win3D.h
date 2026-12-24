@@ -68,7 +68,7 @@ struct Win3DMouseEvent
     Win3DMouseAction Action;
 };
 
-// Messages between windows. Some panels pass them on to SetProperty with the same number.
+// Messages between windows.
 enum Win3DMessage : unsigned
 {
     // A button was clicked; value is its command.

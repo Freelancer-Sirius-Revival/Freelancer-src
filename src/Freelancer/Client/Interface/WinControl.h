@@ -132,8 +132,6 @@ enum WinSharedProperty
     WIN_PROP_COLOUR = 0x33,
     // value != 0 draws a disabled control too.
     WIN_PROP_DRAW_INACTIVE = 0x34,
-    // Closes a NeuroNet panel without a call of its close callback.
-    WIN_PROP_CLOSE_FROM_OUTSIDE = 0x4e,
     WIN_PROP_BLINK = 0x51,         // value != 0
     WIN_PROP_HIGHLIGHTED = 0x52,   // value != 0 shows the look under the mouse
 };
@@ -155,12 +153,10 @@ enum WinControlNotify
     WIN_NOTIFY_RELEASE = 0x29,
     WIN_NOTIFY_CAPTURED_LEAVE = 0x2a,  // the mouse left the pressed button
     WIN_NOTIFY_CAPTURED_ENTER = 0x2b,  // the mouse came back to it
-    WIN_NOTIFY_HIGHLIGHT = 0x2c,      // show the look under the mouse
-    WIN_NOTIFY_UNHIGHLIGHT = 0x2d,    // end it
-    // CNNToggleButtonControl: extra = the new state. The number is that of
-    // BUTTON_TOGGLE_PROP_SET_STATE.
-    WIN_NOTIFY_TOGGLED = 0x30,
-    WIN_NOTIFY_SCROLL_VALUE = 0x3e,    // extra = the new value
+    WIN_NOTIFY_HIGHLIGHT = 0x2c,      // the control shows the look under the mouse
+    WIN_NOTIFY_UNHIGHLIGHT = 0x2d,    // it has ended
+    WIN_NOTIFY_TOGGLED = 0x30,        // CNNToggleButtonControl: value != 0 for the second state
+    WIN_NOTIFY_SCROLL_VALUE = 0x3e,    // value = the new value
     WIN_NOTIFY_EDIT_CHANGED = 0x45,    // CNNEditControl: value = the text, null when it is empty
     WIN_NOTIFY_TEXT_HOVER = 0x46,      // CNNTextControl
     // Asked before the tool tip of the control is shown. Non-zero suppresses it.
@@ -276,10 +272,10 @@ public:
     virtual void PostDraw();
     virtual void GetAttachOrientation(Matrix* outOrientation);
     virtual void GetAttachPosition(Vector* outPosition);
-    // Sets or gets a property. msg decides what value and extra are. The classes without an
-    // OnControlNotify of their own also receive the notifications of their children here.
+    // Sets or gets a property. msg decides what value and extra are.
     virtual intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra);
-    // A child tells what has happened to it. value and the result depend on the event.
+    // A child tells what has happened to it. value depends on the event. The result counts only
+    // for WIN_NOTIFY_DOUBLE_CLICK and WIN_NOTIFY_TOOL_TIP.
     virtual intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value);
     // The NavBar closes the window of a service: repair, ship dealer, news or job board.
     virtual void CloseFromOutside();

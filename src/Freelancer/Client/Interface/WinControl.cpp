@@ -507,14 +507,14 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t value, uintptr_t /*extra*/)
     }
 }
 
-intptr_t CWinControl::OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value)
+intptr_t CWinControl::OnControlNotify(WinControlNotify /*event*/, CWinControl* /*sender*/,
+                                      uintptr_t /*value*/)
 {
-    return SetProperty(event, reinterpret_cast<uintptr_t>(sender), value);
+    return 0;
 }
 
 void CWinControl::CloseFromOutside()
 {
-    SetProperty(WIN_PROP_CLOSE_FROM_OUTSIDE, 0, 0);
 }
 
 intptr_t CWinControl::TellParent(WinControlNotify event, uintptr_t value)
