@@ -20,19 +20,6 @@
 #include <new>
 #include <ostream>
 
-// The base of CREATESHIP and CREATESOLAR. Both payloads start with an RPCCreateObjectWire.
-class CRPCCreateObjectPacket : public CDAPacket
-{
-protected:
-    explicit CRPCCreateObjectPacket(unsigned int packetID) : CDAPacket(packetID) {}
-public:
-    ~CRPCCreateObjectPacket() override = 0;
-};
-
-inline CRPCCreateObjectPacket::~CRPCCreateObjectPacket()
-{
-}
-
 // The base of the two packets with a CharacterID.
 class CRPCCharacterIDPacket : public CDAPacket
 {
@@ -221,36 +208,14 @@ class CDAPDamageSpaceObj : public CLocalPacket<FLPACKET_SERVER_DAMAGEOBJECT, Pay
 
 using CServerDestroyObjectPacket = CLocalPacket<FLPACKET_SERVER_DESTROYOBJECT, ServerDestroyObjectInfo>;
 
-class CServerCreateShipPacket : public CRPCCreateObjectPacket
-{
-public:
-    CServerCreateShipPacket() : CRPCCreateObjectPacket(FLPACKET_SERVER_CREATESHIP) {}
-    ~CServerCreateShipPacket() override
-    {
-        if (Wire.DisplayName != nullptr)
-        {
-            ::operator delete(Wire.DisplayName);
-        }
-        if (Wire.NameBBuffer != nullptr)
-        {
-            ::operator delete(Wire.NameBBuffer);
-        }
-        if (Wire.NameABuffer != nullptr)
-        {
-            ::operator delete(Wire.NameABuffer);
-        }
-    }
-    PayloadServerCreateShip Wire{};
-};
+using CServerCreateShipPacket = CLocalPacket<FLPACKET_SERVER_CREATESHIP, PayloadServerCreateShip>;
 
 using CServerRequestReturnedPacket = CLocalPacket<FLPACKET_SERVER_REQUEST_RETURNED, PayloadServerRequestReturned>;
 
-class CDAPCharacterInfo : public CDAPacket
+class CDAPCharacterInfo : public CLocalPacket<FLPACKET_SERVER_CHARACTERINFO, PayloadServerCharacterInfo>
 {
 public:
-    CDAPCharacterInfo() : CDAPacket(FLPACKET_SERVER_CHARACTERINFO) {}
     void Dump(std::ostream& out) const override;
-    PayloadServerCharacterInfo Wire{};
 };
 
 class CServerLaunchPacket : public CLocalPacket<FLPACKET_SERVER_LAUNCH, ServerLaunchInfo>
@@ -387,23 +352,7 @@ using CServerSetMissionFailuresPacket = CLocalPacket<FLPACKET_SERVER_SETMISSIONF
 
 using CServerBurnFusePacket = CLocalPacket<FLPACKET_SERVER_BURNFUSE, ServerBurnFuseInfo>;
 
-class CServerCreateSolarPacket : public CRPCCreateObjectPacket
-{
-public:
-    CServerCreateSolarPacket() : CRPCCreateObjectPacket(FLPACKET_SERVER_CREATESOLAR) {}
-    ~CServerCreateSolarPacket() override
-    {
-        if (Wire.NameBBuffer != nullptr)
-        {
-            ::operator delete(Wire.NameBBuffer);
-        }
-        if (Wire.NameABuffer != nullptr)
-        {
-            ::operator delete(Wire.NameABuffer);
-        }
-    }
-    PayloadServerCreateSolar Wire{};
-};
+using CServerCreateSolarPacket = CLocalPacket<FLPACKET_SERVER_CREATESOLAR, PayloadServerCreateSolar>;
 
 using CServerSetCollisionGroupsPacket = CLocalPacket<FLPACKET_SERVER_SETCOLLISIONGROUPS, std::list<CollisionGroupDesc>>;
 

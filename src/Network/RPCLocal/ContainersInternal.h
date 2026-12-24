@@ -48,14 +48,9 @@ struct RPCCreateObjectWire
     int IDCount = 0;
     unsigned int IDs[COSTUME_ACCESSORY_CAPACITY] = {};
     unsigned int VoiceID = 0;
-    float PosX = 0.0f;
-    float PosY = 0.0f;
-    float PosZ = 0.0f;
-    float OrientW = 1.0f;
-    float OrientX = 0.0f;
-    float OrientY = 0.0f;
-    float OrientZ = 0.0f;
-    unsigned int HitPts = 0;
+    Vector Position = {};
+    Quaternion Orientation = {};
+    int HitPts = 0;
     unsigned int LoadoutID = 0;
     RPCEquipWireList Equipment;
     std::list<CollisionGroupDesc> CollisionGroups;
@@ -69,17 +64,6 @@ void RPCCreateObjectHeaderRead(CEqObjCreateInfo& dest, const RPCCreateObjectWire
 
 // One character of CHARACTERINFO, the list of the character selection.
 
-struct RPCCostumeWire
-{
-    unsigned int Head = 0;
-    unsigned int Body = 0;
-    unsigned int LeftHand = 0;
-    unsigned int RightHand = 0;
-    // Limited to 0..COSTUME_ACCESSORY_CAPACITY.
-    int Count = 0;
-    unsigned int IDs[COSTUME_ACCESSORY_CAPACITY] = {};
-};
-
 struct RPCCharacterInfoWireRecord
 {
     CharacterID CharID;
@@ -92,20 +76,20 @@ struct RPCCharacterInfoWireRecord
     unsigned int TimestampLow = 0;
     unsigned int TimestampHigh = 0;
     unsigned int ShipArchetype = 0;
-    unsigned int Money = 0;
+    int Money = 0;
     unsigned int SystemID = 0;
     unsigned int BaseID = 0;
     unsigned int LocationID = 0;
     unsigned int VoiceID = 0;
     unsigned int Rank = 0;
     float HullStatus = 0.0f;
-    unsigned int NumKills = 0;
-    unsigned int NumMissionFailures = 0;
-    unsigned int NumMissionSuccesses = 0;
+    int NumKills = 0;
+    int NumMissionFailures = 0;
+    int NumMissionSuccesses = 0;
     RPCEquipWireList Equipment;       // every item with its hardpoint name and Mission
     std::list<CollisionGroupDesc> CollisionGroups;
-    RPCCostumeWire ComCostume;
-    RPCCostumeWire BaseCostume;
+    Costume ComCostume{};
+    Costume BaseCostume{};
 };
 
 void RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord& wire,

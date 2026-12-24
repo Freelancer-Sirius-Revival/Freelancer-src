@@ -234,10 +234,8 @@ struct PayloadServerCreateSolar
     RPCCreateObjectWire Header;
     unsigned char Destructible;
     unsigned char MarkedBy;
-    unsigned int NameASize;
-    void* NameABuffer;
-    unsigned int NameBSize;
-    void* NameBBuffer;
+    std::vector<unsigned char> NameA;     // a flat FmtStr, like NameB
+    std::vector<unsigned char> NameB;
     unsigned int Affiliation;
     float Attitude;
 };
@@ -257,12 +255,9 @@ struct PayloadServerCreateShip
     unsigned short GroupNameID;
     unsigned char ReputationRank;
     unsigned short GroupID;
-    unsigned int NameASize;
-    void* NameABuffer;
-    unsigned int NameBSize;
-    void* NameBBuffer;
-    unsigned int DisplayNameLength;
-    wchar_t* DisplayName;           // owned by the packet
+    std::vector<unsigned char> NameA;     // a flat FmtStr, like NameB
+    std::vector<unsigned char> NameB;
+    std::wstring DisplayName;
     unsigned int Affiliation;
     float Attitude;
     unsigned char MarkedBy;

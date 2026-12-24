@@ -768,27 +768,23 @@ void DeliverSendComm(const CServerSendCommPacket& packet, IClient* client,
 // Names and reputation are sent only in multiplayer.
 void Fill(CServerCreateSolarPacket& packet, const CSolarCreateInfo& info)
 {
-    PayloadServerCreateSolar* wire =
-        &packet.Wire;
-    RPCCreateObjectHeaderWrite(wire->Header, info);
-    wire->Destructible = info.Destructible;
-    wire->MarkedBy = info.MarkedBy;
+    PayloadServerCreateSolar& wire = packet.Wire;
+    RPCCreateObjectHeaderWrite(wire.Header, info);
+    wire.Destructible = info.Destructible;
+    wire.MarkedBy = info.MarkedBy;
     if (SinglePlayer())
     {
         return;
     }
-    Reputation::Vibe::GetAffiliation(wire->Header.VibeGroupID,
-                                     wire->Affiliation, false);
-    Reputation::Vibe::AttitudeTowards(wire->Header.VibeGroupID,
-                                      info.VibeOtherGroupID,
-                                      wire->Attitude);
+    Reputation::Vibe::GetAffiliation(wire.Header.VibeGroupID, wire.Affiliation, false);
+    Reputation::Vibe::AttitudeTowards(wire.Header.VibeGroupID, info.VibeOtherGroupID, wire.Attitude);
     FmtStr nameA;
     FmtStr nameB;
     wchar_t const* displayName = nullptr;
-    Reputation::Vibe::GetName(wire->Header.VibeGroupID, nameA, nameB, displayName);
+    Reputation::Vibe::GetName(wire.Header.VibeGroupID, nameA, nameB, displayName);
     // The display name is not sent, unlike in CREATESHIP.
-    wire->NameABuffer = RPCFlattenFmtStr(nameA, wire->NameASize);
-    wire->NameBBuffer = RPCFlattenFmtStr(nameB, wire->NameBSize);
+    wire.NameA = RPCFlattenFmtStr(nameA);
+    wire.NameB = RPCFlattenFmtStr(nameB);
 }
 
 // Helpers local to this file.
@@ -798,24 +794,21 @@ namespace
 void DeliverCreateSolar(const CServerCreateSolarPacket& packet, IClient* client,
                         IChatClient*)
 {
-    const PayloadServerCreateSolar* wire =
-        &packet.Wire;
+    const PayloadServerCreateSolar& wire = packet.Wire;
     CSolarCreateInfo info;
-    RPCCreateObjectHeaderRead(info, wire->Header);
-    info.Destructible = wire->Destructible != 0;
-    info.MarkedBy = wire->MarkedBy != 0;
+    RPCCreateObjectHeaderRead(info, wire.Header);
+    info.Destructible = wire.Destructible != 0;
+    info.MarkedBy = wire.MarkedBy != 0;
     if (!SinglePlayer())
     {
         FmtStr nameA;
         FmtStr nameB;
-        RPCUnflattenFmtStr(nameA, wire->NameABuffer, wire->NameASize);
-        RPCUnflattenFmtStr(nameB, wire->NameBBuffer, wire->NameBSize);
-        Reputation::Vibe::EnsureExists(wire->Header.VibeGroupID);
-        Reputation::Vibe::SetName(wire->Header.VibeGroupID, nameA, nameB, nullptr);
-        Reputation::Vibe::SetAffiliation(wire->Header.VibeGroupID,
-                                         wire->Affiliation, false);
-        Reputation::Vibe::SetAttitudeTowardsPlayer(wire->Header.VibeGroupID,
-                                                   wire->Attitude);
+        RPCUnflattenFmtStr(nameA, wire.NameA);
+        RPCUnflattenFmtStr(nameB, wire.NameB);
+        Reputation::Vibe::EnsureExists(wire.Header.VibeGroupID);
+        Reputation::Vibe::SetName(wire.Header.VibeGroupID, nameA, nameB, nullptr);
+        Reputation::Vibe::SetAffiliation(wire.Header.VibeGroupID, wire.Affiliation, false);
+        Reputation::Vibe::SetAttitudeTowardsPlayer(wire.Header.VibeGroupID, wire.Attitude);
     }
     client->SendServerCreateSolar(LOCAL_CLIENT_ID, info);
 }
@@ -824,18 +817,17 @@ void DeliverCreateSolar(const CServerCreateSolarPacket& packet, IClient* client,
 // Names and reputation are sent only in multiplayer.
 void Fill(CServerCreateShipPacket& packet, const CShipCreateInfo& info)
 {
-    PayloadServerCreateShip* wire =
-        &packet.Wire;
-    RPCCreateObjectHeaderWrite(wire->Header, info);
-    wire->UsingTradelane = info.UsingTradelane;
-    wire->Velocity = info.Velocity;
-    wire->AngularVelocity = info.AngularVelocity;
-    wire->Throttle = info.Throttle;
-    wire->OwnerPlayer = info.OwnerPlayer;
-    wire->GroupNameID = (unsigned short)info.GroupNameID;
-    wire->ReputationRank = (unsigned char)info.ReputationRank;
-    wire->GroupID = (unsigned short)info.GroupID;
-    wire->MarkedBy = info.MarkedBy;
+    PayloadServerCreateShip& wire = packet.Wire;
+    RPCCreateObjectHeaderWrite(wire.Header, info);
+    wire.UsingTradelane = info.UsingTradelane;
+    wire.Velocity = info.Velocity;
+    wire.AngularVelocity = info.AngularVelocity;
+    wire.Throttle = info.Throttle;
+    wire.OwnerPlayer = info.OwnerPlayer;
+    wire.GroupNameID = (unsigned short)info.GroupNameID;
+    wire.ReputationRank = (unsigned char)info.ReputationRank;
+    wire.GroupID = (unsigned short)info.GroupID;
+    wire.MarkedBy = info.MarkedBy;
     if (SinglePlayer())
     {
         return;
@@ -843,36 +835,19 @@ void Fill(CServerCreateShipPacket& packet, const CShipCreateInfo& info)
     FmtStr nameA;
     FmtStr nameB;
     wchar_t const* displayName = nullptr;
-    Reputation::Vibe::GetName(wire->Header.VibeGroupID, nameA, nameB, displayName);
+    Reputation::Vibe::GetName(wire.Header.VibeGroupID, nameA, nameB, displayName);
     // A display name takes the place of the two FmtStrs.
-    unsigned int displayLength = 0;
-    if (displayName != nullptr)
+    if (displayName != nullptr && displayName[0] != L'\0')
     {
-        while (displayName[displayLength] != L'\0')
-        {
-            ++displayLength;
-        }
-    }
-    if (displayLength == 0)
-    {
-        wire->NameABuffer = RPCFlattenFmtStr(nameA, wire->NameASize);
-        wire->NameBBuffer = RPCFlattenFmtStr(nameB, wire->NameBSize);
+        wire.DisplayName = displayName;
     }
     else
     {
-        wchar_t* copy = static_cast<wchar_t*>(::operator new((displayLength + 1) * sizeof(wchar_t)));
-        for (unsigned int i = 0; i <= displayLength; ++i)
-        {
-            copy[i] = displayName[i];
-        }
-        wire->DisplayNameLength = displayLength;
-        wire->DisplayName = copy;
+        wire.NameA = RPCFlattenFmtStr(nameA);
+        wire.NameB = RPCFlattenFmtStr(nameB);
     }
-    Reputation::Vibe::GetAffiliation(wire->Header.VibeGroupID,
-                                     wire->Affiliation, false);
-    Reputation::Vibe::AttitudeTowards(wire->Header.VibeGroupID,
-                                      info.VibeOtherGroupID,
-                                      wire->Attitude);
+    Reputation::Vibe::GetAffiliation(wire.Header.VibeGroupID, wire.Affiliation, false);
+    Reputation::Vibe::AttitudeTowards(wire.Header.VibeGroupID, info.VibeOtherGroupID, wire.Attitude);
 }
 
 // Helpers local to this file.
@@ -883,32 +858,29 @@ namespace
 void DeliverCreateShip(const CServerCreateShipPacket& packet, IClient* client,
                        IChatClient*)
 {
-    const PayloadServerCreateShip* wire =
-        &packet.Wire;
+    const PayloadServerCreateShip& wire = packet.Wire;
     CShipCreateInfo info;
-    RPCCreateObjectHeaderRead(info, wire->Header);
-    info.UsingTradelane = wire->UsingTradelane != 0;
-    info.OwnerPlayer = wire->OwnerPlayer;
-    info.GroupID = (unsigned int)wire->GroupID;
-    info.GroupNameID = (unsigned int)wire->GroupNameID;
-    info.ReputationRank = (unsigned int)wire->ReputationRank;
-    info.Throttle = wire->Throttle;
-    info.AngularVelocity = wire->AngularVelocity;
-    info.Velocity = wire->Velocity;
-    info.MarkedBy = wire->MarkedBy != 0;
+    RPCCreateObjectHeaderRead(info, wire.Header);
+    info.UsingTradelane = wire.UsingTradelane != 0;
+    info.OwnerPlayer = wire.OwnerPlayer;
+    info.GroupID = (unsigned int)wire.GroupID;
+    info.GroupNameID = (unsigned int)wire.GroupNameID;
+    info.ReputationRank = (unsigned int)wire.ReputationRank;
+    info.Throttle = wire.Throttle;
+    info.AngularVelocity = wire.AngularVelocity;
+    info.Velocity = wire.Velocity;
+    info.MarkedBy = wire.MarkedBy != 0;
     if (!SinglePlayer())
     {
         FmtStr nameA;
         FmtStr nameB;
-        RPCUnflattenFmtStr(nameA, wire->NameABuffer, wire->NameASize);
-        RPCUnflattenFmtStr(nameB, wire->NameBBuffer, wire->NameBSize);
-        Reputation::Vibe::EnsureExists(wire->Header.VibeGroupID);
-        Reputation::Vibe::SetName(wire->Header.VibeGroupID, nameA, nameB,
-                                  wire->DisplayName);
-        Reputation::Vibe::SetAffiliation(wire->Header.VibeGroupID,
-                                         wire->Affiliation, false);
-        Reputation::Vibe::SetAttitudeTowardsPlayer(wire->Header.VibeGroupID,
-                                                   wire->Attitude);
+        RPCUnflattenFmtStr(nameA, wire.NameA);
+        RPCUnflattenFmtStr(nameB, wire.NameB);
+        Reputation::Vibe::EnsureExists(wire.Header.VibeGroupID);
+        Reputation::Vibe::SetName(wire.Header.VibeGroupID, nameA, nameB,
+                                  wire.DisplayName.empty() ? nullptr : wire.DisplayName.c_str());
+        Reputation::Vibe::SetAffiliation(wire.Header.VibeGroupID, wire.Affiliation, false);
+        Reputation::Vibe::SetAttitudeTowardsPlayer(wire.Header.VibeGroupID, wire.Attitude);
     }
     client->SendServerCreateShip(LOCAL_CLIENT_ID, info);
 }
@@ -916,8 +888,7 @@ void DeliverCreateShip(const CServerCreateShipPacket& packet, IClient* client,
 
 void Fill(CDAPCharacterInfo& packet, const CharacterSet& characters)
 {
-    PayloadServerCharacterInfo* wire =
-        &packet.Wire;
+    PayloadServerCharacterInfo& wire = packet.Wire;
     // A null entry sends the entry before it again; null entries at the start are left out.
     const CharacterSet::CharacterInfo* previous = nullptr;
     for (const MetaNode<CharacterSet::CharacterInfo>* node = characters.Characters.GetHead();
@@ -932,26 +903,26 @@ void Fill(CDAPCharacterInfo& packet, const CharacterSet& characters)
                 continue;
             }
         }
-        wire->Records.emplace_back();
-        RPCCharacterInfoRecordToWire(wire->Records.back(), *record);
+        wire.Records.emplace_back();
+        RPCCharacterInfoRecordToWire(wire.Records.back(), *record);
         previous = record;
     }
-    wire->SaveFailureCount = characters.SaveFailureCount;
+    wire.SaveFailureCount = characters.SaveFailureCount;
 }
 
 // The packet must not be null, unlike in RPCHandleDamageObject.
 bool RPCHandleCharacterInfo(const CDAPCharacterInfo* packet, IClient* client, unsigned int clientID)
 {
-    const PayloadServerCharacterInfo* wire = &packet->Wire;
+    const PayloadServerCharacterInfo& wire = packet->Wire;
     // set owns the records and deletes them after the call.
     CharacterSet set;
-    for (const RPCCharacterInfoWireRecord& source : wire->Records)
+    for (const RPCCharacterInfoWireRecord& source : wire.Records)
     {
         CharacterSet::CharacterInfo* record = new CharacterSet::CharacterInfo();
         RPCCharacterInfoRecordFromWire(*record, source);
         set.Characters.Append(record);
     }
-    set.SaveFailureCount = wire->SaveFailureCount;
+    set.SaveFailureCount = wire.SaveFailureCount;
     client->SendServerCharacterInfo(clientID, set);
     return true;
 }
