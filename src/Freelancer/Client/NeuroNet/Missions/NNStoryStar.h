@@ -5,9 +5,6 @@
 
 #pragma once
 
-// g_StoryStarHistory is the content of the log. g_StoryStarPending are the objectives that wait for
-// the banner.
-
 #include "Interface/Controls/ButtonMover.h"
 #include "Interface/WinControl.h"
 
@@ -33,8 +30,8 @@ public:
     // The objective is also kept for a repeat, except for IDS_NO_LAST_OBJECTIVE.
     void ShowFrontObjective();
 
-    // Call it when the objective of the banner has been removed from g_StoryStarPending. The banner
-    // then ends without removing another one.
+    // Call it when the objective of the banner has been removed from the pending ones. The
+    // banner then ends without removing another one.
     void ForgetObjective() { m_KeepQueue = true; }
 
 private:
@@ -128,21 +125,8 @@ public:
     bool Create(CWin3D* newParent, void* data) override;
 };
 
-// Newest first.
-extern std::list<FmtStr> g_StoryStarHistory;
-// The next one first.
-extern std::list<FmtStr> g_StoryStarPending;
-// For StoryStarRequeueLastObjective.
-extern FmtStr g_StoryStarLastObjective;
-extern bool g_StoryStarHasLastObjective;
 // Null while the window is closed.
 extern CMissionObjectiveWindow* g_MissionObjectiveWindow;
-// Null while the window is closed.
-extern CNNStoryStar* g_NNStoryStar;
-// Seconds without a banner.
-extern float g_StoryStarIdleTime;
-// A new rank that was not announced yet, 0 for none.
-extern int g_StoryStarRankUp;
 
 void StoryStarSetRankUp(int rank);
 void StoryStarForgetLastObjective();

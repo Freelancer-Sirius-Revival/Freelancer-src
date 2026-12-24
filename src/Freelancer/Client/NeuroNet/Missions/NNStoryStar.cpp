@@ -52,14 +52,7 @@
 #include <string.h>
 #include <wchar.h>
 
-std::list<FmtStr> g_StoryStarHistory;
-std::list<FmtStr> g_StoryStarPending;
-FmtStr g_StoryStarLastObjective;
-bool g_StoryStarHasLastObjective = false;
 CMissionObjectiveWindow* g_MissionObjectiveWindow = nullptr;
-CNNStoryStar* g_NNStoryStar = nullptr;
-float g_StoryStarIdleTime = 0.0f;
-int g_StoryStarRankUp = 0;
 
 CWinfactory<CNNStoryStar> g_NNStoryStarFactory("NeuroNetStoryStar");
 CWinfactory<CMissionObjectiveWindow> g_MissionObjectiveWindowFactory("MissionObjectiveWindow");
@@ -68,6 +61,25 @@ CWinfactory<CMissionLogMoveFromNNWindow> g_MissionLogMoveFromNNWindowFactory("Mi
 
 namespace
 {
+    struct StoryStarState
+    {
+        // The content of the log, newest first.
+        std::list<FmtStr> History;
+        // The objectives that wait for the banner, the next one first.
+        std::list<FmtStr> Pending;
+        // For StoryStarRequeueLastObjective.
+        FmtStr LastObjective;
+        bool HasLastObjective = false;
+        // Seconds without a banner.
+        float IdleTime = 0.0f;
+        // A new rank that was not announced yet, 0 for none.
+        int RankUp = 0;
+    };
+
+    StoryStarState s_StoryStar;
+    // Null while the window is closed.
+    CNNStoryStar* s_StoryStarWindow = nullptr;
+
     char const STORY_STAR_FRAME_MESH[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
     char const STORY_STAR_CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
     char const STORY_STAR_ICON_MESH[] = "interface\\NeuroNet\\icons\\NN_storystar.3db";
@@ -109,7 +121,7 @@ namespace
 
     void ClearPendingObjectives()
     {
-        g_StoryStarPending.clear();
+        s_StoryStar.Pending.clear();
         if (g_MissionObjectiveWindow != nullptr)
             g_MissionObjectiveWindow->ForgetObjective();
     }
@@ -128,26 +140,26 @@ namespace
 // Retail: 0x004b9b20
 void StoryStarSetRankUp(int rank)
 {
-    g_StoryStarRankUp = rank;
+    s_StoryStar.RankUp = rank;
 }
 
 // Retail: 0x004b9b30
 void StoryStarForgetLastObjective()
 {
-    g_StoryStarHasLastObjective = false;
+    s_StoryStar.HasLastObjective = false;
 }
 
 // Retail: 0x004b9b40
 void StoryStarRequeueLastObjective()
 {
     // The banner would show it a second time.
-    if (!g_StoryStarHasLastObjective)
+    if (!s_StoryStar.HasLastObjective)
         return;
-    if (g_StoryStarPending.size() != 0)
+    if (s_StoryStar.Pending.size() != 0)
         return;
     if (Win3DFindByName("MissionObjectiveWindow") != nullptr)
         return;
-    g_StoryStarPending.push_back(g_StoryStarLastObjective);
+    s_StoryStar.Pending.push_back(s_StoryStar.LastObjective);
 }
 
 // Retail: 0x004b9bb0
@@ -155,8 +167,8 @@ void StoryStarReset()
 {
     if (!g_NNStoryStarKeepPending)
     {
-        g_StoryStarPending.clear();
-        g_StoryStarHasLastObjective = false;
+        s_StoryStar.Pending.clear();
+        s_StoryStar.HasLastObjective = false;
     }
     if (g_MissionObjectiveWindow != nullptr)
     {
@@ -216,10 +228,10 @@ namespace
         SetLetterboxTarget(0.0f, 3.0f);
         SetClientMouseCursorDrawFlag(true);
         MouseSetCursor("Arrow", false);
-        if (g_NNStoryStar != nullptr)
+        if (s_StoryStarWindow != nullptr)
         {
-            CWin3D::Reparent(g_NNStoryStar, nullptr);
-            CWin3D::DeleteTree(g_NNStoryStar);
+            CWin3D::Reparent(s_StoryStarWindow, nullptr);
+            CWin3D::DeleteTree(s_StoryStarWindow);
             g_NNMainButton->ResetPanel();
         }
         g_NNMainButton->SetForceMissionLog(true);
@@ -268,8 +280,8 @@ void StoryStarPushPending(FmtStr const* text)
 {
     if (text->GetMadLibID() == IDS_DEFERRED_OBJECTIVE)
     {
-        g_StoryStarLastObjective = *text;
-        g_StoryStarHasLastObjective = true;
+        s_StoryStar.LastObjective = *text;
+        s_StoryStar.HasLastObjective = true;
         return;
     }
 
@@ -278,12 +290,12 @@ void StoryStarPushPending(FmtStr const* text)
         ClearPendingObjectives();
 
     FmtStr const* previous = nullptr;
-    if (g_StoryStarPending.size() != 0)
-        previous = &g_StoryStarPending.back();
+    if (s_StoryStar.Pending.size() != 0)
+        previous = &s_StoryStar.Pending.back();
 
-    g_StoryStarPending.push_back(*text);
+    s_StoryStar.Pending.push_back(*text);
     KnowledgeMapRevealFmtStr(text);
-    FmtStr* const added = &g_StoryStarPending.back();
+    FmtStr* const added = &s_StoryStar.Pending.back();
     StoryStarResolveIDs(added);
 
     // The same text twice in a row is shown once.
@@ -292,7 +304,7 @@ void StoryStarPushPending(FmtStr const* text)
     FormatFmtStrMadLib(added, g_NNTextScratchB, g_NNTextScratchCapacity, true);
     FormatFmtStrMadLib(previous, g_NNTextScratchA, g_NNTextScratchCapacity, true);
     if (wcscmp(g_NNTextScratchB, g_NNTextScratchA) == 0)
-        g_StoryStarPending.pop_back();
+        s_StoryStar.Pending.pop_back();
 }
 
 // Removes the objectives. The local server gets the remaining log lines again, oldest first.
@@ -302,20 +314,20 @@ void StoryStarPruneHistory()
     if (SinglePlayer())
         StoryStarSendMissionLog(0, nullptr);
 
-    std::list<FmtStr>::iterator it = g_StoryStarHistory.begin();
-    while (it != g_StoryStarHistory.end())
+    std::list<FmtStr>::iterator it = s_StoryStar.History.begin();
+    while (it != s_StoryStar.History.end())
     {
         FormatFmtStrMadLib(&*it, g_NNTextScratchB, g_NNTextScratchCapacity, true);
         if (g_NNTextScratchB[0] != LOG_LINE_MARKER)
-            it = g_StoryStarHistory.erase(it);
+            it = s_StoryStar.History.erase(it);
         else
             ++it;
     }
 
-    if (SinglePlayer() && !g_StoryStarHistory.empty())
+    if (SinglePlayer() && !s_StoryStar.History.empty())
     {
-        std::list<FmtStr>::reverse_iterator back = g_StoryStarHistory.rbegin();
-        for (; back != g_StoryStarHistory.rend(); ++back)
+        std::list<FmtStr>::reverse_iterator back = s_StoryStar.History.rbegin();
+        for (; back != s_StoryStar.History.rend(); ++back)
         {
             FmtStr const* const entry = &*back;
             FormatFmtStrMadLib(entry, g_NNTextScratchB, g_NNTextScratchCapacity, true);
@@ -323,8 +335,8 @@ void StoryStarPruneHistory()
         }
     }
 
-    if (g_MissionObjectiveWindow != nullptr && g_StoryStarPending.size() != 0 &&
-        g_StoryStarPending.front().GetMadLibID() != IDS_RANK_UP)
+    if (g_MissionObjectiveWindow != nullptr && s_StoryStar.Pending.size() != 0 &&
+        s_StoryStar.Pending.front().GetMadLibID() != IDS_RANK_UP)
     {
         CWin3D::Reparent(g_MissionObjectiveWindow, nullptr);
         CWin3D::DeleteTree(g_MissionObjectiveWindow);
@@ -341,13 +353,13 @@ void StoryStarAddHistory(FmtStr const* text)
         return;
 
     // The note that an objective will follow is replaced by the objective.
-    if (g_StoryStarHistory.size() != 0 && g_StoryStarHistory.front().GetMadLibID() == IDS_DEFERRED_OBJECTIVE)
-        g_StoryStarHistory.erase(g_StoryStarHistory.begin());
+    if (s_StoryStar.History.size() != 0 && s_StoryStar.History.front().GetMadLibID() == IDS_DEFERRED_OBJECTIVE)
+        s_StoryStar.History.erase(s_StoryStar.History.begin());
 
     FmtStr const* newest = nullptr;
-    if (g_StoryStarHistory.size() != 0)
+    if (s_StoryStar.History.size() != 0)
     {
-        for (FmtStr& entry : g_StoryStarHistory)
+        for (FmtStr& entry : s_StoryStar.History)
         {
             FormatFmtStrMadLib(&entry, g_NNTextScratchA, g_NNTextScratchCapacity, true);
             if (g_NNTextScratchA[0] != LOG_LINE_MARKER)
@@ -358,8 +370,8 @@ void StoryStarAddHistory(FmtStr const* text)
         }
     }
 
-    g_StoryStarHistory.push_front(*text);
-    FmtStr* const added = &g_StoryStarHistory.front();
+    s_StoryStar.History.push_front(*text);
+    FmtStr* const added = &s_StoryStar.History.front();
     StoryStarResolveIDs(added);
 
     if (newest != nullptr)
@@ -368,7 +380,7 @@ void StoryStarAddHistory(FmtStr const* text)
         FormatFmtStrMadLib(newest, g_NNTextScratchA, g_NNTextScratchCapacity, true);
         if (wcscmp(g_NNTextScratchB, g_NNTextScratchA) == 0)
         {
-            g_StoryStarHistory.pop_front();
+            s_StoryStar.History.pop_front();
             return;
         }
     }
@@ -380,13 +392,13 @@ void StoryStarAddHistory(FmtStr const* text)
 // Retail: 0x004ba430
 void StoryStarLoadHistory(unsigned char* data, int size)
 {
-    while (g_StoryStarHistory.begin() != g_StoryStarHistory.end())
-        g_StoryStarHistory.erase(g_StoryStarHistory.begin());
+    while (s_StoryStar.History.begin() != s_StoryStar.History.end())
+        s_StoryStar.History.erase(s_StoryStar.History.begin());
 
     if (!g_NNStoryStarKeepPending)
     {
         ClearPendingObjectives();
-        g_StoryStarHasLastObjective = false;
+        s_StoryStar.HasLastObjective = false;
     }
 
     // All entries must fit into size, otherwise nothing is loaded.
@@ -414,7 +426,7 @@ void StoryStarLoadHistory(unsigned char* data, int size)
     {
         FmtStr record;
         ExtractMissionLogData(&record, cursor, remaining);
-        g_StoryStarHistory.push_back(record);
+        s_StoryStar.History.push_back(record);
         --count;
     } while (count != 0);
 }
@@ -492,13 +504,13 @@ void StoryStarTick()
     if ((g_NNArrivalText != nullptr && g_NNArrivalText->IsCaptionVisible()) ||
         g_MissionObjectiveWindow != nullptr)
     {
-        g_StoryStarIdleTime = 0.0f;
+        s_StoryStar.IdleTime = 0.0f;
         return;
     }
 
-    if (g_StoryStarPending.size() == 0 && g_StoryStarRankUp == 0)
+    if (s_StoryStar.Pending.size() == 0 && s_StoryStar.RankUp == 0)
     {
-        g_StoryStarIdleTime = (float)(GetClientFrameTimeCapped() + g_StoryStarIdleTime);
+        s_StoryStar.IdleTime = (float)(GetClientFrameTimeCapped() + s_StoryStar.IdleTime);
         return;
     }
 
@@ -524,20 +536,20 @@ void StoryStarTick()
         return;
 
     // A new rank comes before the objectives.
-    if (g_StoryStarRankUp != 0)
+    if (s_StoryStar.RankUp != 0)
     {
         FmtStr rankUp;
         rankUp.BeginMadLib(IDS_RANK_UP);
-        rankUp.AppendInt((unsigned)g_StoryStarRankUp);
-        g_StoryStarRankUp = 0;
-        g_StoryStarPending.push_front(rankUp);
-        StoryStarResolveIDs(&g_StoryStarPending.front());
+        rankUp.AppendInt((unsigned)s_StoryStar.RankUp);
+        s_StoryStar.RankUp = 0;
+        s_StoryStar.Pending.push_front(rankUp);
+        StoryStarResolveIDs(&s_StoryStar.Pending.front());
         PlayOrRewindUISoundSlot(UI_SOUND_GAIN_LEVEL);
     }
 
     CWin3D* const window = WinFactoryCreate("MissionObjectiveWindow", "MissionObjectiveWindow",
                                            nullptr, nullptr);
-    g_StoryStarIdleTime = 0.0f;
+    s_StoryStar.IdleTime = 0.0f;
     if (window == nullptr)
         return;
     static_cast<CMissionObjectiveWindow*>(window)->ShowFrontObjective();
@@ -559,7 +571,7 @@ CMissionObjectiveWindow::~CMissionObjectiveWindow()
 {
     // After the last banner the icon flies to the mission log button.
     g_MissionObjectiveWindow = nullptr;
-    if (g_StoryStarPending.size() == 0 && Win3DFindByName("MissionLogMoveToNNWindow") == nullptr)
+    if (s_StoryStar.Pending.size() == 0 && Win3DFindByName("MissionLogMoveToNNWindow") == nullptr)
     {
         WinFactoryCreate("MissionLogMoveToNNWindow", "MissionLogMoveToNNWindow", nullptr, nullptr);
     }
@@ -577,10 +589,10 @@ bool CMissionObjectiveWindow::Create(CWin3D* newParent, void* data)
     FontString* const font = m_Text->GetFontString();
     font->EnableMultiLine();
 
-    if (g_StoryStarPending.front().GetMadLibID() != IDS_RANK_UP)
+    if (s_StoryStar.Pending.front().GetMadLibID() != IDS_RANK_UP)
         PlayOrRewindUISoundSlot(UI_SOUND_NEW_STORY_STAR);
 
-    if (g_StoryStarIdleTime > ICON_RETURN_IDLE_SECONDS &&
+    if (s_StoryStar.IdleTime > ICON_RETURN_IDLE_SECONDS &&
         Win3DFindByName("MissionLogMoveFromNNWindow") == nullptr)
     {
         WinFactoryCreate("MissionLogMoveFromNNWindow", "MissionLogMoveFromNNWindow", nullptr,
@@ -600,7 +612,7 @@ void CMissionObjectiveWindow::Update()
         if (m_FadingIn)
             return;
         if (!m_KeepQueue)
-            g_StoryStarPending.pop_front();
+            s_StoryStar.Pending.pop_front();
         CWin3D::DeleteTree(this);
         return;
     }
@@ -656,7 +668,7 @@ void CMissionObjectiveWindow::Update()
         if (m_Elapsed > BANNER_FADE_SECONDS)
         {
             if (!m_KeepQueue)
-                g_StoryStarPending.pop_front();
+                s_StoryStar.Pending.pop_front();
             CWin3D::DeleteTree(this);
             return;
         }
@@ -679,14 +691,14 @@ void CMissionObjectiveWindow::Draw()
 // Retail: 0x004bb6b0
 void CMissionObjectiveWindow::ShowFrontObjective()
 {
-    if (g_StoryStarPending.size() == 0)
+    if (s_StoryStar.Pending.size() == 0)
         return;
 
-    FmtStr const* const front = &g_StoryStarPending.front();
+    FmtStr const* const front = &s_StoryStar.Pending.front();
     if (front->GetMadLibID() != IDS_NO_LAST_OBJECTIVE)
     {
-        g_StoryStarLastObjective = *front;
-        g_StoryStarHasLastObjective = true;
+        s_StoryStar.LastObjective = *front;
+        s_StoryStar.HasLastObjective = true;
     }
 
     FormatFmtStrMadLib(front, g_NNTextScratchA, g_NNTextScratchCapacity, false);
@@ -728,13 +740,13 @@ CNNStoryStar::CNNStoryStar()
     , m_PendingScrollY(-1)
     , m_PausedGame(false)
 {
-    g_NNStoryStar = this;
+    s_StoryStarWindow = this;
 }
 
 // Retail: 0x004bb780
 CNNStoryStar::~CNNStoryStar()
 {
-    g_NNStoryStar = nullptr;
+    s_StoryStarWindow = nullptr;
     g_NNKeepPanelOpen = false;
     if (m_PausedGame)
     {
@@ -1033,8 +1045,8 @@ void CNNStoryStar::RebuildHistoryText()
     RenderDisplayList rdl;
     rdl.Append(CStyleNode(TEXT_STYLE_BODY));
 
-    m_HistoryShownCount = (int)g_StoryStarHistory.size();
-    if (g_StoryStarHistory.size() == 0)
+    m_HistoryShownCount = (int)s_StoryStar.History.size();
+    if (s_StoryStar.History.size() == 0)
     {
         LoadIDsIntoRdl(IDS_NO_MISSION_INFORMATION, rdl);
     }
@@ -1042,7 +1054,7 @@ void CNNStoryStar::RebuildHistoryText()
     {
         bool anyShown = false;
         bool currentFound = false;
-        for (FmtStr& entry : g_StoryStarHistory)
+        for (FmtStr& entry : s_StoryStar.History)
         {
             FormatFmtStrMadLib(&entry, g_NNTextScratchB, g_NNTextScratchCapacity, true);
             wchar_t const* text = g_NNTextScratchB;
@@ -1166,7 +1178,7 @@ void CNNStoryStar::Draw()
 void CNNStoryStar::Update()
 {
     CWin3D::Update();
-    if (m_HistoryShownCount != (int)g_StoryStarHistory.size())
+    if (m_HistoryShownCount != (int)s_StoryStar.History.size())
         RebuildHistoryText();
 }
 
