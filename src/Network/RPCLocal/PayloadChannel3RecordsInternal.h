@@ -6,14 +6,15 @@
 
 #pragma once
 
+#include "Server/Controller.h"
 #include "Server/IServerTypes.h"
 
 // The session id is never in the packet; the receiver uses that of the pump.
 
 struct PayloadClientReqRemoveItem
 {
-    unsigned int EquipID;
-    unsigned int Count;
+    unsigned short EquipID;
+    int Count;
 };
 
 struct PayloadClientScanCargo
@@ -50,21 +51,21 @@ struct PayloadClientCommComplete
     unsigned int SenderID;
     unsigned int ReceiverID;
     unsigned int MsgID;
-    unsigned int Result;          // CommResult
+    CommResult Result;
 };
 
 // REQUESTBASEINFO and REQUESTLOCATIONINFO.
 struct PayloadClientInfoRequest
 {
     unsigned int ID;              // base or location
-    unsigned char Full;
+    bool Full;
 };
 
 struct PayloadClientMissionResponse
 {
     unsigned int OfferID;
-    unsigned int OfferKind;       // pub::Controller::MissionOfferKind
-    unsigned char Accepted;
+    pub::Controller::MissionOfferKind OfferKind;
+    bool Accepted;
 };
 
 struct PayloadClientReqAddItem
@@ -159,28 +160,29 @@ struct PayloadClientDbgConsole
     char Text[128];
 };
 
-// REQUEST_EVENT.
+// REQUEST_EVENT. The event type is cut to a byte.
 struct PayloadClientRequestEvent
 {
     unsigned char EventType;      // RequestEventType
     unsigned int ShipID;
     unsigned int TargetID;
     unsigned int SecondID;
-    unsigned char Flag;          // the noTimeout argument
+    bool NoTimeout;
 };
 
+// REQUEST_CANCEL. The event type and the last argument are cut to a byte.
 struct PayloadClientRequestCancel
 {
     unsigned char EventType;      // RequestEventType
     unsigned int ShipID;
     unsigned int TargetID;
-    // The low byte of the fourth argument of IServer::RequestCancel. Nothing reads it.
-    unsigned char UnusedValue;
+    unsigned char UnusedValue;    // nothing reads it
 };
 
+// REQINVINCIBILITY. The reason is cut to a byte.
 struct PayloadClientInvincibility
 {
     unsigned int ShipID;
+    bool Invincible;
     unsigned char Reason;         // InvincibilityReason
-    unsigned char Invincible;
 };

@@ -72,18 +72,6 @@ namespace
     }
 } // namespace
 
-void Fill(CClientRequestBaseInfoPacket& packet, unsigned int baseID, bool full)
-{
-    packet.Wire.ID = baseID;
-    packet.Wire.Full = (unsigned char)(full ? 1 : 0);
-}
-
-void Fill(CClientRequestLocationInfoPacket& packet, unsigned int locationID, bool full)
-{
-    packet.Wire.ID = locationID;
-    packet.Wire.Full = (unsigned char)(full ? 1 : 0);
-}
-
 // Helpers local to this file.
 namespace
 {
@@ -91,25 +79,16 @@ namespace
                                 IServer* server, unsigned int sessionID)
     {
         const PayloadClientInfoRequest& wire = packet.Wire;
-        server->BaseInfoRequest(wire.ID, sessionID, wire.Full != 0);
+        server->BaseInfoRequest(wire.ID, sessionID, wire.Full);
     }
 
     void DeliverLocationInfoRequest(const CClientRequestLocationInfoPacket& packet,
                                     IServer* server, unsigned int sessionID)
     {
         const PayloadClientInfoRequest& wire = packet.Wire;
-        server->LocationInfoRequest(wire.ID, sessionID, wire.Full != 0);
+        server->LocationInfoRequest(wire.ID, sessionID, wire.Full);
     }
 } // namespace
-
-void Fill(CClientMissionResponsePacket& packet, unsigned int offerID,
-          pub::Controller::MissionOfferKind offerKind, bool accepted)
-{
-    PayloadClientMissionResponse& wire = packet.Wire;
-    wire.OfferID = offerID;
-    wire.OfferKind = (unsigned int)offerKind;
-    wire.Accepted = accepted ? 1 : 0;
-}
 
 // Helpers local to this file.
 namespace
@@ -118,8 +97,7 @@ namespace
                                 IServer* server, unsigned int sessionID)
     {
         const PayloadClientMissionResponse& wire = packet.Wire;
-        server->MissionResponse(wire.OfferID, (pub::Controller::MissionOfferKind)wire.OfferKind,
-                                wire.Accepted != 0, sessionID);
+        server->MissionResponse(wire.OfferID, wire.OfferKind, wire.Accepted, sessionID);
     }
 } // namespace
 
@@ -169,12 +147,6 @@ namespace
     }
 } // namespace
 
-void Fill(CClientRequestRemoveItemPacket& packet, unsigned short equipID, int count)
-{
-    packet.Wire.EquipID = equipID;
-    packet.Wire.Count = (unsigned int)count;
-}
-
 // Helpers local to this file.
 namespace
 {
@@ -182,7 +154,7 @@ namespace
                               IServer* server, unsigned int sessionID)
     {
         const PayloadClientReqRemoveItem& wire = packet.Wire;
-        server->ReqRemoveItem((unsigned short)wire.EquipID, (int)wire.Count, sessionID);
+        server->ReqRemoveItem(wire.EquipID, wire.Count, sessionID);
     }
 } // namespace
 
@@ -206,17 +178,6 @@ namespace
         server->SaveGame(packet.Wire.CharID, description, sessionID);
     }
 } // namespace
-
-void Fill(CClientMineAsteroidPacket& packet, unsigned int systemID, const Vector& position,
-          unsigned int lootID, unsigned int secondaryLoot, unsigned int quantity)
-{
-    PayloadClientMineAsteroid& wire = packet.Wire;
-    wire.SystemID = systemID;
-    wire.Position = position;
-    wire.LootID = lootID;
-    wire.SecondaryLoot = secondaryLoot;
-    wire.Quantity = quantity;
-}
 
 // Helpers local to this file.
 namespace
@@ -248,45 +209,16 @@ namespace
     }
 } // namespace
 
-void Fill(CClientCargoScanPacket& packet, unsigned int scannerID, unsigned int targetID)
-{
-    packet.Wire.ScannerID = scannerID;
-    packet.Wire.TargetID = targetID;
-}
-
 // Helpers local to this file.
 namespace
 {
     void DeliverSPScanCargo(const CClientCargoScanPacket& packet, IServer* server,
                             unsigned int sessionID)
     {
-        const PayloadClientScanCargo* wire =
-            &packet.Wire;
-        server->SPScanCargo(wire->ScannerID, wire->TargetID, sessionID);
+        const PayloadClientScanCargo& wire = packet.Wire;
+        server->SPScanCargo(wire.ScannerID, wire.TargetID, sessionID);
     }
 } // namespace
-
-// The event type and the last argument are cut to a byte.
-void Fill(CClientRequestEventPacket& packet, RequestEventType eventType, unsigned int shipID, unsigned int targetID,
-          unsigned int secondID, bool noTimeout)
-{
-    PayloadClientRequestEvent& wire = packet.Wire;
-    wire.EventType = (unsigned char)eventType;
-    wire.ShipID = shipID;
-    wire.TargetID = targetID;
-    wire.SecondID = secondID;
-    wire.Flag = noTimeout ? 1 : 0;
-}
-
-void Fill(CClientRequestCancelPacket& packet, RequestEventType eventType, unsigned int shipID, unsigned int targetID,
-          unsigned long unusedValue)
-{
-    PayloadClientRequestCancel& wire = packet.Wire;
-    wire.EventType = (unsigned char)eventType;
-    wire.ShipID = shipID;
-    wire.TargetID = targetID;
-    wire.UnusedValue = (unsigned char)unusedValue;
-}
 
 // Helpers local to this file.
 namespace
@@ -296,7 +228,7 @@ namespace
     {
         const PayloadClientRequestEvent& wire = packet.Wire;
         server->RequestEvent((RequestEventType)wire.EventType, wire.ShipID, wire.TargetID, wire.SecondID,
-                             wire.Flag == 1, sessionID);
+                             wire.NoTimeout, sessionID);
     }
 
     void DeliverRequestCancel(const CClientRequestCancelPacket& packet,
@@ -304,19 +236,9 @@ namespace
     {
         const PayloadClientRequestCancel& wire = packet.Wire;
         server->RequestCancel((RequestEventType)wire.EventType, wire.ShipID, wire.TargetID,
-                              (unsigned long)wire.UnusedValue, sessionID);
+                              wire.UnusedValue, sessionID);
     }
 } // namespace
-
-void Fill(CClientCommCompletePacket& packet, unsigned int senderID, unsigned int receiverID,
-          unsigned int msgID, CommResult result)
-{
-    PayloadClientCommComplete& wire = packet.Wire;
-    wire.SenderID = senderID;
-    wire.ReceiverID = receiverID;
-    wire.MsgID = msgID;
-    wire.Result = (unsigned int)result;
-}
 
 // Helpers local to this file.
 namespace
@@ -325,21 +247,9 @@ namespace
                              unsigned int)
     {
         const PayloadClientCommComplete& wire = packet.Wire;
-        server->CommComplete(wire.SenderID, wire.ReceiverID, wire.MsgID, (CommResult)wire.Result);
+        server->CommComplete(wire.SenderID, wire.ReceiverID, wire.MsgID, wire.Result);
     }
 } // namespace
-
-void Fill(CClientLaunchCompletePacket& packet, unsigned int baseObjID, unsigned int shipID)
-{
-    packet.Wire.BaseObjID = baseObjID;
-    packet.Wire.ShipID = shipID;
-}
-
-void Fill(CClientJumpInCompletePacket& packet, unsigned int systemID, unsigned int shipID)
-{
-    packet.Wire.SystemID = systemID;
-    packet.Wire.ShipID = shipID;
-}
 
 // Helpers local to this file.
 namespace
@@ -359,14 +269,6 @@ namespace
     }
 } // namespace
 
-void Fill(CClientHailPacket& packet, unsigned int shipID, unsigned int targetID, unsigned int systemID)
-{
-    PayloadClientHail& wire = packet.Wire;
-    wire.ShipID = shipID;
-    wire.TargetID = targetID;
-    wire.SystemID = systemID;
-}
-
 // Helpers local to this file.
 namespace
 {
@@ -377,15 +279,6 @@ namespace
     }
 } // namespace
 
-void Fill(CClientRequestInvincibilityPacket& packet, unsigned int shipID, bool invincible,
-          InvincibilityReason reason)
-{
-    PayloadClientInvincibility& wire = packet.Wire;
-    wire.ShipID = shipID;
-    wire.Reason = (unsigned char)reason;
-    wire.Invincible = invincible ? 1 : 0;
-}
-
 // Helpers local to this file.
 namespace
 {
@@ -393,8 +286,8 @@ namespace
                                        IServer* server, unsigned int sessionID)
     {
         const PayloadClientInvincibility& wire = packet.Wire;
-        server->SPRequestInvincibility(wire.ShipID, wire.Invincible != 0,
-                                       (InvincibilityReason)wire.Reason, sessionID);
+        server->SPRequestInvincibility(wire.ShipID, wire.Invincible, (InvincibilityReason)wire.Reason,
+                                       sessionID);
     }
 
     // The debug packets have no sender. One that arrives is only logged.

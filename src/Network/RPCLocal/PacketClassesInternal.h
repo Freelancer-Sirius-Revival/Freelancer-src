@@ -702,15 +702,7 @@ using CClientRequestChangeCashPacket = CLocalPacket<FLPACKET_CLIENT_REQCHANGECAS
 
 using CClientRequestSetCashPacket = CLocalPacket<FLPACKET_CLIENT_REQSETCASH, int>;
 
-class CClientRequestRemoveItemPacket : public CDAPacket
-{
-public:
-    CClientRequestRemoveItemPacket() : CDAPacket(FLPACKET_CLIENT_REQREMOVEITEM)
-    {
-        Wire.Count = UNSET_REMOVE_ITEM_COUNT;
-    }
-    PayloadClientReqRemoveItem Wire{};
-};
+using CClientRequestRemoveItemPacket = CLocalPacket<FLPACKET_CLIENT_REQREMOVEITEM, PayloadClientReqRemoveItem>;
 
 class CClientRequestModifyItemPacket : public CDAPacket
 {

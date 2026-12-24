@@ -10,37 +10,20 @@
 
 #include <list>
 
-// The packets that carry one argument itself, a record or a number, use the general Fill of CLocalPacket.
+// The packets that carry one argument itself, a record or a number, use the general Fill of
+// CLocalPacket. So do those with a PayloadClient record of several arguments; IServerImpl makes
+// the record.
 
 inline void Fill(CRPCCharacterIDPacket& packet, const CharacterID& charID)
 {
     packet.Wire = charID;
 }
 
-void Fill(CClientRequestBaseInfoPacket& packet, unsigned int baseID, bool full);
-void Fill(CClientRequestLocationInfoPacket& packet, unsigned int locationID, bool full);
-void Fill(CClientMissionResponsePacket& packet, unsigned int offerID,
-          pub::Controller::MissionOfferKind offerKind, bool accepted);
 void Fill(CClientRequestAddItemPacket& packet, unsigned int archID, const char* hardpoint, int count,
           float health, bool mounted);
 void Fill(CClientRequestModifyItemPacket& packet, unsigned short equipID, const char* hardpoint,
           int count, float health, bool mounted);
-void Fill(CClientRequestRemoveItemPacket& packet, unsigned short equipID, int count);
 void Fill(CClientSaveGamePacket& packet, const CharacterID& charID, const wchar_t* description);
-void Fill(CClientMineAsteroidPacket& packet, unsigned int systemID, const Vector& position,
-          unsigned int lootID, unsigned int secondaryLoot, unsigned int quantity);
 void Fill(CClientTradeResponsePacket& packet, const unsigned char* data, int size);
-void Fill(CClientCargoScanPacket& packet, unsigned int scannerID, unsigned int targetID);
-void Fill(CClientRequestEventPacket& packet, RequestEventType eventType, unsigned int shipID, unsigned int targetID,
-          unsigned int secondID, bool noTimeout);
-void Fill(CClientRequestCancelPacket& packet, RequestEventType eventType, unsigned int shipID, unsigned int targetID,
-          unsigned long unusedValue);
-void Fill(CClientCommCompletePacket& packet, unsigned int senderID, unsigned int receiverID,
-          unsigned int msgID, CommResult result);
-void Fill(CClientLaunchCompletePacket& packet, unsigned int baseObjID, unsigned int shipID);
-void Fill(CClientJumpInCompletePacket& packet, unsigned int systemID, unsigned int shipID);
-void Fill(CClientHailPacket& packet, unsigned int shipID, unsigned int targetID, unsigned int systemID);
-void Fill(CClientRequestInvincibilityPacket& packet, unsigned int shipID, bool invincible,
-          InvincibilityReason reason);
 void Fill(CClientRequestEquipmentPacket& packet, const EquipDescList& equipment);
 void Fill(CClientRequestCargoPacket& packet, const EquipDescList& cargo);
