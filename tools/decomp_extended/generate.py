@@ -391,7 +391,7 @@ def range_text(key):
     if key.type == "enum":
         return "one of " + ", ".join(key.names)
     if key.type == "flags":
-        return "any of " + ", ".join(key.names) + ", separated by commas, or nothing"
+        return "any of " + ", ".join(key.names) + ", separated by commas, or an empty value"
     if key.type == "int list":
         count = "" if key.capacity is None else "%d " % key.capacity
         values = ("up to %svalues" if key.counted else "%svalues") % count

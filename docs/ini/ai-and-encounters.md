@@ -331,7 +331,7 @@ Define one section per possible formation. `EncounterFormation::ParseSection` pr
 | `formation_by_class` | id | empty | Same rule, mutually exclusive with `formation`. |
 | `behavior` | string | 0 | Exact (case-sensitive) words: `nothing` (1), `trade` (2), `patrol_path` (3), `wander` (4), `goto_guide` (5), `dock_guide` (6), `patrol_guide` (7). Any other non-empty text -> 1; absent -> 0. Parsed in [Guides.cpp](../../src/Game/Content/Guides/Guides.cpp). |
 | `arrival` | list of words | all places allowed | Resets the arrival mask to "none", then each word sets a place: `all`, `tradelane`, `object_all`, `object_docking_ring`, `object_capital`, `object_jump_gate`, `object_station`, `cruise`, `buzz`. A leading `-` makes that word clear instead of set (so it only matters after `all` or `object_all`). Unknown words are ignored; words are cut at 49 characters. |
-| `longevity` | int | 24 | |
+| `longevity` | int | 24 | Lifetime of the ships in seconds; an encounter ship starts with twice the value. -1: the ships do not expire. See [NPC lifetimes and despawning](../architecture/npc-population.md#npc-lifetimes-and-despawning). |
 | `allow_simultaneous_creation` | string | `true` | Exact lower-case `yes`/`true` -> true, `no`/`false` -> false, other text leaves the default. |
 | `zone_creation_distance` | int | 1500 | Stored as a double. |
 | `times_to_create` | `infinite` or int | infinite (-1) | Exact `infinite`, otherwise `atoi`. |
@@ -410,8 +410,8 @@ Read in [FactionProps.cpp](../../src/Game/Content/NPCs/FactionProps.cpp).
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `affiliation` | string | group 0 | Reputation group nickname of the faction. Also fetches the group's short name for the name tables. Not validated against the groups. |
-| `scan_announce` | bool | true | |
-| `scan_chance` | float | 1.0 | |
+| `scan_announce` | bool | true | A patrol of the faction announces a cargo scan by voice and reports when it found nothing. |
+| `scan_chance` | float | 1.0 | Probability (0 to 1) that a patrol of the faction scans the cargo of a ship it may scan. |
 | `scan_for_cargo` | string good nickname, int level | - | Repeatable. Value 0 is a good (hashed to an archetype id), value 1 is `0`, `1` or `2` (anything else is stored as 0). An identical pair is not added twice. |
 | `formation` | id, id | - | Repeatable map entry `CreateID(value 0) -> CreateID(value 1)`; a repeated key keeps its first value. |
 | `npc_ship` | id | - | Repeatable; an `[NPCShipArch]` nickname (section 6) the faction may fly. |
@@ -425,7 +425,7 @@ Read in [FactionProps.cpp](../../src/Game/Content/NPCs/FactionProps.cpp).
 | `nickname_plurality` | string | `singular` | `singular` or `plural`; other text leaves the default. |
 | `firstname_male`, `firstname_female`, `lastname`, `formation_desig`, `large_ship_names` | int first, [int last] | empty | Repeatable ranges of consecutive resource ids; a missing second value repeats the first. Each key keeps its own list; the counts add up. |
 | `firstname` | - | - | Recognised and ignored. |
-| `large_ship_desig` | int | 0 | |
+| `large_ship_desig` | int | 0 | Resource id of the word in the names of the faction's large ships, used with the ship type and a name from `large_ship_names`. |
 | `rank_desig` | 5 ints | 0 | Values 0–2 are the designation ids for three rank bands, values 3 and 4 the two rank thresholds (rank below threshold 3 uses designation 0, below threshold 4 designation 1, otherwise designation 2). |
 
 ### 5.2 `equipment\commodities_per_faction.ini` - `[FactionGood]`

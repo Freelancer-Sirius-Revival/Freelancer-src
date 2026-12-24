@@ -44,7 +44,7 @@ Source files: [DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp), [INIParser.cpp](../
 
 ### 1.1 The "numeric value" parser shared by the engine modules
 
-The modules turn a value into a number with one routine (here called the **retail integer**). It is applied to the text returned by `GetString`:
+The modules turn a value into a number with one routine (here called the **INI integer**). It is applied to the text returned by `GetString`:
 
 1. Take the longest prefix made only of the characters `0123456789truefalsynoxTRUEFALSYNOX+-` and cut the text there (if the prefix is empty nothing is cut).
 2. If the result equals (case-insensitive) `true` or `yes` the value is 1; `false` or `no` gives 0.
@@ -135,13 +135,13 @@ Read by `CTriMeshPlugin::Initialize` ([TriMesh.cpp](../../src/Engine/RendComp/Tr
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `Tristrips` | bool / retail integer | 1 | Non-zero keeps triangle-strip rendering enabled, 0 disables it. Value parsed as in 1.1. The key spelling in the code is `Tristrips`; the files in `bin\` write `tristrips` (matching is case-insensitive). |
+| `Tristrips` | bool / INI integer | 1 | Non-zero keeps triangle-strip rendering enabled, 0 disables it. Value parsed as in 1.1. The key spelling in the code is `Tristrips`; the files in `bin\` write `tristrips` (matching is case-insensitive). |
 
 ---
 
 ## 8. `[RenderPipeline]` (RP9, the Direct3D 9 pipeline)
 
-The section name is `RenderPipeline` unless `[System]` says `DirectX9 = OtherName` (section 5). The keys are those of the original RP8 (Direct3D 8) pipeline. All keys are read once in `CDirectX9::Startup` ([RP9.cpp](../../src/Engine/RP9/RP9.cpp)) with the retail integer parser (1.1) unless stated. The client starts the pipeline with `Pipeline->Startup(nullptr)`.
+The section name is `RenderPipeline` unless `[System]` says `DirectX9 = OtherName` (section 5). The keys are those of the original RP8 (Direct3D 8) pipeline. All keys are read once in `CDirectX9::Startup` ([RP9.cpp](../../src/Engine/RP9/RP9.cpp)) with the INI integer parser (1.1) unless stated. The client starts the pipeline with `Pipeline->Startup(nullptr)`.
 
 ### 8.1 Device creation and flags
 
@@ -177,7 +177,7 @@ Each value is stored in the pipeline-state slot of that id. When `TEXTURE_ALLOW_
 
 ### 8.3 Device ability overrides (honoured only when the key is present)
 
-These keys override the capabilities derived from the Direct3D device caps (and from the MGSDB database). Each is read **only if the key exists** in the section; absent keys leave the detected value untouched. The value is a retail integer. Table and ability index: [RP9.cpp](../../src/Engine/RP9/RP9.cpp).
+These keys override the capabilities derived from the Direct3D device caps (and from the MGSDB database). Each is read **only if the key exists** in the section; absent keys leave the detected value untouched. The value is a INI integer. Table and ability index: [RP9.cpp](../../src/Engine/RP9/RP9.cpp).
 
 `DEVICE_GEOMETRY` (4), `TEXTURE_SQUARE_ONLY` (5), `TEXTURE_MAX_WIDTH` (6), `TEXTURE_MAX_HEIGHT` (7), `TEXTURE_CUBEMAPS` (8), `DEPTH_BIAS` (9), `FOG_VERTEX` (10), `FOG_PIXEL` (11), `FOG_RANGE` (12), `FOG_W` (13), `RASTER_ANTIALIASEDGES` (14), `DEVICE_SUPPORT_LEVEL` (15), `TEXTURE_TRILINEAR` (16), `DEVICE_BAD_MODE` (17), `DEVICE_BAD_4444` (18). Meaning of the numbers beyond "0 = off / non-zero = on or a limit" is not validated.
 
@@ -206,7 +206,7 @@ Read by `CDirectX9::LoadFormatClasses`; the section is optional and not present 
 
 ## 9. `[SoundManager]` and `[AudioProperties]`
 
-Read in `CSoundManager::StartupDevice` ([SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp)). `DALib::Startup` passes `SOUND_FLAG_HW2D | SOUND_FLAG_HW3D | SOUND_FLAG_RIGHT_HANDED | SOUND_FLAG_ALG_LIGHT` (0x113) to `StartupDevice`, so the defaults below enable 2D and 3D hardware, select the `LIGHT` software algorithm and use right-handed coordinates. `useEAX`, `createAll2DInSoftware` and `useNoHW` start disabled. Integer keys use the retail integer parser (1.1).
+Read in `CSoundManager::StartupDevice` ([SoundManager.cpp](../../src/Engine/SoundManager/SoundManager.cpp)). `DALib::Startup` passes `SOUND_FLAG_HW2D | SOUND_FLAG_HW3D | SOUND_FLAG_RIGHT_HANDED | SOUND_FLAG_ALG_LIGHT` (0x113) to `StartupDevice`, so the defaults below enable 2D and 3D hardware, select the `LIGHT` software algorithm and use right-handed coordinates. `useEAX`, `createAll2DInSoftware` and `useNoHW` start disabled. Integer keys use the INI integer parser (1.1).
 
 ### 9.1 `[SoundManager]`
 
@@ -247,7 +247,7 @@ None of the numeric ranges are validated.
 
 ## 10. `[Alchemy]` (particle effects)
 
-Read by `ApplyAlchemyINIAndPools` ([AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp)) with the retail integer parser. The section is read when the Alchemy component starts and sizes the appearance pools.
+Read by `ApplyAlchemyINIAndPools` ([AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp)) with the INI integer parser. The section is read when the Alchemy component starts and sizes the appearance pools.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -267,7 +267,7 @@ Comments in the original file mention `Alchemy.maxVertices` / `Alchemy.maxIndice
 
 ## 11. `[Deformable]`
 
-Read by `CDeformable::InitializeFromDescriptor` ([Deformable.cpp](../../src/Engine/Deformable2/Deformable.cpp)) with the retail integer parser.
+Read by `CDeformable::InitializeFromDescriptor` ([Deformable.cpp](../../src/Engine/Deformable2/Deformable.cpp)) with the INI integer parser.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -310,7 +310,7 @@ Read by `CMaterialLibrary::ParseMaterialMap` ([MaterialLibrary.cpp](../../src/En
 
 ### 12.4 `[TextureLibrary]`
 
-Read in the `CTextureLibrary` startup ([TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp)) with the retail integer parser. A comment in the original `DACOM.INI` states that the client's `PerfOptions.ini` overrides these settings (see [client-ui-config.md](client-ui-config.md)).
+Read in the `CTextureLibrary` startup ([TextureLibrary.cpp](../../src/Engine/Shading/TextureLibrary.cpp)) with the INI integer parser. A comment in the original `DACOM.INI` states that the client's `PerfOptions.ini` overrides these settings (see [client-ui-config.md](client-ui-config.md)).
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
