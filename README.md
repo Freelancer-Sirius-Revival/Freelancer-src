@@ -89,7 +89,7 @@ other default settings are those of Freelancer: HD Edition. The differences are 
 - **Display and interface.** Direct3D 9, a borderless window at desktop resolution,
   widescreen cameras and interface changes. [Deviations](docs/deviations.md) lists each one
   and the settings that restore the [original defaults](docs/deviations.md#defaults-that-differ-from-the-original).
-- **Bug fixes.** The [fixes](docs/retail_bugs_fixed.md) are always active, except seven
+- **Bug fixes.** The [fixes](docs/retail_bugs_fixed.md) are always active, except nine
   [optional fixes](docs/deviations.md#optional-fixes) under `[Fixes]`. Some original bugs are
   [kept for compatibility](docs/retail_bugs_kept.md).
 - **Features of [Freelancer: HD Edition](docs/hd_edition.md)**, rebuilt in C++ without the
