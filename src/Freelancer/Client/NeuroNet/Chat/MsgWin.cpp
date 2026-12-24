@@ -124,14 +124,13 @@ void CMsgWin::Update()
 
     if (m_Snapshot != nullptr)
     {
-        ChatMessageStore* const store = g_ChatMessageStore;
-        if (store != nullptr)
+        if (g_Chat != nullptr)
         {
+            ChatMessageStore& store = g_Chat->Messages;
             int const ticks = (int)clock();
             int const nowMs = (ticks / 1000) * 1000;
-            if ((unsigned)(nowMs - store->LastClockMs) >
-                (unsigned)store->MaxAgeMs)
-                store->RebuildRecent();
+            if ((unsigned)(nowMs - store.LastClockMs) > (unsigned)store.MaxAgeMs)
+                store.RebuildRecent();
         }
         if (m_SnapshotGeneration != m_Snapshot->Generation)
             RefreshFromSnapshot();
@@ -162,7 +161,7 @@ void CMsgWin::RefreshFromSnapshot()
 // Retail: 0x0046b580
 void ChatCreateMsgWin()
 {
-    if (g_ChatMsgWin != nullptr || g_ChatRecentMessages == nullptr)
+    if (g_ChatMsgWin != nullptr || g_Chat == nullptr)
         return;
     g_ChatMsgWin = static_cast<CMsgWin*>(WinFactoryCreate("MsgWin", "MsgWin", nullptr, nullptr));
     if (g_ChatMsgWin != nullptr)
@@ -171,7 +170,7 @@ void ChatCreateMsgWin()
         g_ChatMsgWin->SetPosition(&position);
         g_ChatMsgWin->SetNormSize(MSG_WIN_DEFAULT_WIDTH, MSG_WIN_HEIGHT);
     }
-    g_ChatMsgWin->SetSnapshot(g_ChatRecentMessages);
+    g_ChatMsgWin->SetSnapshot(&g_Chat->Messages.Recent);
     g_ChatMsgWin->ShowAndActivate();
     g_ChatMsgWin->SetDrawFrame(false);
     g_ChatMsgWin->SetAlignMode(RICH_ALIGN_BOTTOM);

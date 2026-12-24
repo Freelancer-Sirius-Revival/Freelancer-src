@@ -27,7 +27,6 @@
 #include "Common/DecompExtended.h"
 
 #include <string.h>
-#include <string>
 #include <vector>
 
 CWinfactory<CChatTextInputDisplay> g_ChatTextInputDisplayFactory("ChatTextInputDisplay");
@@ -41,6 +40,8 @@ namespace
     ColorRGBA8 const COLOR_PLAYER = {0x3b, 0xbf, 0x1d, 0xff};
     ColorRGBA8 const COLOR_GROUP = {0xff, 0x7e, 0xfd, 0xff};
     ColorRGBA8 const COLOR_CONSOLE = {0x3b, 0xbf, 0x1d, 0xff};
+
+    char const CHAT_TEXTURE_LIBRARY[] = "Interface\\NeuroNet\\Chat\\chat.txm";
 
     wchar_t const TARGET_SPACE[] = L" ";
     wchar_t const TARGET_UNKNOWN[] = L" ????";
@@ -267,8 +268,8 @@ bool CChatTextInputDisplay::Create(CWin3D* newParent, void* /*Data*/)
     LoadIDsTextIntoRdl(IDS_CHAT_CONSOLE, m_PrefixConsole, L"DEBUG - console");
     LoadIDsTextIntoRdl(IDS_CHAT_UNIVERSE, m_PrefixUniverse, L"DEBUG - universe");
 
-    if (g_ChatChannelTable != nullptr)
-        m_Table = g_ChatChannelTable;
+    if (g_Chat != nullptr)
+        m_Table = &g_Chat->Channels;
     SetFixedStyle(true);
     SetTarget(CHAT_ID_SYSTEM);
     RebuildDisplay();
@@ -485,9 +486,7 @@ void CChatTextInputDisplay::Draw()
     {
         if (!m_Background.Loaded)
         {
-            std::string path = g_ChatImageRoot;
-            path.append("chat.txm");
-            m_Background.LibraryHandle = MiscUtilLoadTextureLibrary(path.c_str());
+            m_Background.LibraryHandle = MiscUtilLoadTextureLibrary(CHAT_TEXTURE_LIBRARY);
             NameKey const query = MakeNameKey(m_Background.Name.c_str());
             if (DALib::g_TextureLib->FindTextureByCRC(&query, &m_Background.TextureID) == 0)
                 m_Background.Loaded = true;

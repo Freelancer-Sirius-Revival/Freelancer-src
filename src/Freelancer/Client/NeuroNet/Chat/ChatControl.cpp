@@ -323,7 +323,8 @@ bool CChatControl::Create(CWin3D* newParent, void*)
         m_HistoryDisplay->SetAttachOffset(&attachOffset);
         m_HistoryDisplay->SetNormSize(s_ChatHistoryWidth, 0.335f);
         m_HistoryDisplay->SetAutoScrollbar(true);
-        m_HistoryDisplay->SetSnapshot(g_ChatAllMessages);
+        if (g_Chat != nullptr)
+            m_HistoryDisplay->SetSnapshot(&g_Chat->Messages.All);
         m_HistoryDisplay->SetFrameColor(g_HUDChromeColorRGBA);
         m_HistoryDisplay->SetDrawFrame(false);
         m_HistoryDisplay->SetKeepScrolledToEnd(true);
@@ -414,9 +415,9 @@ bool CChatControl::Create(CWin3D* newParent, void*)
     m_PrivateTitle =
         CreatePaneTitle("PrivateTitle", s_ChatPrivateX, s_ChatPrivateY, m_PrivateTitleText);
 
-    if (g_ChatChannelTable != nullptr)
+    if (g_Chat != nullptr)
     {
-        m_Table = g_ChatChannelTable;
+        m_Table = &g_Chat->Channels;
         RefreshAll();
     }
     RefreshAll();
@@ -643,7 +644,7 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
     {
         RenderDisplayList& text = cell->Source;
         StartCellText(text, TEXT_JUSTIFY_CENTER, detailStyle);
-        if (g_ChatSystemNameCache != nullptr)
+        if (g_Chat != nullptr)
         {
             CRDLRefNode system(*ChatGetSystemName(entry->Info->SystemID));
             text.Append(system);

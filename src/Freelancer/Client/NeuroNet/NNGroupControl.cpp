@@ -64,8 +64,8 @@ namespace
 
     void DiscardEntry(ChatMessageEntry* entry)
     {
-        if (g_ChatMessageStore != nullptr)
-            g_ChatMessageStore->Discard(entry);
+        if (g_Chat != nullptr)
+            g_Chat->Messages.Discard(entry);
     }
 
     void AppendPrefixAndName(ChatMessageEntry* entry, RenderDisplayList& prefix,
@@ -80,7 +80,7 @@ namespace
     // Null for an unknown player.
     RenderDisplayList* FindChatNameForWord(unsigned word)
     {
-        return g_ChatChannelTable->FindName(ChatIDForPlayer(word));
+        return g_Chat->Channels.FindName(ChatIDForPlayer(word));
     }
 
     void PostNotice(ChatMessageEntry* entry, RenderDisplayList& text)
@@ -286,8 +286,8 @@ bool CNNGroupControl::Create(CWin3D* newParent, void*)
     m_BtnAccept->ShowAndActivate();
     ShowControl(m_BtnDecline);
 
-    if (g_ChatChannelTable != nullptr)
-        SetChannelTable(g_ChatChannelTable);
+    if (g_Chat != nullptr)
+        SetChannelTable(&g_Chat->Channels);
 
     RefreshRequestDisplay();
     m_ShownFrom = CHAT_ID_NONE;
@@ -544,7 +544,7 @@ void CNNGroupControl::AddTradeRequest(unsigned shipID)
     RefreshRequestDisplay();
 
     ChatMessageEntry* const entry = ChatAcquireEntry();
-    RenderDisplayList* const name = g_ChatChannelTable->FindName(request.From);
+    RenderDisplayList* const name = g_Chat->Channels.FindName(request.From);
     if (name == nullptr)
     {
         DiscardEntry(entry);

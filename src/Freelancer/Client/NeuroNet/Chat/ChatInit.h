@@ -5,7 +5,7 @@
 
 #pragma once
 
-// ChatInit creates the objects of this file and ChatShutdown deletes them. A chat address is a
+// ChatInit creates g_Chat and the windows, and ChatShutdown deletes them. A chat address is a
 // ChatID: the low word is the id of a player or channel, and byte 2 is 1 for a channel.
 
 #include "Server/IServerTypes.h"
@@ -16,7 +16,6 @@
 #include <list>
 #include <map>
 #include <memory>
-#include <string>
 
 class CMsgWin;
 class CNNGroupControl;
@@ -32,9 +31,6 @@ extern const ChatID CHAT_ID_GROUP_INVITE;  // {4, 1}, control messages of a grou
 
 // Registers the styles of TextStyles.h.
 void ChatRegisterTextStyles();
-
-// The folder of the chat textures.
-extern std::string g_ChatImageRoot;
 
 // The target with which the input line opens.
 extern ChatID g_ChatInputTarget;
@@ -137,28 +133,28 @@ private:
     ChatMessageStore& operator=(ChatMessageStore const&) = delete;
 };
 
-extern ChatMessageStore* g_ChatMessageStore;
-extern ChatDisplaySnapshot* g_ChatAllMessages;
-extern ChatDisplaySnapshot* g_ChatRecentMessages;
 // The names that the chat has already looked up, by id.
 typedef std::map<unsigned, std::unique_ptr<RenderDisplayList>> ChatNameCache;
 
-extern ChatNameCache* g_ChatSystemNameCache;
-extern ChatNameCache* g_ChatShipArchNameCache;
-extern ChatNameCache* g_ChatBaseNameCache;
-extern ChatChannelTable* g_ChatChannelTable;
+struct ChatState
+{
+    ChatState(int capacity, int maxCount, int maxAgeMs);
+
+    ChatNameCache SystemNames;
+    ChatNameCache ShipArchNames;
+    ChatNameCache BaseNames;
+    ChatMessageStore Messages;
+    ChatChannelTable Channels;
+};
+
+// Null before ChatInit and after ChatShutdown.
+extern ChatState* g_Chat;
 extern CMsgWin* g_ChatMsgWin;
 extern CNNGroupControl* g_ChatGroupControl;
 // The window should be open, also while the chat panel hides it.
 extern bool g_ChatMsgWinWanted;
 
-// The headings of the notices.
-extern RenderDisplayList g_ChatPrefixNewPlayer;
-extern RenderDisplayList g_ChatPrefixDepartingPlayer;
-extern RenderDisplayList g_ChatPrefixNewAffiliation;
-extern RenderDisplayList g_ChatPrefixLostAffiliation;
-
-// Takes the messages while there is no message store.
+// Takes the messages while g_Chat is null.
 ChatMessageEntry* ChatScratchEntry();
 
 // Returns an empty message for the caller to fill; call ChatCommitEntries after that.

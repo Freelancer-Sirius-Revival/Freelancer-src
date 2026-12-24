@@ -28,7 +28,6 @@
 
 #include <ctime>
 #include <memory>
-#include <string>
 #include <string.h>
 #include <utility>
 
@@ -189,26 +188,19 @@ void ChatRegisterTextStyles()
     StyleCollection::SetStyle(TEXT_STYLE_LIST, style);
 }
 
-ChatMessageStore* g_ChatMessageStore = nullptr;
-ChatDisplaySnapshot* g_ChatAllMessages = nullptr;
-ChatDisplaySnapshot* g_ChatRecentMessages = nullptr;
-ChatNameCache* g_ChatSystemNameCache = nullptr;
-ChatNameCache* g_ChatShipArchNameCache = nullptr;
-ChatNameCache* g_ChatBaseNameCache = nullptr;
-ChatChannelTable* g_ChatChannelTable = nullptr;
+ChatState* g_Chat = nullptr;
 CMsgWin* g_ChatMsgWin = nullptr;
 CNNGroupControl* g_ChatGroupControl = nullptr;
 bool g_ChatMsgWinWanted = false;
 
-RenderDisplayList g_ChatPrefixNewPlayer;
-RenderDisplayList g_ChatPrefixDepartingPlayer;
-RenderDisplayList g_ChatPrefixNewAffiliation;
-RenderDisplayList g_ChatPrefixLostAffiliation;
-
-std::string g_ChatImageRoot;
-
 namespace
 {
+    // The headings of the notices.
+    RenderDisplayList s_ChatPrefixNewPlayer;
+    RenderDisplayList s_ChatPrefixDepartingPlayer;
+    RenderDisplayList s_ChatPrefixNewAffiliation;
+    RenderDisplayList s_ChatPrefixLostAffiliation;
+
     RenderDisplayList s_ChatServerMotd;
     int s_ChatServerMotdVersion = 0;
 
@@ -229,13 +221,6 @@ namespace
     {
         prefix.Append(CStyleNode(TEXT_STYLE_NOTICE));
         LoadIDsTextIntoRdl(ids, prefix, debugText);
-    }
-
-    // Retail: 0x00469d20
-    void DestroyNameCache(ChatNameCache*& cache)
-    {
-        delete cache;
-        cache = nullptr;
     }
 
     RenderDisplayList* CacheFindName(ChatNameCache& cache, unsigned id)
@@ -288,17 +273,17 @@ ChatMessageEntry* ChatScratchEntry()
 ChatMessageEntry* ChatAcquireEntry()
 {
     ChatMessageEntry* const scratch = ChatScratchEntry();
-    if (g_ChatMessageStore != nullptr)
-        return g_ChatMessageStore->Acquire();
+    if (g_Chat != nullptr)
+        return g_Chat->Messages.Acquire();
     return scratch;
 }
 
 void ChatCommitEntries()
 {
-    if (g_ChatMessageStore == nullptr)
+    if (g_Chat == nullptr)
         return;
-    g_ChatMessageStore->RebuildAll();
-    g_ChatMessageStore->RebuildRecent();
+    g_Chat->Messages.RebuildAll();
+    g_Chat->Messages.RebuildRecent();
 }
 
 ChatChannelTable::ChatChannelTable()
@@ -494,43 +479,37 @@ void ChatMessageStore::DiscardAll()
     RebuildRecent();
 }
 
+ChatState::ChatState(int capacity, int maxCount, int maxAgeMs)
+    : Messages(capacity, maxCount, maxAgeMs)
+{
+}
+
 // Retail: 0x004690c0
 void ChatInit()
 {
-    g_ChatImageRoot.assign("Interface\\NeuroNet\\Chat\\");
-
-    g_ChatSystemNameCache = new ChatNameCache();
-    g_ChatShipArchNameCache = new ChatNameCache();
-    g_ChatBaseNameCache = new ChatNameCache();
-
     // MaxCount is the last index, not the number of messages.
-    g_ChatMessageStore = new ChatMessageStore(s_ChatHistoryLines, s_ChatRecentLines - 1,
-                                               s_ChatDisplayTimeMs);
-    g_ChatAllMessages = &g_ChatMessageStore->All;
-    g_ChatRecentMessages = &g_ChatMessageStore->Recent;
+    g_Chat = new ChatState(s_ChatHistoryLines, s_ChatRecentLines - 1, s_ChatDisplayTimeMs);
     g_ChatInputTarget = CHAT_ID_SYSTEM;
 
-    BuildPrefix(g_ChatPrefixNewPlayer, IDS_MP_NEW_PLAYER_COLON, L"DEBUG - New player:");
-    BuildPrefix(g_ChatPrefixDepartingPlayer, IDS_DEPARTING_PLAYER, L"DEBUG - Departing player:");
-    BuildPrefix(g_ChatPrefixNewAffiliation, IDS_NEW_AFFILIATION, L"DEBUG - New affiliation:");
-    BuildPrefix(g_ChatPrefixLostAffiliation, IDS_LOST_AFFILIATION, L"DEBUG - Lost affiliation:");
-
-    g_ChatChannelTable = new ChatChannelTable();
+    BuildPrefix(s_ChatPrefixNewPlayer, IDS_MP_NEW_PLAYER_COLON, L"DEBUG - New player:");
+    BuildPrefix(s_ChatPrefixDepartingPlayer, IDS_DEPARTING_PLAYER, L"DEBUG - Departing player:");
+    BuildPrefix(s_ChatPrefixNewAffiliation, IDS_NEW_AFFILIATION, L"DEBUG - New affiliation:");
+    BuildPrefix(s_ChatPrefixLostAffiliation, IDS_LOST_AFFILIATION, L"DEBUG - Lost affiliation:");
 
     {
         RenderDisplayList label;
         if (LoadIDsIntoRdl(IDS_SYSTEM_CHANNEL, label))
-            g_ChatChannelTable->AddChannel(CHAT_ID_SYSTEM, label);
+            g_Chat->Channels.AddChannel(CHAT_ID_SYSTEM, label);
     }
     {
         RenderDisplayList label;
         if (LoadIDsIntoRdl(IDS_GROUP_CHANNEL, label))
-            g_ChatChannelTable->AddChannel(CHAT_ID_GROUP, label);
+            g_Chat->Channels.AddChannel(CHAT_ID_GROUP, label);
     }
     {
         RenderDisplayList label;
         if (LoadIDsIntoRdl(IDS_CONSOLE_CHANNEL, label))
-            g_ChatChannelTable->AddChannel(CHAT_ID_NONE, label);
+            g_Chat->Channels.AddChannel(CHAT_ID_NONE, label);
     }
 
     g_ChatGroupControl = static_cast<CNNGroupControl*>(
@@ -556,21 +535,8 @@ void ChatShutdown()
         CWin3D::DeleteTree(g_ChatMsgWin);
         g_ChatMsgWin = nullptr;
     }
-    if (g_ChatChannelTable != nullptr)
-    {
-        delete g_ChatChannelTable;
-        g_ChatChannelTable = nullptr;
-    }
-    if (g_ChatMessageStore != nullptr)
-    {
-        delete g_ChatMessageStore;
-        g_ChatMessageStore = nullptr;
-        g_ChatAllMessages = nullptr;
-        g_ChatRecentMessages = nullptr;
-    }
-    DestroyNameCache(g_ChatSystemNameCache);
-    DestroyNameCache(g_ChatShipArchNameCache);
-    DestroyNameCache(g_ChatBaseNameCache);
+    delete g_Chat;
+    g_Chat = nullptr;
 }
 
 // A message that cannot be decoded is not shown.
@@ -589,8 +555,8 @@ void ChatDispatchIncoming(ChatID sender, void const* buffer, unsigned sizeBytes)
     CBinaryRDLReader reader;
     if (!reader.ReadBuffer(entry->Body, static_cast<char const*>(buffer), sizeBytes))
     {
-        if (g_ChatMessageStore != nullptr)
-            g_ChatMessageStore->Discard(entry);
+        if (g_Chat != nullptr)
+            g_Chat->Messages.Discard(entry);
         ChatNotice(__LINE__, "Failed to decode a chat message!\n");
         return;
     }
@@ -600,18 +566,18 @@ void ChatDispatchIncoming(ChatID sender, void const* buffer, unsigned sizeBytes)
 // Retail: 0x0046aa10
 void ChatPlayerJoined(wchar_t const* name, unsigned playerID, bool notify)
 {
-    if (g_ChatChannelTable != nullptr)
+    if (g_Chat != nullptr)
     {
         RenderDisplayList label;
         CTextNode text(name, -1);
         label.Append(text);
-        g_ChatChannelTable->AddChannel(ChatIDForPlayer(playerID), label);
+        g_Chat->Channels.AddChannel(ChatIDForPlayer(playerID), label);
     }
     if (!notify || !s_ShowNewPlayerMessages)
         return;
 
     ChatMessageEntry* const entry = ChatAcquireEntry();
-    CRDLRefNode ref(g_ChatPrefixNewPlayer);
+    CRDLRefNode ref(s_ChatPrefixNewPlayer);
     entry->Body.Append(ref);
     CTextNode text(name, -1);
     entry->Body.Append(text);
@@ -622,81 +588,81 @@ void ChatPlayerJoined(wchar_t const* name, unsigned playerID, bool notify)
 void ChatPlayerLeft(unsigned playerID, bool notify)
 {
     ChatID const key = ChatIDForPlayer(playerID);
-    ChatChannelTable* const table = g_ChatChannelTable;
-    if (table == nullptr)
+    if (g_Chat == nullptr)
         return;
-    ChatChannelTable::NameMap::iterator const it = table->Names.find(key.ID);
-    if (it == table->Names.end())
+    ChatChannelTable& table = g_Chat->Channels;
+    ChatChannelTable::NameMap::iterator const it = table.Names.find(key.ID);
+    if (it == table.Names.end())
         return;
     RenderDisplayList* const name = it->second.get();
 
     if (notify && s_ShowDepartingPlayerMessages)
     {
         ChatMessageEntry* const entry = ChatAcquireEntry();
-        CRDLRefNode ref(g_ChatPrefixDepartingPlayer);
+        CRDLRefNode ref(s_ChatPrefixDepartingPlayer);
         entry->Body.Append(ref);
         entry->Body.Append(*name);
         ChatCommitEntries();
     }
 
-    table->PlayerInfo.erase(key.ID);
-    table->Names.erase(it);
-    ++table->Generation;
+    table.PlayerInfo.erase(key.ID);
+    table.Names.erase(it);
+    ++table.Generation;
 }
 
 // Retail: 0x0046ad60
 void ChatSetPlayerGroupID(unsigned playerID, unsigned value)
 {
-    if (g_ChatChannelTable == nullptr)
+    if (g_Chat == nullptr)
         return;
-    ChatPlayerInfo* const info = g_ChatChannelTable->FindPlayerInfo(ChatIDForPlayer(playerID));
+    ChatPlayerInfo* const info = g_Chat->Channels.FindPlayerInfo(ChatIDForPlayer(playerID));
     if (info == nullptr)
         return;
     info->GroupID = value;
-    ++g_ChatChannelTable->Generation;
+    ++g_Chat->Channels.Generation;
 }
 
 // Retail: 0x0046add0
 void ChatSetPlayerRank(unsigned playerID, unsigned rank)
 {
-    if (g_ChatChannelTable == nullptr)
+    if (g_Chat == nullptr)
         return;
-    ChatPlayerInfo* const info = g_ChatChannelTable->FindPlayerInfo(ChatIDForPlayer(playerID));
+    ChatPlayerInfo* const info = g_Chat->Channels.FindPlayerInfo(ChatIDForPlayer(playerID));
     if (info == nullptr)
         return;
     info->Rank = rank;
-    ++g_ChatChannelTable->Generation;
+    ++g_Chat->Channels.Generation;
 }
 
 // Retail: 0x0046ae40
 void ChatSetPlayerSystemID(unsigned playerID, unsigned value)
 {
-    if (g_ChatChannelTable == nullptr)
+    if (g_Chat == nullptr)
         return;
-    ChatPlayerInfo* const info = g_ChatChannelTable->FindPlayerInfo(ChatIDForPlayer(playerID));
+    ChatPlayerInfo* const info = g_Chat->Channels.FindPlayerInfo(ChatIDForPlayer(playerID));
     if (info == nullptr)
         return;
     info->SystemID = value;
-    ++g_ChatChannelTable->Generation;
+    ++g_Chat->Channels.Generation;
 }
 
 // Retail: 0x0046b400
 RenderDisplayList* ChatFindPlayerName(unsigned playerID)
 {
     // playerID is used as the chat id, because both are the same number for a player.
-    return g_ChatChannelTable->FindName(ChatID(playerID));
+    return g_Chat->Channels.FindName(ChatID(playerID));
 }
 
 // Retail: 0x0046a4d0
 void ChatPostLostAffiliation(wchar_t const* name)
 {
-    PostNotice(g_ChatPrefixLostAffiliation, name);
+    PostNotice(s_ChatPrefixLostAffiliation, name);
 }
 
 // Retail: 0x0046a770
 void ChatPostNewAffiliation(wchar_t const* name)
 {
-    PostNotice(g_ChatPrefixNewAffiliation, name);
+    PostNotice(s_ChatPrefixNewAffiliation, name);
 }
 
 // Not in Freelancer 1.1: a plugin can switch the chat on in single player.
@@ -804,8 +770,8 @@ namespace
             group->ClearMembersAndRequests();
             group->RefreshRequestDisplay();
         }
-        if (g_ChatChannelTable != nullptr)
-            g_ChatChannelTable->RemovePlayerChannels();
+        if (g_Chat != nullptr)
+            g_Chat->Channels.RemovePlayerChannels();
 
         g_ChatMsgWinWanted = false;
         if (g_ChatMsgWin != nullptr)
@@ -813,8 +779,8 @@ namespace
 
         ChatSetInputOpen(false);
 
-        if (g_ChatMessageStore != nullptr)
-            g_ChatMessageStore->DiscardAll();
+        if (g_Chat != nullptr)
+            g_Chat->Messages.DiscardAll();
 
         ChatSetInputTarget(CHAT_ID_SYSTEM);
     }
@@ -859,33 +825,33 @@ void ChatSetServerMotd(const wchar_t* text)
 // Retail: 0x0046b6a0
 RenderDisplayList* ChatGetSystemName(unsigned systemID)
 {
-    RenderDisplayList* const cached = CacheFindName(*g_ChatSystemNameCache, systemID);
+    RenderDisplayList* const cached = CacheFindName(g_Chat->SystemNames, systemID);
     if (cached != nullptr)
         return cached;
     Universe::ISystem const* const system = Universe::GetSystem(systemID);
-    return CacheNewName(*g_ChatSystemNameCache, systemID, system != nullptr,
+    return CacheNewName(g_Chat->SystemNames, systemID, system != nullptr,
                         system != nullptr ? (unsigned)system->GetStridName() : 0);
 }
 
 // Retail: 0x0046b6c0
 RenderDisplayList* ChatGetShipArchName(unsigned shipArchID)
 {
-    RenderDisplayList* const cached = CacheFindName(*g_ChatShipArchNameCache, shipArchID);
+    RenderDisplayList* const cached = CacheFindName(g_Chat->ShipArchNames, shipArchID);
     if (cached != nullptr)
         return cached;
     Archetype::CShipArchetype* const ship = Archetype::GetShip(shipArchID);
-    return CacheNewName(*g_ChatShipArchNameCache, shipArchID, ship != nullptr,
+    return CacheNewName(g_Chat->ShipArchNames, shipArchID, ship != nullptr,
                         ship != nullptr ? (unsigned)ship->IDsName : 0);
 }
 
 // Retail: 0x0046b890
 RenderDisplayList* ChatGetBaseName(unsigned baseID)
 {
-    RenderDisplayList* const cached = CacheFindName(*g_ChatBaseNameCache, baseID);
+    RenderDisplayList* const cached = CacheFindName(g_Chat->BaseNames, baseID);
     if (cached != nullptr)
         return cached;
     Universe::IBase* const base = Universe::GetBase(baseID);
-    return CacheNewName(*g_ChatBaseNameCache, baseID, base != nullptr,
+    return CacheNewName(g_Chat->BaseNames, baseID, base != nullptr,
                         base != nullptr ? (unsigned)base->StridName : 0);
 }
 
