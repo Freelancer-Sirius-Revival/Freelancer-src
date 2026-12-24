@@ -876,86 +876,74 @@ void CHUD_ContactList::UpdateInactive()
     CWin3D::UpdateInactive();
 }
 
-// A click on a filter button or a row. A double click on a row also opens the view of the target.
 // Retail: 0x004cfdf0
-intptr_t CHUD_ContactList::SetProperty(int msg, uintptr_t control, uintptr_t scrollValue)
+intptr_t CHUD_ContactList::OnControlNotify(WinControlNotify event, CWinControl* sender,
+                                           uintptr_t value)
 {
-    if (msg == WIN_NOTIFY_CLICK)
+    if (event == WIN_NOTIFY_CLICK)
     {
-        if (HUDIsMousePickBlocked())
-        {
-            return 0;
-        }
-        if (control == reinterpret_cast<uintptr_t>(m_ImportantButton))
-        {
-            m_FilterMode = CONTACT_FILTER_IMPORTANT;
-            m_Dirty = true;
-            return 1;
-        }
-        if (control == reinterpret_cast<uintptr_t>(m_ShipsButton))
-        {
-            m_FilterMode = CONTACT_FILTER_SHIPS;
-            m_Dirty = true;
-            return 1;
-        }
-        if (control == reinterpret_cast<uintptr_t>(m_SolarButton))
-        {
-            m_FilterMode = CONTACT_FILTER_SOLARS;
-            m_Dirty = true;
-            return 1;
-        }
-        if (control == reinterpret_cast<uintptr_t>(m_AllButton))
-        {
-            m_FilterMode = CONTACT_FILTER_ALL;
-            m_Dirty = true;
-            return 1;
-        }
-        if (control == reinterpret_cast<uintptr_t>(m_LootButton))
-        {
-            m_FilterMode = CONTACT_FILTER_LOOT;
-            m_Dirty = true;
-            return 1;
-        }
-        for (int row = 0; row < CONTACT_LIST_ROWS; ++row)
-        {
-            if (control == reinterpret_cast<uintptr_t>(m_Icons[row]) ||
-                control == reinterpret_cast<uintptr_t>(m_RangeTexts[row]) ||
-                control == reinterpret_cast<uintptr_t>(m_NameTexts[row]))
-            {
-                SelectEntry((int)m_ScrollPos + row);
-                PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
-                return 1;
-            }
-        }
-        return 0;
+        OnClick(sender);
     }
-    if (msg == WIN_NOTIFY_DOUBLE_CLICK)
+    else if (event == WIN_NOTIFY_DOUBLE_CLICK)
     {
-        // With g_TargetPanelAlwaysWireframe the contact list stays open.
-        for (int row = 0; row < CONTACT_LIST_ROWS; ++row)
-        {
-            if (control != reinterpret_cast<uintptr_t>(m_Icons[row]) &&
-                control != reinterpret_cast<uintptr_t>(m_RangeTexts[row]) &&
-                control != reinterpret_cast<uintptr_t>(m_NameTexts[row]))
-                continue;
-
-            SelectEntry((int)m_ScrollPos + row);
-            g_HUDTargetPanel->SetMode(g_TargetPanelAlwaysWireframe ? TARGET_PANEL_CONTACT_LIST
-                                                                   : TARGET_PANEL_TARGET);
-            PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
-            return 1;
-        }
-        return 0;
+        OnDoubleClick(sender);
     }
-    if (msg == WIN_NOTIFY_SCROLL_VALUE)
+    else if (event == WIN_NOTIFY_SCROLL_VALUE)
     {
-        if (!HUDIsMousePickBlocked() && control == reinterpret_cast<uintptr_t>(m_Scroll))
-        {
-            m_ScrollPos = (unsigned)scrollValue;
-        }
-        return 0;
+        if (!HUDIsMousePickBlocked() && sender == m_Scroll)
+            m_ScrollPos = (unsigned)value;
     }
     return 0;
+}
+
+int CHUD_ContactList::FindRow(CWinControl const* control) const
+{
+    for (int row = 0; row < CONTACT_LIST_ROWS; ++row)
+    {
+        if (control == m_Icons[row] || control == m_RangeTexts[row] || control == m_NameTexts[row])
+            return row;
+    }
+    return NO_ROW;
+}
+
+void CHUD_ContactList::OnClick(CWinControl const* sender)
+{
+    if (HUDIsMousePickBlocked())
+        return;
+    if (sender == m_ImportantButton)
+        SetFilter(CONTACT_FILTER_IMPORTANT);
+    else if (sender == m_ShipsButton)
+        SetFilter(CONTACT_FILTER_SHIPS);
+    else if (sender == m_SolarButton)
+        SetFilter(CONTACT_FILTER_SOLARS);
+    else if (sender == m_AllButton)
+        SetFilter(CONTACT_FILTER_ALL);
+    else if (sender == m_LootButton)
+        SetFilter(CONTACT_FILTER_LOOT);
+
+    int const row = FindRow(sender);
+    if (row == NO_ROW)
+        return;
+    SelectEntry((int)m_ScrollPos + row);
+    PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
+}
+
+void CHUD_ContactList::OnDoubleClick(CWinControl const* sender)
+{
+    int const row = FindRow(sender);
+    if (row == NO_ROW)
+        return;
+    SelectEntry((int)m_ScrollPos + row);
+    // With g_TargetPanelAlwaysWireframe the contact list stays open.
+    g_HUDTargetPanel->SetMode(g_TargetPanelAlwaysWireframe ? TARGET_PANEL_CONTACT_LIST
+                                                           : TARGET_PANEL_TARGET);
+    PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
+}
+
+void CHUD_ContactList::SetFilter(ContactFilter filter)
+{
+    m_FilterMode = filter;
+    m_Dirty = true;
 }
 
 // Selects the waypoint or the object of the row, but not the player.

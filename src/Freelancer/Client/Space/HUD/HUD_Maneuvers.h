@@ -66,7 +66,7 @@ public:
     void Update() override;
     void UpdateInactive() override;
     void Draw() override;
-    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t extra) override;
+    intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
     bool OnEvent(unsigned msgID) override;
 

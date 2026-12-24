@@ -95,8 +95,7 @@ public:
     void Update() override;
     void UpdateInactive() override;
     void Draw() override;
-    // Clicks, double clicks and scrolling.
-    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t scrollValue) override;
+    intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
     // Next and previous target.
     bool OnEvent(unsigned msgID) override;
@@ -134,6 +133,14 @@ private:
     float m_NameRefreshTimer;            // Seconds since the names of the trade lane rings were renewed.
 
 private:
+    static constexpr int NO_ROW = -1;
+
+    // NO_ROW when control is no icon or text of a row.
+    int FindRow(CWinControl const* control) const;
+    void OnClick(CWinControl const* sender);
+    // Also opens the view of the target.
+    void OnDoubleClick(CWinControl const* sender);
+    void SetFilter(ContactFilter filter);
     void AddFormationContacts(CShip const* playerShip);
     void AddLeaderAndFollowers(CShip const* playerShip);
     void AddGroupMembers(CShip const* playerShip);

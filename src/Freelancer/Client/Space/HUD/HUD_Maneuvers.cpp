@@ -662,9 +662,10 @@ bool CHUD_Maneuvers::HitTest(Vector const* ray)
 }
 
 // Retail: 0x004d8da0
-intptr_t CHUD_Maneuvers::SetProperty(int msg, uintptr_t control, uintptr_t)
+intptr_t CHUD_Maneuvers::OnControlNotify(WinControlNotify event, CWinControl* sender,
+                                         uintptr_t /*value*/)
 {
-    if (msg != WIN_NOTIFY_CLICK)
+    if (event != WIN_NOTIFY_CLICK)
         return 0;
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
@@ -672,7 +673,7 @@ intptr_t CHUD_Maneuvers::SetProperty(int msg, uintptr_t control, uintptr_t)
 
     for (int i = 0; i < MANEUVER_BUTTON_COUNT; ++i)
     {
-        if (reinterpret_cast<uintptr_t>(m_Buttons[i]) == control)
+        if (m_Buttons[i] == sender)
         {
             ActivateManeuver(&m_Maneuvers.data()[i]);
             return 0;
