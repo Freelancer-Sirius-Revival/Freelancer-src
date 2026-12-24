@@ -42,8 +42,48 @@ You need Windows 11 and an installed copy of Freelancer.
 
 ### For developers
 
-- The code is easier to read and about 130,000 lines shorter (650,000 to 520,000, without third-party code): real names instead of
-  numbered parameters and fields, standard containers instead of hand-written lists, typed records, shorter functions.
+| Source code without third-party libraries | 1.1 | 1.2 |
+|---|---|---|
+| Lines | 649,000 | 515,000 |
+| of these code, without comments and empty lines | 488,000 | 412,000 |
+| Functions with more than 100 lines | 581 | 165 |
+| Functions with more than 200 lines | 106 | 0 |
+| Longest function | 1,085 lines | 196 lines |
+
+The code has real names instead of numbered parameters and fields, standard containers instead of hand-written lists, typed records
+and shorter functions. Three examples:
+
+An NPC fires all its guns after heavy damage:
+
+```cpp
+// 1.1
+unsigned char const forceAll = sys->Timers.GetTimers()[SystemManagerTimerTable::TIMER_FIRE_GUNS_DAMAGE].Active;
+// 1.2
+bool const forceAll = sys->DamageReactions.IsActive(DAMAGE_FIRE_GUNS);
+```
+
+A ship gets a new list of orders:
+
+```cpp
+// 1.1, shortened
+std::list<CObjListDirective*>& items = m_Directives.Items;
+for (std::list<CObjListDirective*>::iterator it = items.begin(); it != items.end(); ++it)
+    (*it)->Release();
+items.clear();
+if (newList != &items)
+    items = *newList;
+for (std::list<CObjListDirective*>::iterator it = items.begin(); it != items.end(); ++it)
+    (*it)->AddRef();
+// 1.2
+m_Directives = *newList;
+```
+
+The client's packets from the server went through one `switch` of 1,085 lines. Now a table names one function for each packet:
+
+```cpp
+{ FLPACKET_SERVER_LAND, HandlePacketAs<HandleServerLand> },
+```
+
 - Six new guides explain base interiors, launching, NPC population, ship explosions, the draw order of a frame and the server
   connection. The lists of deviations and of fixed bugs are 30 to 45 percent shorter. The website shows where each page lives in the
   repository.
