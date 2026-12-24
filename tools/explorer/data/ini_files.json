@@ -490,6 +490,15 @@
           "tables": ["world-data.md#13-hardpoint-types-data-hardpoint_types"]
         },
         {
+          "id": "collision_groups",
+          "name": "collision_groups.ini",
+          "path": "DATA\\collision_groups.ini",
+          "title": "Collision group types with their names and voice lines",
+          "named_by": "freelancer/Data/collision_groups",
+          "decomp_only": true,
+          "tables": [{ "heading": "world-data.md#14-collision-group-types-data-collision_groups", "sections": ["CollisionGroupType"] }]
+        },
+        {
           "id": "constants",
           "name": "constants.ini",
           "path": "DATA\\constants.ini",
