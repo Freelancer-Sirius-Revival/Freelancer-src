@@ -287,7 +287,7 @@ A value ends at the first `;`. Comment lines above the first section are the hea
 | `virtual_input` | The scenario's input instead of the real one (on when a step needs it). |
 | `input_isolation` | Real input kept away from the game, window in the background (`true`). |
 | `control_lookup` | `fast` or `full`, a scan of every grid point (`fast`). |
-| `skip_animations` | Skips letterboxed sequences and camera moves in bases with Escape (`false`). |
+| `skip_animations` | Skips letterboxed sequences and camera moves in bases with Escape (`false`). Sends no Escape while a window is open over the sequence, such as the offer of a person in a bar. |
 | `intro_movies` | `true` plays all startup movies, `first` the first one (`false`). |
 | `mute` | Mutes the game in the Windows volume mixer (`false`). Windows keeps the setting for the path of the EXE, so later runs of the working copy can stay muted. |
 | `random_population` | `false` keeps the random population off (`true`). |
