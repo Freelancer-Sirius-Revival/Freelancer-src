@@ -169,18 +169,6 @@ namespace
         return true;
     }
 
-    template <class CArchetype>
-    bool TakesHPType(const CArchetype* equipment, int hpType)
-    {
-        const int typeCount = equipment->GetNumberOfHPTypes();
-        for (int typeIndex = 0; typeIndex < typeCount; ++typeIndex)
-        {
-            if (hpType == (int)equipment->GetHPTypeByIndex(typeIndex))
-                return true;
-        }
-        return false;
-    }
-
     bool IsListedBefore(const ShipViewHPEntry& left, const ShipViewHPEntry& right)
     {
         if (left.SortKey != right.SortKey)
@@ -951,19 +939,11 @@ const char* CShipViewControl::FindHardpointForGood(TradeGoodID goodID, bool firs
         const Archetype::LegalHPTypes& entry = ship->LegalHps[entryIndex];
         const int type = (int)entry.Type;
 
-        // A weapon can fit on other hp types than its own.
         const bool weaponMatch =
             hpClass == HP_TYPE_GUN && weapon != nullptr &&
-            TakesHPType(static_cast<const Archetype::CGunArchetype*>(weapon), type);
+            type == (int)static_cast<const Archetype::CGunArchetype*>(weapon)->HPGunType;
 
-        // The same for a shield generator.
-        const bool shieldMatch =
-            shield != nullptr &&
-            (hpClass == HP_TYPE_SHIELD_GENERATOR || hpClass == HP_TYPE_FIGHTER_SHIELD_GENERATOR ||
-             hpClass == HP_TYPE_ELITE_SHIELD_GENERATOR || hpClass == HP_TYPE_FREIGHTER_SHIELD_GENERATOR) &&
-            TakesHPType(static_cast<const Archetype::CShieldGeneratorArchetype*>(shield), type);
-
-        if (type != hpClass && !weaponMatch && !shieldMatch)
+        if (type != hpClass && !weaponMatch)
             continue;
 
         const int hardpointCount = (int)entry.Hardpoints.size();
@@ -987,7 +967,7 @@ const char* CShipViewControl::FindHardpointForGood(TradeGoodID goodID, bool firs
             }
         }
 
-        if (!weaponMatch && !shieldMatch)
+        if (!weaponMatch)
             break;
     }
 

@@ -120,21 +120,12 @@ void CNNInventory::SetItemName(unsigned row, GameArchetypeID archID, bool select
         nameText->SetTextIDs(NO_TEXT);
     else
     {
-        // A gun that fits several classes shows the highest one.
         int classNumber = 0;
         if (s_ClassInItemName && (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT))
         {
             int hpType = (int)arch->GetHPType();
             if (arch->GetClassType() == Archetype::A_CLASS_GUN)
-            {
-                const Archetype::CGunArchetype* const gun = static_cast<const Archetype::CGunArchetype*>(arch);
-                const int typeCount = gun->GetNumberOfHPTypes();
-                for (int index = 0; index < typeCount; ++index)
-                {
-                    if ((int)gun->GetHPTypeByIndex(index) > hpType)
-                        hpType = (int)gun->GetHPTypeByIndex(index);
-                }
-            }
+                hpType = (int)static_cast<const Archetype::CGunArchetype*>(arch)->HPGunType;
             classNumber = NNHPTypeClassNumber(hpType);
         }
         if (classNumber != 0)

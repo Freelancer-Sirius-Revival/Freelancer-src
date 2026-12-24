@@ -87,7 +87,7 @@ to: ^turn_rate
 
 - `ids_name` and `ids_info` are the numbers of the texts from step 6. The equipment dealer does not list a gun without `ids_name`.
 - `DA_archetype` is the model, `HP_child` the hardpoint of the model that is attached to the ship, and `use_animation` the animation of a shot. A gun with a wrong model path is sold and mounted, but does not fire.
-- `hp_gun_type` is the class: `hp_gun_special_1` to `hp_gun_special_10` for guns, `hp_turret_special_1` to `hp_turret_special_10` for turrets. The gun fits a hardpoint of the ship that has the same name in its `hp_type` lines ([hardpoints](#/guide/ship-anatomy?section=hardpoints)). The three gun hardpoints of the Starflier take class 1 and 2, and one of them class 3. The dealer does not list a gun that fits no hardpoint of the player's ship.
+- `hp_type` is the class: `hp_gun_special_1` to `hp_gun_special_10` for guns, `hp_turret_special_1` to `hp_turret_special_10` for turrets. The gun fits a hardpoint of the ship that has the same name in its `hp_type` lines ([hardpoints](#/guide/ship-anatomy?section=hardpoints)). The three gun hardpoints of the Starflier take class 1 and 2, and one of them class 3. The dealer does not list a gun that fits no hardpoint of the player's ship.
 - `projectile_archetype` is the munition from step 2. The order of the two sections has no effect.
 - `refire_delay` is the time between two shots in seconds, and `power_usage` the energy of one shot. A gun that needs more energy than the `capacity` of the ship's power plant (1000 on the Starflier) never fires.
 - `turn_rate` is the speed in degrees per second at which the gun follows the mouse. The default is 15, the original guns of this class have 90.
@@ -181,7 +181,7 @@ recipe: tools/harnesses/fl_probe/scenarios/modding_gun.ini
 
 | Line of the infocard | Calculation | Value |
 |---|---|---|
-| Gun/Missile Class | highest `hp_gun_type` | 2 |
+| Gun/Missile Class | `hp_type` | 2 |
 | Hull Damage Per Shot | `hull_damage` | 60 |
 | Shield Damage Per Shot | `hull_damage` × 0.5 + `energy_damage` | 30 |
 | Range | `lifetime` × `muzzle_velocity` | 800 m |
@@ -210,7 +210,7 @@ The lines are without the time and the source file at their start.
 | Wrong `base` in the offer | Not for sale | `base name Li01_1_Base is unknown in market data file ..\DATA\equipment\mod_gun_market.ini` |
 | Wrong nickname in `MarketGood`, no `goods` line, or `markets` above `goods` | Not for sale | `..\DATA\equipment\mod_gun_market.ini: [BaseGood] 0xa7303e0d (Li01_01_Base) names MarketGood mod_gun1, which does not exist; the line is left out` |
 | No `ids_name` in the gun | The dealer does not list the gun | `..\DATA\equipment\mod_gun_market.ini: [BaseGood] 0xa7303e0d (Li01_01_Base) names MarketGood mod_gun01, whose equipment has no ids_name; the dealer does not list it` |
-| Wrong name in `hp_gun_type` | As without `hp_gun_type` | `..\DATA\equipment\mod_gun_equip.ini: [Gun] 0xa4506c41 (mod_gun01) names hp_gun_type hp_gun_special2, which does not exist; the name is left out` |
+| Wrong name in `hp_type` | As without `hp_type` | `..\DATA\equipment\mod_gun_equip.ini: [Gun] 0xa4506c41 (mod_gun01) names hp_type hp_gun_special2, which does not exist; the gun fits only hp_gun hardpoints` |
 | No `refire_delay` | The gun fires a shot in each frame until the energy is used up. | `..\DATA\equipment\mod_gun_equip.ini: [Gun] 0xa4506c41 (mod_gun01) has no refire_delay above 0; it fires a shot in each frame` |
 | Wrong `projectile_archetype` | The dealer does not list the gun | `[Gun] 0xa4506c41 names projectile_archetype 0x985ba544, which does not exist; the gun fits no hardpoint` |
 | `projectile_archetype` names other equipment | The dealer does not list the gun | `projectile_archetype of launcher 0xa4506c41 (mod_gun01) names 0xa4506c41 (mod_gun01), which is no projectile of this launcher; the launcher has no projectile` |
@@ -229,7 +229,7 @@ A number such as `0xa4506c41` is the ID that the game calculates from a nickname
 | No `markets` line in `freelancer.ini` | Not for sale |
 | No `DLL` line, or wrong text numbers | No name and no infocard, or the texts of other items |
 | Class too high for the player's ship | The dealer does not list the gun |
-| No `hp_gun_type` | The gun fits the hardpoints of all gun, turret and torpedo classes. The name and the infocard show no class. |
+| No `hp_type` | The gun fits only `hp_gun` hardpoints. The name and the infocard show no class. |
 | `power_usage` above the capacity of the power plant | The gun does not fire |
 
 The economy guide lists [more mistakes in offers](#/guide/economy-and-dealers?section=mistakes-that-remove-or-change-an-offer).

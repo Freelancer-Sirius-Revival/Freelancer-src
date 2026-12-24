@@ -93,8 +93,8 @@ struct CacheString
     COMMON_API void Clear();  // retail: clear
 };
 
-// The hardpoint types of equipment. The types from HP_TYPE_GUN on are the values of the INI keys
-// hp_type, hp_gun_type and hp_shield_type, for example "hp_gun". Equipment inside the ship has
+// The hardpoint types of equipment. The types from HP_TYPE_GUN on are the values of the INI key
+// hp_type, for example "hp_gun". Equipment inside the ship has
 // HP_TYPE_INTERNAL, projectiles have HP_TYPE_MUNITION.
 enum HPAttachmentType  // retail: HpAttachmentType
 {

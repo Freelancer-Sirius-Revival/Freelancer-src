@@ -192,7 +192,7 @@ linear_drag = 0.4
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `hp_type` | hardpoint-type name (`str[0]`) | `hp_shield_generator` (5) | Hardpoint type of the generator, one name of the table in [archetypes-weapons.md](archetypes-weapons.md#hardpoint-type-names). **Unknown name gives value 7 (`hp_elite_shield_generator`), not the default,** and logs an error. |
+| `hp_type` | hardpoint-type name (`str[0]`) | none | The one hardpoint type on which the generator can be mounted, a name of the table in [archetypes-weapons.md](archetypes-weapons.md#hardpoint-type-names). The list in `hp_shield_type` of the original is no longer read. **Unknown name gives value 7 (`hp_elite_shield_generator`)** and logs an error. |
 | `shield_type` | id | 0 | Shield type. It decides how much damage each weapon type does to the shield, according to its `shield_mod` entries in `WeaponModDB.ini`. Without an entry the factor is 1.0. If a shield has several generators, the average of their factors counts. |
 | `regeneration_rate` | float | 0.0 | Hit points per second that the shield regains while it is not full and the ship has enough power. |
 | `max_capacity` | float | 0.0 | Hit points that this generator adds to the maximum of its shield. Values of all generators of one shield add up. |
@@ -200,7 +200,6 @@ linear_drag = 0.4
 | `rebuild_power_draw` | float | 0.0 | Additional energy per second while the shield is below full. It is added to `constant_power_draw`. |
 | `offline_rebuild_time` | float | 0.0 | Shield stays offline for this many seconds after it went down. Shield battery ends this time. Then the shield returns when its capacity is above `offline_threshold` and the hull is not at 0. With several generators the longest time counts. |
 | `offline_threshold` | float | 0.0 | Shield goes offline when its capacity falls to this share (0 to 1) of its maximum. With several generators their average counts. |
-| `hp_shield_type` | list of hardpoint-type names (`str[0..n]`) | empty list | Hardpoint types on which the generator can be mounted, one per parameter. List ends at the first empty parameter. An unknown name is skipped and logged. Repeated keys **add** types. Without this key all 34 `hp_*shield*` types are allowed. |
 
 ### `[Thruster]`
 

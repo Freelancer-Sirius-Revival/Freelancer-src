@@ -24,8 +24,6 @@
 #include <math.h>
 #include <memory>
 #include <set>
-#include <stdlib.h>
-#include <string.h>
 #include <vector>
 
 namespace Archetype
@@ -134,16 +132,6 @@ namespace Archetype
                     __FILE__, __LINE__, reader.GetFileName(), reader.GetHeaderPtr(),
                     nickname.GetLogString(), reader.GetNamePtr(), name, effect);
             return false;
-        }
-
-        void ReadHPTypes(INIReader& reader, const IDString& nickname, std::vector<unsigned>& out)
-        {
-            for (unsigned index = 0; !reader.IsValueEmpty(index); ++index)
-            {
-                unsigned value = 0;
-                if (ReadHPType(reader, index, nickname, "the name is left out", &value))
-                    out.push_back(value);
-            }
         }
 
         GroupFuse ReadGroupFuse(INIReader& reader)
