@@ -9,7 +9,7 @@ You need Windows 11 and an installed copy of Freelancer.
 - **Default settings of Freelancer: HD Edition 0.8.** Ships, stations and effects stay visible and detailed at a greater distance,
   NPCs in multiplayer are visible from 6.5 km, dock requests are accepted from any distance, and the ship can roll and strafe
   diagonally in mouse flight. The values of the original can be set in `decomp_extended.ini`.
-- **About 80 more bugs of the original fixed.** The most noticeable ones:
+- **About 95 more bugs of the original fixed.** The most noticeable ones:
   - Light collisions had the sound of a heavy crash, except near the centre of a system.
   - Explosions of capital ships did not push the debris apart.
   - The ship's computer did not say "Anomaly detected" when the player found a jump hole.
@@ -40,14 +40,15 @@ You need Windows 11 and an installed copy of Freelancer.
 
 - Ship explosions with the smoking debris that the game data defines and the original does not show:
   `[Fixes] debris_type_weights`.
+- In story mission 2 the escorts also fight when they are more than 400 m from the player: `[Fixes] follow_engage_range`.
 
 ### For developers
 
 | Source code without third-party libraries | 1.1 | 1.2 |
 |---|---|---|
 | Lines | 649,000 | 515,000 |
-| of these code, without comments and empty lines | 488,000 | 412,000 |
-| Functions with more than 100 lines | 581 | 165 |
+| of these code, without comments and empty lines | 488,000 | 411,000 |
+| Functions with more than 100 lines | 581 | 163 |
 | Functions with more than 200 lines | 106 | 0 |
 | Longest function | 1,085 lines | 196 lines |
 
