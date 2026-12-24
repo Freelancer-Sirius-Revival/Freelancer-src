@@ -41,7 +41,7 @@ public:
     void Update() override;
     void Draw() override;
     // Suppresses tooltips during an animation.
-    intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
+    intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
     bool OnEvent(unsigned msgID) override;
 

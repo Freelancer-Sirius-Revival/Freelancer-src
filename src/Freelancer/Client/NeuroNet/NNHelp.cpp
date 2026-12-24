@@ -703,13 +703,11 @@ bool CNNHelp::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
 }
 
 // Retail: 0x00475400
-intptr_t CNNHelp::SetProperty(int msg, uintptr_t control, uintptr_t)
+intptr_t CNNHelp::OnControlNotify(WinControlNotify event, CWinControl* sender,
+                                  uintptr_t /*value*/)
 {
-    if (msg == WIN_NOTIFY_CLICK && control == reinterpret_cast<uintptr_t>(m_CloseButton))
-    {
+    if (event == WIN_NOTIFY_CLICK && sender == m_CloseButton)
         NNMainButtonOnModalOpen();
-        return 1;
-    }
     return 0;
 }
 

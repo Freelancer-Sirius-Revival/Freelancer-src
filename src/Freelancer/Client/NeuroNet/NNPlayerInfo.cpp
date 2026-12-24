@@ -367,50 +367,52 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
 }
 
 // Retail: 0x004a80e0
-intptr_t CNNPlayerInfo::SetProperty(int msg, uintptr_t control, uintptr_t scrollValue)
+intptr_t CNNPlayerInfo::OnControlNotify(WinControlNotify event, CWinControl* sender,
+                                        uintptr_t value)
 {
-    if (msg == WIN_NOTIFY_SCROLL_VALUE)
-    {
-        if (control != reinterpret_cast<uintptr_t>(m_Scroll))
-            return 0;
-        m_FirstRow = (int)scrollValue;
-        return 1;
-    }
-    if (msg != WIN_NOTIFY_CLICK)
-        return 0;
+    if (event == WIN_NOTIFY_CLICK)
+        OnClick(sender);
+    else if (event == WIN_NOTIFY_SCROLL_VALUE && sender == m_Scroll)
+        m_FirstRow = (int)value;
+    return 0;
+}
 
-    if (control == reinterpret_cast<uintptr_t>(m_CloseButton))
+void CNNPlayerInfo::OnClick(CWinControl const* sender)
+{
+    if (sender == m_CloseButton)
     {
         NNMainButtonOnModalOpen();
-        return 1;
+        return;
     }
-
-    if (control == reinterpret_cast<uintptr_t>(m_CloseInfocardButton))
+    if (sender == m_CloseInfocardButton)
     {
-        m_FactionInfoCard->Flags &= ~WIN3D_VISIBLE;
-        m_CloseInfocardButton->HideAndDeactivate();
-        m_CloseInfocardText->HideAndDeactivate();
-        for (int stat = 0; stat < PLAYER_STAT_COUNT; ++stat)
-        {
-            if (SinglePlayer() || !IsMultiplayerHiddenStat((unsigned)stat))
-            {
-                m_StatValues[stat]->ShowAndActivate();
-                m_StatHeadings[stat]->ShowAndActivate();
-            }
-        }
-        m_PlayerStatsTitle->SetTextIDs(IDS_STATS);
-        return 1;
+        CloseFactionInfocard();
+        return;
     }
-
     for (int row = 0; row < FACTION_ROWS; ++row)
     {
-        if (control == reinterpret_cast<uintptr_t>(m_FactionFrames[row]))
+        if (sender == m_FactionFrames[row])
         {
             ShowFactionInfocard(m_FirstRow + row);
-            return 1;
+            return;
         }
     }
-    return 0;
+}
+
+void CNNPlayerInfo::CloseFactionInfocard()
+{
+    m_FactionInfoCard->Flags &= ~WIN3D_VISIBLE;
+    m_CloseInfocardButton->HideAndDeactivate();
+    m_CloseInfocardText->HideAndDeactivate();
+    for (int stat = 0; stat < PLAYER_STAT_COUNT; ++stat)
+    {
+        if (SinglePlayer() || !IsMultiplayerHiddenStat((unsigned)stat))
+        {
+            m_StatValues[stat]->ShowAndActivate();
+            m_StatHeadings[stat]->ShowAndActivate();
+        }
+    }
+    m_PlayerStatsTitle->SetTextIDs(IDS_STATS);
 }
 
 // Retail: 0x00475430

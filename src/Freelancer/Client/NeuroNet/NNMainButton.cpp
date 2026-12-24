@@ -303,13 +303,14 @@ void CNNMainButton::Draw()
 }
 
 // Retail: 0x0045d550
-intptr_t CNNMainButton::SetProperty(int msg, uintptr_t value, uintptr_t extra)
+intptr_t CNNMainButton::OnControlNotify(WinControlNotify event, CWinControl* /*sender*/,
+                                        uintptr_t /*value*/)
 {
-    if (msg == WIN_NOTIFY_TOOL_TIP && (CButtonScaler::IsActive() || CButtonMover::IsActive()))
+    if (event == WIN_NOTIFY_TOOL_TIP && (CButtonScaler::IsActive() || CButtonMover::IsActive()))
     {
         return 1;
     }
-    return CWinControl::SetProperty(msg, value, extra);
+    return 0;
 }
 
 // Retail: 0x0045cae0

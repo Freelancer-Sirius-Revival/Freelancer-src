@@ -26,8 +26,7 @@ public:
     bool Create(CWin3D* newParent, void* data) override;
     // WIN_MSG_HIDE deletes this object.
     bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
-    // Returns 1 only for the close button.
-    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t extra) override;
+    intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
     // An unknown object shows only its type.
     void ShowObjectInfo(IObjRW* object);

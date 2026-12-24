@@ -57,7 +57,7 @@ public:
     void Draw() override;
     // WIN_MSG_HIDE deletes this object.
     bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
-    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t scrollValue) override;
+    intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
     // Lists the factions that the player has met, without those of the story.
     void OnPlayerStats(PlayerStatsHeader const* stats, PlayerStatsShipKills const* shipKills,
@@ -89,6 +89,9 @@ private:
 private:
     void CreateFactionRow(int row);
     void CreateStatRows();
+    void OnClick(CWinControl const* sender);
+    // Shows the statistics again.
+    void CloseFactionInfocard();
     // Hides the controls of a row without a faction.
     void UpdateFactionRow(int row, unsigned affiliation);
 
