@@ -220,9 +220,8 @@ struct MissionRandEncRespawn
     // The class ids of each ship, with weight 1.0.
     std::list<RandEncShipChoice> Choices;
     std::list<FixedString<0x30>> Names;
+    // Of the leader. Empty when it has a guide.
     MissionDirectiveList Directives;
-    // The leader's guide. The record holds no reference on it.
-    CContentGuide* Guide;
     int Priority;                                     // "ol_priority"
     int HitPoints;                                    // the leader's, "hit_pts"
 };

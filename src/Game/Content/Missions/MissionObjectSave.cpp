@@ -115,8 +115,17 @@ namespace
                      (double)rotation.e[2][2]);
     }
 
-    // Only the goto and dock guides of a [MetaBehavior] have a line. A ship without a guide
-    // writes its directives under [MObjective].
+    void SaveDirectives(FILE* file, MissionDirectiveList const* directives)
+    {
+        if (directives->empty())
+            return;
+        std::fprintf(file, "\n[MObjective]\n");
+        for (CObjListDirective* directive : *directives)
+            directive->Save(file);
+    }
+
+    // The guide of a mission ship comes from a [MetaBehavior], so it is a goto or dock guide and
+    // has a line. A ship without a guide writes its directives.
     void SaveGuideOrDirectives(FILE* file, CContentGuide* guide, MissionDirectiveList const* directives)
     {
         if (guide != nullptr)
@@ -125,11 +134,7 @@ namespace
             std::fprintf(file, "%s", static_cast<CFLineGuide*>(guide)->GetLine().Data);
             return;
         }
-        if (directives->empty())
-            return;
-        std::fprintf(file, "\n[MObjective]\n");
-        for (CObjListDirective* directive : *directives)
-            directive->Save(file);
+        SaveDirectives(file, directives);
     }
 } // namespace
 
@@ -146,7 +151,6 @@ bool __cdecl GetSpaceObjAttitude(unsigned int fromID, unsigned int toID, float* 
 MissionRandEncRespawn::MissionRandEncRespawn()
     : FormationRef(NO_FORMATION_ID)
     , Count(0)
-    , Guide(nullptr)
     , Priority(0)
     , HitPoints(-1)
 {
@@ -193,16 +197,11 @@ namespace
         ship.Directives = npc->GetDirectives();
     }
 
-    // The record holds no reference on the guide.
+    // The guide of an encounter leader is not kept.
     void SaveEncounterOrders(MissionRandEncRespawn& record, CContentNpcShip* npc)
     {
         record.HitPoints = ReadHitPoints(npc);
-        if (npc->GetGuide() != nullptr)
-        {
-            record.Guide = npc->GetGuide();
-            npc->GetGuide()->SetShip(nullptr);
-        }
-        else
+        if (npc->GetGuide() == nullptr)
             record.Directives = npc->GetDirectives();
     }
 } // namespace
@@ -532,7 +531,7 @@ void CMissionObject::SaveMission(FILE* file)
 
     for (MissionRandEncRespawn const& record : RandEncRespawns)
     {
-        SaveGuideOrDirectives(file, record.Guide, &record.Directives);
+        SaveDirectives(file, &record.Directives);
         std::fprintf(file, "\n[MsnRandEncSave]\n");
         std::fprintf(file, "rand_enc_owner = %u\n", record.EncounterID.ID);
         std::fprintf(file, "position = %f, %f, %f\n",
