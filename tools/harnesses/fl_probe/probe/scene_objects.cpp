@@ -1161,7 +1161,7 @@ bool ScenePoint(const std::string& spec, double out[3], float* rotOut) {
     if (hardpoint.empty()) {
         return true;
     }
-    static FnGetHardpoint getHardpoint = reinterpret_cast<FnGetHardpoint>(
+    const auto getHardpoint = reinterpret_cast<FnGetHardpoint>(
         GetProcAddress(GetModuleHandleA("server.dll"), "?GetHardpoint@SpaceObj@pub@@YAHABIPBDPAVVector@@PAVMatrix@@@Z"));
     float hp[3] = {};
     float hpRot[9] = {};
@@ -1442,6 +1442,10 @@ std::vector<RmOfferZone> g_RmPickZones;
 void SceneOnContentLoaded(HMODULE content) {
     ResolvePopSpheres(content);
     HookRmCreateMission();
+    // The addresses belong to the Server.dll that was loaded with an earlier Content.dll.
+    g_OrigZoneGetPopulation = nullptr;
+    g_OrigGroupReputation = nullptr;
+    g_OrigZoneGetSystem = nullptr;
     const bool population = PatchModuleIat(content, "Server.dll", "?GetPopulation@Zone@pub@@YAHIAAPBV?$WeightedVector@I@@@Z",
                                            reinterpret_cast<void*>(&HookZoneGetPopulation),
                                            reinterpret_cast<void**>(&g_OrigZoneGetPopulation));

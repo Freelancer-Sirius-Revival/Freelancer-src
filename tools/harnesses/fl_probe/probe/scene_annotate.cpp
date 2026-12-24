@@ -765,7 +765,7 @@ void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
         // holds "_exclusion" in alert_color with its nickname, the others with it when
         // labels = true.
         using FnZoneGetPos = SceneVec3(__cdecl*)(unsigned int zone);
-        static const auto getPos = reinterpret_cast<FnZoneGetPos>(
+        const auto getPos = reinterpret_cast<FnZoneGetPos>(
             GetProcAddress(GetModuleHandleA("server.dll"), "?GetPos@Zone@pub@@YA?AVVector@@I@Z"));
         int shown = 0;
         int alerts = 0;

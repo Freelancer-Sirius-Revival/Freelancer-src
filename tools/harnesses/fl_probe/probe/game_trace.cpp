@@ -71,6 +71,9 @@ FnSetTimer g_OrigSetTimer = nullptr;
 
 HMODULE g_ContentModule = nullptr;
 
+// The Server.dll of the g_Orig* addresses above.
+HMODULE g_HookedServer = nullptr;
+
 std::map<std::string, int> g_GameEventCounts;
 
 const char* ControllerMessageName(int message) {
@@ -407,7 +410,18 @@ void InstallContentHooks() {
     if (!content) {
         return;
     }
-    const bool newImage = (content != g_ContentModule);
+    // PatchModuleIat keeps an original address it already has.
+    HMODULE server = GetModuleHandleA("server.dll");
+    const bool newServer = (server != g_HookedServer);
+    if (newServer) {
+        g_HookedServer = server;
+        g_OrigControllerSendMessage = nullptr;
+        g_OrigDisplayMissionMessage = nullptr;
+        g_OrigSendComm = nullptr;
+        g_OrigSubmitDirective = nullptr;
+        g_OrigSetTimer = nullptr;
+    }
+    const bool newImage = (content != g_ContentModule) || newServer;
     const bool sendMessage = PatchModuleIat(
         content, "Server.dll", kImportControllerSendMessage,
         reinterpret_cast<void*>(&HookControllerSendMessage),
@@ -1096,11 +1110,13 @@ double g_Speed = 0.0;
 
 TraceExports g_TraceFns;
 
+// A game that is loaded loads Server.dll again, which can come to another address.
 bool ResolveTraceExports() {
-    if (g_TraceFns.resolved) {
+    HMODULE server = GetModuleHandleA("server.dll");
+    if (server != nullptr && g_TraceFns.server == server) {
         return true;
     }
-    HMODULE server = GetModuleHandleA("server.dll");
+    g_TraceFns = TraceExports();
     if (!server) {
         return false;
     }
@@ -1142,7 +1158,7 @@ bool ResolveTraceExports() {
     std::snprintf(msg, sizeof(msg), "\"event\":\"trace_exports\",\"ok\":%s",
                   complete ? "true" : "false");
     WriteLogLine(msg);
-    fns.resolved = true;
+    fns.server = server;
     if (!complete) {
         g_Config.trace = false;
         return false;
