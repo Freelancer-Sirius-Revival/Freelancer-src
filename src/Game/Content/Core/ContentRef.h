@@ -9,6 +9,9 @@ class CContentRefObject
 {
 public:
     CContentRefObject() = default;
+    // The copy is a new object and has one reference, whatever the source has.
+    CContentRefObject(CContentRefObject const&) {}
+    CContentRefObject& operator=(CContentRefObject const&) = delete;
     virtual unsigned int AddRef();
     virtual unsigned int Release();
     virtual ~CContentRefObject() = default;

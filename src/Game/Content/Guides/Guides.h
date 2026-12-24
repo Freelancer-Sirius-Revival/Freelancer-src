@@ -209,7 +209,6 @@ public:
         , m_Type(desc->Type)
     {
     }
-    // The copy starts with the reference count of the source.
     CContentGuide(CContentGuide const& other) = default;
 
     ~CContentGuide() override = default;
