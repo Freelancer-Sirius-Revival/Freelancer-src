@@ -139,10 +139,12 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		std::vector<uint> noPVPSystemsHashed;
 
 		//! Amount of time spent idly on a base resulting in a server kick, in seconds.
-		uint antiBaseIdle = 600;
+		//! Decomp port: the value of HD Edition's FLHook.json, FLHook's own default is 600.
+		uint antiBaseIdle = 7200;
 		//! Amount of time spent idly on character select screen resulting in a server kick, in seconds.
 		uint antiCharMenuIdle = 600;
 		//! Bases that beam commands will not work for
+		//! Decomp port: intro4_base to intro9_base are from HD Edition's FLHook.json.
 		std::vector<std::string> noBeamBases = {"br_m_beryllium_miner",
 		    "[br_m_hydrocarbon_miner]",
 		    "[br_m_niobium_miner]",
@@ -158,6 +160,12 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		    "[gd_im_silver_miner]",
 		    "[gd_im_water_miner]",
 		    "[rh_m_diamond_miner]",
+		    "intro9_base",
+		    "intro8_base",
+		    "intro7_base",
+		    "intro6_base",
+		    "intro5_base",
+		    "intro4_base",
 		    "intro3_base",
 		    "intro2_base",
 		    "intro1_base",
