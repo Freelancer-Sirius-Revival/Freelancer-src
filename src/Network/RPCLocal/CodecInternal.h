@@ -106,6 +106,13 @@ void RPCDeliverToServerAs(const CDAPacket* packet, IServer* server, unsigned int
     deliver(*static_cast<PacketType*>(packet), server, sessionID);
 }
 
+// The packets that carry the argument of a method of IServer that takes the session first.
+template<typename PacketType, auto Method>
+void DeliverRecordToServer(const PacketType& packet, IServer* server, unsigned int sessionID)
+{
+    (server->*Method)(sessionID, packet.Wire);
+}
+
 struct RPCServerBoundCodec
 {
     unsigned short Opcode;
