@@ -730,7 +730,7 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
             return true;
         RemoveCursor();
         m_CursorTimer = 0.0f;
-        ReportText(m_FontString->GetText(), true);
+        ReportText(m_FontString->GetText());
         return true;
     }
 
@@ -764,7 +764,7 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
 
     std::wstring const text = std::wstring(m_FontString->GetText()) + wide[0];
     StoreText(text.c_str());
-    ReportText(m_FontString->GetText(), false);
+    ReportText(m_FontString->GetText());
     return true;
 }
 
@@ -779,14 +779,12 @@ void CNNEditControl::EraseLastCharacter()
         text.pop_back();
         StoreText(text.c_str());
     }
-    ReportText(text.empty() ? nullptr : m_FontString->GetText(), false);
+    ReportText(text.empty() ? nullptr : m_FontString->GetText());
 }
 
-void CNNEditControl::ReportText(wchar_t const* text, bool enter)
+void CNNEditControl::ReportText(wchar_t const* text)
 {
-    CWinControl* const owner = m_Parent != nullptr ? m_Parent->AsWinControl() : nullptr;
-    if (owner != nullptr)
-        owner->SetProperty(WIN_NOTIFY_EDIT_CHANGED, reinterpret_cast<uintptr_t>(text), enter);
+    TellParent(WIN_NOTIFY_EDIT_CHANGED, reinterpret_cast<uintptr_t>(text));
 }
 
 // A length of 0 keeps the old limit.

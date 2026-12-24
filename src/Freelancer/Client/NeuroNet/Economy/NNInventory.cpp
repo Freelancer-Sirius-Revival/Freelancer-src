@@ -1679,23 +1679,23 @@ bool CNNInventory::ShowItemToolTip(CWinControl* control)
     return true;
 }
 
+// Every message and every property also moves the mark on the ship of the ship dealer.
 // Retail: 0x00479d10
-intptr_t CNNInventory::SetProperty(int msg, uintptr_t value, uintptr_t extra)
+intptr_t CNNInventory::OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value)
 {
-    CWinControl* const control = reinterpret_cast<CWinControl*>(value);
-    switch (msg)
+    switch (event)
     {
     case WIN_NOTIFY_TOOL_TIP:
-        if (control == m_FullCargoBar)
+        if (sender == m_FullCargoBar)
         {
             ShowCargoBarToolTip();
             return 1;
         }
-        return ShowItemToolTip(control) ? 1 : 0;
+        return ShowItemToolTip(sender) ? 1 : 0;
 
     case WIN_NOTIFY_HIGHLIGHT:
     case WIN_NOTIFY_UNHIGHLIGHT:
-        HighlightRowOf(control, msg == WIN_NOTIFY_HIGHLIGHT);
+        HighlightRowOf(sender, event == WIN_NOTIFY_HIGHLIGHT);
         break;
 
     case WIN_NOTIFY_SHIP_VIEW_PICK:
@@ -1709,6 +1709,37 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t value, uintptr_t extra)
             DropOnHardpoint(reinterpret_cast<char const*>(value));
         break;
 
+    case WIN_NOTIFY_EDIT_CHANGED:
+        ReadJettisonQuantity(reinterpret_cast<wchar_t const*>(value));
+        break;
+
+    case WIN_NOTIFY_SCROLL_VALUE:
+        if (sender == m_InventoryScroll)
+            m_FirstRow = (int)value;
+        else if (sender == m_QuantityControl[JETTISON_SLIDER])
+            SetJettisonQuantity((int)value);
+        break;
+
+    case WIN_NOTIFY_STATIC_CLICK:
+    case WIN_NOTIFY_CLICK:
+        if (HandleWindowButton(sender))
+            return 1;
+        HandleRowClick(sender);
+        HandleToolClick(sender);
+        break;
+
+    default:
+        break;
+    }
+
+    MarkSelectionOnDealerShip();
+    return 0;
+}
+
+intptr_t CNNInventory::SetProperty(int msg, uintptr_t value, uintptr_t extra)
+{
+    switch (msg)
+    {
     case INV_PROP_SHOW_SHIP_PACKAGE:
         if (Dealer != nullptr)
             Dealer->ShowShipPackage((unsigned)value);
@@ -1722,25 +1753,6 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t value, uintptr_t extra)
     case INV_PROP_OPEN:
         // extra is the callback, value its argument.
         Open(reinterpret_cast<void*>(value), reinterpret_cast<NNInventoryResultFn>(extra));
-        break;
-
-    case WIN_NOTIFY_EDIT_CHANGED:
-        ReadJettisonQuantity(reinterpret_cast<wchar_t const*>(value));
-        break;
-
-    case WIN_NOTIFY_SCROLL_VALUE:
-        if (control == m_InventoryScroll)
-            m_FirstRow = (int)extra;
-        else if (control == m_QuantityControl[JETTISON_SLIDER])
-            SetJettisonQuantity((int)extra);
-        break;
-
-    case WIN_NOTIFY_STATIC_CLICK:
-    case WIN_NOTIFY_CLICK:
-        if (HandleWindowButton(control))
-            return 1;
-        HandleRowClick(control);
-        HandleToolClick(control);
         break;
 
     default:

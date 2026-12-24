@@ -164,17 +164,19 @@ bool CNNScanner::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
 }
 
 // Retail: 0x004b7050
+intptr_t CNNScanner::OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value)
+{
+    if (event == WIN_NOTIFY_CLICK && sender == m_CloseButton)
+    {
+        ProcessMessage(WIN_MSG_HIDE, 0, 0);
+        return 1;
+    }
+    return CNNInventory::OnControlNotify(event, sender, value);
+}
+
 intptr_t CNNScanner::SetProperty(int msg, uintptr_t value, uintptr_t extra)
 {
-    if (msg == WIN_NOTIFY_CLICK)
-    {
-        if (value == reinterpret_cast<uintptr_t>(m_CloseButton))
-        {
-            ProcessMessage(WIN_MSG_HIDE, 0, 0);
-            return 1;
-        }
-    }
-    else if (msg == INV_SCANNER_PROP_SET_CARGO)
+    if (msg == INV_SCANNER_PROP_SET_CARGO)
     {
         m_Ship.ShipArchID = (unsigned)extra;
         m_ScannedCargo.Clear();

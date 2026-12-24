@@ -1135,134 +1135,130 @@ void CNNDealer::TradeSelection()
 }
 
 // Retail: 0x004822a0
-intptr_t CNNDealer::SetProperty(int msg, uintptr_t value, uintptr_t extra)
+intptr_t CNNDealer::OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value)
 {
-    switch (msg)
+    switch (event)
     {
     case WIN_NOTIFY_HIGHLIGHT:
     case WIN_NOTIFY_UNHIGHLIGHT:
-        return CNNInventory::SetProperty(msg, value, extra);
+        return CNNInventory::OnControlNotify(event, sender, value);
 
     case WIN_NOTIFY_SHIP_VIEW_PICK:
         SelectHardpoint(m_Ship.ShipView->GetHardpointOfInstance((long)value));
-        return 0;
+        break;
 
     case WIN_NOTIFY_SHIP_VIEW_DROP:
         DropOnShipView(reinterpret_cast<char const*>(value));
-        return 0;
+        break;
 
     case WIN_NOTIFY_SCROLL_VALUE:
-    {
-        CWinControl* const slider = reinterpret_cast<CWinControl*>(value);
-        if (slider == m_InventoryScroll)
+        if (sender == m_InventoryScroll)
         {
-            m_FirstRow = (int)extra;
-            return 0;
+            m_FirstRow = (int)value;
         }
-        if (slider != m_QuantitySlider)
-            return 0;
-        Quantity = (int)extra;
-        if (Quantity < 0)
-            Quantity = 0;
-        ShowQuantityText();
-        return 0;
-    }
+        else if (sender == m_QuantitySlider)
+        {
+            Quantity = (int)value < 0 ? 0 : (int)value;
+            ShowQuantityText();
+        }
+        break;
 
     case WIN_NOTIFY_EDIT_CHANGED:
-    {
-        wchar_t const* const text = reinterpret_cast<wchar_t const*>(value);
-        if (text == nullptr)
-        {
-            m_QuantitySlider->SetScrollValue(1);
-            return 0;
-        }
-        int number = 1; // when the text has no number
-        swscanf(text, L"%d", &number);
-        if (number < 1)
-            Quantity = 1;
-        else if (number > m_TransferItemMaxCount)
-            Quantity = m_TransferItemMaxCount;
-        else
-            Quantity = number;
-        swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", Quantity);
-        if (_wcsicmp(text, m_TextScratch) != 0)
-            m_QuantityEdit->SetText(m_TextScratch);
-        m_QuantitySlider->SetScrollValue(Quantity);
-        return 0;
-    }
+        ReadQuantity(reinterpret_cast<wchar_t const*>(value));
+        break;
 
     case WIN_NOTIFY_STATIC_CLICK:
     case WIN_NOTIFY_CLICK:
-    {
-        CWinControl* const control = reinterpret_cast<CWinControl*>(value);
-        if (control == m_CloseButton)
-        {
-            NNMainButtonOnModalOpen();
-            return 1;
-        }
-        if (control == m_BackToShipDealer)
-        {
-            NNMainButtonOnModalOpen();
-            CNavBar::OpenButton(HOTSPOT_START_SHIP_DEALER);
-            return 1;
-        }
-        if (control == m_ContinueButton && Inventory != nullptr)
-        {
-            if (GetPlayerShipArchetypeID() == 0)
-            {
-                NNMainButtonOnModalOpen();
-                return 1;
-            }
-            if (m_PreviewingShip)
-                return 1;
-            BuyShip();
-            return 1;
-        }
-        if (control == m_BuySellTradeButton)
-        {
-            TradeSelection();
-            return 1;
-        }
-
-        for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
-        {
-            if (control != m_ItemButton[row] && control != m_ItemView[row] &&
-                control != m_ItemGoodDeal[row])
-                continue;
-            SelectDealerRow(row);
-            m_ShowShipInfoCard = false;
-            if (Inventory != nullptr)
-                Inventory->ClearSelection();
-        }
-
-        NNItemFilter newMode = NN_FILTER_NONE;
-        if (control == m_FilterCargoBay)
-            newMode = NN_FILTER_CARGO_BAY;
-        else if (control == m_FilterWeapons)
-            newMode = NN_FILTER_WEAPONS;
-        else if (control == m_FilterEquipment)
-            newMode = NN_FILTER_EQUIPMENT;
-        else if (control == m_FilterCommodity)
-            newMode = NN_FILTER_COMMODITY;
-        else if (control == m_FilterAmmo)
-            newMode = NN_FILTER_AMMO;
-        if (newMode != NN_FILTER_NONE)
-        {
-            SetMode(newMode, true);
-            if (Inventory != nullptr)
-                Inventory->SetMode(m_Mode, true);
-            return 0;
-        }
-        if (control == m_Ship.InfoText)
-        {
-            SelectDealerRow(NO_ROW);
-            m_ShowShipInfoCard = true;
-        }
-        return 0;
-    }
+        OnClick(sender);
+        break;
 
     default:
-        return 0;
+        break;
+    }
+    return 0;
+}
+
+void CNNDealer::ReadQuantity(wchar_t const* text)
+{
+    if (text == nullptr)
+    {
+        m_QuantitySlider->SetScrollValue(1);
+        return;
+    }
+    int number = 1; // when the text has no number
+    swscanf(text, L"%d", &number);
+    if (number < 1)
+        Quantity = 1;
+    else if (number > m_TransferItemMaxCount)
+        Quantity = m_TransferItemMaxCount;
+    else
+        Quantity = number;
+    swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", Quantity);
+    if (_wcsicmp(text, m_TextScratch) != 0)
+        m_QuantityEdit->SetText(m_TextScratch);
+    m_QuantitySlider->SetScrollValue(Quantity);
+}
+
+void CNNDealer::OnClick(CWinControl const* sender)
+{
+    if (sender == m_CloseButton)
+    {
+        NNMainButtonOnModalOpen();
+        return;
+    }
+    if (sender == m_BackToShipDealer)
+    {
+        NNMainButtonOnModalOpen();
+        CNavBar::OpenButton(HOTSPOT_START_SHIP_DEALER);
+        return;
+    }
+    if (sender == m_ContinueButton && Inventory != nullptr)
+    {
+        if (GetPlayerShipArchetypeID() == 0)
+            NNMainButtonOnModalOpen();
+        else if (!m_PreviewingShip)
+            BuyShip();
+        return;
+    }
+    if (sender == m_BuySellTradeButton)
+    {
+        TradeSelection();
+        return;
+    }
+
+    for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
+    {
+        if (sender != m_ItemButton[row] && sender != m_ItemView[row] &&
+            sender != m_ItemGoodDeal[row])
+            continue;
+        SelectDealerRow(row);
+        m_ShowShipInfoCard = false;
+        if (Inventory != nullptr)
+            Inventory->ClearSelection();
+    }
+
+    NNItemFilter newMode = NN_FILTER_NONE;
+    if (sender == m_FilterCargoBay)
+        newMode = NN_FILTER_CARGO_BAY;
+    else if (sender == m_FilterWeapons)
+        newMode = NN_FILTER_WEAPONS;
+    else if (sender == m_FilterEquipment)
+        newMode = NN_FILTER_EQUIPMENT;
+    else if (sender == m_FilterCommodity)
+        newMode = NN_FILTER_COMMODITY;
+    else if (sender == m_FilterAmmo)
+        newMode = NN_FILTER_AMMO;
+    if (newMode != NN_FILTER_NONE)
+    {
+        SetMode(newMode, true);
+        if (Inventory != nullptr)
+            Inventory->SetMode(m_Mode, true);
+        return;
+    }
+    if (sender == m_Ship.InfoText)
+    {
+        SelectDealerRow(NO_ROW);
+        m_ShowShipInfoCard = true;
     }
 }
 

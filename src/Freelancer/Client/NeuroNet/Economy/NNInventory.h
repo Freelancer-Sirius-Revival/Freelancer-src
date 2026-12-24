@@ -74,6 +74,7 @@ public:
     void Draw() override;
     bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
     intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
+    intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
     void SetTradeMode(NNTradeMode mode) { SetProperty(INV_PROP_SET_TRADE_MODE, (uintptr_t)mode, 0); }
     // resultFn is called once with resultArg when the window closes.
@@ -287,7 +288,7 @@ private:
     void CreateShipInfoControls(bool ownWindow);
     void CreateJettisonControls(Vector const& base);
 
-    // The parts of SetProperty.
+    // The parts of OnControlNotify.
     void HighlightRowOf(CWinControl const* control, bool highlighted);
     void ReadJettisonQuantity(wchar_t const* text);
     void SetJettisonQuantity(int quantity);

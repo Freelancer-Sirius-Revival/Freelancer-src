@@ -103,8 +103,7 @@ public:
 
     void Update() override;
 
-    // Returns 0 for a message that it does not handle.
-    intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
+    intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
     void SetQuantity(int count);
 
@@ -219,6 +218,10 @@ private:
     void DropOnShipView(char const* name);
     void TakePartnerSelection();
     void TradeSelection();
+    // text is null when the field is empty. A number outside of the limits is corrected in the
+    // field.
+    void ReadQuantity(wchar_t const* text);
+    void OnClick(CWinControl const* sender);
     NNItemFilter MarketGoodFilter(unsigned archID) const;
     void RefreshPartnerMountHardpoint();
 

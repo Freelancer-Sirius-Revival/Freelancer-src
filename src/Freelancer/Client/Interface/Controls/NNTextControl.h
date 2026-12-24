@@ -164,8 +164,8 @@ private:
 
 private:
     void EraseLastCharacter();
-    // text can be null for an empty text. enter: Enter ended the input.
-    void ReportText(wchar_t const* text, bool enter);
+    // text can be null for an empty text.
+    void ReportText(wchar_t const* text);
 
     CNNEditControl(CNNEditControl const&) = delete;
     CNNEditControl& operator=(CNNEditControl const&) = delete;

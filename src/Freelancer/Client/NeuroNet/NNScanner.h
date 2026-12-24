@@ -22,6 +22,7 @@ public:
     // INV_SCANNER_PROP_SET_CARGO takes the cargo list in value and the archetype of the ship in
     // extra.
     intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
+    intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
     // shipArchID is the archetype of the scanned ship. The list is copied.
     void SetCargo(EquipDescList const* cargo, unsigned shipArchID)
     {
