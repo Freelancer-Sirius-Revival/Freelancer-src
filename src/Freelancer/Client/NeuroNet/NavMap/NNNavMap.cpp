@@ -1324,7 +1324,7 @@ void NavMapRequestFocus(unsigned id, bool zoneFlag)
     {
         if (system->GetID() == id)
         {
-            s_Request.SystemID = system->GetID();
+            s_Request = {system->GetID(), false, {}};
             return;
         }
 
