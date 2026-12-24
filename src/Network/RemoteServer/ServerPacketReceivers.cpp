@@ -306,7 +306,7 @@ namespace
         {
             return;
         }
-        CCostumeHint* hint = new (std::nothrow) CRPCLocalCostumeHint;
+        const std::unique_ptr<CCostumeHint> hint(new (std::nothrow) CRPCLocalCostumeHint);
         // Out of memory.
         if (hint == nullptr)
         {
@@ -315,11 +315,9 @@ namespace
         hint->UnSerialize(packet.Data.get(), packet.Size);
         if (hint->GetCost().AccessoryCount > COSTUME_ACCESSORY_CAPACITY)
         {
-            delete hint;
             return;
         }
-        client->SendServerLoadHint(LOCAL_CLIENT_ID, hint);
-        delete hint;
+        client->SendServerLoadHint(LOCAL_CLIENT_ID, hint.get());
     }
 
     void HandleServerPlayerList(const CServerPlayerListPacket& packet, IClient* client)
