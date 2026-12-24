@@ -396,7 +396,7 @@ void InventoryShipModel::SortFrom(const EquipDescList* source)
 
         if (good != nullptr && ShipView != nullptr)
         {
-            if (filter == NN_FILTER_WEAPONS || filter == NN_FILTER_EQUIPMENT)
+            if (NNItemNeedsHardpoint(item.ArchID))
             {
                 if (ShipView->FindHardpointForGood(good->ID, true) == nullptr)
                     record.Usable = false;

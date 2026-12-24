@@ -410,10 +410,10 @@ Declared in [NNDealer.cpp](../../src/Freelancer/Client/NeuroNet/Economy/NNDealer
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
-| `require_capable_hardpoint` | bool | true | - | true, false | client | Grey out and reject items without a compatible hardpoint in the weapons and equipment tabs. If disabled, require_free_hardpoint still applies. Disable both to allow purchases into the cargo hold. |
-| `require_free_hardpoint` | bool | true | - | true, false | client | Under the weapons and equipment filters a good whose hardpoints are all taken (or that none takes) is refused; false sells it into the cargo hold. |
+| `require_capable_hardpoint` | bool | true | - | true, false | client | Grey out and reject items that need a hardpoint if the ship has none for their hp_type. If disabled, require_free_hardpoint still applies. Disable both to allow purchases into the cargo hold. |
+| `require_free_hardpoint` | bool | true | - | true, false | client | A good that needs a hardpoint is refused when its hardpoints are all taken (or none takes it); false sells it into the cargo hold. |
 | `mount_ignores_hold_space` | bool | true | - | true, false | client | A good bought onto a free hardpoint needs no room in the cargo hold; false applies the hold-space limit to it too. |
-| `mount_internal_on_buy` | bool | true | - | true, false | client | A single bought internal item (cargo-bay equipment other than nanobots and shield batteries) is mounted when nothing of its class is; false puts it into the cargo hold. |
+| `mount_internal_on_buy` | bool | true | - | true, false | client | A single bought cargo-bay item that needs no hardpoint (other than nanobots and shield batteries) is mounted when nothing of its class is; false puts it into the cargo hold. |
 
 ## `[EquipmentLights]`
 

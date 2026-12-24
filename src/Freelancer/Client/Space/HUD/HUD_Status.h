@@ -122,7 +122,7 @@ public:
     // Sorted by hardpoint type, then by hardpoint name.
     void RebuildWeaponList();
 
-    // Row of the table of hardpoint types, 0 when nothing fits.
+    // HardpointDisplayOrder of the types of the hardpoint, 0 when nothing fits.
     int FindHardpointRow(const char* hardpoint);
 
 

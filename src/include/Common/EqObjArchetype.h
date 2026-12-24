@@ -119,7 +119,8 @@ namespace Archetype
         // The entry of Hardpoints with this name, which ignores case. Null if no hp_type line names
         // the hardpoint. Not in the original, like the next one.
         const ShipHardpoint* FindHardpoint(const char* name) const;
-        // Whether the hardpoint takes the hp_type of the item. False for an item without hp_type.
+        // Whether the hardpoint takes the hp_type of the item. False for an item without hp_type and
+        // for munitions, whose hp_type only tells torpedoes.
         bool CanMount(const CEquipmentArchetype& equipment, const char* hardpoint) const;
 
         CacheString BayDoorAnim;

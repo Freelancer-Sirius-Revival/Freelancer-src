@@ -88,49 +88,6 @@ namespace
     const float MINOR_EXTENTS_MAX_SHARE = 0.5f;
     const int NO_LIST_RANK = 9999;
 
-    // The order of the hardpoint list.
-    struct HPTypeCaption
-    {
-        int HPType;
-        int IDs;
-    };
-
-    const HPTypeCaption SHIP_VIEW_HP_TYPE_CAPTIONS[] = {
-        {HP_TYPE_GUN_SPECIAL1, 1525}, {HP_TYPE_GUN_SPECIAL2, 1526}, {HP_TYPE_GUN_SPECIAL3, 1527},
-        {HP_TYPE_GUN_SPECIAL4, 1528}, {HP_TYPE_GUN_SPECIAL5, 1529}, {HP_TYPE_GUN_SPECIAL6, 1530},
-        {HP_TYPE_GUN_SPECIAL7, 1531}, {HP_TYPE_GUN_SPECIAL8, 1532}, {HP_TYPE_GUN_SPECIAL9, 1533},
-        {HP_TYPE_GUN_SPECIAL10, 1534}, {HP_TYPE_TURRET, 1524}, {HP_TYPE_TURRET_SPECIAL1, 1731},
-        {HP_TYPE_TURRET_SPECIAL2, 1732}, {HP_TYPE_TURRET_SPECIAL3, 1733}, {HP_TYPE_TURRET_SPECIAL4, 1734},
-        {HP_TYPE_TURRET_SPECIAL5, 1735}, {HP_TYPE_TURRET_SPECIAL6, 1736}, {HP_TYPE_TURRET_SPECIAL7, 1737},
-        {HP_TYPE_TURRET_SPECIAL8, 1738}, {HP_TYPE_TURRET_SPECIAL9, 1739}, {HP_TYPE_TURRET_SPECIAL10, 1740},
-        {HP_TYPE_TORPEDO, 1521}, {HP_TYPE_TORPEDO_SPECIAL1, 1741}, {HP_TYPE_TORPEDO_SPECIAL2, 1742},
-        {HP_TYPE_MINE_DROPPER, 1522}, {HP_TYPE_COUNTERMEASURE_DROPPER, 1523}, {HP_TYPE_FIGHTER_SHIELD_SPECIAL1, 1700},
-        {HP_TYPE_FIGHTER_SHIELD_SPECIAL2, 1701}, {HP_TYPE_FIGHTER_SHIELD_SPECIAL3, 1702}, {HP_TYPE_FIGHTER_SHIELD_SPECIAL4, 1704},
-        {HP_TYPE_FIGHTER_SHIELD_SPECIAL5, 1705}, {HP_TYPE_FIGHTER_SHIELD_SPECIAL6, 1706}, {HP_TYPE_FIGHTER_SHIELD_SPECIAL7, 1707},
-        {HP_TYPE_FIGHTER_SHIELD_SPECIAL8, 1708}, {HP_TYPE_FIGHTER_SHIELD_SPECIAL9, 1709}, {HP_TYPE_FIGHTER_SHIELD_SPECIAL10, 1710},
-        {HP_TYPE_FIGHTER_SHIELD_GENERATOR, 1517}, {HP_TYPE_ELITE_SHIELD_SPECIAL1, 1711}, {HP_TYPE_ELITE_SHIELD_SPECIAL2, 1712},
-        {HP_TYPE_ELITE_SHIELD_SPECIAL3, 1713}, {HP_TYPE_ELITE_SHIELD_SPECIAL4, 1714}, {HP_TYPE_ELITE_SHIELD_SPECIAL5, 1715},
-        {HP_TYPE_ELITE_SHIELD_SPECIAL6, 1716}, {HP_TYPE_ELITE_SHIELD_SPECIAL7, 1717}, {HP_TYPE_ELITE_SHIELD_SPECIAL8, 1718},
-        {HP_TYPE_ELITE_SHIELD_SPECIAL9, 1719}, {HP_TYPE_ELITE_SHIELD_SPECIAL10, 1720}, {HP_TYPE_ELITE_SHIELD_GENERATOR, 1518},
-        {HP_TYPE_FREIGHTER_SHIELD_SPECIAL1, 1721}, {HP_TYPE_FREIGHTER_SHIELD_SPECIAL2, 1722}, {HP_TYPE_FREIGHTER_SHIELD_SPECIAL3, 1723},
-        {HP_TYPE_FREIGHTER_SHIELD_SPECIAL4, 1724}, {HP_TYPE_FREIGHTER_SHIELD_SPECIAL5, 1725}, {HP_TYPE_FREIGHTER_SHIELD_SPECIAL6, 1726},
-        {HP_TYPE_FREIGHTER_SHIELD_SPECIAL7, 1727}, {HP_TYPE_FREIGHTER_SHIELD_SPECIAL8, 1728}, {HP_TYPE_FREIGHTER_SHIELD_SPECIAL9, 1729},
-        {HP_TYPE_FREIGHTER_SHIELD_SPECIAL10, 1730}, {HP_TYPE_FREIGHTER_SHIELD_GENERATOR, 1519}, {HP_TYPE_THRUSTER, 1520}};
-
-    const int HP_CAPTION_COUNT = (int)(sizeof(SHIP_VIEW_HP_TYPE_CAPTIONS) / sizeof(HPTypeCaption));
-
-    ShipViewHPGroup HPTypeGroup(int hpType)
-    {
-        if (hpType < HP_TYPE_GUN || hpType > HP_TYPE_FREIGHTER_SHIELD_SPECIAL10)
-            return SHIP_VIEW_HP_OTHER;
-        if (hpType == HP_TYPE_CARGO_POD)
-            return SHIP_VIEW_HP_OTHER;
-        if ((hpType >= HP_TYPE_SHIELD_GENERATOR && hpType <= HP_TYPE_THRUSTER) ||
-            hpType >= HP_TYPE_FIGHTER_SHIELD_SPECIAL1)
-            return SHIP_VIEW_HP_EQUIPMENT;
-        return SHIP_VIEW_HP_WEAPONS;
-    }
-
     IRenderPipeline* ShipViewPipeline()
     {
         return DALib::g_Pipeline;
@@ -215,90 +172,6 @@ int ShipViewEquipDescHPClass(const EquipDesc* desc, const Archetype::CEquipmentA
                              const Archetype::CEquipmentArchetype** outShield)
 {
     return ShipViewEquipmentHPClass(desc->ArchID, outWeapon, outShield);
-}
-
-// Retail: 0x00585b10
-int ShipViewHPTypeClass(int hpType)
-{
-    switch (hpType)
-    {
-    case HP_TYPE_TORPEDO:
-    case HP_TYPE_TORPEDO_SPECIAL1:
-        return 1;
-    case HP_TYPE_TORPEDO_SPECIAL2:
-        return 2;
-    case HP_TYPE_MINE_DROPPER:
-        return 3;
-    case HP_TYPE_TURRET:
-    case HP_TYPE_TURRET_SPECIAL1:
-    case HP_TYPE_TURRET_SPECIAL2:
-    case HP_TYPE_TURRET_SPECIAL3:
-    case HP_TYPE_TURRET_SPECIAL4:
-    case HP_TYPE_TURRET_SPECIAL5:
-    case HP_TYPE_TURRET_SPECIAL6:
-    case HP_TYPE_TURRET_SPECIAL7:
-    case HP_TYPE_TURRET_SPECIAL8:
-    case HP_TYPE_TURRET_SPECIAL9:
-    case HP_TYPE_TURRET_SPECIAL10:
-        return 4;
-    case HP_TYPE_COUNTERMEASURE_DROPPER:
-        return 5;
-    case HP_TYPE_SHIELD_GENERATOR:
-    case HP_TYPE_FIGHTER_SHIELD_GENERATOR:
-    case HP_TYPE_FIGHTER_SHIELD_SPECIAL1:
-    case HP_TYPE_FIGHTER_SHIELD_SPECIAL2:
-    case HP_TYPE_FIGHTER_SHIELD_SPECIAL3:
-    case HP_TYPE_FIGHTER_SHIELD_SPECIAL4:
-    case HP_TYPE_FIGHTER_SHIELD_SPECIAL5:
-    case HP_TYPE_FIGHTER_SHIELD_SPECIAL6:
-    case HP_TYPE_FIGHTER_SHIELD_SPECIAL7:
-    case HP_TYPE_FIGHTER_SHIELD_SPECIAL8:
-    case HP_TYPE_FIGHTER_SHIELD_SPECIAL9:
-    case HP_TYPE_FIGHTER_SHIELD_SPECIAL10:
-        return 6;
-    case HP_TYPE_ELITE_SHIELD_GENERATOR:
-    case HP_TYPE_ELITE_SHIELD_SPECIAL1:
-    case HP_TYPE_ELITE_SHIELD_SPECIAL2:
-    case HP_TYPE_ELITE_SHIELD_SPECIAL3:
-    case HP_TYPE_ELITE_SHIELD_SPECIAL4:
-    case HP_TYPE_ELITE_SHIELD_SPECIAL5:
-    case HP_TYPE_ELITE_SHIELD_SPECIAL6:
-    case HP_TYPE_ELITE_SHIELD_SPECIAL7:
-    case HP_TYPE_ELITE_SHIELD_SPECIAL8:
-    case HP_TYPE_ELITE_SHIELD_SPECIAL9:
-    case HP_TYPE_ELITE_SHIELD_SPECIAL10:
-        return 7;
-    case HP_TYPE_FREIGHTER_SHIELD_GENERATOR:
-    case HP_TYPE_FREIGHTER_SHIELD_SPECIAL1:
-    case HP_TYPE_FREIGHTER_SHIELD_SPECIAL2:
-    case HP_TYPE_FREIGHTER_SHIELD_SPECIAL3:
-    case HP_TYPE_FREIGHTER_SHIELD_SPECIAL4:
-    case HP_TYPE_FREIGHTER_SHIELD_SPECIAL5:
-    case HP_TYPE_FREIGHTER_SHIELD_SPECIAL6:
-    case HP_TYPE_FREIGHTER_SHIELD_SPECIAL7:
-    case HP_TYPE_FREIGHTER_SHIELD_SPECIAL8:
-    case HP_TYPE_FREIGHTER_SHIELD_SPECIAL9:
-    case HP_TYPE_FREIGHTER_SHIELD_SPECIAL10:
-        return 8;
-    case HP_TYPE_THRUSTER:
-        return 9;
-    default:
-        return 0;
-    }
-}
-
-// Retail: 0x00584710
-int ShipViewHPTypeTableCount()
-{
-    return HP_CAPTION_COUNT;
-}
-
-// Retail: 0x00584720
-int ShipViewHPTypeTableType(int index)
-{
-    if (index < 0 || index >= HP_CAPTION_COUNT)
-        return 0;
-    return SHIP_VIEW_HP_TYPE_CAPTIONS[index].HPType;
 }
 
 // Retail: 0x005836a0
@@ -971,59 +844,36 @@ const char* CShipViewControl::FindHardpointForEquipDesc(const EquipDesc* desc,
     return FindHardpointForGood(Arch2Good(desc->ArchID), firstMatch);
 }
 
-// Among several free hardpoints for a weapon, takes the one that the hardpoint list shows first.
+// The hardpoints that take the hp_type of the good. Among several free ones, takes the one that the
+// hardpoint list shows first.
 // Retail: 0x00585f20
 const char* CShipViewControl::FindHardpointForGood(unsigned goodID, bool firstMatch) const
 {
     if (m_Visuals == nullptr || goodID == 0)
         return nullptr;
 
-    const Archetype::CEquipmentArchetype* weapon = nullptr;
-    const Archetype::CEquipmentArchetype* shield = nullptr;
     const CGoodInfo* const good = GoodList::FindByID(goodID);
-    const int hpClass =
-        (good != nullptr) ? ShipViewEquipmentHPClass(good->ArchID, &weapon, &shield) : 0;
+    if (good == nullptr)
+        return nullptr;
+    const Archetype::CEquipmentArchetype* const equipment = Archetype::GetEquipment(good->ArchID);
+    if (equipment == nullptr)
+        return nullptr;
 
     const Archetype::CShipArchetype* const ship = Archetype::GetShipByName(m_ShipID);
     const CHardpointSummary* const summary = m_Visuals->GetSummary();
-    std::vector<const char*> names; // free hardpoints for a weapon
+    if (summary == nullptr)
+        return nullptr;
+    std::vector<const char*> names; // free hardpoints
 
-    const int entryCount = (int)ship->LegalHps.size();
-    for (int entryIndex = 0; entryIndex < entryCount; ++entryIndex)
+    for (const Archetype::ShipHardpoint& hardpoint : ship->Hardpoints)
     {
-        const Archetype::LegalHPTypes& entry = ship->LegalHps[entryIndex];
-        const int type = (int)entry.Type;
-
-        const bool weaponMatch =
-            hpClass == HP_TYPE_GUN && weapon != nullptr &&
-            type == (int)weapon->GetBuiltInHPType();
-
-        if (type != hpClass && !weaponMatch)
+        const int summaryIndex = summary->FindName(hardpoint.Name.Value);
+        if (summaryIndex == -1 || !ship->CanMount(*equipment, hardpoint.Name.Value))
             continue;
-
-        const int hardpointCount = (int)entry.Hardpoints.size();
-        for (int hardpointIndex = 0; hardpointIndex < hardpointCount; ++hardpointIndex)
-        {
-            const char* const legalName = entry.Hardpoints[hardpointIndex].Value;
-            if (summary == nullptr)
-                continue;
-            for (int summaryIndex = 0; summaryIndex < summary->GetCount(); ++summaryIndex)
-            {
-                const char* const hpName = summary->GetName(summaryIndex);
-                if (hpName == nullptr || _stricmp(hpName, legalName) != 0)
-                    continue;
-                if (firstMatch)
-                    return hpName;
-                if (m_Visuals->GetInstance(summaryIndex) != -1)
-                    continue;
-                if (!weaponMatch)
-                    return hpName;
-                names.push_back(hpName);
-            }
-        }
-
-        if (!weaponMatch)
-            break;
+        if (firstMatch)
+            return summary->GetName(summaryIndex);
+        if (IsHardpointFree(summaryIndex))
+            names.push_back(summary->GetName(summaryIndex));
     }
 
     if (names.empty())
@@ -1102,46 +952,41 @@ void CShipViewControl::ComputeScreenRect(const Vector* position, bool setCamera)
     m_Camera.ZFar = PREVIEW_Z_FAR;
 }
 
-// Retail: 0x00586510
-bool CShipViewControl::HasHPType(int hpType) const
+// The original collects the hp types of the hardpoint and sorts them into fixed groups.
+const HardpointDisplay* CShipViewControl::GetHardpointDisplay(const char* hpName) const
 {
-    for (const int type : m_HPTypes)
-    {
-        if (type == hpType)
-            return true;
-    }
-    return false;
-}
-
-// Retail: 0x00586560
-void CShipViewControl::CollectHPTypes(const char* hpName)
-{
-    m_HPTypes.clear();
     if (hpName == nullptr || m_ShipID.IsEmpty())
-        return;
-    const Archetype::CShipArchetype* const ship = Archetype::GetShipByName(m_ShipID);
-    const int entryCount = (int)ship->LegalHps.size();
-    for (int entryIndex = 0; entryIndex < entryCount; ++entryIndex)
-    {
-        const Archetype::LegalHPTypes& entry = ship->LegalHps[entryIndex];
-        const int hardpointCount = (int)entry.Hardpoints.size();
-        for (int hardpointIndex = 0; hardpointIndex < hardpointCount; ++hardpointIndex)
-        {
-            if (_stricmp(hpName, entry.Hardpoints[hardpointIndex].Value) == 0)
-                m_HPTypes.push_back((int)entry.Type);
-        }
-    }
+        return nullptr;
+    const Archetype::ShipHardpoint* const hardpoint =
+        Archetype::GetShipByName(m_ShipID)->FindHardpoint(hpName);
+    if (hardpoint == nullptr)
+        return nullptr;
+    const HardpointDisplay* const display = HardpointDisplayFind(hardpoint->TypeIDs);
+    return display != nullptr && display->IDsName != 0 ? display : nullptr;
 }
 
-// Retail: 0x00586800
-bool CShipViewControl::HasHPTypeGroup(ShipViewHPGroup group) const
+bool CShipViewControl::CanMountOnHardpoint(unsigned archID, const char* hpName) const
 {
-    for (const int type : m_HPTypes)
+    if (hpName == nullptr || m_ShipID.IsEmpty())
+        return false;
+    const Archetype::CEquipmentArchetype* const equipment = Archetype::GetEquipment(archID);
+    return equipment != nullptr && Archetype::GetShipByName(m_ShipID)->CanMount(*equipment, hpName);
+}
+
+bool CShipViewControl::IsHardpointFree(int index) const
+{
+    if (m_Visuals->GetInstance(index) != -1)
+        return false;
+    const char* const name = m_Visuals->GetSummary()->GetName(index);
+    for (const EquipDesc& item : m_Equipment)
     {
-        if (HPTypeGroup(type) == group)
-            return true;
+        if (_stricmp(item.Hardpoint.Value, name) != 0)
+            continue;
+        const Archetype::CEquipmentArchetype* const equipment = Archetype::GetEquipment(item.ArchID);
+        if (equipment != nullptr && !equipment->HPType.IsEmpty())
+            return false;
     }
-    return false;
+    return true;
 }
 
 // Retail: 0x005868c0
@@ -1169,27 +1014,7 @@ void CShipViewControl::SetAttachPosition(const Vector* newPosition)
     m_AttachPos = *newPosition;
 }
 
-// The highest type value wins.
-int CShipViewControl::FindCaptionRow() const
-{
-    int bestRow = -1;
-    int bestType = 0;
-    for (int row = 0; row < HP_CAPTION_COUNT; ++row)
-    {
-        const int rowType = SHIP_VIEW_HP_TYPE_CAPTIONS[row].HPType;
-        for (const int type : m_HPTypes)
-        {
-            if (rowType == type && rowType > bestType)
-            {
-                bestType = rowType;
-                bestRow = row;
-            }
-        }
-    }
-    return bestRow;
-}
-
-// Sorted by the order of the hp types, then by name.
+// Sorted by the order of the types in hardpoint_types.ini, then by name.
 // Retail: 0x00586b70
 void CShipViewControl::BuildHardpointList()
 {
@@ -1201,23 +1026,20 @@ void CShipViewControl::BuildHardpointList()
     if (summary == nullptr)
         return;
 
+    const Archetype::CShipArchetype* const ship = Archetype::GetShipByName(m_ShipID);
     for (int index = 0; index < summary->GetCount(); ++index)
     {
         summary->GetInfo(index);
         const char* const name = summary->GetName(index);
-        CollectHPTypes(name);
-        if (m_HPTypes.empty())
+        const HardpointDisplay* const display = GetHardpointDisplay(name);
+        if (display == nullptr)
             continue;
-        const int bestRow = FindCaptionRow();
-        if (bestRow < 0)
-            continue;
-        const int bestType = SHIP_VIEW_HP_TYPE_CAPTIONS[bestRow].HPType;
         ShipViewHPEntry entry;
-        entry.IDs = SHIP_VIEW_HP_TYPE_CAPTIONS[bestRow].IDs;
+        entry.IDs = display->IDsName;
         entry.Name = name;
-        entry.SortKey = bestRow;
-        entry.Group = HPTypeGroup(bestType);
-        entry.ClassValue = ShipViewHPTypeClass(bestType);
+        entry.SortKey = HardpointDisplayOrder(ship->FindHardpoint(name)->TypeIDs);
+        entry.Filter = display->Filter;
+        entry.IDsInfo = display->IDsInfo;
         m_HPList.push_back(entry);
     }
     std::stable_sort(m_HPList.begin(), m_HPList.end(), IsListedBefore);

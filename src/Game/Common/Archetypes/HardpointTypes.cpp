@@ -146,11 +146,17 @@ const HardpointDisplay* __cdecl HardpointDisplayFind(const std::set<unsigned>& t
     if (combination != s_HardpointCombinations.end())
         return &combination->second;
 
-    const HardpointDisplay* display = nullptr;
-    for (const HardpointType& type : s_HardpointTypes)
+    const int last = HardpointDisplayOrder(typeIDs);
+    return last != -1 ? &s_HardpointTypes[last].Display : nullptr;
+}
+
+int __cdecl HardpointDisplayOrder(const std::set<unsigned>& typeIDs)
+{
+    int last = -1;
+    for (int index = 0; index < (int)s_HardpointTypes.size(); ++index)
     {
-        if (typeIDs.count(type.NicknameID) != 0)
-            display = &type.Display;
+        if (typeIDs.count(s_HardpointTypes[index].NicknameID) != 0)
+            last = index;
     }
-    return display;
+    return last;
 }

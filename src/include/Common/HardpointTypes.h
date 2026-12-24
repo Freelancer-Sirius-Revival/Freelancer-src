@@ -52,3 +52,6 @@ COMMON_API const HardpointType* __cdecl HardpointTypeFind(unsigned nicknameID);
 // How the inventory shows a hardpoint with these types: as the hp_combination line of exactly
 // these types, else as the type that comes last in the file. Null if none of them is in the file.
 COMMON_API const HardpointDisplay* __cdecl HardpointDisplayFind(const std::set<unsigned>& typeIDs);
+// The list position of a hardpoint with these types: the index of the type that comes last in the
+// file, -1 if none of them is in the file.
+COMMON_API int __cdecl HardpointDisplayOrder(const std::set<unsigned>& typeIDs);

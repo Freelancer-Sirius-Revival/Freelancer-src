@@ -35,7 +35,7 @@ Launcher keys plus:
 | `muzzle_cone` | float, degrees | `MUZZLE_CONE_ANGLE` | Not in the original. The gun's own [`MUZZLE_CONE_ANGLE`](goods-loadouts-constants.md): the gun refuses the shot when the aim point is further than this angle off its first barrel's direction (`CEGun::CanFire`). Without the line, or with a negative value, `[Constants] MUZZLE_CONE_ANGLE` applies. 180 allows every direction. 0 is a value of its own and does not fall back to `MUZZLE_CONE_ANGLE`; rounding then decides whether a shot straight ahead is allowed. `inherit` copies the value. See [firing angle](../deviations.md#weapons-equipment-and-objects). |
 | `gun_azimuth` | float `[0]` min, float `[1]` max, degrees | 0, 0 | Read and stored; no code uses the limits. |
 | `gun_elevation` | float `[0]` min, float `[1]` max, degrees | 0, 0 | Read and stored; no code uses the limits. |
-| `hp_type` | id | none | The hardpoint type the gun fits, a key of every [equipment class](archetypes-and-equipment.md). Without the line the gun fits only `hp_gun` hardpoints. Hardpoints are checked only when the player mounts equipment, not for loadouts. |
+| `hp_type` | id | none | The hardpoint type the gun fits, a key of every [equipment class](archetypes-and-equipment.md). The player cannot mount a gun without the line. Hardpoints are checked only when the player mounts equipment, not for loadouts. |
 
 `CGunArchetype::GetHPType` returns `hp_turret` when `auto_turret = true`, none when `projectile_archetype` is empty or names no record (logged once per gun), and otherwise the `hp_type` of the referenced `Munition`.
 

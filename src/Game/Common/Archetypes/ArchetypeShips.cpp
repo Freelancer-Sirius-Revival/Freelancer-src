@@ -857,8 +857,10 @@ namespace Archetype
 
     bool CShipArchetype::CanMount(const CEquipmentArchetype& equipment, const char* hardpoint) const
     {
+        if (equipment.HPType.IsEmpty() || equipment.GetClassType() == A_CLASS_MUNITION)
+            return false;
         const ShipHardpoint* found = FindHardpoint(hardpoint);
-        return found != nullptr && !equipment.HPType.IsEmpty() && found->TypeIDs.count(equipment.HPType.ID) != 0;
+        return found != nullptr && found->TypeIDs.count(equipment.HPType.ID) != 0;
     }
 
     // The other values stay.

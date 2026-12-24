@@ -13,6 +13,7 @@
 #include "Common/EquipDesc.h"
 #include "Common/EquipmentArchetype.h"
 #include "Common/FLIDMaker.h"
+#include "Common/HardpointTypes.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -28,21 +29,13 @@ namespace Archetype
     struct CEquipmentArchetype;
 }
 
-// Kind of a hardpoint by its hp type.
-enum ShipViewHPGroup : int
-{
-    SHIP_VIEW_HP_WEAPONS = 0,
-    SHIP_VIEW_HP_EQUIPMENT = 1, // shield generators and thrusters
-    SHIP_VIEW_HP_OTHER = 2,     // cargo pods, goods, ammunition
-};
-
 struct ShipViewHPEntry
 {
-    int IDs;          // string id of the hp type
-    std::string Name; // name of the hardpoint
-    int SortKey;      // row of the hp type in the order of the list
-    ShipViewHPGroup Group;
-    int ClassValue;        // ShipViewHPTypeClass of the hp type
+    int IDs;                // string id of the name shown
+    std::string Name;       // name of the hardpoint
+    int SortKey;            // HardpointDisplayOrder
+    HardpointFilter Filter; // the inventory page
+    int IDsInfo;            // info card of the empty hardpoint
 };
 
 // The hp type of an equipment, HP_TYPE_GUN for guns, turrets and torpedoes. 0 for an unknown one, 1
@@ -52,11 +45,6 @@ int ShipViewEquipmentHPClass(unsigned archID, const Archetype::CEquipmentArchety
                              const Archetype::CEquipmentArchetype** outShield);
 int ShipViewEquipDescHPClass(const EquipDesc* desc, const Archetype::CEquipmentArchetype** outWeapon,
                              const Archetype::CEquipmentArchetype** outShield);
-// Class number shown for a hp type, 0..9.
-int ShipViewHPTypeClass(int hpType);
-// Number of hp types with a text, and the type at an index, 0 outside the range.
-int ShipViewHPTypeTableCount();
-int ShipViewHPTypeTableType(int index);
 
 class CShipViewControl : public CWinControl  // retail: ShipViewControl
 {
@@ -111,16 +99,15 @@ public:
     const char* FindHardpointForGood(unsigned goodID, bool firstMatch) const;
     // Calculates m_ScreenRect; setCamera also sets the viewport of the camera.
     void ComputeScreenRect(const Vector* position, bool setCamera);
-    // Of the hp types from the last CollectHPTypes.
-    bool HasHPType(int hpType) const;
-    // Finds the hp types that the ship allows on the hardpoint.
-    void CollectHPTypes(const char* hpName);
-    bool HasHPTypeGroup(ShipViewHPGroup group) const;
+    // How the inventory shows the hardpoint; null for one that it does not show.
+    const HardpointDisplay* GetHardpointDisplay(const char* hpName) const;
+    // Whether the hardpoint of the ship takes the equipment, occupied or not.
+    bool CanMountOnHardpoint(unsigned archID, const char* hpName) const;
     void SetViewSize(const float* newViewSize);
     void SetRotSpeed(const Vector* newRotSpeed);
     void SetObjectYpr(const Vector* newYpr);
     void SetAttachPosition(const Vector* newPosition);
-    // Lists the hardpoints of the ship with their hp types.
+    // Lists the hardpoints of the ship that the inventory shows.
     void BuildHardpointList();
     int GetHardpointListCount() const;
     // Null outside the range.
@@ -130,6 +117,10 @@ public:
     long GetSelInstance() const { return m_SelInstance; }
 
 private:
+    // Nothing is mounted on the hardpoint of m_Visuals. Engines and other items without a model
+    // count too, lights and effects without one do not.
+    bool IsHardpointFree(int index) const;
+
     IDString m_ShipID;
     CClientMeshHolder m_ShipHolder;
     Matrix m_ObjectOrientation;
@@ -157,7 +148,6 @@ private:
     Vector m_DragYpr;
     Vector m_DragLast;                         // angles of the mouse at the last call
     std::vector<CClientMeshHolder*> m_MountHolders; // owned; a marker per hardpoint
-    std::vector<int> m_HPTypes;                  // hp types of the hardpoint of the last CollectHPTypes
     std::vector<ShipViewHPEntry> m_HPList;
 
 private:
@@ -168,8 +158,6 @@ private:
     void CentreOnLongestAxis(Transform& turned);
     // The first name of names when the list has none of them.
     const char* FindFirstListed(const std::vector<const char*>& names) const;
-    // Row of the text for m_HPTypes, -1 for none.
-    int FindCaptionRow() const;
 
     CShipViewControl(const CShipViewControl&) = delete;
     CShipViewControl& operator=(const CShipViewControl&) = delete;

@@ -478,8 +478,8 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
-// Row of the table of hardpoint types for the highest type that fits this hardpoint. The result
-// is kept for the next call.
+// The place of the hardpoint in the order of hardpoint_types.ini, as in the inventory. The result is
+// kept for the next call.
 // Retail: 0x004dd730
 int CHUD_Status::FindHardpointRow(const char* hardpoint)
 {
@@ -503,40 +503,13 @@ int CHUD_Status::FindHardpointRow(const char* hardpoint)
         return 0;
     }
 
-    std::vector<int> types;
-    const int groupCount = (int)shipArch->LegalHps.size();
-    for (int group = 0; group < groupCount; ++group)
-    {
-        const Archetype::LegalHPTypes& legal = shipArch->LegalHps[group];
-        const int nameCount = (int)legal.Hardpoints.size();
-        for (int nameIndex = 0; nameIndex < nameCount; ++nameIndex)
-        {
-            if (_stricmp(hardpoint, legal.Hardpoints[nameIndex].Value) == 0)
-            {
-                types.push_back((int)legal.Type);
-            }
-        }
-    }
-    if (types.empty())
+    const Archetype::ShipHardpoint* const shipHardpoint = shipArch->FindHardpoint(hardpoint);
+    if (shipHardpoint == nullptr)
     {
         return 0;
     }
-
-    int bestRow = 0;
-    int bestType = 0;
-    const int rowCount = ShipViewHPTypeTableCount();
-    for (int row = 0; row < rowCount; ++row)
-    {
-        const int type = ShipViewHPTypeTableType(row);
-        for (const int matchedType : types)
-        {
-            if (type == matchedType && type > bestType)
-            {
-                bestType = type;
-                bestRow = row;
-            }
-        }
-    }
+    const int order = HardpointDisplayOrder(shipHardpoint->TypeIDs);
+    const int bestRow = order > 0 ? order : 0;
 
     HUDStatusHPRow entry;
     entry.Hardpoint.assign(hardpoint, std::strlen(hardpoint));

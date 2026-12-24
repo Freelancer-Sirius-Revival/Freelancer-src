@@ -497,16 +497,16 @@ The original limits the frame rate on bases to 20 or 30 fps with `fps_20_cap` an
 
 ## 13. Hardpoint types (`[Data] hardpoint_types`)
 
-Not in the original. `HardpointTypesLoad` in [HardpointTypes.cpp](../../src/Game/Common/Archetypes/HardpointTypes.cpp) reads the sections `[HardpointTypes]` and `[HpTypeCombinedDisplay]` of `hardpoint_types.ini`. Equipment stores the id of its type and ships the ids of the types of each hardpoint (`hp_type`), but the game does not use the loaded types yet: it still works with its built-in ones. The loader logs an error if it cannot open the file or finds an unknown inventory filter, and leaves out a line with an unknown filter.
+Not in the original. `HardpointTypesLoad` in [HardpointTypes.cpp](../../src/Game/Common/Archetypes/HardpointTypes.cpp) reads the sections `[HardpointTypes]` and `[HpTypeCombinedDisplay]` of `hardpoint_types.ini`. Equipment stores the id of its type and ships the ids of the types of each hardpoint (`hp_type`), and the inventory, the equipment dealer, the ship view and the weapon list of the HUD work with them. The class texts and the server's equipment check still use the [built-in types](archetypes-weapons.md#hardpoint-type-names). The loader logs an error if it cannot open the file or finds an unknown inventory filter, and leaves out a line with an unknown filter.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `[HardpointTypes] hp_type` | id, filter, int, int, int | none | Repeatable `hp_type = key, inventory filter, ids name, ids info, class ids`. The filter is `Filter_Weapons`, `Filter_Equipment`, `Filter_Ammo` or `Filter_CargoBay`. A name of 0 is meant to hide the hardpoint in the inventory, a class of 0 to show no class text. The order of the lines is kept. |
+| `[HardpointTypes] hp_type` | id, filter, int, int, int | none | Repeatable `hp_type = key, inventory filter, ids name, ids info, class ids`. The filter is `Filter_Weapons`, `Filter_Equipment`, `Filter_Ammo` or `Filter_CargoBay`. A name of 0 hides the hardpoint and what is mounted on it in the inventory. The class is not used yet. The hardpoints are listed in the order of the lines. Items in the hold are on the page of their own type. |
 | `[HpTypeCombinedDisplay] hp_combination` | filter, int, int, id... | none | Repeatable `hp_combination = inventory filter, ids name, ids info, key, key, ...`: the display of a hardpoint that has exactly these types. The last line of the same types counts. |
 
-Two functions answer the questions the game asks about a hardpoint. No game code calls them yet.
+Two functions answer the questions the game asks about a hardpoint:
 
-* `CShipArchetype::CanMount`: a hardpoint takes an item when the ship lists the item's `hp_type` for it. An item without `hp_type` fits nowhere.
+* `CShipArchetype::CanMount`: a hardpoint takes an item when the ship lists the item's `hp_type` for it. An item without `hp_type` fits nowhere. Only the player's inventory and dealer ask; loadouts are not checked.
 * `HardpointDisplayFind`: a hardpoint shows as the `hp_combination` line of exactly its types, else as the type whose line comes last in the file.
 
 Example (synthetic): `hp_type = hp_type_a, Filter_Weapons, 1525, 907, 0`.

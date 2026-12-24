@@ -156,14 +156,14 @@ namespace
                            "English in every language version."),
         DecompExtended::Bool("EquipmentDealer", "require_capable_hardpoint",
                            &s_RequireCapableHardpoint, true, DecompExtended::SIDE_CLIENT,
-                           "Grey out and reject items without a compatible "
-                           "hardpoint in the weapons and equipment tabs. If "
+                           "Grey out and reject items that need a hardpoint if "
+                           "the ship has none for their hp_type. If "
                            "disabled, require_free_hardpoint still applies. "
                            "Disable both to allow purchases into the cargo hold."),
         DecompExtended::Bool("EquipmentDealer", "require_free_hardpoint", &s_RequireFreeHardpoint,
                            true, DecompExtended::SIDE_CLIENT,
-                           "Under the weapons and equipment filters a good whose hardpoints are "
-                           "all taken (or that none takes) is refused; false sells it into the "
+                           "A good that needs a hardpoint is refused when its hardpoints are "
+                           "all taken (or none takes it); false sells it into the "
                            "cargo hold."),
         DecompExtended::Bool("EquipmentDealer", "mount_ignores_hold_space",
                            &s_MountIgnoresHoldSpace, true, DecompExtended::SIDE_CLIENT,
@@ -863,8 +863,7 @@ BuyLimitReason CNNDealer::FindMarketRefusal(unsigned goodID, int maxCount, float
 
     // A missing hardpoint is the more important reason. A free one is only needed when something
     // can be bought.
-    const NNItemFilter filter = Inventory->GetMode();
-    if (filter == NN_FILTER_WEAPONS || filter == NN_FILTER_EQUIPMENT)
+    if (NNItemNeedsHardpoint(Good2Arch(goodID)))
     {
         const CShipViewControl* const view = Inventory->GetShip().ShipView;
         if (s_RequireCapableHardpoint && view->FindHardpointForGood(goodID, true) == nullptr)
@@ -1496,14 +1495,14 @@ bool CNNDealer::CanBuyGood(unsigned goodID) const
         rank < rankRequired && DealerRankRequirementApplies())
         return false;
 
-    const NNItemFilter filter = (Inventory != nullptr) ? Inventory->GetMode() : NN_FILTER_NONE;
-    if (s_RequireCapableHardpoint && (filter == NN_FILTER_WEAPONS || filter == NN_FILTER_EQUIPMENT))
+    const bool needsHardpoint = NNItemNeedsHardpoint(Good2Arch(goodID));
+    if (s_RequireCapableHardpoint && Inventory != nullptr && needsHardpoint)
     {
         if (Inventory->GetShip().ShipView->FindHardpointForGood(goodID, true) == nullptr)
             return false;
     }
 
-    if (Inventory != nullptr && Inventory->GetMode() == NN_FILTER_AMMO)
+    if (Inventory != nullptr && Inventory->GetMode() == NN_FILTER_AMMO && !needsHardpoint)
         return NNListHasLauncherFor(&Inventory->GetShip().Loadout, Good2Arch(goodID));
     return true;
 }
@@ -1641,7 +1640,7 @@ void CNNDealer::RefreshPartnerMountHardpoint()
 {
     Inventory->ClearPendingMountHardpoint();
     const unsigned selected = GetSelectedMarketGood();
-    if (selected == 0 || (m_Mode != NN_FILTER_WEAPONS && m_Mode != NN_FILTER_EQUIPMENT))
+    if (selected == 0 || !NNItemNeedsHardpoint(Good2Arch(selected)))
         return;
     const char* const hardpoint =
         Inventory->GetShip().ShipView->FindHardpointForGood(selected, false);
@@ -1717,7 +1716,9 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, BuyLimitReason* outReason)
 
     // One at a time, except nanobots and shield batteries, which are limited by the ship.
     const NNItemFilter partnerMode = (Inventory != nullptr) ? Inventory->GetMode() : NN_FILTER_NONE;
-    if (partnerMode == NN_FILTER_WEAPONS || partnerMode == NN_FILTER_EQUIPMENT || partnerMode == NN_FILTER_CARGO_BAY)
+    const bool needsHardpoint = NNItemNeedsHardpoint(archID);
+    if (partnerMode == NN_FILTER_WEAPONS || partnerMode == NN_FILTER_EQUIPMENT ||
+        partnerMode == NN_FILTER_CARGO_BAY || needsHardpoint)
     {
         const bool packedGood =
             partnerMode == NN_FILTER_CARGO_BAY && (archID == g_NanobotArchID || archID == g_ShieldBatteryArchID);
@@ -1734,7 +1735,7 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, BuyLimitReason* outReason)
         }
     }
 
-    if (Inventory != nullptr && Inventory->GetMode() == NN_FILTER_AMMO)
+    if (Inventory != nullptr && Inventory->GetMode() == NN_FILTER_AMMO && !needsHardpoint)
     {
         if (*outReason != BUY_REASON_NONE)
             return count;
