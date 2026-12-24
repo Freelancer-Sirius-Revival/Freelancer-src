@@ -1,4 +1,4 @@
-// A row that the player can select in the list of the job board or the news.
+// A row that the player can select in the list of a window, for example of the job board.
 // Decomp-only: no retail counterpart.
 
 #pragma once
