@@ -315,7 +315,7 @@ namespace
                 continue;
             const Archetype::CEquipmentArchetype* const equip =
                 Archetype::GetEquipment(Good2Arch(entry->Info.GoodID));
-            if (equip->GetHPType() == HP_TYPE_MUNITION)
+            if (equip->IsAmmunition())
                 continue;
             LoadIDsIntoRdl((unsigned)equip->IDsName, card);
             AppendText(card, ITEM_TAIL);

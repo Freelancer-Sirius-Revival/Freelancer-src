@@ -90,12 +90,12 @@ The rest of the guide uses the third edit.
 
 The original also returns `NN_FILTER_NONE` while the player is docked and the market price of the good at the base is 0. Now such equipment is listed. If the `price` of the good itself is 0, the equipment is [fixed](../deviations.md#weapons-equipment-and-objects): the player cannot unmount, sell or transfer it.
 
-Otherwise the tab is the filter of the item's `hp_type` in [`hardpoint_types.ini`](../ini/world-data.md#13-hardpoint-types-data-hardpoint_types), or without one follows from its class. Engines, power plants, scanners and tractor beams are listed on the cargo bay tab (`NN_FILTER_CARGO_BAY`), the fourth tab of the dealer window. Nanobots and shield batteries are on the same tab.
+Otherwise the tab is the filter of the item's `hp_type` in [`hardpoint_types.ini`](../ini/world-data.md#13-hardpoint-types-data-hardpoint_types), or without one follows from its class. Engines, power plants, scanners and tractor beams are listed on the cargo bay tab (`NN_FILTER_INTERNAL`), the fourth tab of the dealer window. Nanobots and shield batteries are on the same tab.
 
 :::excerpt NNItemFilterMode
 from: arch == nullptr
-to: return NN_FILTER_CARGO_BAY;
-caption: The two NN_FILTER_NONE conditions and the cargo bay tab for HP_TYPE_INTERNAL.
+to: return NN_FILTER_INTERNAL;
+caption: The two NN_FILTER_NONE conditions, the filter of the hp_type and the tabs of items without one.
 :::
 
 ## Example data for guide_engine
@@ -302,7 +302,7 @@ symbols: [CNNInventory::TransferEquipmentFromDealer, CNNDealer]
 
 ## Power plants, scanners and tractor beams
 
-These three classes report `HP_TYPE_INTERNAL` like engines, so the listing conditions, the two `BuyFromDealer` requests and the class comparison in `ToggleEquip` apply unchanged. Each item needs an `ids_name` on its section in `misc_equip.ini`, a `[Good]` and a `MarketGood` line.
+These three classes are internal equipment like engines, so the listing conditions, the two `BuyFromDealer` requests and the class comparison in `ToggleEquip` apply unchanged. Each item needs an `ids_name` on its section in `misc_equip.ini`, a `[Good]` and a `MarketGood` line.
 
 The values in the table are from `misc_equip.ini`.
 
@@ -362,7 +362,9 @@ recipe: tools/harnesses/fl_probe/equipment_comparison.py
 
 The stock `[Light]` sections have no `ids_name`, so [[NNItemFilterMode]] returns `NN_FILTER_NONE` for them (listing condition 1) and the inventory lists no lights, even with a priced good for `SlowSmallBlue`.
 
-`[Equipment] light_hp_type` in `decomp_extended.ini` sets the hardpoint type that lights report (default `none`). With `internal`, a light with an `ids_name`, a `[Good]` and a market price is listed on the cargo bay tab, and equipping it executes the branch of [[CNNInventory::ToggleEquip]] for items without a hardpoint, which unequips every other light. Result on the Defender, from the decoded save:
+Lights and attached effects are trade goods to the inventory (`CEquipmentArchetype::IsTradeGood`): with an `ids_name`, a `[Good]` and a market price they are listed on the commodity tab and cannot be equipped there.
+
+> The following result is from an earlier version with a setting that put lights on the cargo bay tab. The setting no longer exists. There, equipping a light executed the branch of [[CNNInventory::ToggleEquip]] for items without a hardpoint, which unequips every other light. Result on the Defender, from the decoded save:
 
 | Before | After equipping the new light |
 |---|---|
@@ -370,7 +372,5 @@ The stock `[Light]` sections have no `ids_name`, so [[NNItemFilterMode]] returns
 | 1 `LargeWhiteSpecial` equipped on `HpHeadlight` | 1 `cargo` line |
 | 2 `DockingLightRedSmall` equipped on `HpDockLight01` and `02` | 2 `cargo` lines |
 | 1 new light in the cargo hold | 1 `equip` line with an empty hardpoint field |
-
-With `[Equipment] attached_fx_hp_type = internal`, `ToggleEquip` executes the same branch for [[CEAttachedFX]] items, so equipping a third item of that class unequips both `contrail01` items of the Defender.
 
 The inventory has no control that selects a hardpoint for an item of the cargo bay tab. Replacing one light or one contrail at the dealer requires a change to `ToggleEquip` and to the dealer window.

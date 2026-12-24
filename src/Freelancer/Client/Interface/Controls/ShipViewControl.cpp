@@ -141,39 +141,6 @@ namespace
     }
 } // namespace
 
-// Retail: 0x005835f0
-int ShipViewEquipmentHPClass(unsigned archID, const Archetype::CEquipmentArchetype** outWeapon,
-                             const Archetype::CEquipmentArchetype** outShield)
-{
-    *outWeapon = nullptr;
-    *outShield = nullptr;
-    const Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(archID);
-    if (equip == nullptr)
-        return 0;
-    const int hpType = (int)equip->GetHPType();
-    if (hpType == HP_TYPE_NONE)
-        return 1;
-    if (hpType == HP_TYPE_GUN || hpType == HP_TYPE_TURRET || hpType == HP_TYPE_TORPEDO)
-    {
-        *outWeapon = equip;
-        return HP_TYPE_GUN;
-    }
-    if (hpType == HP_TYPE_SHIELD_GENERATOR || hpType == HP_TYPE_FIGHTER_SHIELD_GENERATOR ||
-        hpType == HP_TYPE_ELITE_SHIELD_GENERATOR || hpType == HP_TYPE_FREIGHTER_SHIELD_GENERATOR)
-    {
-        if (equip->GetClassType() == Archetype::A_CLASS_SHIELD_GENERATOR)
-            *outShield = equip;
-    }
-    return hpType;
-}
-
-// Retail: 0x00583690
-int ShipViewEquipDescHPClass(const EquipDesc* desc, const Archetype::CEquipmentArchetype** outWeapon,
-                             const Archetype::CEquipmentArchetype** outShield)
-{
-    return ShipViewEquipmentHPClass(desc->ArchID, outWeapon, outShield);
-}
-
 // Retail: 0x005836a0
 CShipViewControl::CShipViewControl()
 {
@@ -772,37 +739,11 @@ void CShipViewControl::SelectInstance(long newSelection, bool /*flag*/)
         m_SelInstance = newSelection;
 }
 
-// Retail: 0x00585cd0
-void CShipViewControl::SelectHPClass(int /*hpClass*/, const Archetype::CEquipmentArchetype* /*weapon*/,
-                                    const Archetype::CEquipmentArchetype* /*shield*/, bool /*flag*/)
+// The original has three functions here, for a hardpoint class, an EquipDesc and a good. They also
+// find the kind of the item, which nothing reads.
+// Retail: 0x00585cd0, 0x00585d20, 0x00585d90
+void CShipViewControl::ClearSelection(bool /*flag*/)
 {
-    m_SelInstance = -1;
-}
-
-// The lookup logs an error for an unknown item.
-// Retail: 0x00585d20
-void CShipViewControl::SelectEquipDesc(const EquipDesc* desc, bool /*flag*/)
-{
-    const Archetype::CEquipmentArchetype* weapon = nullptr;
-    const Archetype::CEquipmentArchetype* shield = nullptr;
-    ShipViewEquipmentHPClass(desc->ArchID, &weapon, &shield);
-    m_SelInstance = -1;
-}
-
-// The lookup logs an error for an unknown item.
-// Retail: 0x00585d90
-void CShipViewControl::SelectGood(unsigned goodID, bool /*flag*/)
-{
-    if (goodID != 0)
-    {
-        const CGoodInfo* const good = GoodList::FindByID(goodID);
-        if (good != nullptr)
-        {
-            const Archetype::CEquipmentArchetype* weapon = nullptr;
-            const Archetype::CEquipmentArchetype* shield = nullptr;
-            ShipViewEquipmentHPClass(good->ArchID, &weapon, &shield);
-        }
-    }
     m_SelInstance = -1;
 }
 
@@ -865,7 +806,7 @@ const char* CShipViewControl::FindHardpointForGood(unsigned goodID, bool firstMa
         return nullptr;
     std::vector<const char*> names; // free hardpoints
 
-    for (const Archetype::ShipHardpoint& hardpoint : ship->Hardpoints)
+    for (const Archetype::LegalHardpoint& hardpoint : ship->LegalHardpoints)
     {
         const int summaryIndex = summary->FindName(hardpoint.Name.Value);
         if (summaryIndex == -1 || !ship->CanMount(*equipment, hardpoint.Name.Value))
@@ -957,7 +898,7 @@ const HardpointDisplay* CShipViewControl::GetHardpointDisplay(const char* hpName
 {
     if (hpName == nullptr || m_ShipID.IsEmpty())
         return nullptr;
-    const Archetype::ShipHardpoint* const hardpoint =
+    const Archetype::LegalHardpoint* const hardpoint =
         Archetype::GetShipByName(m_ShipID)->FindHardpoint(hpName);
     if (hardpoint == nullptr)
         return nullptr;

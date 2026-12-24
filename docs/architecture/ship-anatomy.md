@@ -66,8 +66,8 @@ Differences from the original:
 
 :::excerpt Archetype::CShipArchetype::Read
 from: if \(!reader.IsValue\("hp_type"\)\)
-to: entry.Hardpoints.push_back\(hp\);
-caption: Each hp_type line adds a LegalHps entry: one equipment class and the hardpoints that accept it.
+to: AddHardpointType\(LegalHardpoints, hp, typeID\);
+caption: Each hp_type line adds its type to the hardpoints it names.
 :::
 
 [[Archetype::LoadShips]] assigns each `[CollisionGroup]` and `[LOD]` section to the preceding `[Ship]` and numbers the collision groups of a ship in file order, starting at 4. A `[Simple]` section in the same file is a separate archetype, such as a damage cap that `dmg_obj` names.

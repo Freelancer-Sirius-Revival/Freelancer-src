@@ -22,18 +22,10 @@
 #include <map>
 #include <math.h>
 #include <memory>
-#include <set>
 #include <vector>
 
 namespace Archetype
 {
-    // Helpers local to this file.
-    namespace
-    {
-        // The guns whose missing projectile has been logged.
-        std::set<unsigned> s_ReportedGunsWithoutProjectile;
-    } // namespace
-
     // Constants local to this file.
     namespace
     {
@@ -205,30 +197,6 @@ namespace Archetype
         MuzzleCone = donor->MuzzleCone;
     }
 
-    // The type comes from the munition. A turret always has HP_TYPE_TURRET.
-    // Retail: 0x062f67f0
-    HPAttachmentType CGunArchetype::GetHPType() const
-    {
-        if (AutoTurret)
-            return HP_TYPE_TURRET;
-        if (ProjectileArchetype.IsEmpty())
-            return HP_TYPE_NONE;
-        CEquipmentArchetype* found = g_EquipmentDB.Find(ProjectileArchetype.ID);
-        if (found == nullptr)
-        {
-            if (s_ReportedGunsWithoutProjectile.insert(Nickname.ID).second)
-            {
-                g_Fdump(FDUMP_ERROR,
-                      "%s(%d) : *** ERROR: [Gun] 0x%08x names projectile_archetype 0x%08x, which "
-                      "does not exist; the gun fits no hardpoint\n",
-                      __FILE__, __LINE__, Nickname.ID, ProjectileArchetype.ID);
-            }
-            return HP_TYPE_NONE;
-        }
-        const HPAttachmentType munitionType = found->GetBuiltInHPType();
-        return munitionType != HP_TYPE_NONE ? munitionType : HP_TYPE_GUN;
-    }
-
     AClassType CGunArchetype::GetClassType() const
     {
         return A_CLASS_GUN;
@@ -242,12 +210,6 @@ namespace Archetype
     AClassType CMineDropperArchetype::GetClassType() const
     {
         return A_CLASS_MINE_DROPPER;
-    }
-
-    // Retail: 0x0626d450
-    HPAttachmentType CMineDropperArchetype::GetHPType() const
-    {
-        return HP_TYPE_MINE_DROPPER;
     }
 
     CCounterMeasureDropperArchetype::CCounterMeasureDropperArchetype(ICliObj* companion)
@@ -282,12 +244,6 @@ namespace Archetype
     AClassType CCounterMeasureDropperArchetype::GetClassType() const
     {
         return A_CLASS_COUNTER_MEASURE_DROPPER;
-    }
-
-    // Retail: 0x0626db50
-    HPAttachmentType CCounterMeasureDropperArchetype::GetHPType() const
-    {
-        return HP_TYPE_COUNTERMEASURE_DROPPER;
     }
 
     CProjectileArchetype::CProjectileArchetype(ICliObj* companion)
@@ -530,11 +486,10 @@ namespace Archetype
         return A_CLASS_MUNITION;
     }
 
-    // The type for the gun is the field HPType, which the gun reads itself.
-    // Retail: 0x0626c9a0
-    HPAttachmentType CMunitionArchetype::GetHPType() const
+    bool CMunitionArchetype::IsTorpedo() const
     {
-        return HP_TYPE_MUNITION;
+        static const unsigned TORPEDO_ID = CreateID("hp_torpedo");
+        return HPType.ID == TORPEDO_ID;
     }
 
     CMineArchetype::CMineArchetype(ICliObj* companion)
@@ -603,12 +558,6 @@ namespace Archetype
         return A_CLASS_MINE;
     }
 
-    // Retail: 0x0626c9a0
-    HPAttachmentType CMineArchetype::GetHPType() const
-    {
-        return HP_TYPE_MUNITION;
-    }
-
     CCounterMeasureArchetype::CCounterMeasureArchetype(ICliObj* companion)
         : CProjectileArchetype(companion)
         , LinearDrag(0.0f)
@@ -656,12 +605,6 @@ namespace Archetype
     AClassType CCounterMeasureArchetype::GetClassType() const
     {
         return A_CLASS_COUNTER_MEASURE;
-    }
-
-    // Retail: 0x0626c9a0
-    HPAttachmentType CCounterMeasureArchetype::GetHPType() const
-    {
-        return HP_TYPE_MUNITION;
     }
 
     // The way before, during and after the burn of the motor.

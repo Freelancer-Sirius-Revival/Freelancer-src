@@ -758,11 +758,7 @@ namespace
         if (ArchIsCombinable(archID))
             return true;
         const Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(archID);
-        if (equip == nullptr || equip->IDsName == 0)
-            return false;
-        const int hpType = (int)equip->GetHPType();
-        return hpType < HP_TYPE_INTERNAL || hpType == HP_TYPE_CARGO_POD ||
-               hpType > HP_TYPE_FREIGHTER_SHIELD_SPECIAL10;
+        return equip != nullptr && equip->IDsName != 0 && equip->IsTradeGood();
     }
 
 } // namespace

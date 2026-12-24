@@ -37,77 +37,6 @@ namespace Archetype
         constexpr int UNKNOWN_ARCH_MAX_HIT_PTS = 1;
     } // namespace
 
-    // Types and helpers local to this file.
-    namespace
-    {
-        // The names of the hardpoint types in the INI files.
-        const NamedValue HP_TYPES[] = {
-            {"hp_gun", HP_TYPE_GUN},
-            {"hp_shield_generator", HP_TYPE_SHIELD_GENERATOR},
-            {"hp_fighter_shield_generator", HP_TYPE_FIGHTER_SHIELD_GENERATOR},
-            {"hp_elite_shield_generator", HP_TYPE_ELITE_SHIELD_GENERATOR},
-            {"hp_freighter_shield_generator", HP_TYPE_FREIGHTER_SHIELD_GENERATOR},
-            {"hp_thruster", HP_TYPE_THRUSTER},
-            {"hp_torpedo", HP_TYPE_TORPEDO},
-            {"hp_mine_dropper", HP_TYPE_MINE_DROPPER},
-            {"hp_turret", HP_TYPE_TURRET},
-            {"hp_countermeasure_dropper", HP_TYPE_COUNTERMEASURE_DROPPER},
-            {"hp_cargo_pod", HP_TYPE_CARGO_POD},
-            {"hp_gun_special_1", HP_TYPE_GUN_SPECIAL1},
-            {"hp_gun_special_2", HP_TYPE_GUN_SPECIAL2},
-            {"hp_gun_special_3", HP_TYPE_GUN_SPECIAL3},
-            {"hp_gun_special_4", HP_TYPE_GUN_SPECIAL4},
-            {"hp_gun_special_5", HP_TYPE_GUN_SPECIAL5},
-            {"hp_gun_special_6", HP_TYPE_GUN_SPECIAL6},
-            {"hp_gun_special_7", HP_TYPE_GUN_SPECIAL7},
-            {"hp_gun_special_8", HP_TYPE_GUN_SPECIAL8},
-            {"hp_gun_special_9", HP_TYPE_GUN_SPECIAL9},
-            {"hp_gun_special_10", HP_TYPE_GUN_SPECIAL10},
-            {"hp_turret_special_1", HP_TYPE_TURRET_SPECIAL1},
-            {"hp_turret_special_2", HP_TYPE_TURRET_SPECIAL2},
-            {"hp_turret_special_3", HP_TYPE_TURRET_SPECIAL3},
-            {"hp_turret_special_4", HP_TYPE_TURRET_SPECIAL4},
-            {"hp_turret_special_5", HP_TYPE_TURRET_SPECIAL5},
-            {"hp_turret_special_6", HP_TYPE_TURRET_SPECIAL6},
-            {"hp_turret_special_7", HP_TYPE_TURRET_SPECIAL7},
-            {"hp_turret_special_8", HP_TYPE_TURRET_SPECIAL8},
-            {"hp_turret_special_9", HP_TYPE_TURRET_SPECIAL9},
-            {"hp_turret_special_10", HP_TYPE_TURRET_SPECIAL10},
-            {"hp_torpedo_special_1", HP_TYPE_TORPEDO_SPECIAL1},
-            {"hp_torpedo_special_2", HP_TYPE_TORPEDO_SPECIAL2},
-            {"hp_fighter_shield_special_1", HP_TYPE_FIGHTER_SHIELD_SPECIAL1},
-            {"hp_fighter_shield_special_2", HP_TYPE_FIGHTER_SHIELD_SPECIAL2},
-            {"hp_fighter_shield_special_3", HP_TYPE_FIGHTER_SHIELD_SPECIAL3},
-            {"hp_fighter_shield_special_4", HP_TYPE_FIGHTER_SHIELD_SPECIAL4},
-            {"hp_fighter_shield_special_5", HP_TYPE_FIGHTER_SHIELD_SPECIAL5},
-            {"hp_fighter_shield_special_6", HP_TYPE_FIGHTER_SHIELD_SPECIAL6},
-            {"hp_fighter_shield_special_7", HP_TYPE_FIGHTER_SHIELD_SPECIAL7},
-            {"hp_fighter_shield_special_8", HP_TYPE_FIGHTER_SHIELD_SPECIAL8},
-            {"hp_fighter_shield_special_9", HP_TYPE_FIGHTER_SHIELD_SPECIAL9},
-            {"hp_fighter_shield_special_10", HP_TYPE_FIGHTER_SHIELD_SPECIAL10},
-            {"hp_elite_shield_special_1", HP_TYPE_ELITE_SHIELD_SPECIAL1},
-            {"hp_elite_shield_special_2", HP_TYPE_ELITE_SHIELD_SPECIAL2},
-            {"hp_elite_shield_special_3", HP_TYPE_ELITE_SHIELD_SPECIAL3},
-            {"hp_elite_shield_special_4", HP_TYPE_ELITE_SHIELD_SPECIAL4},
-            {"hp_elite_shield_special_5", HP_TYPE_ELITE_SHIELD_SPECIAL5},
-            {"hp_elite_shield_special_6", HP_TYPE_ELITE_SHIELD_SPECIAL6},
-            {"hp_elite_shield_special_7", HP_TYPE_ELITE_SHIELD_SPECIAL7},
-            {"hp_elite_shield_special_8", HP_TYPE_ELITE_SHIELD_SPECIAL8},
-            {"hp_elite_shield_special_9", HP_TYPE_ELITE_SHIELD_SPECIAL9},
-            {"hp_elite_shield_special_10", HP_TYPE_ELITE_SHIELD_SPECIAL10},
-            {"hp_freighter_shield_special_1", HP_TYPE_FREIGHTER_SHIELD_SPECIAL1},
-            {"hp_freighter_shield_special_2", HP_TYPE_FREIGHTER_SHIELD_SPECIAL2},
-            {"hp_freighter_shield_special_3", HP_TYPE_FREIGHTER_SHIELD_SPECIAL3},
-            {"hp_freighter_shield_special_4", HP_TYPE_FREIGHTER_SHIELD_SPECIAL4},
-            {"hp_freighter_shield_special_5", HP_TYPE_FREIGHTER_SHIELD_SPECIAL5},
-            {"hp_freighter_shield_special_6", HP_TYPE_FREIGHTER_SHIELD_SPECIAL6},
-            {"hp_freighter_shield_special_7", HP_TYPE_FREIGHTER_SHIELD_SPECIAL7},
-            {"hp_freighter_shield_special_8", HP_TYPE_FREIGHTER_SHIELD_SPECIAL8},
-            {"hp_freighter_shield_special_9", HP_TYPE_FREIGHTER_SHIELD_SPECIAL9},
-            {"hp_freighter_shield_special_10", HP_TYPE_FREIGHTER_SHIELD_SPECIAL10},
-        };
-    } // namespace
-
     namespace CmnArchetype
     {
         CEquipmentArchetype* LookupLootAppearance(const char* name)
@@ -115,28 +44,6 @@ namespace Archetype
             IDString key;
             key.ID = CreateID(name);
             return GetEquipmentByName(key);
-        }
-
-        bool TryLookupHPType(const char* name, unsigned* outValue)
-        {
-            const NamedValue* const type = FindNamedValue(HP_TYPES, name);
-            if (type == nullptr)
-                return false;
-            *outValue = type->Value;
-            return true;
-        }
-
-        HPAttachmentType HPTypeFromID(unsigned nicknameID)
-        {
-            static std::map<unsigned, HPAttachmentType> s_TypesByID;
-            if (s_TypesByID.empty())
-            {
-                for (const NamedValue& type : HP_TYPES)
-                    s_TypesByID[CreateID(type.Name)] = (HPAttachmentType)type.Value;
-            }
-
-            const std::map<unsigned, HPAttachmentType>::const_iterator found = s_TypesByID.find(nicknameID);
-            return found != s_TypesByID.end() ? found->second : HP_TYPE_NONE;
         }
 
         bool ReadLootAppearance(INIReader& reader, CEquipmentArchetype*& out)

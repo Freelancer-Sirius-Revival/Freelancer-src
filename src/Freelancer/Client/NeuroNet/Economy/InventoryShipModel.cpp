@@ -48,7 +48,7 @@ void InventoryShipModel::Clear()
     Loadout.Clear();
     if (ShipView != nullptr)
     {
-        ShipView->SelectGood(0, false);
+        ShipView->ClearSelection(false);
         ShipView->SelectInstance(-1, false);
     }
 }
@@ -310,35 +310,25 @@ void InventoryShipModel::SetItemHardpoint(EquipDesc* desc, const char* hardpoint
 }
 
 // Retail: 0x004c6a50
-bool InventoryShipModel::ShowItem(const EquipDesc* item, bool flag, NNItemFilter mode)
+bool InventoryShipModel::ShowItem(const EquipDesc* item, bool flag)
 {
     if (ShipView == nullptr)
         return false;
     if (item == nullptr)
     {
-        ShipView->SelectGood(0, false);
-        ShipView->SelectInstance(-1, false);
-        return true;
-    }
-
-    if ((item->IsInternal() && mode == NN_FILTER_WEAPONS) || (item->IsInternal() && mode == NN_FILTER_EQUIPMENT))
-    {
-        const Archetype::CEquipmentArchetype* weapon = nullptr;
-        const Archetype::CEquipmentArchetype* shield = nullptr;
-        const int hpClass = ShipViewEquipDescHPClass(item, &weapon, &shield);
-        ShipView->SelectHPClass(hpClass, weapon, shield, flag);
+        ShipView->ClearSelection(false);
         ShipView->SelectInstance(-1, false);
         return true;
     }
 
     if (item->IsInternal())
     {
-        ShipView->SelectGood(0, flag);
+        ShipView->ClearSelection(flag);
         ShipView->SelectInstance(-1, false);
         return true;
     }
 
-    ShipView->SelectEquipDesc(item, flag);
+    ShipView->ClearSelection(flag);
     ShipView->SelectInstance(ShipView->GetInstanceOnHardpoint(item->Hardpoint.Value), true);
     return true;
 }

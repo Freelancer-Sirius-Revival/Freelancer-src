@@ -1251,7 +1251,7 @@ void CNNDealer::OnClick(const CWinControl* sender)
 
     NNItemFilter newMode = NN_FILTER_NONE;
     if (sender == m_FilterCargoBay)
-        newMode = NN_FILTER_CARGO_BAY;
+        newMode = NN_FILTER_INTERNAL;
     else if (sender == m_FilterWeapons)
         newMode = NN_FILTER_WEAPONS;
     else if (sender == m_FilterEquipment)
@@ -1315,7 +1315,7 @@ void CNNDealer::SelectDealerRow(int row)
 
     const bool flag = TradeMode == TRADE_MODE_SHIP || TradeMode == TRADE_MODE_EQUIPMENT;
     const EquipDesc* const item = GetSelectedItem();
-    m_Ship.ShowItem(item, flag, item != nullptr ? NNItemFilterMode(item->ArchID) : NN_FILTER_NONE);
+    m_Ship.ShowItem(item, flag);
 
     if (Inventory != nullptr && TradeMode == TRADE_MODE_COMMODITY && Inventory->GetMode() != NN_FILTER_COMMODITY)
         Inventory->SetMode(NN_FILTER_COMMODITY, false);
@@ -1459,7 +1459,7 @@ void CNNDealer::RefreshMarketList()
     {
         const unsigned goodID = GetSelectedMarketGood();
         if (goodID != 0 && Inventory != nullptr)
-            Inventory->GetShip().ShipView->SelectGood(goodID, true);
+            Inventory->GetShip().ShipView->ClearSelection(true);
     }
 
     --m_MarketRefreshDepth;
@@ -1582,10 +1582,7 @@ namespace
                    static_cast<const Archetype::CMunitionArchetype*>(projectile)->Seeker != 0;
         }
         if (classValue == Archetype::A_CLASS_MUNITION)
-        {
-            const HPAttachmentType hpType = equip->GetBuiltInHPType();
-            return hpType == HP_TYPE_TORPEDO || hpType == HP_TYPE_TORPEDO_SPECIAL2;
-        }
+            return static_cast<const Archetype::CMunitionArchetype*>(equip)->IsTorpedo();
         return false;
     }
 
@@ -1718,10 +1715,10 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, BuyLimitReason* outReason)
     const NNItemFilter partnerMode = (Inventory != nullptr) ? Inventory->GetMode() : NN_FILTER_NONE;
     const bool needsHardpoint = NNItemNeedsHardpoint(archID);
     if (partnerMode == NN_FILTER_WEAPONS || partnerMode == NN_FILTER_EQUIPMENT ||
-        partnerMode == NN_FILTER_CARGO_BAY || needsHardpoint)
+        partnerMode == NN_FILTER_INTERNAL || needsHardpoint)
     {
         const bool packedGood =
-            partnerMode == NN_FILTER_CARGO_BAY && (archID == g_NanobotArchID || archID == g_ShieldBatteryArchID);
+            partnerMode == NN_FILTER_INTERNAL && (archID == g_NanobotArchID || archID == g_ShieldBatteryArchID);
         if (packedGood)
         {
             const Archetype::CShipArchetype* const playerShipArch =

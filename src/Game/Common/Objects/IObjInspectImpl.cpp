@@ -859,7 +859,7 @@ int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, const unsigned short&
         case EQUIP_VAL_MUNITION_KIND:
             if (ammo->CruiseDisruptor)
                 intVal = MUNITION_KIND_CRUISE_DISRUPTOR;
-            else if (ammo->GetBuiltInHPType() == HP_TYPE_TORPEDO)
+            else if (ammo->IsTorpedo())
                 intVal = MUNITION_KIND_TORPEDO;
             else
                 intVal = ammo->Seeker != 0 ? MUNITION_KIND_SEEKER : MUNITION_KIND_PLAIN;

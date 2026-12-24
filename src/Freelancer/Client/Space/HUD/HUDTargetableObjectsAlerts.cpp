@@ -383,7 +383,7 @@ void CHUDTargetableObjects::UpdateMissileAlert()
             m_MissileWarned = true;
             const Archetype::CRootArchetype* const arch = missile->Cobject()->GetArchetype();
             if (arch != nullptr &&
-                static_cast<const Archetype::CMunitionArchetype*>(arch)->GetBuiltInHPType() == HP_TYPE_TORPEDO)
+                static_cast<const Archetype::CMunitionArchetype*>(arch)->IsTorpedo())
             {
                 QueueHazardVoiceLine(VOICE_INCOMING_TORPEDO);
             }

@@ -41,12 +41,6 @@ namespace Archetype
 
         CEquipmentArchetype* LookupLootAppearance(const char* name);
 
-        // False for an unknown name, which leaves outValue as it is.
-        bool TryLookupHPType(const char* name, unsigned* outValue);
-
-        // The same type by the id of its name. HP_TYPE_NONE for an unknown one.
-        HPAttachmentType HPTypeFromID(unsigned nicknameID);
-
         // Reads the "loot_appearance" key. False for any other key.
         bool ReadLootAppearance(INIReader& reader, CEquipmentArchetype*& out);
 

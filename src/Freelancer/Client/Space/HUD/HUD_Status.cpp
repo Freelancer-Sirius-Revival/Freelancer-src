@@ -503,7 +503,7 @@ int CHUD_Status::FindHardpointRow(const char* hardpoint)
         return 0;
     }
 
-    const Archetype::ShipHardpoint* const shipHardpoint = shipArch->FindHardpoint(hardpoint);
+    const Archetype::LegalHardpoint* const shipHardpoint = shipArch->FindHardpoint(hardpoint);
     if (shipHardpoint == nullptr)
     {
         return 0;
@@ -1407,30 +1407,6 @@ namespace
         return true;
     }
 
-    // The hardpoint accepts torpedoes.
-    bool IsOnTorpedoHardpoint(const CShip* ship, const CEGun* gun)
-    {
-        const CacheString hpName = gun->GetParentHPName();
-        const Archetype::CShipArchetype* const shipArch =
-            static_cast<const Archetype::CShipArchetype*>(ship->GetArchetype());
-        const int typeCount = (int)shipArch->LegalHps.size();
-        for (int typeIndex = 0; typeIndex < typeCount; ++typeIndex)
-        {
-            const Archetype::LegalHPTypes& legal = shipArch->LegalHps[typeIndex];
-            const unsigned type = (unsigned)legal.Type;
-            if (type != HP_TYPE_TORPEDO && type != HP_TYPE_TORPEDO_SPECIAL1 && type != HP_TYPE_TORPEDO_SPECIAL2)
-                continue;
-
-            const int nameCount = (int)legal.Hardpoints.size();
-            for (int nameIndex = 0; nameIndex < nameCount; ++nameIndex)
-            {
-                if (_stricmp(legal.Hardpoints[nameIndex].Value, hpName.Value) == 0)
-                    return true;
-            }
-        }
-        return false;
-    }
-
     // False without nanobots or damage.
     bool UseNanobots(IObjRW* player, const CShip* ship)
     {
@@ -1532,7 +1508,8 @@ void CHUD_Status::FireSeekerGuns(SeekerKind kind)
         if (gun->MunitionArch()->Seeker != 0)
         {
             const bool cruiseDisruptor = gun->MunitionArch()->CruiseDisruptor;
-            const bool torpedo = !cruiseDisruptor && IsOnTorpedoHardpoint(ship, gun);
+            // The original looks for a torpedo type on the hardpoint of the gun.
+            const bool torpedo = !cruiseDisruptor && gun->MunitionArch()->IsTorpedo();
             bool take = false;
             if (kind == SEEKER_MISSILE)
             {

@@ -37,7 +37,7 @@ enum NNItemFilter : int
     NN_FILTER_WEAPONS = 0,
     NN_FILTER_AMMO = 1,
     NN_FILTER_EQUIPMENT = 2,
-    NN_FILTER_CARGO_BAY = 3,
+    NN_FILTER_INTERNAL = 3,
     NN_FILTER_COMMODITY = 4,
     NN_FILTER_NONE = 5,  // not shown by any filter
 };

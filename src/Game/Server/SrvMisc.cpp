@@ -37,10 +37,17 @@ void SpaceObj_BuildTransportLoadout(const Archetype::CShipArchetype* arch,
                                            const COwnerList<CargoDesc>* cargo,
                                            EquipDescVector* out)
 {
-    const std::vector<CacheString>* const podHardpoints = arch->GetLegalHps(HP_TYPE_CARGO_POD);
-    if (podHardpoints != nullptr && !podHardpoints->empty())
+    // hp_cargo_pod is the only hardpoint type of ships that the code knows by name.
+    static const unsigned CARGO_POD_ID = CreateID("hp_cargo_pod");
+    std::vector<CacheString> podHardpoints;
+    for (const Archetype::LegalHardpoint& hardpoint : arch->LegalHardpoints)
     {
-        const int hardpointCount = (int)podHardpoints->size();
+        if (hardpoint.TypeIDs.count(CARGO_POD_ID) != 0)
+            podHardpoints.push_back(hardpoint.Name);
+    }
+    if (!podHardpoints.empty())
+    {
+        const int hardpointCount = (int)podHardpoints.size();
         int cargoIndex = 0;
         for (const MetaNode<CargoDesc>* node = cargo->GetHead(); node != nullptr;
              node = node->Next)
@@ -61,8 +68,8 @@ void SpaceObj_BuildTransportLoadout(const Archetype::CShipArchetype* arch,
             const int unitsPerHardpoint = (int)(
                 (double)desc->Count / (double)hardpointCount);
             int remainingUnits = (int)desc->Count;
-            for (std::vector<CacheString>::const_iterator hardpoint = podHardpoints->begin();
-                 hardpoint != podHardpoints->end(); ++hardpoint)
+            for (std::vector<CacheString>::const_iterator hardpoint = podHardpoints.begin();
+                 hardpoint != podHardpoints.end(); ++hardpoint)
             {
                 EquipDesc podItem;
                 podItem.SetID(idMaker->CreateEquipID());

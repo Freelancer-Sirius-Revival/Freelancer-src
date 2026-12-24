@@ -30,9 +30,9 @@ struct InventoryShipModel
     static void PlayMountSound(unsigned archID);
     // desc must be an item of the loadout.
     void SetItemHardpoint(EquipDesc* desc, const char* hardpoint);
-    // Null clears the selection. In the weapon and equipment filters an unmounted item marks the
-    // hardpoints of its class. flag is passed to the select functions of the view.
-    bool ShowItem(const EquipDesc* item, bool flag, NNItemFilter mode);
+    // Selects a mounted item in the view. Null and an item in the hold clear the selection. flag is
+    // passed to the view.
+    bool ShowItem(const EquipDesc* item, bool flag);
     void SortFrom(const EquipDescList* source);
     void RefreshView();
 

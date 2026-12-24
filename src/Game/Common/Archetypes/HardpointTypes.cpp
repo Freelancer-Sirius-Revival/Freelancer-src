@@ -30,7 +30,7 @@ namespace
         {"Filter_Weapons", HARDPOINT_FILTER_WEAPONS},
         {"Filter_Equipment", HARDPOINT_FILTER_EQUIPMENT},
         {"Filter_Ammo", HARDPOINT_FILTER_AMMO},
-        {"Filter_CargoBay", HARDPOINT_FILTER_CARGO_BAY},
+        {"Filter_Internal", HARDPOINT_FILTER_INTERNAL},
     };
 
     std::vector<HardpointType> s_HardpointTypes;
