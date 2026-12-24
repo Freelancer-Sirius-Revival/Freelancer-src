@@ -218,16 +218,11 @@ public:
     PayloadServerByte Wire{};
 };
 
-class CDAPDamageSpaceObj : public CDAPacket
+class CDAPDamageSpaceObj : public CLocalPacket<FLPACKET_SERVER_DAMAGEOBJECT, PayloadServerDamageObject>
 {
-public:
-    CDAPDamageSpaceObj() : CDAPacket(FLPACKET_SERVER_DAMAGEOBJECT)
-    {
-    }
-    PayloadServerDamageObject Wire{};
 };
 
-using CServerDestroyObjectPacket = CLocalPacket<FLPACKET_SERVER_DESTROYOBJECT, PayloadServerDestroyObject>;
+using CServerDestroyObjectPacket = CLocalPacket<FLPACKET_SERVER_DESTROYOBJECT, ServerDestroyObjectInfo>;
 
 class CServerCreateShipPacket : public CRPCCreateObjectPacket
 {
@@ -261,15 +256,10 @@ public:
     PayloadServerCharacterInfo Wire{};
 };
 
-class CServerLaunchPacket : public CDAPacket
+class CServerLaunchPacket : public CLocalPacket<FLPACKET_SERVER_LAUNCH, ServerLaunchInfo>
 {
 public:
-    CServerLaunchPacket() : CDAPacket(FLPACKET_SERVER_LAUNCH)
-    {
-        Wire.Orientation.w = 1.0f;
-    }
     void Dump(std::ostream& out) const override;
-    ServerLaunchInfo Wire{};
 };
 
 class CServerCharSelectVerifiedPacket : public CDAPacket
@@ -296,15 +286,7 @@ using CServerGFCompleteAmbientScriptListPacket = CLocalPacket<FLPACKET_SERVER_GF
 
 using CServerSystemSwitchOutPacket = CLocalPacket<FLPACKET_SERVER_SYSTEM_SWITCH_OUT, ServerSystemSwitchOutInfo>;
 
-class CServerSystemSwitchInPacket : public CDAPacket
-{
-public:
-    CServerSystemSwitchInPacket() : CDAPacket(FLPACKET_SERVER_SYSTEM_SWITCH_IN)
-    {
-        Wire.Orientation.w = 1.0f;
-    }
-    PayloadServerSystemSwitchIn Wire{};
-};
+using CServerSystemSwitchInPacket = CLocalPacket<FLPACKET_SERVER_SYSTEM_SWITCH_IN, PayloadServerSystemSwitchIn>;
 
 class CServerSetShipArchPacket : public CDAPacket
 {
@@ -391,26 +373,9 @@ public:
     PayloadServerSetGroupFeelings Wire{};
 };
 
-class CServerCreateMinePacket : public CDAPacket
-{
-public:
-    CServerCreateMinePacket() : CDAPacket(FLPACKET_SERVER_CREATEMINE)
-    {
-        Wire.Orientation.w = 1.0f;
-    }
-    ServerCreateProjectileInfo Wire{};
-};
+using CServerCreateMinePacket = CLocalPacket<FLPACKET_SERVER_CREATEMINE, ServerCreateProjectileInfo>;
 
-class CServerCreateCounterPacket : public CDAPacket
-{
-public:
-    CServerCreateCounterPacket() : CDAPacket(FLPACKET_SERVER_CREATECOUNTER)
-    {
-        Wire.SubObjID = SUBOBJ_ID_NONE;
-        Wire.Orientation.w = 1.0f;
-    }
-    ServerCreateProjectileInfo Wire{};
-};
+using CServerCreateCounterPacket = CLocalPacket<FLPACKET_SERVER_CREATECOUNTER, ServerCreateProjectileInfo>;
 
 using CServerExplodeAsteroidMinePacket = CLocalPacket<FLPACKET_SERVER_EXPLODEASTEROIDMINE, MineExplosion>;
 
@@ -428,27 +393,9 @@ public:
     PayloadServerLoadHint Wire{};
 };
 
-class CServerSetDirectivePacket : public CDAPacket
-{
-public:
-    // The defaults of the fields that the sender does not set.
-    CServerSetDirectivePacket() : CDAPacket(FLPACKET_SERVER_SETDIRECTIVE)
-    {
-        Wire.DockPortIndex = pub::AI::NO_DOCK_PORT;
-        Wire.GotoMode = GOTO_KIND_NONE;
-    }
-    PayloadServerSetDirective Wire{};
-};
+using CServerSetDirectivePacket = CLocalPacket<FLPACKET_SERVER_SETDIRECTIVE, PayloadServerSetDirective>;
 
-class CServerCreateGuidedPacket : public CDAPacket
-{
-public:
-    CServerCreateGuidedPacket() : CDAPacket(FLPACKET_SERVER_CREATEGUIDED)
-    {
-        Wire.Orientation.w = 1.0f;
-    }
-    ServerCreateGuidedInfo Wire{};
-};
+using CServerCreateGuidedPacket = CLocalPacket<FLPACKET_SERVER_CREATEGUIDED, ServerCreateGuidedInfo>;
 
 using CServerItemTractoredPacket = CLocalPacket<FLPACKET_SERVER_ITEMTRACTORED, PayloadServerItemTractored>;
 
@@ -482,22 +429,7 @@ public:
 
 using CServerSetCashPacket = CLocalPacket<FLPACKET_SERVER_SETCASH, PayloadServerDword>;
 
-class CServerRequestSpaceScriptPacket : public CDAPacket
-{
-public:
-    CServerRequestSpaceScriptPacket() : CDAPacket(FLPACKET_SERVER_REQUESTSPACESCRIPT)
-    {
-        Wire.CameraModeWire = SPACE_SCRIPT_CAMERA_WIRE_KEEP_TRANSFORM;
-    }
-    ~CServerRequestSpaceScriptPacket() override
-    {
-        if (Wire.Name != nullptr)
-        {
-            ::operator delete(Wire.Name);
-        }
-    }
-    PayloadServerRequestSpaceScript Wire{};
-};
+using CServerRequestSpaceScriptPacket = CLocalPacket<FLPACKET_SERVER_REQUESTSPACESCRIPT, ServerRequestSpaceScriptInfo>;
 
 using CServerSetMissionObjectiveStatePacket = CLocalPacket<FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE, PayloadServerSetMissionObjectiveState>;
 
@@ -543,15 +475,7 @@ public:
 
 using CServerSetStoryCuePacket = CLocalPacket<FLPACKET_SERVER_SET_STORY_CUE, PayloadServerDword>;
 
-class CServerSetCameraPacket : public CDAPacket
-{
-public:
-    CServerSetCameraPacket() : CDAPacket(FLPACKET_SERVER_SET_CAMERA)
-    {
-        Wire.Orient.w = 1.0f;
-    }
-    PayloadServerSetCamera Wire{};
-};
+using CServerSetCameraPacket = CLocalPacket<FLPACKET_SERVER_SET_CAMERA, PayloadServerSetCamera>;
 
 using CServerRevertCameraPacket = CLocalNoPayloadPacket<FLPACKET_SERVER_REVERT_CAMERA>;
 
@@ -569,12 +493,10 @@ public:
     PayloadServerSetMissionMessage Wire{};
 };
 
-class CServerRepairObjectPacket : public CDAPacket
+class CServerRepairObjectPacket : public CLocalPacket<FLPACKET_SERVER_REPAIROBJECT, ServerRepairObjectInfo>
 {
 public:
-    CServerRepairObjectPacket() : CDAPacket(FLPACKET_SERVER_REPAIROBJECT) {}
     void Dump(std::ostream& out) const override;
-    PayloadServerRepairObject Wire{};
 };
 
 using CServerSetNumKillsPacket = CLocalPacket<FLPACKET_SERVER_SETNUMKILLS, PayloadServerDword>;
@@ -583,18 +505,7 @@ using CServerSetMissionSuccessesPacket = CLocalPacket<FLPACKET_SERVER_SETMISSION
 
 using CServerSetMissionFailuresPacket = CLocalPacket<FLPACKET_SERVER_SETMISSIONFAILURES, PayloadServerDword>;
 
-constexpr float DEFAULT_FUSE_LIFETIME = -1.0f;
-
-class CServerBurnFusePacket : public CDAPacket
-{
-public:
-    CServerBurnFusePacket() : CDAPacket(FLPACKET_SERVER_BURNFUSE)
-    {
-        Wire.SubObjID = SUBOBJ_ID_NONE;
-        Wire.Lifetime = DEFAULT_FUSE_LIFETIME;
-    }
-    ServerBurnFuseInfo Wire{};
-};
+using CServerBurnFusePacket = CLocalPacket<FLPACKET_SERVER_BURNFUSE, ServerBurnFuseInfo>;
 
 class CServerCreateSolarPacket : public CRPCCreateObjectPacket
 {

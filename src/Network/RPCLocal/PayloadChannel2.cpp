@@ -18,6 +18,7 @@
 #include <cstring>
 #include <cwchar>
 #include <new>
+#include <utility>
 
 // Every client id passed to the client is LOCAL_CLIENT_ID. A value that the packet carries wider
 // or narrower than the argument is cut or widened without a test.
@@ -76,85 +77,6 @@ namespace
     }
 } // namespace
 
-void Fill(CServerDestroyObjectPacket& packet, const ServerDestroyObjectInfo& info)
-{
-    packet.Wire.ObjectID = info.ObjectID;
-    packet.Wire.DestroyType = (unsigned char)info.DestroyType;
-}
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverDestroyObject(const CServerDestroyObjectPacket& packet,
-                              IClient* client, IChatClient*)
-    {
-        const PayloadServerDestroyObject& wire = packet.Wire;
-        ServerDestroyObjectInfo info;
-        info.ObjectID = wire.ObjectID;
-        info.DestroyType = wire.DestroyType;
-        client->SendServerDestroyObject(LOCAL_CLIENT_ID, info);
-    }
-} // namespace
-
-void Fill(CServerLaunchPacket& packet, const ServerLaunchInfo& info)
-{
-    packet.Wire = info;
-}
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverLaunch(const CServerLaunchPacket& packet, IClient* client,
-                       IChatClient*)
-    {
-        client->SendServerLaunch(LOCAL_CLIENT_ID, packet.Wire);
-    }
-} // namespace
-
-void Fill(CServerActivateObjectPacket& packet, const PayloadServerActivateObject& info)
-{
-    packet.Wire = info;
-}
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverActivateObject(const CServerActivateObjectPacket& packet,
-                               IClient* client, IChatClient*)
-    {
-        client->SendServerActivateObject(LOCAL_CLIENT_ID, packet.Wire);
-    }
-} // namespace
-
-void Fill(CServerLandPacket& packet, const ServerLandInfo& info)
-{
-    packet.Wire = info;
-}
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverLand(const CServerLandPacket& packet, IClient* client, IChatClient*)
-    {
-        client->SendServerLand(LOCAL_CLIENT_ID, packet.Wire);
-    }
-} // namespace
-
-void Fill(CServerSystemSwitchOutPacket& packet, const ServerSystemSwitchOutInfo& info)
-{
-    packet.Wire = info;
-}
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverSystemSwitchOut(const CServerSystemSwitchOutPacket& packet,
-                                IClient* client, IChatClient*)
-    {
-        client->SendServerSystemSwitchOut(LOCAL_CLIENT_ID, packet.Wire);
-    }
-} // namespace
-
 void Fill(CServerRequestCreateShipRespPacket& packet, bool success, unsigned int shipID)
 {
     packet.Wire.ShipID = shipID;
@@ -169,21 +91,6 @@ namespace
     {
         const PayloadServerRequestCreateShipResp& wire = packet.Wire;
         client->SendServerRequestCreateShipResp(LOCAL_CLIENT_ID, wire.Success != 0, wire.ShipID);
-    }
-} // namespace
-
-void Fill(CServerCreateMinePacket& packet, const ServerCreateProjectileInfo& info)
-{
-    packet.Wire = info;
-}
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverCreateMine(const CServerCreateMinePacket& packet, IClient* client,
-                           IChatClient*)
-    {
-        client->SendServerCreateMine(LOCAL_CLIENT_ID, packet.Wire);
     }
 } // namespace
 
@@ -263,21 +170,6 @@ namespace
     }
 } // namespace
 
-void Fill(CServerExplodeAsteroidMinePacket& packet, const MineExplosion& info)
-{
-    packet.Wire = info;
-}
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverExplodeAsteroidMine(const CServerExplodeAsteroidMinePacket& packet,
-                                    IClient* client, IChatClient*)
-    {
-        client->SendServerExplodeAsteroidMine(LOCAL_CLIENT_ID, packet.Wire);
-    }
-} // namespace
-
 void Fill(CServerSetMissionObjectiveStatePacket& packet, const ServerMissionObjectiveStateInfo& info)
 {
     PayloadServerSetMissionObjectiveState& wire = packet.Wire;
@@ -301,58 +193,9 @@ namespace
     }
 } // namespace
 
-void Fill(CServerItemTractoredPacket& packet, const PayloadServerItemTractored& info)
-{
-    packet.Wire = info;
-}
-
 // Helpers local to this file.
 namespace
 {
-    void DeliverItemTractored(const CServerItemTractoredPacket& packet,
-                              IClient* client, IChatClient*)
-    {
-        client->SendServerItemTractored(LOCAL_CLIENT_ID, packet.Wire);
-    }
-} // namespace
-
-void Fill(CServerRepairObjectPacket& packet, const ServerRepairObjectInfo& info)
-{
-    PayloadServerRepairObject& wire = packet.Wire;
-    wire.EquipID = (unsigned int)info.EquipID;
-    wire.ObjectID = info.ObjectID;
-    wire.Points = info.Points;
-}
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverRepairObject(const CServerRepairObjectPacket& packet, IClient* client,
-                             IChatClient*)
-    {
-        const PayloadServerRepairObject& wire = packet.Wire;
-        ServerRepairObjectInfo info = {};
-        info.ObjectID = wire.ObjectID;
-        info.EquipID = (unsigned short)wire.EquipID;
-        info.Points = wire.Points;
-        client->SendServerRepairObject(LOCAL_CLIENT_ID, info);
-    }
-} // namespace
-
-void Fill(CServerBurnFusePacket& packet, const ServerBurnFuseInfo& info)
-{
-    packet.Wire = info;
-}
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverBurnFuse(const CServerBurnFusePacket& packet, IClient* client,
-                         IChatClient*)
-    {
-        client->SendServerBurnFuse(LOCAL_CLIENT_ID, packet.Wire);
-    }
-
     void DeliverSetStoryCue(const CServerSetStoryCuePacket& packet, IClient* client,
                             IChatClient*)
     {
@@ -385,7 +228,6 @@ namespace
                        (int)wire.Response,
                        (int)wire.Extra);
     }
-
 } // namespace
 
 void Fill(CServerMarkObjPacket& packet, unsigned int objectID, MarkObjMode markType)
@@ -451,20 +293,9 @@ namespace
     }
 } // namespace
 
-void Fill(CServerSetCameraPacket& packet, const PayloadServerSetCamera& info)
-{
-    packet.Wire = info;
-}
-
 // Helpers local to this file.
 namespace
 {
-    void DeliverSetCamera(const CServerSetCameraPacket& packet, IClient* client,
-                          IChatClient*)
-    {
-        client->SendServerSetCamera(LOCAL_CLIENT_ID, packet.Wire);
-    }
-
     void DeliverRevertCamera(const CServerRevertCameraPacket&, IClient* client,
                              IChatClient*)
     {
@@ -475,21 +306,6 @@ namespace
                             IChatClient*)
     {
         client->SendServerCancelMusic(LOCAL_CLIENT_ID);
-    }
-} // namespace
-
-void Fill(CServerUseItemPacket& packet, const PayloadServerUseItem& info)
-{
-    packet.Wire = info;
-}
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverUseItem(const CServerUseItemPacket& packet, IClient* client,
-                        IChatClient*)
-    {
-        client->SendServerUseItem(LOCAL_CLIENT_ID, packet.Wire);
     }
 } // namespace
 
@@ -554,12 +370,6 @@ void DeliverCharSelectVerified(const CServerCharSelectVerifiedPacket& packet,
                                IClient* client, IChatClient*)
 {
     client->SendServerCharSelectVerified(LOCAL_CLIENT_ID, packet.Wire);
-}
-
-void DeliverSystemSwitchIn(const CServerSystemSwitchInPacket& packet,
-                           IClient* client, IChatClient*)
-{
-    client->SendServerSystemSwitchIn(LOCAL_CLIENT_ID, packet.Wire);
 }
 
 void DeliverAdjustAttitude(const CServerAdjustAttitudePacket& packet,
@@ -658,11 +468,6 @@ void Fill(CServerCharSelectVerifiedPacket& packet, const ServerCharSelectVerifie
 {
     packet.Wire.VibeHandle = info.VibeHandle;
     packet.Wire.ServerTime = info.ServerTime;
-}
-
-void Fill(CServerSystemSwitchInPacket& packet, const PayloadServerSystemSwitchIn& info)
-{
-    packet.Wire = info;
 }
 
 void Fill(CServerAdjustAttitudePacket& packet, const PayloadServerAdjustAttitude& info)
@@ -856,205 +661,77 @@ void Fill(CDAPDamageSpaceObj& packet, unsigned int objectID, const DamageList& d
     packet.Wire.Damage = damage;
 }
 
-// Helpers local to this file.
-namespace
-{
-    void DeliverDamageObject(const CDAPDamageSpaceObj& packet, IClient* client,
-                             IChatClient*)
-    {
-        const PayloadServerDamageObject* wire = &packet.Wire;
-        DamageList local;
-        local = wire->Damage;
-        client->SendServerDamageObject(LOCAL_CLIENT_ID, wire->ObjectID, local);
-    }
-} // namespace
-
-// Like DeliverDamageObject, for any client id. A null packet gives false.
+// A null packet gives false.
 bool RPCHandleDamageObject(const CDAPDamageSpaceObj* packet, IClient* client, unsigned int clientID)
 {
     if (packet == nullptr)
     {
         return false;
     }
-    const PayloadServerDamageObject* wire = &packet->Wire;
-    DamageList local;
-    local = wire->Damage;
-    client->SendServerDamageObject(clientID, wire->ObjectID, local);
+    client->SendServerDamageObject(clientID, packet->Wire.ObjectID, packet->Wire.Damage);
     return true;
 }
 
+// Helpers local to this file.
+namespace
+{
+    void DeliverDamageObject(const CDAPDamageSpaceObj& packet, IClient* client,
+                             IChatClient*)
+    {
+        RPCHandleDamageObject(&packet, client, LOCAL_CLIENT_ID);
+    }
+} // namespace
+
 void Fill(CServerCreateLootPacket& packet, const ServerCreateLootRequest& info)
 {
-    PayloadServerCreateLoot* wire = &packet.Wire;
-    wire->OwnerID = info.OwnerID;
-    wire->Kind = (unsigned char)info.Kind;
-
-    const unsigned int count = info.Count;
-    for (unsigned int i = 0; i < count; ++i)
+    PayloadServerCreateLoot& wire = packet.Wire;
+    wire.OwnerID = info.OwnerID;
+    wire.Kind = info.Kind;
+    wire.Items.assign(info.Items, info.Items + info.Count);
+    for (ServerLootDesc& item : wire.Items)
     {
-        const ServerLootDesc& in = info.Items[i];
-        RPCLootWireRecord out = {};
-        out.LootID = in.LootID;
-        out.ContentsNickname = in.ContentsNickname;
-        out.ContentsHitPts = in.ContentsHitPts;
-        // Cut to a word.
-        out.Units = (unsigned short)in.Units;
-        out.ContainerNickname = in.ContainerNickname;
-        out.HitPts = in.HitPts;
-        out.NameOverride = in.NameOverride;
-        out.Position = in.Position;
-        out.Velocity = in.Velocity;
-        out.Orientation = in.Orientation;
-        out.MarkedBy = in.MarkedBy;
-        out.Temporary = in.Temporary;
-        wire->Items.push_back(out);
+        // The client gets only the low word.
+        item.Units = (unsigned short)item.Units;
     }
 }
 
 // Helpers local to this file.
 namespace
 {
-    // The orientation arrives with X and Y exchanged.
+    // Without loot there is no call.
     void DeliverCreateLoot(const CServerCreateLootPacket& packet, IClient* client,
                            IChatClient*)
     {
-        const PayloadServerCreateLoot* wire = &packet.Wire;
-        if (wire->Items.empty())
+        const PayloadServerCreateLoot& wire = packet.Wire;
+        if (wire.Items.empty())
         {
-            // Without loot there is no call.
             return;
         }
-        const unsigned char count = (unsigned char)wire->Items.size();
-        std::vector<ServerLootDesc> items(count);
-        for (unsigned int index = 0; index < count; ++index)
+        std::vector<ServerLootDesc> items(wire.Items);
+        for (ServerLootDesc& item : items)
         {
-            const RPCLootWireRecord& in = wire->Items[index];
-            ServerLootDesc& out = items[index];
-            out.LootID = in.LootID;
-            out.ContentsNickname = in.ContentsNickname;
-            out.ContentsHitPts = in.ContentsHitPts;
-            out.Units = (unsigned int)in.Units;
-            out.ContainerNickname = in.ContainerNickname;
-            out.HitPts = in.HitPts;
-            out.NameOverride = in.NameOverride;
-            out.Position = in.Position;
-            out.Velocity = in.Velocity;
             // X and Y are exchanged, as in Freelancer 1.1; only single player has the orientation.
-            out.Orientation.w = in.Orientation.w;
-            out.Orientation.x = in.Orientation.y;
-            out.Orientation.y = in.Orientation.x;
-            out.Orientation.z = in.Orientation.z;
-            out.MarkedBy = in.MarkedBy != 0;
-            out.Temporary = in.Temporary != 0;
+            std::swap(item.Orientation.x, item.Orientation.y);
         }
 
         ServerCreateLootRequest info = {};
-        info.OwnerID = wire->OwnerID;
-        info.Kind = (LootCreateKind)wire->Kind;
+        info.OwnerID = wire.OwnerID;
+        info.Kind = wire.Kind;
         info.Items = items.data();
-        info.Count = count;
+        info.Count = (unsigned char)items.size();
         client->SendServerCreateLoot(LOCAL_CLIENT_ID, info);
     }
-
 } // namespace
 
-void Fill(CServerCreateCounterPacket& packet, const ServerCreateProjectileInfo& info)
-{
-    packet.Wire = info;
-}
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverCreateCounter(const CServerCreateCounterPacket& packet,
-                              IClient* client, IChatClient*)
-    {
-        client->SendServerCreateCounter(LOCAL_CLIENT_ID, packet.Wire);
-    }
-
-} // namespace
-
-void Fill(CServerCreateGuidedPacket& packet, const ServerCreateGuidedInfo& info)
-{
-    packet.Wire = info;
-}
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverCreateGuided(const CServerCreateGuidedPacket& packet, IClient* client,
-                             IChatClient*)
-    {
-        client->SendServerCreateGuided(LOCAL_CLIENT_ID, packet.Wire);
-    }
-
-} // namespace
-
+// A mode that the client does not know arrives as REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM.
 void Fill(CServerRequestSpaceScriptPacket& packet, const ServerRequestSpaceScriptInfo& info)
 {
-    PayloadServerRequestSpaceScript& wire = packet.Wire;
-    wire.ObjectID = info.ObjectID;
-    BitCopy(wire.Position, info.Position);
-    // Unknown modes keep the transform too.
-    wire.CameraModeWire = (info.CameraMode == REQUEST_SPACE_SCRIPT_CAMERA_IDENTITY)
-        ? SPACE_SCRIPT_CAMERA_WIRE_IDENTITY : SPACE_SCRIPT_CAMERA_WIRE_KEEP_TRANSFORM;
-
-    // An empty name is not sent.
-    const unsigned int length = RPCStringLength(info.Name);
-    if (length == 0)
-    {
-        wire.NameSize = 0;
-        wire.Name = nullptr;
-    }
-    else
-    {
-        wire.Name = static_cast<char*>(RPCCopyBlock(info.Name, length + 1));
-        wire.NameSize = length + 1;
-    }
-}
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverRequestSpaceScript(const CServerRequestSpaceScriptPacket& packet,
-                                   IClient* client, IChatClient*)
-    {
-        const PayloadServerRequestSpaceScript& wire = packet.Wire;
-        ServerRequestSpaceScriptInfo info = {};
-        info.ObjectID = wire.ObjectID;
-        BitCopy(info.Position, wire.Position);
-        info.CameraMode = (wire.CameraModeWire == SPACE_SCRIPT_CAMERA_WIRE_IDENTITY)
-            ? REQUEST_SPACE_SCRIPT_CAMERA_IDENTITY : REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM;
-        // The name has no length test here; the sender took it from the same array.
-        if (wire.Name != nullptr)
-        {
-            char* dest = info.Name;
-            unsigned int i = 0;
-            do
-            {
-                dest[i] = wire.Name[i];
-            } while (wire.Name[i++] != '\0');
-        }
-        client->SendServerRequestSpaceScript(LOCAL_CLIENT_ID, info);
-    }
-
-} // namespace
-
-void Fill(CServerSetDirectivePacket& packet, const PayloadServerSetDirective& info)
-{
     packet.Wire = info;
-}
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverSetDirective(const CServerSetDirectivePacket& packet, IClient* client,
-                             IChatClient*)
+    if (info.CameraMode != REQUEST_SPACE_SCRIPT_CAMERA_IDENTITY)
     {
-        client->SendServerSetDirective(LOCAL_CLIENT_ID, packet.Wire);
+        packet.Wire.CameraMode = REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM;
     }
-
-} // namespace
+}
 
 // Rank is not sent.
 
@@ -1130,7 +807,6 @@ namespace
 
         client->SendServerSetReputation(LOCAL_CLIENT_ID, info);
     }
-
 } // namespace
 
 // The number of relations is cut to a byte on delivery.
@@ -1180,7 +856,6 @@ namespace
 
         client->SendServerSetGroupFeelings(LOCAL_CLIENT_ID, info);
     }
-
 } // namespace
 
 void Fill(CServerReplaceMissionObjectivePacket& packet,
@@ -1209,7 +884,6 @@ namespace
 
         client->SendServerReplaceMissionObjective(LOCAL_CLIENT_ID, info);
     }
-
 } // namespace
 
 void Fill(CServerSetMissionMessagePacket& packet, const SetMissionMessageInfo& message)
@@ -1233,7 +907,6 @@ namespace
 
         client->SendServerSetMissionMessage(LOCAL_CLIENT_ID, info);
     }
-
 } // namespace
 
 void Fill(CServerSetMissionObjectivesPacket& packet, const ServerSetMissionObjectivesInfo& info)
@@ -1335,7 +1008,6 @@ void DeliverLoadHint(const CServerLoadHintPacket& packet, IClient* client,
 
     delete hint;
 }
-
 } // namespace
 
 void Fill(CServerObjectCargoUpdatePacket& packet, unsigned int objectID, const EquipDesc& item)
@@ -1371,7 +1043,6 @@ void DeliverObjectCargoUpdate(const CServerObjectCargoUpdatePacket& packet,
 
     client->SendServerObjectCargoUpdate(LOCAL_CLIENT_ID, wire.ObjectID, desc);
 }
-
 } // namespace
 
 void Fill(CServerSendCommPacket& packet, unsigned int senderID, unsigned int receiverID,
@@ -1450,7 +1121,6 @@ void DeliverSendComm(const CServerSendCommPacket& packet, IClient* client,
                                // ReceiverIsOwnShip is not passed on.
                                false);
 }
-
 } // namespace
 
 // Names and reputation are sent only in multiplayer.
@@ -1507,7 +1177,6 @@ void DeliverCreateSolar(const CServerCreateSolarPacket& packet, IClient* client,
     }
     client->SendServerCreateSolar(LOCAL_CLIENT_ID, info);
 }
-
 } // namespace
 
 // Names and reputation are sent only in multiplayer.
@@ -1601,7 +1270,6 @@ void DeliverCreateShip(const CServerCreateShipPacket& packet, IClient* client,
     }
     client->SendServerCreateShip(LOCAL_CLIENT_ID, info);
 }
-
 } // namespace
 
 void Fill(CDAPCharacterInfo& packet, const CharacterSet& characters)
@@ -1663,11 +1331,15 @@ const RPCClientBoundCodec SERVER_PACKET_CODECS[] = {
     { FLPacketOpcode(FLPACKET_SERVER_CHARACTERINFO), RPCDeliverAs<DeliverCharacterInfo> },
     { FLPacketOpcode(FLPACKET_SERVER_CREATESHIP), RPCDeliverAs<DeliverCreateShip> },
     { FLPacketOpcode(FLPACKET_SERVER_DAMAGEOBJECT), RPCDeliverAs<DeliverDamageObject> },
-    { FLPacketOpcode(FLPACKET_SERVER_DESTROYOBJECT), RPCDeliverAs<DeliverDestroyObject> },
-    { FLPacketOpcode(FLPACKET_SERVER_LAUNCH), RPCDeliverAs<DeliverLaunch> },
+    { FLPacketOpcode(FLPACKET_SERVER_DESTROYOBJECT),
+      RPCDeliverAs<DeliverRecord<CServerDestroyObjectPacket, &IClient::SendServerDestroyObject>> },
+    { FLPacketOpcode(FLPACKET_SERVER_LAUNCH),
+      RPCDeliverAs<DeliverRecord<CServerLaunchPacket, &IClient::SendServerLaunch>> },
     { FLPacketOpcode(FLPACKET_SERVER_CHARSELECTVERIFIED), RPCDeliverAs<DeliverCharSelectVerified> },
-    { FLPacketOpcode(FLPACKET_SERVER_ACTIVATEOBJECT), RPCDeliverAs<DeliverActivateObject> },
-    { FLPacketOpcode(FLPACKET_SERVER_LAND), RPCDeliverAs<DeliverLand> },
+    { FLPacketOpcode(FLPACKET_SERVER_ACTIVATEOBJECT),
+      RPCDeliverAs<DeliverRecord<CServerActivateObjectPacket, &IClient::SendServerActivateObject>> },
+    { FLPacketOpcode(FLPACKET_SERVER_LAND),
+      RPCDeliverAs<DeliverRecord<CServerLandPacket, &IClient::SendServerLand>> },
     { FLPacketOpcode(FLPACKET_SERVER_SETSTARTROOM),
       RPCDeliverAs<DeliverPair<CServerSetStartRoomPacket, &IClient::SendServerSetStartRoom>> },
     { FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST),
@@ -1700,8 +1372,10 @@ const RPCClientBoundCodec SERVER_PACKET_CODECS[] = {
       RPCDeliverAs<DeliverBlob<CServerGFUpdateAmbientScriptPacket, &IClient::SendServerGFUpdateAmbientScript>> },
     { FLPacketOpcode(FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE),
       RPCDeliverAs<DeliverBlob<CServerGFMissionVendorAcceptancePacket, &IClient::SendServerGFMissionVendorAcceptance>> },
-    { FLPacketOpcode(FLPACKET_SERVER_SYSTEM_SWITCH_OUT), RPCDeliverAs<DeliverSystemSwitchOut> },
-    { FLPacketOpcode(FLPACKET_SERVER_SYSTEM_SWITCH_IN), RPCDeliverAs<DeliverSystemSwitchIn> },
+    { FLPacketOpcode(FLPACKET_SERVER_SYSTEM_SWITCH_OUT),
+      RPCDeliverAs<DeliverRecord<CServerSystemSwitchOutPacket, &IClient::SendServerSystemSwitchOut>> },
+    { FLPacketOpcode(FLPACKET_SERVER_SYSTEM_SWITCH_IN),
+      RPCDeliverAs<DeliverRecord<CServerSystemSwitchInPacket, &IClient::SendServerSystemSwitchIn>> },
     { FLPacketOpcode(FLPACKET_SERVER_SETSHIPARCH),
       RPCDeliverAs<DeliverValue<CServerSetShipArchPacket, unsigned int, &IClient::SendServerSetShipArch>> },
     { FLPacketOpcode(FLPACKET_SERVER_SETEQUIPMENT), RPCDeliverAs<DeliverSetEquipment> },
@@ -1714,26 +1388,32 @@ const RPCClientBoundCodec SERVER_PACKET_CODECS[] = {
     { FLPacketOpcode(FLPACKET_SERVER_SETREPUTATION), RPCDeliverAs<DeliverSetReputation> },
     { FLPacketOpcode(FLPACKET_SERVER_ADJUSTATTITUDE), RPCDeliverAs<DeliverAdjustAttitude> },
     { FLPacketOpcode(FLPACKET_SERVER_SETGROUPFEELINGS), RPCDeliverAs<DeliverSetGroupFeelings> },
-    { FLPacketOpcode(FLPACKET_SERVER_CREATEMINE), RPCDeliverAs<DeliverCreateMine> },
-    { FLPacketOpcode(FLPACKET_SERVER_CREATECOUNTER), RPCDeliverAs<DeliverCreateCounter> },
+    { FLPacketOpcode(FLPACKET_SERVER_CREATEMINE),
+      RPCDeliverAs<DeliverRecord<CServerCreateMinePacket, &IClient::SendServerCreateMine>> },
+    { FLPacketOpcode(FLPACKET_SERVER_CREATECOUNTER),
+      RPCDeliverAs<DeliverRecord<CServerCreateCounterPacket, &IClient::SendServerCreateCounter>> },
     { FLPacketOpcode(FLPACKET_SERVER_SETADDITEM), RPCDeliverAs<DeliverSetAddItem> },
     { FLPacketOpcode(FLPACKET_SERVER_SETREMOVEITEM), RPCDeliverAs<DeliverSetRemoveItem> },
     { FLPacketOpcode(FLPACKET_SERVER_SETCASH),
       RPCDeliverAs<DeliverValue<CServerSetCashPacket, int, &IClient::SendServerSetCash>> },
     { FLPacketOpcode(FLPACKET_SERVER_EXPLODEASTEROIDMINE),
-      RPCDeliverAs<DeliverExplodeAsteroidMine> },
-    { FLPacketOpcode(FLPACKET_SERVER_REQUESTSPACESCRIPT), RPCDeliverAs<DeliverRequestSpaceScript> },
+      RPCDeliverAs<DeliverRecord<CServerExplodeAsteroidMinePacket, &IClient::SendServerExplodeAsteroidMine>> },
+    { FLPacketOpcode(FLPACKET_SERVER_REQUESTSPACESCRIPT),
+      RPCDeliverAs<DeliverRecord<CServerRequestSpaceScriptPacket, &IClient::SendServerRequestSpaceScript>> },
     { FLPacketOpcode(FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE),
       RPCDeliverAs<DeliverSetMissionObjectiveState> },
     { FLPacketOpcode(FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE),
       RPCDeliverAs<DeliverReplaceMissionObjective> },
     { FLPacketOpcode(FLPACKET_SERVER_SETMISSIONOBJECTIVES),
       RPCDeliverAs<DeliverSetMissionObjectives> },
-    { FLPacketOpcode(FLPACKET_SERVER_CREATEGUIDED), RPCDeliverAs<DeliverCreateGuided> },
-    { FLPacketOpcode(FLPACKET_SERVER_ITEMTRACTORED), RPCDeliverAs<DeliverItemTractored> },
+    { FLPacketOpcode(FLPACKET_SERVER_CREATEGUIDED),
+      RPCDeliverAs<DeliverRecord<CServerCreateGuidedPacket, &IClient::SendServerCreateGuided>> },
+    { FLPacketOpcode(FLPACKET_SERVER_ITEMTRACTORED),
+      RPCDeliverAs<DeliverRecord<CServerItemTractoredPacket, &IClient::SendServerItemTractored>> },
     { FLPacketOpcode(FLPACKET_SERVER_SCANNOTIFY),
       RPCDeliverAs<DeliverPair<CServerScanNotifyPacket, &IClient::SendServerScanNotify>> },
-    { FLPacketOpcode(FLPACKET_SERVER_REPAIROBJECT), RPCDeliverAs<DeliverRepairObject> },
+    { FLPacketOpcode(FLPACKET_SERVER_REPAIROBJECT),
+      RPCDeliverAs<DeliverRecord<CServerRepairObjectPacket, &IClient::SendServerRepairObject>> },
     { FLPacketOpcode(FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE),
       RPCDeliverAs<DeliverRemoteObjectCargoUpdate> },
     { FLPacketOpcode(FLPACKET_SERVER_SETNUMKILLS),
@@ -1742,7 +1422,8 @@ const RPCClientBoundCodec SERVER_PACKET_CODECS[] = {
       RPCDeliverAs<DeliverValue<CServerSetMissionSuccessesPacket, int, &IClient::SendServerSetMissionSuccesses>> },
     { FLPacketOpcode(FLPACKET_SERVER_SETMISSIONFAILURES),
       RPCDeliverAs<DeliverValue<CServerSetMissionFailuresPacket, int, &IClient::SendServerSetMissionFailures>> },
-    { FLPacketOpcode(FLPACKET_SERVER_BURNFUSE), RPCDeliverAs<DeliverBurnFuse> },
+    { FLPacketOpcode(FLPACKET_SERVER_BURNFUSE),
+      RPCDeliverAs<DeliverRecord<CServerBurnFusePacket, &IClient::SendServerBurnFuse>> },
     { FLPacketOpcode(FLPACKET_SERVER_CREATESOLAR), RPCDeliverAs<DeliverCreateSolar> },
     { FLPacketOpcode(FLPACKET_SERVER_SET_STORY_CUE), RPCDeliverAs<DeliverSetStoryCue> },
     { FLPacketOpcode(FLPACKET_SERVER_REQUEST_RETURNED), RPCDeliverAs<DeliverRequestReturned> },
@@ -1753,12 +1434,15 @@ const RPCClientBoundCodec SERVER_PACKET_CODECS[] = {
     { FLPacketOpcode(FLPACKET_SERVER_SETCOLLISIONGROUPS), RPCDeliverAs<DeliverSetCollisionGroups> },
     { FLPacketOpcode(FLPACKET_SERVER_SETHULLSTATUS), RPCDeliverAs<DeliverSetHullStatus> },
     { FLPacketOpcode(FLPACKET_SERVER_SETGUIDEDTARGET), RPCDeliverAs<DeliverSetGuidedTarget> },
-    { FLPacketOpcode(FLPACKET_SERVER_SET_CAMERA), RPCDeliverAs<DeliverSetCamera> },
+    { FLPacketOpcode(FLPACKET_SERVER_SET_CAMERA),
+      RPCDeliverAs<DeliverRecord<CServerSetCameraPacket, &IClient::SendServerSetCamera>> },
     { FLPacketOpcode(FLPACKET_SERVER_REVERT_CAMERA), RPCDeliverAs<DeliverRevertCamera> },
     { FLPacketOpcode(FLPACKET_SERVER_LOADHINT), RPCDeliverAs<DeliverLoadHint> },
-    { FLPacketOpcode(FLPACKET_SERVER_SETDIRECTIVE), RPCDeliverAs<DeliverSetDirective> },
+    { FLPacketOpcode(FLPACKET_SERVER_SETDIRECTIVE),
+      RPCDeliverAs<DeliverRecord<CServerSetDirectivePacket, &IClient::SendServerSetDirective>> },
     { FLPacketOpcode(FLPACKET_SERVER_SENDCOMM), RPCDeliverAs<DeliverSendComm> },
-    { FLPacketOpcode(FLPACKET_SERVER_USE_ITEM), RPCDeliverAs<DeliverUseItem> },
+    { FLPacketOpcode(FLPACKET_SERVER_USE_ITEM),
+      RPCDeliverAs<DeliverRecord<CServerUseItemPacket, &IClient::SendServerUseItem>> },
     { FLPacketOpcode(FLPACKET_SERVER_PLAYERLIST), RPCDeliverAs<DeliverPlayerList> },
     { FLPacketOpcode(FLPACKET_SERVER_FORMATION_UPDATE), RPCDeliverAs<DeliverFormationUpdate> },
     { FLPacketOpcode(FLPACKET_SERVER_MISCOBJUPDATE), RPCDeliverAs<DeliverMiscObjUpdate> },

@@ -51,12 +51,6 @@ struct PayloadServerSetHullStatus
     float HullStatus;
 };
 
-struct PayloadServerDestroyObject
-{
-    unsigned int ObjectID;
-    unsigned char DestroyType;   // DestroyType (SpaceObjInfo.h)
-};
-
 struct PayloadServerRequestCreateShipResp
 {
     unsigned char Success;
@@ -90,13 +84,6 @@ struct PayloadServerSetMissionObjectiveState
     unsigned int MissionID;
     unsigned int ObjectiveIndex;
     unsigned short State;
-};
-
-struct PayloadServerRepairObject
-{
-    unsigned int ObjectID;
-    unsigned int EquipID;
-    unsigned int Points;
 };
 
 struct PayloadServerRequestReturned
@@ -181,45 +168,12 @@ struct PayloadServerDamageObject
     DamageList Damage;
 };
 
-// CREATELOOT. The receiver exchanges X and Y of the orientation, as in Freelancer 1.1.
-
-struct RPCLootWireRecord
-{
-    unsigned int LootID;
-    unsigned int ContentsNickname;
-    float ContentsHitPts;
-    unsigned short Units;
-    unsigned int ContainerNickname;
-    float HitPts;
-    unsigned int NameOverride;
-    Vector Position;
-    Vector Velocity;
-    Quaternion Orientation;          // the receiver exchanges X and Y
-    unsigned char MarkedBy;
-    unsigned char Temporary;
-};
-
+// CREATELOOT.
 struct PayloadServerCreateLoot
 {
     unsigned int OwnerID;
-    unsigned char Kind;       // the low byte of the argument's Kind
-    std::vector<RPCLootWireRecord> Items;
-};
-
-// The values differ from those of RequestSpaceScriptCameraMode.
-enum SpaceScriptCameraWire : unsigned char
-{
-    SPACE_SCRIPT_CAMERA_WIRE_IDENTITY = 0,
-    SPACE_SCRIPT_CAMERA_WIRE_KEEP_TRANSFORM = 1,
-};
-
-struct PayloadServerRequestSpaceScript
-{
-    unsigned int ObjectID;
-    unsigned int NameSize;          // with the terminator
-    Vector Position;
-    unsigned char CameraModeWire;       // SpaceScriptCameraWire
-    char* Name;                     // owned by the packet
+    LootCreateKind Kind;
+    std::vector<ServerLootDesc> Items;
 };
 
 // SETREPUTATION. Attitude and Affiliation are sent in both modes, although a sender may have set
