@@ -42,6 +42,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="..\..\include\ReadFile\ReadFile.h" />
+    <ClInclude Include="..\..\include\ReadFile\UtfNode.h" />
     <ClInclude Include="..\..\include\DACOM\CountedComponent.h" />
     <ClInclude Include="..\..\include\DACOM\DACOM.h" />
     <ClInclude Include="..\..\include\DACOM\DacomComponentFactory.h" />

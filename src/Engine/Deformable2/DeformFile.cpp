@@ -40,17 +40,3 @@ UtfNodeView::~UtfNodeView()
     if (m_Fs != nullptr)
         m_Fs->Release();
 }
-
-// Retail: 0x066003a0
-bool ReadUtfNode(IFileSystem* fs, const char* nodeName, void* out, unsigned long size)
-{
-    FileSystemDesc desc;
-    desc.Init(nodeName, FILE_SYSTEM_NAME);
-    const unsigned long handle = (unsigned long)fs->OpenByDesc(&desc);
-    if (handle == NO_FILE_HANDLE)
-        return false;
-    unsigned long got = 0;
-    const bool ok = fs->Read(handle, out, size, &got, 0) != 0 && got == size;
-    fs->CloseFile(handle);
-    return ok;
-}
