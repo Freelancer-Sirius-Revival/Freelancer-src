@@ -355,71 +355,76 @@ void CNNGroupControl::Update()
 
 // Closing the window keeps the requests.
 // Retail: 0x00462bd0
-intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t control, uintptr_t extra)
+intptr_t CNNGroupControl::OnControlNotify(WinControlNotify event, CWinControl* sender,
+                                          uintptr_t /*value*/)
 {
-    if (msg != WIN_NOTIFY_CLICK)
-        return CWinControl::SetProperty(msg, control, extra);
-
-    CWinControl* const clicked = reinterpret_cast<CWinControl*>(control);
-    if (clicked == m_BtnAccept)
-    {
-        if (m_ShownFrom.ID == CHAT_ID_NONE.ID)
-            return 0;
-        if (m_ShownShipID == 0)
-        {
-            NNGroupSendWireMessage(BaseGroupMessage::JOIN, m_ShownFrom);
-        }
-        else
-        {
-            CClientGameobj* const self = ClientObjDB_FindObject(GetPlayerCharacterID(), ClientGameobjKind::SHIP);
-            CClientGameobj* const trader = ClientObjDB_FindObject(m_ShownShipID, ClientGameobjKind::SHIP);
-            if (self != nullptr && trader != nullptr)
-            {
-                CClientGameobj* const shipGo = (self->GetManagerKind() == ClientGameobjKind::SHIP) ? self : nullptr;
-                CObject* const obj = const_cast<CObject*>(shipGo->Cobject());
-                CShip* const ship = ObjectCast<CShip>(obj, CObject::CLASS_SHIP);
-                ship->SetTarget(static_cast<IObjRW*>(trader));
-                g_Server->RequestTrade(GetPlayerConnectionID(), m_ShownFrom.GetPlayerID());
-            }
-        }
-        m_Requests.erase(m_Requests.begin());
-        RefreshRequestDisplay();
-        if (m_Requests.empty())
-            NNMainButtonOnModalOpen();
+    if (event != WIN_NOTIFY_CLICK)
         return 0;
-    }
 
-    if (clicked == m_BtnDecline)
-    {
-        if (m_ShownFrom.ID == CHAT_ID_NONE.ID)
-            return CWinControl::SetProperty(msg, control, extra);
-        if (m_ShownShipID != 0)
-            g_Server->StopTradeRequest(m_ShownFrom.GetPlayerID());
-        m_Requests.erase(m_Requests.begin());
-        RefreshRequestDisplay();
-        if (m_Requests.empty())
-            NNMainButtonOnModalOpen();
-        return CWinControl::SetProperty(msg, control, extra);
-    }
-
-    if (clicked == m_BtnLeave)
-    {
-        IChatServer* const chatServer = g_ChatServer;
-        if (chatServer == nullptr)
-            return 0;
-
-        ChatID const own = ChatIDForPlayer(GetPlayerConnectionID());
-        NNGroupWireMessage message;
-        message.Opcode = BaseGroupMessage::LEAVE;
-        message.Payload = own.ID;
-        chatServer->SubmitChat(own, sizeof(message), &message,
-                               CHAT_ID_GROUP_INVITE, NO_CHAT_SYSTEM_ID);
-        return 0;
-    }
-
-    if (clicked == m_BtnClose)
+    if (sender == m_BtnAccept)
+        AcceptShownRequest();
+    else if (sender == m_BtnDecline)
+        DeclineShownRequest();
+    else if (sender == m_BtnLeave)
+        LeaveGroup();
+    else if (sender == m_BtnClose)
         NNMainButtonOnModalOpen();
-    return CWinControl::SetProperty(msg, control, extra);
+    return 0;
+}
+
+void CNNGroupControl::AcceptShownRequest()
+{
+    if (m_ShownFrom.ID == CHAT_ID_NONE.ID)
+        return;
+    if (m_ShownShipID == 0)
+    {
+        NNGroupSendWireMessage(BaseGroupMessage::JOIN, m_ShownFrom);
+    }
+    else
+    {
+        CClientGameobj* const self = ClientObjDB_FindObject(GetPlayerCharacterID(), ClientGameobjKind::SHIP);
+        CClientGameobj* const trader = ClientObjDB_FindObject(m_ShownShipID, ClientGameobjKind::SHIP);
+        if (self != nullptr && trader != nullptr)
+        {
+            CClientGameobj* const shipGo = (self->GetManagerKind() == ClientGameobjKind::SHIP) ? self : nullptr;
+            CObject* const obj = const_cast<CObject*>(shipGo->Cobject());
+            CShip* const ship = ObjectCast<CShip>(obj, CObject::CLASS_SHIP);
+            ship->SetTarget(static_cast<IObjRW*>(trader));
+            g_Server->RequestTrade(GetPlayerConnectionID(), m_ShownFrom.GetPlayerID());
+        }
+    }
+    RemoveShownRequest();
+}
+
+void CNNGroupControl::DeclineShownRequest()
+{
+    if (m_ShownFrom.ID == CHAT_ID_NONE.ID)
+        return;
+    if (m_ShownShipID != 0)
+        g_Server->StopTradeRequest(m_ShownFrom.GetPlayerID());
+    RemoveShownRequest();
+}
+
+void CNNGroupControl::RemoveShownRequest()
+{
+    m_Requests.erase(m_Requests.begin());
+    RefreshRequestDisplay();
+    if (m_Requests.empty())
+        NNMainButtonOnModalOpen();
+}
+
+void CNNGroupControl::LeaveGroup()
+{
+    IChatServer* const chatServer = g_ChatServer;
+    if (chatServer == nullptr)
+        return;
+
+    ChatID const own = ChatIDForPlayer(GetPlayerConnectionID());
+    NNGroupWireMessage message;
+    message.Opcode = BaseGroupMessage::LEAVE;
+    message.Payload = own.ID;
+    chatServer->SubmitChat(own, sizeof(message), &message,
+                           CHAT_ID_GROUP_INVITE, NO_CHAT_SYSTEM_ID);
 }
 
 // Shows the oldest request. While the window is hidden, the main button shows that there is one.

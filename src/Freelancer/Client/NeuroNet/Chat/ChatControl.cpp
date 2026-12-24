@@ -837,12 +837,10 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
 }
 
 // Retail: 0x00468220
-intptr_t CChatControl::SetProperty(int msg, uintptr_t control, uintptr_t extra)
+intptr_t CChatControl::OnControlNotify(WinControlNotify event, CWinControl* sender,
+                                       uintptr_t /*value*/)
 {
-    if (msg == WIN_NOTIFY_CLICK && reinterpret_cast<CWinControl*>(control) == m_BtnCCClose)
-    {
+    if (event == WIN_NOTIFY_CLICK && sender == m_BtnCCClose)
         NNMainButtonOnModalOpen();
-        return 1;
-    }
-    return CWinControl::SetProperty(msg, control, extra);
+    return 0;
 }

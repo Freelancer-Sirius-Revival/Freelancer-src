@@ -61,7 +61,7 @@ public:
     void Update() override;
     void UpdateInactive() override;
     bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
-    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t extra) override;
+    intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
     void SetChannelTable(ChatChannelTable* table);
     static void ShowControl(CWin3D* control);
@@ -98,6 +98,12 @@ private:
     void ReceiveInvitation(ChatMessageEntry* entry, unsigned playerID);
     void RemoveAllInvitations();
     void RemoveInvitation(ChatID from);
+    // Joins the group or starts the trade.
+    void AcceptShownRequest();
+    void DeclineShownRequest();
+    // Shows the next request. After the last one the window closes.
+    void RemoveShownRequest();
+    void LeaveGroup();
 
     CNNGroupControl(CNNGroupControl const&) = delete;
     CNNGroupControl& operator=(CNNGroupControl const&) = delete;
