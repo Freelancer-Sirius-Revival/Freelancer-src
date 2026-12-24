@@ -4,7 +4,6 @@
 
 #pragma once
 
-#include "Space/Effects/EffectCompanion.h"
 #include "Common/ExclusionZoneMgr.h"
 #include "Space/Effects/EffectBase.h"
 #include "Common/Universe.h"
@@ -155,11 +154,6 @@ struct NebulaZoneShell;
 // By the CreateID of the mesh name.
 typedef std::map<unsigned, NebulaZoneShell*> NebulaZoneShellMap;
 
-struct NebulaEffectCompanion : EffectCompanion
-{
-    ~NebulaEffectCompanion();
-};
-
 struct INebula
 {
     virtual void Load(char const* filePath, char const* zoneName) = 0;
@@ -283,7 +277,6 @@ private:
     bool m_CullBackBits;                              // pictures on the far side of the zone are
                                                       // not drawn
     std::vector<NebulaExteriorBit> m_ExteriorBits;
-    NebulaEffectCompanion m_Companion;
     std::list<NebulaClouds> m_Clouds;                  // [Clouds]
     NebulaLightning m_Lightning;
     float m_BackLightningGap;                          // [BackgroundLightning] gap

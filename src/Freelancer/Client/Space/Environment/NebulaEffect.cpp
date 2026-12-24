@@ -992,11 +992,6 @@ float CNebulaEffect::GetZoneCenterRadius(float* outPos3)
     return m_Zone->GetRadius();
 }
 
-NebulaEffectCompanion::~NebulaEffectCompanion()
-{
-    Clear();
-}
-
 // Retail: 0x00504970
 CNebulaEffect::CNebulaEffect()
     : m_ActiveExclusionZone(nullptr), m_ExclusionImmersion(0), m_HasExclusionShell(false),
@@ -1611,13 +1606,6 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
     Win3DSetDepthWrite(true);
     Win3DDisable(WIN3D_BLEND);
     Win3DEnable(WIN3D_CULL_FACE);
-
-    // Shutdown releases it.
-    CEffectBase* const effect = m_Companion.Effect;
-    if (effect != nullptr)
-    {
-        effect->SetIntensity(1.0f - m_InsideFade);
-    }
 }
 
 // The clouds point to the shapes, so they go first.
@@ -1646,9 +1634,6 @@ void CNebulaEffect::Shutdown()
     }
 
     m_Lightning.Disable();
-
-    // Nothing in this file fills it.
-    m_Companion.StopAndClear();
 
     // The pointer to the released light stays until Load sets it.
     CGameLight* const ambient = m_DynamicLight;
