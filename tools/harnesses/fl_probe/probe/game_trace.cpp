@@ -829,6 +829,9 @@ void LogGroupFeelings() {
         return;
     }
     for (const auto& g : g_Config.groupFeelings) {
+        if (g.from == "player") {
+            continue;
+        }
         unsigned int a = 0;
         unsigned int b = 0;
         byName(a, g.from.c_str());
@@ -842,6 +845,45 @@ void LogGroupFeelings() {
                       JsonEscape(g.label).c_str(), JsonEscape(g.from).c_str(), JsonEscape(g.to).c_str(), a, b, result,
                       static_cast<double>(value), g_TotalFrames);
         WriteLogLine(msg);
+    }
+}
+
+// group_feeling = <label>, player, <group>: the player's reputation with the group, logged at the
+// first value and at every change and counted as `group_feeling.<label>`.
+void LogPlayerFeelings(unsigned int playerId) {
+    using FnPlayerGetRep = int(__cdecl*)(const unsigned int& player, int& rep);
+    using FnRepFeeling = int(__cdecl*)(const int& rep, const unsigned int& group, float& value);
+    static std::map<std::string, float> s_Values;
+    HMODULE server = GetModuleHandleA("server.dll");
+    for (const auto& g : g_Config.groupFeelings) {
+        if (g.from != "player") {
+            continue;
+        }
+        const auto byName = reinterpret_cast<FnGroupByName>(
+            GetProcAddress(server, "?GetReputationGroup@Reputation@pub@@YAHAAIPBD@Z"));
+        const auto getRep = reinterpret_cast<FnPlayerGetRep>(GetProcAddress(server, "?GetRep@Player@pub@@YAHABIAAH@Z"));
+        const auto feeling = reinterpret_cast<FnRepFeeling>(
+            GetProcAddress(server, "?GetReputation@Reputation@pub@@YAHABHABIAAM@Z"));
+        unsigned int group = 0;
+        int rep = 0;
+        float value = 0.0f;
+        if (byName == nullptr || getRep == nullptr || feeling == nullptr || byName(group, g.to.c_str()) != 0 ||
+            getRep(playerId, rep) != 0 || feeling(rep, group, value) != 0) {
+            continue;
+        }
+        const auto known = s_Values.find(g.label);
+        if (known != s_Values.end() && known->second == value) {
+            continue;
+        }
+        s_Values[g.label] = value;
+        char msg[240];
+        std::snprintf(msg, sizeof(msg),
+                      "\"event\":\"group_feeling\",\"kind\":\"%s\",\"from\":\"player\",\"to\":\"%s\",\"to_id\":%u,"
+                      "\"value\":%.3f,\"frame\":%d",
+                      JsonEscape(g.label).c_str(), JsonEscape(g.to).c_str(), group, static_cast<double>(value),
+                      g_TotalFrames);
+        WriteLogLine(msg);
+        CountGameEvent("group_feeling." + g.label);
     }
 }
 
@@ -939,6 +981,10 @@ void TraceTickBody() {
         std::snprintf(msg, sizeof(msg), "\"event\":\"player\",\"ship\":%u,\"system\":%u,\"base\":%u",
                       player[0], player[1], player[2]);
         WriteTraceLine(msg);
+    }
+
+    if (player[1] != 0 || player[2] != 0) {
+        LogPlayerFeelings(playerId);
     }
 
     int cash = 0;

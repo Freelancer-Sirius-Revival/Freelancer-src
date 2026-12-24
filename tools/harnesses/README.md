@@ -226,6 +226,7 @@ Events that scenarios check most. `wait_event` can wait for the events marked wi
 | `chat_packet`* | A chat message sent: kind `client` or `server`, `text`. The first 50. |
 | `group_message`* | A group message sent: `kind` as for the event `group` of the [second player](#second-player), `side` (`client`, `server`), `to`, `player`; also counted as `group_message.<kind>` |
 | `mark_packet`* | A mark on an object in space sent to a client: `kind` `set` or `cleared`, `to`, `object`; also counted as `mark_packet.<kind>` |
+| `group_feeling`* | `kind` (the label), `value`; also counted as `group_feeling.<label>` |
 | `anticheat`*, `cheat_detected`*, `connection_limit`* | Server log lines about reports, the original's detector and connection limits: kind, `finding`, `hit`, `text` |
 | `server_limit` | The connection limit lines of the server's console |
 | `light_summary` | `max_enabled_lights` of the run (`light_count`) |
@@ -333,7 +334,7 @@ Only with `--set`: `data_files=off` leaves out all `data_*` entries, `freelancer
 | `heap_check` | Frames between two checks of all heaps, also at the quit (0, off). |
 | `read_value = <label>, <module>, <symbol>, <type>` | Logs a global variable at every change; `<symbol>+4` reads 4 bytes behind its start; `float`, `double`, `int`, `byte` or `bool` (`float`). Can repeat. |
 | `watch_object = <label>, <object>` | Logs hull, shield and position as `watch` at a change. The object is `player`, `id:<nickname>` or an id. Server or single player. Can repeat. |
-| `group_feeling = <label>, <group>, <group>` | Logs the feeling of the first faction towards the second once. Needs `trace`. Can repeat. |
+| `group_feeling = <label>, <group>, <group>` | Logs the feeling of the first faction towards the second once. With `player` as the first name: the player's reputation with the faction at every change. Needs `trace`. Can repeat. |
 | `light_count` | Most lights on one object, as `light_count` every second (`false`). |
 | `log_present`, `log_hover`, `log_throttle`, `log_window` | Log the device parameters, the control under the cursor, the ship's throttle, the window state and frames per second (`false`). |
 | `ship_position_log` | Real milliseconds between `ship_pos` lines of client and server (0, off). Needs `trace`. |

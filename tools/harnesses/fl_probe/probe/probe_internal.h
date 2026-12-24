@@ -662,8 +662,9 @@ struct ProbeConfig {
         std::string object;
     };
     std::vector<WatchObject> watchObjects;
-    // group_feeling = <label>, <group>, <group> (repeatable; needs trace): the feeling of the first
-    // reputation group towards the second, logged when the player first enters a base or space.
+    // group_feeling = <label>, <group> or player, <group> (repeatable; needs trace): the feeling of the first
+    // reputation group towards the second, logged when the player first enters a base or space, or the
+    // player's reputation with the group, logged at every change.
     struct GroupFeeling {
         std::string label;
         std::string from;
