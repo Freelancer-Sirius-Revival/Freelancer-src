@@ -668,8 +668,6 @@ Declared in [MenuNavState.cpp](../../src/Freelancer/Client/Interface/Pages/MenuN
 | `show_single_player_buttons` | bool | true | - | true, false | client | The main menu shows NEW GAME and LOAD GAME; false leaves their places in the column empty. |
 | `show_multiplayer_button` | bool | true | - | true, false | client | The main menu shows MULTIPLAYER; false leaves its place in the column empty. |
 | `version_format_ids` | int | 1271 | string id | 0 to 1048575 | client | Format string for the main menu and server list version. Include two %d placeholders for the major and minor numbers. |
-| `intro_bases` | int | 3 | bases | 0 to 99 | client | Number of intro bases the main menu picks its scene from at random: Intro1_Base up to IntroN_Base of universe.ini. 0 counts them from Intro1_Base on up to the first that is missing. |
-| `new_intro_each_visit` | bool | true | - | true, false | client | Each return to the main menu picks a new intro scene at random; false, as in the original, keeps the one picked at startup for the whole session. |
 | `show_online_notice` | bool | false | - | true, false | client | MULTIPLAYER in the main menu shows the online-play notice until it has been accepted once per run, as in the original; false skips the notice. |
 | `multiplayer_server_list` | enum | ask | - | one of ask, lan, internet | client | Server list MULTIPLAYER opens: ask (the LAN or INTERNET prompt), lan or internet (without the prompt). |
 

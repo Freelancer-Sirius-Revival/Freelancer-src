@@ -257,8 +257,6 @@
 {"MainMenu", "show_single_player_buttons"},
 {"MainMenu", "show_multiplayer_button"},
 {"MainMenu", "version_format_ids"},
-{"MainMenu", "intro_bases"},
-{"MainMenu", "new_intro_each_visit"},
 {"MainMenu", "show_online_notice"},
 {"MainMenu", "multiplayer_server_list"},
 {"Market", "max_good_price"},

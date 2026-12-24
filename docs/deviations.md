@@ -57,7 +57,6 @@ In multiplayer, the larger viewing distances, roll in mouse flight, diagonal str
 | Mouse wheel in ship previews | No effect. | Moves the camera 3 m per notch. `[ShipPreview] zoom_speed = 0` |
 | Screenshots | BMP files. | PNG files. `[Screenshots] format = bmp` |
 | Slider for total sound elements | 8 to 32. | 32 to 120. `[Sound] sound_elements_min = 8`, `sound_elements_max = 32` |
-| Scene of the main menu | Picked once per start of the game. | Picked at each return to the menu. `[MainMenu] new_intro_each_visit = false` |
 | Sector names | Row number first (Sector 4C). | Column letter first (Sector C4). `[Interface] sector_letter_first = false` |
 | Caption for entering or leaving a named zone, such as a nebula | None. | Shown. `[ArrivalText] show_zone_names = false` |
 | Values of power plants, engines, scanners, tractor beams and armour in infocards | Not listed. | Listed. The stock game has no goods of these kinds, so only mods change. `[Inventory] extra_equipment_stats = false` |
@@ -368,6 +367,7 @@ Some details differ from the plugin. The plugin launches a moored ship from the 
 - **Ship and equipment stats.** At the ship dealer, the original shows no scroll bar for the stats, so long stats are cut off. In the info card of a selected ship or item, the stats and their values each have a scroll bar, and the one of the stats covers the values. Now one scroll bar beside the values scrolls both columns, as adoxa's Scroller plugin does. The mouse wheel works over either column.
 - **Ship dealer list.** The original lists only the first three ships of a base's market, in the order of their good ids. Now every ship is listed. The list has four rows; with more ships a scroll bar like the one of the equipment and commodity dealers appears beside it, and the mouse wheel scrolls too.
 - **Ship class names.** In the original, `ship_class` of a `[Ship]` is a number from 0 to 3 that selects one of four fixed names in the ship dealer: Light Fighter, Heavy Fighter, Freighter or Very Heavy Fighter. Now `ship_class_ids` is read instead, the string id of the name, so every ship can have its own class name. Without the line, the ship dealer shows no class. `ship_class` is no longer read. In ship data made for the original, change its values 0 to 3 to `ship_class_ids` 923 to 926.
+- **Main menu backgrounds.** In the original, the main menu shows one of the three bases `Intro1_Base` to `Intro3_Base`, picked at random at start-up. Now [`intro.ini`](ini/client-ui-config.md#8-intro-screen-configuration-data-intro) lists the bases in `[IntroBases]`, in any number and with any name, and can ask for a new pick at each visit of the menu, as with the MultiIntro plugin. Without the list, as in the original's `intro.ini`, the menu has a black background.
 
 ### Weapons, equipment and objects
 

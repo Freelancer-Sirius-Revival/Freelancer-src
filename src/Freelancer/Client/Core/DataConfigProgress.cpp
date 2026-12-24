@@ -7,6 +7,7 @@
 #include "Space/Objects/Debris.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
+#include "Common/Universe.h"
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
 #include "Globals.h"
@@ -21,18 +22,11 @@
 #include "Common/Graphics/EffectArch.h"
 #include "Common/Audio/Voice.h"
 
-#include <stdlib.h>
 #include <string.h>
 
 namespace
 {
-    // Intro1_Base to Intro3_Base.
-    constexpr int STOCK_INTRO_BASE_COUNT = 3;
-} // namespace
-
-namespace
-{
-    IntroConfigState s_IntroConfigState = {"", "", 0, true};
+    IntroConfigState s_IntroConfigState = {"", "", true, {}, false};
 
     void ReadIntroPathValue(INIReader& reader, char (&field)[IntroConfigState::PATH_CAPACITY])
     {
@@ -43,6 +37,27 @@ namespace
             return;
         }
         CopyBoundedString(field, sizeof(field), value);
+    }
+
+    // Entering an unknown base ends the game, so its line is left out.
+    void ReadIntroBases(INIReader& reader)
+    {
+        while (reader.ReadValue())
+        {
+            if (reader.IsValue("base"))
+            {
+                const unsigned baseID = Universe::GetBaseID(reader.GetValueString(0));
+                if (baseID != 0)
+                    s_IntroConfigState.IntroBases.push_back(baseID);
+                else
+                    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s: Unknown intro base '%s'\n", __FILE__,
+                          __LINE__, reader.GetFileName(), reader.GetValueString(0));
+            }
+            else if (reader.IsValue("random_intro_on_menu_visit"))
+            {
+                s_IntroConfigState.RandomIntroOnMenuVisit = reader.GetValueBool(0);
+            }
+        }
     }
 
     // A setting whose key is missing keeps its value.
@@ -58,6 +73,11 @@ namespace
 
         while (reader.ReadHeader())
         {
+            if (reader.IsHeader("IntroBases"))
+            {
+                ReadIntroBases(reader);
+                continue;
+            }
             if (!reader.IsHeader("Images") || !reader.ReadValue())
                 continue;
 
@@ -79,7 +99,11 @@ namespace
 
         CopyBoundedString(s_IntroConfigState.Logo, sizeof(s_IntroConfigState.Logo),
                           "FRONT_freelancerlogo.tga");
-        s_IntroConfigState.IntroBasePick = (rand() * STOCK_INTRO_BASE_COUNT) / (RAND_MAX + 1);
+        if (s_IntroConfigState.IntroBases.empty())
+        {
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s: No intro base in [IntroBases], the main menu has no background\n",
+                  __FILE__, __LINE__, resolvedPath);
+        }
     }
 
     void LoadClientDataValue(INIReader& reader)

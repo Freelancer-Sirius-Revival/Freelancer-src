@@ -6,7 +6,9 @@
 
 #include <windows.h>
 
-// [Images] of intro.ini.
+#include <vector>
+
+// [Images] and [IntroBases] of intro.ini.
 struct IntroConfigState
 {
     static constexpr unsigned PATH_CAPACITY = 0x40;
@@ -14,10 +16,13 @@ struct IntroConfigState
     char TGAPath[PATH_CAPACITY];
     // The picture of the title screen. Empty when intro.ini cannot be read.
     char Logo[PATH_CAPACITY];
-    // 0 to 2: the menu shows Intro1_Base, Intro2_Base or Intro3_Base.
-    int IntroBasePick;
     // "bDrawScripts"
     bool DrawScripts;
+    // The bases whose start room is the background of the main menu. The original has Intro1_Base,
+    // Intro2_Base and Intro3_Base.
+    std::vector<unsigned> IntroBases;
+    // The menu picks a base at each visit. The original keeps the first pick.
+    bool RandomIntroOnMenuVisit;
 };
 
 const IntroConfigState* GetIntroConfigState();

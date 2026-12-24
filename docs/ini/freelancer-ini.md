@@ -152,7 +152,7 @@ A file of `equipment`, `solar`, `ships`, `asteroids`, `explosions` or `loadouts`
 | `effects` | 12 | client | Visual-effect type tables and effect libraries; `effect_types.ini` and `beam_effects.ini` first | `EffectArchLoadINI` | [client-world-fx-effects.md](client-world-fx-effects.md) |
 | `effect_shapes` | 1 | client | Texture-shape table for effects; queued and parsed at the end of engine startup | `AddEffectShapesFile` | [client-audio-misc.md](client-audio-misc.md) |
 | `debris` | 1 | client | Debris archetypes: normally the same file as `explosions` | `LoadDebrisArchFile` | [client-audio-misc.md](client-audio-misc.md) |
-| `intro` | 1 | client | Intro screen configuration (`[Images]` section) | `LoadIntroConfigFromINI` | [client-ui-config.md](client-ui-config.md) |
+| `intro` | 1 | client | Intro screen configuration (`[Images]` and `[IntroBases]` sections) | `LoadIntroConfigFromINI` | [client-ui-config.md](client-ui-config.md) |
 | `HUD` | 1 | client | HUD element list; the path is stored and the elements are built later | `SetHUDINIPath` | [client-ui-config-windows.md](client-ui-config-windows.md) |
 | `igraph` | 1 | client | Named keyframe curves (`[IGraph]` sections) that light sources refer to by nickname | `GraphLibraryLoad` | [client-audio-misc.md](client-audio-misc.md) |
 | `gate_tunnels` | 1 | client | Jump-gate tunnel effect parameters | `CGateTunnel::LoadINI` | [client-world-fx-effects.md](client-world-fx-effects.md) |
