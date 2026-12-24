@@ -308,8 +308,8 @@ namespace
         return FORMATION_RTYPE_FULL;
     }
 
-    // A leader brings his whole formation. members does not change while they join, so several
-    // of them get the same slot.
+    // A leader brings his whole formation. The ships that find no slot are left without a
+    // formation.
     FormationRtype JoinPlayerFormation(CContentShipBase* ship, CContentShipBase* leader,
                                        Formation* formation)
     {
@@ -350,9 +350,15 @@ namespace
             int slot = 0;
             while (slot < slotCount && IsSlotTaken(members, slot))
                 ++slot;
-            if (slot >= slotCount)
+            if (slot < slotCount)
+            {
+                joiningShip->SetFormation(formationID, (unsigned int)slot, formation);
+                members.push_back(joiningShip);
+            }
+            else if (joiningShip == ship)
+            {
                 return FORMATION_RTYPE_FULL;
-            joiningShip->SetFormation(formationID, (unsigned int)slot, formation);
+            }
             ResetFormationState(joiningShip);
         }
         return FORMATION_RTYPE_OK;
