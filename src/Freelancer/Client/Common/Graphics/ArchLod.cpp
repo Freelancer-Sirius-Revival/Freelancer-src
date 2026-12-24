@@ -219,6 +219,8 @@ namespace Archetype
         {
             if (reader->IsValue("obj"))
             {
+                // The last obj of a section counts.
+                delete node;
                 node = MakeLODNode();
                 char const* name = reader->GetValueString();
                 node->ObjCRC = DACOM_CRC::GetCRC32(name);
