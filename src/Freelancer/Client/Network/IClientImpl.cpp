@@ -515,7 +515,7 @@ void IClientImpl::SendCommonPlayerTradeTerminateTrade(unsigned int /*clientID*/,
                     eq->SyncCargo(GetPlayerEquipDescList());
             }
         }
-        g_NNTrade->SetProperty(WIN_MSG_HIDE, 0, 0);
+        g_NNTrade->ProcessMessage(WIN_MSG_HIDE, 0, 0);
     }
     g_TradeRequested = false;
 }

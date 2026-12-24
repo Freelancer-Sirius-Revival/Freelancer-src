@@ -53,8 +53,9 @@ public:
     bool KeyEvent(unsigned key, unsigned char* modifiers) override;
     // Adds Offset. A missing hardpoint gives the identity without Offset.
     bool GetHardpointTransform(char const* name, Transform* outXform) override;
-    // Returns 0 for every message. WIN_MSG_HIDE deletes this object.
-    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t scrollValue) override;
+    // WIN_MSG_HIDE deletes this object.
+    bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
+    intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
     bool OnEvent(unsigned msgID) override;
 
@@ -143,6 +144,12 @@ private:
     EquipDesc* OfferItem();
     void AcceptQuantity();
     void ClickRow(CTradeEquipListLine* line, CWinControl const* control);
+    void OnClick(CWinControl* sender);
+    void OnScroll(CWinControl* sender, int value);
+    // The frames of a row are highlighted together.
+    void HighlightRowOf(CWinControl* sender, bool highlighted);
+    // Clears the selection of the list whose card this is.
+    void CloseItemCard(CTradeEquipList* list);
 
     CNNTrade(CNNTrade const&) = delete;
     CNNTrade& operator=(CNNTrade const&) = delete;

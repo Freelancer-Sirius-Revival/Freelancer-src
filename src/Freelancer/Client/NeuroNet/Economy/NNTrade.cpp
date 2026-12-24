@@ -1190,111 +1190,125 @@ void CNNTrade::ClickRow(CTradeEquipListLine* line, CWinControl const* control)
     list->Refresh();
 }
 
-// The server answers the close button with the end of the trade, which sends WIN_MSG_HIDE.
 // Retail: 0x004c2d50
-intptr_t CNNTrade::SetProperty(int msg, uintptr_t control, uintptr_t scrollValue)
+intptr_t CNNTrade::OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value)
 {
-    CWinControl* const sender = reinterpret_cast<CWinControl*>(control);
-
-    if (msg == WIN_NOTIFY_HIGHLIGHT || msg == WIN_NOTIFY_UNHIGHLIGHT)
+    switch (event)
     {
-        // The owner data of a button is its row.
-        CTradeEquipListLine* const line = static_cast<CTradeEquipListLine*>(sender->GetOwnerData());
-        // The frames of a row are highlighted together.
-        if (line != nullptr && sender != line->InfoCard)
-        {
-            bool const pressed = static_cast<CNNButtonControl*>(sender)->Pressed;
-            line->IconFrame->Pressed = pressed;
-            line->InfoFrame->Pressed = pressed;
-            line->IconFrame->Hovered = msg == WIN_NOTIFY_HIGHLIGHT;
-            line->InfoFrame->Hovered = msg == WIN_NOTIFY_HIGHLIGHT;
-            line->UpdateDrawLayer();
-        }
-        return 0;
+    case WIN_NOTIFY_HIGHLIGHT:
+    case WIN_NOTIFY_UNHIGHLIGHT:
+        HighlightRowOf(sender, event == WIN_NOTIFY_HIGHLIGHT);
+        break;
+    case WIN_NOTIFY_SCROLL_VALUE:
+        OnScroll(sender, (int)value);
+        break;
+    case WIN_NOTIFY_CLICK:
+        OnClick(sender);
+        break;
+    default:
+        break;
     }
+    return 0;
+}
 
-    if (msg == WIN_NOTIFY_SCROLL_VALUE)
+bool CNNTrade::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
+{
+    if (msg != WIN_MSG_HIDE)
+        return CWinControl::ProcessMessage(msg, value, extra);
+
+    if (m_HUDStatusWasExpanded)
     {
-        // The owner data of a scroll bar is its list.
-        if (sender == m_QuantityBar)
-        {
-            if (m_Quantity != (int)scrollValue)
-                SetQuantity((int)scrollValue);
-            return 0;
-        }
-        CTradeEquipList* const list = static_cast<CTradeEquipList*>(sender->GetOwnerData());
-        if (list != nullptr && list->TopIndex != (int)scrollValue)
-        {
-            list->TopIndex = (int)scrollValue;
-            list->Refresh();
-        }
-        return 0;
+        CHUD_Status* const status = GetHUDStatus();
+        if (status != nullptr && !status->GetExpanded())
+            status->ToggleExpanded();
     }
-
-    if (msg == WIN_MSG_HIDE)
+    if (m_HUDTargetWasExpanded)
     {
-        if (m_HUDStatusWasExpanded)
-        {
-            CHUD_Status* const status = GetHUDStatus();
-            if (status != nullptr && !status->GetExpanded())
-                status->ToggleExpanded();
-        }
-        if (m_HUDTargetWasExpanded)
-        {
-            CHUDTargetBase* const target = g_HUDTargetPanel;
-            if (target != nullptr && !target->GetExpanded())
-                target->ToggleExpanded();
-        }
-        ChatPlaceMsgWinForTrade(false);
-        CWin3D::Reparent(this, nullptr);
-        CWin3D::DeleteTree(this);
-        return 0;
+        CHUDTargetBase* const target = g_HUDTargetPanel;
+        if (target != nullptr && !target->GetExpanded())
+            target->ToggleExpanded();
     }
+    ChatPlaceMsgWinForTrade(false);
+    CWin3D::Reparent(this, nullptr);
+    CWin3D::DeleteTree(this);
+    return true;
+}
 
-    if (msg != WIN_NOTIFY_CLICK)
-        return 0;
+void CNNTrade::HighlightRowOf(CWinControl* sender, bool highlighted)
+{
+    // The owner data of a button is its row.
+    CTradeEquipListLine* const line = static_cast<CTradeEquipListLine*>(sender->GetOwnerData());
+    if (line == nullptr || sender == line->InfoCard)
+        return;
+    bool const pressed = static_cast<CNNButtonControl*>(sender)->Pressed;
+    line->IconFrame->Pressed = pressed;
+    line->InfoFrame->Pressed = pressed;
+    line->IconFrame->Hovered = highlighted;
+    line->InfoFrame->Hovered = highlighted;
+    line->UpdateDrawLayer();
+}
 
+void CNNTrade::OnScroll(CWinControl* sender, int value)
+{
+    if (sender == m_QuantityBar)
+    {
+        if (m_Quantity != value)
+            SetQuantity(value);
+        return;
+    }
+    // The owner data of the other scroll bars is their list.
+    CTradeEquipList* const list = static_cast<CTradeEquipList*>(sender->GetOwnerData());
+    if (list != nullptr && list->TopIndex != value)
+    {
+        list->TopIndex = value;
+        list->Refresh();
+    }
+}
+
+void CNNTrade::OnClick(CWinControl* sender)
+{
     if (sender == m_TradeClose)
     {
+        // The server answers with the end of the trade, which sends WIN_MSG_HIDE.
         g_Server->TerminateTrade(GetPlayerConnectionID(), TRADE_END_CANCELLED);
         m_TradeClose->Disable();
-        return 0;
     }
-
-    if (sender == m_PlayerCard.Close || sender == m_TargetCard.Close)
+    else if (sender == m_PlayerCard.Close)
     {
-        CTradeEquipList* const list = (sender == m_PlayerCard.Close) ? m_PlayerList : m_TargetList;
-        ShowInfoCard(list, false);
-        if (list->SelectedItem != nullptr)
-        {
-            SetTradeMark(list->SelectedItem, false);
-            list->SelectedItem = nullptr;
-        }
-        list->Refresh();
-        return 0;
+        CloseItemCard(m_PlayerList);
     }
-
-    if (sender == m_QuantityAccept)
+    else if (sender == m_TargetCard.Close)
+    {
+        CloseItemCard(m_TargetList);
+    }
+    else if (sender == m_QuantityAccept)
     {
         AcceptQuantity();
-        return 0;
     }
-
-    if (sender == m_QuantityReject)
+    else if (sender == m_QuantityReject)
     {
         CloseQuantityPanel(m_SelectedItem);
-        return 0;
     }
-
-    if (sender == m_AcceptTradeFrame)
+    else if (sender == m_AcceptTradeFrame)
     {
         SetPlayerAccepted(true);
         g_Server->AcceptTrade(GetPlayerConnectionID(), true);
-        return 0;
     }
+    else
+    {
+        CTradeEquipListLine* const line = static_cast<CTradeEquipListLine*>(sender->GetOwnerData());
+        if (line != nullptr && line->IsInUse())
+            ClickRow(line, sender);
+    }
+}
 
-    CTradeEquipListLine* const line = static_cast<CTradeEquipListLine*>(sender->GetOwnerData());
-    if (line != nullptr && line->IsInUse())
-        ClickRow(line, sender);
-    return 0;
+void CNNTrade::CloseItemCard(CTradeEquipList* list)
+{
+    ShowInfoCard(list, false);
+    if (list->SelectedItem != nullptr)
+    {
+        SetTradeMark(list->SelectedItem, false);
+        list->SelectedItem = nullptr;
+    }
+    list->Refresh();
 }

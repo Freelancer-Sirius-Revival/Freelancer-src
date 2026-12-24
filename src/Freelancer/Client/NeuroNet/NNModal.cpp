@@ -127,7 +127,7 @@ void NNSystemShutdown()
         delete g_NNMainButton;
     }
     if (g_NNTrade != nullptr)
-        g_NNTrade->SetProperty(WIN_MSG_HIDE, 0, 0);
+        g_NNTrade->ProcessMessage(WIN_MSG_HIDE, 0, 0);
     KnowledgeMapDestroy();
     InfocardMapDestroy();
     NNArrivalTextDestroy();
