@@ -17,6 +17,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <cwchar>
+#include <iterator>
 #include <new>
 #include <utility>
 
@@ -542,52 +543,27 @@ void Fill(CServerRequestSpaceScriptPacket& packet, const ServerRequestSpaceScrip
     }
 }
 
-// Rank is not sent.
-
 // Constants local to this file.
 namespace
 {
-    // The block for the name is twice as large as needed.
-    constexpr int REPUTATION_NAME_BYTES_PER_CHARACTER = 4;
     constexpr int TEXT_ID_SIZE_SHIFT = 2;
 } // namespace
 
 void Fill(CServerSetReputationPacket& packet, const ServerSetReputationInfo& info)
 {
-    PayloadServerSetReputation* wire = &packet.Wire;
-    wire->VibeHandle = (unsigned int)info.VibeHandle;
-    wire->Affiliation = info.Affiliation;
-    wire->NameABuffer = RPCFlattenFmtStr(info.NameA, wire->NameASize);
-    wire->NameBBuffer = RPCFlattenFmtStr(info.NameB, wire->NameBSize);
-
-    // An empty name needs no block.
-    const wchar_t* nameSource = info.DisplayName;
-    unsigned int nameChars = 0;
-    while (nameSource[nameChars] != L'\0')
-    {
-        ++nameChars;
-    }
-    if (nameChars != 0)
-    {
-        const unsigned int total = nameChars + 1;
-        wchar_t* nameBlock =
-            static_cast<wchar_t*>(::operator new(total * REPUTATION_NAME_BYTES_PER_CHARACTER));
-        for (unsigned int i = 0; i < total; ++i)
-        {
-            nameBlock[i] = nameSource[i];
-        }
-        wire->DisplayName = nameBlock;
-        wire->DisplayNameLength = total;
-    }
-
-    wire->Relations.assign(info.Relations, info.Relations + info.RelationCount);
-    wire->Attitude = info.Attitude;
+    PayloadServerSetReputation& wire = packet.Wire;
+    wire.NameA = RPCFlattenFmtStr(info.NameA);
+    wire.NameB = RPCFlattenFmtStr(info.NameB);
+    wire.DisplayName = info.DisplayName;
+    wire.VibeHandle = info.VibeHandle;
+    wire.Attitude = info.Attitude;
+    wire.Affiliation = info.Affiliation;
+    wire.Relations.assign(info.Relations, info.Relations + info.RelationCount);
 }
 
 // Helpers local to this file.
 namespace
 {
-    // The number of relations is cut to a byte.
     void DeliverSetReputation(const CServerSetReputationPacket& packet,
                               IClient* client, IChatClient*)
     {
@@ -595,50 +571,26 @@ namespace
 
         // Rank stays 0.
         ServerSetReputationInfo info = {};
-        info.VibeHandle = (int)wire.VibeHandle;
+        RPCUnflattenFmtStr(info.NameA, wire.NameA);
+        RPCUnflattenFmtStr(info.NameB, wire.NameB);
+        // A longer name is cut; the rest of info.DisplayName is zero.
+        wcsncpy(info.DisplayName, wire.DisplayName.c_str(), std::size(info.DisplayName) - 1);
+        info.VibeHandle = wire.VibeHandle;
         info.Attitude = wire.Attitude;
         info.Affiliation = wire.Affiliation;
 
-        RPCUnflattenFmtStr(info.NameA, wire.NameABuffer, wire.NameASize);
-        RPCUnflattenFmtStr(info.NameB, wire.NameBBuffer, wire.NameBSize);
-
-        // A longer name is cut.
-        if (wire.DisplayName != nullptr)
-        {
-            const unsigned int nameLength = sizeof(info.DisplayName) / sizeof(info.DisplayName[0]);
-            wcsncpy(info.DisplayName, wire.DisplayName, nameLength - 1);
-            info.DisplayName[nameLength - 1] = L'\0';
-        }
-
-        std::vector< ::Reputation::Relation> items(wire.Relations);
-        info.RelationCount = (unsigned char)items.size();
-        info.Relations = items.empty() ? nullptr : items.data();
+        std::vector< ::Reputation::Relation> relations(wire.Relations);
+        info.Relations = relations.data();
+        info.RelationCount = (unsigned char)relations.size();
 
         client->SendServerSetReputation(LOCAL_CLIENT_ID, info);
     }
 } // namespace
 
-// The number of relations is cut to a byte on delivery.
 void Fill(CServerSetGroupFeelingsPacket& packet, const ServerSetGroupFeelingsInfo& info)
 {
-    PayloadServerSetGroupFeelings* wire = &packet.Wire;
-
-    // An empty name is sent as its terminator.
-    unsigned int length = 0;
-    while (info.Name[length] != '\0')
-    {
-        ++length;
-    }
-    const unsigned int total = length + 1;
-    char* block = static_cast<char*>(::operator new(total));
-    for (unsigned int i = 0; i < total; ++i)
-    {
-        block[i] = info.Name[i];
-    }
-    wire->Name = block;
-    wire->NameSize = total;
-
-    wire->Relations.assign(info.Relations, info.Relations + info.RelationCount);
+    packet.Wire.Name = info.Name;
+    packet.Wire.Relations.assign(info.Relations, info.Relations + info.RelationCount);
 }
 
 // Helpers local to this file.
@@ -647,21 +599,13 @@ namespace
     void DeliverSetGroupFeelings(const CServerSetGroupFeelingsPacket& packet,
                                  IClient* client, IChatClient*)
     {
-        const PayloadServerSetGroupFeelings& wire = packet.Wire;
-
         ServerSetGroupFeelingsInfo info = {};
+        // A longer name is cut; the rest of info.Name is zero.
+        strncpy(info.Name, packet.Wire.Name.c_str(), std::size(info.Name) - 1);
 
-        // A longer name is cut.
-        if (wire.Name != nullptr)
-        {
-            const unsigned int count = wire.NameSize < sizeof(info.Name) ? wire.NameSize : sizeof(info.Name);
-            strncpy(info.Name, wire.Name, count);
-            info.Name[sizeof(info.Name) - 1] = '\0';
-        }
-
-        std::vector< ::Reputation::Relation> items(wire.Relations);
-        info.RelationCount = (unsigned char)items.size();
-        info.Relations = items.empty() ? nullptr : items.data();
+        std::vector< ::Reputation::Relation> relations(packet.Wire.Relations);
+        info.Relations = relations.data();
+        info.RelationCount = (unsigned char)relations.size();
 
         client->SendServerSetGroupFeelings(LOCAL_CLIENT_ID, info);
     }

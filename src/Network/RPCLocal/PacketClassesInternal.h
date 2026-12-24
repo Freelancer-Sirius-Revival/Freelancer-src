@@ -321,47 +321,15 @@ using CServerGFUpdateCharPacket = CLocalPacket<FLPACKET_SERVER_GFUPDATECHAR, std
 
 using CServerCreateLootPacket = CLocalPacket<FLPACKET_SERVER_CREATELOOT, PayloadServerCreateLoot>;
 
-class CServerSetReputationPacket : public CDAPacket
+class CServerSetReputationPacket : public CLocalPacket<FLPACKET_SERVER_SETREPUTATION, PayloadServerSetReputation>
 {
 public:
-    CServerSetReputationPacket() : CDAPacket(FLPACKET_SERVER_SETREPUTATION)
-    {
-        Wire.Affiliation = NO_AFFILIATION;
-    }
-    ~CServerSetReputationPacket() override
-    {
-        if (Wire.DisplayName != nullptr)
-        {
-            ::operator delete(Wire.DisplayName);
-        }
-        if (Wire.NameBBuffer != nullptr)
-        {
-            ::operator delete(Wire.NameBBuffer);
-        }
-        if (Wire.NameABuffer != nullptr)
-        {
-            ::operator delete(Wire.NameABuffer);
-        }
-    }
     void Dump(std::ostream& out) const override;
-    PayloadServerSetReputation Wire{};
 };
 
 using CServerAdjustAttitudePacket = CLocalPacket<FLPACKET_SERVER_ADJUSTATTITUDE, PayloadServerAdjustAttitude>;
 
-class CServerSetGroupFeelingsPacket : public CDAPacket
-{
-public:
-    CServerSetGroupFeelingsPacket() : CDAPacket(FLPACKET_SERVER_SETGROUPFEELINGS) {}
-    ~CServerSetGroupFeelingsPacket() override
-    {
-        if (Wire.Name != nullptr)
-        {
-            ::operator delete(Wire.Name);
-        }
-    }
-    PayloadServerSetGroupFeelings Wire{};
-};
+using CServerSetGroupFeelingsPacket = CLocalPacket<FLPACKET_SERVER_SETGROUPFEELINGS, PayloadServerSetGroupFeelings>;
 
 using CServerCreateMinePacket = CLocalPacket<FLPACKET_SERVER_CREATEMINE, ServerCreateProjectileInfo>;
 

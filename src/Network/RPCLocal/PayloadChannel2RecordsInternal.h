@@ -143,28 +143,22 @@ struct PayloadServerCreateLoot
     std::vector<ServerLootDesc> Items;
 };
 
-// SETREPUTATION. Attitude and Affiliation are sent in both modes, although a sender may have set
-// only one of them.
+// SETREPUTATION. NameA and NameB are flat FmtStrs (RPCFlattenFmtStr). Attitude and Affiliation are
+// sent in both modes, although a sender may have set only one of them. Rank is not sent.
 struct PayloadServerSetReputation
 {
-    unsigned int NameASize;
-    void* NameABuffer;
-    unsigned int NameBSize;
-    void* NameBBuffer;
+    std::vector<unsigned char> NameA;
+    std::vector<unsigned char> NameB;
+    std::wstring DisplayName;
+    int VibeHandle;
     float Attitude;
-    std::vector< ::Reputation::Relation> Relations;
-    // Not used in single player.
-    unsigned char Flags;
-    unsigned int VibeHandle;
     unsigned int Affiliation;        // 0xffffffff when not set
-    unsigned int DisplayNameLength; // in characters, with the terminator
-    wchar_t* DisplayName;           // owned by the packet
+    std::vector< ::Reputation::Relation> Relations;
 };
 
 struct PayloadServerSetGroupFeelings
 {
-    char* Name;                     // owned by the packet
-    unsigned int NameSize;          // with the terminator
+    std::string Name;
     std::vector< ::Reputation::Relation> Relations;
 };
 
