@@ -60,12 +60,6 @@ CCliDynamicAsteroidGameobj::CCliDynamicAsteroidGameobj(CliDynamicAsteroid* owner
     m_Object = nullptr;
 }
 
-// Retail: 0x00525140
-CCliDynamicAsteroidGameobj::~CCliDynamicAsteroidGameobj()
-{
-    m_Companion.Clear();
-}
-
 // Retail: 0x00525690
 int CCliDynamicAsteroidGameobj::GetType(Uint& outType) const
 {
