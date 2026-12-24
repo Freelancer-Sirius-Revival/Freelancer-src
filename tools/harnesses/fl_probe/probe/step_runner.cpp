@@ -172,7 +172,7 @@ const char* StepActionName(StepAction action) {
 std::string g_OverlayStopText;
 std::string g_OverlayWaitStateText;
 
-// Times a step of order `order` was entered again through wait_control's retry_from.
+// Times a wait of order `order` went back to its retry_from step.
 std::map<int, int> g_StepRetryCounts;
 
 // Resets the per-step state and marks the step that starts now in the trace.
@@ -190,6 +190,28 @@ void BeginCurrentStep() {
                        ",\"action\":\"" + StepActionName(step.action) + "\"");
     }
 }
+
+namespace {
+
+// True when the missed wait goes back to its retry_from step; counts the retry.
+bool CountRetry(const ProbeStep& step) {
+    if (step.retryFrom < 0 || g_StepRetryCounts[step.order] >= step.retries) {
+        return false;
+    }
+    ++g_StepRetryCounts[step.order];
+    return true;
+}
+
+void GoToRetryStep(const ProbeStep& step) {
+    for (size_t i = 0; i < g_Config.steps.size(); ++i) {
+        if (g_Config.steps[i].order == step.retryFrom) {
+            g_StepIndex = i;
+        }
+    }
+    BeginCurrentStep();
+}
+
+}  // namespace
 
 void AdvanceScenarioPreSwap(void* pipeline) {
     if (!g_Config.valid) {
@@ -784,14 +806,21 @@ void AdvanceScenarioPreSwap(void* pipeline) {
             // A timeout fails the run (wait_event_timeout); with on_failure = quit the scenario
             // ends here, otherwise the remaining steps still run. With on_timeout = continue it
             // ends the step (wait_event_elapsed).
+            // With retry_from the scenario first goes back to that step (wait_event_missed).
+            const bool retrying = !reached && CountRetry(step);
             char msg[320];
             std::snprintf(msg, sizeof(msg),
                           "\"event\":\"%s\",\"step\":%d,\"wait_for\":\"%s\",\"count\":%d,\"seen\":%d,\"since_step\":%s,\"waited_s\":%.3f,\"frame\":%d",
-                          reached ? "wait_event_done" : step.timeoutContinues ? "wait_event_elapsed" : "wait_event_timeout",
+                          reached ? "wait_event_done" : retrying ? "wait_event_missed"
+                          : step.timeoutContinues ? "wait_event_elapsed" : "wait_event_timeout",
                           step.order,
                           JsonEscape(step.eventName).c_str(), step.eventCount, seen, sinceStep ? "true" : "false",
                           waitedSec, g_TotalFrames);
             WriteLogLine(msg);
+            if (retrying) {
+                GoToRetryStep(step);
+                continue;
+            }
             if (!reached && !step.timeoutContinues && g_Config.quitOnFailure) {
                 StopScenarioOnFailure(step, "wait_event_timeout");
                 return;
@@ -1003,11 +1032,7 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                 return;
             }
             // A miss that goes back to retry_from is logged as wait_control_missed.
-            const bool retrying =
-                !done && step.retryFrom >= 0 && g_StepRetryCounts[step.order] < step.retries;
-            if (retrying) {
-                ++g_StepRetryCounts[step.order];
-            }
+            const bool retrying = !done && CountRetry(step);
             char msg[560];
             std::snprintf(msg, sizeof(msg),
                           "\"event\":\"%s\",\"step\":%d,\"state\":\"%s\",\"control\":\"%s\",\"control_parent\":\"%s\","
@@ -1019,12 +1044,7 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                           frameMs, maxFrameMs, g_Lookup.attempt, g_StepRetryCounts[step.order], g_TotalFrames);
             WriteLogLine(msg);
             if (retrying) {
-                for (size_t i = 0; i < g_Config.steps.size(); ++i) {
-                    if (g_Config.steps[i].order == step.retryFrom) {
-                        g_StepIndex = i;
-                    }
-                }
-                BeginCurrentStep();
+                GoToRetryStep(step);
                 continue;
             }
             if (!done && g_Config.quitOnFailure) {
