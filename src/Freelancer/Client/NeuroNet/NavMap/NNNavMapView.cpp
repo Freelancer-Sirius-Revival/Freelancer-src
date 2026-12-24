@@ -4,6 +4,7 @@
 // Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
 #include "NNNavMap.h"
+#include "NNNavMapInternal.h"
 #include "Resources/StringIDs.h"
 #include "Core/Player.h"
 #include "DALib/DALib.h"
@@ -77,7 +78,7 @@ void CNNNavMap::SetMapMeshTransform(NavMapView view, float alpha)
     CClientMeshHolder& mesh = zoomed ? m_ZoomedViewMapMesh : m_ZoomedMapMesh;
     Vector const& position = zoomed ? m_ZoomedMeshPosition : m_MeshPosition;
     float const scale =
-        m_ZoomScale * (zoomed ? g_NavMapZoomedMeshScale : NAV_MAP_FLAT_MESH_SCALE);
+        m_ZoomScale * (zoomed ? g_NavMapSettings.ZoomedMeshScale : NAV_MAP_FLAT_MESH_SCALE);
 
     IEngine* const engine = DALib::g_Engine;
     Transform xform = *engine->GetInstanceTransform(mesh.EngineInstance);
@@ -92,6 +93,7 @@ void CNNNavMap::SetMapMeshTransform(NavMapView view, float alpha)
 // Retail: 0x0049fbf0
 void CNNNavMap::PlaceGridLabels()
 {
+    NavMapSettings const& settings = g_NavMapSettings;
     // During a zoom a label moves from its place in one view to that in the other.
     float scaleFrom = 1.0f;
     float scaleTo = 1.0f;
@@ -109,12 +111,12 @@ void CNNNavMap::PlaceGridLabels()
             // Zooming out.
             fromX = NAV_MAP_GRID_OFFSET_X - m_TransitionDelta.x;
             fromY = -NAV_MAP_GRID_OFFSET_Y - m_TransitionDelta.y;
-            scaleFrom = g_NavMapZoomedScale;
+            scaleFrom = settings.ZoomedScale;
         }
         else
         {
             // Zooming in.
-            scaleTo = g_NavMapZoomedScale;
+            scaleTo = settings.ZoomedScale;
             toX = m_TransitionDelta.x + NAV_MAP_GRID_OFFSET_X;
             fromX = NAV_MAP_GRID_OFFSET_X;
             fromY = -NAV_MAP_GRID_OFFSET_Y;
@@ -123,45 +125,45 @@ void CNNNavMap::PlaceGridLabels()
     }
     else if (m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED)
     {
-        scaleTo = g_NavMapZoomedScale;
+        scaleTo = settings.ZoomedScale;
         fromX = m_PanOffset.x + NAV_MAP_GRID_OFFSET_X;
         fromY = m_PanOffset.y - NAV_MAP_GRID_OFFSET_Y;
-        scaleFrom = g_NavMapZoomedScale;
+        scaleFrom = settings.ZoomedScale;
     }
 
     // Labels are drawn at whole pixels, so the order and the rounding of these steps decide where
     // they appear.
     for (int index = 0; index < GRID_LABELS; ++index)
     {
-        double const step = (double)index * g_NavMapGridSpacing;
-        double const a = (fromX + step + g_NavMapGridLetterStartX) * scaleFrom;
-        double const b = (toX + step + g_NavMapGridLetterStartX) * scaleTo;
+        double const step = (double)index * settings.GridSpacing;
+        double const a = (fromX + step + settings.GridLetterStartX) * scaleFrom;
+        double const b = (toX + step + settings.GridLetterStartX) * scaleTo;
         float const x = (float)((b - a) * ease + a);
         CWinControl* const label = m_GridLetters[index];
-        if (x > g_NavMapGridLetterMaxX || x < g_NavMapGridLetterMinX)
+        if (x > settings.GridLetterMaxX || x < settings.GridLetterMinX)
         {
             label->Hide();
             continue;
         }
         label->Show();
-        Vector const pos = {x, g_NavMapGridLetterY, 0.0f};
+        Vector const pos = {x, settings.GridLetterY, 0.0f};
         label->SetOwnOffset(pos);
     }
 
     for (int index = 0; index < GRID_LABELS; ++index)
     {
-        double const step = g_NavMapGridNumberStartY - (double)index * g_NavMapGridSpacing;
+        double const step = settings.GridNumberStartY - (double)index * settings.GridSpacing;
         double const a = (fromY + step) * scaleFrom;
         double const b = (toY + step) * scaleTo;
         float const y = (float)((b - a) * ease + a);
         CWinControl* const label = m_GridNumbers[index];
-        if (y > g_NavMapGridNumberMaxY || y < g_NavMapGridNumberMinY)
+        if (y > settings.GridNumberMaxY || y < settings.GridNumberMinY)
         {
             label->Hide();
             continue;
         }
         label->Show();
-        Vector const pos = {g_NavMapGridNumberX, y, 0.0f};
+        Vector const pos = {settings.GridNumberX, y, 0.0f};
         label->SetOwnOffset(pos);
     }
 }
@@ -181,10 +183,10 @@ void CNNNavMap::ZoomToClick()
     m_TransitionStart.y = m_PanOffset.y;
     m_Transition = true;
     m_TransitionView = NAV_MAP_VIEW_SYSTEM_ZOOMED;
-    m_TransitionDuration = g_NavMapZoomInSeconds;
+    m_TransitionDuration = g_NavMapSettings.ZoomInSeconds;
     m_TransitionStart.z = m_PanOffset.z;
     m_ZoomDistance = m_MapExtentX / m_ZoomScale;
-    m_TransitionDelta.z = m_MapExtentX * g_NavMapZoomedDistance - m_ZoomDistance;
+    m_TransitionDelta.z = m_MapExtentX * g_NavMapSettings.ZoomedDistance - m_ZoomDistance;
 
     PlayOrRewindUISoundSlot(UI_SOUND_HUD_ZOOM_IN);
 }

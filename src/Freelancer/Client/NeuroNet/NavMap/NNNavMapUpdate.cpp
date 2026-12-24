@@ -218,7 +218,7 @@ void CNNNavMap::BeginViewFade(NavMapView view)
     m_Transition = true;
     m_TransitionView = view;
     m_TransitionTime = 0.0f;
-    m_TransitionDuration = g_NavMapViewSwitchSeconds;
+    m_TransitionDuration = g_NavMapSettings.ViewSwitchSeconds;
 }
 
 bool NavMapFindDockingObject(Universe::ISystem const& system, unsigned baseID, Vector* outPos)
@@ -297,10 +297,11 @@ void CNNNavMap::PlayerMapPosition(Vector* outPos, float* outHeading, float syste
         {
             if (system->GetID() != GetPlayerStarSystemID())
                 continue;
+            NavMapSettings const& settings = g_NavMapSettings;
             Vector const* const pos = system->GetPos();
-            float const z = pos->y * g_NavMapUniverseMarkerScale - g_NavMapUniverseOffset;
-            *outPos = {pos->x * g_NavMapUniverseMarkerScale - g_NavMapUniverseOffset, 0.0f,
-                       z + g_NavMapUniverseLift};
+            float const z = pos->y * settings.UniverseMarkerScale - settings.UniverseOffset;
+            *outPos = {pos->x * settings.UniverseMarkerScale - settings.UniverseOffset, 0.0f,
+                       z + settings.UniverseLift};
             return;
         }
         return;
@@ -339,7 +340,7 @@ void CNNNavMap::AnimateItems()
 {
     float const dt = (float)GetClientFrameTimeCapped();
 
-    if (g_NavMapStarHighlightMoves)
+    if (g_NavMapSettings.StarHighlightMoves)
         m_PulseTimer -= dt;
     if (m_PulseTimer <= 0.0f)
     {
@@ -852,27 +853,27 @@ void CNNNavMap::ClampPlayerMarker(NavMapItem* item)
 {
     bool const wasClamped = m_ItemClamped;
     m_ItemClamped = false;
-    if (item->Position.x > g_NavMapPlayerMarkerLimit)
+    if (item->Position.x > g_NavMapSettings.PlayerMarkerLimit)
     {
-        item->Position.x = g_NavMapPlayerMarkerLimit;
+        item->Position.x = g_NavMapSettings.PlayerMarkerLimit;
         m_ItemClamped = true;
         item->Heading = 0.0f;
     }
-    if (item->Position.x < -g_NavMapPlayerMarkerLimit)
+    if (item->Position.x < -g_NavMapSettings.PlayerMarkerLimit)
     {
-        item->Position.x = -g_NavMapPlayerMarkerLimit;
+        item->Position.x = -g_NavMapSettings.PlayerMarkerLimit;
         m_ItemClamped = true;
         item->Heading = 180.0f;
     }
-    if (item->Position.z > g_NavMapPlayerMarkerLimit)
+    if (item->Position.z > g_NavMapSettings.PlayerMarkerLimit)
     {
-        item->Position.z = g_NavMapPlayerMarkerLimit;
+        item->Position.z = g_NavMapSettings.PlayerMarkerLimit;
         m_ItemClamped = true;
         item->Heading = 270.0f;
     }
-    if (item->Position.z < -g_NavMapPlayerMarkerLimit)
+    if (item->Position.z < -g_NavMapSettings.PlayerMarkerLimit)
     {
-        item->Position.z = -g_NavMapPlayerMarkerLimit;
+        item->Position.z = -g_NavMapSettings.PlayerMarkerLimit;
         m_ItemClamped = true;
         item->Heading = 90.0f;
     }
@@ -1147,8 +1148,8 @@ bool CNNNavMap::UpdateDrag()
     m_PanOffset.x += panX;
     m_PanOffset.y = (float)(moveY * panScale + m_PanOffset.y);
 
-    float const halfX = m_MapSize.x * g_NavMapZoomedPanLimit;
-    float const halfY = m_MapSize.y * g_NavMapZoomedPanLimit;
+    float const halfX = m_MapSize.x * g_NavMapSettings.ZoomedPanLimit;
+    float const halfY = m_MapSize.y * g_NavMapSettings.ZoomedPanLimit;
     if (-halfX > m_PanOffset.x)
         m_PanOffset.x = -halfX;
     else if (m_PanOffset.x > halfX)
@@ -1331,9 +1332,9 @@ void CNNNavMap::UpdateTimers()
     {
         double const poll = GetClientFrameTimeCapped() + m_GroupPollTimer;
         m_GroupPollTimer = (float)poll;
-        if (poll > g_NavMapGroupPollSeconds)
+        if (poll > g_NavMapSettings.GroupPollSeconds)
         {
-            m_GroupPollTimer = (float)(poll - g_NavMapGroupPollSeconds);
+            m_GroupPollTimer = (float)(poll - g_NavMapSettings.GroupPollSeconds);
             if (!SinglePlayer())
             {
                 unsigned zero = 0;

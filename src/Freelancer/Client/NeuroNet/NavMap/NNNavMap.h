@@ -710,57 +710,6 @@ extern bool g_NavMapShowLabels;
 extern bool g_NavMapHouseLabels;
 extern bool g_NavMapZoneBandFilter;
 
-// The [NavMap] keys of decomp_extended.ini.
-extern float g_NavMapViewSwitchSeconds;     // view_switch_time
-extern float g_NavMapZoomInSeconds;         // zoom_in_time
-extern float g_NavMapZoomOutSeconds;        // zoom_out_time
-// zoom_factor and three values computed from it: the zoomed scale, the zoomed distance per unit of
-// m_MapExtentX and the scale of the zoomed background per unit of zoom.
-extern double g_NavMapZoomFactor;
-extern float g_NavMapZoomedScale;
-extern double g_NavMapZoomedDistance;
-extern float g_NavMapZoomedMeshScale;
-extern float g_NavMapZoomedPanLimit;        // zoomed_pan_limit, as a fraction of m_MapSize
-// Grid labels, in screen units.
-extern float g_NavMapGridLetterStartX;      // grid_letter_start_x
-extern float g_NavMapGridNumberStartY;      // grid_number_start_y
-extern float g_NavMapGridSpacing;           // grid_label_spacing
-extern float g_NavMapGridLetterY;           // grid_letter_y
-extern float g_NavMapGridNumberX;           // grid_number_x
-extern float g_NavMapGridLetterMinX;        // grid_letter_min_x; letters left of it are hidden
-extern float g_NavMapGridLetterMaxX;        // grid_letter_max_x
-extern float g_NavMapGridNumberMinY;        // grid_number_min_y; numbers below it are hidden
-extern float g_NavMapGridNumberMaxY;        // grid_number_max_y
-extern float g_NavMapPickHalfWidth;         // pick_box_half_width
-extern float g_NavMapPickHalfHeight;        // pick_box_half_height
-extern float g_NavMapSystemNameX;           // system_name_x
-extern float g_NavMapSystemNameY;           // system_name_y
-extern float g_NavMapLabelTopLimit;         // label_top_limit
-extern float g_NavMapLabelBottomLimit;      // label_bottom_limit
-// The universe view. The stretch factors also apply to the legend.
-extern double g_NavMapUniverseStretchX;     // universe_map_stretch_x
-extern double g_NavMapUniverseStretchY;     // universe_map_stretch_y
-extern float g_NavMapUniversePosScale;      // universe_pos_scale, per unit of [system] pos
-extern float g_NavMapUniverseSpan;          // universe_map_span
-// The scale of the player marker per unit of [system] pos: universe_pos_scale * universe_map_span.
-extern float g_NavMapUniverseMarkerScale;
-extern float g_NavMapUniverseOffset;        // universe_map_offset
-extern float g_NavMapUniverseLift;          // universe_map_lift
-extern float g_NavMapUniverseExtent;        // universe_map_extent
-extern float g_NavMapUniverseScale;         // universe_map_scale
-extern float g_NavMapJumpLinkWidth;         // jump_link_width
-extern int g_NavMapStarSizeMin;             // universe_star_size_min
-extern int g_NavMapStarSizeRange;           // universe_star_size_range
-extern bool g_NavMapStarPulse;              // universe_star_pulse
-extern float g_NavMapStarPulseRate;         // universe_star_pulse_rate
-extern bool g_NavMapStarHighlightMoves;     // universe_star_highlight_moves
-// The system view.
-extern float g_NavMapSystemExtent;          // system_map_extent
-extern bool g_NavMapDrawTradeLanes;         // draw_trade_lanes
-extern float g_NavMapTradeLaneFrameSeconds; // trade_lane_frame_time
-extern float g_NavMapPlayerMarkerLimit;     // player_marker_limit
-extern float g_NavMapGroupPollSeconds;      // group_position_poll_interval
-
 void NavMapScaleMeshRotation(CMeshHolder* holder, float factor);
 
 // CNNNavMap::CachedBasePosition without the cache. Returns out.

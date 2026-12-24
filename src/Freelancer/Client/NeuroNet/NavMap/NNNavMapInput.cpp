@@ -361,7 +361,7 @@ void CNNNavMap::ZoomAtSelection()
     m_TransitionDelta.z = m_MapExtentX - m_ZoomDistance;
     m_TransitionView = NAV_MAP_VIEW_SYSTEM;
     m_TransitionTime = 0.0f;
-    m_TransitionDuration = g_NavMapZoomOutSeconds;
+    m_TransitionDuration = g_NavMapSettings.ZoomOutSeconds;
     NNToolTipHideGlobal();
     PlayOrRewindUISoundSlot(UI_SOUND_HUD_ZOOM_OUT);
 }

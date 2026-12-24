@@ -810,13 +810,13 @@ bool CNNNavMap::BuildTerrainPatches()
 // Retail: 0x004992b0
 void CNNNavMap::DrawTradeLanes()
 {
-    if (!g_NavMapDrawTradeLanes)
+    if (!g_NavMapSettings.DrawTradeLanes)
         return;
 
     m_TradeLaneFrameTimer += (float)GetClientFrameTimeCapped();
-    if (m_TradeLaneFrameTimer > g_NavMapTradeLaneFrameSeconds)
+    if (m_TradeLaneFrameTimer > g_NavMapSettings.TradeLaneFrameSeconds)
     {
-        m_TradeLaneFrameTimer -= g_NavMapTradeLaneFrameSeconds;
+        m_TradeLaneFrameTimer -= g_NavMapSettings.TradeLaneFrameSeconds;
         int const frame = m_TradeLaneFrame + 1;
         m_TradeLaneFrame = frame;
         if (frame >= TRADE_LANE_FRAMES)

@@ -51,8 +51,8 @@ bool CNNNavMap::IsSkippedSystem(Universe::ISystem const* system) const
 // Retail: 0x004917c0
 void CNNNavMap::BuildSystemItems()
 {
-    m_MapExtentX = g_NavMapSystemExtent;
-    m_MapExtentZ = g_NavMapSystemExtent;
+    m_MapExtentX = g_NavMapSettings.SystemExtent;
+    m_MapExtentZ = g_NavMapSettings.SystemExtent;
     m_LaneSegments.clear();
     m_LaneRings.clear();
 
