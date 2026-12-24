@@ -34,6 +34,7 @@
 #include "Resources/StringIDs.h"
 #include "Decomp/BitCast.h"
 
+#include <algorithm>
 #include <list>
 #include <stdio.h>
 #include <wchar.h>
@@ -119,11 +120,20 @@ namespace
     }
 } // namespace
 
+void RepairRow::HighlightOthers(CWinControl const* underMouse, bool on)
+{
+    for (CWinControl* const control : {CheckBoxFrame, CheckBox, IconFrame, Box})
+    {
+        if (control != underMouse)
+            control->SetHighlighted(on);
+    }
+}
+
 CNNRepair::CNNRepair()
     : m_ScrollOffset(0)
     , m_OkButton(nullptr)
     , m_CancelButton(nullptr)
-    , m_Hovered(NO_ROW)
+    , m_HoveredRow(NO_ROW)
     , m_EquipRevision(UNKNOWN_REVISION)
     , m_CollisionRevision(UNKNOWN_REVISION)
     , m_HealthScale(UNKNOWN_HEALTH_SCALE)
@@ -192,6 +202,7 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
     char name[0x100];
     for (int index = 0; index < REPAIR_ROWS; ++index)
     {
+        RepairRow& row = m_Rows[index];
         float const step = (float)index * 0.0282f;
         float const checkY = 0.14f - step;
         float const rowY = 0.141f - step;
@@ -201,7 +212,7 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
         sprintf(name, "RepairCheckBox%d", index);
         {
             Vector const position = {-0.215f, checkY, 0.0f};
-            m_CheckBoxes[index] = CreateToggleButtonControl(
+            row.CheckBox = CreateToggleButtonControl(
                 BUTTON_FLAG_NO_COLOR_CHANGE, name, CHECK_MESH, BLACK_BOX_MESH, SELECT_SOUND,
                 nullptr, &position, nullptr, &smallObject, IDS_TIP_SELECT_UNSELECT_FOR_REPAIR,
                 NO_TOOL_TIP);
@@ -209,57 +220,57 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
         sprintf(name, "RepairCheckBoxFrame%d", index);
         {
             Vector const position = {-0.215f, checkY, 0.0f};
-            m_CheckBoxFrames[index] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, SELECT_SOUND,
-                                                              &position, &smallObject, NO_TOOL_TIP,
-                                                              NO_COMMAND, WIRE_EDGE_DEFAULT);
+            row.CheckBoxFrame = CreateWireButtonControl(WIRE_FLAGS_NONE, name, SELECT_SOUND,
+                                                        &position, &smallObject, NO_TOOL_TIP,
+                                                        NO_COMMAND, WIRE_EDGE_DEFAULT);
         }
         sprintf(name, "RepairIconFrames%d", index);
         {
             Vector const position = {-0.176f, rowY, 0.0f};
-            m_IconFrames[index] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, SELECT_SOUND,
-                                                          &position, &smallObject, NO_TOOL_TIP,
-                                                          NO_COMMAND, WIRE_EDGE_DEFAULT);
+            row.IconFrame = CreateWireButtonControl(WIRE_FLAGS_NONE, name, SELECT_SOUND,
+                                                    &position, &smallObject, NO_TOOL_TIP,
+                                                    NO_COMMAND, WIRE_EDGE_DEFAULT);
         }
         sprintf(name, "RepairSmallIcons%d", index);
         {
             Vector const position = {-0.176f, rowY, -1.1f};
             Vector const zero = {0.0f, 0.0f, 0.0f};
-            m_SmallIcons[index] = CreateStaticControl(
+            row.Icon = CreateStaticControl(
                 STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_RENDER_TO_WINDOW |
                 STATIC_FLAG_NO_CLEAR_RENDER,
                 name, BLACK_BOX_MESH, &position, nullptr, &smallObject, &zero, 0x6e);
-            m_SmallIcons[index]->Flags &= ~WIN3D_PICKABLE;
+            row.Icon->Flags &= ~WIN3D_PICKABLE;
         }
         sprintf(name, "RepairTextArea%d", index);
         {
             Vector const position = {0.02f, rowY, 0.0f};
             Vector const half = {0.171f, 0.014f, 0.0f};
-            m_TextAreas[index] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, SELECT_SOUND,
-                                                         &position, &half, NO_TOOL_TIP, NO_COMMAND,
-                                                         WIRE_EDGE_DEFAULT);
+            row.Box = CreateWireButtonControl(WIRE_FLAGS_NONE, name, SELECT_SOUND,
+                                              &position, &half, NO_TOOL_TIP, NO_COMMAND,
+                                              WIRE_EDGE_DEFAULT);
         }
         sprintf(name, "RepairItemName%d", index);
         {
             Vector const position = {-0.01f, rowY, 0.0f};
-            m_ItemNames[index] = CreateTextControl(name, "ItemName", &position, nullptr, 0.27f,
-                                                   0.03f, IDS_NEURAL_NET, FONT_ALIGN_START,
-                                                   NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+            row.Name = CreateTextControl(name, "ItemName", &position, nullptr, 0.27f,
+                                         0.03f, IDS_NEURAL_NET, FONT_ALIGN_START,
+                                         NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         }
         sprintf(name, "RepairItemPrice%d", index);
         {
             Vector const position = {0.136f, rowY, 0.0f};
-            m_ItemPrices[index] = CreateTextControl(name, "ItemName", &position, nullptr, 0.105f,
-                                                    0.03f, IDS_CHANGE_VIEW, FONT_ALIGN_END,
-                                                    NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+            row.Price = CreateTextControl(name, "ItemName", &position, nullptr, 0.105f,
+                                          0.03f, IDS_CHANGE_VIEW, FONT_ALIGN_END,
+                                          NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         }
         sprintf(name, "RepairItemDamage%d", index);
         {
             Vector const position = {-0.176f, damageY, 0.001f};
             Vector const half = {0.014f, 0.002f, 0.0f};
-            m_ItemDamages[index] = CreateCargoBarControl(name, "", &position, nullptr, &half,
-                                                         WIN_HORIZONTAL, IDS_TIP_ITEM_HEALTH,
-                                                         g_NNPaletteGreen, g_NNPaletteGreen);
-            m_ItemDamages[index]->SetRenderFlags(STATIC_FLAG_NO_WIRE_RENDER);
+            row.Health = CreateCargoBarControl(name, "", &position, nullptr, &half,
+                                               WIN_HORIZONTAL, IDS_TIP_ITEM_HEALTH,
+                                               g_NNPaletteGreen, g_NNPaletteGreen);
+            row.Health->SetRenderFlags(STATIC_FLAG_NO_WIRE_RENDER);
         }
     }
 
@@ -314,34 +325,24 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
 // Retail: 0x004b3530
 intptr_t CNNRepair::SetProperty(int msg, uintptr_t control, uintptr_t extra)
 {
+    CWinControl const* const sender = reinterpret_cast<CWinControl const*>(control);
     switch (msg)
     {
     case WIN_NOTIFY_HIGHLIGHT:
     case WIN_NOTIFY_UNHIGHLIGHT:
     {
-        int row = 0;
-        for (; row < REPAIR_ROWS; ++row)
+        bool const on = msg == WIN_NOTIFY_HIGHLIGHT;
+        for (int row = 0; row < REPAIR_ROWS; ++row)
         {
-            if (control == PointerArg(m_CheckBoxFrames[row]) ||
-                control == PointerArg(m_IconFrames[row]) ||
-                control == PointerArg(m_TextAreas[row]) || control == PointerArg(m_CheckBoxes[row]))
-                break;
+            if (!m_Rows[row].ReactsToMouse(sender))
+                continue;
+            if (on)
+                m_HoveredRow = row;
+            else if (m_HoveredRow == row)
+                m_HoveredRow = NO_ROW;
+            m_Rows[row].HighlightOthers(sender, on);
+            break;
         }
-        if (row == REPAIR_ROWS)
-            return 0;
-        if (msg == WIN_NOTIFY_HIGHLIGHT)
-            m_Hovered = row;
-        else if (m_Hovered == row)
-            m_Hovered = NO_ROW;
-        // The controls of a row are highlighted together.
-        if (control != PointerArg(m_CheckBoxFrames[row]))
-            m_CheckBoxFrames[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
-        if (control != PointerArg(m_CheckBoxes[row]))
-            m_CheckBoxes[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
-        if (control != PointerArg(m_IconFrames[row]))
-            m_IconFrames[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
-        if (control != PointerArg(m_TextAreas[row]))
-            m_TextAreas[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
         return 0;
     }
     case WIN_PROP_CLOSE_FROM_OUTSIDE:
@@ -357,7 +358,7 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t control, uintptr_t extra)
         // extra is 0 for a checked box.
         for (int row = 0; row < REPAIR_ROWS; ++row)
         {
-            if (control != PointerArg(m_CheckBoxes[row]))
+            if (sender != m_Rows[row].CheckBox)
                 continue;
             unsigned const index = (unsigned)(m_ScrollOffset + row);
             if (index < m_Items.size())
@@ -376,13 +377,13 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t control, uintptr_t extra)
     }
     case WIN_NOTIFY_CLICK:
     {
-        for (int row = 0; row < REPAIR_ROWS; ++row)
+        for (RepairRow& row : m_Rows)
         {
-            if (control != PointerArg(m_IconFrames[row]) && control != PointerArg(m_TextAreas[row]))
+            if (!row.HasFrame(sender))
                 continue;
-            bool const secondState = m_CheckBoxes[row]->IsInSecondState();
-            m_CheckBoxes[row]->SetSecondState(!secondState);
-            SetProperty(WIN_NOTIFY_TOGGLED, PointerArg(m_CheckBoxes[row]), !secondState);
+            bool const secondState = row.CheckBox->IsInSecondState();
+            row.CheckBox->SetSecondState(!secondState);
+            SetProperty(WIN_NOTIFY_TOGGLED, PointerArg(row.CheckBox), !secondState);
             return 0;
         }
         if (control == PointerArg(m_OkButton))
@@ -536,60 +537,57 @@ void CNNRepair::PopulateList()
     AddCollisionGroupItems(ship, repairScale);
     AddEquipmentItems();
 
+    // The range moves the bar when the list has become shorter. The bar of an empty list is at -1.
     m_Scroll->SetScrollRange(0, (int)m_Items.size() - 1);
+    m_ScrollOffset = std::max<int>((int)m_Scroll->GetValue(), 0);
 }
 
 // Retail: 0x004b3dd0
 void CNNRepair::RefreshRows()
 {
-    wchar_t buffer[0x100];
-    int row = 0;
-    for (int index = m_ScrollOffset; (unsigned)index < m_Items.size(); ++index)
+    for (int row = 0; row < REPAIR_ROWS; ++row)
     {
-        RepairItem const& item = m_Items[(unsigned)index];
-
-        m_ItemNames[row]->Enable();
-        m_ItemPrices[row]->Enable();
-        m_CheckBoxes[row]->Enable();
-        m_CheckBoxFrames[row]->Enable();
-        m_IconFrames[row]->Enable();
-        m_SmallIcons[row]->Show();
-        m_TextAreas[row]->Enable();
-        m_ItemDamages[row]->Show();
-
-        m_ItemNames[row]->SetTextIDs(item.NameIDs);
-        swprintf(buffer, _countof(buffer), COUNT_FORMAT, item.Cost);
-        m_ItemPrices[row]->SetText(buffer);
-        m_CheckBoxes[row]->SetSecondState(!item.Selected);
-
-        if (item.IconMesh == nullptr)
-            m_SmallIcons[row]->SetMesh(BLACK_BOX_MESH, nullptr);
+        int const index = m_ScrollOffset + row;
+        if (index < (int)m_Items.size())
+            ShowItem(m_Rows[row], m_Items[index]);
         else
-            m_SmallIcons[row]->SetMesh(item.IconMesh, item.IconMaterial);
-
-        int const percent = item.HealthPercent;
-        m_ItemDamages[row]->SetBarFill(FULL_HEALTH_PERCENT, percent);
-        m_ItemDamages[row]->SetBarColour(CCargoBarControl::HealthColour(percent));
-
-        ++row;
-        if (row >= REPAIR_ROWS)
-            return;
+            ClearRow(m_Rows[row]);
     }
+}
 
-    for (; row < REPAIR_ROWS; ++row)
-    {
-        m_ItemNames[row]->SetTextIDs(NO_TEXT);
-        m_ItemNames[row]->Disable();
-        m_ItemPrices[row]->SetTextIDs(NO_TEXT);
-        m_ItemPrices[row]->Disable();
-        m_CheckBoxes[row]->Disable();
-        m_CheckBoxFrames[row]->Disable();
-        m_IconFrames[row]->Disable();
-        m_TextAreas[row]->Disable();
-        m_ItemDamages[row]->Hide();
-        m_CheckBoxes[row]->SetSecondState(true);
-        m_SmallIcons[row]->Hide();
-    }
+void CNNRepair::ShowItem(RepairRow& row, RepairItem const& item)
+{
+    for (CWinControl* const control :
+         {row.Name, row.Price, row.CheckBox, row.CheckBoxFrame, row.IconFrame, row.Box})
+        control->Enable();
+    row.Icon->Show();
+    row.Health->Show();
+
+    row.Name->SetTextIDs(item.NameIDs);
+    wchar_t buffer[0x100];
+    swprintf(buffer, _countof(buffer), COUNT_FORMAT, item.Cost);
+    row.Price->SetText(buffer);
+    row.CheckBox->SetSecondState(!item.Selected);
+
+    if (item.IconMesh == nullptr)
+        row.Icon->SetMesh(BLACK_BOX_MESH, nullptr);
+    else
+        row.Icon->SetMesh(item.IconMesh, item.IconMaterial);
+
+    row.Health->SetBarFill(FULL_HEALTH_PERCENT, item.HealthPercent);
+    row.Health->SetBarColour(CCargoBarControl::HealthColour(item.HealthPercent));
+}
+
+void CNNRepair::ClearRow(RepairRow& row)
+{
+    row.Name->SetTextIDs(NO_TEXT);
+    row.Price->SetTextIDs(NO_TEXT);
+    for (CWinControl* const control :
+         {row.Name, row.Price, row.CheckBox, row.CheckBoxFrame, row.IconFrame, row.Box})
+        control->Disable();
+    row.Icon->Hide();
+    row.Health->Hide();
+    row.CheckBox->SetSecondState(true);
 }
 
 // Retail: 0x004b40d0
@@ -669,19 +667,17 @@ void CNNRepair::Draw()
 
     // The row under the cursor is drawn above the others.
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
-    {
         child->DrawLayer = NN_LAYER_PANEL;
-        if (m_Hovered < 0)
-            continue;
-        CWinControl* const control = child->AsWinControl();
-        if (control == m_CheckBoxFrames[m_Hovered] || control == m_IconFrames[m_Hovered] ||
-            control == m_TextAreas[m_Hovered])
-            child->DrawLayer = NN_LAYER_HOVERED_ROW;
+    if (m_HoveredRow != NO_ROW)
+    {
+        RepairRow& row = m_Rows[m_HoveredRow];
+        row.SetDrawLayer(NN_LAYER_HOVERED_ROW);
+        row.CheckBoxFrame->DrawLayer = NN_LAYER_HOVERED_ROW;
     }
 
-    CWireStaticControl::JoinColumn(m_IconFrames, REPAIR_ROWS);
-    CWireStaticControl::JoinColumn(m_TextAreas, REPAIR_ROWS);
-    CWireStaticControl::JoinColumn(m_CheckBoxFrames, REPAIR_ROWS);
+    CWireStaticControl::JoinColumn(m_Rows, REPAIR_ROWS, &RepairRow::IconFrame);
+    CWireStaticControl::JoinColumn(m_Rows, REPAIR_ROWS, &RepairRow::Box);
+    CWireStaticControl::JoinColumn(m_Rows, REPAIR_ROWS, &RepairRow::CheckBoxFrame);
     CWinControl::Draw();
 }
 

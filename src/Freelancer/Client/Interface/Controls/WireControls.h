@@ -12,6 +12,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <string>
+#include <vector>
 
 // Edges that are drawn. Init takes 0 as all four.
 enum WireEdge
@@ -45,6 +46,17 @@ public:
     // Sets the edges of a column of boxes so that neighbours share an edge. All elements must be
     // wire controls and not null.
     static void JoinColumn(CWinControl* const* controls, int count);
+
+    // The same for a list with one record per row. box is the member of the record that holds the
+    // box, for example &NewsRow::Box.
+    template <typename RowType, typename BoxType>
+    static void JoinColumn(RowType const* rows, int count, BoxType box)
+    {
+        std::vector<CWinControl*> controls;
+        for (int row = 0; row < count; ++row)
+            controls.push_back(rows[row].*box);
+        JoinColumn(controls.data(), count);
+    }
 
     Vector const& GetWireCenter() const { return m_WireCenter; }
     void SetColour(ColorRGBA8 const& colour) { m_Colour = colour; }

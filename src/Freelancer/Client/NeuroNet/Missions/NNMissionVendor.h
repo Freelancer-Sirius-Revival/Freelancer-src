@@ -5,11 +5,10 @@
 
 #pragma once
 
-#include "ListRow.h"
-
 #include "Interface/EventHandler.h"
 #include "Common/Graphics/SwappedMaterial.h"
 #include "Interface/WinControl.h"
+#include "NeuroNet/ListRow.h"
 
 #include "Common/FmtStr.h"
 #include "Server/Pub.h"
