@@ -62,8 +62,9 @@ private:
     CParticleEffect* m_MuzzleEffect;             // at barrel 0; null without a flash
     // At the other barrels (CB-142); null without a flash.
     std::vector<CParticleEffect*> m_BarrelFlashes;
-    EffectArch* m_DefaultEffectArch;            // the sparks of a disabled launcher
-    OwnedEffectCompanion m_Companion;            // the sparks of a disabled launcher
+    // The sparks of a disabled launcher.
+    EffectArch* m_DefaultEffectArch;
+    OwnedEffectCompanion m_Companion;
 
 public:
     CCliLauncherFX(CEquip* equip, CClientGameobj* host);
