@@ -3,6 +3,7 @@
 // Retail: Shading.dll, MaterialAnimation.
 
 #include "MaterialAnimation.h"
+#include "ReadFile/UtfNode.h"
 
 // Variables local to this file.
 namespace
@@ -51,72 +52,39 @@ void CImaInstance::UnlinkInstance()
 // Helpers local to this file.
 namespace
 {
+    // The first count elements of the file. Null when it is missing or has fewer.
+    template <typename ElementType>
+    ElementType* ReadMaElements(IFileSystem* fs, const char* name, unsigned long count)
+    {
+        FileSystemDesc desc;
+        desc.Init(name, "FileSystem");
+        const int handle = fs->OpenByDesc(&desc);
+        if (handle == NO_FILE_HANDLE)
+            return nullptr;
+        ElementType* elements = nullptr;
+        if (fs->GetSize(handle, 0) / sizeof(ElementType) >= count)
+        {
+            const unsigned long bytes = count * sizeof(ElementType);
+            elements = static_cast<ElementType*>(operator new(bytes));
+            unsigned long bytesRead;
+            fs->Read(handle, elements, bytes, &bytesRead, 0);
+        }
+        fs->CloseFile(handle);
+        return elements;
+    }
+
     // MAKeys has one record less than MADeltas, because the first step starts from 0. The pointer
     // of a list that is shorter than MACount says stays null.
     // Retail: 0x06ec6a60
     void ParseMaKeys(IFileSystem* fs, MaKeyBlock* block)
     {
-        // A file that is missing or cannot be read leaves its value unchanged.
-        FileSystemDesc desc;
-        unsigned long bytesRead;
-        unsigned long scalar;
-        desc.Init("MACount", "FileSystem");
-        int handle = fs->OpenByDesc(&desc);
-        if (handle != NO_FILE_HANDLE)
-        {
-            const int readResult = fs->Read(handle, &scalar, sizeof(scalar), &bytesRead, 0);
-            if (readResult != 0 && bytesRead == sizeof(scalar))
-                block->Count = scalar;
-            fs->CloseFile(handle);
-        }
+        ReadUtfValue(fs, "MACount", &block->Count);
         if (block->Count == 0)
             return;
-
-        desc.Init("MAFlags", "FileSystem");
-        handle = fs->OpenByDesc(&desc);
-        if (handle != NO_FILE_HANDLE)
-        {
-            const int readResult = fs->Read(handle, &scalar, sizeof(scalar), &bytesRead, 0);
-            if (readResult != 0 && bytesRead == sizeof(scalar))
-                block->Flags = scalar;
-            fs->CloseFile(handle);
-        }
-
-        unsigned long deltaCount = block->Count;
-        desc.Init("MADeltas", "FileSystem");
-        handle = fs->OpenByDesc(&desc);
-        if (handle != NO_FILE_HANDLE)
-        {
-            if (deltaCount == 0)
-                deltaCount = fs->GetSize(handle, 0) / sizeof(MaDelta);
-            if (fs->GetSize(handle, 0) / sizeof(MaDelta) >= deltaCount)
-            {
-                const unsigned long deltaBytes = deltaCount * sizeof(MaDelta);
-                MaDelta* deltas = static_cast<MaDelta*>(operator new(deltaBytes));
-                block->Deltas = deltas;
-                fs->Read(handle, deltas, deltaBytes, &bytesRead, 0);
-            }
-            fs->CloseFile(handle);
-        }
-
-        if (block->Count <= 1)
-            return;
-        unsigned long keyCount = block->Count - 1;
-        desc.Init("MAKeys", "FileSystem");
-        handle = fs->OpenByDesc(&desc);
-        if (handle == NO_FILE_HANDLE)
-            return;
-
-        if (keyCount == 0)
-            keyCount = fs->GetSize(handle, 0) / sizeof(MaKey);
-        if (fs->GetSize(handle, 0) / sizeof(MaKey) >= keyCount)
-        {
-            const unsigned long keyBytes = keyCount * sizeof(MaKey);
-            MaKey* keys = static_cast<MaKey*>(operator new(keyBytes));
-            block->Keys = keys;
-            fs->Read(handle, keys, keyBytes, &bytesRead, 0);
-        }
-        fs->CloseFile(handle);
+        ReadUtfValue(fs, "MAFlags", &block->Flags);
+        block->Deltas = ReadMaElements<MaDelta>(fs, "MADeltas", block->Count);
+        if (block->Count > 1)
+            block->Keys = ReadMaElements<MaKey>(fs, "MAKeys", block->Count - 1);
     }
 
     // In seconds. A shorter animation would take many steps in a frame.
