@@ -704,35 +704,11 @@ using CClientRequestSetCashPacket = CLocalPacket<FLPACKET_CLIENT_REQSETCASH, int
 
 using CClientRequestRemoveItemPacket = CLocalPacket<FLPACKET_CLIENT_REQREMOVEITEM, PayloadClientReqRemoveItem>;
 
-class CClientRequestModifyItemPacket : public CDAPacket
-{
-public:
-    CClientRequestModifyItemPacket() : CDAPacket(FLPACKET_CLIENT_REQMODIFYITEM) {}
-    ~CClientRequestModifyItemPacket() override
-    {
-        if (Wire.Hardpoint != nullptr)
-        {
-            ::operator delete(Wire.Hardpoint);
-        }
-    }
-    PayloadClientReqModifyItem Wire{};
-};
+using CClientRequestModifyItemPacket = CLocalPacket<FLPACKET_CLIENT_REQMODIFYITEM, PayloadClientReqModifyItem>;
 
 using CClientRequestCargoPacket = CLocalPacket<FLPACKET_CLIENT_REQCARGO, RPCEquipWireList>;
 
-class CClientRequestAddItemPacket : public CDAPacket
-{
-public:
-    CClientRequestAddItemPacket() : CDAPacket(FLPACKET_CLIENT_REQADDITEM) {}
-    ~CClientRequestAddItemPacket() override
-    {
-        if (Wire.Hardpoint != nullptr)
-        {
-            ::operator delete(Wire.Hardpoint);
-        }
-    }
-    PayloadClientReqAddItem Wire{};
-};
+using CClientRequestAddItemPacket = CLocalPacket<FLPACKET_CLIENT_REQADDITEM, PayloadClientReqAddItem>;
 
 using CClientRequestShipArchPacket = CLocalPacket<FLPACKET_CLIENT_REQSHIPARCH, unsigned int>;
 
@@ -826,19 +802,7 @@ using CClientGFGoodVaporizedPacket = CLocalPacket<FLPACKET_CLIENT_GFGOODVAPORIZE
 
 using CClientGFSelectObjectPacket = CLocalPacket<FLPACKET_CLIENT_GFSELECTOBJECT, unsigned int>;
 
-class CClientSaveGamePacket : public CDAPacket
-{
-public:
-    CClientSaveGamePacket() : CDAPacket(FLPACKET_CLIENT_SAVEGAME) {}
-    ~CClientSaveGamePacket() override
-    {
-        if (Wire.Description != nullptr)
-        {
-            ::operator delete(Wire.Description);
-        }
-    }
-    PayloadClientSaveGame Wire{};
-};
+using CClientSaveGamePacket = CLocalPacket<FLPACKET_CLIENT_SAVEGAME, PayloadClientSaveGame>;
 
 using CClientMineAsteroidPacket = CLocalPacket<FLPACKET_CLIENT_MINEASTEROID, PayloadClientMineAsteroid>;
 

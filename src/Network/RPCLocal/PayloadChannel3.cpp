@@ -25,26 +25,6 @@
 // Helpers local to this file.
 namespace
 {
-    // In characters, without the terminator. text must not be null.
-    unsigned int RPCWideLength(const wchar_t* text)
-    {
-        unsigned int length = 0;
-        while (text[length] != 0)
-        {
-            ++length;
-        }
-        return length;
-    }
-
-    // hardpoint must not be null.
-    template<typename PayloadType>
-    void CopyHardpoint(PayloadType& wire, const char* hardpoint)
-    {
-        const unsigned int size = RPCStringLength(hardpoint) + 1;
-        wire.Hardpoint = static_cast<char*>(RPCCopyBlock(hardpoint, size));
-        wire.HardpointSize = size;
-    }
-
     // Delivery functions for several packets.
 
     // The packets that carry the argument of a method that takes the session last.
@@ -101,17 +81,6 @@ namespace
     }
 } // namespace
 
-void Fill(CClientRequestAddItemPacket& packet, unsigned int archID, const char* hardpoint, int count,
-          float health, bool mounted)
-{
-    PayloadClientReqAddItem& wire = packet.Wire;
-    wire.ArchID = archID;
-    wire.Count = count;
-    wire.Health = health;
-    wire.Mounted = mounted ? 1 : 0;
-    CopyHardpoint(wire, hardpoint);
-}
-
 // Helpers local to this file.
 namespace
 {
@@ -119,21 +88,10 @@ namespace
                            unsigned int sessionID)
     {
         const PayloadClientReqAddItem& wire = packet.Wire;
-        server->ReqAddItem(wire.ArchID, wire.Hardpoint, wire.Count, wire.Health,
-                           wire.Mounted != 0, sessionID);
+        server->ReqAddItem(wire.ArchID, wire.Hardpoint.c_str(), wire.Count, wire.Health,
+                           wire.Mounted, sessionID);
     }
 } // namespace
-
-void Fill(CClientRequestModifyItemPacket& packet, unsigned short equipID, const char* hardpoint,
-          int count, float health, bool mounted)
-{
-    PayloadClientReqModifyItem& wire = packet.Wire;
-    wire.Count = count;
-    wire.EquipID = equipID;
-    wire.Health = health;
-    wire.Mounted = mounted ? 1 : 0;
-    CopyHardpoint(wire, hardpoint);
-}
 
 // Helpers local to this file.
 namespace
@@ -142,8 +100,8 @@ namespace
                               IServer* server, unsigned int sessionID)
     {
         const PayloadClientReqModifyItem& wire = packet.Wire;
-        server->ReqModifyItem((unsigned short)wire.EquipID, wire.Hardpoint, wire.Count,
-                              wire.Health, wire.Mounted != 0, sessionID);
+        server->ReqModifyItem(wire.EquipID, wire.Hardpoint.c_str(), wire.Count, wire.Health,
+                              wire.Mounted, sessionID);
     }
 } // namespace
 
@@ -158,24 +116,13 @@ namespace
     }
 } // namespace
 
-// description must not be null.
-void Fill(CClientSaveGamePacket& packet, const CharacterID& charID, const wchar_t* description)
-{
-    packet.Wire.CharID = charID;
-    const unsigned int count = RPCWideLength(description) + 1;
-    packet.Wire.Description =
-        static_cast<wchar_t*>(RPCCopyBlock(description, count * (unsigned int)sizeof(wchar_t)));
-    packet.Wire.DescriptionCount = count;
-}
-
 // Helpers local to this file.
 namespace
 {
     void DeliverSaveGame(const CClientSaveGamePacket& packet, IServer* server,
                          unsigned int sessionID)
     {
-        const wchar_t* description = packet.Wire.Description;
-        server->SaveGame(packet.Wire.CharID, description, sessionID);
+        server->SaveGame(packet.Wire.CharID, packet.Wire.Description.c_str(), sessionID);
     }
 } // namespace
 

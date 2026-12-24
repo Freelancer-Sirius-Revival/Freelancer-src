@@ -276,7 +276,8 @@ void IServerImpl::ReqCargo(const EquipDescList& cargo, unsigned int sessionID)
 void IServerImpl::ReqAddItem(unsigned int archID, const char* hardpoint, int count, float health,
                 bool mounted, unsigned int sessionID)
 {
-    SendToServer<CClientRequestAddItemPacket>(this, archID, hardpoint, count, health, mounted);
+    SendToServer<CClientRequestAddItemPacket>(
+        this, PayloadClientReqAddItem{archID, hardpoint, count, health, mounted});
 }
 // Retail: 0x06d8d2b0
 void IServerImpl::ReqRemoveItem(unsigned short equipID, int count, unsigned int sessionID)
@@ -287,7 +288,8 @@ void IServerImpl::ReqRemoveItem(unsigned short equipID, int count, unsigned int 
 void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, int count, float health,
                    bool mounted, unsigned int sessionID)
 {
-    SendToServer<CClientRequestModifyItemPacket>(this, equipID, hardpoint, count, health, mounted);
+    SendToServer<CClientRequestModifyItemPacket>(
+        this, PayloadClientReqModifyItem{equipID, hardpoint, count, health, mounted});
 }
 
 // Retail: 0x06d8d380
@@ -427,7 +429,7 @@ void IServerImpl::SPRequestInvincibility(unsigned int shipID, bool invincible,
 // Retail: 0x06d8db10
 void IServerImpl::SaveGame(const CharacterID& charID, const wchar_t* description, unsigned int sessionID)
 {
-    SendToServer<CClientSaveGamePacket>(this, charID, description);
+    SendToServer<CClientSaveGamePacket>(this, PayloadClientSaveGame{charID, description});
 }
 // Retail: 0x06d8db70
 void IServerImpl::MissionSaveB(unsigned int sessionID, unsigned long missionID)

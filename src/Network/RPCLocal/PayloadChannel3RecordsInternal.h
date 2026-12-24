@@ -9,6 +9,8 @@
 #include "Server/Controller.h"
 #include "Server/IServerTypes.h"
 
+#include <string>
+
 // The session id is never in the packet; the receiver uses that of the pump.
 
 struct PayloadClientReqRemoveItem
@@ -71,28 +73,25 @@ struct PayloadClientMissionResponse
 struct PayloadClientReqAddItem
 {
     unsigned int ArchID;
+    std::string Hardpoint;
     int Count;
-    unsigned int HardpointSize;   // with the terminator
     float Health;
-    unsigned char Mounted;
-    char* Hardpoint;              // owned by the packet
+    bool Mounted;
 };
 
 struct PayloadClientReqModifyItem
 {
+    unsigned short EquipID;
+    std::string Hardpoint;
     int Count;
-    unsigned int HardpointSize;   // with the terminator
-    unsigned int EquipID;
     float Health;
-    unsigned char Mounted;
-    char* Hardpoint;              // owned by the packet
+    bool Mounted;
 };
 
 struct PayloadClientSaveGame
 {
     CharacterID CharID;
-    wchar_t* Description;             // owned by the packet
-    unsigned int DescriptionCount;    // in characters, with the terminator; the receiver does not read it
+    std::wstring Description;
 };
 
 struct PayloadClientMineAsteroid

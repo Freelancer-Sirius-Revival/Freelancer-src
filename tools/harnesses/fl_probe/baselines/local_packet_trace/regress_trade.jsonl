@@ -224,7 +224,7 @@
 {"f":3171,"t":52.8651,"event":"local_packet","dir":"to_server","ch":1,"op":26,"type":"CLocalBufferPacket<65562>","fields":{"Wire":{"Buffer":{"bytes":4,"fnv":"4b95f515"},"Size":4,"OwnsBuffer":1}}}
 {"f":3172,"t":52.8818,"event":"local_packet","dir":"to_client","ch":1,"op":26,"type":"CLocalBufferPacket<65562>","fields":{"Wire":{"Buffer":{"bytes":4,"fnv":"4b95f515"},"Size":4,"OwnsBuffer":1}}}
 {"f":3222,"t":53.7151,"event":"local_packet","dir":"to_server","ch":3,"op":18,"type":"CLocalPacket<196626,GFGoodBuyInfo>","fields":{"Wire":{"BaseID":2810150415,"UnusedZero":0,"GoodID":2999087814,"Count":1}}}
-{"f":3222,"t":53.7151,"event":"local_packet","dir":"to_server","ch":3,"op":24,"type":"CClientRequestAddItemPacket","fields":{"Wire":{"ArchID":2999087814,"Count":1,"HardpointSize":4,"Health":1,"Mounted":0,"Hardpoint":"BAY"}}}
+{"f":3222,"t":53.7151,"event":"local_packet","dir":"to_server","ch":3,"op":24,"type":"CLocalPacket<196632,PayloadClientReqAddItem>","fields":{"Wire":{"ArchID":2999087814,"Hardpoint":"BAY","Count":1,"Health":1,"Mounted":0}}}
 {"f":3222,"t":53.7151,"event":"local_packet","dir":"to_server","ch":3,"op":28,"type":"CLocalPacket<196636,int>","fields":{"Wire":-1860}}
 {"f":3222,"t":53.7151,"event":"local_packet","dir":"to_client","ch":2,"op":46,"type":"CServerSetAddItemPacket","fields":{"Wire":{"ArchID":2999087814,"Count":1,"HardpointSize":0,"AddResult":0,"ID":55,"Health":1,"Equipped":0,"Mission":0,"Hardpoint":null}}}
 {"f":3222,"t":53.7151,"event":"local_packet","dir":"to_client","ch":2,"op":48,"type":"CLocalPacket<131120,PayloadServerDword>","fields":{"Wire":{"Value":140}}}
