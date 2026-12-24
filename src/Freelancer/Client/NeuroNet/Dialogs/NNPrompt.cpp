@@ -217,18 +217,18 @@ bool CNNPrompt::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
 }
 
 // Retail: 0x00473420
-intptr_t CNNPrompt::SetProperty(int msg, uintptr_t control, uintptr_t /*extra*/)
+intptr_t CNNPrompt::OnControlNotify(WinControlNotify event, CWinControl* sender,
+                                    uintptr_t /*value*/)
 {
-    if (msg != WIN_NOTIFY_CLICK)
+    if (event != WIN_NOTIFY_CLICK)
         return 0;
 
-    CWinControl const* const clicked = reinterpret_cast<CWinControl const*>(control);
     bool const choice = m_Mode == PROMPT_MODE_CHOICE;
-    if (clicked == m_PromptExit)
+    if (sender == m_PromptExit)
         Finish(PROMPT_ANSWER_CANCEL);
-    else if (clicked == m_PromptNo)
+    else if (sender == m_PromptNo)
         Finish(choice ? PROMPT_ANSWER_SECOND_CHOICE : PROMPT_ANSWER_CANCEL);
-    else if (clicked == m_PromptYes)
+    else if (sender == m_PromptYes)
         Finish(choice ? PROMPT_ANSWER_FIRST_CHOICE : PROMPT_ANSWER_YES);
     return 0;
 }
