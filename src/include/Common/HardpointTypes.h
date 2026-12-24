@@ -1,0 +1,51 @@
+// The hardpoint types of ships and equipment, and the display of hardpoints with several types,
+// read from hardpoint_types.ini.
+//
+// Implemented in Archetypes/HardpointTypes.cpp.
+//
+// Not in the original.
+
+#pragma once
+
+#include "Exports.h"
+
+#include <map>
+#include <set>
+#include <vector>
+
+// The inventory page that shows a hardpoint. The commodity page has no hardpoints.
+enum HardpointFilter
+{
+    HARDPOINT_FILTER_WEAPONS,
+    HARDPOINT_FILTER_EQUIPMENT,
+    HARDPOINT_FILTER_AMMO,
+    HARDPOINT_FILTER_CARGO_BAY,
+};
+
+// How the inventory shows a hardpoint.
+struct HardpointDisplay
+{
+    HardpointFilter Filter;
+    int IDsName;  // 0: the inventory hides the hardpoint
+    int IDsInfo;  // description of the empty hardpoint
+};
+
+// One hp_type line of [HardpointTypes].
+struct HardpointType
+{
+    unsigned NicknameID;  // CreateID of the key, which ignores case
+    HardpointDisplay Display;
+    int IDsClass;  // class text without brackets, 0: none
+};
+
+// The hp_combination lines of [HpTypeCombinedDisplay] by the nickname ids of their types.
+typedef std::map<std::set<unsigned>, HardpointDisplay> HardpointCombinationMap;
+
+COMMON_API void __cdecl HardpointTypesLoad(const char* path);
+COMMON_API void __cdecl HardpointTypesDestroy();
+
+// In file order.
+COMMON_API const std::vector<HardpointType>& __cdecl HardpointTypesGet();
+COMMON_API const HardpointCombinationMap& __cdecl HardpointCombinationsGet();
+// Null for an unknown type.
+COMMON_API const HardpointType* __cdecl HardpointTypeFind(unsigned nicknameID);
