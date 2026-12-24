@@ -7,6 +7,7 @@
 
 #include "Interface/EventHandler.h"
 #include "Interface/WinControl.h"
+#include "NeuroNet/ListRow.h"
 #include "BaseMarket.h"
 
 #include <stddef.h>
@@ -37,6 +38,14 @@ struct ShipOffer
     int MarketIndex;            // the position in the list of ships that the base sells
 };
 
+struct ShipRow : ListRow
+{
+    CWinControl* Icon = nullptr;
+    CWinControl* Name = nullptr;
+    CWinControl* Class = nullptr;
+    CWinControl* Price = nullptr;
+};
+
 // Create fails when the base sells no ship.
 class CNNShipTrader : public CWinControl, public CEventHandler
 {
@@ -65,12 +74,7 @@ private:
     static int const NO_ROW = -1;
 
     CWinControl* m_CancelButton;
-    CWinControl* m_NameFrames[MAX_SHIP_ROWS];
-    CWinControl* m_NameIconFrames[MAX_SHIP_ROWS];
-    CWinControl* m_ShipMeshes[MAX_SHIP_ROWS];
-    CWinControl* m_ShipNames[MAX_SHIP_ROWS];
-    CWinControl* m_ShipPrices[MAX_SHIP_ROWS];
-    CWinControl* m_ShipClassTexts[MAX_SHIP_ROWS];
+    ShipRow m_Rows[MAX_SHIP_ROWS];      // one for each entry of m_Offers
     CShipViewControl* m_ShipView;
     CRichTextWin* m_InfoFacts;
     CRichTextWin* m_InfoStats;
@@ -85,11 +89,10 @@ private:
     CWinControl* m_WelcomeHelp;
     CWinControl* m_ErrorHelp;
     int m_PlayerWorth;                  // credits and the value of ship and loadout
-    std::vector<ShipOffer> m_Offers;    // by row, at most MAX_SHIP_ROWS
+    std::vector<ShipOffer> m_Offers;    // at most MAX_SHIP_ROWS
     int m_Selected;                     // can be CURRENT_SHIP_ROW
-    int m_Hovered;
-    CWinControl* m_CurrentShipButton;   // null without a ship
-    CWinControl* m_CurrentShipFrame;
+    int m_HoveredRow;
+    ListRow m_CurrentShipRow;           // without controls when the player has no ship
     CWinControl* m_CurrentShipMesh;
     bool m_DragStart;
     int m_CurrentShipClass;
@@ -97,11 +100,13 @@ private:
     int m_RankLevel;                    // at the latest RefreshRows
 
 private:
-    void CreateShipRow(int row, ShipOffer const& offer);
+    void CreateShipRow(int index, ShipOffer const& offer);
     void CreateCurrentShipControls();
     void CreatePreviewControls();
     void CreateWelcomeControls();
     void CloseWindow();
+    static void ShowOffer(ShipRow& row, ShipOffer const& offer);
+    // The row of a frame, NO_ROW for another control and for a row whose ship is unknown.
     int FindRow(CWinControl const* sender) const;
     // Sets m_Selected and lights its frames.
     void MarkSelectedRow(int row);
