@@ -46,8 +46,7 @@ public:
     void Draw() override;
     // Writes the [NavBar] section.
     void SaveINI(FILE* file) override;
-    // Handles WIN_NOTIFY_CLICK of a button; control is the button's control.
-    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t extra) override;
+    intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
     // Creates the buttons of the room that was entered.
     virtual void OnLocationEntered();

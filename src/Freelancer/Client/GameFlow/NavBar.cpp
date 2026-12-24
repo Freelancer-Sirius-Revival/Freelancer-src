@@ -786,9 +786,10 @@ void CNavBar::UpdateRoomTransition()
 }
 
 // Retail: 0x0043ee80
-intptr_t CNavBar::SetProperty(int msg, uintptr_t control, uintptr_t /*extra*/)
+intptr_t CNavBar::OnControlNotify(WinControlNotify event, CWinControl* sender,
+                                  uintptr_t /*value*/)
 {
-    if (msg != WIN_NOTIFY_CLICK)
+    if (event != WIN_NOTIFY_CLICK)
         return 0;
     if (g_NNScreenUp)
         return 0;
@@ -803,7 +804,7 @@ intptr_t CNavBar::SetProperty(int msg, uintptr_t control, uintptr_t /*extra*/)
     std::list<NavBarButton>::iterator it;
     for (it = Buttons.begin(); it != Buttons.end(); ++it)
     {
-        if (reinterpret_cast<uintptr_t>(it->Control) == control)
+        if (it->Control == sender)
         {
             button = &*it;
             break;
