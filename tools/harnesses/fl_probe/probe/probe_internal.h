@@ -548,6 +548,9 @@ struct ProbeConfig {
     // local_packet_trace = true: a `local_packet` trace line for every packet that crosses
     // rpclocal.dll (local_packets.cpp); written to the trace file also without trace = true.
     bool localPacketTrace = false;
+    // local_packet_events = <text>, ...: a `local_packet` log event for every packet whose class
+    // name contains one of the texts, case ignored.
+    std::vector<std::string> localPacketEvents;
     bool channelTrace = false;
     // joint_dump: once in space, dump the joint blocks of every .cmp file (joint_probe.cpp).
     bool jointDump = false;

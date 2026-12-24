@@ -231,6 +231,8 @@ void ApplyProbeSetting(ProbeConfig& cfg, const std::string& key, const std::stri
         cfg.trace = ParseBool(val, false);
     } else if (key == "local_packet_trace") {
         cfg.localPacketTrace = ParseBool(val, false);
+    } else if (key == "local_packet_events") {
+        cfg.localPacketEvents = SplitCommaList(ToLower(val));
     } else if (key == "audio_focus_test") {
         cfg.audioFocusTest = ParseBool(val, false);
     } else if (key == "lane_trace") {

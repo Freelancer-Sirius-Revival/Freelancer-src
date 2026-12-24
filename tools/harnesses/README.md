@@ -228,6 +228,7 @@ Events that scenarios check most. `wait_event` can wait for the events marked wi
 | `group_message`* | A group message sent: `kind` as for the event `group` of the [second player](#second-player), `side` (`client`, `server`), `to`, `player`; also counted as `group_message.<kind>` |
 | `mark_packet`* | A mark on an object in space sent to a client: `kind` `set` or `cleared`, `to`, `object`; also counted as `mark_packet.<kind>` |
 | `group_feeling`* | `kind` (the label), `value`; also counted as `group_feeling.<label>` |
+| `local_packet`* | A packet of `local_packet_events`: `kind` (the text of the key that matched), `dir`, `frame` and the members of the packet's record in lower case; also counted as `local_packet.<text>` |
 | `anticheat`*, `cheat_detected`*, `connection_limit`* | Server log lines about reports, the original's detector and connection limits: kind, `finding`, `hit`, `text` |
 | `server_limit` | The connection limit lines of the server's console |
 | `light_summary` | `max_enabled_lights` of the run (`light_count`) |
@@ -329,6 +330,7 @@ Only with `--set`: `data_files=off` leaves out all `data_*` entries, `freelancer
 | `trace` | Gameplay trace (`false`). |
 | `trace_interval`, `trace_radius` | Game seconds between `state` lines (1.0); metres around the player's ship, negative for the whole system (10000). |
 | `local_packet_trace` | Every packet between `freelancer.exe` and `Server.dll` in single player as `local_packet` (`false`). `probe/local_packets.cpp` describes the fields. |
+| `local_packet_events = <text>, ...` | Logs the packets whose class name contains one of the texts as `local_packet` events, without `local_packet_trace` (off). |
 | `trace_positions` | Seconds between `positions` events (0, off). |
 | `trace_npc_comm` | `pdb`, or the two offsets of the comm fields for the staged `Content.dll` (off). |
 | `fault_log` | Logs exceptions with the call stack (`false`). |
