@@ -3,6 +3,7 @@
 #include "DecompApi.hpp"
 
 #include <WS2tcpip.h>
+#include <atomic>
 
 // structs
 struct SOCKET_CONNECTION
@@ -36,6 +37,9 @@ bool bExecuted = false;
 CConsole AdminConsole;
 
 bool flhookReady;
+
+// Decomp port: set when the user closes the console window.
+std::atomic<bool> consoleClosed = false;
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -71,17 +75,25 @@ void __stdcall ReadConsoleEvents()
 }
 
 /**************************************************************************************************************
-handles console events
+handles console events; runs in a thread of its own
+Decomp port: Ctrl+C, Ctrl+Break and the close button shut the server down like its own window.
 **************************************************************************************************************/
 
 BOOL WINAPI ConsoleHandler(DWORD dwCtrlType)
 {
 	switch (dwCtrlType)
 	{
-		case CTRL_CLOSE_EVENT: {
+		case CTRL_C_EVENT:
+		case CTRL_BREAK_EVENT:
+			PostMessageA(GetFLServerHwnd(), WM_CLOSE, 0, 0);
 			return TRUE;
-		}
-		break;
+		case CTRL_CLOSE_EVENT:
+			consoleClosed = true;
+			PostMessageA(GetFLServerHwnd(), WM_CLOSE, 0, 0);
+			// Windows ends the process when this function returns, and at the latest after five seconds.
+			// A server with one player needs about one.
+			Sleep(INFINITE);
+			return TRUE;
 	}
 
 	return FALSE;
@@ -334,8 +346,13 @@ void FLHookUnload()
 		TerminateThread(hConsoleThread, 0);
 		CloseHandle(hConsoleThread);
 		hConsoleThread = nullptr;
-		SetConsoleCtrlHandler(ConsoleHandler, FALSE);
-		FreeConsole();
+		// Decomp port: both calls would wait for ConsoleHandler, which does not return after the
+		// close button.
+		if (!consoleClosed)
+		{
+			SetConsoleCtrlHandler(ConsoleHandler, FALSE);
+			FreeConsole();
+		}
 	}
 
 	// quit network sockets
