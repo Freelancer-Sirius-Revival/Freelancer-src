@@ -50,8 +50,8 @@ public:
     // Deletes this object when the player has left the base.
     void Update() override;
     void Draw() override;
-    // Returns 0 for every message.
-    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t extra) override;
+    intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
+    void CloseFromOutside() override;
 
     bool OnEvent(unsigned msgID) override;
 
@@ -91,6 +91,12 @@ private:
     void RefreshRows();
     // Does nothing when the player has too few credits.
     void DoRepair();
+    // NO_ROW when sender is no frame, text area or check box of a row.
+    int FindRow(CWinControl const* sender) const;
+    // The controls of a row are highlighted together.
+    void HighlightRowOf(CWinControl const* sender, bool highlighted);
+    void SelectItem(int row, bool selected);
+    void OnClick(CWinControl const* sender);
     int SelectedTotal() const;
     void ShowTotalCost();
     void ShowPlayerCash();

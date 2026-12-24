@@ -89,11 +89,6 @@ namespace
 
     DecompExtended::Registration s_RepairKeysRegistration(REPAIR_KEYS);
 
-    uintptr_t PointerArg(void const* pointer)
-    {
-        return reinterpret_cast<uintptr_t>(pointer);
-    }
-
     // Null when the archetype has no material path.
     char const* FirstMaterialPath(Archetype::CEquipmentArchetype const* equipment)
     {
@@ -310,106 +305,116 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
-// A click on the icon or the text of a row toggles its check box.
 // Retail: 0x004b3530
-intptr_t CNNRepair::SetProperty(int msg, uintptr_t control, uintptr_t extra)
+intptr_t CNNRepair::OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value)
 {
-    switch (msg)
+    switch (event)
     {
     case WIN_NOTIFY_HIGHLIGHT:
     case WIN_NOTIFY_UNHIGHLIGHT:
-    {
-        int row = 0;
-        for (; row < REPAIR_ROWS; ++row)
+        HighlightRowOf(sender, event == WIN_NOTIFY_HIGHLIGHT);
+        break;
+    case WIN_NOTIFY_TOGGLED:
+        // The first state of a check box is the checked one.
+        for (int row = 0; row < REPAIR_ROWS; ++row)
         {
-            if (control == PointerArg(m_CheckBoxFrames[row]) ||
-                control == PointerArg(m_IconFrames[row]) ||
-                control == PointerArg(m_TextAreas[row]) || control == PointerArg(m_CheckBoxes[row]))
-                break;
+            if (sender == m_CheckBoxes[row])
+                SelectItem(row, value == 0);
         }
-        if (row == REPAIR_ROWS)
-            return 0;
-        if (msg == WIN_NOTIFY_HIGHLIGHT)
-            m_Hovered = row;
-        else if (m_Hovered == row)
-            m_Hovered = NO_ROW;
-        // The controls of a row are highlighted together.
-        if (control != PointerArg(m_CheckBoxFrames[row]))
-            m_CheckBoxFrames[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
-        if (control != PointerArg(m_CheckBoxes[row]))
-            m_CheckBoxes[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
-        if (control != PointerArg(m_IconFrames[row]))
-            m_IconFrames[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
-        if (control != PointerArg(m_TextAreas[row]))
-            m_TextAreas[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
-        return 0;
+        break;
+    case WIN_NOTIFY_SCROLL_VALUE:
+        if (sender == m_Scroll)
+        {
+            m_ScrollOffset = (int)value;
+            RefreshRows();
+        }
+        break;
+    case WIN_NOTIFY_CLICK:
+        OnClick(sender);
+        break;
+    default:
+        break;
     }
-    case WIN_PROP_CLOSE_FROM_OUTSIDE:
+    return 0;
+}
+
+// The NavBar closes the service itself.
+void CNNRepair::CloseFromOutside()
+{
+    HideAndDeactivate();
+    CWin3D::Reparent(this, nullptr);
+    CWin3D::DeleteTree(this);
+}
+
+int CNNRepair::FindRow(CWinControl const* sender) const
+{
+    for (int row = 0; row < REPAIR_ROWS; ++row)
     {
-        // The NavBar closes the service itself.
+        if (sender == m_CheckBoxFrames[row] || sender == m_IconFrames[row] ||
+            sender == m_TextAreas[row] || sender == m_CheckBoxes[row])
+            return row;
+    }
+    return NO_ROW;
+}
+
+void CNNRepair::HighlightRowOf(CWinControl const* sender, bool highlighted)
+{
+    int const row = FindRow(sender);
+    if (row == NO_ROW)
+        return;
+    if (highlighted)
+        m_Hovered = row;
+    else if (m_Hovered == row)
+        m_Hovered = NO_ROW;
+
+    CWinControl* const controls[] = {m_CheckBoxFrames[row], m_CheckBoxes[row], m_IconFrames[row],
+                                     m_TextAreas[row]};
+    for (CWinControl* const control : controls)
+    {
+        if (control != sender)
+            control->SetHighlighted(highlighted);
+    }
+}
+
+void CNNRepair::SelectItem(int row, bool selected)
+{
+    unsigned const index = (unsigned)(m_ScrollOffset + row);
+    if (index < m_Items.size())
+        m_Items[index].Selected = selected;
+    ShowTotalCost();
+}
+
+void CNNRepair::OnClick(CWinControl const* sender)
+{
+    // A click on the icon or the text of a row toggles its check box.
+    for (int row = 0; row < REPAIR_ROWS; ++row)
+    {
+        if (sender != m_IconFrames[row] && sender != m_TextAreas[row])
+            continue;
+        bool const wasSelected = !m_CheckBoxes[row]->IsInSecondState();
+        m_CheckBoxes[row]->SetSecondState(wasSelected);
+        SelectItem(row, !wasSelected);
+        return;
+    }
+
+    if (sender == m_OkButton)
+    {
+        DoRepair();
+        NNVoiceEnqueue(NN_VOICE_REPAIR_COMPLETE_ID, false);
+    }
+    else if (sender == m_CancelButton)
+    {
         HideAndDeactivate();
         CWin3D::Reparent(this, nullptr);
+        CNavBar::CloseBarService(false);
         CWin3D::DeleteTree(this);
-        return 0;
     }
-    case WIN_NOTIFY_TOGGLED:
+    else if (sender == m_ToggleChecks)
     {
-        // extra is 0 for a checked box.
-        for (int row = 0; row < REPAIR_ROWS; ++row)
-        {
-            if (control != PointerArg(m_CheckBoxes[row]))
-                continue;
-            unsigned const index = (unsigned)(m_ScrollOffset + row);
-            if (index < m_Items.size())
-                m_Items[index].Selected = extra == 0;
-        }
-        ShowTotalCost();
-        return 0;
-    }
-    case WIN_NOTIFY_SCROLL_VALUE:
-    {
-        if (control != PointerArg(m_Scroll))
-            return 0;
-        m_ScrollOffset = (int)extra;
-        RefreshRows();
-        return 0;
-    }
-    case WIN_NOTIFY_CLICK:
-    {
-        for (int row = 0; row < REPAIR_ROWS; ++row)
-        {
-            if (control != PointerArg(m_IconFrames[row]) && control != PointerArg(m_TextAreas[row]))
-                continue;
-            bool const secondState = m_CheckBoxes[row]->IsInSecondState();
-            m_CheckBoxes[row]->SetSecondState(!secondState);
-            SetProperty(WIN_NOTIFY_TOGGLED, PointerArg(m_CheckBoxes[row]), !secondState);
-            return 0;
-        }
-        if (control == PointerArg(m_OkButton))
-        {
-            DoRepair();
-            NNVoiceEnqueue(NN_VOICE_REPAIR_COMPLETE_ID, false);
-            return 0;
-        }
-        if (control == PointerArg(m_CancelButton))
-        {
-            HideAndDeactivate();
-            CWin3D::Reparent(this, nullptr);
-            CNavBar::CloseBarService(false);
-            CWin3D::DeleteTree(this);
-            return 0;
-        }
-        if (control != PointerArg(m_ToggleChecks))
-            return 0;
-
         for (RepairItem& item : m_Items)
             item.Selected = !item.Selected;
         RefreshRows();
         ShowTotalCost();
-        return 0;
-    }
-    default:
-        return 0;
     }
 }
 
