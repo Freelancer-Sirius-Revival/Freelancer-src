@@ -72,23 +72,13 @@ struct JumpShipEffectDesc
     }
 };
 
-// Releases its effect when it is destroyed.
-struct JumpFXCompanion : EffectCompanion
-{
-    JumpFXCompanion() = default;
-    ~JumpFXCompanion();
-
-    JumpFXCompanion(JumpFXCompanion const&) = delete;
-    JumpFXCompanion& operator=(JumpFXCompanion const&) = delete;
-};
-
 // One ring of a jump gate.
 struct JumpGateRingFX
 {
     bool Created;            // the effect was tried
     float CreateTime;        // seconds of JumpGateEffect::Clock
     Vector Position;         // in the frame of the gate
-    JumpFXCompanion FX;
+    OwnedEffectCompanion FX;
 
     JumpGateRingFX();
 };
@@ -112,7 +102,7 @@ struct JumpGateEffect
     CClientSolarGameobj* Solar;
     float Clock;                       // seconds
     bool Firing;                       // the clock has stopped
-    JumpFXCompanion FX;
+    OwnedEffectCompanion FX;
     JumpGateRingFX Rings[JUMP_GATE_RING_COUNT];
 
     // Stops the clock, so no more rings start.
@@ -158,10 +148,10 @@ struct JumpShipEffect
     unsigned char const* Ambient;      // jump_ambient; null without a gate
     unsigned char const* Color;        // jump_background_color; null without a gate
     CGateTunnel* Tunnel;               // null for other ships than the player's
-    JumpFXCompanion JumpOutFX;
-    JumpFXCompanion TunnelFX;
-    JumpFXCompanion JumpInFX;
-    JumpFXCompanion JumpDoneFX;              // also in the effect list of the ship
+    OwnedEffectCompanion JumpOutFX;
+    OwnedEffectCompanion TunnelFX;
+    OwnedEffectCompanion JumpInFX;
+    OwnedEffectCompanion JumpDoneFX;              // also in the effect list of the ship
     CClientShipGameobj* Ship;
     bool TunnelEffectKilled;
     float Clock;                  // seconds in the current jump state
