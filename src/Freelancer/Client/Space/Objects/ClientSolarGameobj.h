@@ -9,6 +9,8 @@
 #include "Common/FLIDMaker.h"
 #include "Common/ColorRGB.h"
 
+#include <memory>
+
 class CClientSolarGameobj : public CClientEquippedObj
 {
 public:
@@ -40,7 +42,7 @@ public:
     // False while the trade lane is disrupted.
     bool TradeLaneActive;
     IDString JumpEffectID;             // jump_effect
-    JumpGateEffect* GateEffect;                 // Owned. Null while the jump gate is closed.
+    std::unique_ptr<JumpGateEffect> GateEffect; // Null while the jump gate is closed.
 };
 
 CClientGameobj* ClientGameobjCreateSolar();

@@ -9,6 +9,8 @@
 #include "Common/Graphics/MeshHolder.h"
 #include "Common/Csys.h"
 
+#include <memory>
+
 // The state of a ship in a trade lane.
 enum TradeLaneShipFlag
 {
@@ -126,7 +128,7 @@ public:
     unsigned char GetTradeLaneOneshotFlags() const { return m_TradeLaneFlags.Oneshot; }
     void AddTradeLaneOneshotFlags(unsigned char flags) { m_TradeLaneFlags.Oneshot |= flags; }
     void ClearTradeLaneOneshotFlags(unsigned char flags) { m_TradeLaneFlags.Oneshot &= ~flags; }
-    JumpShipEffect* GetJumpEffect() const { return m_JumpEffect; }
+    JumpShipEffect* GetJumpEffect() const { return m_JumpEffect.get(); }
     unsigned char GetShipFlags() const { return m_ShipFlags; }
     void AddShipFlags(unsigned char flags) { m_ShipFlags = (unsigned char)(m_ShipFlags | flags); }
     void ClearShipFlags(unsigned char flags) { m_ShipFlags = (unsigned char)(m_ShipFlags & ~flags); }
@@ -165,8 +167,8 @@ private:
                                   // enter, bit 2 exit or disrupt.
     };
     TradeLaneFlags m_TradeLaneFlags;
-    // Owned. Null when the ship does not jump.
-    JumpShipEffect* m_JumpEffect;
+    // Null when the ship does not jump.
+    std::unique_ptr<JumpShipEffect> m_JumpEffect;
     // ShipFlag bits.
     unsigned char m_ShipFlags;
 };

@@ -60,13 +60,12 @@ CClientSolarGameobj::CClientSolarGameobj()
     StarSphere = 0;
     TradeLaneActive = true;
     JumpEffectID.Clear();
-    GateEffect = nullptr;
 }
 
 // Retail: 0x00547680
 CClientSolarGameobj::~CClientSolarGameobj()
 {
-    delete GateEffect;
+    GateEffect.reset();
     if (m_Object != nullptr)
     {
         CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
@@ -348,7 +347,7 @@ void CClientSolarGameobj::Notify(Event code, void* param)
             if ((GetTypeBits() & (OBJ_JUMP_GATE | OBJ_JUMP_HOLE)) != 0)
             {
                 if (GateEffect == nullptr)
-                    GateEffect = new (std::nothrow) JumpGateEffect(this);
+                    GateEffect.reset(new (std::nothrow) JumpGateEffect(this));
             }
         }
         else if (state == INotify::GATE_STATE_CLOSING)
@@ -364,8 +363,7 @@ void CClientSolarGameobj::Notify(Event code, void* param)
         {
             if ((GetTypeBits() & (OBJ_JUMP_GATE | OBJ_JUMP_HOLE)) != 0)
             {
-                delete GateEffect;
-                GateEffect = nullptr;
+                GateEffect.reset();
             }
         }
     }

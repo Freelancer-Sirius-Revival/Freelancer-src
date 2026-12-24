@@ -118,7 +118,6 @@ CClientShipGameobj::CClientShipGameobj()
     m_JumpInReady = false;
     TradeLaneRing = 0;
     ResetTradeLaneFlags();
-    m_JumpEffect = nullptr;
     m_ShipFlags = 0;
     m_JumpState = JUMP_STATE_NONE;
     m_NebulaUpdateTimer = (float)(rand() * RAND_SCALE);
@@ -150,11 +149,7 @@ CClientShipGameobj::~CClientShipGameobj()
         m_ThrusterSound->Release();
         m_ThrusterSound = nullptr;
     }
-    if (m_JumpEffect != nullptr)
-    {
-        delete m_JumpEffect;
-        m_JumpEffect = nullptr;
-    }
+    m_JumpEffect.reset();
     // In single player only a ship of the player leaves the database here; the others belong to
     // the server.
     if (m_Object != nullptr)
@@ -616,7 +611,7 @@ void CClientShipGameobj::UpdateJump(float dt)
 {
     if (m_JumpState == JUMP_STATE_NONE || m_JumpEffect == nullptr)
         return;
-    JumpShipEffect* const jumpFX = m_JumpEffect;
+    JumpShipEffect* const jumpFX = m_JumpEffect.get();
     float jumpDt = dt;
     if (dt > JUMP_MAX_STEP_SECONDS)
         jumpDt = JUMP_MAX_STEP_SECONDS;
@@ -719,7 +714,7 @@ void CClientShipGameobj::UpdateDrawLighting(CSpaceCamera* camera)
         this == GetPlayerObjRW())
     {
         CEngineLight::ClearRegisteredList();
-        JumpShipEffect* const effect = m_JumpEffect;
+        JumpShipEffect* const effect = m_JumpEffect.get();
         if (effect == nullptr)
             return;
         if (effect->Ambient != nullptr)
@@ -1646,11 +1641,7 @@ void CClientShipGameobj::SetJumpState(JumpState state)
     {
     case JUMP_STATE_NONE:
     {
-        if (m_JumpEffect != nullptr)
-        {
-            delete m_JumpEffect;
-            m_JumpEffect = nullptr;
-        }
+        m_JumpEffect.reset();
         if (m_JumpState == JUMP_STATE_ARRIVED &&
             static_cast<IObjRW*>(this) == GetPlayerObjRW())
         {
@@ -1715,7 +1706,7 @@ void CClientShipGameobj::SetJumpState(JumpState state)
     case JUMP_STATE_JUMP_IN:
     {
         // Other ships appear at the end of the jump at once.
-        JumpShipEffect* const effect = m_JumpEffect;
+        JumpShipEffect* const effect = m_JumpEffect.get();
         if (effect != nullptr)
         {
             if (GetID() == GetPlayerCharacterID())
@@ -1758,12 +1749,8 @@ void CClientShipGameobj::SetJumpState(JumpState state)
 // Retail: 0x00543530
 void CClientShipGameobj::BeginJumpOut(CClientGameobj* gate)
 {
-    if (m_JumpEffect != nullptr)
-    {
-        delete m_JumpEffect;
-        m_JumpEffect = nullptr;
-    }
-    m_JumpEffect = new (std::nothrow) JumpShipEffect(this, static_cast<CClientSolarGameobj*>(gate));
+    m_JumpEffect.reset();
+    m_JumpEffect.reset(new (std::nothrow) JumpShipEffect(this, static_cast<CClientSolarGameobj*>(gate)));
 
     unsigned gateType = 0;
     if (gate != nullptr)
@@ -1784,7 +1771,7 @@ void CClientShipGameobj::BeginJumpIn(Vector const* pos, Matrix const* orient)
     // Without a jump out before it the player's ship has no effect, and nothing happens.
     if (static_cast<IObjRW*>(this) == GetPlayerObjRW())
     {
-        JumpShipEffect* const effect = m_JumpEffect;
+        JumpShipEffect* const effect = m_JumpEffect.get();
         if (effect == nullptr)
             return;
         effect->JumpInPosition = *pos;
@@ -1793,13 +1780,9 @@ void CClientShipGameobj::BeginJumpIn(Vector const* pos, Matrix const* orient)
         return;
     }
 
-    if (m_JumpEffect != nullptr)
-    {
-        delete m_JumpEffect;
-        m_JumpEffect = nullptr;
-    }
-    m_JumpEffect = new (std::nothrow) JumpShipEffect(this);
-    JumpShipEffect* const effect = m_JumpEffect;
+    m_JumpEffect.reset();
+    m_JumpEffect.reset(new (std::nothrow) JumpShipEffect(this));
+    JumpShipEffect* const effect = m_JumpEffect.get();
     effect->JumpInPosition = *pos;
     effect->JumpInOrientation = *orient;
     SetJumpState(JUMP_STATE_JUMP_IN);
