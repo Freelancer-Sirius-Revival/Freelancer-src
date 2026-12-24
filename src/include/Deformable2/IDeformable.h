@@ -6,6 +6,8 @@
 
 #include "EngBase/EngBase.h"
 
+struct ICamera;
+
 // DeformAimDesc::Flags.
 enum IkAimFlag
 {
@@ -71,16 +73,15 @@ struct IDeformable : IDAComponent
                                             void* forwardSink, void* sinkContext,
                                             void* unused) = 0;
     virtual Genresult DACOM_API Destroy(void* instance) = 0;
-    // Starts an animation on the root bone. *out is its handle or -1. The numbers are passed as
-    // the bits of a float. A negative heading keeps the present one.
+    // Starts an animation on the root bone. *out is its handle or -1. A negative heading keeps the
+    // present one.
     virtual Genresult DACOM_API Play(void* instance, int* out, void* animScript, const char* animName,
-                                     void* startTime, void* blendDuration, void* speed,
-                                     void* weight, void* eventFlags, void* heading,
-                                     void* sinkContext) = 0;
+                                     float startTime, float blendDuration, float speed, float weight,
+                                     unsigned long eventFlags, float heading, void* sinkContext) = 0;
     // Like Play, but the given joint stays where it is.
     virtual Genresult DACOM_API PlayAlt(void* instance, int* out, void* animScript, const char* animName,
-                                        void* startTime, void* blendDuration, void* speed,
-                                        void* weight, void* eventFlags, void* heading,
+                                        float startTime, float blendDuration, float speed, float weight,
+                                        unsigned long eventFlags, float heading,
                                         InstanceIndex joint) = 0;
     virtual Genresult DACOM_API DestroyAll(void* instance) = 0;
     virtual Genresult DACOM_API DestroyHandle(void* instance, int handle) = 0;
@@ -90,7 +91,7 @@ struct IDeformable : IDAComponent
     virtual Genresult DACOM_API StopAim(void* instance, void* node) = 0;
     // lodIDs has one number for each part. After a change all parts are skinned again.
     virtual Genresult DACOM_API SetLOD(void* instance, float dt, int* lodIDs) = 0;
-    virtual Genresult DACOM_API Draw(void* instance, void* camera, void* lodIDs, void* renderArg,
+    virtual Genresult DACOM_API Draw(void* instance, ICamera* camera, void* lodIDs, void* renderArg,
                                        int* outLOD, unsigned int flags) = 0;
     virtual Genresult DACOM_API GetFirstBone(void* instance, int* out) = 0;
     virtual Genresult DACOM_API SetPosePos(void* instance, const Vector* pos) = 0;

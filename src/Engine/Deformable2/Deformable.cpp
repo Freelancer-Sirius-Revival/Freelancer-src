@@ -252,17 +252,15 @@ Genresult DACOM_API CDeformable::Destroy(void* instanceHandle)
 }
 
 Genresult DACOM_API CDeformable::Play(void* instance, int* out, void* animScript,
-                                      const char* animName, void* startTime, void* blendDuration,
-                                      void* speed, void* weight, void* eventFlags, void* heading,
+                                      const char* animName, float startTime, float blendDuration,
+                                      float speed, float weight, unsigned long eventFlags, float heading,
                                       void* sinkContext)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     if (deformInstance == nullptr)
         return GR_GENERIC;
-    const int handle = deformInstance->PlayAnim(
-        animScript, animName, FloatFromOpaqueDword(startTime), FloatFromOpaqueDword(blendDuration),
-        FloatFromOpaqueDword(speed), FloatFromOpaqueDword(weight), (unsigned long)(ptrdiff_t)eventFlags,
-        FloatFromOpaqueDword(heading), sinkContext);
+    const int handle = deformInstance->PlayAnim(animScript, animName, startTime, blendDuration, speed, weight,
+                                                eventFlags, heading, sinkContext);
     *out = handle;
     if (handle == -1)
         return GR_GENERIC;
@@ -271,8 +269,8 @@ Genresult DACOM_API CDeformable::Play(void* instance, int* out, void* animScript
 
 Genresult DACOM_API CDeformable::PlayAlt(void* instance, int* out, void* animScript,
                                          const char* animName,
-                                         void* startTime, void* blendDuration, void* speed,
-                                         void* weight, void* eventFlags, void* heading,
+                                         float startTime, float blendDuration, float speed,
+                                         float weight, unsigned long eventFlags, float heading,
                                          InstanceIndex joint)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
@@ -342,7 +340,7 @@ Genresult DACOM_API CDeformable::SetLOD(void* instance, float dt, int* lodIDs)
 }
 
 // Retail: 0x065f2070
-Genresult DACOM_API CDeformable::Draw(void* instance, void* camera, void* lodIDs,
+Genresult DACOM_API CDeformable::Draw(void* instance, ICamera* camera, void* lodIDs,
                                               void* renderArg, int* outLOD, unsigned int flags)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
@@ -351,7 +349,7 @@ Genresult DACOM_API CDeformable::Draw(void* instance, void* camera, void* lodIDs
         *outLOD = 0;
         return GR_GENERIC;
     }
-    deformInstance->DrawParts(lodIDs, static_cast<ICamera*>(camera), outLOD, renderArg, flags);
+    deformInstance->DrawParts(lodIDs, camera, outLOD, renderArg, flags);
     return GR_OK;
 }
 

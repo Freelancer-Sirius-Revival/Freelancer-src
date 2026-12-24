@@ -91,7 +91,7 @@ struct EngineCharacterBody
     bool IsPlaybackIdle() const;
     // Start an animation of the character information. False for an empty name, when all four slots
     // are in use, or when it cannot be started.
-    bool PlayAnimation(char const* name, unsigned time, float blendDuration, float speed, int flags);
+    bool PlayAnimation(char const* name, float startTime, float blendDuration, float speed, int flags);
 
     static const int PLAYBACK_SLOT_FREE = -1;
 

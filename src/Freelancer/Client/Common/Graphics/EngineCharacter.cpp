@@ -13,7 +13,6 @@
 #include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"
 #include "ReadFile/ReadFile.h"
-#include "Decomp/BitCast.h"
 
 #include <stdint.h>
 #include <string.h>
@@ -322,7 +321,7 @@ bool EngineCharacterBody::IsPlaybackIdle() const
 }
 
 // Retail: 0x00560ab0
-bool EngineCharacterBody::PlayAnimation(char const* name, unsigned time, float blendDuration, float speed,
+bool EngineCharacterBody::PlayAnimation(char const* name, float startTime, float blendDuration, float speed,
                                          int flags)
 {
     GetRootTransform(&m_RootTransform);
@@ -347,13 +346,9 @@ bool EngineCharacterBody::PlayAnimation(char const* name, unsigned time, float b
 
     void* const script = GetCharacterInfoDB()->AcquireScriptByName(m_AnimNames[slot].Data);
 
-    // The floats go through as their bits.
     Genresult const result = DALib::g_Deform->Play(m_Deformable, &m_AnimIDs[slot], script,
-                                                 const_cast<char*>(name), BitCast<void*>(time),
-                                                 BitCast<void*>(blendDuration), BitCast<void*>(speed),
-                                                 BitCast<void*>(1.0f),
-                                                 BitCast<void*>((unsigned)flags),
-                                                 BitCast<void*>(-1.0f), nullptr);
+                                                 name, startTime, blendDuration, speed, 1.0f,
+                                                 (unsigned long)flags, -1.0f, nullptr);
     if (result != GR_OK)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: failed to play character animation '%s'\n",

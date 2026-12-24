@@ -49,7 +49,6 @@
 #include "EngBase/EngBase.h"
 #include "Render/IRenderPipeline.h"
 #include "Shading/Shading.h"
-#include "Decomp/BitCast.h"
 
 #include "Math/VectorX87.h"
 #include "X86Math/X86Math.h"
@@ -881,11 +880,8 @@ void CommChannel::CreatePortrait(Costume const& costume, CVoiceProfile* profile)
             continue;
         void* const animScript =
             GetCharacterInfoDB()->AcquireScriptByName(m_Body->GetAnimName(playbackSlot).Data);
-        // The floats go through as their bits.
         if (DALib::g_Deform->Play(m_Body->GetDeformable(), &m_Body->GetMutableAnimID(playbackSlot), animScript,
-                                const_cast<char*>(scriptName), nullptr, nullptr,
-                                BitCast<void*>(1.0f), BitCast<void*>(1.0f), nullptr,
-                                BitCast<void*>(-1.0f), nullptr) == 0)
+                                scriptName, 0.0f, 0.0f, 1.0f, 1.0f, 0, -1.0f, nullptr) == 0)
             continue;
 
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: failed to play character animation '%s'\n",
@@ -911,11 +907,7 @@ void CommChannel::CreatePortrait(Costume const& costume, CVoiceProfile* profile)
         void* const animScript =
             GetCharacterInfoDB()->AcquireScriptByName(m_Body->GetAnimName(playbackSlot).Data);
         if (DALib::g_Deform->Play(m_Body->GetDeformable(), &m_Body->GetMutableAnimID(playbackSlot), animScript,
-                                const_cast<char*>(scriptName), nullptr,
-                                BitCast<void*>(0.3f), BitCast<void*>(1.0f),
-                                BitCast<void*>(1.0f),
-                                reinterpret_cast<void*>(2),
-                                BitCast<void*>(-1.0f), nullptr) != 0)
+                                scriptName, 0.0f, 0.3f, 1.0f, 1.0f, 2, -1.0f, nullptr) != 0)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: failed to play character animation '%s'\n",
                   __FILE__, __LINE__, scriptName);

@@ -291,7 +291,7 @@ void CPageCharacterCreate::ShowSelection()
     EngineCharacterBody& body = m_BaseCostume->Body;
     for (std::string const& animation : pilot->BodyAnims)
     {
-        body.PlayAnimation(animation.c_str(), 0, 0.0f, 1.0f, 2);
+        body.PlayAnimation(animation.c_str(), 0.0f, 0.0f, 1.0f, 2);
     }
 
     float remaining = BODY_SETTLE_SECONDS;
@@ -306,7 +306,7 @@ void CPageCharacterCreate::ShowSelection()
 
     for (std::string const& animation : pilot->BodyAnims)
     {
-        body.PlayAnimation(animation.c_str(), 0, 0.0f, 1.0f, 2);
+        body.PlayAnimation(animation.c_str(), 0.0f, 0.0f, 1.0f, 2);
     }
 }
 
