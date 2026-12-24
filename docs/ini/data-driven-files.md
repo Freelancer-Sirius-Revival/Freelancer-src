@@ -2,7 +2,7 @@
 
 Many INI files refer to other files. For example, `universe.ini` lists each system file, and the system file then lists asteroid fields and nebulae. The table lists, for each reference, the key that names the file and the loader that opens it.
 
-[Paths](parsers.md#file-path-resolution) usually start in the data folder. System paths start in the folder containing `universe.ini`. Most readers log nothing for a file they cannot open; some log an error. For fixed paths, see the relevant subsystem reference or the [`[Data]` list](freelancer-ini.md).
+[Paths](parsers.md#file-path-resolution) usually start in the data folder. System paths start in the folder containing `universe.ini`. Most readers log nothing for a file they cannot open; some log an error. The keys of [`[Data]`](freelancer-ini.md) name further files, and some files have a [fixed name](#files-with-a-fixed-name).
 
 ## Data-driven references
 
@@ -31,6 +31,25 @@ Except for DACOM includes, the files use [`INIReader`](parsers.md) and support b
 * asteroid fields, nebulae, rings: [client-world-fx.md](client-world-fx.md)
 * shape and texture-panel tables: [client-audio-misc.md](client-audio-misc.md)
 * cockpit files: [client-ui-config.md](client-ui-config.md)
+
+## Files with a fixed name
+
+The code contains the paths of these files. No key names them, so a mod can change the contents but not the path. Paths are relative to the data folder unless the table says otherwise.
+
+| Read by | Files |
+|---|---|
+| Client, [interface](client-ui-config.md) | `mouse.ini`, `cameras.ini`; in `interface\`: `KeyMap.ini`, `keylist.ini`, `optlist.ini`, `Rollover.ini`, `InfocardMap.ini`, `KnowledgeMap.ini`, `ButtonMontage.ini`, `ButtonTextures.ini`, `baseside\navbar.ini`, `UI\UITextures.ini`, `NeuroNet\NavMap\NewNavMap\NavMapTextures.ini` |
+| Client, [space and sound](client-audio-misc.md) | `solar\StarArch.ini`, `fx\lightanim.ini`, `Universe\MissionCreatedSolars.ini`, `audio\SoundCFG.ini`. Not in the stock game: `cockpits\cockpit.ini` (for a ship without the key `cockpit`), `universe\territory.ini` ([territory captions](../hd_edition.md)) |
+| Client and server | `AI\state_graph.db` |
+| Content.dll, [NPCs](ai-and-encounters.md) | in `missions\`: `pilots_population.ini`, `pilots_story.ini`, `npcships.ini`, `npcships_test.ini`, `formations.ini`, `faction_prop.ini`, `empathy.ini`, `lootprops.ini`, `PTough.ini`; `equipment\commodities_per_faction.ini` |
+| Content.dll, [bases and voices](systems-and-bases.md) | in `missions\`: `mBases.ini`, `news.ini`, `voice_properties.ini`; `scripts\gcs\genericScripts.ini`, `scripts\GCS\GCSExcl.ini`; in `audio\`: `voices_space_male.ini`, `voices_space_female.ini`, `voices_recognizable.ini` |
+| Content.dll, [random missions](random-missions.md) | in `RandomMissions\`: `NpcRankToDiff.ini`, `Diff2Money.ini`, `RMLootInfo.ini`, `SolarFormations.ini`, `KillableSolars.ini`, `VignetteCriticalLoot.ini`, `VignetteParams.ini`; in `missions\`: `shipclasses.ini`, `RankDiff.ini` |
+| Content.dll, [story](missions.md) | `missions\specific_npc.ini`, `Missions\M01a\m01a.ini`, `Missions\M01b\m01b.ini`, `Missions\M02\m02.ini` to `Missions\M13\m13.ini` |
+| Content.dll, [routes](systems-and-bases.md) | in `Universe\`: `systems_shortest_path.ini`, `shortest_legal_path.ini`, `shortest_illegal_path.ini` |
+
+`Content.dll` also opens `ships\shiparch.ini` and `Universe\universe.ini` by these paths, even if `[Data]` names other files for `ships` and `universe`.
+
+Files with a fixed name beside the EXE: `freelancer.ini`, `DACOM.INI` (client), `DACOMsrv.ini` (server), `NewCharacter.fl`, `MPNewCharacter.fl` and `NewPlayer.fl`. In the user folder: `PerfOptions.ini`, `UserKeyMap.ini` and `FLServer.cfg`.
 
 ## Fixed-name files that are generated at runtime
 
