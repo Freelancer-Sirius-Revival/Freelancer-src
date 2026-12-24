@@ -85,7 +85,7 @@ public:
     void HideExpandedControls(bool hide) override;
 
     bool MouseEvent(Win3DMouseEvent const* event) override;
-    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t extra) override;
+    intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
     // Next step of the animation.
     void OnMoveFinished() override;
@@ -177,6 +177,7 @@ private:
     unsigned m_RowGroups[HUD_WEAPON_ROWS] = {};
     int m_GroupOrder[WEAPON_GROUP_COUNT] = {0, 1, 2, 3, 4, 5};
 
+    void OnClick(CWinControl const* sender);
     void UpdateDockingCaption();
     void UpdateWeaponListVisibility();
     void SelectFirstWeaponGroup();

@@ -1040,58 +1040,51 @@ void CHUDTarget::OnViewObjectChanged()
     }
 }
 
-// The clicks on the buttons.
 // Retail: 0x004e19e0
-intptr_t CHUDTarget::SetProperty(int msg, uintptr_t control, uintptr_t extra)
+intptr_t CHUDTarget::OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value)
 {
-    if (msg == WIN_NOTIFY_CLICK)
+    if (event == WIN_NOTIFY_CLICK)
+        OnClick(sender);
+    return CHUDTargetBase::OnControlNotify(event, sender, value);
+}
+
+void CHUDTarget::OnClick(CWinControl const* sender)
+{
+    if (sender == m_CloseButton)
     {
-        if (control == reinterpret_cast<uintptr_t>(m_CloseButton))
-        {
-            ToggleExpanded();
-            return 1;
-        }
-        IObjRW* const view = WatchedObject(m_ViewObject);
-        if (view != nullptr)
-        {
-            if (control == reinterpret_cast<uintptr_t>(m_NextButton) ||
-                control == reinterpret_cast<uintptr_t>(m_PreviousButton))
-            {
-                SelectSubTarget(control == reinterpret_cast<uintptr_t>(m_NextButton));
-                return 1;
-            }
-            if (control == reinterpret_cast<uintptr_t>(m_RequestGroupButton))
-            {
-                if (GetPlayerObjRW() == nullptr)
-                    return 1;
-
-                CObject* const object = CObjectOfObjRw(WatchedObject(m_ViewObject));
-                if (object != nullptr && IsObjectClass(object, CObject::CLASS_SHIP) &&
-                    static_cast<CSimple*>(object)->GetOwnerPlayer() != 0)
-                {
-                    return HUDPostCommand(USER_GROUP_INVITE, false);
-                }
-                return 1;
-            }
-            if (control == reinterpret_cast<uintptr_t>(m_CommButton))
-            {
-                IObjRW* const player = GetPlayerObjRW();
-                if (player == nullptr)
-                    return 1;
-
-                unsigned const systemID = GetPlayerStarSystemID();
-                unsigned const viewID = view->GetID();
-                unsigned const playerID = player->GetID();
-                g_Server->Hail(playerID, viewID, systemID);
-                return 1;
-            }
-            if (control == reinterpret_cast<uintptr_t>(m_TradeButton))
-            {
-                return HUDPostCommand(USER_TRADE_REQUEST, false);
-            }
-        }
+        ToggleExpanded();
+        return;
     }
-    return CHUDTargetBase::SetProperty(msg, control, extra);
+    IObjRW* const view = WatchedObject(m_ViewObject);
+    if (view == nullptr)
+        return;
+
+    if (sender == m_NextButton || sender == m_PreviousButton)
+    {
+        SelectSubTarget(sender == m_NextButton);
+    }
+    else if (sender == m_RequestGroupButton)
+    {
+        CObject* const object = CObjectOfObjRw(view);
+        if (GetPlayerObjRW() != nullptr && object != nullptr &&
+            IsObjectClass(object, CObject::CLASS_SHIP) &&
+            static_cast<CSimple*>(object)->GetOwnerPlayer() != 0)
+            HUDPostCommand(USER_GROUP_INVITE, false);
+    }
+    else if (sender == m_CommButton)
+    {
+        IObjRW* const player = GetPlayerObjRW();
+        if (player == nullptr)
+            return;
+        unsigned const systemID = GetPlayerStarSystemID();
+        unsigned const viewID = view->GetID();
+        unsigned const playerID = player->GetID();
+        g_Server->Hail(playerID, viewID, systemID);
+    }
+    else if (sender == m_TradeButton)
+    {
+        HUDPostCommand(USER_TRADE_REQUEST, false);
+    }
 }
 
 void CHUDTarget::HailFromRadioKey()

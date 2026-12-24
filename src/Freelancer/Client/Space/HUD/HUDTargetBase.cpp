@@ -1729,9 +1729,10 @@ void CHUDTargetBase::Draw()
 }
 
 // Retail: 0x004e7950
-intptr_t CHUDTargetBase::SetProperty(int msg, uintptr_t control, uintptr_t /*extra*/)
+intptr_t CHUDTargetBase::OnControlNotify(WinControlNotify event, CWinControl* sender,
+                                         uintptr_t /*value*/)
 {
-    if (msg == WIN_NOTIFY_CLICK && control == reinterpret_cast<uintptr_t>(m_ToggleButton))
+    if (event == WIN_NOTIFY_CLICK && sender == m_ToggleButton)
     {
         ToggleExpanded();
     }

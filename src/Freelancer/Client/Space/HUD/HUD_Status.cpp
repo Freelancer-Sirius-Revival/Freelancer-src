@@ -905,45 +905,47 @@ bool CHUD_Status::MouseEvent(Win3DMouseEvent const* event)
     return true;
 }
 
-// A click on a row switches the weapon on or off.
 // Retail: 0x004db1c0
-intptr_t CHUD_Status::SetProperty(int msg, uintptr_t control, uintptr_t extra)
+intptr_t CHUD_Status::OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value)
 {
-    if (msg == WIN_NOTIFY_CLICK)
+    if (event == WIN_NOTIFY_CLICK)
     {
-        if (control == reinterpret_cast<uintptr_t>(m_CloseButton))
+        OnClick(sender);
+    }
+    else if (event == WIN_NOTIFY_SCROLL_VALUE)
+    {
+        if (!HUDIsMousePickBlocked() && sender == m_WeaponListScroll)
         {
-            ToggleExpanded();
-            return 1;
+            m_WeaponTopRow = (int)value;
+            m_RefreshTimer = s_RefreshSeconds;
         }
+    }
 
+    return CHUDTargetBase::OnControlNotify(event, sender, value);
+}
+
+// A click on a row switches the weapon on or off.
+void CHUD_Status::OnClick(CWinControl const* sender)
+{
+    if (sender == m_CloseButton)
+    {
+        ToggleExpanded();
+        return;
+    }
+
+    for (int row = 0; row < HUD_WEAPON_ROWS; ++row)
+    {
+        if (sender != m_WeaponText[row] && sender != m_WeaponNumberText[row] &&
+            sender != m_AmmoText[row])
+            continue;
         // The scroll bar can have set a row outside of the list.
-        int row = 0;
-        for (; row < HUD_WEAPON_ROWS; ++row)
-        {
-            if (control == reinterpret_cast<uintptr_t>(m_WeaponText[row]) ||
-                control == reinterpret_cast<uintptr_t>(m_WeaponNumberText[row]) ||
-                control == reinterpret_cast<uintptr_t>(m_AmmoText[row]))
-            {
-                break;
-            }
-        }
-        if (row < HUD_WEAPON_ROWS && (unsigned)(m_WeaponTopRow + row) < m_Weapons.size())
+        if ((unsigned)(m_WeaponTopRow + row) < m_Weapons.size())
         {
             ToggleLauncher(m_Weapons[m_WeaponTopRow + row].SubID);
             m_RefreshTimer = s_RefreshSeconds;
         }
+        return;
     }
-    else if (msg == WIN_NOTIFY_SCROLL_VALUE)
-    {
-        if (!HUDIsMousePickBlocked() && control == reinterpret_cast<uintptr_t>(m_WeaponListScroll))
-        {
-            m_WeaponTopRow = (int)extra;
-            m_RefreshTimer = s_RefreshSeconds;
-        }
-    }
-
-    return CHUDTargetBase::SetProperty(msg, control, extra);
 }
 
 // Helpers local to this file.
