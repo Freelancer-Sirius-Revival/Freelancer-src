@@ -705,30 +705,6 @@ Genresult DACOM_API CMaterial::LoadFromFileSystem(IFileSystem* fileSystem)
     return LoadDeclaredSchema(fileSystem);
 }
 
-// Helpers local to this file.
-namespace
-{
-    // Retail: 0x06eb3900
-    Genresult WriteMaterialPropertyBytes(IFileSystem* fileSystem, const char* name,
-                                         const void* buffer, unsigned long size)
-    {
-        FileSystemDesc desc;
-        desc.Init(name, "FileSystem");
-        desc.Implementation = "UTF";
-        desc.Access = GENERIC_READ | GENERIC_WRITE;
-        desc.Creation = CREATE_ALWAYS;
-        const int handle = fileSystem->OpenByDesc(&desc);
-        if (handle == NO_FILE_HANDLE)
-            return E_FAIL;
-        unsigned long bytesWritten;
-        const int writeResult = fileSystem->Write(
-            (unsigned long)handle, buffer, size, &bytesWritten, nullptr);
-        const bool success = writeResult != 0 && bytesWritten == size;
-        fileSystem->CloseFile(handle);
-        return success ? GR_OK : E_FAIL;
-    }
-} // namespace
-
 // Goes on after an error and returns it at the end.
 // Retail: 0x06eb1720
 Genresult DACOM_API CMaterial::SaveProperties(IFileSystem* fileSystem)
@@ -752,22 +728,22 @@ Genresult DACOM_API CMaterial::SaveProperties(IFileSystem* fileSystem)
             continue;
         }
         LoadPropertyValue(target, &value);
-        Genresult writeResult = GR_OK;
+        bool written = true;
         switch (value.Type)
         {
         case MATERIAL_PARAM_INTEGER:
-            writeResult = WriteMaterialPropertyBytes(files, record.Name, &value.Integer, sizeof(value.Integer));
+            written = WriteUtfNode(files, record.Name, &value.Integer, sizeof(value.Integer));
             break;
         case MATERIAL_PARAM_FLOAT:
         case MATERIAL_PARAM_VECTOR3:
         case MATERIAL_PARAM_VECTOR4:
-            writeResult = WriteMaterialPropertyBytes(files, record.Name, value.Floats,
-                                                     MaterialParamFloatCount(value.Type) * sizeof(float));
+            written = WriteUtfNode(files, record.Name, value.Floats,
+                                   MaterialParamFloatCount(value.Type) * sizeof(float));
             break;
         case MATERIAL_PARAM_STRING:
         case MATERIAL_PARAM_TEXTURE_NAME:
-            writeResult = WriteMaterialPropertyBytes(files, record.Name, value.Text,
-                (unsigned long)(std::strlen(value.Text) + 1));
+            written = WriteUtfNode(files, record.Name, value.Text,
+                                   (unsigned long)(std::strlen(value.Text) + 1));
             break;
         case MATERIAL_PARAM_WRAP_MODE:
         case MATERIAL_PARAM_ADDRESS_MODE:
@@ -785,14 +761,14 @@ Genresult DACOM_API CMaterial::SaveProperties(IFileSystem* fileSystem)
                 packed = (packed & ~DT_FLAGS_ADDRESS_V_MASK) |
                          ((value.Integer << DT_FLAGS_ADDRESS_V_SHIFT) & DT_FLAGS_ADDRESS_V_MASK);
             }
-            writeResult = WriteMaterialPropertyBytes(files, record.Name, &packed, sizeof(packed));
+            written = WriteUtfNode(files, record.Name, &packed, sizeof(packed));
             break;
         }
         default:
             // Other types are not saved.
             break;
         }
-        if (writeResult < 0)
+        if (!written)
             result = GR_GENERIC;
         value.ReleaseOwnedPayload();
     }

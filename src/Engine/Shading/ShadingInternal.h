@@ -70,26 +70,6 @@ inline bool PixelFormatHasAlpha(int formatIndex)
     return PixelFormatGetDesc(formatIndex)->AlphaPresent != 0;
 }
 
-// Replaces the file. False when it is not written completely.
-inline bool WriteNamedBytes(IFileSystem* fileSystem, const char* name, const void* buffer,
-                            unsigned long size)
-{
-    if (fileSystem == nullptr || name == nullptr || buffer == nullptr)
-        return false;
-    FileSystemDesc desc;
-    desc.Init(name, "FileSystem");
-    desc.Implementation = "UTF";
-    desc.Access = GENERIC_READ | GENERIC_WRITE;
-    desc.Creation = CREATE_ALWAYS;
-    const int handle = fileSystem->OpenByDesc(&desc);
-    if (handle == NO_FILE_HANDLE)
-        return false;
-    unsigned long bytesWritten = 0;
-    const int writeOk = fileSystem->Write((unsigned long)handle, buffer, size, &bytesWritten, nullptr);
-    fileSystem->CloseFile((unsigned long)handle);
-    return writeOk != 0 && bytesWritten == size;
-}
-
 struct TexBlock
 {
     char* Name;

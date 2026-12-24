@@ -81,28 +81,6 @@ namespace
         return ok;
     }
 
-    // Replaces the file. False when it is not written completely.
-    // Retail: 0x066006d0
-    bool WriteMaterialNode(IFileSystem* fs, const char* key, const void* source,
-                           unsigned long size)
-    {
-        FileSystemDesc desc;
-        desc.Init(key, FILE_SYSTEM_NAME);
-        desc.Implementation = "UTF";
-        desc.Access = GENERIC_READ | GENERIC_WRITE;
-        desc.Creation = CREATE_ALWAYS;
-        bool ok = false;
-        const int handle = fs->OpenByDesc(&desc);
-        if (handle != (int)NO_FILE_HANDLE)
-        {
-            unsigned long done;
-            ok = fs->Write((unsigned long)handle, source, size, &done, nullptr) != 0 &&
-                 done == size;
-            fs->CloseFile((unsigned long)handle);
-        }
-        return ok;
-    }
-
     // Retail: 0x065fe590
     unsigned long MaterialAddressModeBits(unsigned long flags, int which)
     {
@@ -298,25 +276,25 @@ namespace
         switch (cell.Type)
         {
         case MATERIAL_PARAM_INTEGER:
-            return WriteMaterialNode(fs, entry->Name, &cell.Integer, sizeof(cell.Integer));
+            return WriteUtfNode(fs, entry->Name, &cell.Integer, sizeof(cell.Integer));
         case MATERIAL_PARAM_FLOAT:
         case MATERIAL_PARAM_VECTOR3:
         case MATERIAL_PARAM_VECTOR4:
-            return WriteMaterialNode(fs, entry->Name, cell.Floats,
-                                     MaterialParamFloatCount(cell.Type) * sizeof(float));
+            return WriteUtfNode(fs, entry->Name, cell.Floats,
+                                MaterialParamFloatCount(cell.Type) * sizeof(float));
         case MATERIAL_PARAM_STRING:
         case MATERIAL_PARAM_TEXTURE_NAME:
         {
             const char* text = cell.Text;
             if (text == nullptr)
                 text = cell.Type == MATERIAL_PARAM_TEXTURE_NAME ? TEXTURE_NAME_NONE : "";
-            return WriteMaterialNode(fs, entry->Name, text, (unsigned long)(std::strlen(text) + 1));
+            return WriteUtfNode(fs, entry->Name, text, (unsigned long)(std::strlen(text) + 1));
         }
         case MATERIAL_PARAM_WRAP_MODE:
         {
             unsigned long raw = ReadMaterialDword(fs, entry->Name);
             raw ^= ((cell.Integer << WRAP_SHIFT) ^ raw) & (WRAP_MASK << WRAP_SHIFT);
-            return WriteMaterialNode(fs, entry->Name, &raw, sizeof(raw));
+            return WriteUtfNode(fs, entry->Name, &raw, sizeof(raw));
         }
         case MATERIAL_PARAM_ADDRESS_MODE:
         {
@@ -326,7 +304,7 @@ namespace
             if (which == ADDRESS_U)
                 raw ^= (raw ^ mode) & ADDRESS_MASK;
             raw ^= ((mode << ADDRESS_V_SHIFT) ^ raw) & (ADDRESS_MASK << ADDRESS_V_SHIFT);
-            return WriteMaterialNode(fs, entry->Name, &raw, sizeof(raw));
+            return WriteUtfNode(fs, entry->Name, &raw, sizeof(raw));
         }
         default:
             return true;

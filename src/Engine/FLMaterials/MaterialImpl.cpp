@@ -88,38 +88,6 @@ namespace
             *outWord = orig ^ ((orig ^ shifted) & (ADDRESS_MODE_FIELD_MASK << ADDRESS_MODE_FIELD_BITS));
         }
     }
-
-    // Creates path in a UTF file.
-    unsigned long FsOpenForWrite(IFileSystem* fileSystem, const char* path)
-    {
-        FileSystemDesc desc;
-        desc.Init(path, "FileSystem");
-        desc.Implementation = "UTF";
-        desc.Access = GENERIC_READ | GENERIC_WRITE;
-        desc.Creation = CREATE_ALWAYS;
-        return (unsigned long)(fileSystem->OpenByDesc(&desc));
-    }
-
-    bool FsWrite(IFileSystem* fileSystem, unsigned long handle, const void* buffer, unsigned long size)
-    {
-        unsigned long bytesWritten = 0;
-        const int result = fileSystem
-                               ->Write(handle, buffer, size, &bytesWritten, nullptr);
-        return result != 0 && bytesWritten == size;
-    }
-
-    // Writes a file of one 32-bit value to a UTF file.
-    // Retail: 0x066f3160
-    unsigned long FlmWriteSmallConfigValue(IFileSystem* fileSystem, const char* path,
-                                            const unsigned long* value)
-    {
-        const unsigned long handle = FsOpenForWrite(fileSystem, path);
-        if (handle == NO_FILE_HANDLE)
-            return (unsigned long)E_FAIL;
-        const bool ok = FsWrite(fileSystem, handle, value, sizeof(*value));
-        fileSystem->CloseFile(handle);
-        return ok ? (unsigned long)S_OK : (unsigned long)E_FAIL;
-    }
 } // namespace
 
 // A material's own strings use malloc and free; the strings of values use the process heap.
@@ -265,7 +233,7 @@ bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const Sha
         unsigned long packed = 0;
         ReadUtfValue(fileSystem, path, &packed);
         packed ^= (packed ^ (value.Value.Integer << WRAP_MODE_FIELD_SHIFT)) & (WRAP_MODE_FIELD_MASK << WRAP_MODE_FIELD_SHIFT);
-        return (long)(FlmWriteSmallConfigValue(fileSystem, path, &packed)) >= 0;
+        return WriteUtfNode(fileSystem, path, &packed, sizeof(packed));
     }
     if (type == MATERIAL_PARAM_ADDRESS_MODE)
     {
@@ -274,7 +242,7 @@ bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const Sha
         const unsigned long flags = entry->Flags;
         const int fieldIndex = (flags & MATERIAL_PARAM_FLAG_ADDRESS_U) == 0 && (flags & MATERIAL_PARAM_FLAG_ADDRESS_V) != 0 ? 1 : 0;
         FlmPackTwoBitField(&packed, value.Value.Integer, fieldIndex);
-        return (long)(FlmWriteSmallConfigValue(fileSystem, path, &packed)) >= 0;
+        return WriteUtfNode(fileSystem, path, &packed, sizeof(packed));
     }
     const void* buffer = &value.Value.Integer;
     unsigned long size = sizeof(value.Value.Integer);
@@ -288,12 +256,7 @@ bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const Sha
         buffer = value.Value.Text;
         size = (unsigned long)(std::strlen(value.Value.Text)) + 1;
     }
-    const unsigned long handle = FsOpenForWrite(fileSystem, path);
-    if (handle == NO_FILE_HANDLE)
-        return false;
-    const bool ok = FsWrite(fileSystem, handle, buffer, size);
-    fileSystem->CloseFile(handle);
-    return ok;
+    return WriteUtfNode(fileSystem, path, buffer, size);
 }
 
 CMaterialImpl::CMaterialImpl()
