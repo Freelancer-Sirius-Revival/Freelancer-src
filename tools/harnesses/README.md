@@ -80,7 +80,7 @@ Times of one run of `pass full`, without the waits for locks. `smoke` has the ti
 | `quick` | 1 | 18 s |
 | `smoke` | 6 | about 95 s |
 | `crash` | 13 | 72 s |
-| `missions` | 22 | about 147 s |
+| `missions` | 23 | about 155 s |
 | `settings` | 18 | about 230 s |
 | `mp` | 23 | about 1,000 s |
 | `full` | 69 | about 1,400 s |
@@ -598,7 +598,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 |---|---|
 | `quick_space.ini` | The game starts, loads a save into Li01 space, draws and exits clean. |
 | `crash_*.ini` | Data and save errors of `docs/crash_offsets.md`, one or more per file: the decomp logs the expected message or shows a fatal error. A build without the guards faults. |
-| `regress_*.ini` | Regression runs in single player: flight, lane traffic, combat, launch, trade, repair, story, hostility between factions, an attack in a trade lane, cargo scans of a patrol. |
+| `regress_*.ini` | Regression runs in single player: flight, lane traffic, combat, launch, trade, repair, story, hostility between factions, an attack in a trade lane, cargo scans of a patrol, orders of a mission script. |
 | `s302_*.ini` | Guide, GotoVec and trade lane directives of NPCs (S3-02, GA-053). |
 | `rm_*.ini`, `pop_sphere_system.ini` | Random mission offers and their zones, population exclusion spheres (GA-054, GA-055). |
 | `rm_save_load.ini` | A mission of a person in a bar: launch, load of the autosave, the mission starts again and is finished. |
