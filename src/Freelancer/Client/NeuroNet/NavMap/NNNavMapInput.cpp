@@ -387,9 +387,9 @@ void CNNNavMap::OpenBaseListRow(int row)
 
 void CNNNavMap::RefreshZoneFilters()
 {
-    m_NeutralFilter->SetLit(g_NavMapZoneFilter == NAV_MAP_ZONE_FILTER_NEUTRAL);
-    m_HostileFilter->SetLit(g_NavMapZoneFilter == NAV_MAP_ZONE_FILTER_HOSTILE);
-    m_FriendlyFilter->SetLit(g_NavMapZoneFilter == NAV_MAP_ZONE_FILTER_FRIENDLY);
+    m_NeutralFilter->SetLit(g_NavMapChoices.ZoneFilter == NAV_MAP_ZONE_FILTER_NEUTRAL);
+    m_HostileFilter->SetLit(g_NavMapChoices.ZoneFilter == NAV_MAP_ZONE_FILTER_HOSTILE);
+    m_FriendlyFilter->SetLit(g_NavMapChoices.ZoneFilter == NAV_MAP_ZONE_FILTER_FRIENDLY);
 }
 
 bool CNNNavMap::HandleFilterClick(CWinControl const* source)
@@ -413,11 +413,11 @@ bool CNNNavMap::HandleFilterClick(CWinControl const* source)
     else if (source == m_NeutralFilter || source == m_HostileFilter || source == m_FriendlyFilter)
     {
         if (source == m_NeutralFilter)
-            g_NavMapZoneFilter = NAV_MAP_ZONE_FILTER_NEUTRAL;
+            g_NavMapChoices.ZoneFilter = NAV_MAP_ZONE_FILTER_NEUTRAL;
         else if (source == m_HostileFilter)
-            g_NavMapZoneFilter = NAV_MAP_ZONE_FILTER_HOSTILE;
+            g_NavMapChoices.ZoneFilter = NAV_MAP_ZONE_FILTER_HOSTILE;
         else
-            g_NavMapZoneFilter = NAV_MAP_ZONE_FILTER_FRIENDLY;
+            g_NavMapChoices.ZoneFilter = NAV_MAP_ZONE_FILTER_FRIENDLY;
         RefreshZoneFilters();
     }
     else if (source == m_MineableFilter)
@@ -486,8 +486,8 @@ intptr_t CNNNavMap::HandleClick(CWinControl const* source)
     }
     if (source == m_LabelButton)
     {
-        g_NavMapShowLabels = !g_NavMapShowLabels;
-        m_LabelButton->SetLit(g_NavMapShowLabels);
+        g_NavMapChoices.ShowLabels = !g_NavMapChoices.ShowLabels;
+        m_LabelButton->SetLit(g_NavMapChoices.ShowLabels);
         return 0;
     }
     if (source == m_ShipButton)
@@ -746,7 +746,8 @@ void CNNNavMap::ShowObjectTools()
         return;
 
     // Never true: CursorMapFraction gives a V of at least 0 inside the map.
-    if ((g_NavMapFilterMode == NAV_MAP_FILTER_POLITICAL || g_NavMapFilterMode == NAV_MAP_FILTER_PATROL) && u > NAV_MAP_TOOLS_LEGEND_U &&
+    if ((g_NavMapChoices.FilterMode == NAV_MAP_FILTER_POLITICAL ||
+         g_NavMapChoices.FilterMode == NAV_MAP_FILTER_PATROL) && u > NAV_MAP_TOOLS_LEGEND_U &&
         v < NAV_MAP_TOOLS_LEGEND_V)
         return;
 
@@ -934,7 +935,7 @@ void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsi
     m_CloseInfocardButton->ShowAndActivate();
     m_CloseInfocardText->ShowAndActivate();
     SetPaneContent(m_InfoCard, card);
-    m_FilterModeBeforeInfoCard = g_NavMapFilterMode;
+    m_FilterModeBeforeInfoCard = g_NavMapChoices.FilterMode;
     SetFilterMode(NAV_MAP_FILTER_INFO_CARD);
     for (int index = 0; index < FACTION_LABELS; ++index)
         m_FactionLabels[index]->Hide();

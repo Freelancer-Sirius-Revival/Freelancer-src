@@ -342,14 +342,14 @@ namespace
     }
 
     // Whether the political and patrol modes show a zone of this reputation. The other modes show
-    // every zone. A plugin can turn the filter off with g_NavMapZoneBandFilter.
+    // every zone. A plugin can turn the filter off with g_NavMapPluginSwitches.ZoneBandFilter.
     bool IsInZoneFilterBand(float feel)
     {
-        NavMapFilterMode const mode = g_NavMapFilterMode;
-        if (!g_NavMapZoneBandFilter ||
+        NavMapFilterMode const mode = g_NavMapChoices.FilterMode;
+        if (!g_NavMapPluginSwitches.ZoneBandFilter ||
             (mode != NAV_MAP_FILTER_POLITICAL && mode != NAV_MAP_FILTER_PATROL))
             return true;
-        switch (g_NavMapZoneFilter)
+        switch (g_NavMapChoices.ZoneFilter)
         {
         case NAV_MAP_ZONE_FILTER_NEUTRAL:
             return feel > NAV_MAP_HOSTILE_FEEL && feel < NAV_MAP_FRIENDLY_FEEL;
@@ -475,7 +475,7 @@ NavMapBuiltView CNNNavMap::CurrentView() const
 // Retail: 0x0049dcc0
 void CNNNavMap::DrawZoneShading()
 {
-    NavMapFilterMode const mode = g_NavMapFilterMode;
+    NavMapFilterMode const mode = g_NavMapChoices.FilterMode;
     if (mode != NAV_MAP_FILTER_POLITICAL && mode != NAV_MAP_FILTER_PATROL && mode != NAV_MAP_FILTER_MISSION && mode != NAV_MAP_FILTER_MINEABLE)
         return;
     bool const rebuilt = BuildZoneShading();
@@ -505,8 +505,8 @@ void CNNNavMap::DrawZoneShading()
 
 bool CNNNavMap::IsZoneShadingCurrent()
 {
-    if (!(m_ShadeView == CurrentView()) || m_ShadeCacheZoneFilter != g_NavMapZoneFilter ||
-        m_ShadeCacheFilterMode != g_NavMapFilterMode)
+    if (!(m_ShadeView == CurrentView()) || m_ShadeCacheZoneFilter != g_NavMapChoices.ZoneFilter ||
+        m_ShadeCacheFilterMode != g_NavMapChoices.FilterMode)
         return false;
 
     m_ShadeRecheckTimer += (float)GetClientFrameTimeCapped();
@@ -520,7 +520,7 @@ bool CNNNavMap::IsZoneShadingCurrent()
     {
         Universe::IZone const* const zone = systemZone.Zone;
         int const population = zone->GetPopulationCount();
-        if (!ShadeZoneQualifies(zone, population, g_NavMapFilterMode, m_MissionZoneIDs,
+        if (!ShadeZoneQualifies(zone, population, g_NavMapChoices.FilterMode, m_MissionZoneIDs,
                                 missionZoneCount))
             continue;
         if (m_DebugShowAll || IsZoneVisited(zone, VISIT_SHOWN))
@@ -563,8 +563,8 @@ bool CNNNavMap::BuildZoneShading()
         return false;
 
     m_ShadeView = CurrentView();
-    m_ShadeCacheZoneFilter = g_NavMapZoneFilter;
-    m_ShadeCacheFilterMode = g_NavMapFilterMode;
+    m_ShadeCacheZoneFilter = g_NavMapChoices.ZoneFilter;
+    m_ShadeCacheFilterMode = g_NavMapChoices.FilterMode;
     m_ShadeVertices.clear();
     m_ShadeIndices.clear();
     int const playerVibe = GetPlayerRepVibe();
@@ -573,7 +573,7 @@ bool CNNNavMap::BuildZoneShading()
     {
         Universe::IZone const* const zone = systemZone.Zone;
         int const population = zone->GetPopulationCount();
-        if (!ShadeZoneQualifies(zone, population, g_NavMapFilterMode, m_MissionZoneIDs,
+        if (!ShadeZoneQualifies(zone, population, g_NavMapChoices.FilterMode, m_MissionZoneIDs,
                                 missionZoneCount))
             continue;
         if (!m_DebugShowAll && !IsZoneVisited(zone, VISIT_SHOWN))
@@ -583,7 +583,7 @@ bool CNNNavMap::BuildZoneShading()
         if (!IsInZoneFilterBand(feel))
             continue;
 
-        NavMapFilterMode const mode = g_NavMapFilterMode;
+        NavMapFilterMode const mode = g_NavMapChoices.FilterMode;
         ColorRGBA8 colour = {0, 0, 0, 0};
         NNReputationColor(&colour, feel);
         if (mode == NAV_MAP_FILTER_MINEABLE)

@@ -207,7 +207,7 @@ void CNNNavMap::ClearItems()
 // Retail: 0x0049e1d0
 void CNNNavMap::EnterSystemView()
 {
-    if (g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD)
+    if (g_NavMapChoices.FilterMode == NAV_MAP_FILTER_INFO_CARD)
         SetFilterMode(m_FilterModeBeforeInfoCard);
     m_ViewMode = NAV_MAP_VIEW_SYSTEM;
     m_CachedBaseID = NO_CACHED_BASE;
@@ -227,7 +227,8 @@ void CNNNavMap::EnterSystemView()
 
     m_MissionFilter->SetVisible(showRow && !m_MissionZoneIDs.empty());
 
-    if (g_NavMapFilterMode == NAV_MAP_FILTER_POLITICAL || g_NavMapFilterMode == NAV_MAP_FILTER_PATROL)
+    if (g_NavMapChoices.FilterMode == NAV_MAP_FILTER_POLITICAL ||
+        g_NavMapChoices.FilterMode == NAV_MAP_FILTER_PATROL)
     {
         m_NeutralFilter->SetVisible(showRow);
         m_HostileFilter->SetVisible(showRow);
@@ -260,9 +261,10 @@ void CNNNavMap::EnterSystemView()
 void CNNNavMap::EnterUniverseView()
 {
     m_ViewMode = NAV_MAP_VIEW_UNIVERSE;
-    if (g_NavMapFilterMode == NAV_MAP_FILTER_LEGEND || g_NavMapFilterMode == NAV_MAP_FILTER_BASE_LIST)
+    if (g_NavMapChoices.FilterMode == NAV_MAP_FILTER_LEGEND ||
+        g_NavMapChoices.FilterMode == NAV_MAP_FILTER_BASE_LIST)
         SetFilterMode(NAV_MAP_FILTER_PHYSICAL);
-    else if (g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD)
+    else if (g_NavMapChoices.FilterMode == NAV_MAP_FILTER_INFO_CARD)
         SetFilterMode(m_FilterModeBeforeInfoCard);
 
     ClearItems();
@@ -297,7 +299,7 @@ void CNNNavMap::EnterUniverseView()
     for (int index = 0; index < FACTION_LABELS; ++index)
     {
         // A plugin can hide the labels of the houses.
-        if (g_NavMapHouseLabels)
+        if (g_NavMapPluginSwitches.HouseLabels)
             m_FactionLabels[index]->Show();
         else
             m_FactionLabels[index]->Hide();

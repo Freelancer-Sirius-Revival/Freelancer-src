@@ -352,7 +352,7 @@ void CNNNavMap::DrawFlatMap()
     engine->SetInstanceMatrix(m_ZoomedMapMesh.EngineInstance, &saved);
     engine->UpdateInstance(m_ZoomedMapMesh.EngineInstance, 0, 0.0f);
 
-    if (g_NavMapFilterMode == NAV_MAP_FILTER_LEGEND)
+    if (g_NavMapChoices.FilterMode == NAV_MAP_FILTER_LEGEND)
         DrawLegend();
 }
 
@@ -527,7 +527,7 @@ void CNNNavMap::Draw()
                          __FILE__, __LINE__);
     Win3DApplyCamera(AsCamera(Win3DGetCamera()));
 
-    if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE && g_NavMapShowLabels)
+    if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE && g_NavMapChoices.ShowLabels)
         DrawLabels();
     if (m_OptionBridge->HasFlag(WIN3D_VISIBLE))
         Win3DFlushBeforeOverlayDraw();
@@ -553,10 +553,10 @@ void CNNNavMap::Draw()
             number->Draw();
     }
 
-    if (g_NavMapFilterMode == NAV_MAP_FILTER_BASE_LIST)
+    if (g_NavMapChoices.FilterMode == NAV_MAP_FILTER_BASE_LIST)
         DrawBaseList();
 
-    if (g_NavMapFilterMode == NAV_MAP_FILTER_LEGEND)
+    if (g_NavMapChoices.FilterMode == NAV_MAP_FILTER_LEGEND)
     {
         for (int index = 0; index < LEGEND_LABELS; ++index)
             m_LegendLabels[index]->Draw();

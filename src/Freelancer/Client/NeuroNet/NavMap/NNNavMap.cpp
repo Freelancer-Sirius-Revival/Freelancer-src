@@ -47,16 +47,9 @@
 #include "Common/DecompExtended.h"
 #include "Decomp/DecompStrings.h"
 
-NavMapFilterMode g_NavMapFilterMode = NAV_MAP_FILTER_PHYSICAL;
-NavMapZoneFilter g_NavMapZoneFilter = NAV_MAP_ZONE_FILTER_NEUTRAL;
-bool g_NavMapNoBestPath = false;
-std::vector<NavMapGroupMember> g_NavMapGroupPositions;
-float g_NavMapScreenRectOffset[3] = {0.005f, 0.048f, 0.0f};
-bool g_NavMapRouteChanged = false;
-bool g_NavMapShowLabels = true;
-// Not in Freelancer 1.1: switches of the console's show command.
-bool g_NavMapHouseLabels = true;
-bool g_NavMapZoneBandFilter = true;
+NavMapChoices g_NavMapChoices;
+NavMapEvents g_NavMapEvents;
+NavMapPluginSwitches g_NavMapPluginSwitches;
 
 IRPVertexBuffer* g_NavMapVertexBuffer = nullptr;
 IRPIndexBuffer* g_NavMapIndexBuffer = nullptr;
@@ -500,7 +493,7 @@ CNNNavMap::CNNNavMap()
     m_BestPathObjectives = true;
     m_ItemClamped = false;
 
-    g_NavMapNoBestPath = false;
+    g_NavMapEvents = NavMapEvents();
 
     m_NoBestPathTimer = 0.0f;
     m_GroupPollTimer = 0.0f;
@@ -540,7 +533,6 @@ CNNNavMap::CNNNavMap()
 
     m_FilterModeBeforeInfoCard = NAV_MAP_FILTER_PHYSICAL;
     m_SystemScale = 1.0f;
-    g_NavMapRouteChanged = false;
     m_BaseListBuilt = false;
     m_BaseListFirstRow = 0;
     m_BaseListByBase = true;
@@ -663,12 +655,13 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     // With a best path the map opens on the mission zones. The info card and the base list do not
     // stay open.
     if (BestPathGetWaypointCount() > 0)
-        g_NavMapFilterMode = NAV_MAP_FILTER_MISSION;
-    else if (g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD || g_NavMapFilterMode == NAV_MAP_FILTER_BASE_LIST)
-        g_NavMapFilterMode = NAV_MAP_FILTER_PHYSICAL;
+        g_NavMapChoices.FilterMode = NAV_MAP_FILTER_MISSION;
+    else if (g_NavMapChoices.FilterMode == NAV_MAP_FILTER_INFO_CARD ||
+             g_NavMapChoices.FilterMode == NAV_MAP_FILTER_BASE_LIST)
+        g_NavMapChoices.FilterMode = NAV_MAP_FILTER_PHYSICAL;
 
-    m_LabelButton->SetLit(g_NavMapShowLabels);
-    SetFilterMode(g_NavMapFilterMode);
+    m_LabelButton->SetLit(g_NavMapChoices.ShowLabels);
+    SetFilterMode(g_NavMapChoices.FilterMode);
     RefreshZoneFilters();
 
     HideAndDeactivate();
@@ -1065,10 +1058,11 @@ bool CNNNavMap::ProcessMessage(unsigned msg, unsigned, unsigned)
 
                 bool const hasZones = !m_MissionZoneIDs.empty();
                 m_MissionFilter->SetVisible(hasZones);
-                if (!hasZones && g_NavMapFilterMode == NAV_MAP_FILTER_MISSION)
+                if (!hasZones && g_NavMapChoices.FilterMode == NAV_MAP_FILTER_MISSION)
                     SetFilterMode(NAV_MAP_FILTER_PHYSICAL);
 
-                if (g_NavMapFilterMode == NAV_MAP_FILTER_POLITICAL || g_NavMapFilterMode == NAV_MAP_FILTER_PATROL)
+                if (g_NavMapChoices.FilterMode == NAV_MAP_FILTER_POLITICAL ||
+                    g_NavMapChoices.FilterMode == NAV_MAP_FILTER_PATROL)
                 {
                     m_NeutralFilter->Show();
                     m_HostileFilter->Show();

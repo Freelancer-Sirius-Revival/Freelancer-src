@@ -695,18 +695,26 @@ private:
     CNNNavMap& operator=(CNNNavMap const&) = delete;
 };
 
-extern NavMapFilterMode g_NavMapFilterMode;
-extern NavMapZoneFilter g_NavMapZoneFilter;
-extern bool g_NavMapNoBestPath;             // the server found no best path
-// The offset of the map in the window, added to its corners before they are projected.
-extern float g_NavMapScreenRectOffset[3];
-extern bool g_NavMapRouteChanged;           // the best path has changed
-extern bool g_NavMapShowLabels;
-// Not in Freelancer 1.1: values that a plugin can change (ClientValues.cpp). The labels of the
-// houses in the universe view; whether the political and patrol modes show only the band of the
-// zone filter.
-extern bool g_NavMapHouseLabels;
-extern bool g_NavMapZoneBandFilter;
+// What other code reports to the open map. The map clears a field when it has reacted, and a new map
+// starts with both cleared.
+struct NavMapEvents
+{
+    bool NoBestPath = false;    // the server found no best path
+    bool RouteChanged = false;  // the best path has changed
+};
+
+extern NavMapEvents g_NavMapEvents;
+
+// Not in Freelancer 1.1: switches that a plugin can change (ClientValues.cpp).
+struct NavMapPluginSwitches
+{
+    // The labels of the houses in the universe view.
+    bool HouseLabels = true;
+    // The political and patrol modes show only the band of the zone filter.
+    bool ZoneBandFilter = true;
+};
+
+extern NavMapPluginSwitches g_NavMapPluginSwitches;
 
 void NavMapScaleMeshRotation(CMeshHolder* holder, float factor);
 
@@ -721,19 +729,7 @@ Universe::IZone const* NavMapZoneAt(Universe::ISystem const* system, Vector cons
 // Opens the map when NavMapRequestFocus has set a system.
 void NavMapPostPendingOpen();
 
-// The map position of a group member, as the server sends it.
-struct NavMapGroupMember
-{
-    Vector Pos;        // +0x00; that of the base for a docked member
-    unsigned BaseID;   // +0x0c; 0 in space
-    unsigned SystemID; // +0x10
-    int RepID;         // +0x14; reputation id
-};
-static_assert(sizeof(NavMapGroupMember) == 0x18, "server record size");
-
-extern std::vector<NavMapGroupMember> g_NavMapGroupPositions;
-
-// Replaces g_NavMapGroupPositions with the list of the server: a count and that many
+// Replaces the positions of the group members with the list of the server: a count and that many
 // NavMapGroupMember. A docked member gets the position of its base. A member within 128 of the
 // origin on all axes is left out. No more records are read than size holds; Freelancer 1.1 stores
 // the first record for every member.

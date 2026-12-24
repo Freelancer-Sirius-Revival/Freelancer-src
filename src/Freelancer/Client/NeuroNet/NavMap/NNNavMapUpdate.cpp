@@ -72,6 +72,9 @@ namespace
     float const NAV_MAP_SYSTEM_PICK_SCALE = 1.5f;
     float const NAV_MAP_RAY_OFFSET_X = 0.0024999999441206455f;
     float const NAV_MAP_RAY_OFFSET_Y = 0.0010000000474974513f;
+    // The offset of the map in the window, added to its corners before they are projected.
+    float const NAV_MAP_SCREEN_RECT_OFFSET_X = 0.005f;
+    float const NAV_MAP_SCREEN_RECT_OFFSET_Y = 0.048f;
     // The object tools close when the cursor is farther away than this (squared).
     float const NAV_MAP_TOOLS_CLOSE_DIST2 = 0.004999999888241291f;
     // How far a tool tip appears below the cursor.
@@ -384,6 +387,8 @@ namespace
                fabsf(pos.z) < NEAR_ORIGIN;
     }
 } // namespace
+
+std::vector<NavMapGroupMember> g_NavMapGroupPositions;
 
 // Retail: 0x0048d8a0
 void NavMapSetGroupPositions(void const* data, unsigned int size)
@@ -835,7 +840,7 @@ bool CNNNavMap::RefreshWaypointItems()
 
     UpdateObjectiveSource();
 
-    if (g_NavMapRouteChanged)
+    if (g_NavMapEvents.RouteChanged)
     {
         RefreshObjectives();
         RefreshMissionInfo();
@@ -1171,14 +1176,14 @@ void CNNNavMap::UpdateScreenRect()
     // camera of the window.
     CSpaceCamera* const sceneCamera = Win3DGetCamera();
     Vector const end = m_MapOrigin + m_MapSize;
-    Vector const topLeft = {g_NavMapScreenRectOffset[0] + m_MapOrigin.x,
-                            g_NavMapScreenRectOffset[1] + end.y, -1.25f};
+    Vector const topLeft = {NAV_MAP_SCREEN_RECT_OFFSET_X + m_MapOrigin.x,
+                            NAV_MAP_SCREEN_RECT_OFFSET_Y + end.y, -1.25f};
     AsCamera(sceneCamera)->Project(&m_ScreenRectMin.x, &m_ScreenRectMin.y, &m_ScreenRectMin.z,
                                    &topLeft);
     m_ScreenRectMin.x = floorf(m_ScreenRectMin.x);
     m_ScreenRectMin.y = floorf(m_ScreenRectMin.y);
-    Vector const bottomRight = {g_NavMapScreenRectOffset[0] + end.x,
-                                g_NavMapScreenRectOffset[1] + m_MapOrigin.y, -1.25f};
+    Vector const bottomRight = {NAV_MAP_SCREEN_RECT_OFFSET_X + end.x,
+                                NAV_MAP_SCREEN_RECT_OFFSET_Y + m_MapOrigin.y, -1.25f};
     Vector rectEnd;
     AsCamera(sceneCamera)->Project(&rectEnd.x, &rectEnd.y, &rectEnd.z, &bottomRight);
     rectEnd.x = floorf(rectEnd.x);
@@ -1312,9 +1317,9 @@ bool CNNNavMap::UpdateTransition(float frameTime, bool* rebuild)
 
 void CNNNavMap::UpdateTimers()
 {
-    if (g_NavMapNoBestPath)
+    if (g_NavMapEvents.NoBestPath)
     {
-        g_NavMapNoBestPath = false;
+        g_NavMapEvents.NoBestPath = false;
         m_NoBestPathText->Show();
         m_NoBestPathTimer = NAV_MAP_NO_BEST_PATH_SECONDS;
     }

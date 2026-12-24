@@ -4,9 +4,11 @@
 
 #pragma once
 
+#include "NNNavMap.h"
 #include "Common/Universe.h"
 
-class CNNNavMap;
+#include <vector>
+
 struct IRPDraw;
 struct IRPIndexBuffer;
 struct IRPVertexBuffer;
@@ -72,6 +74,29 @@ struct NavMapSettings
 };
 
 extern NavMapSettings g_NavMapSettings;
+
+// What the player has chosen on the map. A new map starts with the choices of the last one.
+struct NavMapChoices
+{
+    NavMapFilterMode FilterMode = NAV_MAP_FILTER_PHYSICAL;
+    NavMapZoneFilter ZoneFilter = NAV_MAP_ZONE_FILTER_NEUTRAL;
+    bool ShowLabels = true;
+};
+
+extern NavMapChoices g_NavMapChoices;
+
+// The map position of a group member, as the server sends it.
+struct NavMapGroupMember
+{
+    Vector Pos;        // +0x00; that of the base for a docked member
+    unsigned BaseID;   // +0x0c; 0 in space
+    unsigned SystemID; // +0x10
+    int RepID;         // +0x14; reputation id
+};
+static_assert(sizeof(NavMapGroupMember) == 0x18, "server record size");
+
+// The list of the last answer of the server, which the next map also starts with.
+extern std::vector<NavMapGroupMember> g_NavMapGroupPositions;
 
 enum NavMapBuffer : int
 {
