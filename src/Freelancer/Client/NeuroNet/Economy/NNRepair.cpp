@@ -371,7 +371,8 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t control, uintptr_t extra)
     {
         if (control != PointerArg(m_Scroll))
             return 0;
-        m_ScrollOffset = (int)extra;
+        // -1 without entries.
+        m_ScrollOffset = std::max<int>((int)extra, 0);
         RefreshRows();
         return 0;
     }
