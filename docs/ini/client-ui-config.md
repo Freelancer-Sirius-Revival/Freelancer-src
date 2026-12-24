@@ -457,10 +457,26 @@ After loading, the field of view of the cockpit camera must be 4:3 (`tan(half fo
 
 ## 8. Intro screen configuration: `[Data] intro`
 
-`LoadIntroConfigFromINI` ([DataConfigProgress.cpp](../../src/Freelancer/Client/Core/DataConfigProgress.cpp)); path resolved against Data. A missing file leaves everything empty. Only `[Images]` is read.
+`LoadIntroConfigFromINI` ([DataConfigProgress.cpp](../../src/Freelancer/Client/Core/DataConfigProgress.cpp)); path resolved against Data. A missing file leaves everything empty. The sections `[Images]` and `[IntroBases]` are read.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `TgaPath` | string (<=63 chars) | empty | Folder or prefix of the intro images. |
 | `ScreenType`, `ScreenExit`, `ScreenReset`, `Screen1` ... `Screen4` | - | - | Not used. |
-| `bDrawScripts` | bool | `true` | `true`: intro base (`Intro<n>_Base`, picked at random after loading) is shown behind the main menu, and its scripts run. `false`: main menu is shown without it. `1` and `0` work too. |
+| `bDrawScripts` | bool | `true` | `true`: intro base of `[IntroBases]` is shown behind the main menu, and its scripts run. `false`: main menu is shown without it. `1` and `0` work too. |
+
+`[IntroBases]` (not in the original) names the backgrounds of the main menu. The original picks `Intro1_Base`, `Intro2_Base` or `Intro3_Base` at random at start-up and keeps it.
+
+| Key | Type | Default | Meaning / allowed values |
+|---|---|---|---|
+| `base` | string | none | Repeatable. Nickname of a `[Base]` of `universe.ini`. The menu shows the start room of the base, with its scene and music, and picks one of the bases at random. An unknown base is logged and left out. Without any base the menu has a black background, and an error is logged. |
+| `random_intro_on_menu_visit` | bool | `false` | `true` picks a base at each visit of the main menu, `false` keeps the first until the game is closed. |
+
+Example (synthetic):
+
+```ini
+[IntroBases]
+random_intro_on_menu_visit = true
+base = Menu_City_Base
+base = Menu_Nebula_Base
+```

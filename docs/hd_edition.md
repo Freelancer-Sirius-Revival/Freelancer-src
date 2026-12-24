@@ -83,7 +83,7 @@ Planet Manhattan and Newark Station from 13 km, with the distances of Freelancer
 | FLSharp | Ammunition per barrel (server) | `[Fixes] ammo_per_barrel` |
 | Call Sign | Call sign of the player (server) | `[Comm] player_faction`, `player_formation`, `player_number`, `player_second_number` |
 | Turret Zoom | Mouse wheel in turret view | `[TurretView] wheel_zoom`, `wheel_zoom_inverse`, `wheel_zoom_max_distance` |
-| MultiIntro | New scene at each visit of the main menu | `[MainMenu] new_intro_each_visit` |
+| MultiIntro | Any number of scenes for the main menu, a new one at each visit | `base` and `random_intro_on_menu_visit` in `[IntroBases]` of [`intro.ini`](ini/client-ui-config.md#8-intro-screen-configuration-data-intro), not in `decomp_extended.ini` |
 | Zone | Captions of zones | `[ArrivalText] show_zone_names`, `zone_names_caps` |
 | Hail | RADIO key hails the target | Always active |
 | Dynamic Target Screen | Top-down target view | `[TargetPanel] switch_to_target_toggles_top_down` |
@@ -102,7 +102,6 @@ In multiplayer, the draw distances, roll in mouse flight, diagonal strafing and 
 | Key | Decomp | HD Edition | Reason |
 |---|---|---|---|
 | `[Physics] slow_motion_extra_damping` | true | false | With `true`, slow ships, loot and planets come to rest. With `false`, planets keep turning. Client and server must have the same value, otherwise a slow object stops on one side only. The original has this damping, so `true` works with original clients and servers. |
-| `[MainMenu] intro_bases` | 3 | 4 | The stock data has three intro bases. Set 4 with the data of HD Edition. |
 | `[Reputation] story_factions` | the story factions of the stock game | the list in the mod's `storyfactions.ini` | The list belongs to the game data. Client and server read it. |
 | `[Graphics] multisample_count`, `texture_mag_filter`, `texture_min_filter`, `max_anisotropy` | 4, anisotropic, anisotropic, 16 | chosen by the installer for the graphics wrapper | The decomp needs no wrapper for them. |
 | `[Display] mode` | borderless | full screen on Windows, borderless on Wine | See [display modes](deviations.md#display-modes-and-gamma-correction). |

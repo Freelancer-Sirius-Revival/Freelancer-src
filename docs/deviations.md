@@ -58,7 +58,6 @@ In multiplayer, the larger viewing distances, roll in mouse flight, diagonal str
 | Screenshots | BMP files. | PNG files. `[Screenshots] format = bmp` |
 | Slider for total sound elements | 8 to 32. | 32 to 120. `[Sound] sound_elements_min = 8`, `sound_elements_max = 32` |
 | Sounds at the same time | At most 24. | At most 128. The slider for total sound elements can set fewer. `maxSoundChannels = 24` in `[SoundManager]` of `DACOM.INI` |
-| Scene of the main menu | Picked once per start of the game. | Picked at each return to the menu. `[MainMenu] new_intro_each_visit = false` |
 | Sector names | Row number first (Sector 4C). | Column letter first (Sector C4). `[Interface] sector_letter_first = false` |
 | Caption for entering or leaving a named zone, such as a nebula | None. | Shown. `[ArrivalText] show_zone_names = false` |
 | Values of power plants, engines, scanners, tractor beams and armour in infocards | Not listed. | Listed. The stock game has no goods of these kinds, so only mods change. `[Inventory] extra_equipment_stats = false` |
@@ -375,6 +374,7 @@ Some details differ from the plugin. The plugin launches a moored ship from the 
 - **Reputation in multiplayer.** The nav map and all dealers use the reputations that the server sends ([CB-279](retail_bugs_fixed.md#cb-279)). The original equipment dealer sells without the right check until the answer arrives. Now ships, equipment and commodities are greyed out and cannot be bought until the first answer after entering the base. The client asks when the player enters a base or opens a dealer or the nav map, every second until the first answer, and then every ten seconds while a dealer or a view of the nav map with coloured zones is open. The server also checks the reputation itself ([Required reputation](security.md#required-reputation)).
 - **Ship dealer list.** The original lists only the first three ships of a base's market, in the order of their good ids. Now every ship is listed. The list has four rows; with more ships a scroll bar like the one of the equipment and commodity dealers appears beside it, and the mouse wheel scrolls too.
 - **Ship class names.** In the original, `ship_class` of a `[Ship]` is a number from 0 to 3 that selects one of four fixed names in the ship dealer: Light Fighter, Heavy Fighter, Freighter or Very Heavy Fighter. Now `ship_class_ids` is read instead, the string id of the name, so every ship can have its own class name. Without the line, the ship dealer shows no class. `ship_class` is no longer read. In ship data made for the original, change its values 0 to 3 to `ship_class_ids` 923 to 926.
+- **Main menu backgrounds.** In the original, the main menu shows one of the three bases `Intro1_Base` to `Intro3_Base`, picked at random at start-up. Now [`intro.ini`](ini/client-ui-config.md#8-intro-screen-configuration-data-intro) lists the bases in `[IntroBases]`, in any number and with any name, and can ask for a new pick at each visit of the menu, as with the MultiIntro plugin. Without the list, as in the original's `intro.ini`, the menu has a black background.
 
 ### Weapons, equipment and objects
 

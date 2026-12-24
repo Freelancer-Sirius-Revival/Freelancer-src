@@ -51,7 +51,6 @@
 #include "Common/PlayerAccount.h"
 #include "Common/CmnMisc.h"
 #include "Common/DecompExtended.h"
-#include "Common/Universe.h"
 #include "Resources/StringIDs.h"
 #include "Common/FLIDMaker.h"
 
@@ -87,11 +86,6 @@ namespace
     // [MainMenu] version_format_ids.
     int s_VersionFormatIDs = IDS_VERSION_FORMAT;
 
-    // [MainMenu] intro_bases (0 = as many as universe.ini has) and new_intro_each_visit.
-    constexpr int DEFAULT_INTRO_BASE_COUNT = 3;
-    int s_IntroBaseCount = DEFAULT_INTRO_BASE_COUNT;
-    bool s_NewIntroEachVisit = true;
-
     const DecompExtended::Key MAIN_MENU_KEYS[] = {
         DecompExtended::Bool("MainMenu", "show_single_player_buttons",
                            &s_ShowSinglePlayerButtons, true, DecompExtended::SIDE_CLIENT,
@@ -105,65 +99,27 @@ namespace
                           "String ID of the version text in the main menu and server list. Text "
                           "needs two %d, for the major and the minor version number.")
             .Range(0.0, 1048575.0),
-        DecompExtended::Int("MainMenu", "intro_bases", &s_IntroBaseCount, DEFAULT_INTRO_BASE_COUNT,
-                          DecompExtended::SIDE_CLIENT, "bases",
-                          "Number of scenes from which the main menu chooses one at random: "
-                          "Intro1_Base, Intro2_Base and so on in universe.ini. 0: all of them, up "
-                          "to the first missing number.")
-            .Range(0.0, 99.0),
-        DecompExtended::Bool("MainMenu", "new_intro_each_visit", &s_NewIntroEachVisit, true,
-                           DecompExtended::SIDE_CLIENT,
-                           "Main menu shows a new random scene each time the player returns to "
-                           "it. false: always the scene from the start of the game, as in the "
-                           "original."),
     };
 
     DecompExtended::Registration s_MainMenuKeysRegistration(MAIN_MENU_KEYS);
 
-    // Returns N of IntroN_Base. The pick at startup counts only with three bases and
-    // new_intro_each_visit off.
-    int PickIntroBaseNumber()
+    // One of the bases of intro.ini at random, NO_BASE_ID without any.
+    UniverseBaseID PickIntroBase()
     {
-        static int s_PickedNumber = 0;
+        static UniverseBaseID s_PickedBaseID = NO_BASE_ID;
 
-        const int startupPick = GetIntroConfigState()->IntroBasePick;
-        if (s_IntroBaseCount == DEFAULT_INTRO_BASE_COUNT && !s_NewIntroEachVisit)
-            return (startupPick == 1 || startupPick == 2) ? startupPick + 1 : 1;
-
-        if (s_PickedNumber != 0 && !s_NewIntroEachVisit)
-            return s_PickedNumber;
-
-        int count = s_IntroBaseCount;
-        if (count == 0)
-        {
-            char nickname[0x20];
-            for (;;)
-            {
-                FormatToBuffer(nickname, "Intro%d_Base", count + 1);
-                if (Universe::GetBaseID(nickname) == NO_BASE_ID)
-                    break;
-                ++count;
-            }
-        }
-        if (count <= 0)
-            count = 1;
-
-        s_PickedNumber = (rand() * count) / (RAND_MAX + 1) + 1;
-        return s_PickedNumber;
+        const IntroConfigState* const config = GetIntroConfigState();
+        if (config->IntroBases.empty())
+            return NO_BASE_ID;
+        if (s_PickedBaseID == NO_BASE_ID || config->RandomIntroOnMenuVisit)
+            s_PickedBaseID = config->IntroBases[(rand() * config->IntroBases.size()) / (RAND_MAX + 1)];
+        return s_PickedBaseID;
     }
 
     IntroMode s_IntroModeRequest = INTRO_MODE_NONE;
     IntroMode s_IntroModeLatch = INTRO_MODE_NONE;
 
     bool s_ServerSelectActive = false;
-
-    // 0 when the base does not exist.
-    UniverseBaseID PickIntroBase()
-    {
-        char baseNickname[0x20];
-        FormatToBuffer(baseNickname, "Intro%d_Base", PickIntroBaseNumber());
-        return Universe::GetBaseID(baseNickname);
-    }
 
     // LoadLocationBase reads the no-server-notify flag, so it is cleared last.
     void LeaveIntroBase()
@@ -554,7 +510,9 @@ void MenuNavState::EnterIntroBase(UniverseBaseID baseID)
     SetFadeTarget(0.0f, 1.0f / GetFadeDuration());
     g_GFScriptManager.RegisterEvents();
     ResetClientLocationController();
-    EnterClientLocationBase(baseID);
+    // Without an intro base the menu is drawn on black.
+    if (baseID != NO_BASE_ID)
+        EnterClientLocationBase(baseID);
     CNavBar::DestroyBar();
 }
 
