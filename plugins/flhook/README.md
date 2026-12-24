@@ -20,7 +20,9 @@ writes a notice about this to its console and the log at every start.
   save of the file keeps the unreadable one as `<file>.unreadable`.
 - Its console window opens as in HD Edition. `"consoleWindow": false` in the `general` section of
   `FLHook.json` keeps it closed. Each console line also goes to the server's log
-  (`FLSpew.txt`, `Plugin flhook: <line>`).
+  (`FLSpew.txt`, `Plugin flhook: <line>`). Closing the window or Ctrl+C in it shuts the server down like
+  its main window. Windows ends the process after five seconds, so close the main window of a full
+  server.
 - Chat: FLHook gets every chat line before the server (`SUBMIT_CHAT`), runs its user commands (`/help`
   lists them) and those of its plugins, echoes commands, and reformats or drops messages to a player
   (`CHAT_DELIVER`; `/ignore`, `/set chatfont`). The server's own commands (`/invite`, `/join`,
