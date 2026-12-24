@@ -118,12 +118,9 @@ public:
 private:
     struct Entry
     {
-        EffectCompanion Companion;
+        OwnedEffectCompanion Companion;
 
         explicit Entry(EffectCompanion const& source);
-        ~Entry() { Companion.Clear(); }
-        Entry(Entry const&) = delete;
-        Entry& operator=(Entry const&) = delete;
     };
 
     std::list<Entry> m_Entries;
