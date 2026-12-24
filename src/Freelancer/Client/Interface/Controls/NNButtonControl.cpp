@@ -600,11 +600,8 @@ intptr_t CNNButtonControl::SetProperty(int msg, uintptr_t value, uintptr_t extra
     case WIN_PROP_LIT:
         Selected = value != 0;
         return 0;
-    case WIN_NOTIFY_HIGHLIGHT:
-        m_Highlighted = true;
-        return 0;
-    case WIN_NOTIFY_UNHIGHLIGHT:
-        m_Highlighted = false;
+    case WIN_PROP_HIGHLIGHTED:
+        m_Highlighted = value != 0;
         return 0;
     case BUTTON_PROP_GET_COMMAND:
         *reinterpret_cast<int*>(value) = m_CommandID;

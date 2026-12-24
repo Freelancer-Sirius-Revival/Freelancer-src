@@ -135,6 +135,7 @@ enum WinSharedProperty
     // Closes a NeuroNet panel without a call of its close callback.
     WIN_PROP_CLOSE_FROM_OUTSIDE = 0x4e,
     WIN_PROP_BLINK = 0x51,         // value != 0
+    WIN_PROP_HIGHLIGHTED = 0x52,   // value != 0 shows the look under the mouse
 };
 
 // Sent by a control to its parent, see CWinControl::OnControlNotify.
@@ -306,10 +307,7 @@ public:
     }
 
     // Buttons and wire boxes. Highlighted is the look under the mouse.
-    void SetHighlighted(bool highlighted)
-    {
-        SetProperty(highlighted ? WIN_NOTIFY_HIGHLIGHT : WIN_NOTIFY_UNHIGHLIGHT, 0, 0);
-    }
+    void SetHighlighted(bool highlighted) { SetProperty(WIN_PROP_HIGHLIGHTED, highlighted, 0); }
     void SetDrawInactive(bool draw) { SetProperty(WIN_PROP_DRAW_INACTIVE, draw, 0); }
 
     // Buttons.

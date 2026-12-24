@@ -57,7 +57,7 @@ public:
 
 protected:
     int m_ToolTip2IDs;               // "tooltip2": tool tip of the second state, only for toggle buttons
-    bool m_Highlighted;     // between WIN_NOTIFY_HIGHLIGHT and WIN_NOTIFY_UNHIGHLIGHT
+    bool m_Highlighted;     // see SetHighlighted
     bool m_HoldsMouse;      // pressed
     bool m_DoubleClicked;   // the press was a double click
     bool m_ActionButton;    // ini key "action_button"

@@ -62,7 +62,7 @@ protected:
     Matrix m_WireOrientation;
     Vector m_WireCenter;
     bool m_Hovered;
-    bool m_Highlighted;              // between WIN_NOTIFY_HIGHLIGHT and WIN_NOTIFY_UNHIGHLIGHT
+    bool m_Highlighted;              // see SetHighlighted
     bool m_Pressed;                  // and the mouse is over the box: yellow
     bool m_Lit;
     bool m_AlwaysWhite;

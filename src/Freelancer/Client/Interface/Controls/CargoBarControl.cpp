@@ -406,9 +406,6 @@ intptr_t CCargoBarControl::SetProperty(int msg, uintptr_t value, uintptr_t extra
     case WIN_PROP_RENDER_FLAGS:
         m_Border = (value & RENDER_FLAGS_HIGH_WORD) == 0;
         break;
-    case WIN_NOTIFY_HIGHLIGHT:
-    case WIN_NOTIFY_UNHIGHLIGHT:
-        break;
     case BAR_PROP_COLOUR:
         m_Color = UnpackRGBA((unsigned long)value);
         break;
