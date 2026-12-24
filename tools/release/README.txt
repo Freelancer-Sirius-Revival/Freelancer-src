@@ -26,10 +26,10 @@ both set a value, the one in EXE takes precedence. The [Developer] section in
 EXE\freelancer.ini is active. Uncomment only the switches you want and restart the game.
 
 Plugins
-In single player, a line typed into the chat is a command of the console; help lists them. FLHook
-for the dedicated server is off. To turn it on, write in EXE\decomp_extended.ini, section [Plugins]:
-   server = flhook
-plugins\flhook\README.md describes its commands and settings.
+In single player, a line typed into the chat is a command of the console; help lists them. The
+dedicated server starts with FLHook, which has its own settings file EXE\FLHook.json.
+plugins\flhook\README.md describes its commands and settings. Both can be turned off in
+EXE\decomp_extended.ini, section [Plugins].
 
 Documentation
 The docs folder includes the settings reference, developer switches and lists of fixes.

@@ -17,13 +17,14 @@ You need Windows 11 and an installed copy of Freelancer.
   - Scrolling the key map, the mission board and the objectives on the nav map works as it should.
 - **Broken mod data no longer crashes the game.** Missing entries, wrong values and damaged models, textures, sounds and scenes
   are skipped, and the log names the line or the file.
-- **Plugins.** The game and the server can load plugins. HD Edition's single player console comes with the game and is on by
-  default.
-- **FLHook.** HD Edition's FLHook runs on the decomp's server, with 15 of its plugins, among them bounties, duels, bank, mail, marks and
-  repair on docking. Off by default: `[Plugins] server = flhook`.
+- **Single player console and FLHook.** HD Edition's console for single player and its FLHook for the server are now part of the
+  decomp, both as plugins and on by default. FLHook has 15 plugins, among them bounties, duels, a bank, mail, marks and repair on docking.
 
 ### For server operators
 
+- FLServer starts with FLHook and the settings of HD Edition. Players notice that a ship takes and causes no damage in the first
+  4 seconds after a launch, that FLHook writes the death messages, and that the server kicks after 2 hours in a base or 10 minutes in
+  the character menu. The settings are in `FLHook.json`; `[Plugins] server =` in `decomp_extended.ini` turns FLHook off.
 - The crash addresses that the community has collected over the years (169 entries) were checked one by one; each has a row that says
   what the decomp does there.
 - The server refuses damaged or impossible packets, also those of a modified client.
