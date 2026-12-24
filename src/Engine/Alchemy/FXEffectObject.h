@@ -33,9 +33,9 @@ namespace AlchemyImpl
         Genresult DACOM_API GetTransform(unsigned long slot, Transform** out) override;
         Genresult DACOM_API SetAge(float age) override;
         Genresult DACOM_API SetOuterTime(float outerTime) override;
-        Genresult DACOM_API ComposeTransforms(void* deltaBits) override;
-        Genresult DACOM_API Update(void* deltaBits) override;
-        Genresult DACOM_API Draw(void* cookie) override;
+        Genresult DACOM_API ComposeTransforms(float dt) override;
+        Genresult DACOM_API Update(float dt) override;
+        Genresult DACOM_API Draw(ICamera* camera) override;
         // *out is null and the result GR_GENERIC when no node has the ID.
         Genresult DACOM_API FindNodeByID(void* idRaw, void** out) override;
         Genresult DACOM_API IsFinished(unsigned long nodeClasses) override;
@@ -57,8 +57,8 @@ namespace AlchemyImpl
         // WalkNodes calls the method on every node, WalkNodesAlchemy on every root node that is not
         // dead.
         Genresult WalkNodes(Genresult (DACOM_API IGenericFx::*method)(float), float value);
-        Genresult WalkNodesAlchemy(Genresult (DACOM_API IAlchemy::*method)(void*, IDAComponent*),
-                                   void* value);
+        template <class T>
+        Genresult WalkNodesAlchemy(Genresult (DACOM_API IAlchemy::*method)(T, IDAComponent*), T value);
 
         static bool MatchesNodeClass(IDAComponent* node, unsigned long nodeClasses);
 

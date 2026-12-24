@@ -175,6 +175,10 @@ void LightGridRebuild()
         record.Ix = (int)light->GetPosition().x;
         record.Iz = (int)light->GetPosition().z;
         record.Range = (int)light->GetD3d().Range;
+        // No cell is small enough for a range of 0: LightGridInsert can divide until all nodes are
+        // used. The light of a gun flash ends with such a range.
+        if (record.Range < 1)
+            continue;
         LightGridInsert(&s_LightGridRoot, record);
     }
 }

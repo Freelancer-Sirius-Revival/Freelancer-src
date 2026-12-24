@@ -4,7 +4,6 @@
 
 #include "Shared.h"
 #include "GenericFXObjectBase.h"
-#include "Decomp/BitCast.h"
 
 #include <algorithm>
 #include <cfloat>
@@ -81,12 +80,12 @@ namespace AlchemyImpl
 
         // Composes the world transforms of node, its next siblings and everything below them.
         // Retail: 0x06201620
-        void PropagateNodeChainTransform(IDAComponent* node, void* deltaBits)
+        void PropagateNodeChainTransform(IDAComponent* node, float dt)
         {
             while (node != nullptr)
             {
                 IGenericFx* const fx = AsFXNode(node);
-                fx->ComposeNodeTransform(deltaBits, &s_NodeWalkXform);
+                fx->ComposeNodeTransform(dt, &s_NodeWalkXform);
                 IDAComponent* const child = fx->GetFirstChild();
                 if (child != nullptr)
                 {
@@ -94,7 +93,7 @@ namespace AlchemyImpl
                     fx->GetNodeTransform(FX_TRANSFORM_WORLD, &world);
                     Transform saved = s_NodeWalkXform;
                     s_NodeWalkXform = *world;
-                    PropagateNodeChainTransform(child, deltaBits);
+                    PropagateNodeChainTransform(child, dt);
                     s_NodeWalkXform = saved;
                 }
                 node = fx->GetNextSibling();
@@ -103,14 +102,13 @@ namespace AlchemyImpl
     } // namespace
 
     // Updates node, its next siblings and everything below them. A node whose life is over is
-    // detached with its children instead. deltaBits holds the frame time as the bits of a float.
+    // detached with its children instead.
     // Retail: 0x06201810
-    void CAlchemy::WalkNodeChainFlagDispatch(void* deltaBits, IDAComponent* node)
+    void CAlchemy::WalkNodeChainFlagDispatch(float dt, IDAComponent* node)
     {
         while (node != nullptr)
         {
             IDAComponent* next = CallGetNextSibling(node);
-            float dt = BitCast<float>(deltaBits);
             AsFXNode(node)->UpdateNode(dt);
             unsigned long flag = 0;
             AsFXNode(node)->GetNodeFlags(&flag);
@@ -122,7 +120,7 @@ namespace AlchemyImpl
             {
                 IDAComponent* child = CallGetFirstChild(node);
                 if (child != nullptr)
-                    WalkNodeChainFlagDispatch(deltaBits, child);
+                    WalkNodeChainFlagDispatch(dt, child);
             }
             node = next;
         }
@@ -270,7 +268,7 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x062016c0
-    Genresult DACOM_API CAlchemy::ComposeNodeTransforms(void* deltaBits, IDAComponent* startNode)
+    Genresult DACOM_API CAlchemy::ComposeNodeTransforms(float dt, IDAComponent* startNode)
     {
         // s_NodeWalkXform keeps the transform of the start node afterwards.
         IDAComponent* start = startNode;
@@ -278,16 +276,16 @@ namespace AlchemyImpl
             start = g_RootNode;
         TransformSetIdentity(s_NodeWalkXform);
         IGenericFx* const startFX = AsFXNode(start);
-        startFX->ComposeNodeTransform(deltaBits, &s_NodeWalkXform);
+        startFX->ComposeNodeTransform(dt, &s_NodeWalkXform);
         Transform* world = nullptr;
         startFX->GetNodeTransform(FX_TRANSFORM_WORLD, &world);
         s_NodeWalkXform = *world;
-        PropagateNodeChainTransform(startFX->GetFirstChild(), deltaBits);
+        PropagateNodeChainTransform(startFX->GetFirstChild(), dt);
         return GR_OK;
     }
 
     // Retail: 0x06201870
-    Genresult DACOM_API CAlchemy::UpdateNodes(void* deltaBits, IDAComponent* startNode)
+    Genresult DACOM_API CAlchemy::UpdateNodes(float dt, IDAComponent* startNode)
     {
         IDAComponent* start = startNode;
         if (start == nullptr)
@@ -295,7 +293,6 @@ namespace AlchemyImpl
         if (start == nullptr)
             return GR_OK;
 
-        float dt = BitCast<float>(deltaBits);
         AsFXNode(start)->UpdateNode(dt);
         unsigned long flag = 0;
         AsFXNode(start)->GetNodeFlags(&flag);
@@ -306,19 +303,19 @@ namespace AlchemyImpl
         }
         IDAComponent* child = CallGetFirstChild(start);
         if (child != nullptr)
-            WalkNodeChainFlagDispatch(deltaBits, child);
+            WalkNodeChainFlagDispatch(dt, child);
         return GR_OK;
     }
 
     // Retail: 0x06201910
-    Genresult DACOM_API CAlchemy::DrawNodes(void* cookie, IDAComponent* startNode)
+    Genresult DACOM_API CAlchemy::DrawNodes(ICamera* camera, IDAComponent* startNode)
     {
         if (!g_InDraw)
         {
             FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, MSG_DRAW_WITHOUT_BEGIN);
             return GR_GENERIC;
         }
-        g_DrawCookie = static_cast<ICamera*>(cookie);
+        g_DrawCookie = camera;
         IDAComponent* start = startNode;
         if (start == nullptr)
             start = g_RootNode;

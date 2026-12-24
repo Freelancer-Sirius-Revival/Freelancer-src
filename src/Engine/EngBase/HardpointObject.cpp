@@ -98,7 +98,11 @@ int DACOM_API CHardpointObject::CreateArchetype(ArchetypeIndex archetype, IFileS
     const int outerFind = fileSystem->FindFirst(NAME_STAR,
                                      &outer);
     if (outerFind == (int)NO_FILE_HANDLE)
+    {
+        // The folder is empty. The next component reads from the parent folder.
+        fileSystem->OpenNode(NAME_PARENT_DOT);
         return 0;
+    }
 
     bool found = false;
     do

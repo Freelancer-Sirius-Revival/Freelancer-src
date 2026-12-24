@@ -1886,7 +1886,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
     float shieldFraction = 0.0f;
     if (simple != nullptr)
     {
-        health = simple->GetRelativeHealth();
+        health = (float)simple->GetRelativeHealth();
         if (IsObjectClass(simple, CObject::CLASS_EQ_OBJ))
         {
             float shieldMax = 0.0f;

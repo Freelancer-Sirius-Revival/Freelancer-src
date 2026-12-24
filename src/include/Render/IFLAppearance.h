@@ -8,6 +8,8 @@
 #include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"
 
+struct ICamera;
+
 struct IFLAppearance : IDAComponent
 {
     // The override material decides what value is: EnvMap takes a texture name, which must stay
@@ -20,14 +22,14 @@ struct IFLAppearance : IDAComponent
     virtual Genresult DACOM_API SetDirectionalLightEnabled(bool flag) = 0;
     // The material belongs to the appearance.
     virtual Genresult DACOM_API GetOverrideMaterial(unsigned long index, void** out) = 0;
-    virtual Genresult DACOM_API DrawBackdrop(void* camera, InstanceIndex extra) = 0;
-    virtual Genresult DACOM_API DrawStarsphere(void* camera, InstanceIndex extra) = 0;
-    virtual Genresult DACOM_API DrawFadingShadows(void* camera, void* instances,
+    virtual Genresult DACOM_API DrawBackdrop(ICamera* camera, InstanceIndex extra) = 0;
+    virtual Genresult DACOM_API DrawStarsphere(ICamera* camera, InstanceIndex extra) = 0;
+    virtual Genresult DACOM_API DrawFadingShadows(ICamera* camera, void* instances,
                                                   void* instanceCount, void* unused) = 0;
-    virtual Genresult DACOM_API DrawFixedShadows(void* camera, void* instances, void* instanceCount,
+    virtual Genresult DACOM_API DrawFixedShadows(ICamera* camera, void* instances, void* instanceCount,
                                                  void* unused) = 0;
     // outCount receives submissions, indices and vertices. It is unchanged when the override
     // material is missing.
-    virtual Genresult DACOM_API CountVisibleGeometry(void* camera, InstanceIndex instance,
+    virtual Genresult DACOM_API CountVisibleGeometry(ICamera* camera, InstanceIndex instance,
                                                      void* outCount) = 0;
 };

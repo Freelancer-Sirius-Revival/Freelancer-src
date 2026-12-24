@@ -25,7 +25,7 @@ namespace AlchemyImpl
     public:
         CFXParticleAppearance();
 
-        Genresult DACOM_API ComposeNodeTransform(void* deltaBits, const Transform* parent) override;
+        Genresult DACOM_API ComposeNodeTransform(float dt, const Transform* parent) override;
         Genresult DACOM_API UpdateNode(float dt) override;
         Genresult DACOM_API SetNodeOuterTime(float outerTime) override;
         Genresult DACOM_API SetNodeLODInput(float lodInput) override;

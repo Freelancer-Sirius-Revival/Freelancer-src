@@ -66,7 +66,7 @@ namespace AlchemyImpl
 
         IDAComponent* FindInterface(const char* iid);
 
-        Genresult DACOM_API ComposeNodeTransform(void* deltaBits, const Transform* parent) override;
+        Genresult DACOM_API ComposeNodeTransform(float dt, const Transform* parent) override;
         Genresult DACOM_API UpdateNode(float dt) override;
         Genresult DACOM_API DrawOrEnqueue() override { return GR_OK; }
         Genresult DACOM_API IsNodeDead() override

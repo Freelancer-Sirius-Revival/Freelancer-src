@@ -1265,7 +1265,7 @@ int CClientShipGameobj::JettisonCargo(unsigned short equipID, int count, int sou
     if (cargo == nullptr)
         return 0;
     cargo->RemoveFromStack((unsigned)count);
-    float const bayTime = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->OpenBay();
+    float const bayTime = (float)ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->OpenBay();
     ++m_BayCloseCount;
     m_BayCloseTimer = (float)(
         ((double)bayTime + CShip::JETTISON_CLEARANCE_TIME) + m_BayCloseTimer);

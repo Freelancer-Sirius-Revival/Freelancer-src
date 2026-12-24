@@ -702,8 +702,8 @@ namespace
             return false;
         }
 
-        float const width = m_Shape->PixelW;
-        float const height = m_Shape->PixelH;
+        float const width = (float)m_Shape->PixelW;
+        float const height = (float)m_Shape->PixelH;
         float const sine = sinf(m_Angle) * m_Scale * surfaceScale;
         float const cosine = cosf(m_Angle) * m_Scale * surfaceScale;
 

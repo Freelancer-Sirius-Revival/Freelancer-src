@@ -92,21 +92,21 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x0621f6d0
-    Genresult DACOM_API CFXEffectObject::ComposeTransforms(void* deltaBits)
+    Genresult DACOM_API CFXEffectObject::ComposeTransforms(float dt)
     {
-        return WalkNodesAlchemy(&IAlchemy::ComposeNodeTransforms, deltaBits);
+        return WalkNodesAlchemy(&IAlchemy::ComposeNodeTransforms, dt);
     }
 
     // Retail: 0x0621f730
-    Genresult DACOM_API CFXEffectObject::Update(void* deltaBits)
+    Genresult DACOM_API CFXEffectObject::Update(float dt)
     {
-        return WalkNodesAlchemy(&IAlchemy::UpdateNodes, deltaBits);
+        return WalkNodesAlchemy(&IAlchemy::UpdateNodes, dt);
     }
 
     // Retail: 0x0621f790
-    Genresult DACOM_API CFXEffectObject::Draw(void* cookie)
+    Genresult DACOM_API CFXEffectObject::Draw(ICamera* camera)
     {
-        return WalkNodesAlchemy(&IAlchemy::DrawNodes, cookie);
+        return WalkNodesAlchemy(&IAlchemy::DrawNodes, camera);
     }
 
     // Retail: 0x0621fa40
@@ -186,8 +186,9 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    template <class T>
     Genresult CFXEffectObject::WalkNodesAlchemy(
-        Genresult (DACOM_API IAlchemy::*method)(void*, IDAComponent*), void* value)
+        Genresult (DACOM_API IAlchemy::*method)(T, IDAComponent*), T value)
     {
         Genresult result = GR_OK;
         for (long index = 0; index < m_RootNodeCount; ++index)

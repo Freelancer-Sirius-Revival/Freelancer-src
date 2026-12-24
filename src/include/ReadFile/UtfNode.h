@@ -1,4 +1,4 @@
-// Reads the leaves of a UTF node, or the files of a folder, with one call each.
+// Reads and writes the leaves of a UTF node, or the files of a folder, with one call each.
 //
 // Retail: each engine DLL has its own copies of these functions.
 
@@ -23,6 +23,24 @@ inline bool ReadUtfNode(IFileSystem* fs, const char* name, void* out, unsigned l
         return false;
     unsigned long got = 0;
     const bool ok = fs->Read(handle, out, size, &got, 0) != 0 && got == size;
+    fs->CloseFile(handle);
+    return ok;
+}
+
+// Replaces the leaf. False when it is not written completely.
+// Retail: 0x066006d0 (Deformable2), 0x06eb3900 (Shading), 0x066f3160 (flmaterials, 4 bytes)
+inline bool WriteUtfNode(IFileSystem* fs, const char* name, const void* data, unsigned long size)
+{
+    FileSystemDesc desc;
+    desc.Init(name, "FileSystem");
+    desc.Implementation = "UTF";
+    desc.Access = GENERIC_READ | GENERIC_WRITE;
+    desc.Creation = CREATE_ALWAYS;
+    const unsigned long handle = (unsigned long)fs->OpenByDesc(&desc);
+    if (handle == NO_FILE_HANDLE)
+        return false;
+    unsigned long written = 0;
+    const bool ok = fs->Write(handle, data, size, &written, nullptr) != 0 && written == size;
     fs->CloseFile(handle);
     return ok;
 }

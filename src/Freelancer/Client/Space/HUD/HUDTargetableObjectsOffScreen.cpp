@@ -377,7 +377,7 @@ void CHUDTargetableObjects::DrawOffScreenTargetBars(IObjRW* object, Transform co
     float shieldFraction = 0.0f;
     if (healthObject != nullptr)
     {
-        health = static_cast<CSimple const*>(healthObject)->GetRelativeHealth();
+        health = (float)static_cast<CSimple const*>(healthObject)->GetRelativeHealth();
         if (IsObjectClass(healthObject, CObject::CLASS_EQ_OBJ))
         {
             float shieldMax = 0.0f;

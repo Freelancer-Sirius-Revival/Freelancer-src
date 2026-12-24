@@ -73,7 +73,7 @@ namespace
 
 // The depth states stay set.
 // Retail: 0x0059efa0
-void CClientMeshHolder::SubmitWin3DEngineInstance(void* archAnchor, bool depthTested,
+void CClientMeshHolder::SubmitWin3DEngineInstance(ICamera* camera, bool depthTested,
                                                   float scale, unsigned long flags)
 {
     ApplyDepthStates(GetPipe(), depthTested);
@@ -89,11 +89,11 @@ void CClientMeshHolder::SubmitWin3DEngineInstance(void* archAnchor, bool depthTe
         slotFlags |= DRAW_ROTATE_OFFSET | DRAW_CONJUGATE;
     }
 
-    DALib::g_Renderer->RenderInstance(archAnchor, EngineInstance, 1.0f, slotFlags, xform, nullptr);
+    DALib::g_Renderer->RenderInstance(camera, EngineInstance, 1.0f, slotFlags, xform, nullptr);
 }
 
 // Retail: 0x00434310
-void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInstance,
+void SubmitWin3DTintedEngineInstance(ICamera* camera, InstanceIndex engineInstance,
                                      unsigned char materialSelector, unsigned long flags,
                                      ColorRGBA8 const& colour, bool depthTested,
                                      float scale)
@@ -143,13 +143,13 @@ void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInsta
         slotFlags |= DRAW_ROTATE_OFFSET | DRAW_CONJUGATE;
     }
 
-    DALib::g_Renderer->RenderInstance(archAnchor, engineInstance, 1.0f, slotFlags, xform, material);
+    DALib::g_Renderer->RenderInstance(camera, engineInstance, 1.0f, slotFlags, xform, material);
     pipe->SetRenderState(D3DRS_ZFUNC, savedDepthFunc);
     pipe->SetRenderState(D3DRS_ZWRITEENABLE, savedZWrite);
 }
 
 // Retail: 0x00434630
-void SubmitWin3DTintedEngineInstanceWrapped(void* archAnchor, InstanceIndex engineInstance,
+void SubmitWin3DTintedEngineInstanceWrapped(ICamera* camera, InstanceIndex engineInstance,
                                             bool drawChildren,
                                             ColorRGBA8 const& colour,
                                             bool depthTested, float scale,
@@ -159,12 +159,12 @@ void SubmitWin3DTintedEngineInstanceWrapped(void* archAnchor, InstanceIndex engi
     unsigned long orFlags = flags | DRAW_NO_VERTEX_COPY | 0x200;
     if (!drawChildren)
         orFlags |= DRAW_NO_CHILDREN;
-    SubmitWin3DTintedEngineInstance(archAnchor, engineInstance, WIRE_MATERIAL, orFlags, colour,
+    SubmitWin3DTintedEngineInstance(camera, engineInstance, WIRE_MATERIAL, orFlags, colour,
                                     depthTested, scale);
 }
 
 // Retail: 0x00433f40
-int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance, bool drawChildren,
+int SubmitWin3DMaterialEngineInstance(ICamera* camera, InstanceIndex engineInstance, bool drawChildren,
                                       ColorRGBA8 const& colour,
                                       bool depthTested, float scale,
                                       bool useColorizeTexture, unsigned long flags)
@@ -227,7 +227,7 @@ int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance
 
 // The black mesh writes the depth that hides wires behind it.
 // Retail: 0x00434670
-void SubmitWin3DOutlinedEngineInstance(void* camera, InstanceIndex engineInstance,
+void SubmitWin3DOutlinedEngineInstance(ICamera* camera, InstanceIndex engineInstance,
                                        bool drawChildren, ColorRGBA8 const& colour,
                                        float scale, unsigned long flags)
 {

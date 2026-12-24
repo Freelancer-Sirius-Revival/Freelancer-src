@@ -1180,12 +1180,12 @@ void IClientImpl::SendServerDamageObject(unsigned int /*clientID*/, unsigned int
             ArchGroup* const group = eq->GetArchGroups().FindByID(id);
             if (group != nullptr)
             {
-                SetPlayerCollisionGroupHealth(id, group->GetRelativeHealth());
+                SetPlayerCollisionGroupHealth(id, (float)group->GetRelativeHealth());
             }
         }
         else if (id == SUBOBJ_ID_ROOT)
         {
-            SetPlayerHealthScale(eq->GetRelativeHealth());
+            SetPlayerHealthScale((float)eq->GetRelativeHealth());
         }
     }
 }

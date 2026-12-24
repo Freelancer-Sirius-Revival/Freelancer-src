@@ -349,7 +349,7 @@ namespace AlchemyImpl
 
     // Starts the death effect of every particle whose life is over.
     // Retail: 0x0622fcf0
-    Genresult DACOM_API CFXParticleAppearance::ComposeNodeTransform(void* deltaBits,
+    Genresult DACOM_API CFXParticleAppearance::ComposeNodeTransform(float dt,
                                                                    const Transform* parent)
     {
         if (ParticleProps()->GetDeathName().Length != 0)
@@ -383,7 +383,7 @@ namespace AlchemyImpl
                 record = record->Next;
             }
         }
-        return CGenericFXObjectBase::ComposeNodeTransform(deltaBits, parent);
+        return CGenericFXObjectBase::ComposeNodeTransform(dt, parent);
     }
     void CFXParticleAppearance::SetChildValue(Genresult (DACOM_API IFxEffect::*method)(float), float value)
     {

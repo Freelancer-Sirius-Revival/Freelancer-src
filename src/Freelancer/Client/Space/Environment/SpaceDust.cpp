@@ -135,7 +135,7 @@ namespace
                 }
                 if (particles == 0)
                     particles = DEFAULT_ZONE_DUST_PARTICLES;
-                blend = zone->GetImmersion(dustPos);
+                blend = (float)zone->GetImmersion(dustPos);
             }
         }
 

@@ -4,7 +4,6 @@
 #include "AlDrawContext.h"
 
 #include "Shared.h"
-#include "Decomp/BitCast.h"
 #include "X86Math/X86Math.h"
 
 #include <cstdint>
@@ -249,7 +248,6 @@ namespace AlchemyImpl
             m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
         ApplyFieldsToPool(this, false);
 
-        const unsigned long dtBits = BitCast<unsigned long>(dt);
         PooledParticle* particle = m_InstanceListHead;
         while (particle != nullptr)
         {
@@ -258,7 +256,7 @@ namespace AlchemyImpl
             {
                 particle->Pos += particle->Vel * dt;
                 IFxMesh* const particleMesh = static_cast<PooledMeshParticle*>(particle)->Mesh;
-                particleMesh->Update(reinterpret_cast<void*>((std::uintptr_t)dtBits));
+                particleMesh->Update(dt);
                 particle = particle->Next;
             }
             else
@@ -275,10 +273,10 @@ namespace AlchemyImpl
 
     // A mesh keeps its own orientation unless MeshApp_UseParticleTransform is set.
     // Retail: 0x06225240
-    Genresult DACOM_API CFXMeshAppearance::ComposeNodeTransform(void* deltaBits,
+    Genresult DACOM_API CFXMeshAppearance::ComposeNodeTransform(float dt,
                                                                 const Transform* parent)
     {
-        const Genresult result = CGenericFXObjectBase::ComposeNodeTransform(deltaBits, parent);
+        const Genresult result = CGenericFXObjectBase::ComposeNodeTransform(dt, parent);
         if (result != GR_OK)
             return result;
 

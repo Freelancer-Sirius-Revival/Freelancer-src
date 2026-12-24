@@ -243,9 +243,8 @@ namespace AlchemyImpl
     {
         // The new node shares the property set of this one.
         virtual Genresult DACOM_API CloneNode(IDAComponent** out) = 0;
-        // deltaBits is not used.
-        virtual Genresult DACOM_API ComposeNodeTransform(void* deltaBits,
-                                                         const Transform* parent) = 0;
+        // dt is not used.
+        virtual Genresult DACOM_API ComposeNodeTransform(float dt, const Transform* parent) = 0;
         virtual Genresult DACOM_API UpdateNode(float dt) = 0;
         virtual Genresult DACOM_API DrawOrEnqueue() = 0;
         // Only the low byte of the result counts.

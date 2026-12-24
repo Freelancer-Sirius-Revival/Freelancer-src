@@ -404,8 +404,7 @@ public:
 
     // The result is valid until DestroyScript removes the playback.
     AnimPlayback* FindPlayback(unsigned long playbackID);
-    unsigned long BindAndInsertChannel(CTypedChannel* typed, const ChannelBinding* binding, long mixerKey,
-                                       bool freeOnRefusal);
+    unsigned long BindAndInsertChannel(CTypedChannel* typed, const ChannelBinding* binding, long mixerKey);
     // The channel whose pointer is key, or null.
     CTypedChannel* FindTypedChannel(unsigned long key);
 };

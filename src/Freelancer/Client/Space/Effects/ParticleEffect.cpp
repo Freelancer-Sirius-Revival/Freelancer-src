@@ -26,7 +26,6 @@
 #include "Common/Csys.h"
 #include "DACOM/DACOM.h"
 #include "SoundManager/SoundManager.h"
-#include "Decomp/BitCast.h"
 #include "X86Math/X86Math.h"
 
 #include <algorithm>
@@ -416,9 +415,8 @@ bool CParticleEffect::TickDraw(float dt, CSpaceCamera* cam)
     SetLOD(m_LOD);
     IFxEffect* const fx = m_FXEffect;
     fx->SetTransform(0, &world);
-    fx->ComposeTransforms(nullptr);
-    // Update takes the bits of the float as a pointer.
-    fx->Update(BitCast<void*>(dt));
+    fx->ComposeTransforms(0.0f);
+    fx->Update(dt);
     return true;
 }
 

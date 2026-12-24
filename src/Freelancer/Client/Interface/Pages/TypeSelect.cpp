@@ -119,7 +119,7 @@ namespace
 // Each button arrives 0.1 later than the one above it.
 void CTypeSelect::PlaceColumnButton(unsigned index)
 {
-    float const slide = (6 - (int)index) * 0.1f + m_AnimTime;
+    float const slide = (float)((6 - (int)index) * 0.1f + m_AnimTime);
     bool const resting = slide - COLUMN_REST_DISTANCE > SLIDE_X;
     Vector const position = {resting ? SLIDE_X : slide - COLUMN_REST_DISTANCE,
                              COLUMN_TOP_Y - index * COLUMN_STEP_Y, COLUMN_Z};

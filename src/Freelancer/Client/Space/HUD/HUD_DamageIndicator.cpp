@@ -13,6 +13,7 @@
 #include "Core/FrameTimer.h"
 #include "Common/Mouse.h"
 #include "Interface/Controls/UIPulse.h"
+#include "Space/Cameras/SpaceCamera.h"
 #include "Space/PlayerBehavior.h"
 #include "Interface/Win3D.h"
 #include "Math/Math3D.h"

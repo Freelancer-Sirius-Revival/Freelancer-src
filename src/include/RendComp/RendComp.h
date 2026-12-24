@@ -35,11 +35,11 @@ struct IRenderer2 : IDAComponent
 {
 
     // lod is a distance.
-    virtual int DACOM_API QueryGeometry(ArchetypeIndex id, float lod, void* queryMode, void* flags,
+    virtual int DACOM_API QueryGeometry(ArchetypeIndex id, float lod, int queryMode, unsigned long flags,
                                         void* unusedA, int* out, void* unusedB) = 0;
     virtual int DACOM_API GetBounds(ArchetypeIndex id, float lod, float* out) = 0;
     virtual int DACOM_API GetCentroid(ArchetypeIndex id, float lod, void* out) = 0;
-    virtual int DACOM_API RenderInstance(void* camera, InstanceIndex inst, float threshold, unsigned long flags,
+    virtual int DACOM_API RenderInstance(ICamera* camera, InstanceIndex inst, float threshold, unsigned long flags,
                                 const Transform* xform, void* extra) = 0;
     virtual int DACOM_API GetInstanceLODCount(InstanceIndex inst, int* out) = 0;
     virtual int DACOM_API GetInstanceCurrentLOD(InstanceIndex inst, int* out) = 0;
@@ -57,13 +57,13 @@ struct IRenderer2 : IDAComponent
     virtual int DACOM_API SetInstanceLODRange(InstanceIndex inst, int index, float nearDistance,
                                               float farDistance) = 0;
     // lodIndex is the number of the level.
-    virtual int DACOM_API QueryGeometryAtLOD(ArchetypeIndex id, void* lodIndex, void* queryMode,
-                                             void* flags, void* unusedA, int* out, void* unusedB) = 0;
+    virtual int DACOM_API QueryGeometryAtLOD(ArchetypeIndex id, int lodIndex, int queryMode,
+                                             unsigned long flags, void* unusedA, int* out, void* unusedB) = 0;
     virtual int DACOM_API SetArchetypeRootLODSelection(ArchetypeIndex id, void* unused,
                                                        unsigned long flags) = 0;
     // The selection belongs to the archetype and so changes all its instances.
     virtual int DACOM_API SetInstanceRootLODSelection(InstanceIndex id, void* unused,
-                                                      void* flags) = 0;
+                                                      unsigned long flags) = 0;
     virtual int DACOM_API GetArchetypeRootLODSelection(ArchetypeIndex key, void* unused,
                                                        unsigned long* out) = 0;
     virtual int DACOM_API GetInstanceRootLODSelection(InstanceIndex id, void* unused,

@@ -251,19 +251,18 @@ struct CDeformable final : CAggregatedComponent<CDeformable, IDeformable, IEngin
                                       void* unused) override;
     Genresult DACOM_API Destroy(void* instance) override;
     Genresult DACOM_API Play(void* instance, int* out, void* animScript, const char* animName,
-                             void* startTime, void* blendDuration, void* speed, void* weight,
-                             void* eventFlags, void* heading, void* sinkContext) override;
+                             float startTime, float blendDuration, float speed, float weight,
+                             unsigned long eventFlags, float heading, void* sinkContext) override;
     Genresult DACOM_API PlayAlt(void* instance, int* out, void* animScript, const char* animName,
-                                void* startTime,
-                                void* blendDuration, void* speed, void* weight, void* eventFlags,
-                                void* heading, InstanceIndex joint) override;
+                                float startTime, float blendDuration, float speed, float weight,
+                                unsigned long eventFlags, float heading, InstanceIndex joint) override;
     Genresult DACOM_API DestroyAll(void* instance) override;
     Genresult DACOM_API DestroyHandle(void* instance, int handle) override;
     Genresult DACOM_API StartAim(void* instance, void** out, const DeformAimDesc* aimDesc,
                                   float blendDuration) override;
     Genresult DACOM_API StopAim(void* instance, void* node) override;
     Genresult DACOM_API SetLOD(void* instance, float dt, int* lodIDs) override;
-    Genresult DACOM_API Draw(void* instance, void* camera, void* lodIDs, void* renderArg,
+    Genresult DACOM_API Draw(void* instance, ICamera* camera, void* lodIDs, void* renderArg,
                               int* outLOD, unsigned int flags) override;
     Genresult DACOM_API GetFirstBone(void* instance, int* out) override;
     Genresult DACOM_API SetPosePos(void* instance, const Vector* pos) override;
@@ -561,8 +560,8 @@ public:
                  float speed, float weight, unsigned long eventFlags, float heading,
                  void* sinkContext);
 
-    int PlayAnimChain(void* animScript, const char* animName, void* startTime, void* blendDuration, void* speed,
-                      void* weight, void* eventFlags, void* heading, InstanceIndex joint);
+    int PlayAnimChain(void* animScript, const char* animName, float startTime, float blendDuration,
+                      float speed, float weight, unsigned long eventFlags, float heading, InstanceIndex joint);
 
     bool WalkHardpoints(HardpointUserFn userFn, void* userData);
 

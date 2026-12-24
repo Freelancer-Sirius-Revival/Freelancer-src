@@ -612,18 +612,15 @@ namespace
 
 // Moves the animation so that joint stays where it is.
 // Retail: 0x065f4660
-int CDeformInstance::PlayAnimChain(void* animScript, const char* animName, void* startTime,
-                                   void* blendDuration, void* speed, void* weight, void* eventFlags, void* heading,
+int CDeformInstance::PlayAnimChain(void* animScript, const char* animName, float startTime,
+                                   float blendDuration, float speed, float weight, unsigned long eventFlags, float heading,
                                    InstanceIndex joint)
 {
     const Vector startPos = *g_Engine->GetInstancePosition(joint);
 
     const int playHandle =
-        PlayAnim(animScript, animName, FloatFromOpaqueDword(startTime), FloatFromOpaqueDword(blendDuration),
-                 FloatFromOpaqueDword(speed), FloatFromOpaqueDword(weight), (unsigned long)(ptrdiff_t)eventFlags,
-                 FloatFromOpaqueDword(heading), nullptr);
+        PlayAnim(animScript, animName, startTime, blendDuration, speed, weight, eventFlags, heading, nullptr);
     const unsigned long play = (unsigned long)playHandle;
-    const float time = FloatFromOpaqueDword(startTime);
 
     const InstanceIndex stop = RootBoneInstance();
 
@@ -644,7 +641,7 @@ int CDeformInstance::PlayAnimChain(void* animScript, const char* animName, void*
         const unsigned char* keyA = nullptr;
         const unsigned char* keyB = nullptr;
         float alpha = 0.0f;
-        archetype->Sample(time, &keyA, &keyB, &alpha);
+        archetype->Sample(startTime, &keyA, &keyB, &alpha);
         Quaternion a;
         Quaternion b;
         std::memcpy(&a, keyA, sizeof(a));
@@ -666,7 +663,7 @@ int CDeformInstance::PlayAnimChain(void* animScript, const char* animName, void*
     const unsigned char* rootA = nullptr;
     const unsigned char* rootB = nullptr;
     float rootAlpha = 0.0f;
-    rootArchetype->Sample(time, &rootA, &rootB, &rootAlpha);
+    rootArchetype->Sample(startTime, &rootA, &rootB, &rootAlpha);
     PosQuatSample a;
     PosQuatSample b;
     std::memcpy(&a, rootA, sizeof(a));

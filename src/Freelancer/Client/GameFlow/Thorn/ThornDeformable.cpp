@@ -96,10 +96,8 @@ Genresult DACOM_API CThornDeformable::StartMotion(ThornMotionEventDesc const* de
 
     Genresult const playResult = DALib::g_Deform->Play(
         m_Character->GetLOD().Instance, &m_Motions[slot].Handle, animScript,
-        const_cast<char*>(desc->Animation), AsOpaqueDword(desc->StartTime),
-        AsOpaqueDword(desc->TransTime), AsOpaqueDword(desc->TimeScale),
-        AsOpaqueDword(desc->Weight), AsOpaqueDword(desc->EventFlags),
-        AsOpaqueDword(desc->Heading), nullptr);
+        desc->Animation, desc->StartTime, desc->TransTime, desc->TimeScale, desc->Weight,
+        desc->EventFlags, desc->Heading, nullptr);
     m_Character->AddMotionHandle(m_Motions[slot].Handle);
 
     if (lockedBone == nullptr)

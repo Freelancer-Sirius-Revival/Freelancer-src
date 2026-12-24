@@ -52,10 +52,9 @@ namespace AlchemyImpl
 
         Genresult DACOM_API CreateVertexBuffer() override;
         Genresult DACOM_API ReleaseVertexBuffer() override;
-        Genresult DACOM_API ComposeNodeTransforms(void* deltaBits,
-                                                  IDAComponent* startNode) override;
-        Genresult DACOM_API UpdateNodes(void* deltaBits, IDAComponent* startNode) override;
-        Genresult DACOM_API DrawNodes(void* cookie, IDAComponent* startNode) override;
+        Genresult DACOM_API ComposeNodeTransforms(float dt, IDAComponent* startNode) override;
+        Genresult DACOM_API UpdateNodes(float dt, IDAComponent* startNode) override;
+        Genresult DACOM_API DrawNodes(ICamera* camera, IDAComponent* startNode) override;
         Genresult DACOM_API GetDrawCookie() override
         {
             return (Genresult)reinterpret_cast<unsigned long>(g_DrawCookie);
@@ -107,8 +106,8 @@ namespace AlchemyImpl
         Genresult AcquirePipelineInterfaces(ComponentDesc* desc);
         void BindInitFXNode();
         void SubmitNodeChain(IDAComponent* node);
-        // Updates the descendants of node. deltaBits holds the frame time as the bits of a float.
-        void WalkNodeChainFlagDispatch(void* deltaBits, IDAComponent* node);
+        // Updates the descendants of node.
+        void WalkNodeChainFlagDispatch(float dt, IDAComponent* node);
 
         NodePrototypeRegistry m_NodeRegistry;
         IDAComponent* m_InitNode = nullptr;

@@ -11,6 +11,8 @@
 #include "Common/CliArch.h"
 #include "Common/ColorRGBA8.h"
 
+struct ICamera;
+
 // The destructor does not release the instance; the owner calls Release.
 struct CMeshHolder
 {
@@ -49,7 +51,7 @@ public:
 
     void SetMatrix(const Transform* xform);
 
-    void Render(void* camera, unsigned long flags);
+    void Render(ICamera* camera, unsigned long flags);
 
     void SetPosition(Vector const* position);
 
@@ -104,7 +106,7 @@ public:
 
     // Without depthTested the mesh is drawn over everything and written to the depth buffer. The
     // depth states are not restored.
-    void SubmitWin3DEngineInstance(void* archAnchor, bool depthTested, float scale,
+    void SubmitWin3DEngineInstance(ICamera* camera, bool depthTested, float scale,
                                    unsigned long flags);
 };
 
