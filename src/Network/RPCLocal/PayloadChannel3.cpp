@@ -100,8 +100,7 @@ namespace
     void DeliverTradeResponse(const CClientTradeResponsePacket& packet,
                               IServer* server, unsigned int sessionID)
     {
-        const PayloadClientBlob& wire = packet.Wire;
-        server->TradeResponse(static_cast<const unsigned char*>(wire.Buffer), (int)wire.Size, sessionID);
+        server->TradeResponse(packet.Wire.data(), (int)packet.Wire.size(), sessionID);
     }
 
     void DeliverSPScanCargo(const CClientCargoScanPacket& packet, IServer* server,
@@ -221,13 +220,6 @@ namespace
         server->ReqCargo(ToEquipDescList(packet.Wire), sessionID);
     }
 } // namespace
-
-// data and size are not tested.
-void Fill(CClientTradeResponsePacket& packet, const unsigned char* data, int size)
-{
-    packet.Wire.Size = (unsigned int)size;
-    packet.Wire.Buffer = RPCCopyBlock(data, (unsigned int)size);
-}
 
 // Internal items are sent without a hardpoint name.
 void Fill(CClientRequestEquipmentPacket& packet, const EquipDescList& equipment)

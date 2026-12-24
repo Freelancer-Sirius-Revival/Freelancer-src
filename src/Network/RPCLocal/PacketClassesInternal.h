@@ -19,6 +19,7 @@
 #include <cstdlib>
 #include <new>
 #include <ostream>
+#include <vector>
 
 // The base of CREATESHIP and CREATESOLAR. Both payloads start with an RPCCreateObjectWire.
 class CRPCCreateObjectPacket : public CDAPacket
@@ -808,16 +809,7 @@ using CClientMineAsteroidPacket = CLocalPacket<FLPACKET_CLIENT_MINEASTEROID, Pay
 
 using CClientMissionResponsePacket = CLocalPacket<FLPACKET_CLIENT_MISSIONRESPONSE, PayloadClientMissionResponse>;
 
-class CClientTradeResponsePacket : public CDAPacket
-{
-public:
-    CClientTradeResponsePacket() : CDAPacket(FLPACKET_CLIENT_TRADERESPONSE) {}
-    ~CClientTradeResponsePacket() override
-    {
-        ::operator delete(Wire.Buffer);
-    }
-    PayloadClientBlob Wire{};
-};
+using CClientTradeResponsePacket = CLocalPacket<FLPACKET_CLIENT_TRADERESPONSE, std::vector<unsigned char>>;
 
 class CClientDebugCreateShipPacket : public CDAPacket
 {
@@ -826,35 +818,12 @@ public:
     {
         Wire.Orientation.w = 1.0f;
     }
-    ~CClientDebugCreateShipPacket() override
-    {
-        if (Wire.NameChars != nullptr)
-        {
-            ::operator delete(Wire.NameChars);
-        }
-        if (Wire.BlockA != nullptr)
-        {
-            ::operator delete(Wire.BlockA);
-        }
-        if (Wire.BlockB != nullptr)
-        {
-            ::operator delete(Wire.BlockB);
-        }
-        if (Wire.CostumeAccessories != nullptr)
-        {
-            ::operator delete(Wire.CostumeAccessories);
-        }
-    }
     PayloadClientDbgCreateShip Wire{};
 };
 
-using CClientDebugLoadSystemPacket = CLocalBlobPacket<FLPACKET_CLIENT_DBGLOADSYSTEM, PayloadServerBlobReversed>;
+using CClientDebugLoadSystemPacket = CLocalPacket<FLPACKET_CLIENT_DBGLOADSYSTEM, std::vector<unsigned char>>;
 
-class CClientDebugFreeSystemPacket : public CDAPacket
-{
-public:
-    CClientDebugFreeSystemPacket() : CDAPacket(FLPACKET_CLIENT_DBGFREESYSTEM) {}
-};
+using CClientDebugFreeSystemPacket = CLocalNoPayloadPacket<FLPACKET_CLIENT_DBGFREESYSTEM>;
 
 using CClientDockPacket = CLocalPacket<FLPACKET_CLIENT_DOCK, unsigned int>;
 

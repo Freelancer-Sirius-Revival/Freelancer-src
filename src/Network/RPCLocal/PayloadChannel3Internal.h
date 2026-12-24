@@ -17,6 +17,5 @@ inline void Fill(CRPCCharacterIDPacket& packet, const CharacterID& charID)
     packet.Wire = charID;
 }
 
-void Fill(CClientTradeResponsePacket& packet, const unsigned char* data, int size);
 void Fill(CClientRequestEquipmentPacket& packet, const EquipDescList& equipment);
 void Fill(CClientRequestCargoPacket& packet, const EquipDescList& cargo);

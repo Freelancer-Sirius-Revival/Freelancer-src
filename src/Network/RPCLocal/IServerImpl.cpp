@@ -17,6 +17,7 @@
 #include <cstring>
 #include <cstdio>
 #include <new>
+#include <vector>
 
 // rpclocal stands between freelancer.exe and Server.dll in single player: freelancer.exe asks it
 // for IServer, Server.dll asks it for IClient, and every call becomes a CDAPacket on one of three
@@ -352,8 +353,8 @@ void IServerImpl::MissionResponse(unsigned int offerID, pub::Controller::Mission
 // Retail: 0x06d8dad0
 void IServerImpl::TradeResponse(const unsigned char* data, int size, unsigned int sessionID)
 {
-    // The packet copies the block.
-    SendToServer<CClientTradeResponsePacket>(this, data, size);
+    // The packet copies the block. data and size are not tested.
+    SendToServer<CClientTradeResponsePacket>(this, std::vector<unsigned char>(data, data + size));
 }
 // Retail: 0x06d8d5a0
 void IServerImpl::GFGoodBuy(const GFGoodBuyInfo& info, unsigned int sessionID)

@@ -12,8 +12,9 @@
 #include <cstring>
 #include <new>
 
-// The sender passes its arguments to the packet's Fill function (PayloadChannel<n>Internal.h);
-// the Deliver function of the packet rebuilds them and calls one method of the receiver.
+// The sender passes its arguments to the packet's Fill function (PacketClassesInternal.h,
+// PayloadChannel<n>Internal.h); the Deliver function of the packet calls one method of the receiver
+// with them.
 
 // Makes the one call for the packet. A packet that cannot be delivered makes no call.
 typedef void (*RPCDeliverFn)(const CDAPacket* packet, IClient* client, IChatClient* chatClient);

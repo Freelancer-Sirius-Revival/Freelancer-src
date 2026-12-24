@@ -10,6 +10,7 @@
 #include "Server/IServerTypes.h"
 
 #include <string>
+#include <vector>
 
 // The session id is never in the packet; the receiver uses that of the pump.
 
@@ -104,7 +105,7 @@ struct PayloadClientMineAsteroid
 };
 
 // DBGCREATESHIP. Nothing sends it, and the receiver only logs it. The meaning of the Unused members
-// is not known. The packet owns the four blocks.
+// is not known.
 struct PayloadClientDbgCreateShip
 {
     unsigned int UnusedValue1;
@@ -116,18 +117,14 @@ struct PayloadClientDbgCreateShip
     Vector UnusedVector2;
     Quaternion Orientation;
     unsigned int UnusedValue6;
-    wchar_t* NameChars;
-    unsigned int NameCharCount;     // in characters
-    unsigned int BlockASize;        // in bytes
-    unsigned int BlockBSize;        // in bytes
+    std::wstring Name;
     unsigned int CostumeHead;
     unsigned int CostumeBody;
     unsigned int CostumeLeftHand;
     unsigned int CostumeRightHand;
-    unsigned int CostumeAccessoryCount;
-    unsigned int* CostumeAccessories;
-    void* BlockA;
-    void* BlockB;
+    std::vector<unsigned int> CostumeAccessories;
+    std::vector<unsigned char> BlockA;
+    std::vector<unsigned char> BlockB;
 };
 
 // DBGDESTROYOBJECT. Nothing sends it, and the receiver only logs it. The meaning of the members is
@@ -144,12 +141,6 @@ struct PayloadClientDbgRelocateShip
 {
     unsigned int UnusedValue;
     Vector Position;
-};
-
-struct PayloadClientBlob
-{
-    unsigned int Size;
-    void* Buffer;                 // owned by the packet
 };
 
 // DBGCONSOLE. Nothing sends it.
