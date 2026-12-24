@@ -139,3 +139,18 @@ const HardpointType* __cdecl HardpointTypeFind(unsigned nicknameID)
     }
     return nullptr;
 }
+
+const HardpointDisplay* __cdecl HardpointDisplayFind(const std::set<unsigned>& typeIDs)
+{
+    const HardpointCombinationMap::const_iterator combination = s_HardpointCombinations.find(typeIDs);
+    if (combination != s_HardpointCombinations.end())
+        return &combination->second;
+
+    const HardpointDisplay* display = nullptr;
+    for (const HardpointType& type : s_HardpointTypes)
+    {
+        if (typeIDs.count(type.NicknameID) != 0)
+            display = &type.Display;
+    }
+    return display;
+}

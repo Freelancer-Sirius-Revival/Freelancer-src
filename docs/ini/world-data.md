@@ -504,6 +504,11 @@ Not in the original. `HardpointTypesLoad` in [HardpointTypes.cpp](../../src/Game
 | `[HardpointTypes] hp_type` | id, filter, int, int, int | none | Repeatable `hp_type = key, inventory filter, ids name, ids info, class ids`. The filter is `Filter_Weapons`, `Filter_Equipment`, `Filter_Ammo` or `Filter_CargoBay`. A name of 0 is meant to hide the hardpoint in the inventory, a class of 0 to show no class text. The order of the lines is kept. |
 | `[HpTypeCombinedDisplay] hp_combination` | filter, int, int, id... | none | Repeatable `hp_combination = inventory filter, ids name, ids info, key, key, ...`: the display of a hardpoint that has exactly these types. The last line of the same types counts. |
 
+Two functions answer the questions the game asks about a hardpoint. No game code calls them yet.
+
+* `CShipArchetype::CanMount`: a hardpoint takes an item when the ship lists the item's `hp_type` for it. An item without `hp_type` fits nowhere.
+* `HardpointDisplayFind`: a hardpoint shows as the `hp_combination` line of exactly its types, else as the type whose line comes last in the file.
+
 Example (synthetic): `hp_type = hp_type_a, Filter_Weapons, 1525, 907, 0`.
 
 ## See also

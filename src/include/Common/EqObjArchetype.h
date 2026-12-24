@@ -116,6 +116,12 @@ namespace Archetype
         // retail: get_legal_hps
         const std::vector<CacheString>* GetLegalHps(HPAttachmentType type) const;
 
+        // The entry of Hardpoints with this name, which ignores case. Null if no hp_type line names
+        // the hardpoint. Not in the original, like the next one.
+        const ShipHardpoint* FindHardpoint(const char* name) const;
+        // Whether the hardpoint takes the hp_type of the item. False for an item without hp_type.
+        bool CanMount(const CEquipmentArchetype& equipment, const char* hardpoint) const;
+
         CacheString BayDoorAnim;
         CacheString HPBaySurface;
         CacheString HPBayExternal;
@@ -140,7 +146,7 @@ namespace Archetype
 
         std::vector<LegalHPTypes> LegalHps;
         // The same lines by hardpoint, in file order. Also has the types that are missing in the
-        // built-in table and so in LegalHps. Not in the original; nothing uses it yet.
+        // built-in table and so in LegalHps. Not in the original.
         std::vector<ShipHardpoint> Hardpoints;
         int NanobotLimit;
         int ShieldBatteryLimit;

@@ -845,6 +845,22 @@ namespace Archetype
         return nullptr;
     }
 
+    const ShipHardpoint* CShipArchetype::FindHardpoint(const char* name) const
+    {
+        for (const ShipHardpoint& hardpoint : Hardpoints)
+        {
+            if (CallDacomStricmp(hardpoint.Name.Value, name) == 0)
+                return &hardpoint;
+        }
+        return nullptr;
+    }
+
+    bool CShipArchetype::CanMount(const CEquipmentArchetype& equipment, const char* hardpoint) const
+    {
+        const ShipHardpoint* found = FindHardpoint(hardpoint);
+        return found != nullptr && !equipment.HPType.IsEmpty() && found->TypeIDs.count(equipment.HPType.ID) != 0;
+    }
+
     // The other values stay.
     // Retail: 0x062f27f0
     void CShipArchetype::Redefine(const CRootArchetype& other)
