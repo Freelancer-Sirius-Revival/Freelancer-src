@@ -118,9 +118,15 @@ bool AcceptSetCash(int& cash, GameClientID sessionID);
 // Before the item is added: false for an item of a refused purchase, and for an item that the base
 // sells only at a higher reputation when no purchase of it was accepted.
 bool AcceptAddItem(GameArchetypeID archID, GameClientID sessionID);
+// For a mounted item that is added: false when the ship does not take it on the hardpoint. The item
+// then goes into the hold.
+bool AcceptMount(GameArchetypeID archID, const char* hardpoint, GameClientID sessionID);
 // false when the player would get more of such an item. A ship package bought since the landing
-// accounts for its equipment.
-bool AcceptModifyItem(unsigned short equipID, int count, GameClientID sessionID);
+// accounts for its equipment. AcceptModifyItem also refuses to mount an item on a hardpoint that
+// does not take it. The equipment list comes before the ship of a purchase, so
+// PlayerData::EquipmentExceedsShipSpecs checks its hardpoints.
+bool AcceptModifyItem(unsigned short equipID, const char* hardpoint, int count,
+                      bool mounted, GameClientID sessionID);
 bool AcceptEquipment(const EquipDescList& equipment, GameClientID sessionID);
 // false for the ship of a refused purchase, and for a ship that the base sells only at a higher
 // reputation when its package was not bought since the landing.

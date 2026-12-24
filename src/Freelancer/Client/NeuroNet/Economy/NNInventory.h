@@ -339,8 +339,8 @@ extern const VoiceLineID NN_VOICE_INSUFFICIENT_CARGO_SPACE_ID;
 // The page of the item: the one of its hardpoint type, else the one of its class.
 NNItemFilter NNItemFilterMode(GameArchetypeID archID);
 NNItemFilter NNFilterOfHardpoint(HardpointFilter filter);
-// Whether the player can only mount the item on a hardpoint of its hp_type: weapons, shield
-// generators, thrusters and the internal equipment of the ship. Not in the original.
+// CEquipmentArchetype::NeedsHardpoint of an archetype id, false for an unknown one. Not in the
+// original.
 bool NNItemNeedsHardpoint(GameArchetypeID archID);
 // Whether such an item is mounted on one. The hardpoint rows show it.
 bool NNIsMountedOnHardpoint(const EquipDesc& item);

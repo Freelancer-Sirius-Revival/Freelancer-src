@@ -1566,13 +1566,33 @@ bool AcceptAddItem(GameArchetypeID archID, GameClientID sessionID)
     return false;
 }
 
-bool AcceptModifyItem(unsigned short equipID, int count, GameClientID sessionID)
+bool AcceptMount(GameArchetypeID archID, const char* hardpoint, GameClientID sessionID)
+{
+    if (MultiplayerState(sessionID) == nullptr || g_Players[sessionID].CanMount(archID, hardpoint))
+        return true;
+    ReportImpossible(sessionID, "mount", "item %s on hardpoint \"%s\" of ship %s", FormatLogID((unsigned int)archID),
+                     hardpoint != nullptr ? hardpoint : "",
+                     FormatLogID((unsigned int)g_Players[sessionID].GetShipArchetype()));
+    return false;
+}
+
+bool AcceptModifyItem(unsigned short equipID, const char* hardpoint, int count,
+                      bool mounted, GameClientID sessionID)
 {
     if (MultiplayerState(sessionID) == nullptr)
         return true;
     const PlayerData& player = g_Players[sessionID];
     const EquipDesc* const item = player.Equipment.FindEquipmentItem(equipID);
-    if (item == nullptr || count <= item->Count)
+    if (item == nullptr)
+        return true;
+    // An item that stays where it is mounted is not checked again.
+    const bool stays = item->Equipped && hardpoint != nullptr && strcmp(item->Hardpoint.Value, hardpoint) == 0;
+    if (mounted && !stays && !AcceptMount(item->ArchID, hardpoint, sessionID))
+    {
+        ResendEquipment(player);
+        return false;
+    }
+    if (count <= item->Count)
         return true;
     const TradeGoodID goodID = Arch2Good(item->ArchID);
     float required = 0.0f;
