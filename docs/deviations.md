@@ -210,13 +210,15 @@ As in the original, the game is silent while another window has focus. `[Sound] 
 
 ## Optional fixes
 
-These keys in `[Fixes]` correct bugs whose correction changes gameplay or artwork. `ammo_per_barrel` is on by default, as in HD Edition. The others are off. `npc_loot_scan_skips_unwanted`, `npc_attack_candidate_check` and `turret_aim_wraparound` have not been tested in a running game.
+These keys in `[Fixes]` correct bugs whose correction changes gameplay or artwork. `ammo_per_barrel` is on by default, as in HD Edition. The others are off. `npc_loot_scan_skips_unwanted`, `npc_attack_candidate_check`, `damage_reactions_without_scanner` and `turret_aim_wraparound` have not been tested in a running game.
 
 | Key | Original | With the fix |
 |---|---|---|
 | `nebula_shell_untinted` | The boundary around a clear area of a nebula is invisible if the area has no tint. | The boundary is drawn without a tint. In five stock nebulas in Ku02 and Ku04, whitish clouds cover the whole view. |
 | `nebula_cloud_dest_blend` | Nebula clouds whose texture has no alpha channel are blended in a way that depends on what was drawn before. | They are always blended the same way. The stock clouds have an alpha channel, so only mods change. |
 | `npc_loot_scan_skips_unwanted` | An NPC that collects loot stops at the first crate that it does not want or cannot take. | It checks the other crates in range too, so the player loses more loot to NPCs. |
+| `follow_engage_range` | Value 5 of a mission's `Follow` directive has no effect. A ship more than 400 m from its leader does not fight or evade. | The value replaces the 400 m. In mission 2 the escorts fight up to 50 km away from the player. |
+| `damage_reactions_without_scanner` | An NPC ship without a scanner reacts to any damage and does not stop. | It reacts to damage by the percentages of its pilot. All stock NPC ships have a scanner, so only mods change. |
 | `npc_attack_candidate_check` | In multiplayer, when NPCs pass over a player who already has enough attackers, the next player is not checked for the same limit. | The next player is checked too, so the attacks are spread more evenly. |
 | `turret_aim_wraparound` | A turret that turns without a limit counts as aimed at a target behind it while it is still turning. | It counts as aimed only when it points at the target. NPC turrets fire less at a player who passes behind them. |
 | `ammo_per_barrel` | A launcher with several barrels uses one round per shot. | It uses one round per projectile. |

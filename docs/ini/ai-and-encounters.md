@@ -329,7 +329,7 @@ Define one section per possible formation. `EncounterFormation::ParseSection` pr
 | `pilot_job` | id | empty | Job (a `[JobBlock]` nickname) for the last ship line; ignored if no ship line precedes. |
 | `formation` | id | empty | Formation from `formations.ini`. Taken only while neither `formation` nor `formation_by_class` has been set (first one wins). |
 | `formation_by_class` | id | empty | Same rule, mutually exclusive with `formation`. |
-| `behavior` | string | 0 | Exact (case-sensitive) words: `nothing` (1), `trade` (2), `patrol_path` (3), `wander` (4), `goto_guide` (5), `dock_guide` (6), `patrol_guide` (7). Any other non-empty text -> 1; absent -> 0. Parsed in [Guides.cpp](../../src/Game/Content/Guides/Guides.cpp). |
+| `behavior` | string | 0 | Exact (case-sensitive) words: `nothing` (1), `trade` (2), `patrol_path` (3), `wander` (4), `goto_guide` (5), `dock_guide` (6), `patrol_guide` (7, no guide: the ship only follows its directives). Any other non-empty text -> 1; absent -> 0. Parsed in [Guides.cpp](../../src/Game/Content/Guides/Guides.cpp). |
 | `arrival` | list of words | all places allowed | Resets the arrival mask to "none", then each word sets a place: `all`, `tradelane`, `object_all`, `object_docking_ring`, `object_capital`, `object_jump_gate`, `object_station`, `cruise`, `buzz`. A leading `-` makes that word clear instead of set (so it only matters after `all` or `object_all`). Unknown words are ignored; words are cut at 49 characters. |
 | `longevity` | int | 24 | Lifetime of the ships in seconds; an encounter ship starts with twice the value. -1: the ships do not expire. See [NPC lifetimes and despawning](../architecture/npc-population.md#npc-lifetimes-and-despawning). |
 | `allow_simultaneous_creation` | string | `true` | Exact lower-case `yes`/`true` -> true, `no`/`false` -> false, other text leaves the default. |
@@ -412,7 +412,7 @@ Read in [FactionProps.cpp](../../src/Game/Content/NPCs/FactionProps.cpp).
 | `affiliation` | string | group 0 | Reputation group nickname of the faction. Also fetches the group's short name for the name tables. Not validated against the groups. |
 | `scan_announce` | bool | true | A patrol of the faction announces a cargo scan by voice and reports when it found nothing. |
 | `scan_chance` | float | 1.0 | Probability (0 to 1) that a patrol of the faction scans the cargo of a ship it may scan. |
-| `scan_for_cargo` | string good nickname, int level | - | Repeatable. Value 0 is a good (hashed to an archetype id), value 1 is `0`, `1` or `2` (anything else is stored as 0). An identical pair is not added twice. |
+| `scan_for_cargo` | string good nickname, int level | - | Repeatable. Value 0 is a good (hashed to an archetype id), value 1 is `0`, `1` or `2` (anything else is stored as 0). An identical pair is not added twice. A line with an unknown good is left out with an error line. |
 | `formation` | id, id | - | Repeatable map entry `CreateID(value 0) -> CreateID(value 1)`; a repeated key keeps its first value. |
 | `npc_ship` | id | - | Repeatable; an `[NPCShipArch]` nickname (section 6) the faction may fly. |
 | `msg_id_prefix` | string | empty | Name of the faction's voice lines. NPC messages that name the faction play the line with this name, and the short form appends `_short` (`[Comm] short_faction_suffix`). |
@@ -435,7 +435,7 @@ Read by `CFactionProps::LoadFactionGoods`.
 | Key | Type | Meaning |
 |---|---|---|
 | `faction` | string | Reputation group nickname. Selects the faction whose list is extended. `MarketGood` lines after a faction without a `[FactionProps]` entry are left out with an error line. |
-| `MarketGood` | string | Repeatable; good nickname (`GetGoodID`) appended to the faction's list. `faction` must precede it in the same section. |
+| `MarketGood` | string | Repeatable; good nickname (`GetGoodID`) appended to the faction's list. `faction` must precede it in the same section. An unknown good is left out with an error line. |
 
 ### 5.3 `missions\empathy.ini` - `[RepChangeEffects]`
 

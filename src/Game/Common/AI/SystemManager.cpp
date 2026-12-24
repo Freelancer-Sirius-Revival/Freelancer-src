@@ -8,6 +8,7 @@
 #include "Common/AISteer.h"
 #include "Behavior.h"
 #include "Common/CmnMisc.h"
+#include "Common/DecompExtended.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/PathfindManager.h"
 #include "Common/Object.h"
@@ -21,6 +22,24 @@
 #include <cstdlib>
 #include <cstdint>
 #include <new>
+
+// Settings local to this file.
+namespace
+{
+    // [Fixes] damage_reactions_without_scanner.
+    bool s_FixDamageReactionsWithoutScanner = false;
+
+    const DecompExtended::Key DAMAGE_REACTION_KEYS[] = {
+        DecompExtended::Bool("Fixes", "damage_reactions_without_scanner",
+                             &s_FixDamageReactionsWithoutScanner, false,
+                             DecompExtended::SIDE_SERVER,
+                             "An NPC ship without a scanner reacts to damage by the percentages "
+                             "of its pilot. Off, as in the original, it reacts to any damage and "
+                             "does not stop. All stock NPC ships have a scanner."),
+    };
+
+    DecompExtended::Registration s_DamageReactionKeysRegistration(DAMAGE_REACTION_KEYS);
+} // namespace
 
 // Retail: 0x062e6260
 SystemManager::SystemManager()
@@ -105,10 +124,12 @@ bool SystemManager::Init(IObjRW* object, IBehaviorManager* manager)
 
     Owner = manager;
 
-    // Without a scanner the maximum health stays 0. Such a ship reacts to any damage, and its damage
-    // level never falls.
+    // In Freelancer 1.1 the maximum health of a ship without a scanner stays 0. Such a ship reacts
+    // to any damage, and its damage level never falls. [Fixes] damage_reactions_without_scanner
+    // reads it for every ship.
     DamageReactions.SetOwner(this);
-    if (TargetList.Init(this))
+    bool const hasScanner = TargetList.Init(this);
+    if (hasScanner || (s_FixDamageReactionsWithoutScanner && IsWatcherLive(Watcher)))
         DamageReactions.ReadMaxHealth();
 
     if (IsWatcherLive(Watcher))

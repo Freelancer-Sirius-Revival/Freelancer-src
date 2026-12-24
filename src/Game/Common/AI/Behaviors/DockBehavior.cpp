@@ -587,8 +587,9 @@ void CDockBehavior::OnEvent(BehaviorManagerEvent const* event)
             return;
         if (m_OwnerContext->GetID() != lane->ShipID)
             return;
+        // Null when the entrance ring is gone. OnUpdate then ends the docking.
         IObjRW const* const obj = WatchedObject(m_TargetWatcher);
-        if (obj->GetID() != lane->EntranceID)
+        if (obj == nullptr || obj->GetID() != lane->EntranceID)
             return;
         m_TradeLaneExited = true;
         EnterState(DOCK_STATE_DONE);

@@ -45,18 +45,34 @@ namespace
     // The client writes nothing for this string.
     constexpr int NO_NAME_STRING_ID = 2;
 
-    // Draws an index and goes on from there until one is free. The drawn index when none is.
+    // Draws an index and goes on from there until one is free. False when none is free; *outIndex
+    // is then the drawn index.
     template <typename IsFreeType>
-    int PickFreeIndex(int count, IsFreeType isFree)
+    bool PickFreeIndex(int count, IsFreeType isFree, int* outIndex)
     {
         int const start = RandomIndex(count);
         for (int offset = 0; offset < count; ++offset)
         {
-            int const index = (start + offset) % count;
-            if (isFree(index))
-                return index;
+            *outIndex = (start + offset) % count;
+            if (isFree(*outIndex))
+                return true;
         }
-        return start;
+        *outIndex = start;
+        return false;
+    }
+
+    // Draws a first index and picks a free second index for it. When all of them are in use, the
+    // next first index is tried. The caller has checked that a pair is free.
+    template <typename IsFreeType>
+    void PickFreePair(int firstCount, int secondCount, IsFreeType isFree, int* outFirst,
+                      int* outSecond)
+    {
+        auto const hasFreeSecond = [&](int first)
+        {
+            return PickFreeIndex(
+                secondCount, [&](int second) { return isFree(first, second); }, outSecond);
+        };
+        PickFreeIndex(firstCount, hasFreeSecond, outFirst);
     }
 
     std::vector<FactionNamePairUse>::iterator FindPairUse(std::vector<FactionNamePairUse>* uses,
@@ -416,7 +432,7 @@ int FactionNames::DrawName(FactionNameList& names, char const* key)
     return NO_NAME_STRING_ID;
 }
 
-// Of the last names, the first free one for the drawn first name is taken.
+// Without outFirst only the last name is drawn.
 // Retail: 0x06f51520
 bool FactionNames::PickPilotName(int* outFirst, int* outLast, CostumeGender gender, bool reserve)
 {
@@ -428,13 +444,26 @@ bool FactionNames::PickPilotName(int* outFirst, int* outLast, CostumeGender gend
     int last;
     if (hasFree)
     {
-        if (outFirst != nullptr)
-            first = firstNames.GetName((unsigned int)RandomIndex(firstNames.Count));
-        int const index = PickFreeIndex(m_LastNames.Count, [this, first](int candidate)
+        auto const isFree = [this](int firstName, int lastIndex)
         {
-            int const name = m_LastNames.GetName((unsigned int)candidate);
-            return FindPairUse(&m_PilotNameUses, first, name) == m_PilotNameUses.end();
-        });
+            int const lastName = m_LastNames.GetName((unsigned int)lastIndex);
+            return FindPairUse(&m_PilotNameUses, firstName, lastName) == m_PilotNameUses.end();
+        };
+        int index;
+        if (outFirst != nullptr)
+        {
+            int firstIndex;
+            PickFreePair(firstNames.Count, m_LastNames.Count,
+                         [&](int candidate, int lastIndex)
+                         { return isFree(firstNames.GetName((unsigned int)candidate), lastIndex); },
+                         &firstIndex, &index);
+            first = firstNames.GetName((unsigned int)firstIndex);
+        }
+        else
+        {
+            PickFreeIndex(
+                m_LastNames.Count, [&](int lastIndex) { return isFree(first, lastIndex); }, &index);
+        }
         last = m_LastNames.GetName((unsigned int)index);
     }
     else
@@ -460,13 +489,14 @@ bool FactionNames::PickFormationDesig(int* outDesig, int* outNumber, bool reserv
                          (unsigned int)(m_FormationDesigs.Count * NUMBERS_PER_DESIG);
     if (hasFree)
     {
-        int const desig =
-            m_FormationDesigs.GetName((unsigned int)RandomIndex(m_FormationDesigs.Count));
-        *outDesig = desig;
-        *outNumber = PickFreeIndex(NUMBERS_PER_DESIG, [this, desig](int number)
+        auto const isFree = [this](int desigIndex, int number)
         {
+            int const desig = m_FormationDesigs.GetName((unsigned int)desigIndex);
             return FindPairUse(&m_FormationDesigUses, desig, number) == m_FormationDesigUses.end();
-        });
+        };
+        int desigIndex;
+        PickFreePair(m_FormationDesigs.Count, NUMBERS_PER_DESIG, isFree, &desigIndex, outNumber);
+        *outDesig = m_FormationDesigs.GetName((unsigned int)desigIndex);
     }
     else
     {
@@ -485,11 +515,13 @@ bool FactionNames::PickLargeShipName(int* outName, bool reserve)
     bool const hasFree = (unsigned int)m_LargeShipNameUses.size() < (unsigned int)count;
     if (hasFree)
     {
-        int const index = PickFreeIndex(count, [this](int candidate)
+        auto const isFree = [this](int candidate)
         {
             int const name = m_LargeShipNames.GetName((unsigned int)candidate);
             return FindNameUse(&m_LargeShipNameUses, name) == m_LargeShipNameUses.end();
-        });
+        };
+        int index;
+        PickFreeIndex(count, isFree, &index);
         *outName = m_LargeShipNames.GetName((unsigned int)index);
     }
     else
@@ -602,6 +634,38 @@ namespace
         props->Formations.insert(std::make_pair(CreateID(reader->GetValueString(0)), formation));
     }
 
+    // An unknown good is left out.
+    void ParseScanForCargo(INIReader* reader, std::string const& faction, CFactionProps* props)
+    {
+        unsigned int good = 0;
+        if (pub::GetGoodID(good, reader->GetValueString(0)) != 0)
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: %s: [FactionProps] %s names scan_for_cargo %s, which "
+                    "does not exist; the line is left out\n",
+                    __FILE__, __LINE__, reader->GetFileName(), faction.c_str(),
+                    reader->GetValueString(0));
+            return;
+        }
+
+        FactionScanCargo cargo;
+        cargo.Archetype = 0;
+        cargo.Level = SCAN_LEVEL_LOW;
+        pub::SpaceObj::GetArchetypeID(good, cargo.Archetype);
+        int const level = reader->GetValueInt(1);
+        if (level == 1)
+            cargo.Level = SCAN_LEVEL_MEDIUM;
+        else if (level == 2)
+            cargo.Level = SCAN_LEVEL_HIGH;
+
+        bool const known = std::any_of(
+            props->ScanForCargo.begin(), props->ScanForCargo.end(),
+            [&cargo](FactionScanCargo const& other)
+            { return other.Archetype == cargo.Archetype && other.Level == cargo.Level; });
+        if (!known)
+            props->ScanForCargo.push_back(cargo);
+    }
+
     // An unknown ship is left out.
     void ParseNpcShip(INIReader* reader, std::string const& faction, CFactionProps* props)
     {
@@ -647,7 +711,6 @@ namespace
 void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
 {
     unsigned int group = 0;
-    unsigned int good = 0;
     unsigned int voice = 0;
 
     while (reader->ReadHeader())
@@ -685,25 +748,7 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
             }
             else if (reader->IsValue("scan_for_cargo"))
             {
-                FactionScanCargo cargo;
-                cargo.Archetype = 0;
-                cargo.Level = SCAN_LEVEL_LOW;
-                pub::GetGoodID(good, reader->GetValueString(0));
-                pub::SpaceObj::GetArchetypeID(good, cargo.Archetype);
-                int const level = reader->GetValueInt(1);
-                if (level == 0)
-                    cargo.Level = SCAN_LEVEL_LOW;
-                else if (level == 1)
-                    cargo.Level = SCAN_LEVEL_MEDIUM;
-                else if (level == 2)
-                    cargo.Level = SCAN_LEVEL_HIGH;
-
-                bool const known = std::any_of(
-                    props.ScanForCargo.begin(), props.ScanForCargo.end(),
-                    [&cargo](FactionScanCargo const& other)
-                    { return other.Archetype == cargo.Archetype && other.Level == cargo.Level; });
-                if (!known)
-                    props.ScanForCargo.push_back(cargo);
+                ParseScanForCargo(reader, affiliationName, &props);
             }
             else if (props.ReadCommINIData(*reader))
             {
@@ -769,8 +814,6 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
 // Retail: 0x06f503d0
 void __cdecl CFactionProps::LoadFactionGoods(INIReader* reader)
 {
-    unsigned int good = 0;
-
     while (reader->ReadHeader())
     {
         if (!reader->IsHeader("FactionGood"))
@@ -787,13 +830,21 @@ void __cdecl CFactionProps::LoadFactionGoods(INIReader* reader)
             }
             else if (reader->IsValue("MarketGood"))
             {
-                // A MarketGood before a known faction is left out.
-                pub::GetGoodID(good, reader->GetValueString(0));
+                // A MarketGood before a known faction is left out, and so is an unknown good.
                 if (props == nullptr)
                 {
                     g_Fdump(FDUMP_ERROR,
                             "%s(%d) : *** ERROR: %s: [FactionGood] MarketGood %s comes before a "
                             "known faction line; the line is left out\n",
+                            __FILE__, __LINE__, reader->GetFileName(), reader->GetValueString(0));
+                    continue;
+                }
+                unsigned int good = 0;
+                if (pub::GetGoodID(good, reader->GetValueString(0)) != 0)
+                {
+                    g_Fdump(FDUMP_ERROR,
+                            "%s(%d) : *** ERROR: %s: [FactionGood] MarketGood %s does not exist; "
+                            "the line is left out\n",
                             __FILE__, __LINE__, reader->GetFileName(), reader->GetValueString(0));
                     continue;
                 }
