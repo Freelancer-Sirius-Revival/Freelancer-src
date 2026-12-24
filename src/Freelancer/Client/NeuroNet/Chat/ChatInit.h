@@ -15,6 +15,7 @@
 #include <functional>
 #include <list>
 #include <map>
+#include <memory>
 #include <string>
 
 class CMsgWin;
@@ -57,7 +58,7 @@ class ChatChannelTable
 {
 public:
     // Descending by id. The order decides which target NextTarget and PrevTarget choose.
-    typedef std::map<unsigned, RenderDisplayList*, std::greater<unsigned> > NameMap;
+    typedef std::map<unsigned, std::unique_ptr<RenderDisplayList>, std::greater<unsigned> > NameMap;
 
     // Byte 2 of a ChatID.
     static constexpr unsigned CHANNEL_SHIFT = 16;
@@ -139,9 +140,12 @@ private:
 extern ChatMessageStore* g_ChatMessageStore;
 extern ChatDisplaySnapshot* g_ChatAllMessages;
 extern ChatDisplaySnapshot* g_ChatRecentMessages;
-extern std::map<unsigned, RenderDisplayList*>* g_ChatSystemNameCache;
-extern std::map<unsigned, RenderDisplayList*>* g_ChatShipArchNameCache;
-extern std::map<unsigned, RenderDisplayList*>* g_ChatBaseNameCache;
+// The names that the chat has already looked up, by id.
+typedef std::map<unsigned, std::unique_ptr<RenderDisplayList>> ChatNameCache;
+
+extern ChatNameCache* g_ChatSystemNameCache;
+extern ChatNameCache* g_ChatShipArchNameCache;
+extern ChatNameCache* g_ChatBaseNameCache;
 extern ChatChannelTable* g_ChatChannelTable;
 extern CMsgWin* g_ChatMsgWin;
 extern CNNGroupControl* g_ChatGroupControl;

@@ -27,8 +27,10 @@
 #include "Resources/StringIDs.h"
 
 #include <ctime>
+#include <memory>
 #include <string>
 #include <string.h>
+#include <utility>
 
 const ChatID CHAT_ID_GROUP(ChatAddress::GROUP);
 const ChatID CHAT_ID_LOCAL(ChatAddress::LOCAL);
@@ -190,9 +192,9 @@ void ChatRegisterTextStyles()
 ChatMessageStore* g_ChatMessageStore = nullptr;
 ChatDisplaySnapshot* g_ChatAllMessages = nullptr;
 ChatDisplaySnapshot* g_ChatRecentMessages = nullptr;
-std::map<unsigned, RenderDisplayList*>* g_ChatSystemNameCache = nullptr;
-std::map<unsigned, RenderDisplayList*>* g_ChatShipArchNameCache = nullptr;
-std::map<unsigned, RenderDisplayList*>* g_ChatBaseNameCache = nullptr;
+ChatNameCache* g_ChatSystemNameCache = nullptr;
+ChatNameCache* g_ChatShipArchNameCache = nullptr;
+ChatNameCache* g_ChatBaseNameCache = nullptr;
 ChatChannelTable* g_ChatChannelTable = nullptr;
 CMsgWin* g_ChatMsgWin = nullptr;
 CNNGroupControl* g_ChatGroupControl = nullptr;
@@ -230,39 +232,31 @@ namespace
     }
 
     // Retail: 0x00469d20
-    void DestroyNameCache(std::map<unsigned, RenderDisplayList*>*& cache)
+    void DestroyNameCache(ChatNameCache*& cache)
     {
-        if (cache == nullptr)
-            return;
-        for (auto& [key, line] : *cache)
-        {
-            delete line;
-            line = nullptr;
-        }
         delete cache;
         cache = nullptr;
     }
 
-    RenderDisplayList* CacheFindName(std::map<unsigned, RenderDisplayList*>& cache, unsigned id)
+    RenderDisplayList* CacheFindName(ChatNameCache& cache, unsigned id)
     {
-        std::map<unsigned, RenderDisplayList*>::iterator const found = cache.find(id);
+        ChatNameCache::iterator const found = cache.find(id);
         if (found != cache.end())
-            return found->second;
+            return found->second.get();
         return nullptr;
     }
 
     // Adds the name to the cache, "????" without an object or string.
-    RenderDisplayList* CacheNewName(std::map<unsigned, RenderDisplayList*>& cache, unsigned id,
-                                    RenderDisplayList* name, bool haveIDs, unsigned ids)
+    RenderDisplayList* CacheNewName(ChatNameCache& cache, unsigned id, bool haveIDs, unsigned ids)
     {
+        std::unique_ptr<RenderDisplayList> name = std::make_unique<RenderDisplayList>();
         if (!haveIDs || !LoadIDsIntoRdl(ids, *name))
         {
             name->Clear();
             CTextPtrNode unknown(L"????", -1);
             name->Append(unknown);
         }
-        cache[id] = name;
-        return name;
+        return (cache[id] = std::move(name)).get();
     }
 
     void AppendMessageLine(RenderDisplayList& display, RenderDisplayList& body)
@@ -315,10 +309,6 @@ ChatChannelTable::ChatChannelTable()
 // Retail: 0x00469e60
 ChatChannelTable::~ChatChannelTable()
 {
-    for (auto& [key, name] : Names)
-    {
-        delete name;
-    }
 }
 
 // Retail: 0x0045f860
@@ -327,9 +317,9 @@ void ChatChannelTable::AddChannel(ChatID id, RenderDisplayList const& name)
     NameMap::iterator it = Names.find(id.ID);
     if (it == Names.end())
     {
-        RenderDisplayList* const copy = new RenderDisplayList();
+        std::unique_ptr<RenderDisplayList> copy = std::make_unique<RenderDisplayList>();
         copy->Append(name);
-        Names[id.ID] = copy;
+        Names[id.ID] = std::move(copy);
         ChatPlayerInfo& info = PlayerInfo[id.ID];
         info.GroupID = 0;
         info.Rank = 0;
@@ -340,7 +330,7 @@ void ChatChannelTable::AddChannel(ChatID id, RenderDisplayList const& name)
     }
 
     ChatNotice(__LINE__, "Channel add attempted on existing channel. Modifying instead.\n");
-    RenderDisplayList* const existing = Names[id.ID];
+    RenderDisplayList* const existing = it->second.get();
     existing->Clear();
     existing->Append(name);
     ChatPlayerInfo& info = PlayerInfo[id.ID];
@@ -363,7 +353,6 @@ void ChatChannelTable::RemovePlayerChannels()
             continue;
         }
         PlayerInfo.erase(key);
-        delete it->second;
         it = Names.erase(it);
     }
     ++Generation;
@@ -374,7 +363,7 @@ RenderDisplayList* ChatChannelTable::FindName(ChatID id) const
     NameMap::const_iterator it = Names.find(id.ID);
     if (it == Names.end())
         return nullptr;
-    return it->second;
+    return it->second.get();
 }
 
 ChatPlayerInfo* ChatChannelTable::FindPlayerInfo(ChatID id)
@@ -510,9 +499,9 @@ void ChatInit()
 {
     g_ChatImageRoot.assign("Interface\\NeuroNet\\Chat\\");
 
-    g_ChatSystemNameCache = new std::map<unsigned, RenderDisplayList*>();
-    g_ChatShipArchNameCache = new std::map<unsigned, RenderDisplayList*>();
-    g_ChatBaseNameCache = new std::map<unsigned, RenderDisplayList*>();
+    g_ChatSystemNameCache = new ChatNameCache();
+    g_ChatShipArchNameCache = new ChatNameCache();
+    g_ChatBaseNameCache = new ChatNameCache();
 
     // MaxCount is the last index, not the number of messages.
     g_ChatMessageStore = new ChatMessageStore(s_ChatHistoryLines, s_ChatRecentLines - 1,
@@ -639,7 +628,7 @@ void ChatPlayerLeft(unsigned playerID, bool notify)
     ChatChannelTable::NameMap::iterator const it = table->Names.find(key.ID);
     if (it == table->Names.end())
         return;
-    RenderDisplayList* const name = it->second;
+    RenderDisplayList* const name = it->second.get();
 
     if (notify && s_ShowDepartingPlayerMessages)
     {
@@ -651,7 +640,6 @@ void ChatPlayerLeft(unsigned playerID, bool notify)
     }
 
     table->PlayerInfo.erase(key.ID);
-    delete name;
     table->Names.erase(it);
     ++table->Generation;
 }
@@ -874,9 +862,8 @@ RenderDisplayList* ChatGetSystemName(unsigned systemID)
     RenderDisplayList* const cached = CacheFindName(*g_ChatSystemNameCache, systemID);
     if (cached != nullptr)
         return cached;
-    RenderDisplayList* const name = new RenderDisplayList();
     Universe::ISystem const* const system = Universe::GetSystem(systemID);
-    return CacheNewName(*g_ChatSystemNameCache, systemID, name, system != nullptr,
+    return CacheNewName(*g_ChatSystemNameCache, systemID, system != nullptr,
                         system != nullptr ? (unsigned)system->GetStridName() : 0);
 }
 
@@ -886,9 +873,8 @@ RenderDisplayList* ChatGetShipArchName(unsigned shipArchID)
     RenderDisplayList* const cached = CacheFindName(*g_ChatShipArchNameCache, shipArchID);
     if (cached != nullptr)
         return cached;
-    RenderDisplayList* const name = new RenderDisplayList();
     Archetype::CShipArchetype* const ship = Archetype::GetShip(shipArchID);
-    return CacheNewName(*g_ChatShipArchNameCache, shipArchID, name, ship != nullptr,
+    return CacheNewName(*g_ChatShipArchNameCache, shipArchID, ship != nullptr,
                         ship != nullptr ? (unsigned)ship->IDsName : 0);
 }
 
@@ -898,9 +884,8 @@ RenderDisplayList* ChatGetBaseName(unsigned baseID)
     RenderDisplayList* const cached = CacheFindName(*g_ChatBaseNameCache, baseID);
     if (cached != nullptr)
         return cached;
-    RenderDisplayList* const name = new RenderDisplayList();
     Universe::IBase* const base = Universe::GetBase(baseID);
-    return CacheNewName(*g_ChatBaseNameCache, baseID, name, base != nullptr,
+    return CacheNewName(*g_ChatBaseNameCache, baseID, base != nullptr,
                         base != nullptr ? (unsigned)base->StridName : 0);
 }
 
