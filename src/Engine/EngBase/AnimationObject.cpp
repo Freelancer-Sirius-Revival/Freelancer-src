@@ -471,13 +471,12 @@ unsigned long DACOM_API CAnimationObject::FindObject(unsigned long playbackID, c
     return (unsigned long)playback->FindTypedByBinding(binding);
 }
 
-unsigned long CAnimationObject::BindAndInsertChannel(CTypedChannel* typed, const ChannelBinding* binding, long mixerKey,
-                                                    bool freeOnRefusal)
+// Takes over typed. A channel that cannot be bound is deleted.
+unsigned long CAnimationObject::BindAndInsertChannel(CTypedChannel* typed, const ChannelBinding* binding, long mixerKey)
 {
     if (!typed->BindMap(binding, mixerKey))
     {
-        if (freeOnRefusal)
-            delete typed;
+        delete typed;
         return INVALID_CHANNEL_KEY;
     }
     m_Channels.insert(typed);
@@ -497,7 +496,7 @@ unsigned long DACOM_API CAnimationChannelFacet::CreateTyped(void* owner, unsigne
         return INVALID_CHANNEL_KEY;
     }
     CTypedChannel* typed = NewTypedChannelWithOwner(type, static_cast<IChannelOwner*>(owner));
-    return animation->BindAndInsertChannel(typed, binding, mixerKey, true);
+    return animation->BindAndInsertChannel(typed, binding, mixerKey);
 }
 
 // The archetype's flags are the channel type.
@@ -517,7 +516,7 @@ unsigned long DACOM_API CAnimationChannelFacet::CreateFromObject(void* object, c
         return INVALID_CHANNEL_KEY;
     }
     CTypedChannel* typed = NewTypedChannelWithArchetype(type, archetype);
-    return animation->BindAndInsertChannel(typed, binding, mixerKey, false);
+    return animation->BindAndInsertChannel(typed, binding, mixerKey);
 }
 
 CTypedChannel* CAnimationObject::FindTypedChannel(unsigned long key)
