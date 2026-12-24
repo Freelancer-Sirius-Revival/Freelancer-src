@@ -50,7 +50,8 @@ public:
     void Draw() override;
     // Returns false, also for Escape, which closes the window.
     bool KeyEvent(unsigned key, unsigned char* modifiers) override;
-    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t extra) override;
+    intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
+    void CloseFromOutside() override;
 
     bool OnEvent(unsigned msgID) override;
 
@@ -103,6 +104,11 @@ private:
     void CreateWelcomeControls();
     void CloseWindow();
     int FindRow(CWinControl const* sender) const;
+    void OnClick(CWinControl const* sender);
+    // Opens the dealer when the player can buy the ship of the row. Returns true then.
+    bool OnDoubleClick(CWinControl const* sender);
+    // Both frames of a row are highlighted together.
+    void HighlightRowOf(CWinControl const* sender, bool highlighted);
     // Sets m_Selected and lights its frames.
     void MarkSelectedRow(int row);
     void ShowInfoPanes(int factsIDs, int statsIDs, int valuesIDs);

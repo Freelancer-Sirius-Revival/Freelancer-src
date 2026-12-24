@@ -623,85 +623,87 @@ int CNNShipTrader::FindRow(CWinControl const* sender) const
 }
 
 // Retail: 0x004b85f0
-intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t control, uintptr_t /*extra*/)
+intptr_t CNNShipTrader::OnControlNotify(WinControlNotify event, CWinControl* sender,
+                                        uintptr_t /*value*/)
 {
-    CWinControl* const sender = reinterpret_cast<CWinControl*>(control);
-    switch (msg)
+    switch (event)
     {
     case WIN_NOTIFY_CLICK:
-    {
-        if (sender == m_CancelButton)
-        {
-            CloseWindow();
-            return 1;
-        }
-        if (sender == m_BuyButton)
-        {
-            int const index = m_Offers[m_Selected].MarketIndex;
-            CWin3D::DeleteTree(this);
-            CNavBar::OpenDealer(index);
-            return 1;
-        }
-        int const row = FindRow(sender);
-        if (row != NO_ROW)
-        {
-            SelectRow(row);
-            return 1;
-        }
-        if (sender == m_CurrentShipButton || sender == m_CurrentShipFrame)
-        {
-            SelectRow(CURRENT_SHIP_ROW);
-            return 1;
-        }
+        OnClick(sender);
         return 0;
-    }
     case WIN_NOTIFY_DOUBLE_CLICK:
-    {
-        // A double click also opens the dealer, when the player can buy the ship.
-        int const row = FindRow(sender);
-        if (row == NO_ROW)
-            return 0;
-        ShipOffer const& offer = m_Offers[row];
-        if (offer.Price > m_PlayerWorth)
-            return 0;
-        if (offer.Status != SHIP_OFFER_BUYABLE)
-            return 0;
-        int const index = offer.MarketIndex;
-        CloseWindow();
-        CNavBar::OpenDealer(index);
-        return 1;
-    }
+        return OnDoubleClick(sender) ? 1 : 0;
     case WIN_NOTIFY_HIGHLIGHT:
     case WIN_NOTIFY_UNHIGHLIGHT:
-    {
-        // Both frames of a row are highlighted together.
-        bool const highlighted = msg == WIN_NOTIFY_HIGHLIGHT;
-        if (sender == m_CurrentShipButton)
-        {
-            m_CurrentShipFrame->SetHighlighted(highlighted);
-            return 0;
-        }
-        if (sender == m_CurrentShipFrame)
-        {
-            m_CurrentShipButton->SetHighlighted(highlighted);
-            return 0;
-        }
-        int const row = FindRow(sender);
-        if (row == NO_ROW)
-            return 0;
-        if (sender != m_NameFrames[row])
-            m_NameFrames[row]->SetHighlighted(highlighted);
-        if (sender != m_NameIconFrames[row])
-            m_NameIconFrames[row]->SetHighlighted(highlighted);
-        m_Hovered = highlighted ? row : NO_ROW;
-        return 0;
-    }
-    case WIN_PROP_CLOSE_FROM_OUTSIDE:
-        CloseWindow();
+        HighlightRowOf(sender, event == WIN_NOTIFY_HIGHLIGHT);
         return 0;
     default:
         return 0;
     }
+}
+
+void CNNShipTrader::CloseFromOutside()
+{
+    CloseWindow();
+}
+
+void CNNShipTrader::OnClick(CWinControl const* sender)
+{
+    if (sender == m_CancelButton)
+    {
+        CloseWindow();
+        return;
+    }
+    if (sender == m_BuyButton)
+    {
+        int const index = m_Offers[m_Selected].MarketIndex;
+        CWin3D::DeleteTree(this);
+        CNavBar::OpenDealer(index);
+        return;
+    }
+    int const row = FindRow(sender);
+    if (row != NO_ROW)
+        SelectRow(row);
+    else if (sender == m_CurrentShipButton || sender == m_CurrentShipFrame)
+        SelectRow(CURRENT_SHIP_ROW);
+}
+
+bool CNNShipTrader::OnDoubleClick(CWinControl const* sender)
+{
+    int const row = FindRow(sender);
+    if (row == NO_ROW)
+        return false;
+    ShipOffer const& offer = m_Offers[row];
+    if (offer.Price > m_PlayerWorth)
+        return false;
+    if (offer.Status != SHIP_OFFER_BUYABLE)
+        return false;
+    int const index = offer.MarketIndex;
+    CloseWindow();
+    CNavBar::OpenDealer(index);
+    return true;
+}
+
+void CNNShipTrader::HighlightRowOf(CWinControl const* sender, bool highlighted)
+{
+    if (sender == m_CurrentShipButton)
+    {
+        m_CurrentShipFrame->SetHighlighted(highlighted);
+        return;
+    }
+    if (sender == m_CurrentShipFrame)
+    {
+        m_CurrentShipButton->SetHighlighted(highlighted);
+        return;
+    }
+    int const row = FindRow(sender);
+    if (row == NO_ROW)
+        return;
+    if (sender != m_NameFrames[row])
+        m_NameFrames[row]->SetHighlighted(highlighted);
+    if (sender != m_NameIconFrames[row])
+        m_NameIconFrames[row]->SetHighlighted(highlighted);
+    m_Hovered = highlighted ? row : NO_ROW;
 }
 
 // Retail: 0x004b9370
