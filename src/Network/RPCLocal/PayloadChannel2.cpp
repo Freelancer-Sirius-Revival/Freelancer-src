@@ -12,13 +12,10 @@
 #include "Common/Archetype.h"
 #include "Common/CmnMisc.h"
 #include "RPC/IClientArgs.h"
-#include "Decomp/BitCast.h"
 
-#include <cstdlib>
 #include <cstring>
 #include <cwchar>
 #include <iterator>
-#include <new>
 #include <utility>
 
 // Every client id passed to the client is LOCAL_CLIENT_ID. A value that the packet carries wider
@@ -27,6 +24,7 @@
 // Helpers local to this file.
 namespace
 {
+    // The packets with two ids.
     template<typename PacketType, auto Method>
     void DeliverPair(const PacketType& packet, IClient* client, IChatClient*)
     {
@@ -39,6 +37,395 @@ namespace
     {
         (client->*Method)(LOCAL_CLIENT_ID, packet.Wire.data(), (unsigned int)packet.Wire.size());
     }
+
+    void DeliverRequestCreateShipResp(const CServerRequestCreateShipRespPacket& packet,
+                                      IClient* client, IChatClient*)
+    {
+        const PayloadServerRequestCreateShipResp& wire = packet.Wire;
+        client->SendServerRequestCreateShipResp(LOCAL_CLIENT_ID, wire.Success != 0, wire.ShipID);
+    }
+
+    void DeliverSetAddItem(const CServerSetAddItemPacket& packet, IClient* client,
+                           IChatClient*)
+    {
+        EquipDesc item;
+        RPCApplyEquipWireRecord(packet.Wire.Item, item, true);
+        client->SendServerSetAddItem(LOCAL_CLIENT_ID, packet.Wire.AddResult, item);
+    }
+
+    void DeliverSetRemoveItem(const CServerSetRemoveItemPacket& packet,
+                              IClient* client, IChatClient*)
+    {
+        const PayloadServerSetRemoveItem& wire = packet.Wire;
+        client->SendServerSetRemoveItem(LOCAL_CLIENT_ID, wire.RemoveResult, wire.ItemID, wire.Count);
+    }
+
+    // Response and Extra keep their sign.
+    void DeliverRequestReturned(const CServerRequestReturnedPacket& packet,
+                                IClient* client, IChatClient*)
+    {
+        const PayloadServerRequestReturned& wire = packet.Wire;
+        client->SendServerRequestReturned(LOCAL_CLIENT_ID, wire.ShipID, wire.RequestType, wire.Response,
+                                          wire.Extra);
+    }
+
+    void DeliverMarkObj(const CServerMarkObjPacket& packet, IClient* client,
+                        IChatClient*)
+    {
+        client->SendServerMarkObj(LOCAL_CLIENT_ID, packet.Wire.ObjectID, packet.Wire.MarkType);
+    }
+
+    void DeliverSetGuidedTarget(const CServerSetGuidedTargetPacket& packet,
+                                IClient* client, IChatClient*)
+    {
+        const PayloadServerSetGuidedTarget& wire = packet.Wire;
+        client->SendServerSetGuidedTarget(LOCAL_CLIENT_ID, wire.GuidedID, wire.TargetID, wire.TargetSubObjID);
+    }
+
+    void DeliverRevertCamera(const CServerRevertCameraPacket&, IClient* client,
+                             IChatClient*)
+    {
+        client->SendServerRevertCamera(LOCAL_CLIENT_ID);
+    }
+
+    void DeliverCancelMusic(const CServerCancelMusicPacket&, IClient* client,
+                            IChatClient*)
+    {
+        client->SendServerCancelMusic(LOCAL_CLIENT_ID);
+    }
+
+    // The hardpoint names in the result do not point into the packet.
+    EquipDescVector ToEquipDescVector(const RPCEquipWireList& equipment)
+    {
+        EquipDescList items;
+        equipment.ApplyTo(items, false);
+        return EquipDescVector(items);
+    }
+
+    void DeliverSetEquipment(const CServerSetEquipmentPacket& packet, IClient* client,
+                             IChatClient*)
+    {
+        client->SendServerSetEquipment(LOCAL_CLIENT_ID, ToEquipDescVector(packet.Wire));
+    }
+
+    void DeliverSetCargo(const CServerSetCargoPacket& packet, IClient* client,
+                         IChatClient*)
+    {
+        client->SendServerSetCargo(LOCAL_CLIENT_ID, ToEquipDescVector(packet.Wire));
+    }
+
+    void DeliverRemoteObjectCargoUpdate(const CServerRemoteObjectCargoUpdatePacket& packet,
+                                        IClient* client, IChatClient*)
+    {
+        const PayloadServerRemoteObjectCargoUpdate& wire = packet.Wire;
+        client->SendServerRemoteObjectCargoUpdate(LOCAL_CLIENT_ID, wire.ObjectID,
+                                                  ToEquipDescVector(wire.Equipment), wire.Flag);
+    }
+
+    // The only call without a leading client id.
+    void DeliverConnectResponse(const CServerConnectResponsePacket& packet,
+                                IClient* client, IChatClient*)
+    {
+        client->OnConnect(packet.Wire);
+    }
+
+    void DeliverFormationUpdate(const CServerFormationUpdatePacket& packet,
+                                IClient* client, IChatClient*)
+    {
+        client->SendServerFormationUpdate(LOCAL_CLIENT_ID, packet.Wire.LeaderID, packet.Wire.Offset);
+    }
+
+    void DeliverSetMusic(const CServerSetMusicPacket& packet, IClient* client,
+                         IChatClient*)
+    {
+        const PayloadServerSetMusic& wire = packet.Wire;
+        client->SendServerSetMusic(LOCAL_CLIENT_ID, wire.SpaceMusic, wire.DangerMusic, wire.BattleMusic,
+                                   wire.OverrideMusic, wire.PlayOnce, wire.Fade);
+    }
+
+    // Any other kind is dropped.
+    void DeliverPlayerList(const CServerPlayerListPacket& packet, IClient* client,
+                           IChatClient*)
+    {
+        const PayloadServerPlayerList& wire = packet.Wire;
+        switch (wire.Kind)
+        {
+        case PLAYER_LIST_KIND_CLEAR:
+            client->SendServerPlayerListClear(LOCAL_CLIENT_ID);
+            break;
+        case PLAYER_LIST_KIND_ENTRY:
+            client->SendServerPlayerListAdd(LOCAL_CLIENT_ID, wire.Name.c_str(), wire.PlayerID, wire.AlreadyPresent);
+            break;
+        case PLAYER_LIST_KIND_DROP:
+            client->SendServerPlayerListRemove(LOCAL_CLIENT_ID, wire.PlayerID);
+            break;
+        }
+    }
+
+    // One packet can cause several calls.
+    void DeliverMiscObjUpdate(const CServerMiscObjUpdatePacket& packet,
+                              IClient* client, IChatClient*)
+    {
+        const PayloadServerMiscObjUpdate& wire = packet.Wire;
+
+        if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_AFFILIATION) != 0)
+        {
+            client->SendServerMiscObjUpdateAffiliation(LOCAL_CLIENT_ID, wire.ObjectID, wire.Affiliation);
+        }
+        if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_GROUP_ID) != 0)
+        {
+            if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_PLAYER_ID) != 0)
+            {
+                client->SendServerMiscObjUpdatePlayerGroup(LOCAL_CLIENT_ID, wire.PlayerID, wire.GroupID);
+            }
+            else
+            {
+                client->SendServerMiscObjUpdateObjectGroup(LOCAL_CLIENT_ID, wire.ObjectID, wire.GroupID);
+            }
+        }
+        if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_MISSION) != 0)
+        {
+            client->SendServerMiscObjUpdateMission(LOCAL_CLIENT_ID, wire.MissionID, wire.MissionSetBy);
+        }
+        if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_TEXT) != 0)
+        {
+            client->SendServerMiscObjUpdateMotd(LOCAL_CLIENT_ID, wire.Text);
+        }
+        if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_RANK) != 0)
+        {
+            client->SendServerMiscObjUpdateRank(LOCAL_CLIENT_ID, wire.PlayerID, (int)wire.Rank);
+        }
+        if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_SYSTEM_ID) != 0)
+        {
+            client->SendServerMiscObjUpdateSystem(LOCAL_CLIENT_ID, wire.PlayerID, wire.SystemID);
+        }
+        if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_IDS) != 0)
+        {
+            client->SendServerMiscObjUpdateFormation(LOCAL_CLIENT_ID, wire.IDs);
+        }
+    }
+
+    void DeliverDamageObject(const CDAPDamageSpaceObj& packet, IClient* client,
+                             IChatClient*)
+    {
+        RPCHandleDamageObject(&packet, client, LOCAL_CLIENT_ID);
+    }
+
+    // Without loot there is no call.
+    void DeliverCreateLoot(const CServerCreateLootPacket& packet, IClient* client,
+                           IChatClient*)
+    {
+        const PayloadServerCreateLoot& wire = packet.Wire;
+        if (wire.Items.empty())
+        {
+            return;
+        }
+        std::vector<ServerLootDesc> items(wire.Items);
+        for (ServerLootDesc& item : items)
+        {
+            // X and Y are exchanged, as in Freelancer 1.1; only single player has the orientation.
+            std::swap(item.Orientation.x, item.Orientation.y);
+        }
+
+        ServerCreateLootRequest info = {};
+        info.OwnerID = wire.OwnerID;
+        info.Kind = wire.Kind;
+        info.Items = items.data();
+        info.Count = (unsigned char)items.size();
+        client->SendServerCreateLoot(LOCAL_CLIENT_ID, info);
+    }
+
+    void DeliverSetReputation(const CServerSetReputationPacket& packet,
+                              IClient* client, IChatClient*)
+    {
+        const PayloadServerSetReputation& wire = packet.Wire;
+
+        // Rank stays 0.
+        ServerSetReputationInfo info = {};
+        RPCUnflattenFmtStr(info.NameA, wire.NameA);
+        RPCUnflattenFmtStr(info.NameB, wire.NameB);
+        // A longer name is cut; the rest of info.DisplayName is zero.
+        wcsncpy(info.DisplayName, wire.DisplayName.c_str(), std::size(info.DisplayName) - 1);
+        info.VibeHandle = wire.VibeHandle;
+        info.Attitude = wire.Attitude;
+        info.Affiliation = wire.Affiliation;
+
+        std::vector< ::Reputation::Relation> relations(wire.Relations);
+        info.Relations = relations.data();
+        info.RelationCount = (unsigned char)relations.size();
+
+        client->SendServerSetReputation(LOCAL_CLIENT_ID, info);
+    }
+
+    void DeliverSetGroupFeelings(const CServerSetGroupFeelingsPacket& packet,
+                                 IClient* client, IChatClient*)
+    {
+        ServerSetGroupFeelingsInfo info = {};
+        // A longer name is cut; the rest of info.Name is zero.
+        strncpy(info.Name, packet.Wire.Name.c_str(), std::size(info.Name) - 1);
+
+        std::vector< ::Reputation::Relation> relations(packet.Wire.Relations);
+        info.Relations = relations.data();
+        info.RelationCount = (unsigned char)relations.size();
+
+        client->SendServerSetGroupFeelings(LOCAL_CLIENT_ID, info);
+    }
+
+    // The type of the objective is not sent; the client gets 0.
+    void DeliverReplaceMissionObjective(const CServerReplaceMissionObjectivePacket& packet,
+                                        IClient* client, IChatClient*)
+    {
+        ServerReplaceMissionObjectiveInfo info = {};
+        info.MissionID = packet.Wire.MissionID;
+        info.ObjectiveIndex = packet.Wire.ObjectiveIndex;
+        RPCUnflattenFmtStr(info.Text, packet.Wire.Text);
+
+        client->SendServerReplaceMissionObjective(LOCAL_CLIENT_ID, info);
+    }
+
+    void DeliverSetMissionMessage(const CServerSetMissionMessagePacket& packet,
+                                  IClient* client, IChatClient*)
+    {
+        ServerSetMissionMessageInfo info;
+        info.Type = packet.Wire.Type;
+        RPCUnflattenFmtStr(info.Text, packet.Wire.Text);
+
+        client->SendServerSetMissionMessage(LOCAL_CLIENT_ID, info);
+    }
+
+    void DeliverSetMissionObjectives(const CServerSetMissionObjectivesPacket& packet,
+                                     IClient* client, IChatClient*)
+    {
+        const PayloadServerSetMissionObjectives& wire = packet.Wire;
+
+        std::vector<ServerMissionObjectiveEntry> entries(wire.Objectives.size());
+        for (unsigned int i = 0; i < entries.size(); ++i)
+        {
+            entries[i].State = wire.Objectives[i].State;
+            RPCUnflattenFmtStr(entries[i].Text, wire.Objectives[i].Text);
+        }
+
+        ServerSetMissionObjectivesInfo info = {};
+        info.MissionID = wire.MissionID;
+        info.MissionType = wire.MissionType;
+        RPCUnflattenFmtStr(info.Title, wire.Title);
+        RPCUnflattenFmtStr(info.Description, wire.Description);
+        info.Entries = entries.data();
+        info.Count = (unsigned int)entries.size();
+
+        client->SendServerSetMissionObjectives(LOCAL_CLIENT_ID, info);
+    }
+
+    // The hint that the receiver builds.
+    struct CRPCLocalCostumeHint final : public CCostumeHint
+    {
+    };
+
+    // Only a costume hint is rebuilt. For any other kind the client gets null.
+    void DeliverLoadHint(const CServerLoadHintPacket& packet, IClient* client,
+                         IChatClient*)
+    {
+        const PayloadServerLoadHint& wire = packet.Wire;
+
+        CCostumeHint* hint = nullptr;
+        if (wire.Kind == LOAD_HINT_KIND_COSTUME)
+        {
+            hint = new CRPCLocalCostumeHint;
+            // UnSerialize takes a pointer that is not const, but only reads.
+            hint->UnSerialize(const_cast<unsigned char*>(wire.Data.data()), (unsigned int)wire.Data.size());
+        }
+
+        client->SendServerLoadHint(LOCAL_CLIENT_ID, hint);
+
+        delete hint;
+    }
+
+    // The hardpoint and the mounted state are not sent: the item arrives internal and not equipped.
+    void DeliverObjectCargoUpdate(const CServerObjectCargoUpdatePacket& packet,
+                                  IClient* client, IChatClient*)
+    {
+        const PayloadServerObjectCargoUpdate& wire = packet.Wire;
+
+        EquipDesc desc;
+        desc.SetID(wire.EquipID);
+        desc.SetArchID(wire.ArchID);
+        desc.SetCount((int)wire.Count);
+        desc.SetStatus(wire.Status);
+        desc.MakeInternal();
+        desc.SetEquipped(false);
+        desc.Mission = wire.Mission;
+
+        client->SendServerObjectCargoUpdate(LOCAL_CLIENT_ID, wire.ObjectID, desc);
+    }
+
+    void DeliverSendComm(const CServerSendCommPacket& packet, IClient* client,
+                         IChatClient*)
+    {
+        const PayloadServerSendComm& wire = packet.Wire;
+        // receiverIsOwnShip is not sent; the client gets false.
+        client->SendServerSendComm(LOCAL_CLIENT_ID, wire.SenderID, wire.ReceiverID, wire.VoiceID,
+                                   wire.CommCostume, wire.CaptionIDs, wire.TextIDs.data(),
+                                   (signed char)wire.TextCount, wire.PermutationIDs, wire.Duration, false);
+    }
+
+    void DeliverCreateSolar(const CServerCreateSolarPacket& packet, IClient* client,
+                            IChatClient*)
+    {
+        const PayloadServerCreateSolar& wire = packet.Wire;
+        CSolarCreateInfo info;
+        RPCCreateObjectHeaderRead(info, wire.Header);
+        info.Destructible = wire.Destructible != 0;
+        info.MarkedBy = wire.MarkedBy != 0;
+        if (!SinglePlayer())
+        {
+            FmtStr nameA;
+            FmtStr nameB;
+            RPCUnflattenFmtStr(nameA, wire.NameA);
+            RPCUnflattenFmtStr(nameB, wire.NameB);
+            Reputation::Vibe::EnsureExists(wire.Header.VibeGroupID);
+            Reputation::Vibe::SetName(wire.Header.VibeGroupID, nameA, nameB, nullptr);
+            Reputation::Vibe::SetAffiliation(wire.Header.VibeGroupID, wire.Affiliation, false);
+            Reputation::Vibe::SetAttitudeTowardsPlayer(wire.Header.VibeGroupID, wire.Attitude);
+        }
+        client->SendServerCreateSolar(LOCAL_CLIENT_ID, info);
+    }
+
+    // In multiplayer the reputation is set before the client gets the ship.
+    void DeliverCreateShip(const CServerCreateShipPacket& packet, IClient* client,
+                           IChatClient*)
+    {
+        const PayloadServerCreateShip& wire = packet.Wire;
+        CShipCreateInfo info;
+        RPCCreateObjectHeaderRead(info, wire.Header);
+        info.UsingTradelane = wire.UsingTradelane != 0;
+        info.OwnerPlayer = wire.OwnerPlayer;
+        info.GroupID = (unsigned int)wire.GroupID;
+        info.GroupNameID = (unsigned int)wire.GroupNameID;
+        info.ReputationRank = (unsigned int)wire.ReputationRank;
+        info.Throttle = wire.Throttle;
+        info.AngularVelocity = wire.AngularVelocity;
+        info.Velocity = wire.Velocity;
+        info.MarkedBy = wire.MarkedBy != 0;
+        if (!SinglePlayer())
+        {
+            FmtStr nameA;
+            FmtStr nameB;
+            RPCUnflattenFmtStr(nameA, wire.NameA);
+            RPCUnflattenFmtStr(nameB, wire.NameB);
+            Reputation::Vibe::EnsureExists(wire.Header.VibeGroupID);
+            Reputation::Vibe::SetName(wire.Header.VibeGroupID, nameA, nameB,
+                                      wire.DisplayName.empty() ? nullptr : wire.DisplayName.c_str());
+            Reputation::Vibe::SetAffiliation(wire.Header.VibeGroupID, wire.Affiliation, false);
+            Reputation::Vibe::SetAttitudeTowardsPlayer(wire.Header.VibeGroupID, wire.Attitude);
+        }
+        client->SendServerCreateShip(LOCAL_CLIENT_ID, info);
+    }
+
+    void DeliverCharacterInfo(const CDAPCharacterInfo& packet,
+                              IClient* client, IChatClient*)
+    {
+        RPCHandleCharacterInfo(&packet, client, LOCAL_CLIENT_ID);
+    }
 } // namespace
 
 void Fill(CServerRequestCreateShipRespPacket& packet, bool success, unsigned int shipID)
@@ -46,17 +433,6 @@ void Fill(CServerRequestCreateShipRespPacket& packet, bool success, unsigned int
     packet.Wire.ShipID = shipID;
     packet.Wire.Success = (unsigned char)(success ? 1 : 0);
 }
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverRequestCreateShipResp(const CServerRequestCreateShipRespPacket& packet,
-                                      IClient* client, IChatClient*)
-    {
-        const PayloadServerRequestCreateShipResp& wire = packet.Wire;
-        client->SendServerRequestCreateShipResp(LOCAL_CLIENT_ID, wire.Success != 0, wire.ShipID);
-    }
-} // namespace
 
 // A mounted item with an empty hardpoint name arrives as internal equipment.
 void Fill(CServerSetAddItemPacket& packet, int addResult, const EquipDesc& item)
@@ -70,33 +446,10 @@ void Fill(CServerSetAddItemPacket& packet, int addResult, const EquipDesc& item)
     packet.Wire.Item = RPCMakeEquipWireRecord(sent, HardpointRule::SKIP_INTERNAL, true);
 }
 
-// Helpers local to this file.
-namespace
-{
-    void DeliverSetAddItem(const CServerSetAddItemPacket& packet, IClient* client,
-                           IChatClient*)
-    {
-        EquipDesc item;
-        RPCApplyEquipWireRecord(packet.Wire.Item, item, true);
-        client->SendServerSetAddItem(LOCAL_CLIENT_ID, packet.Wire.AddResult, item);
-    }
-} // namespace
-
 void Fill(CServerSetRemoveItemPacket& packet, int removeResult, unsigned short itemID, int count)
 {
     packet.Wire = {removeResult, itemID, count};
 }
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverSetRemoveItem(const CServerSetRemoveItemPacket& packet,
-                              IClient* client, IChatClient*)
-    {
-        const PayloadServerSetRemoveItem& wire = packet.Wire;
-        client->SendServerSetRemoveItem(LOCAL_CLIENT_ID, wire.RemoveResult, wire.ItemID, wire.Count);
-    }
-} // namespace
 
 // The last three values are cut to a byte.
 void Fill(CServerRequestReturnedPacket& packet, unsigned int shipID, int requestType, int response,
@@ -109,144 +462,16 @@ void Fill(CServerRequestReturnedPacket& packet, unsigned int shipID, int request
     wire.Extra = (signed char)extra;
 }
 
-// Helpers local to this file.
-namespace
-{
-    // Response and Extra keep their sign.
-    void DeliverRequestReturned(const CServerRequestReturnedPacket& packet,
-                                IClient* client, IChatClient*)
-    {
-        const PayloadServerRequestReturned& wire = packet.Wire;
-        client->SendServerRequestReturned(LOCAL_CLIENT_ID,
-                       wire.ShipID,
-                       (int)wire.RequestType,
-                       (int)wire.Response,
-                       (int)wire.Extra);
-    }
-} // namespace
-
 void Fill(CServerMarkObjPacket& packet, unsigned int objectID, MarkObjMode markType)
 {
     packet.Wire = {objectID, markType};
 }
 
-// Helpers local to this file.
-namespace
-{
-    void DeliverMarkObj(const CServerMarkObjPacket& packet, IClient* client,
-                        IChatClient*)
-    {
-        client->SendServerMarkObj(LOCAL_CLIENT_ID, packet.Wire.ObjectID, packet.Wire.MarkType);
-    }
-} // namespace
-
 void Fill(CServerSetGuidedTargetPacket& packet, unsigned int guidedID, unsigned int targetID,
           unsigned short targetSubObjID)
 {
-    PayloadServerSetGuidedTarget& wire = packet.Wire;
-    wire.GuidedID = guidedID;
-    wire.TargetID = targetID;
-    wire.TargetSubObjID = targetSubObjID;
+    packet.Wire = {guidedID, targetID, targetSubObjID};
 }
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverSetGuidedTarget(const CServerSetGuidedTargetPacket& packet,
-                                IClient* client, IChatClient*)
-    {
-        const PayloadServerSetGuidedTarget& wire = packet.Wire;
-        client->SendServerSetGuidedTarget(LOCAL_CLIENT_ID, wire.GuidedID, wire.TargetID, wire.TargetSubObjID);
-    }
-} // namespace
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverRevertCamera(const CServerRevertCameraPacket&, IClient* client,
-                             IChatClient*)
-    {
-        client->SendServerRevertCamera(LOCAL_CLIENT_ID);
-    }
-
-    void DeliverCancelMusic(const CServerCancelMusicPacket&, IClient* client,
-                            IChatClient*)
-    {
-        client->SendServerCancelMusic(LOCAL_CLIENT_ID);
-    }
-} // namespace
-
-// Types and helpers local to this file.
-namespace
-{
-// The hardpoint names in the result do not point into the packet.
-EquipDescVector ToEquipDescVector(const RPCEquipWireList& equipment)
-{
-    EquipDescList items;
-    equipment.ApplyTo(items, false);
-    return EquipDescVector(items);
-}
-
-void DeliverSetEquipment(const CServerSetEquipmentPacket& packet, IClient* client,
-                         IChatClient*)
-{
-    client->SendServerSetEquipment(LOCAL_CLIENT_ID, ToEquipDescVector(packet.Wire));
-}
-
-void DeliverSetCargo(const CServerSetCargoPacket& packet, IClient* client,
-                     IChatClient*)
-{
-    client->SendServerSetCargo(LOCAL_CLIENT_ID, ToEquipDescVector(packet.Wire));
-}
-
-void DeliverRemoteObjectCargoUpdate(const CServerRemoteObjectCargoUpdatePacket& packet,
-                                    IClient* client, IChatClient*)
-{
-    const PayloadServerRemoteObjectCargoUpdate& wire = packet.Wire;
-    client->SendServerRemoteObjectCargoUpdate(LOCAL_CLIENT_ID, wire.ObjectID,
-                                              ToEquipDescVector(wire.Equipment), wire.Flag);
-}
-
-// The only call without a leading client id.
-void DeliverConnectResponse(const CServerConnectResponsePacket& packet,
-                            IClient* client, IChatClient*)
-{
-    client->OnConnect(packet.Wire);
-}
-
-void DeliverFormationUpdate(const CServerFormationUpdatePacket& packet,
-                            IClient* client, IChatClient*)
-{
-    client->SendServerFormationUpdate(LOCAL_CLIENT_ID, packet.Wire.LeaderID, packet.Wire.Offset);
-}
-
-void DeliverSetMusic(const CServerSetMusicPacket& packet, IClient* client,
-                     IChatClient*)
-{
-    const PayloadServerSetMusic& wire = packet.Wire;
-    client->SendServerSetMusic(LOCAL_CLIENT_ID, wire.SpaceMusic, wire.DangerMusic, wire.BattleMusic,
-                               wire.OverrideMusic, wire.PlayOnce, wire.Fade);
-}
-
-// Any other kind is dropped.
-void DeliverPlayerList(const CServerPlayerListPacket& packet, IClient* client,
-                       IChatClient*)
-{
-    const PayloadServerPlayerList& wire = packet.Wire;
-    switch (wire.Kind)
-    {
-    case PLAYER_LIST_KIND_CLEAR:
-        client->SendServerPlayerListClear(LOCAL_CLIENT_ID);
-        break;
-    case PLAYER_LIST_KIND_ENTRY:
-        client->SendServerPlayerListAdd(LOCAL_CLIENT_ID, wire.Name.c_str(), wire.PlayerID, wire.AlreadyPresent);
-        break;
-    case PLAYER_LIST_KIND_DROP:
-        client->SendServerPlayerListRemove(LOCAL_CLIENT_ID, wire.PlayerID);
-        break;
-    }
-}
-}  // namespace
 
 // The client gets only the low byte.
 void Fill(CServerGFMissionVendorWhyEmptyPacket& packet, unsigned int reason)
@@ -275,8 +500,7 @@ void Fill(CServerRemoteObjectCargoUpdatePacket& packet, unsigned int objectID,
 
 void Fill(CServerFormationUpdatePacket& packet, unsigned int leaderID, const Vector& offset)
 {
-    packet.Wire.LeaderID = leaderID;
-    packet.Wire.Offset = offset;
+    packet.Wire = {leaderID, offset};
 }
 
 void Fill(CServerSetMusicPacket& packet, unsigned int spaceMusic, unsigned int dangerMusic,
@@ -381,53 +605,6 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateFormation,
     }
 }
 
-// Helpers local to this file.
-namespace
-{
-    // One packet can cause several calls.
-    void DeliverMiscObjUpdate(const CServerMiscObjUpdatePacket& packet,
-                              IClient* client, IChatClient*)
-    {
-        const PayloadServerMiscObjUpdate& wire = packet.Wire;
-
-        if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_AFFILIATION) != 0)
-        {
-            client->SendServerMiscObjUpdateAffiliation(LOCAL_CLIENT_ID, wire.ObjectID, wire.Affiliation);
-        }
-        if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_GROUP_ID) != 0)
-        {
-            if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_PLAYER_ID) != 0)
-            {
-                client->SendServerMiscObjUpdatePlayerGroup(LOCAL_CLIENT_ID, wire.PlayerID, wire.GroupID);
-            }
-            else
-            {
-                client->SendServerMiscObjUpdateObjectGroup(LOCAL_CLIENT_ID, wire.ObjectID, wire.GroupID);
-            }
-        }
-        if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_MISSION) != 0)
-        {
-            client->SendServerMiscObjUpdateMission(LOCAL_CLIENT_ID, wire.MissionID, wire.MissionSetBy);
-        }
-        if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_TEXT) != 0)
-        {
-            client->SendServerMiscObjUpdateMotd(LOCAL_CLIENT_ID, wire.Text);
-        }
-        if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_RANK) != 0)
-        {
-            client->SendServerMiscObjUpdateRank(LOCAL_CLIENT_ID, wire.PlayerID, (int)wire.Rank);
-        }
-        if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_SYSTEM_ID) != 0)
-        {
-            client->SendServerMiscObjUpdateSystem(LOCAL_CLIENT_ID, wire.PlayerID, wire.SystemID);
-        }
-        if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_IDS) != 0)
-        {
-            client->SendServerMiscObjUpdateFormation(LOCAL_CLIENT_ID, wire.IDs);
-        }
-    }
-} // namespace
-
 void Fill(CDAPDamageSpaceObj& packet, unsigned int objectID, const DamageList& damage)
 {
     packet.Wire.ObjectID = objectID;
@@ -445,16 +622,6 @@ bool RPCHandleDamageObject(const CDAPDamageSpaceObj* packet, IClient* client, un
     return true;
 }
 
-// Helpers local to this file.
-namespace
-{
-    void DeliverDamageObject(const CDAPDamageSpaceObj& packet, IClient* client,
-                             IChatClient*)
-    {
-        RPCHandleDamageObject(&packet, client, LOCAL_CLIENT_ID);
-    }
-} // namespace
-
 void Fill(CServerCreateLootPacket& packet, const ServerCreateLootRequest& info)
 {
     PayloadServerCreateLoot& wire = packet.Wire;
@@ -467,34 +634,6 @@ void Fill(CServerCreateLootPacket& packet, const ServerCreateLootRequest& info)
         item.Units = (unsigned short)item.Units;
     }
 }
-
-// Helpers local to this file.
-namespace
-{
-    // Without loot there is no call.
-    void DeliverCreateLoot(const CServerCreateLootPacket& packet, IClient* client,
-                           IChatClient*)
-    {
-        const PayloadServerCreateLoot& wire = packet.Wire;
-        if (wire.Items.empty())
-        {
-            return;
-        }
-        std::vector<ServerLootDesc> items(wire.Items);
-        for (ServerLootDesc& item : items)
-        {
-            // X and Y are exchanged, as in Freelancer 1.1; only single player has the orientation.
-            std::swap(item.Orientation.x, item.Orientation.y);
-        }
-
-        ServerCreateLootRequest info = {};
-        info.OwnerID = wire.OwnerID;
-        info.Kind = wire.Kind;
-        info.Items = items.data();
-        info.Count = (unsigned char)items.size();
-        client->SendServerCreateLoot(LOCAL_CLIENT_ID, info);
-    }
-} // namespace
 
 // A mode that the client does not know arrives as REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM.
 void Fill(CServerRequestSpaceScriptPacket& packet, const ServerRequestSpaceScriptInfo& info)
@@ -518,55 +657,11 @@ void Fill(CServerSetReputationPacket& packet, const ServerSetReputationInfo& inf
     wire.Relations.assign(info.Relations, info.Relations + info.RelationCount);
 }
 
-// Helpers local to this file.
-namespace
-{
-    void DeliverSetReputation(const CServerSetReputationPacket& packet,
-                              IClient* client, IChatClient*)
-    {
-        const PayloadServerSetReputation& wire = packet.Wire;
-
-        // Rank stays 0.
-        ServerSetReputationInfo info = {};
-        RPCUnflattenFmtStr(info.NameA, wire.NameA);
-        RPCUnflattenFmtStr(info.NameB, wire.NameB);
-        // A longer name is cut; the rest of info.DisplayName is zero.
-        wcsncpy(info.DisplayName, wire.DisplayName.c_str(), std::size(info.DisplayName) - 1);
-        info.VibeHandle = wire.VibeHandle;
-        info.Attitude = wire.Attitude;
-        info.Affiliation = wire.Affiliation;
-
-        std::vector< ::Reputation::Relation> relations(wire.Relations);
-        info.Relations = relations.data();
-        info.RelationCount = (unsigned char)relations.size();
-
-        client->SendServerSetReputation(LOCAL_CLIENT_ID, info);
-    }
-} // namespace
-
 void Fill(CServerSetGroupFeelingsPacket& packet, const ServerSetGroupFeelingsInfo& info)
 {
     packet.Wire.Name = info.Name;
     packet.Wire.Relations.assign(info.Relations, info.Relations + info.RelationCount);
 }
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverSetGroupFeelings(const CServerSetGroupFeelingsPacket& packet,
-                                 IClient* client, IChatClient*)
-    {
-        ServerSetGroupFeelingsInfo info = {};
-        // A longer name is cut; the rest of info.Name is zero.
-        strncpy(info.Name, packet.Wire.Name.c_str(), std::size(info.Name) - 1);
-
-        std::vector< ::Reputation::Relation> relations(packet.Wire.Relations);
-        info.Relations = relations.data();
-        info.RelationCount = (unsigned char)relations.size();
-
-        client->SendServerSetGroupFeelings(LOCAL_CLIENT_ID, info);
-    }
-} // namespace
 
 void Fill(CServerReplaceMissionObjectivePacket& packet,
           const ServerReplaceMissionObjectiveInfo& info)
@@ -576,41 +671,11 @@ void Fill(CServerReplaceMissionObjectivePacket& packet,
     packet.Wire.Text = RPCFlattenFmtStr(info.Text);
 }
 
-// Helpers local to this file.
-namespace
-{
-    // The type of the objective is not sent; the client gets 0.
-    void DeliverReplaceMissionObjective(const CServerReplaceMissionObjectivePacket& packet,
-                                        IClient* client, IChatClient*)
-    {
-        ServerReplaceMissionObjectiveInfo info = {};
-        info.MissionID = packet.Wire.MissionID;
-        info.ObjectiveIndex = packet.Wire.ObjectiveIndex;
-        RPCUnflattenFmtStr(info.Text, packet.Wire.Text);
-
-        client->SendServerReplaceMissionObjective(LOCAL_CLIENT_ID, info);
-    }
-} // namespace
-
 void Fill(CServerSetMissionMessagePacket& packet, const SetMissionMessageInfo& message)
 {
     packet.Wire.Text = RPCFlattenFmtStr(message.Text);
     packet.Wire.Type = message.Type;
 }
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverSetMissionMessage(const CServerSetMissionMessagePacket& packet,
-                                  IClient* client, IChatClient*)
-    {
-        ServerSetMissionMessageInfo info;
-        info.Type = packet.Wire.Type;
-        RPCUnflattenFmtStr(info.Text, packet.Wire.Text);
-
-        client->SendServerSetMissionMessage(LOCAL_CLIENT_ID, info);
-    }
-} // namespace
 
 void Fill(CServerSetMissionObjectivesPacket& packet, const ServerSetMissionObjectivesInfo& info)
 {
@@ -627,38 +692,6 @@ void Fill(CServerSetMissionObjectivesPacket& packet, const ServerSetMissionObjec
     }
 }
 
-// Helpers local to this file.
-namespace
-{
-    void DeliverSetMissionObjectives(const CServerSetMissionObjectivesPacket& packet,
-                                     IClient* client, IChatClient*)
-    {
-        const PayloadServerSetMissionObjectives& wire = packet.Wire;
-
-        std::vector<ServerMissionObjectiveEntry> entries(wire.Objectives.size());
-        for (unsigned int i = 0; i < entries.size(); ++i)
-        {
-            entries[i].State = wire.Objectives[i].State;
-            RPCUnflattenFmtStr(entries[i].Text, wire.Objectives[i].Text);
-        }
-
-        ServerSetMissionObjectivesInfo info = {};
-        info.MissionID = wire.MissionID;
-        info.MissionType = wire.MissionType;
-        RPCUnflattenFmtStr(info.Title, wire.Title);
-        RPCUnflattenFmtStr(info.Description, wire.Description);
-        info.Entries = entries.data();
-        info.Count = (unsigned int)entries.size();
-
-        client->SendServerSetMissionObjectives(LOCAL_CLIENT_ID, info);
-    }
-} // namespace
-
-// The hint that the receiver builds.
-struct CRPCLocalCostumeHint final : public CCostumeHint
-{
-};
-
 // Copies the serialized hint, then lets the hint free its buffer.
 void Fill(CServerLoadHintPacket& packet, CBaseHint* hint)
 {
@@ -668,30 +701,6 @@ void Fill(CServerLoadHintPacket& packet, CBaseHint* hint)
     packet.Wire.Kind = hint->GetKind();
     hint->CleanUp(serialized);
 }
-
-// Helpers local to this file.
-namespace
-{
-
-// Only a costume hint is rebuilt. For any other kind the client gets null.
-void DeliverLoadHint(const CServerLoadHintPacket& packet, IClient* client,
-                     IChatClient*)
-{
-    const PayloadServerLoadHint& wire = packet.Wire;
-
-    CCostumeHint* hint = nullptr;
-    if (wire.Kind == LOAD_HINT_KIND_COSTUME)
-    {
-        hint = new CRPCLocalCostumeHint;
-        // UnSerialize takes a pointer that is not const, but only reads.
-        hint->UnSerialize(const_cast<unsigned char*>(wire.Data.data()), (unsigned int)wire.Data.size());
-    }
-
-    client->SendServerLoadHint(LOCAL_CLIENT_ID, hint);
-
-    delete hint;
-}
-} // namespace
 
 void Fill(CServerObjectCargoUpdatePacket& packet, unsigned int objectID, const EquipDesc& item)
 {
@@ -703,29 +712,6 @@ void Fill(CServerObjectCargoUpdatePacket& packet, unsigned int objectID, const E
     wire.Status = item.Health;
     wire.Mission = item.Mission;
 }
-
-// Helpers local to this file.
-namespace
-{
-
-// The hardpoint and the mounted state are not sent: the item arrives internal and not equipped.
-void DeliverObjectCargoUpdate(const CServerObjectCargoUpdatePacket& packet,
-                              IClient* client, IChatClient*)
-{
-    const PayloadServerObjectCargoUpdate& wire = packet.Wire;
-
-    EquipDesc desc;
-    desc.SetID(wire.EquipID);
-    desc.SetArchID(wire.ArchID);
-    desc.SetCount((int)wire.Count);
-    desc.SetStatus(wire.Status);
-    desc.MakeInternal();
-    desc.SetEquipped(false);
-    desc.Mission = wire.Mission;
-
-    client->SendServerObjectCargoUpdate(LOCAL_CLIENT_ID, wire.ObjectID, desc);
-}
-} // namespace
 
 void Fill(CServerSendCommPacket& packet, unsigned int senderID, unsigned int receiverID,
           unsigned int voiceID, const Costume& commCostume, unsigned int captionIDs,
@@ -750,21 +736,6 @@ void Fill(CServerSendCommPacket& packet, unsigned int senderID, unsigned int rec
     wire.Duration = duration;
 }
 
-// Helpers local to this file.
-namespace
-{
-
-void DeliverSendComm(const CServerSendCommPacket& packet, IClient* client,
-                     IChatClient*)
-{
-    const PayloadServerSendComm& wire = packet.Wire;
-    // receiverIsOwnShip is not sent; the client gets false.
-    client->SendServerSendComm(LOCAL_CLIENT_ID, wire.SenderID, wire.ReceiverID, wire.VoiceID,
-                               wire.CommCostume, wire.CaptionIDs, wire.TextIDs.data(),
-                               (signed char)wire.TextCount, wire.PermutationIDs, wire.Duration, false);
-}
-} // namespace
-
 // Names and reputation are sent only in multiplayer.
 void Fill(CServerCreateSolarPacket& packet, const CSolarCreateInfo& info)
 {
@@ -786,33 +757,6 @@ void Fill(CServerCreateSolarPacket& packet, const CSolarCreateInfo& info)
     wire.NameA = RPCFlattenFmtStr(nameA);
     wire.NameB = RPCFlattenFmtStr(nameB);
 }
-
-// Helpers local to this file.
-namespace
-{
-
-void DeliverCreateSolar(const CServerCreateSolarPacket& packet, IClient* client,
-                        IChatClient*)
-{
-    const PayloadServerCreateSolar& wire = packet.Wire;
-    CSolarCreateInfo info;
-    RPCCreateObjectHeaderRead(info, wire.Header);
-    info.Destructible = wire.Destructible != 0;
-    info.MarkedBy = wire.MarkedBy != 0;
-    if (!SinglePlayer())
-    {
-        FmtStr nameA;
-        FmtStr nameB;
-        RPCUnflattenFmtStr(nameA, wire.NameA);
-        RPCUnflattenFmtStr(nameB, wire.NameB);
-        Reputation::Vibe::EnsureExists(wire.Header.VibeGroupID);
-        Reputation::Vibe::SetName(wire.Header.VibeGroupID, nameA, nameB, nullptr);
-        Reputation::Vibe::SetAffiliation(wire.Header.VibeGroupID, wire.Affiliation, false);
-        Reputation::Vibe::SetAttitudeTowardsPlayer(wire.Header.VibeGroupID, wire.Attitude);
-    }
-    client->SendServerCreateSolar(LOCAL_CLIENT_ID, info);
-}
-} // namespace
 
 // Names and reputation are sent only in multiplayer.
 void Fill(CServerCreateShipPacket& packet, const CShipCreateInfo& info)
@@ -849,42 +793,6 @@ void Fill(CServerCreateShipPacket& packet, const CShipCreateInfo& info)
     Reputation::Vibe::GetAffiliation(wire.Header.VibeGroupID, wire.Affiliation, false);
     Reputation::Vibe::AttitudeTowards(wire.Header.VibeGroupID, info.VibeOtherGroupID, wire.Attitude);
 }
-
-// Helpers local to this file.
-namespace
-{
-
-// In multiplayer the reputation is set before the client gets the ship.
-void DeliverCreateShip(const CServerCreateShipPacket& packet, IClient* client,
-                       IChatClient*)
-{
-    const PayloadServerCreateShip& wire = packet.Wire;
-    CShipCreateInfo info;
-    RPCCreateObjectHeaderRead(info, wire.Header);
-    info.UsingTradelane = wire.UsingTradelane != 0;
-    info.OwnerPlayer = wire.OwnerPlayer;
-    info.GroupID = (unsigned int)wire.GroupID;
-    info.GroupNameID = (unsigned int)wire.GroupNameID;
-    info.ReputationRank = (unsigned int)wire.ReputationRank;
-    info.Throttle = wire.Throttle;
-    info.AngularVelocity = wire.AngularVelocity;
-    info.Velocity = wire.Velocity;
-    info.MarkedBy = wire.MarkedBy != 0;
-    if (!SinglePlayer())
-    {
-        FmtStr nameA;
-        FmtStr nameB;
-        RPCUnflattenFmtStr(nameA, wire.NameA);
-        RPCUnflattenFmtStr(nameB, wire.NameB);
-        Reputation::Vibe::EnsureExists(wire.Header.VibeGroupID);
-        Reputation::Vibe::SetName(wire.Header.VibeGroupID, nameA, nameB,
-                                  wire.DisplayName.empty() ? nullptr : wire.DisplayName.c_str());
-        Reputation::Vibe::SetAffiliation(wire.Header.VibeGroupID, wire.Affiliation, false);
-        Reputation::Vibe::SetAttitudeTowardsPlayer(wire.Header.VibeGroupID, wire.Attitude);
-    }
-    client->SendServerCreateShip(LOCAL_CLIENT_ID, info);
-}
-} // namespace
 
 void Fill(CDAPCharacterInfo& packet, const CharacterSet& characters)
 {
@@ -926,16 +834,6 @@ bool RPCHandleCharacterInfo(const CDAPCharacterInfo* packet, IClient* client, un
     client->SendServerCharacterInfo(clientID, set);
     return true;
 }
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverCharacterInfo(const CDAPCharacterInfo& packet,
-                              IClient* client, IChatClient*)
-    {
-        RPCHandleCharacterInfo(&packet, client, LOCAL_CLIENT_ID);
-    }
-} // namespace
 
 // In the order of the opcodes.
 const RPCClientBoundCodec SERVER_PACKET_CODECS[] = {

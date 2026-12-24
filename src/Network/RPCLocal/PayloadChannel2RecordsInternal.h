@@ -30,7 +30,7 @@ struct PayloadServerBlob
     void* Buffer;        // owned by the packet
 };
 
-// GFUPDATEAMBIENTSCRIPT, which has the two fields the other way round.
+// DBGLOADSYSTEM of channel 3, which has the two fields the other way round.
 struct PayloadServerBlobReversed
 {
     void* Buffer;        // owned by the packet
