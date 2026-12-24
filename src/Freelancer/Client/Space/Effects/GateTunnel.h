@@ -8,6 +8,7 @@
 #include "Common/Graphics/ShapeDB.h"
 #include "X86Math/X86Math.h"
 
+#include <memory>
 #include <vector>
 
 class CClientShipGameobj;
@@ -181,15 +182,8 @@ public:
     CGameLight* GetLight() const { return m_Light; }
 };
 
-// The loaded tunnels. Owns them.
-struct GateTunnelList : std::vector<CGateTunnel*>
-{
-    GateTunnelList() = default;
-    GateTunnelList(GateTunnelList const&) = delete;
-    GateTunnelList& operator=(GateTunnelList const&) = delete;
-    ~GateTunnelList();
-};
-extern GateTunnelList g_GateTunnels;
+// The loaded tunnels.
+extern std::vector<std::unique_ptr<CGateTunnel>> g_GateTunnels;
 
 // Null for an unknown tunnel, with a warning.
 CGateTunnel* GateTunnelFind(IDString const* id);

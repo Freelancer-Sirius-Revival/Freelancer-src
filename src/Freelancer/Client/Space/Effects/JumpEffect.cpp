@@ -22,12 +22,13 @@
 #include "SoundManager/SoundManager.h"
 
 #include <list>
+#include <memory>
 #include <new>
 
 namespace
 {
     // [JumpShipEffect], or a default without it. Null until it is needed.
-    JumpShipEffectDesc* s_JumpShipEffectDesc = nullptr;
+    std::unique_ptr<JumpShipEffectDesc> s_JumpShipEffectDesc;
 
     // [JumpGateEffect]
     std::list<JumpEffectDesc> s_JumpEffectDescs;
@@ -173,9 +174,9 @@ JumpShipEffectDesc* JumpShipEffectDescGet()
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "no JumpShipEffectDesc was loaded, creating a default");
-        s_JumpShipEffectDesc = new (std::nothrow) JumpShipEffectDesc();
+        s_JumpShipEffectDesc.reset(new (std::nothrow) JumpShipEffectDesc());
     }
-    return s_JumpShipEffectDesc;
+    return s_JumpShipEffectDesc.get();
 }
 
 namespace
@@ -183,12 +184,7 @@ namespace
     // Replaces the descriptor of an earlier section.
     void ReadJumpShipEffectSection(INIReader& reader)
     {
-        if (s_JumpShipEffectDesc != nullptr)
-        {
-            delete s_JumpShipEffectDesc;
-            s_JumpShipEffectDesc = nullptr;
-        }
-        s_JumpShipEffectDesc = new (std::nothrow) JumpShipEffectDesc();
+        s_JumpShipEffectDesc.reset(new (std::nothrow) JumpShipEffectDesc());
 
         while (reader.ReadValue())
         {
@@ -226,9 +222,7 @@ void JumpEffectINILoad()
     GetFileSysPath(path, g_Display.JumpEffect.Text, nullptr);
     bool const opened = reader.Open(path, false);
 
-    if (s_JumpShipEffectDesc != nullptr)
-        delete s_JumpShipEffectDesc;
-    s_JumpShipEffectDesc = nullptr;
+    s_JumpShipEffectDesc.reset();
 
     // record is kept for the whole file: a key that is missing in a section keeps the value of the
     // section before. Only the ids are cleared for every section.
@@ -367,11 +361,7 @@ void JumpEffectDescsClear()
 {
     // The hardpoint names are not freed.
     s_JumpEffectDescs.clear();
-    if (s_JumpShipEffectDesc != nullptr)
-    {
-        delete s_JumpShipEffectDesc;
-        s_JumpShipEffectDesc = nullptr;
-    }
+    s_JumpShipEffectDesc.reset();
 }
 
 // Retail: 0x005038c0
