@@ -1358,7 +1358,7 @@ struct CargoCollector final : CargoEnumeratorAbi {
 };
 
 struct TraceExports {
-    bool resolved = false;
+    HMODULE server = nullptr;  // the Server.dll of the addresses
     FnPlayerGetId getShip = nullptr;
     FnPlayerGetId getSystem = nullptr;
     FnPlayerGetId getBase = nullptr;

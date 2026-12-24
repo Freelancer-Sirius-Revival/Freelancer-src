@@ -1154,15 +1154,11 @@ void SolarWatchTick(unsigned int ship, ULONGLONG nowMs) {
     }
     using FnGetAttitude = int(__cdecl*)(const int& a, const int& b, float& out);
     using FnExistsAndAlive = int(__cdecl*)(unsigned int obj);
-    static FnGetAttitude getAttitude = nullptr;
-    static FnExistsAndAlive existsAndAlive = nullptr;
-    static bool resolved = false;
-    if (!resolved) {
-        HMODULE server = GetModuleHandleA("server.dll");
-        getAttitude = reinterpret_cast<FnGetAttitude>(GetProcAddress(server, "?GetAttitude@Reputation@pub@@YAHABH0AAM@Z"));
-        existsAndAlive = reinterpret_cast<FnExistsAndAlive>(GetProcAddress(server, "?ExistsAndAlive@SpaceObj@pub@@YAHI@Z"));
-        resolved = true;
-    }
+    HMODULE server = GetModuleHandleA("server.dll");
+    const auto getAttitude =
+        reinterpret_cast<FnGetAttitude>(GetProcAddress(server, "?GetAttitude@Reputation@pub@@YAHABH0AAM@Z"));
+    const auto existsAndAlive =
+        reinterpret_cast<FnExistsAndAlive>(GetProcAddress(server, "?ExistsAndAlive@SpaceObj@pub@@YAHI@Z"));
     const unsigned int solar = g_SolarSpawn.objectId;
     unsigned int target = 0;
     if (g_TraceFns.getTarget(solar, target) != 0) {

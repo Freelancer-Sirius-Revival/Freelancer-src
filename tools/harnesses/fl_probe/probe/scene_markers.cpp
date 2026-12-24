@@ -942,9 +942,9 @@ std::string SceneObjectName(unsigned int id) {
 }
 
 bool SceneShipFaction(unsigned int ship, SceneFaction& out) {
-    static const HMODULE server = GetModuleHandleA("server.dll");
+    HMODULE server = GetModuleHandleA("server.dll");
     static const HMODULE common = GetModuleHandleA("common.dll");
-    static const auto getRep = reinterpret_cast<FnGetRep>(GetProcAddress(server, "?GetRep@SpaceObj@pub@@YAHIAAH@Z"));
+    const auto getRep = reinterpret_cast<FnGetRep>(GetProcAddress(server, "?GetRep@SpaceObj@pub@@YAHIAAH@Z"));
     static const auto getAffiliation = reinterpret_cast<FnGetAffiliation>(
         GetProcAddress(common, "?GetAffiliation@Vibe@Reputation@@YA?AW4VibeResult@@ABHAAI_N@Z"));
     static const auto getLegacyAffiliation = getAffiliation == nullptr
