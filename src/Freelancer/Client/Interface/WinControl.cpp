@@ -512,6 +512,11 @@ intptr_t CWinControl::OnControlNotify(WinControlNotify event, CWinControl* sende
     return SetProperty(event, reinterpret_cast<uintptr_t>(sender), value);
 }
 
+void CWinControl::CloseFromOutside()
+{
+    SetProperty(WIN_PROP_CLOSE_FROM_OUTSIDE, 0, 0);
+}
+
 intptr_t CWinControl::TellParent(WinControlNotify event, uintptr_t value)
 {
     CWinControl* const parentControl = m_Parent != nullptr ? m_Parent->AsWinControl() : nullptr;

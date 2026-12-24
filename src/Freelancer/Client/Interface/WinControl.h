@@ -280,6 +280,8 @@ public:
     virtual intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra);
     // A child tells what has happened to it. value and the result depend on the event.
     virtual intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value);
+    // The NavBar closes the window of a service: repair, ship dealer, news or job board.
+    virtual void CloseFromOutside();
 
     // Typed access to the properties. A control without the property ignores the call.
     void SetVisible(bool visible) { SetProperty(WIN_PROP_HIDE, visible ? 0 : 1, 0); }
@@ -368,9 +370,6 @@ public:
         SetProperty(BAR_PROP_FILL, (uintptr_t)capacity, (uintptr_t)used);
     }
     void SetBarColour(ColorRGBA8 const& colour) { SetProperty(BAR_PROP_COLOUR, PackRGBA(colour), 0); }
-
-    // The NeuroNet panels.
-    void CloseFromOutside() { SetProperty(WIN_PROP_CLOSE_FROM_OUTSIDE, 0, 0); }
 
     // Moves the control and its children.
     void PlaceAtOffset(Vector const& offset);
