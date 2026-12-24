@@ -36,12 +36,12 @@ Source: [Constants.cpp](../../src/Game/Common/Core/Constants.cpp).
 | `LOOT_UNSEEN_RADIUS` | float | 2500.0 | Distance in metres: every 3 seconds the server resets the `LOOT_UNSEEN_LIFE_TIME` countdown of a loot object that has a player ship closer than this (`CSrvLoot::Update`). |
 | `MUSIC_CROSS_FADE_DELAY` | float | 30.0 | Seconds the client keeps the battle music after the last damage between the player and a hostile object. Each such hit restarts the time, and the system music changes no track while it runs. |
 | `JETTISONED_CARGO_VELOCITY` | float | 10.0 | Speed in m/s, randomised between 0.75 and 1.25 times this value, at which jettisoned cargo leaves the ship, added to the ship's velocity (`CSrvShip::ComputeJettisonLaunch`). |
-| `MUZZLE_CONE_ANGLE` | float | 90.0 | Angle in degrees: `CEGun::CanFire` refuses the shot (`FIRE_MUZZLE_CONE`) when the aim point is more than this angle off the first barrel's direction. |
+| `MUZZLE_CONE_ANGLE` | float | 90.0 | Angle in degrees: `CEGun::CanFire` returns `FIRE_MUZZLE_CONE` and the gun does not fire when the aim point is more than this angle off the first barrel's direction. |
 | `FIRE_FAILED_DELAY` | float | 1.0 | Seconds between "fire failed" sounds. |
 | `PLAYER_COLLISION_GROUP_HIT_PTS_SCALE` | float | 1.0 | Divisor of the damage the server applies to collision groups of player-owned objects, so 2.0 halves it. |
 | `PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE` | float | 1.0 | Divisor of the damage the server applies to mounted equipment of player-owned objects. |
 | `SND_CARGO_JETTISONED` | id | `cargo_jettison` | Sound the client plays at the ship's bay hardpoint when jettisoned cargo appears. Empty plays none (`CClientShipGameobj::PlayCargoJettisonSound`). |
-| `FIRE_FAILED_SOUND` | id | `fire_dry` | Sound the client plays when the player's launcher refuses to fire because of cruise, a trade lane or an active cloak, at most once per `FIRE_FAILED_DELAY`. |
+| `FIRE_FAILED_SOUND` | id | `fire_dry` | Sound the client plays when the player's launcher does not fire because of cruise, a trade lane or an active cloak, at most once per `FIRE_FAILED_DELAY`. |
 | `MAX_PLAYER_AMMO` | int | 50 | Most units of one munition, mine or countermeasure a ship carries: `CShip::GetAmmoCapacityRemaining` returns this value less the carried count, and the dealer limits purchases and free ammunition to it. |
 
 ### `[EngineEquipConsts]`
@@ -54,7 +54,7 @@ These [floating-point settings](../../src/Game/Common/Core/Constants.cpp) set cr
 | `CRUISE_ACCEL_TIME` | 5 | Seconds the cruise thrust takes to ramp to full once cruise is charged. The ramp starts at the share of cruise thrust that the engine's `max_force` already gives. |
 | `CRUISE_DRAG` | 3 | Linear drag added to the engine's `linear_drag` while cruise is engaged (`CEEngine::GetCruiseDrag`). |
 | `CRUISE_DISRUPT_TIME` | 0 | Seconds a disrupted engine needs before cruise can charge again: an instant disengage (cruise disruptor) sets the charge timer to minus this value, and `CEEngine::Update` counts it back to 0. |
-| `MAX_DELTA_FX_THROTTLE` | 0.1 | Largest change per second of the throttle value that drives the client's engine effects and engine sound. |
+| `MAX_DELTA_FX_THROTTLE` | 0.1 | Largest change per second of the effect throttle, the value that the client uses for engine effects and engine sound. |
 | `MAX_ENGINE_FX_THROTTLE` | 0.9 | Exhaust effect intensity at full throttle outside cruise (intensity = effect throttle × this value). While cruise charges, the intensity rises from there to 1. |
 | `THROTTLE_STEADY_TIME`, `THROTTLE_ATTEN_MOD_RANGE` | 0 | Engine sound attenuation: once the effect throttle has stayed unchanged for `THROTTLE_STEADY_TIME` seconds, the attenuation of the engine sound loop moves by `DELTA_THROTTLE_ATTEN_MOD_STEADY` dB per second, floored at -`THROTTLE_ATTEN_MOD_RANGE` dB. |
 | `DELTA_THROTTLE_ATTEN_MOD_CHANGING`, `DELTA_THROTTLE_ATTEN_MOD_STEADY` | 0 | dB per second added to the engine sound attenuation while the effect throttle changes (capped at 0 dB) and once it is steady (floored at -`THROTTLE_ATTEN_MOD_RANGE`). |
@@ -92,7 +92,7 @@ These [floating-point settings](../../src/Game/Common/Core/Constants.cpp) set cr
 | `MATERIAL_ELASTICITY` | double | 0.9 | Elasticity of that shared material (`PhySys::Startup`). |
 | `MIN_TIME_BETWEEN_COLLISIONS` | double | 0.5 | Seconds: `CPhysicalSystem::event_pre_collision` records a contact as a game collision, and disables a projectile in it, only when the two bodies' previous collision is longer ago than this. |
 | `RMGR_LOOK_AHEAD_TIME_WORLD` / `_MAX_RADIUS_WORLD` / `_MIN_DISTANCE_WORLD` / `_MAX_DISTANCE_WORLD` | float | 1.0 / 5.0 / 100 / 1000 | Collision look-ahead distance of a body against the world (`IVP_Range_Manager::get_coll_range_in_world`): the smaller of speed * `TIME` and radius * `MAX_RADIUS`, clamped to `MIN_DISTANCE`..`MAX_DISTANCE` metres, less the distance covered in one step. Speed includes the fastest surface rotation. |
-| `RMGR_LOOK_AHEAD_MIN_SECONDS_WORLD` | float | 2.1 / 16 (computed once at startup. Not recomputed if `PHYSICAL_SIM_RATE` is overridden) | Lower bound of the world look-ahead: speed × this value + the body's radius. |
+| `RMGR_LOOK_AHEAD_MIN_SECONDS_WORLD` | float | 2.1 / 16 (computed once at startup, not again if `PHYSICAL_SIM_RATE` is overridden) | Lower bound of the world look-ahead: speed × this value + the body's radius. |
 | `RMGR_LOOK_AHEAD_TIME_INTRA` / `_MAX_RADIUS_INTRA` / `_MIN_DISTANCE_INTRA` / `_MAX_DISTANCE_INTRA` | float | 0.5 / 0.9 / 5 / 50 | The same look-ahead for a pair of bodies, with their summed speed and the smaller radius. The result is split between the two bodies by speed. |
 | `RMGR_LOOK_AHEAD_MIN_SECONDS_INTRA` | float | 2.1 / 16 (as above) | Lower bound of the pair look-ahead: summed speed × this value. |
 | `DEFAULT_LINEAR_DAMPING` | float | 1.0 | Linear damping of the child part bodies (mass 1) of a multi-part object other than a solar. These parts are welded into the root body (`PhySys::BuildIVPReal`). |
@@ -105,7 +105,7 @@ These [floating-point settings](../../src/Game/Common/Core/Constants.cpp) set cr
 | `GOLEM_MAX_TRANSLATION_FORCE` | float x3 | 1e12, 1e12, 1e12 | Largest force per axis the golem controller applies to move a part towards its animated position. |
 | `GOLEM_MAX_TORQUE` | float | 1e12 | Largest torque per axis the golem controller applies to turn a part towards its animated orientation. |
 | `GOLEM_FORCE_FACTOR` / `GOLEM_TORQUE_FACTOR` | float | 0.8 / 0.8 | Share of the position / rotation error the golem controller corrects per step. |
-| `GOLEM_DAMP_FACTOR` / `GOLEM_ANGULAR_DAMP_FACTOR` | float | 1.0 / 1.0 | `GOLEM_DAMP_FACTOR`: share of the difference between the part's velocity and its animated velocity, and of its rotation speed, that the golem controller removes per step. `GOLEM_ANGULAR_DAMP_FACTOR` is read and stored. The golem controller does not use it. |
+| `GOLEM_DAMP_FACTOR` / `GOLEM_ANGULAR_DAMP_FACTOR` | float | 1.0 / 1.0 | `GOLEM_DAMP_FACTOR`: share of the difference between the part's velocity and its animated velocity, and of its rotation speed, that the golem controller removes per step. `GOLEM_ANGULAR_DAMP_FACTOR` is read, but the golem controller does not use it. |
 | `RC_MAX_DELTA_POSITION` / `RC_MAX_DELTA_ORIENTATION` | float | 50 / 5 | Position error in metres / rotation error above which remote correction teleports an object to the pose last received over the network instead of steering it there (`PhySys::RCBegin`, `RCSet`). The server corrects player-owned objects in multiplayer this way, the client the ships, mines and countermeasures the server creates for it. |
 
 ("Golem" is the physics controller of a rigid body; "RMGR" the region manager; "RC" the remote-controlled-body correction.)
@@ -135,8 +135,8 @@ Read by `Collision::Load` (called from `ReadConstants` for this header). Unknown
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `damage` | `[0]` object-type name, `[1]` float | none | Read and stored per object type. No code uses it. Only the `Collision::CalcCollisionDamage` overload by type and `GetImpactDamageFromType` read it, and nothing calls them. Collision damage uses `[Constants] COLLISION_DAMAGE_FACTOR`. `[0]` is one of the object-type names of [archetypes-and-equipment.md](archetypes-and-equipment.md#object-type-names-type-). An unknown name logs a warning and, like `NONE`, is skipped. Repeated keys for one type: the **first** wins. |
-| `max_impact_speed` | float | 250.0 | Read and stored; no code uses it. Only the uncalled `Collision::CalcCollisionDamage` overload by type divides by it. |
+| `damage` | `[0]` object-type name, `[1]` float | none | Read and stored per object type, without effect: only the `Collision::CalcCollisionDamage` overload by type and `GetImpactDamageFromType` use it, and nothing calls them. Collision damage uses `[Constants] COLLISION_DAMAGE_FACTOR`. `[0]` is one of the object-type names of [archetypes-and-equipment.md](archetypes-and-equipment.md#object-type-names-type-). An unknown name logs a warning and, like `NONE`, is skipped. Repeated keys for one type: the **first** wins. |
+| `max_impact_speed` | float | 250.0 | Read and stored, without effect: only the uncalled `Collision::CalcCollisionDamage` overload by type divides by it. |
 
 Example (synthetic):
 

@@ -20,7 +20,7 @@ The page of `freelancer.ini` lists [all `[Data]` keys](freelancer-ini.md#data) w
 
 `Universe::Startup(path)` in [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp) loads the universe only when the reference count is zero. It clears the system, base, zone and gate tables, resolves `path` against the Data directory and creates a DOS file system rooted in the folder containing `universe.ini`.
 
-The loader reads `[Time]`, `[System]` and `[Base]` and silently skips all other headers. If it finds no systems, it logs "could not create universe".
+The loader reads `[Time]`, `[System]` and `[Base]` and skips all other headers without a message. If it finds no systems, it logs "could not create universe".
 
 ### 2.1 `[Time]`
 
@@ -38,7 +38,7 @@ Read by `ReadSystemValues`; `CWatchable::ReadCommINIData` in [Watchable.cpp](../
 |---|---|---|---|
 | `nickname` | id + string | none | Whole value. Hashed with `CreateID`; the text is also kept. Must come before `file` (the zones read from the system file take the nickname known at that moment as their system id). |
 | `msg_id_prefix` | string | empty | Voice-line name of the system, such as `gcs_refer_system_Li01`. NPC voice lines that name the destination of a jump gate or jump hole play `<prefix>-` ([GcsLines.cpp](../../src/Game/Content/Comms/GcsLines.cpp)). Whole value, truncated to 63 characters. |
-| `file` | path | none | System file, relative to the **directory of `universe.ini`** (not the data path). The file is opened and parsed immediately, in the middle of the block (section 2.4). A file that cannot be opened is skipped silently. |
+| `file` | path | none | System file, relative to the **directory of `universe.ini`** (not the data path). The file is opened and parsed immediately, in the middle of the block (section 2.4). A file that cannot be opened is skipped without a message. |
 | `strid_name` | int | 0 | `[0]`; string-resource id of the display name. Not validated. |
 | `ids_info` | int | 0 | `[0]`; infocard resource id. |
 | `visit` | int | 0 | `[0]` cast to an 8-bit value (visit flags). |
@@ -73,7 +73,7 @@ Read by `ReadBaseValues`.
 
 Section [2.5](#25-object) describes `[Object]`. The server, Content and client read the other headers, see [systems and bases](systems-and-bases.md) and [system visuals](client-world-fx.md).
 
-**`[Zone]`** (one per zone; read by `ReadZoneValues`). A zone with an empty nickname id is dropped; a second zone with an equal id is silently discarded.
+**`[Zone]`** (one per zone; read by `ReadZoneValues`). A zone with an empty nickname id is dropped; a second zone with an equal id is discarded without a message.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -221,7 +221,7 @@ The loader drops a line whose parameters 1 to 6 all have their default values, s
 
 ## 5. Room files (`RoomData`)
 
-`RoomData::ReadFromINI(path)` in [RoomData.cpp](../../src/Game/Common/Bases/RoomData.cpp) opens room files relative to the Data directory. If opening fails, it silently returns an empty room. `EnumerateCharacterPlacementINI` reopens the file and passes each `[CharacterPlacement]` to the client.
+`RoomData::ReadFromINI(path)` in [RoomData.cpp](../../src/Game/Common/Bases/RoomData.cpp) opens room files relative to the Data directory. If opening fails, it returns an empty room without a message. `EnumerateCharacterPlacementINI` reopens the file and passes each `[CharacterPlacement]` to the client.
 
 Headers are case-insensitive. Obsolete sections and keys only produce warnings or errors.
 
@@ -235,7 +235,7 @@ Headers are case-insensitive. Obsolete sections and keys only produce warnings o
 | `Hotspot` | clickable areas (5.6) |
 | `FlashlightSet`, `FlashlightLine` | flashlight groups (5.7) |
 | `Cloud`, `Fog`, `GoodsCartPlacement`, `RepairRobotPlacement`, `GoodsPilePlacement`, `ShipPlacement`, `MonitorPlacement`, `Effect`, `AvailableShip`, `Billboard`, `Light`, `Lighting` | obsolete: warning only, contents ignored |
-| anything else | ignored silently |
+| anything else | ignored without a message |
 
 ### 5.1 `[Room]` / `[Room_Info]`
 
@@ -334,7 +334,7 @@ Each body part takes the `sex` of the most recent `[Skeleton]`, the most recent 
 
 | Section | Handling |
 |---|---|
-| `[Skeleton]` | Resets the remembered sex to `none`, then reads `sex` and `nomotion`. |
+| `[Skeleton]` | Resets the current sex to `none`, then reads `sex` and `nomotion`. |
 | `[Animations]` | `anim` and `preload` names (below). |
 | `[PetalAnimations]` | Only `anim` is read; each section is stored as one separate list. |
 | `[DetailSwitchTable]` | Switch table (6.2). Each section appends a table and becomes the "current" table. |
@@ -380,7 +380,7 @@ Read by `LoadBodypart`.
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `nickname` | string / number | none | ID as for accessories. |
-| `mesh` | string | none | Mesh name. A part with an empty `nickname` or empty `mesh` is dropped silently. |
+| `mesh` | string | none | Mesh name. A part with an empty `nickname` or empty `mesh` is dropped without a message. |
 | `multilevel` | any | n/a | Obsolete: warning only. |
 
 Within each body-part type, the first definition of an ID wins.

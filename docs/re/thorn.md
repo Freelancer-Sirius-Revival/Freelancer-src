@@ -39,7 +39,7 @@ Rules for the code between Lua and C++ (`ThornLuaLoadParser.cpp`):
 
 The caller creates the objects of a scene and binds each to its entity.
 
-- `Attach` asks the object for the interfaces in `Controls.h` that the class of the entity uses. The entity holds a reference to each. An interface that the object does not have is left out, and events that need it do nothing.
+- `Attach` queries the object for the interfaces in `Controls.h` that the class of the entity uses. The entity holds a reference to each. An interface that the object does not have is left out, and events that need it do nothing.
 - A second `Attach` replaces the first one. `Detach` unbinds the object. `Attach` with null is not a replacement for `Detach`.
 - The event `ATTACH_ENTITY` connects two entities. `CONNECT_HARDPOINTS` connects two hardpoints of their objects.
 

@@ -12,7 +12,7 @@
 
 ## SoundManager
 
-The client creates a sound archetype from a WAV file and plays it with an `ISoundSource` of its own. `MixerTick` asks the source in each frame for its position, volume and range, and whether it still exists. When the source is gone, the sound ends.
+The client creates a sound archetype from a WAV file and plays it with an `ISoundSource` of its own. `MixerTick` reads its position, volume and range in each frame and ends the sound when the source is no longer active.
 
 The number of sounds at the same time depends on the free hardware buffers and on `maxSoundChannels`. A sound that is out of range has no buffer.
 

@@ -45,7 +45,7 @@ filename = missions\encounters\example_enc_01.ini
 | Line | Key (not checked) | Type | Meaning |
 |---|---|---|---|
 | 1 | `nickname` | id | Encounter id: `CreateID(value 0)`. Zones refer to it with `encounter = id, level, chance` (section 3.4). |
-| 2 | `filename` | string | Path relative to the Data path (copied into a 259-character buffer). The file is opened with `OpenContentDataINI`; if it cannot be opened the section is skipped silently. Format: [ai-and-encounters.md](ai-and-encounters.md#3-encounter-parameter-files). |
+| 2 | `filename` | string | Path relative to the Data path (copied into a 259-character buffer). The file is opened with `OpenContentDataINI`; if it cannot be opened the section is skipped without a message. Format: [ai-and-encounters.md](ai-and-encounters.md#3-encounter-parameter-files). |
 
 Repeating an ID replaces its parameters in the same slot. Each zone copies the parameters it needs during system loading. Later edits to the file do not affect a loaded system.
 
