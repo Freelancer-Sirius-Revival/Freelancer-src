@@ -3,6 +3,7 @@
 
 #include "Common/DataConfig.h"
 #include "Common/Archetype.h"
+#include "Common/CollisionGroupTypes.h"
 #include "Common/Fuse.h"
 #include "Common/HardpointTypes.h"
 #include "Common/PetalInterfaceDatabase.h"
@@ -154,6 +155,11 @@ namespace
             GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
             HardpointTypesLoad(fullPath);
         }
+        else if (reader.IsValue("collision_groups"))
+        {
+            GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
+            CollisionGroupTypesLoad(fullPath);
+        }
         else if (reader.IsValue("NewCharDB"))
         {
             GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
@@ -241,5 +247,6 @@ void __cdecl DataConfig::Shutdown()
     FuseDB::Shutdown();
     WeaponModDBDestroy();
     HardpointTypesDestroy();
+    CollisionGroupTypesDestroy();
     NewChar::g_TheDB->Shutdown();
 }

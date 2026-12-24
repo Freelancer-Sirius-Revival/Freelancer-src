@@ -101,6 +101,7 @@
     <ClInclude Include="..\..\include\Common\PetalInterfaceDatabase.h" />
     <ClInclude Include="..\..\include\Common\WeaponModDB.h" />
     <ClInclude Include="..\..\include\Common\HardpointTypes.h" />
+    <ClInclude Include="..\..\include\Common\CollisionGroupTypes.h" />
     <ClInclude Include="..\..\include\Common\NewCharDB.h" />
     <ClInclude Include="..\..\include\Common\RTCSlider.h" />
     <ClInclude Include="..\..\include\Common\PubStateGraph.h" />
@@ -335,6 +336,7 @@
     <ClCompile Include="Archetypes\PetalInterfaceDatabase.cpp" />
     <ClCompile Include="Archetypes\WeaponModDB.cpp" />
     <ClCompile Include="Archetypes\HardpointTypes.cpp" />
+    <ClCompile Include="Archetypes\CollisionGroupTypes.cpp" />
     <ClCompile Include="Archetypes\NewCharDB.cpp" />
     <ClCompile Include="Core\RTCSlider.cpp" />
     <ClCompile Include="AI\PubStateGraph.cpp" />

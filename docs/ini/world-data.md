@@ -511,6 +511,30 @@ Two functions answer the questions the game asks about a hardpoint:
 
 Example (synthetic): `hp_type = hp_type_a, Filter_Weapons, 1525, 907, 0`.
 
+---
+
+## 14. Collision group types (`[Data] collision_groups`)
+
+Not in the original. `CollisionGroupTypesLoad` in [CollisionGroupTypes.cpp](../../src/Game/Common/Archetypes/CollisionGroupTypes.cpp) reads the `[CollisionGroupType]` sections of `collision_groups.ini`, one per type. The loader logs an error if it cannot open the file. So far the game only loads the types: the `type` of a [`[CollisionGroup]`](archetypes-ships-solars-asteroids.md#collisiongroup-after-ship-or-solar), its name and the engine warning still come from the fixed list.
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `nickname` | id | 0 | Name of the type, case-insensitive. |
+| `ids_name` | int | 0 | String id of the name. |
+| `damage_notification` | id, float | none | Repeatable. An `NNVoice` message and the share of the hit points (0 to 1) below which it is meant to play. |
+| `destruction_notification` | id | none | An `NNVoice` message for the destruction of the group. |
+
+Example (synthetic):
+
+```ini
+[CollisionGroupType]
+nickname = part_a
+ids_name = 1809
+damage_notification = message_a, 0.5
+damage_notification = message_b, 0.05
+destruction_notification = message_c
+```
+
 ## See also
 
 * [parsers.md](parsers.md): `INIReader` grammar and number parsing.

@@ -468,6 +468,9 @@
     <ClCompile Include="Archetypes\HardpointTypes.cpp">
       <Filter>Archetypes</Filter>
     </ClCompile>
+    <ClCompile Include="Archetypes\CollisionGroupTypes.cpp">
+      <Filter>Archetypes</Filter>
+    </ClCompile>
     <ClCompile Include="Archetypes\NewCharDB.cpp">
       <Filter>Archetypes</Filter>
     </ClCompile>
@@ -858,6 +861,9 @@
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\..\include\Common\HardpointTypes.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\Common\CollisionGroupTypes.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\..\include\Common\NewCharDB.h">
