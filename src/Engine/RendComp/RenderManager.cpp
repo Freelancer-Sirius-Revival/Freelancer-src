@@ -8,6 +8,7 @@
 #include "LuaProfile/LuaProfile.h"
 #define ENGINE_SETTINGS_EXPORTS
 #include "Decomp/EngineSettings.h"
+#include "ReadFile/UtfNode.h"
 #include "Render/ICamera.h"
 #include "X86Math/X86Math.h"
 
@@ -408,21 +409,8 @@ int CRenderManager::MultiLevel(int id, IFileSystem* fileArg)
     }
     FLODSet& set = found->second;
 
-    FileSystemDesc switchDesc;
-    switchDesc.Init("Switch2", "FileSystem");
     std::vector<float> switchData;
-    const int switchHandle = child->OpenByDesc(&switchDesc);
-    if (switchHandle != (int)NO_FILE_HANDLE)
-    {
-        // A damaged file can have a size that is not a multiple of 4; the rest is ignored.
-        switchData.resize(child->GetSize((unsigned long)switchHandle, 0) / sizeof(float));
-        unsigned long readOut = 0;
-        if (!switchData.empty() &&
-            child->Read((unsigned long)switchHandle, switchData.data(),
-                        switchData.size() * sizeof(float), &readOut, 0) == 0)
-            switchData.clear();
-        child->CloseFile((unsigned long)switchHandle);
-    }
+    ReadUtfArray(child, "Switch2", &switchData);
     if (!switchData.empty())
     {
         set.Resize((int)(switchData.size() - 1));

@@ -61,7 +61,6 @@ static const char* const NAME_FRAMES = "Frames";
 static const char* const NAME_CHANNEL = "Channel";
 static const char* const NAME_HEADER = "Header";
 // The type name in the open request of CChannelArchetypeObject::Load.
-static const char* const NAME_DOS = "DOS";
 static const char* const NAME_JOINT_MAP = "Joint map";
 static const char* const NAME_OBJECT_MAP = "Object map";
 static const char* const NAME_EVENT_MAP = "Event map";
