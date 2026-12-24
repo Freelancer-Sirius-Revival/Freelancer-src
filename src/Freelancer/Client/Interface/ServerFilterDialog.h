@@ -57,7 +57,7 @@ public:
     bool MouseEvent(Win3DMouseEvent const* event) override;
     bool KeyEvent(unsigned key, unsigned char* modifiers) override;
     bool ProcessMessage(unsigned msg, unsigned control, unsigned extra) override;
-    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t extra) override;
+    intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
 private:
     CWinControl* m_OkButton;

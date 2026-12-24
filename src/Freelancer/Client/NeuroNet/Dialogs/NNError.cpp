@@ -124,14 +124,11 @@ bool CNNError::KeyEvent(unsigned key, unsigned char* modifiers)
 }
 
 // Retail: 0x00472880
-intptr_t CNNError::SetProperty(int msg, uintptr_t control, uintptr_t /*extra*/)
+intptr_t CNNError::OnControlNotify(WinControlNotify event, CWinControl* sender,
+                                   uintptr_t /*value*/)
 {
-    if (msg == WIN_NOTIFY_CLICK)
-    {
-        if (control == reinterpret_cast<uintptr_t>(m_OkayButton))
-            Dismiss();
-        return 0;
-    }
+    if (event == WIN_NOTIFY_CLICK && sender == m_OkayButton)
+        Dismiss();
     return 0;
 }
 

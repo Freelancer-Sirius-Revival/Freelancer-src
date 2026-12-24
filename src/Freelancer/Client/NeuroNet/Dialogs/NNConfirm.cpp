@@ -111,37 +111,26 @@ void CNNConfirm::Draw()
 }
 
 // Retail: 0x004887d0
-bool CNNConfirm::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
+bool CNNConfirm::ProcessMessage(unsigned msg, unsigned /*value*/, unsigned /*extra*/)
 {
-    if (msg == WIN_MSG_ESCAPE || msg == WIN_MSG_ENTER)
-        SetProperty((int)msg, value, extra);
+    if (msg == WIN_MSG_ESCAPE)
+        OnEvent(USER_CANCEL);
     return false;
 }
 
 // Retail: 0x00488800
-intptr_t CNNConfirm::SetProperty(int msg, uintptr_t control, uintptr_t /*extra*/)
+intptr_t CNNConfirm::OnControlNotify(WinControlNotify event, CWinControl* sender,
+                                     uintptr_t /*value*/)
 {
-    if (msg == WIN_NOTIFY_CLICK)
-    {
-        if (control == reinterpret_cast<uintptr_t>(m_YesBox))
-        {
-            Answer(CONFIRM_ANSWER_YES);
-            return 0;
-        }
-        if (control == reinterpret_cast<uintptr_t>(m_NoBox))
-        {
-            Answer(CONFIRM_ANSWER_NO);
-            return 0;
-        }
+    if (event != WIN_NOTIFY_CLICK)
+        return 0;
+    if (sender == m_YesBox)
+        Answer(CONFIRM_ANSWER_YES);
+    else if (sender == m_NoBox)
+        Answer(CONFIRM_ANSWER_NO);
+    else
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
-              "Invalid button in confirmation dialog\n");
-        return 0;
-    }
-    if (msg == WIN_MSG_ESCAPE)
-    {
-        OnEvent(USER_CANCEL);
-        return 0;
-    }
+                "Invalid button in confirmation dialog\n");
     return 0;
 }
 

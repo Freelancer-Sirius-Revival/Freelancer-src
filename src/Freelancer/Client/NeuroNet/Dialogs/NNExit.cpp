@@ -137,27 +137,19 @@ void CNNExit::Draw()
 }
 
 // Retail: 0x00471cb0
-intptr_t CNNExit::SetProperty(int msg, uintptr_t control, uintptr_t /*extra*/)
+intptr_t CNNExit::OnControlNotify(WinControlNotify event, CWinControl* sender,
+                                  uintptr_t /*value*/)
 {
-    if (msg == WIN_NOTIFY_CLICK)
-    {
-        int index = 0;
-        while (index < EXIT_BUTTON_COUNT)
-        {
-            if (control == reinterpret_cast<uintptr_t>(m_ButtonBox[index]))
-                break;
-            ++index;
-        }
-        if (index == EXIT_BUTTON_COUNT)
-            return 0;
-        if (index == EXIT_BUTTON_YES)
-        {
-            Close();
-            DestroyWindow(g_ClientGlobals.Window);
-            return 0;
-        }
-        Close();
+    if (event != WIN_NOTIFY_CLICK)
         return 0;
+    if (sender == m_ButtonBox[EXIT_BUTTON_YES])
+    {
+        Close();
+        DestroyWindow(g_ClientGlobals.Window);
+    }
+    else if (sender == m_ButtonBox[EXIT_BUTTON_NO])
+    {
+        Close();
     }
     return 0;
 }
