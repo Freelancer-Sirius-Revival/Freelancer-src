@@ -15,13 +15,6 @@
 struct ClientBound {};  // sent by the local client proxy
 struct ServerBound {};  // sent by IServerImpl
 
-// The packets that carry the argument record of their methods.
-template<FLPacket ID, typename RecordType>
-inline void Fill(CLocalPacket<ID, RecordType>& packet, const RecordType& record)
-{
-    packet.Wire = record;
-}
-
 // How the packet holds the bytes of a block.
 struct BufferBorrowed {};   // the caller's block; the packet does not free it
 struct BufferTakenOver {};  // the caller's block; the packet frees it

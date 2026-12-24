@@ -67,6 +67,13 @@ public:
     PayloadType Wire{};
 };
 
+// The packets that carry the argument of their method itself.
+template<FLPacket ID, typename ArgumentType>
+inline void Fill(CLocalPacket<ID, ArgumentType>& packet, const ArgumentType& argument)
+{
+    packet.Wire = argument;
+}
+
 // The packets of channel 1 with one byte block. OwnsBuffer says whether the packet frees it.
 template<FLPacket ID>
 class CLocalBufferPacket : public CDAPacket
