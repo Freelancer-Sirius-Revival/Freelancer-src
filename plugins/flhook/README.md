@@ -43,6 +43,9 @@ writes a notice about this to its console and the log at every start.
   random NPC encounters appear; `[SpacePop] random_encounters`).
 - Temporary bans (`tempban <player> <minutes>`): the account is refused at the login until the time is
   over. They end with the server.
+- Host names: FLHook asks Windows for the host name of each player's address (reverse DNS). The
+  patterns in `banWildcardsAndIPs` are compared with the address and this name, and the
+  lines of the cheat log contain both.
 - Player events: FLHook and its plugins get 26 calls of a client (login, character, base, launch,
   jump, target, equipment, cruise, trade lane, cargo, trade) before and after the server, and can
   refuse them. FLHook's event lines (`login`, `baseenter`, `launch`, `kill` and others) go to

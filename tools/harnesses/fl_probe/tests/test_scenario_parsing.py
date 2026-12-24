@@ -207,12 +207,19 @@ class SettingsLineTest(unittest.TestCase):
             with self.subTest(spec=spec), self.assertRaises(ValueError):
                 runner.parse_settings_line(spec)
 
-    def test_settings_file_name(self):
-        self.assertEqual(runner.settings_file_name([]), "decomp_extended.ini")
-        self.assertEqual(runner.settings_file_name([
+    def test_settings_file_names(self):
+        self.assertEqual(runner.settings_file_names([]), ["decomp_extended.ini"])
+        self.assertEqual(runner.settings_file_names([
             ("freelancer_ini", "[Developer] a = 1"),
             ("freelancer_ini", " [data] DECOMP_EXTENDED = other.ini "),
-        ]), "other.ini")
+        ]), ["other.ini"])
+        self.assertEqual(runner.settings_file_names([
+            ("freelancer_ini_client", "[Data] decomp_extended = client.ini"),
+        ]), ["client.ini", "decomp_extended.ini"])
+        self.assertEqual(runner.settings_file_names([
+            ("freelancer_ini_server", "[Data] decomp_extended = server.ini"),
+            ("freelancer_ini_client", "[Data] decomp_extended = none"),
+        ]), ["server.ini"])
 
     def test_command_line_setting_replaces_the_scenario_line(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(runner, "STAGING_DIR", Path(tmp)):

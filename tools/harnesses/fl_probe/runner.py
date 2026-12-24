@@ -735,14 +735,20 @@ def parse_settings_line(spec: str) -> tuple[str, str, str]:
     return m.group(1).strip(), m.group(2).strip(), m.group(3).strip()
 
 
-def settings_file_name(ini_lines: list[tuple[str, str]]) -> str:
-    """The decomp_extended.ini name the game looks for: the [Data] decomp_extended value of the
-    scenario's freelancer_ini lines, else decomp_extended.ini."""
-    for _, spec in ini_lines:
-        m = re.fullmatch(r"\s*\[Data\]\s*decomp_extended\s*=\s*(\S+)\s*", spec, re.I)
-        if m:
-            return m.group(1)
-    return "decomp_extended.ini"
+def settings_file_names(ini_lines: list[tuple[str, str]]) -> list[str]:
+    """The decomp_extended.ini names the game and its server look for: the [Data] decomp_extended
+    value of the scenario's freelancer_ini lines of each side, else decomp_extended.ini. A side
+    with the value none reads no file."""
+    names: list[str] = []
+    for side in ("freelancer_ini_client", "freelancer_ini_server"):
+        name = "decomp_extended.ini"
+        for kind, spec in ini_lines:
+            m = re.fullmatch(r"\s*\[Data\]\s*decomp_extended\s*=\s*(\S+)\s*", spec, re.I)
+            if m and kind in ("freelancer_ini", side):
+                name = m.group(1)
+        if name.lower() != "none" and name not in names:
+            names.append(name)
+    return names
 
 
 # decomp_extended.ini lines of every run, before the scenario's own lines. The virtual clock stands
@@ -792,18 +798,18 @@ def resolve_settings_file(scenario_lines: list[str], cli_lines: list[str], ini_l
                           exe_files: list[tuple[Path, Path]]) -> list[tuple[Path, Path]]:
     """`decomp_extended = [Section] key = value` lines of the scenario and --setting lines of the
     command (which replace a scenario line of the same section and key): written into a
-    decomp_extended.ini beside the staged EXE under the name the game reads (the [Data] name, else
-    decomp_extended.ini). Its values take precedence over the data folder's file."""
+    decomp_extended.ini beside the staged EXE under each name that the game and its server read
+    (settings_file_names). Its values take precedence over the data folder's file."""
     if not scenario_lines and not cli_lines:
         return []
     merged: dict[tuple[str, str], tuple[str, str, str]] = {}
     for spec in scenario_lines + cli_lines:
         section, key, value = parse_settings_line(spec)
         merged[(section.lower(), key.lower())] = (section, key, value)
-    name = settings_file_name(ini_lines)
-    dst = (STAGING_DIR / "bin" / name).resolve()
-    if any(existing == dst for _, existing in exe_files):
-        raise ValueError(f"decomp_extended lines and an exe_file both write {name} beside the EXE")
+    targets = [(STAGING_DIR / "bin" / name).resolve() for name in settings_file_names(ini_lines)]
+    for dst in targets:
+        if any(existing == dst for _, existing in exe_files):
+            raise ValueError(f"decomp_extended lines and an exe_file both write {dst.name} beside the EXE")
     sections: dict[str, list[str]] = {}
     for section, key, value in merged.values():
         sections.setdefault(section, []).append(f"{key} = {value}")
@@ -813,7 +819,7 @@ def resolve_settings_file(scenario_lines: list[str], cli_lines: list[str], ini_l
     src = STAGING_DIR / "fl_probe_exe_settings.ini"
     STAGING_DIR.mkdir(parents=True, exist_ok=True)
     src.write_text(text, encoding="latin1", newline="")
-    return [(src, dst)]
+    return [(src, dst) for dst in targets]
 
 
 def bini_to_text(data: bytes) -> str:
@@ -1458,6 +1464,11 @@ def is_os_revocation_lookup(entry: dict[str, Any]) -> bool:
             and any(destination_matches(host, p) for p in OS_REVOCATION_HOSTS))
 
 
+# FLHook, which the server loads by default, looks up the host name of each player's address. The
+# guard refuses the lookup; it counts as expected in every scenario.
+PLAYER_NAME_LOOKUPS = "*.in-addr.arpa*"
+
+
 def net_guard_result(events: list[dict[str, Any]], allow: list[str]) -> dict[str, Any]:
     """The network guard of one process: installed, the refused attempts by destination, and
     those no `net_blocked.allow` pattern expects."""
@@ -1477,7 +1488,7 @@ def net_guard_result(events: list[dict[str, Any]], allow: list[str]) -> dict[str
         key = f"{entry.get('api')} {entry.get('dest')} ({entry.get('caller')})"
         destinations[key] = destinations.get(key, 0) + times
         if not is_os_revocation_lookup(entry) and not any(
-            destination_matches(str(entry.get("dest", "")), p) for p in allow
+            destination_matches(str(entry.get("dest", "")), p) for p in [*allow, PLAYER_NAME_LOOKUPS]
         ):
             unexpected.add(key)
     installed = bool(guard and guard.get("ok"))
@@ -2102,7 +2113,8 @@ class InputDisturber:
 
 
 def post_close_to_process(pid: int) -> int:
-    """Posts WM_CLOSE to the visible top-level windows of one process; returns their number."""
+    """Posts WM_CLOSE to the visible top-level windows of one process, except a console window,
+    whose end would end the process without its own shutdown; returns their number."""
     user32 = ctypes.windll.user32
     enum_proc = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
     posted = 0
@@ -2112,6 +2124,10 @@ def post_close_to_process(pid: int) -> int:
         owner = ctypes.c_ulong()
         user32.GetWindowThreadProcessId(ctypes.c_void_p(hwnd), ctypes.byref(owner))
         if owner.value == pid and user32.IsWindowVisible(ctypes.c_void_p(hwnd)):
+            class_name = ctypes.create_unicode_buffer(64)
+            user32.GetClassNameW(ctypes.c_void_p(hwnd), class_name, 64)
+            if class_name.value in ("ConsoleWindowClass", "PseudoConsoleWindow"):
+                return True
             user32.PostMessageW(ctypes.c_void_p(hwnd), 0x0010, None, None)
             posted += 1
         return True
@@ -2981,11 +2997,11 @@ def _run_scenario(
     for _, spec in ini_lines:
         parse_ini_line(spec)
     exe_staged = resolve_exe_files(scenario_path, parsed["exe_files"])
-    settings_dst = (STAGING_DIR / "bin" / settings_file_name(ini_lines)).resolve()
+    settings_dst = [(STAGING_DIR / "bin" / name).resolve() for name in settings_file_names(ini_lines)]
     # The runner's settings file isolates the run from other working copies: its own spew file
     # name and, in single player, the user folder in the staging folder (run_profile). A scenario
     # that brings its own settings file (exe_file) gets neither and runs under the machine lock.
-    own_settings_file = any(dst == settings_dst for _, dst in exe_staged)
+    own_settings_file = any(dst in settings_dst for _, dst in exe_staged)
     base_lines = [] if own_settings_file else probe_settings(multiplayer)
     stage_files += resolve_settings_file(base_lines + parsed["settings_lines"], list(settings or []), ini_lines,
                                          exe_staged)

@@ -165,6 +165,15 @@ docs](#fixes), the comment gives the ID or heading of the entry.
   range-based `for` where the index is not needed.
 - `new` and `delete` replace raw allocation calls where type and count are known. Change an
   allocation and all its releases together, and keep the order of construction and destruction.
+- Use `std::unique_ptr` only where the code does not already show who deletes an object: a member or
+  container that owns objects, an object that one function creates and hands to another, a function
+  with several exits. An object that is created in one place and deleted in one other place, such as
+  the message store of `ChatInit` and `ChatShutdown`, keeps `new` and `delete`.
+  - The original has no `unique_ptr`. The type came with C++11 in 2011, and the game is from 2003.
+    The decomp is built as C++17 and uses it because the declaration then names the owner and every
+    path deletes the object.
+  - The object is deleted at the same point as before. A `reset()` replaces a `delete` in the middle
+    of a function.
 - A named constant or enumerator replaces a number whose meaning is certain. Width and sign stay.
   Values of different kinds are not in one enum.
 - A value that means "none" has one constant per kind of value (`NO_AFFILIATION`,
