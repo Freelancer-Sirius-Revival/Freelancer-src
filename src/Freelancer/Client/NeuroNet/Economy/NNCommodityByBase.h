@@ -68,7 +68,7 @@ public:
     bool Create(CWin3D* newParent, void* data) override;
     // Closes the window when another one opens.
     void Update() override;
-    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t scrollValue) override;
+    intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
     bool OnEvent(unsigned msgID) override;
 
@@ -89,6 +89,12 @@ private:
 
 private:
     void Close();
+    void OnClick(CWinControl const* sender);
+    // COMMODITY_COLUMN_NONE for a control that is not a title.
+    CommodityByBaseColumn FindColumn(CWinControl const* title) const;
+    void SortByColumn(CommodityByBaseColumn column);
+    // Closes the window and shows the base on the nav map.
+    void ShowBaseOnMap(int line);
 
     CNNCommodityByBase(CNNCommodityByBase const&) = delete;
     CNNCommodityByBase& operator=(CNNCommodityByBase const&) = delete;

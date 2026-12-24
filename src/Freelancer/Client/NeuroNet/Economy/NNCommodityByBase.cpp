@@ -483,65 +483,79 @@ void CNNCommodityByBase::RefreshRows()
     m_Scroll->SetScrollRange(0, extra + 2);
 }
 
-// A click on a row shows the base on the nav map.
 // Retail: 0x0046f550
-intptr_t CNNCommodityByBase::SetProperty(int msg, uintptr_t control, uintptr_t scrollValue)
+intptr_t CNNCommodityByBase::OnControlNotify(WinControlNotify event, CWinControl* sender,
+                                             uintptr_t value)
 {
-    if (msg != WIN_NOTIFY_CLICK)
+    if (event == WIN_NOTIFY_CLICK)
     {
-        if (msg != WIN_NOTIFY_SCROLL_VALUE)
-            return 0;
-        if (control == reinterpret_cast<uintptr_t>(m_Scroll))
-        {
-            m_FirstRow = (int)scrollValue;
-            RefreshRows();
-            return 1;
-        }
+        OnClick(sender);
     }
+    else if (event == WIN_NOTIFY_SCROLL_VALUE && sender == m_Scroll)
+    {
+        m_FirstRow = (int)value;
+        RefreshRows();
+    }
+    return 0;
+}
 
-    if (control == reinterpret_cast<uintptr_t>(m_CloseButton))
+void CNNCommodityByBase::OnClick(CWinControl const* sender)
+{
+    if (sender == m_CloseButton)
     {
         Close();
         HUDPostCommand(USER_INVENTORY, false);
-        return 1;
+        return;
     }
 
-    CommodityByBaseColumn column = COMMODITY_COLUMN_NONE;
-    if (control == reinterpret_cast<uintptr_t>(m_PriceTitle))
-        column = COMMODITY_COLUMN_PRICE;
-    else if (control == reinterpret_cast<uintptr_t>(m_BaseTitle))
-        column = COMMODITY_COLUMN_BASE;
-    else if (control == reinterpret_cast<uintptr_t>(m_SystemTitle))
-        column = COMMODITY_COLUMN_SYSTEM;
-    else if (control == reinterpret_cast<uintptr_t>(m_BuySellTitle))
-        column = COMMODITY_COLUMN_BUY_SELL;
+    CommodityByBaseColumn const column = FindColumn(sender);
     if (column != COMMODITY_COLUMN_NONE)
     {
-        if (m_SortColumn != column)
-        {
-            m_SortColumn = column;
-            SortCommodityByBaseRows(column);
-        }
-        RefreshRows();
-        return 0;
+        SortByColumn(column);
+        return;
     }
 
     for (int line = 0; line < VISIBLE_ROWS; ++line)
     {
         CommodityByBaseRowControls const& controls = m_Rows[line];
-        if (control != reinterpret_cast<uintptr_t>(controls.Base) &&
-            control != reinterpret_cast<uintptr_t>(controls.Price) &&
-            control != reinterpret_cast<uintptr_t>(controls.System) &&
-            control != reinterpret_cast<uintptr_t>(controls.BuySell))
-            continue;
-
-        // Close deletes this window, so the id is read first.
-        unsigned const id = g_CommodityByBaseRows[m_FirstRow + line].SpaceObjectID;
-        Close();
-        NavMapRequestFocus(id, false);
-        return 1;
+        if (sender == controls.Base || sender == controls.Price || sender == controls.System ||
+            sender == controls.BuySell)
+        {
+            ShowBaseOnMap(line);
+            return;
+        }
     }
-    return 0;
+}
+
+CommodityByBaseColumn CNNCommodityByBase::FindColumn(CWinControl const* title) const
+{
+    if (title == m_PriceTitle)
+        return COMMODITY_COLUMN_PRICE;
+    if (title == m_BaseTitle)
+        return COMMODITY_COLUMN_BASE;
+    if (title == m_SystemTitle)
+        return COMMODITY_COLUMN_SYSTEM;
+    if (title == m_BuySellTitle)
+        return COMMODITY_COLUMN_BUY_SELL;
+    return COMMODITY_COLUMN_NONE;
+}
+
+void CNNCommodityByBase::SortByColumn(CommodityByBaseColumn column)
+{
+    if (m_SortColumn != column)
+    {
+        m_SortColumn = column;
+        SortCommodityByBaseRows(column);
+    }
+    RefreshRows();
+}
+
+void CNNCommodityByBase::ShowBaseOnMap(int line)
+{
+    // Close deletes this window, so the id is read first.
+    unsigned const id = g_CommodityByBaseRows[m_FirstRow + line].SpaceObjectID;
+    Close();
+    NavMapRequestFocus(id, false);
 }
 
 // Retail: 0x0046fd20
