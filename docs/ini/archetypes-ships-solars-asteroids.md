@@ -70,7 +70,7 @@ Ships accept `Root` and `EqObj` keys plus the ship settings below.
 | `shield_battery_limit` | int | -1 | Maximum number of shield batteries; -1 = not set. |
 | `max_bank_angle` | float, degrees | 0.0 | Maximum angle to which the ship banks in a turn. Values above 180 count as 180. |
 | `msg_id_prefix` | str (whole value, stored in a 64-char string) | empty | Voice line with the name of the ship type (stock example `gcs_refer_shiparch_Liblf`). NPCs and stations play it when a message names the type of the player's ship ([Watchable.cpp](../../src/Game/Common/Core/Watchable.cpp)). |
-| `hp_type` | `[0]` hardpoint-type name, `[1..n]` hardpoint names | none | Hardpoints on which equipment of one type can be mounted. `[0]`: hardpoint type from the hardpoint-type table. `[1]` and later: hardpoints of the model, up to the first empty value. Repeated keys add hardpoints. A line with an unknown type is ignored and logged. |
+| `hp_type` | `[0]` hardpoint-type name, `[1..n]` hardpoint names | none | Hardpoints on which equipment of one type can be mounted. `[0]`: hardpoint type from the [built-in table](archetypes-weapons.md#hardpoint-type-names). `[1]` and later: hardpoints of the model, up to the first empty value. Repeated keys add hardpoints. A line with an unknown type is ignored and logged. Each ship also stores for every hardpoint the ids of all its types (names from [`hardpoint_types.ini`](world-data.md#13-hardpoint-types-data-hardpoint_types)), which nothing uses yet. |
 
 ### Ship `inherit`
 

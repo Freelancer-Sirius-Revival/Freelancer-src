@@ -8,6 +8,9 @@
 #include "Common/PubTypes.h"
 #include "Common/Watchable.h"
 
+#include <set>
+#include <vector>
+
 namespace Archetype
 {
     // A docking ring launches from its second docking sphere.
@@ -85,6 +88,13 @@ namespace Archetype
         std::vector<CacheString> Hardpoints;
     };
 
+    // A hardpoint in the "hp_type" lines of a ship, with the types it takes. Not in the original.
+    struct ShipHardpoint
+    {
+        CacheString Name;
+        std::set<unsigned> TypeIDs;  // names of HardpointTypeFind
+    };
+
     // NanobotLimit and ShieldBatteryLimit of a ship without these keys.
     constexpr int CARGO_LIMIT_UNLIMITED = -1;
 
@@ -130,6 +140,9 @@ namespace Archetype
         float MaxBankAngle;                     // radians
 
         std::vector<LegalHPTypes> LegalHps;
+        // The same lines by hardpoint, in file order. Also has the types that are missing in the
+        // built-in table and so in LegalHps. Not in the original; nothing uses it yet.
+        std::vector<ShipHardpoint> Hardpoints;
         int NanobotLimit;
         int ShieldBatteryLimit;
     };
