@@ -10,22 +10,13 @@
 
 #include <list>
 
-// The packets that carry one argument record use the general Fill of CLocalPacket.
+// The packets that carry one argument itself, a record or a number, use the general Fill of CLocalPacket.
 
 inline void Fill(CRPCCharacterIDPacket& packet, const CharacterID& charID)
 {
     packet.Wire = charID;
 }
 
-// The packets with one dword.
-template<FLPacket ID>
-inline void Fill(CLocalPacket<ID, PayloadClientDword>& packet, unsigned int value)
-{
-    packet.Wire.Value = value;
-}
-
-void Fill(CClientRequestLaunchPacket& packet, unsigned int shipID);
-void Fill(CClientRTCDonePacket& packet, unsigned int rtcID);
 void Fill(CClientRequestBaseInfoPacket& packet, unsigned int baseID, bool full);
 void Fill(CClientRequestLocationInfoPacket& packet, unsigned int locationID, bool full);
 void Fill(CClientMissionResponsePacket& packet, unsigned int offerID,
@@ -53,5 +44,3 @@ void Fill(CClientRequestInvincibilityPacket& packet, unsigned int shipID, bool i
           InvincibilityReason reason);
 void Fill(CClientRequestEquipmentPacket& packet, const EquipDescList& equipment);
 void Fill(CClientRequestCargoPacket& packet, const EquipDescList& cargo);
-void Fill(CClientRequestHullStatusPacket& packet, float hullStatus);
-void Fill(CClientRequestDifficultyScalePacket& packet, float scale);

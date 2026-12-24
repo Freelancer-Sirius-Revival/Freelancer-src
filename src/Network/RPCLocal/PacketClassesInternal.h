@@ -698,9 +698,9 @@ using CServerPlaySoundEffectPacket = CLocalPacket<FLPACKET_SERVER_PLAY_SOUND_EFF
 
 // Channel 3.
 
-using CClientRequestChangeCashPacket = CLocalPacket<FLPACKET_CLIENT_REQCHANGECASH, PayloadClientDword>;
+using CClientRequestChangeCashPacket = CLocalPacket<FLPACKET_CLIENT_REQCHANGECASH, int>;
 
-using CClientRequestSetCashPacket = CLocalPacket<FLPACKET_CLIENT_REQSETCASH, PayloadClientDword>;
+using CClientRequestSetCashPacket = CLocalPacket<FLPACKET_CLIENT_REQSETCASH, int>;
 
 class CClientRequestRemoveItemPacket : public CDAPacket
 {
@@ -742,7 +742,7 @@ public:
     PayloadClientReqAddItem Wire{};
 };
 
-using CClientRequestShipArchPacket = CLocalPacket<FLPACKET_CLIENT_REQSHIPARCH, PayloadClientDword>;
+using CClientRequestShipArchPacket = CLocalPacket<FLPACKET_CLIENT_REQSHIPARCH, unsigned int>;
 
 using CClientRequestEquipmentPacket = CLocalPacket<FLPACKET_CLIENT_REQEQUIPMENT, RPCEquipWireList>;
 
@@ -758,12 +758,10 @@ using CClientRequestCancelPacket = CLocalPacket<FLPACKET_CLIENT_REQUEST_CANCEL, 
 
 using CClientCargoScanPacket = CLocalPacket<FLPACKET_CLIENT_CARGOSCAN, PayloadClientScanCargo>;
 
-class CClientRequestLaunchPacket : public CDAPacket
+class CClientRequestLaunchPacket : public CLocalPacket<FLPACKET_CLIENT_REQUESTLAUNCH, unsigned int>
 {
 public:
-    CClientRequestLaunchPacket() : CDAPacket(FLPACKET_CLIENT_REQUESTLAUNCH) {}
     void Dump(std::ostream& out) const override;
-    PayloadClientDword Wire{};
 };
 
 using CClientRequestCharInfoPacket = CLocalNoPayloadPacket<FLPACKET_CLIENT_REQUESTCHARINFO>;
@@ -798,7 +796,7 @@ public:
     void Dump(std::ostream& out) const override;
 };
 
-using CClientEnterBasePacket = CLocalPacket<FLPACKET_CLIENT_ENTERBASE, PayloadClientDword>;
+using CClientEnterBasePacket = CLocalPacket<FLPACKET_CLIENT_ENTERBASE, unsigned int>;
 
 using CClientRequestBaseInfoPacket = CLocalPacket<FLPACKET_CLIENT_REQUESTBASEINFO, PayloadClientInfoRequest>;
 
@@ -806,26 +804,21 @@ using CClientRequestLocationInfoPacket = CLocalPacket<FLPACKET_CLIENT_REQUESTLOC
 
 using CClientGFRequestShipInfoPacket = CLocalNoPayloadPacket<FLPACKET_CLIENT_GFREQUESTSHIPINFO>;
 
-using CClientSystemSwitchOutCompletePacket = CLocalPacket<FLPACKET_CLIENT_SYSTEM_SWITCH_OUT_COMPLETE, PayloadClientDword>;
+using CClientSystemSwitchOutCompletePacket = CLocalPacket<FLPACKET_CLIENT_SYSTEM_SWITCH_OUT_COMPLETE, unsigned int>;
 
-using CClientExitBasePacket = CLocalPacket<FLPACKET_CLIENT_EXITBASE, PayloadClientDword>;
+using CClientExitBasePacket = CLocalPacket<FLPACKET_CLIENT_EXITBASE, unsigned int>;
 
-using CClientEnterLocationPacket = CLocalPacket<FLPACKET_CLIENT_ENTERLOCATION, PayloadClientDword>;
+using CClientEnterLocationPacket = CLocalPacket<FLPACKET_CLIENT_ENTERLOCATION, unsigned int>;
 
-using CClientExitLocationPacket = CLocalPacket<FLPACKET_CLIENT_EXITLOCATION, PayloadClientDword>;
+using CClientExitLocationPacket = CLocalPacket<FLPACKET_CLIENT_EXITLOCATION, unsigned int>;
 
 using CClientRequestCreateShipPacket = CLocalNoPayloadPacket<FLPACKET_CLIENT_REQUESTCREATESHIP>;
 
-using CClientInterfaceItemUsedPacket = CLocalPacket<FLPACKET_CLIENT_INTERFACEITEMUSED, PayloadClientDword>;
+using CClientInterfaceItemUsedPacket = CLocalPacket<FLPACKET_CLIENT_INTERFACEITEMUSED, unsigned int>;
 
-class CClientRTCDonePacket : public CDAPacket
-{
-public:
-    CClientRTCDonePacket() : CDAPacket(FLPACKET_CLIENT_RTCDONE) {}
-    PayloadClientDword Wire{};
-};
+using CClientRTCDonePacket = CLocalPacket<FLPACKET_CLIENT_RTCDONE, unsigned int>;
 
-using CClientAbortMissionPacket = CLocalPacket<FLPACKET_CLIENT_ABORT_MISSION, PayloadClientDword>;
+using CClientAbortMissionPacket = CLocalPacket<FLPACKET_CLIENT_ABORT_MISSION, unsigned int>;
 
 using CClientLaunchCompletePacket = CLocalPacket<FLPACKET_CLIENT_LAUNCHCOMPLETE, PayloadClientLaunchComplete>;
 
@@ -839,7 +832,7 @@ using CClientGFGoodSellPacket = CLocalPacket<FLPACKET_CLIENT_GFGOODSELL, GFGoodS
 
 using CClientGFGoodVaporizedPacket = CLocalPacket<FLPACKET_CLIENT_GFGOODVAPORIZED, GFGoodVaporizedInfo>;
 
-using CClientGFSelectObjectPacket = CLocalPacket<FLPACKET_CLIENT_GFSELECTOBJECT, PayloadClientDword>;
+using CClientGFSelectObjectPacket = CLocalPacket<FLPACKET_CLIENT_GFSELECTOBJECT, unsigned int>;
 
 class CClientSaveGamePacket : public CDAPacket
 {
@@ -907,7 +900,7 @@ public:
     CClientDebugFreeSystemPacket() : CDAPacket(FLPACKET_CLIENT_DBGFREESYSTEM) {}
 };
 
-using CClientDockPacket = CLocalPacket<FLPACKET_CLIENT_DOCK, PayloadClientDword>;
+using CClientDockPacket = CLocalPacket<FLPACKET_CLIENT_DOCK, unsigned int>;
 
 using CClientDebugConsolePacket = CLocalPacket<FLPACKET_CLIENT_DBGCONSOLE, PayloadClientDbgConsole>;
 
@@ -919,20 +912,12 @@ using CClientSetManeuverPacket = CLocalPacket<FLPACKET_CLIENT_SETMANEUVER, SetMa
 
 using CClientRequestCollisionGroupsPacket = CLocalPacket<FLPACKET_CLIENT_REQCOLLISIONGROUPS, std::list<CollisionGroupDesc>>;
 
-using CClientRequestHullStatusPacket = CLocalPacket<FLPACKET_CLIENT_REQHULLSTATUS, PayloadClientFloat>;
+using CClientRequestHullStatusPacket = CLocalPacket<FLPACKET_CLIENT_REQHULLSTATUS, float>;
 
 using CClientRequestUseItemPacket = CLocalPacket<FLPACKET_CLIENT_REQUEST_USE_ITEM, SPUseItem>;
 
 using CClientRequestInvincibilityPacket = CLocalPacket<FLPACKET_CLIENT_REQINVINCIBILITY, PayloadClientInvincibility>;
 
-using CClientMissionSaveBPacket = CLocalPacket<FLPACKET_CLIENT_MISSIONSAVEB, PayloadClientDword>;
+using CClientMissionSaveBPacket = CLocalPacket<FLPACKET_CLIENT_MISSIONSAVEB, unsigned long>;
 
-class CClientRequestDifficultyScalePacket : public CDAPacket
-{
-public:
-    CClientRequestDifficultyScalePacket() : CDAPacket(FLPACKET_CLIENT_REQDIFFICULTYSCALE)
-    {
-        Wire.Value = 1.0f;
-    }
-    PayloadClientFloat Wire{};
-};
+using CClientRequestDifficultyScalePacket = CLocalPacket<FLPACKET_CLIENT_REQDIFFICULTYSCALE, float>;

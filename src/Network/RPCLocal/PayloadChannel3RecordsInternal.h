@@ -10,16 +10,6 @@
 
 // The session id is never in the packet; the receiver uses that of the pump.
 
-struct PayloadClientDword
-{
-    unsigned int Value;
-};
-
-struct PayloadClientFloat
-{
-    float Value;
-};
-
 struct PayloadClientReqRemoveItem
 {
     unsigned int EquipID;

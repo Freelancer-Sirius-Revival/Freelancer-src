@@ -110,7 +110,7 @@ void CClientLoginPacket::Dump(std::ostream& out) const
 void CClientRequestLaunchPacket::Dump(std::ostream& out) const
 {
     out << "   Object ID: ";
-    out << Wire.Value;
+    out << Wire;
     out << RPC_DUMP_EOL;
 }
 

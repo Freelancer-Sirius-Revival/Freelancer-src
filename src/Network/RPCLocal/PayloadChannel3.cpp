@@ -54,48 +54,12 @@ namespace
         (server->*Method)(packet.Wire, sessionID);
     }
 
-    // Passes the value of the packet, converted to ParamType, and the session.
-    template<typename PacketType, typename ParamType,
-             void (IServer::*Method)(ParamType, unsigned int)>
-    void DeliverValue(const PacketType& packet, IServer* server, unsigned int sessionID)
-    {
-        (server->*Method)((ParamType)packet.Wire.Value, sessionID);
-    }
-
-    // The same for the methods that take the session first.
-    template<typename PacketType, typename ParamType,
-             void (IServer::*Method)(unsigned int, ParamType)>
-    void DeliverSessionAndValue(const PacketType& packet, IServer* server, unsigned int sessionID)
-    {
-        (server->*Method)(sessionID, (ParamType)packet.Wire.Value);
-    }
-
     template<typename PacketType, void (IServer::*Method)(unsigned int)>
     void DeliverSession(const PacketType&, IServer* server, unsigned int sessionID)
     {
         (server->*Method)(sessionID);
     }
 } // namespace
-
-void Fill(CClientRequestLaunchPacket& packet, unsigned int shipID)
-{
-    packet.Wire.Value = shipID;
-}
-
-void Fill(CClientRequestHullStatusPacket& packet, float hullStatus)
-{
-    packet.Wire.Value = hullStatus;
-}
-
-void Fill(CClientRequestDifficultyScalePacket& packet, float scale)
-{
-    packet.Wire.Value = scale;
-}
-
-void Fill(CClientRTCDonePacket& packet, unsigned int rtcID)
-{
-    packet.Wire.Value = rtcID;
-}
 
 // Helpers local to this file.
 namespace
@@ -263,12 +227,6 @@ namespace
         const PayloadClientMineAsteroid& wire = packet.Wire;
         server->MineAsteroid(wire.SystemID, wire.Position, wire.LootID, wire.SecondaryLoot,
                              wire.Quantity, sessionID);
-    }
-
-    void DeliverDock(const CClientDockPacket& packet, IServer* server,
-                     unsigned int sessionID)
-    {
-        server->Dock(packet.Wire.Value, sessionID);
     }
 } // namespace
 
@@ -530,24 +488,24 @@ const RPCServerBoundCodec CLIENT_PACKET_CODECS[] = {
     { FLPacketOpcode(FLPACKET_CLIENT_MUNCOLLISION),
       RPCDeliverToServerAs<DeliverRecordWithSession<CClientMunitionCollisionPacket, &IServer::SPMunitionCollision>> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQUESTLAUNCH),
-      RPCDeliverToServerAs<DeliverValue<CClientRequestLaunchPacket, unsigned int, &IServer::PlayerLaunch>> },
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientRequestLaunchPacket, &IServer::PlayerLaunch>> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQUESTCHARINFO),          RPCDeliverToServerAs<DeliverCharacterInfoReq> },
     { FLPacketOpcode(FLPACKET_CLIENT_SELECTCHARACTER),
       RPCDeliverToServerAs<DeliverRecordWithSession<CClientSelectCharacterPacket, &IServer::CharacterSelect>> },
     { FLPacketOpcode(FLPACKET_CLIENT_ENTERBASE),
-      RPCDeliverToServerAs<DeliverValue<CClientEnterBasePacket, unsigned int, &IServer::BaseEnter>> },
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientEnterBasePacket, &IServer::BaseEnter>> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQUESTBASEINFO),          RPCDeliverToServerAs<DeliverBaseInfoRequest> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQUESTLOCATIONINFO),      RPCDeliverToServerAs<DeliverLocationInfoRequest> },
     { FLPacketOpcode(FLPACKET_CLIENT_SYSTEM_SWITCH_OUT_COMPLETE),
-      RPCDeliverToServerAs<DeliverValue<CClientSystemSwitchOutCompletePacket, unsigned int, &IServer::SystemSwitchOutComplete>> },
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientSystemSwitchOutCompletePacket, &IServer::SystemSwitchOutComplete>> },
     { FLPacketOpcode(FLPACKET_CLIENT_OBJCOLLISION),
       RPCDeliverToServerAs<DeliverRecordWithSession<CClientObjectCollisionPacket, &IServer::SPObjCollision>> },
     { FLPacketOpcode(FLPACKET_CLIENT_EXITBASE),
-      RPCDeliverToServerAs<DeliverValue<CClientExitBasePacket, unsigned int, &IServer::BaseExit>> },
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientExitBasePacket, &IServer::BaseExit>> },
     { FLPacketOpcode(FLPACKET_CLIENT_ENTERLOCATION),
-      RPCDeliverToServerAs<DeliverValue<CClientEnterLocationPacket, unsigned int, &IServer::LocationEnter>> },
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientEnterLocationPacket, &IServer::LocationEnter>> },
     { FLPacketOpcode(FLPACKET_CLIENT_EXITLOCATION),
-      RPCDeliverToServerAs<DeliverValue<CClientExitLocationPacket, unsigned int, &IServer::LocationExit>> },
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientExitLocationPacket, &IServer::LocationExit>> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQUESTCREATESHIP),
       RPCDeliverToServerAs<DeliverSession<CClientRequestCreateShipPacket, &IServer::RequestCreateShip>> },
     { FLPacketOpcode(FLPACKET_CLIENT_GFGOODSELL),
@@ -555,24 +513,25 @@ const RPCServerBoundCodec CLIENT_PACKET_CODECS[] = {
     { FLPacketOpcode(FLPACKET_CLIENT_GFGOODBUY),
       RPCDeliverToServerAs<DeliverRecordWithSession<CClientGFGoodBuyPacket, &IServer::GFGoodBuy>> },
     { FLPacketOpcode(FLPACKET_CLIENT_GFSELECTOBJECT),
-      RPCDeliverToServerAs<DeliverValue<CClientGFSelectObjectPacket, unsigned int, &IServer::GFObjSelect>> },
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientGFSelectObjectPacket, &IServer::GFObjSelect>> },
     { FLPacketOpcode(FLPACKET_CLIENT_MISSIONRESPONSE),          RPCDeliverToServerAs<DeliverMissionResponse> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQSHIPARCH),
-      RPCDeliverToServerAs<DeliverValue<CClientRequestShipArchPacket, unsigned int, &IServer::ReqShipArch>> },
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientRequestShipArchPacket, &IServer::ReqShipArch>> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQEQUIPMENT),             RPCDeliverToServerAs<DeliverReqEquipment> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQCARGO),                 RPCDeliverToServerAs<DeliverReqCargo> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQADDITEM),               RPCDeliverToServerAs<DeliverReqAddItem> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQREMOVEITEM),            RPCDeliverToServerAs<DeliverReqRemoveItem> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQMODIFYITEM),            RPCDeliverToServerAs<DeliverReqModifyItem> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQSETCASH),
-      RPCDeliverToServerAs<DeliverValue<CClientRequestSetCashPacket, int, &IServer::ReqSetCash>> },
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientRequestSetCashPacket, &IServer::ReqSetCash>> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQCHANGECASH),
-      RPCDeliverToServerAs<DeliverValue<CClientRequestChangeCashPacket, int, &IServer::ReqChangeCash>> },
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientRequestChangeCashPacket, &IServer::ReqChangeCash>> },
     { FLPacketOpcode(FLPACKET_CLIENT_SAVEGAME),                 RPCDeliverToServerAs<DeliverSaveGame> },
     { FLPacketOpcode(FLPACKET_CLIENT_MINEASTEROID),             RPCDeliverToServerAs<DeliverMineAsteroid> },
     { FLPacketOpcode(FLPACKET_CLIENT_DBGCREATESHIP),            RPCDeliverToServerAs<DeliverDbgCreateShip> },
     { FLPacketOpcode(FLPACKET_CLIENT_DBGLOADSYSTEM),            RPCDeliverToServerAs<DeliverDbgLoadSystem> },
-    { FLPacketOpcode(FLPACKET_CLIENT_DOCK),                     RPCDeliverToServerAs<DeliverDock> },
+    { FLPacketOpcode(FLPACKET_CLIENT_DOCK),
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientDockPacket, &IServer::Dock>> },
     { FLPacketOpcode(FLPACKET_CLIENT_DBGDESTROYOBJECT),         RPCDeliverToServerAs<DeliverDbgDestroyObject> },
     { FLPacketOpcode(FLPACKET_CLIENT_TRADERESPONSE),            RPCDeliverToServerAs<DeliverTradeResponse> },
     { FLPacketOpcode(FLPACKET_CLIENT_CARGOSCAN),                RPCDeliverToServerAs<DeliverSPScanCargo> },
@@ -584,7 +543,7 @@ const RPCServerBoundCodec CLIENT_PACKET_CODECS[] = {
     { FLPacketOpcode(FLPACKET_CLIENT_REQUEST_EVENT),            RPCDeliverToServerAs<DeliverRequestEvent> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQUEST_CANCEL),           RPCDeliverToServerAs<DeliverRequestCancel> },
     { FLPacketOpcode(FLPACKET_CLIENT_INTERFACEITEMUSED),
-      RPCDeliverToServerAs<DeliverSessionAndValue<CClientInterfaceItemUsedPacket, unsigned int, &IServer::InterfaceItemUsed>> },
+      RPCDeliverToServerAs<DeliverRecordToServer<CClientInterfaceItemUsedPacket, &IServer::InterfaceItemUsed>> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQCOLLISIONGROUPS),
       RPCDeliverToServerAs<DeliverRecordWithSession<CClientRequestCollisionGroupsPacket, &IServer::ReqCollisionGroups>> },
     { FLPacketOpcode(FLPACKET_CLIENT_COMMCOMPLETE),             RPCDeliverToServerAs<DeliverCommComplete> },
@@ -595,7 +554,7 @@ const RPCServerBoundCodec CLIENT_PACKET_CODECS[] = {
     { FLPacketOpcode(FLPACKET_CLIENT_DESTROYCHAR),
       RPCDeliverToServerAs<DeliverRecordWithSession<CClientDestroyCharacterPacket, &IServer::DestroyCharacter>> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQHULLSTATUS),
-      RPCDeliverToServerAs<DeliverValue<CClientRequestHullStatusPacket, float, &IServer::ReqHullStatus>> },
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientRequestHullStatusPacket, &IServer::ReqHullStatus>> },
     { FLPacketOpcode(FLPACKET_CLIENT_GFGOODVAPORIZED),
       RPCDeliverToServerAs<DeliverRecordWithSession<CClientGFGoodVaporizedPacket, &IServer::GFGoodVaporized>> },
     { FLPacketOpcode(FLPACKET_CLIENT_BADLANDSOBJCOLLISION),
@@ -605,17 +564,17 @@ const RPCServerBoundCodec CLIENT_PACKET_CODECS[] = {
     { FLPacketOpcode(FLPACKET_CLIENT_REQUEST_USE_ITEM),
       RPCDeliverToServerAs<DeliverRecordWithSession<CClientRequestUseItemPacket, &IServer::SPRequestUseItem>> },
     { FLPacketOpcode(FLPACKET_CLIENT_ABORT_MISSION),
-      RPCDeliverToServerAs<DeliverSessionAndValue<CClientAbortMissionPacket, unsigned int, &IServer::AbortMission>> },
+      RPCDeliverToServerAs<DeliverRecordToServer<CClientAbortMissionPacket, &IServer::AbortMission>> },
     { FLPacketOpcode(FLPACKET_CLIENT_SKIP_AUTOSAVE),
       RPCDeliverToServerAs<DeliverSession<CClientSkipAutosavePacket, &IServer::CharacterSkipAutosave>> },
     { FLPacketOpcode(FLPACKET_CLIENT_JUMPINCOMPLETE),           RPCDeliverToServerAs<DeliverJumpInComplete> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQINVINCIBILITY),         RPCDeliverToServerAs<DeliverSPRequestInvincibility> },
     { FLPacketOpcode(FLPACKET_CLIENT_MISSIONSAVEB),
-      RPCDeliverToServerAs<DeliverSessionAndValue<CClientMissionSaveBPacket, unsigned long, &IServer::MissionSaveB>> },
+      RPCDeliverToServerAs<DeliverRecordToServer<CClientMissionSaveBPacket, &IServer::MissionSaveB>> },
     { FLPacketOpcode(FLPACKET_CLIENT_REQDIFFICULTYSCALE),
-      RPCDeliverToServerAs<DeliverValue<CClientRequestDifficultyScalePacket, float, &IServer::ReqDifficultyScale>> },
+      RPCDeliverToServerAs<DeliverRecordWithSession<CClientRequestDifficultyScalePacket, &IServer::ReqDifficultyScale>> },
     { FLPacketOpcode(FLPACKET_CLIENT_RTCDONE),
-      RPCDeliverToServerAs<DeliverSessionAndValue<CClientRTCDonePacket, unsigned int, &IServer::RTCDone>> },
+      RPCDeliverToServerAs<DeliverRecordToServer<CClientRTCDonePacket, &IServer::RTCDone>> },
 };
 
 const unsigned int CLIENT_PACKET_CODEC_COUNT =

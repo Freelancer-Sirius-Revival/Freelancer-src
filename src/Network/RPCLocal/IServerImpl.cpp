@@ -293,12 +293,12 @@ void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, i
 // Retail: 0x06d8d380
 void IServerImpl::ReqSetCash(int cash, unsigned int sessionID)
 {
-    SendToServer<CClientRequestSetCashPacket>(this, (unsigned int)cash);
+    SendToServer<CClientRequestSetCashPacket>(this, cash);
 }
 // Retail: 0x06d8d3c0
 void IServerImpl::ReqChangeCash(int delta, unsigned int sessionID)
 {
-    SendToServer<CClientRequestChangeCashPacket>(this, (unsigned int)delta);
+    SendToServer<CClientRequestChangeCashPacket>(this, delta);
 }
 
 // Retail: 0x06d8d480
@@ -432,7 +432,7 @@ void IServerImpl::SaveGame(const CharacterID& charID, const wchar_t* description
 // Retail: 0x06d8db70
 void IServerImpl::MissionSaveB(unsigned int sessionID, unsigned long missionID)
 {
-    SendToServer<CClientMissionSaveBPacket>(this, (unsigned int)missionID);
+    SendToServer<CClientMissionSaveBPacket>(this, missionID);
 }
 
 // Retail: 0x06d8eaf0
