@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <list>
 #include <map>
+#include <memory>
 #include <vector>
 
 struct TexShape;
@@ -152,7 +153,7 @@ private:
 
 struct NebulaZoneShell;
 // By the CreateID of the mesh name.
-typedef std::map<unsigned, NebulaZoneShell*> NebulaZoneShellMap;
+typedef std::map<unsigned, std::unique_ptr<NebulaZoneShell>> NebulaZoneShellMap;
 
 struct INebula
 {
@@ -254,7 +255,7 @@ private:
     float m_ExclusionImmersion;                        // of the camera
     bool m_HasExclusionShell;
     NebulaZoneShell* m_ActiveExclusionShell;
-    Exclusion::CNebulaExclusionZoneMgr* m_ExclusionMgr;
+    std::unique_ptr<Exclusion::CNebulaExclusionZoneMgr> m_ExclusionMgr;
     NebulaZoneShellMap m_ZoneShells;
     bool m_ReachPending;                              // the exclusion zones do not know the reach
                                                       // of the clouds yet
