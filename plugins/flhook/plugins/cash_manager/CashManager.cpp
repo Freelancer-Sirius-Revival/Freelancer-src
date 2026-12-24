@@ -89,7 +89,7 @@ namespace Plugins::CashManager
 			return false;
 
 		// AdjustCash also changes what the player has earned for the server's cheat test.
-		const int earned = Players[client].TotalEarned;
+		const int64 earned = Players[client].TotalEarned;
 		const auto restoreCharacter = [&] {
 			const auto now = Hk::Player::GetCash(client);
 			if (now.has_error())

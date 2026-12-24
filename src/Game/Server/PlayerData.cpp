@@ -827,14 +827,14 @@ bool PlayerData::HoldOverCapacity() const
 }
 
 // The cash and the value of the ship and its equipment at this base, as the dealers of the client
-// pay for them. The sum stops at s_MaxCash. A value above TotalEarned is a cheat.
+// pay for them. A value above TotalEarned is a cheat.
 // Retail: 0x06d4faf0
-int PlayerData::TotalEquipmentValue() const
+long long PlayerData::TotalEquipmentValue() const
 {
     if (CurrentBase == 0)
         return 0;
 
-    int total = Cash;
+    long long total = Cash;
 
     for (EquipDesc const& item : Equipment)
     {
@@ -845,27 +845,12 @@ int PlayerData::TotalEquipmentValue() const
         float price = 0.0f;
         pub::Market::GetPrice(CurrentBase, goodID, price);
 
-        int value;
-        if (ValuedAtFullPrice(item.ArchID))
-        {
-            value = item.Count * (int)price;
-        }
-        else
-        {
-            value = (int)(Resale::g_UsedEquipmentFraction * price + USED_PRICE_ROUNDING) * item.Count;
-        }
-
-        if (value > s_MaxCash || total > s_MaxCash)
-        {
-            total = s_MaxCash;
-        }
-        else
-        {
-            total += value;
-        }
+        int const value = ValuedAtFullPrice(item.ArchID)
+            ? (int)price
+            : (int)(Resale::g_UsedEquipmentFraction * price + USED_PRICE_ROUNDING);
+        total += (long long)value * item.Count;
     }
 
-    int hullValue = 0;
     if (IsSetID(ShipArchetype))
     {
         GoodInfoList* goods = GoodListGet();
@@ -877,15 +862,10 @@ int PlayerData::TotalEquipmentValue() const
             float hullPrice = 0.0f;
             // the good of the hull, not the ship package
             pub::Market::GetPrice(CurrentBase, shipGood->ID, hullPrice);
-            hullValue = (int)(Resale::g_ShipFraction * hullPrice);
-            if (hullValue > s_MaxCash)
-                return s_MaxCash;
+            total += (int)(Resale::g_ShipFraction * hullPrice);
         }
     }
-
-    if (total > s_MaxCash)
-        return s_MaxCash;
-    return total + hullValue;
+    return total;
 }
 
 // The best hardpoint type of each shield generator and gun must not be better than the best one
@@ -1053,7 +1033,7 @@ bool PlayerData::CheckForCheats()
 
     ReportCheat(reason);
     // Writes a second line with details.
-    AntiCheat::ReportDetector(*this, reasonName, (long long)TotalEquipmentValue() - (long long)TotalEarned);
+    AntiCheat::ReportDetector(*this, reasonName, TotalEquipmentValue() - TotalEarned);
     CheatReported = true;
 
     if (!SinglePlayer())
