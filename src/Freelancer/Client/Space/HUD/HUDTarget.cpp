@@ -171,9 +171,9 @@ namespace
 
     constexpr int SWEEP_ALPHA = 0x80;
 
-    Vector const TOGGLE_OPEN = {-0.375f, -0.27f, 0.0f};
-    float const ROW_Y = -0.37f;
-    float const ROW_LOWERED_Y = -0.4f;
+    Vector const MINIMIZED_FRAME_POSITION = {-0.4105f, -0.37f, -1.0f};
+    Vector const MINIMIZED_FRAME_LOWERED = {-0.4105f, PANEL_ROW_LOWERED_Y, -1.0f};
+    Vector const TOGGLE_OPEN_POSITION = {-0.375f, -0.27f, 0.0f};
 
     CObject* CObjectOfObjRw(IObjRW* rw)
     {
@@ -193,12 +193,6 @@ namespace
     bool IsGameobjDead(CClientGameobj const* gameobj)
     {
         return (gameobj->GetFlags() & GAMEOBJ_FLAG_DEAD) != 0;
-    }
-
-    void SetPos(CWinControl* control, float x, float y, float z)
-    {
-        Vector const pos = {x, y, z};
-        control->SetOwnOffset(pos);
     }
 
     void ClearTargetOf(IObjRW* rw)
@@ -537,10 +531,9 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
                                       "TargetBackground", "Interface\\hud\\HUD_target.cmp",
                                       &backgroundPos, nullptr, &zero, &zero);
 
-    Vector const minimizedPos = {-0.4105f, -0.37f, -1.0f};
     m_MinimizedFrame = CreateStaticControl(
         STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "TargetMinimizedFrame",
-        "Interface\\hud\\HUD_target_min.cmp", &minimizedPos, nullptr, &zero, &zero);
+        "Interface\\hud\\HUD_target_min.cmp", &MINIMIZED_FRAME_POSITION, nullptr, &zero, &zero);
 
     HalfExtents = {0.109f, 0.02f, 0.0f};
     m_HitOffset = {-0.402f, -0.371f, 0.0f};
@@ -632,12 +625,23 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
         "ui_select_item", nullptr, &nextEnemyPos, nullptr, &smallHalf, IDS_TIP_CLOSEST_ENEMY,
         NO_TOOL_TIP, USER_CLOSEST_ENEMY);
 
-    Vector const formationPos = {-0.278f, -0.37f, 0.0f};
+    // Only the open panel has this button.
+    Vector const formationPos = {-0.363f, -0.171f, 0.0f};
     m_FormationButton = CreateButtonControl(
         BUTTON_FLAG_ACTION, "FormationList", "interface\\HUD\\HUD_formation.3db", nullptr,
         "ui_select_item", nullptr, &formationPos, nullptr, &smallHalf, IDS_TIP_FORMATION_MEMBERS,
         NO_TOOL_TIP, USER_FORMATION_LIST);
     m_FormationButton->Hide();
+
+    m_RowControls = {
+        {m_NextEnemyButton, nextEnemyPos, {-0.465f, -0.171f, 0.0f}},
+        {m_ScanButton, scanPos, {-0.397f, -0.171f, 0.0f}},
+        {m_TractorButton, scanPos, {-0.397f, -0.171f, 0.0f}},
+        {m_CommButton, commPos, {-0.431f, -0.171f, 0.0f}},
+        {m_RequestGroupButton, commPos, {-0.431f, -0.171f, 0.0f}},
+        {m_ContactListButton, contactListPos, {-0.295f, -0.171f, 0.0f}},
+        {m_TargetButton, targetPos, {-0.329f, -0.171f, 0.0f}},
+    };
 
     Vector const rankPos = {-0.49f, -0.361f, 0.0f};
     m_RankText = CreateTextControl("TargetRankText", "HudSmall", &rankPos, nullptr, 0.228f, 0.03f,
@@ -676,19 +680,12 @@ void CHUDTarget::ToggleExpanded()
     if (!m_Expanded)
     {
         CButtonMover::Start(s_PanelAnimationSeconds);
-        CButtonMover::AddButton(m_ToggleButton, &m_HomePosition, &TOGGLE_OPEN);
-
-        CWinControl* const row[8] = {m_NextEnemyButton, m_ScanButton, m_TractorButton,
-                                    m_CommButton, m_RequestGroupButton, m_ContactListButton,
-                                    m_TargetButton, m_MinimizedFrame};
-        float const rowX[8] = {-0.479f, -0.411f, -0.411f, -0.445f,
-                               -0.445f, -0.343f, -0.377f, -0.4105f};
-        float const rowZ[8] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, -1.0f};
-        for (int index = 0; index < 8; ++index)
+        CButtonMover::AddButton(m_ToggleButton, &m_HomePosition, &TOGGLE_OPEN_POSITION);
+        CButtonMover::AddButton(m_MinimizedFrame, &MINIMIZED_FRAME_POSITION, &MINIMIZED_FRAME_LOWERED);
+        for (PanelRowControl const& row : m_RowControls)
         {
-            Vector const fromPos = {rowX[index], ROW_Y, rowZ[index]};
-            Vector const toPos = {rowX[index], ROW_LOWERED_Y, rowZ[index]};
-            CButtonMover::AddButton(row[index], &fromPos, &toPos);
+            Vector const lowered = row.Lowered();
+            CButtonMover::AddButton(row.Control, &row.Closed, &lowered);
         }
 
         m_LabelRefreshTimer = LABEL_REFRESH_SECONDS;
@@ -1389,15 +1386,8 @@ void CHUDTarget::OnScaleFinished()
     {
         m_Expanded = true;
         SetGameSessionFlags(SESSION_TARGET_PANEL_EXPANDED, true);
-        float const topY = -0.171f;
-        SetPos(m_NextEnemyButton, -0.465f, topY, 0.0f);
-        SetPos(m_ScanButton, -0.397f, topY, 0.0f);
-        SetPos(m_TractorButton, -0.397f, topY, 0.0f);
-        SetPos(m_CommButton, -0.431f, topY, 0.0f);
-        SetPos(m_RequestGroupButton, -0.431f, topY, 0.0f);
-        SetPos(m_ContactListButton, -0.295f, topY, 0.0f);
-        SetPos(m_TargetButton, -0.329f, topY, 0.0f);
-        SetPos(m_FormationButton, -0.363f, topY, 0.0f);
+        for (PanelRowControl const& row : m_RowControls)
+            row.Control->SetOwnOffset(row.Open);
 
         if (m_Mode != TARGET_PANEL_TARGET)
         {
@@ -1439,30 +1429,15 @@ void CHUDTarget::OnScaleFinished()
         return;
     }
 
-    CButtonMover::Start(s_PanelAnimationSeconds);
-    CButtonMover::AddButton(m_ToggleButton, &TOGGLE_OPEN, &m_HomePosition);
-
-    SetPos(m_NextEnemyButton, -0.479f, ROW_LOWERED_Y, 0.0f);
-    SetPos(m_ScanButton, -0.411f, ROW_LOWERED_Y, 0.0f);
-    SetPos(m_TractorButton, -0.411f, ROW_LOWERED_Y, 0.0f);
-    SetPos(m_CommButton, -0.445f, ROW_LOWERED_Y, 0.0f);
-    SetPos(m_RequestGroupButton, -0.445f, ROW_LOWERED_Y, 0.0f);
-    SetPos(m_ContactListButton, -0.343f, ROW_LOWERED_Y, 0.0f);
-    SetPos(m_TargetButton, -0.377f, ROW_LOWERED_Y, 0.0f);
     m_MinimizedFrame->Show();
-    SetPos(m_MinimizedFrame, -0.4105f, ROW_LOWERED_Y, -1.0f);
-
-    CWinControl* const row[8] = {m_NextEnemyButton, m_ScanButton, m_TractorButton,
-                                m_RequestGroupButton, m_CommButton, m_ContactListButton,
-                                m_TargetButton, m_MinimizedFrame};
-    float const rowX[8] = {-0.479f, -0.411f, -0.411f, -0.445f,
-                           -0.445f, -0.343f, -0.377f, -0.4105f};
-    float const rowZ[8] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, -1.0f};
-    for (int index = 0; index < 8; ++index)
+    CButtonMover::Start(s_PanelAnimationSeconds);
+    CButtonMover::AddButton(m_ToggleButton, &TOGGLE_OPEN_POSITION, &m_HomePosition);
+    CButtonMover::AddButton(m_MinimizedFrame, &MINIMIZED_FRAME_LOWERED, &MINIMIZED_FRAME_POSITION);
+    for (PanelRowControl const& row : m_RowControls)
     {
-        Vector const fromPos = {rowX[index], ROW_LOWERED_Y, rowZ[index]};
-        Vector const toPos = {rowX[index], ROW_Y, rowZ[index]};
-        CButtonMover::AddButton(row[index], &fromPos, &toPos);
+        Vector const lowered = row.Lowered();
+        row.Control->SetOwnOffset(lowered);
+        CButtonMover::AddButton(row.Control, &lowered, &row.Closed);
     }
 }
 

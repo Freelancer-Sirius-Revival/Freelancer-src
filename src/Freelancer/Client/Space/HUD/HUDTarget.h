@@ -6,6 +6,7 @@
 #pragma once
 
 #include "HUDTargetBase.h"
+#include "PanelRowControl.h"
 #include "Common/RenderDisplayList.h"
 
 // Brackets that shrink around a new subtarget.
@@ -151,6 +152,8 @@ private:
     CWinControl* m_TargetButton;
     CWinControl* m_NextEnemyButton;
     CWinControl* m_FormationButton;
+    // The buttons that both the closed and the open panel have.
+    std::vector<PanelRowControl> m_RowControls;
     TargetPanelMode m_Mode;
     TargetPanelMode m_ShownMode;
     bool m_FormationAvailable;
