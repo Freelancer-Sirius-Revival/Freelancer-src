@@ -132,18 +132,14 @@ namespace AlchemyImpl
         chunk.OpenChunk(filesys, NODE_LIB_NAME, false);
         unsigned long versionBits = 0;
         int count = 0;
-        if (chunk.ReadBytes(&versionBits, sizeof(versionBits)) < 0)
+        if (chunk.ReadBytes(&versionBits, sizeof(versionBits)) < 0 || chunk.ReadBytes(&count, sizeof(count)) < 0)
         {
-            chunk.CloseChunk();
-            return GR_ALE_LOAD_FAIL;
-        }
-        Genresult result = chunk.ReadBytes(&count, sizeof(count));
-        if (result < 0)
-        {
+            filesys->OpenNode(ALE_LEAVE_NODE);
             chunk.CloseChunk();
             return GR_ALE_LOAD_FAIL;
         }
 
+        Genresult result = GR_OK;
         for (int index = 0; index < count; ++index)
         {
             char name[ALE_NAME_MAX];

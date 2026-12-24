@@ -145,6 +145,7 @@ namespace AlchemyImpl
         long count = 0;
         if (chunk.ReadBytes(&versionBits, sizeof(versionBits)) < 0 || chunk.ReadBytes(&count, sizeof(count)) < 0)
         {
+            filesys->OpenNode(ALE_LEAVE_NODE);
             chunk.CloseChunk();
             return GR_ALE_LOAD_FAIL;
         }
@@ -168,6 +169,7 @@ namespace AlchemyImpl
             {
                 if (chunk.ReadBytes(header.Bytes, 12) < 0 || chunk.ReadBytes(header.Bytes + 12, 4) < 0)
                 {
+                    filesys->OpenNode(ALE_LEAVE_NODE);
                     chunk.CloseChunk();
                     return GR_ALE_LOAD_FAIL;
                 }
