@@ -198,7 +198,7 @@ public:
             // Connected is set only when the connection exists.
             session.ClientAttached = true;
             session.PumpStarted = true;
-            SendToClient<CServerConnectResponsePacket>(LOCAL_CLIENT_ID);
+            SendToClient<CServerConnectResponsePacket>(LOCAL_CLIENT_ID, LOCAL_CLIENT_ID);
         }
         if (!session.Connected)
         {
@@ -582,7 +582,7 @@ public:
     // Retail: 0x06d8aca0
     void SendServerMissionSaveA(unsigned int clientID, unsigned long missionID) override
     {
-        SendToClient<CServerMissionSaveAPacket>(clientID, (unsigned int)missionID);
+        SendToClient<CServerMissionSaveAPacket>(clientID, missionID);
     }
 
     // Retail: 0x06d8ace0
@@ -601,25 +601,25 @@ public:
     // Retail: 0x06d8b210
     void SendServerSetCash(unsigned int clientID, int cash) override
     {
-        SendToClient<CServerSetCashPacket>(clientID, (unsigned int)cash);
+        SendToClient<CServerSetCashPacket>(clientID, cash);
     }
 
     // Retail: 0x06d8b250
     void SendServerSetNumKills(unsigned int clientID, int numKills) override
     {
-        SendToClient<CServerSetNumKillsPacket>(clientID, (unsigned int)numKills);
+        SendToClient<CServerSetNumKillsPacket>(clientID, numKills);
     }
 
     // Retail: 0x06d8b290
     void SendServerSetMissionSuccesses(unsigned int clientID, int numSuccesses) override
     {
-        SendToClient<CServerSetMissionSuccessesPacket>(clientID, (unsigned int)numSuccesses);
+        SendToClient<CServerSetMissionSuccessesPacket>(clientID, numSuccesses);
     }
 
     // Retail: 0x06d8b2d0
     void SendServerSetMissionFailures(unsigned int clientID, int numFailures) override
     {
-        SendToClient<CServerSetMissionFailuresPacket>(clientID, (unsigned int)numFailures);
+        SendToClient<CServerSetMissionFailuresPacket>(clientID, numFailures);
     }
 
     // Retail: 0x06d8a3c0

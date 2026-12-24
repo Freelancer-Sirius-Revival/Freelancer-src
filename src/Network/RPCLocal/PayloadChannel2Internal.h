@@ -13,13 +13,6 @@
 #include <string>
 #include <vector>
 
-// The packets with one dword.
-template<FLPacket ID>
-inline void Fill(CLocalPacket<ID, PayloadServerDword>& packet, unsigned int value)
-{
-    packet.Wire.Value = value;
-}
-
 // The packets with two dwords.
 template<FLPacket ID>
 inline void Fill(CLocalPacket<ID, PayloadServerDwordPair>& packet, unsigned int first,
@@ -29,12 +22,12 @@ inline void Fill(CLocalPacket<ID, PayloadServerDwordPair>& packet, unsigned int 
     packet.Wire.Second = second;
 }
 
-// The packet gets a copy of the bytes. data and size are not tested.
-template<FLPacket ID, typename BlobType>
-inline void Fill(CLocalBlobPacket<ID, BlobType>& packet, const unsigned char* data, unsigned int size)
+// The packets with one byte block. data and size are not tested.
+template<FLPacket ID>
+inline void Fill(CLocalPacket<ID, std::vector<unsigned char>>& packet, const unsigned char* data,
+                 unsigned int size)
 {
-    packet.Wire.Buffer = RPCCopyBlock(data, size);
-    packet.Wire.Size = size;
+    packet.Wire.assign(data, data + size);
 }
 
 // The messages of PLAYERLIST and MISCOBJUPDATE.
@@ -50,13 +43,9 @@ struct MiscObjUpdatePlayerGroup {};
 struct MiscObjUpdateSystem {};
 struct MiscObjUpdateFormation {};
 
-void Fill(CServerConnectResponsePacket& packet);
-void Fill(CServerLoginResponsePacket& packet, unsigned char status);
 void Fill(CDAPCharacterInfo& packet, const CharacterSet& characters);
 void Fill(CServerCreateShipPacket& packet, const CShipCreateInfo& info);
 void Fill(CDAPDamageSpaceObj& packet, unsigned int objectID, const DamageList& damage);
-void Fill(CServerCharSelectVerifiedPacket& packet, const ServerCharSelectVerifiedInfo& info);
-void Fill(CServerSetShipArchPacket& packet, unsigned int shipArchID);
 void Fill(CServerSetEquipmentPacket& packet, const EquipDescVector& equipment);
 void Fill(CServerSetCargoPacket& packet, const EquipDescVector& cargo);
 void Fill(CServerRequestCreateShipRespPacket& packet, bool success, unsigned int shipID);
@@ -79,8 +68,6 @@ void Fill(CServerSetMissionMessagePacket& packet, const SetMissionMessageInfo& m
 void Fill(CServerMarkObjPacket& packet, unsigned int objectID, MarkObjMode markType);
 void Fill(CServerCfgInterfaceNotificationPacket& packet,
           const PayloadServerCfgInterfaceNotification& info);
-void Fill(CServerSetCollisionGroupsPacket& packet, const std::list<CollisionGroupDesc>& groups);
-void Fill(CServerSetHullStatusPacket& packet, float hullStatus);
 void Fill(CServerSetGuidedTargetPacket& packet, unsigned int guidedID, unsigned int targetID,
           unsigned short targetSubObjID);
 void Fill(CServerLoadHintPacket& packet, CBaseHint* hint);
@@ -108,7 +95,6 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateSystem, unsigned int 
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateFormation,
           const std::vector<unsigned int>& memberIDs);
 void Fill(CServerObjectCargoUpdatePacket& packet, unsigned int objectID, const EquipDesc& item);
-void Fill(CServerSendNNMessagePacket& packet, unsigned int messageID);
 void Fill(CServerSetMusicPacket& packet, unsigned int spaceMusic, unsigned int dangerMusic,
-          unsigned int battleMusic, unsigned int overrideMusic, bool flag, float fade);
+          unsigned int battleMusic, unsigned int overrideMusic, bool playOnce, float fade);
 void Fill(CServerGFMissionVendorWhyEmptyPacket& packet, unsigned int reason);

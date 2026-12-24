@@ -16,16 +16,6 @@
 #include <string>
 #include <vector>
 
-struct PayloadServerDword
-{
-    unsigned int Value;
-};
-
-struct PayloadServerByte
-{
-    unsigned char Value;
-};
-
 // Two ids; the arguments of the IClient method of the packet, in their order.
 struct PayloadServerDwordPair
 {
@@ -46,11 +36,6 @@ struct PayloadServerBlobReversed
     unsigned int Size;
 };
 
-struct PayloadServerSetHullStatus
-{
-    float HullStatus;
-};
-
 struct PayloadServerRequestCreateShipResp
 {
     unsigned char Success;
@@ -59,24 +44,17 @@ struct PayloadServerRequestCreateShipResp
 
 struct PayloadServerSetAddItem
 {
-    unsigned int ArchID;
-    int Count;
-    unsigned int HardpointSize;     // with the terminator; 0 for internal equipment
     // The result of EquipDescList::AddEquipmentItem: 1 when added to an existing item, 0 for a
     // new one.
-    unsigned int AddResult;
-    unsigned int ID;
-    float Health;
-    unsigned char Equipped;
-    unsigned char Mission;
-    char* Hardpoint;                // owned by the packet; null for internal equipment
+    int AddResult;
+    RPCEquipWireRecord Item;
 };
 
 struct PayloadServerSetRemoveItem
 {
-    unsigned int ItemID;
-    unsigned int Count;
-    unsigned int RemoveResult;    // -1, 0 or 1
+    int RemoveResult;    // -1, 0 or 1
+    unsigned short ItemID;
+    int Count;
 };
 
 struct PayloadServerSetMissionObjectiveState
@@ -107,11 +85,6 @@ struct PayloadServerSetGuidedTarget
     unsigned short TargetSubObjID;
 };
 
-struct PayloadServerConnectResponse
-{
-    unsigned int ClientID;    // always LOCAL_CLIENT_ID
-};
-
 struct PayloadServerFormationUpdate
 {
     unsigned int LeaderID;
@@ -124,7 +97,7 @@ struct PayloadServerSetMusic
     unsigned int DangerMusic;
     unsigned int BattleMusic;
     unsigned int OverrideMusic;
-    unsigned char NoLoop;
+    bool PlayOnce;
     float Fade;
 };
 
@@ -251,7 +224,7 @@ struct PayloadServerObjectCargoUpdate
     unsigned short EquipID;
     unsigned short Count;           // the low word of the count
     float Status;
-    unsigned char Mission;
+    bool Mission;
 };
 
 // SENDCOMM.

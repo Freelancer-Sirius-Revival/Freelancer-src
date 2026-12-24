@@ -20,7 +20,7 @@ namespace
 void CServerConnectResponsePacket::Dump(std::ostream& out) const
 {
     out << "   Client ID: ";
-    out << Wire.ClientID;
+    out << Wire;
     out << RPC_DUMP_EOL;
 }
 
@@ -28,9 +28,8 @@ void CServerConnectResponsePacket::Dump(std::ostream& out) const
 // Retail: 0x06da84a0
 void CServerLoginResponsePacket::Dump(std::ostream& out) const
 {
-    const unsigned char result = Wire.Value;
     out << "   Result   : ";
-    out << result;
+    out << Wire;
     out << RPC_DUMP_EOL;
 }
 
