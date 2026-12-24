@@ -1298,6 +1298,9 @@
     <ClInclude Include="Client\NeuroNet\Missions\NNMissionVendor.h">
       <Filter>NeuroNet\Missions</Filter>
     </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Missions\ListRow.h">
+      <Filter>NeuroNet\Missions</Filter>
+    </ClInclude>
     <ClInclude Include="Client\NeuroNet\Missions\NNNews.h">
       <Filter>NeuroNet\Missions</Filter>
     </ClInclude>
