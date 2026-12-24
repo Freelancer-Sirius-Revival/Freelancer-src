@@ -8,7 +8,7 @@ An `id` on this page is the nickname of an [effect](client-world-fx-effects.md),
 
 ## Client companion lookup
 
-* [Common.dll](../../src/Game/Common/Archetypes/Archetype.cpp) reads each key first and passes only the keys it does not handle to [`Companion->Read(reader)`](../../src/Game/Common/Archetypes/Archetype.cpp). For example, Common handles `ids_info`, so the client companion never sees it.
+* [Common.dll](../../src/Game/Common/Archetypes/Archetype.cpp) reads each key first and passes only the keys it does not handle to [`Companion->Read(reader)`](../../src/Game/Common/Archetypes/Archetype.cpp). For example, Common handles `ids_info`, so it does not reach the client companion.
 * Every companion accepts the generic keys in section 2. See [archetype loading](archetypes-and-equipment.md) for unknown keys.
 * Place `[LOD]` immediately after its record. The [loader](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp) attaches it to the last record it successfully inserted.
 * `inherit` also copies the parent record's companion fields ([archetypes-and-equipment.md](archetypes-and-equipment.md)).

@@ -21,11 +21,11 @@ See [INI parsing](parsers.md) for the text format.
 | `[Server]` | none | no key has an effect |
 | `[Initial SP DLLs]` / `[Initial MP DLLs]` | server `Server_LoadInitialDlls` ([Dlls.cpp](../../src/Game/Server/Dlls.cpp)) | controllers to start |
 | `[Resources]` | client `LoadClientINIData` ([DataConfigProgress.cpp](../../src/Freelancer/Client/Core/DataConfigProgress.cpp)), FLServer `ReadFreelancerINI` | resource DLLs |
-| `[Data]` | client and server `DataConfig::Startup` ([DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp)), client `LoadClientINIData` and `DisplaySettings::LoadStartupConfig` | all other INI files |
+| `[Data]` | client and server `DataConfig::Startup` ([DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp)), client `LoadClientINIData` and `DisplaySettings::LoadStartupConfig` | game data files |
 | `[Error]` | client `ErrorHandler::Activate` ([ErrorHandler.cpp](../../src/Game/Common/Core/ErrorHandler.cpp)) | log channels |
 | `[Developer]` | client `ClientAllowsMultipleInstances` ([Main.cpp](../../src/Freelancer/Client/Core/Main.cpp)) and `LoadDeveloperSwitches` ([DeveloperSwitches.cpp](../../src/Freelancer/Client/Core/DeveloperSwitches.cpp)), Content `ContentMissionsCannotFail` ([Developer.cpp](../../src/Game/Content/Core/Developer.cpp)), FLServer `ReadServerTrafficPanesSwitch` ([MainFrame.cpp](../../src/FLServer/MainFrame.cpp)) | decomp-only switches, see [developer_switches.md](../developer_switches.md) |
 
-The client reads the file at least three times: `DisplaySettings::LoadStartupConfig`, `CLoginMgr::LoadConfig`, then `LoadClientINIData` during engine initialisation. `FLServer.exe` reads its keys from `freelancer.ini` first and then from `SrvLocal-freelancer.ini`, so the second file overrides the first.
+The client opens the file more than once: in `DisplaySettings::LoadStartupConfig`, in `CLoginMgr::LoadConfig`, then in `LoadClientINIData` during engine initialisation. `FLServer.exe` reads its keys from `freelancer.ini` first and then from `SrvLocal-freelancer.ini`, so the second file overrides the first.
 
 Sections not listed here (for example the commented-out `[;Display]` block of the original file) are not read from `freelancer.ini`. The client reads display options from `PerfOptions.ini` (see [client-ui-config.md](client-ui-config.md)).
 
@@ -74,7 +74,7 @@ Optional; absent from the shipped files.
 
 ## `[Initial SP DLLs]` and `[Initial MP DLLs]`
 
-The server reads the section that matches the current mode (single-player or multiplayer); the other is skipped. Each `DLL` line creates one *controller*: a plug-in object that receives server messages. All the shipped entries point into `Content.dll`.
+The server reads the section that matches the current mode (single-player or multiplayer); the other is skipped. Each `DLL` line creates one *controller*: a plug-in object that receives server messages. All shipped entries name `Content.dll`.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -137,7 +137,7 @@ A file of `equipment`, `solar`, `ships`, `asteroids`, `explosions` or `loadouts`
 | `goods` | 5 | both | Trade goods and prices (commodities, equipment, ships) | `GoodListLoad` | [goods-loadouts-constants.md](goods-loadouts-constants.md) |
 | `markets` | 3 | both | What each base sells (misc, ships, commodities) | `BaseDataListLoadMarketData` | [world-data.md](world-data.md) |
 | `PetalDB` | 1 | both | Petal (interface) database | `PetalDBLoad` | [world-data.md](world-data.md) |
-| `Groups` | 1 | both | Faction groups and their reputation matrix: points at `InitialWorld.ini` (the same file as `initial_world`) | `Reputation::Startup` | [saves-and-initial-world.md](saves-and-initial-world.md) |
+| `Groups` | 1 | both | Faction groups and their reputation matrix: `InitialWorld.ini` (the same file as `initial_world`) | `Reputation::Startup` | [saves-and-initial-world.md](saves-and-initial-world.md) |
 | `fuses` | 16 | both | Fuse definitions (scripted effect sequences); queued here, parsed later by the server and client fuse databases | `FuseDB::AddFuseINIFile` | [client-world-fx-effects.md](client-world-fx-effects.md#5-fuses-data-fuses) |
 | `WeaponModDB` | 1 | both | Weapon-modifier table | `WeaponModDBLoad` | [world-data.md](world-data.md) |
 | `NewCharDB` | 1 | both | New-character table: factions, packages and pilots offered at character creation | `NewChar::CDatabase::Load` | [world-data.md](world-data.md) |
@@ -203,7 +203,7 @@ log = $Text, 65536, 5
 log = $Text, 'c'
 ```
 
-The repository copy uses `path = .` in both DLL sections. The original points to `..\dlls\bin`. The decomp also sets `hostname` to a community list server and adds a first `[Error]` channel that records all messages in `freelancer_messages.log`. It omits `[;Display]`, `fonts_dir`, `concave`, `stars` and the commented milestone snapshots.
+The repository copy uses `path = .` in both DLL sections. The original uses `..\dlls\bin`. The decomp also sets `hostname` to a community list server and adds a first `[Error]` channel that records all messages in `freelancer_messages.log`. It omits `[;Display]`, `fonts_dir`, `concave`, `stars` and the commented milestone snapshots.
 
 ## Command line of freelancer.exe
 

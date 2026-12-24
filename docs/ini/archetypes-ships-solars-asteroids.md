@@ -47,11 +47,11 @@ docking_sphere = berth, HpDockMountA, 2, Sc_open dock A
 
 Source: [ArchetypeShips.cpp](../../src/Game/Common/Archetypes/ArchetypeShips.cpp).
 
-Ships accept `Root` and `EqObj` keys plus the ship settings below. Each ship also has a *CommReferrable* component.
+Ships accept `Root` and `EqObj` keys plus the ship settings below.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `inherit` | nickname | - | Read by the loader before `Read()`; copies the donor ship, see below. |
+| `inherit` | nickname | - | Read by the loader before `Read()`; copies the parent ship, see below. |
 | `bay_door_anim` | cstr (whole value) | empty | Animation script for the bay door. |
 | `HP_bay_surface` | cstr (whole value) | empty | Hardpoint on the bay surface. |
 | `HP_bay_external` | cstr (whole value) | empty | External bay hardpoint. |
@@ -69,8 +69,8 @@ Ships accept `Root` and `EqObj` keys plus the ship settings below. Each ship als
 | `nanobot_limit` | int | -1 | Maximum number of nanobots; -1 = not set. |
 | `shield_battery_limit` | int | -1 | Maximum number of shield batteries; -1 = not set. |
 | `max_bank_angle` | float, degrees | 0.0 | Values above 180 are clamped to 180, then converted to radians. Negative values are not clamped. |
-| `msg_id_prefix` | str (whole value, stored in a 64-char string) | empty | Name of the ship type's voice line (stock `gcs_refer_shiparch_Liblf`). NPC and station messages that name the player's ship type play it. Read by `CWatchable::ReadCommINIData` ([Watchable.cpp](../../src/Game/Common/Core/Watchable.cpp)). |
-| `hp_type` | `[0]` hardpoint-type name, `[1..n]` hardpoint names | none | Declares which hardpoints of the model accept equipment of that type (the "legal hardpoints"). One entry per line; repeated keys append new entries. `[0]` must be in the hardpoint-type table; an unknown name (or one with value 0) swallows the line silently. Names from `[1]` on are read until the first empty parameter. |
+| `msg_id_prefix` | str (whole value, stored in a 64-char string) | empty | Name of the ship type's voice line (stock `gcs_refer_shiparch_Liblf`). NPC and station messages that name the player's ship type play it. Read by `CCommReferrable::ReadCommINIData` ([Watchable.cpp](../../src/Game/Common/Core/Watchable.cpp)). |
+| `hp_type` | `[0]` hardpoint-type name, `[1..n]` hardpoint names | none | Declares which hardpoints of the model accept equipment of that type (the "legal hardpoints"). One entry per line; repeated keys append new entries. `[0]` must be in the hardpoint-type table; an unknown name (or one with value 0) skips the line without a message. Names from `[1]` on are read until the first empty parameter. |
 
 ### Ship `inherit`
 
@@ -88,7 +88,7 @@ Solar objects such as stations and jump gates accept `Root` and `EqObj` keys in 
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `inherit` | nickname | - | Loader-level, as for ships but among the solars; a missing donor is silently ignored. Copies `Root` fields, docking spheres, collision groups, `destructible`, `solar_radius`, `toughness`, `open_anim`, `jump_out_hp`, `loadout`. |
+| `inherit` | nickname | - | Loader-level, as for ships but among the solars; a missing parent logs the same messages. Copies `Root` fields, docking spheres, collision groups, `destructible`, `solar_radius`, `toughness`, `open_anim`, `jump_out_hp`, `loadout`. |
 | `toughness` | int | 0 | Toughness rank (also used as the reputation rank of solar objects). |
 | `destructible` | bool | false | Solar can be destroyed. |
 | `open_anim` | cstr (whole value) | empty | Animation script that opens the solar. |
@@ -104,14 +104,14 @@ Source: [ArchetypeMisc.cpp](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp).
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `inherit` | nickname | - | Loader-level; copies `Root` fields plus `detect_radius`, `explosion_offset`, `recharge_time`; a missing donor logs the 'inherit' warning. Not available in `[DynamicAsteroid]`. |
+| `inherit` | nickname | - | Loader-level; copies `Root` fields plus `detect_radius`, `explosion_offset`, `recharge_time`; a missing parent logs the 'inherit' warning. Not available in `[DynamicAsteroid]`. |
 | `detect_radius` | float | 25.0 | Radius at which a mine detects ships. |
 | `explosion_offset` | float | 0.0 | Offset of the explosion centre. |
 | `recharge_time` | float | 1000.0 | Time before a mine can fire again. |
 
 ## `[CollisionGroup]` (after `[Ship]` or `[Solar]`)
 
-Describes one destructible/detachable part of the nearest preceding record ([ArchetypeShips.cpp](../../src/Game/Common/Archetypes/ArchetypeShips.cpp)). Groups get consecutive 16-bit ids per record. A `[CollisionGroup]` with no preceding record is skipped silently in `ships`; in `solar` it logs "Attempt to load a solar group into a solar that wasn't loaded." In `ships` the 16-bit id counter running out logs "Exceeds maximum collision group". Unknown keys inside the section are ignored.
+Describes one destructible/detachable part of the nearest preceding record ([ArchetypeShips.cpp](../../src/Game/Common/Archetypes/ArchetypeShips.cpp)). Groups get consecutive 16-bit ids per record. A `[CollisionGroup]` with no preceding record is skipped without a message in `ships`; in `solar` it logs "Attempt to load a solar group into a solar that wasn't loaded." In `ships` the 16-bit id counter running out logs "Exceeds maximum collision group". Unknown keys inside the section are ignored.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -135,7 +135,7 @@ Describes one destructible/detachable part of the nearest preceding record ([Arc
 | `fuse` | `[0]` fuse id, `[1]` float, `[2]` float | none | Group damage fuse, repeated keys append; same parameter semantics as the object-level `fuse` above. |
 | `linked_equip` | `[0]` equipment-kind name, `[1]` float | kind 0, health 0.0 | Ties the part's health to an equipment class. `[0]` (case-insensitive): `scanner` 0x80000, `engine` 0x20000, `weapon` 0x80, `shield` 0x100, `thruster` 0x400, `power` 0x40000, `light` 0x1, `tractor` 0x100000, `attached_fx` 0x2, `internal_fx` 0x400000, `tradelane` 0x800000, `repairdroid` 0x200000, `cloaking_device` 0x1000, `armor` 0x1000000; any other value gives 0. |
 
-**Pairing damage entries.** Each `dmg_hp` names a hardpoint and each `dmg_obj` an object. Either key fills its slot in the last pair if available, or starts a new pair. If even one pair is incomplete at the end of the section, the loader **discards the entire list** and logs "Unmatched dmg_obj or dmg_hp values for Group[%s]. No damage objects will be attached." It checks the `group_dmg_*` list separately using the corresponding warning.
+**Pairing damage entries.** Each `dmg_hp` names a hardpoint and each `dmg_obj` an object. Either key fills its slot in the last pair if available, or starts a new pair. If a pair is incomplete at the end of the section, the loader **discards the entire list** and logs "Unmatched dmg_obj or dmg_hp values for Group[%s]. No damage objects will be attached." It checks the `group_dmg_*` list separately using the corresponding warning.
 
 ## Asteroid field files (`AsteroidField::Load`)
 

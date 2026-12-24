@@ -2,7 +2,7 @@
 
 Many INI files refer to other files. For example, `universe.ini` lists each system file, and the system file then lists asteroid fields and nebulae. The table lists, for each reference, the key that names the file and the loader that opens it.
 
-[Paths](parsers.md#file-path-resolution) usually start in the data folder. System paths start in the folder containing `universe.ini`. Most readers silently skip files they cannot open, though some log an error. For fixed paths, see the relevant subsystem reference or the [`[Data]` list](freelancer-ini.md).
+[Paths](parsers.md#file-path-resolution) usually start in the data folder. System paths start in the folder containing `universe.ini`. Most readers log nothing for a file they cannot open; some log an error. For fixed paths, see the relevant subsystem reference or the [`[Data]` list](freelancer-ini.md).
 
 ## Data-driven references
 
@@ -16,12 +16,12 @@ Many INI files refer to other files. For example, `universe.ini` lists each syst
 | Shape / texture-panel tables (for example `universe\heavens\shapes.ini`, `solar\asteroids\*_shapes.ini`) | a system file, an asteroid-field file or a nebula file, `[TexturePanels]` section (repeated) | `file` | `CPlanetRing::Load` in [PlanetRing.cpp](../../src/Freelancer/Client/Space/Environment/PlanetRing.cpp), which calls `ShapeDB::Load` in [ShapeDB.cpp](../../src/Freelancer/Client/Common/Graphics/ShapeDB.cpp); the system and field/nebula readers call `ShapeDB::Load` directly with `GetFullFilename` |
 | Ring texture panels `solar\rings\*.ini` | a system file, an `[Object]` section | `ring = <zone>, <file>` (two parameters) | `CClientSolarGameobj::ReadINI` in [ClientSolarGameobj.cpp](../../src/Freelancer/Client/Space/Objects/ClientSolarGameobj.cpp) |
 | Cockpit files `cockpits\<nation>\*.ini` | `ships\shiparch.ini`, `[Ship]` | `cockpit` | the client stores the name in [CliArch.cpp](../../src/Freelancer/Client/Common/CliArch.cpp) (`CCliShipArchetype::Read`); [CockpitLoad.cpp](../../src/Freelancer/Client/Space/CockpitLoad.cpp) resolves it against the Data path (`InitPlayerCockpitSlice`) when the player's ship is created and passes it to `CSpaceApp::LoadCockpitCameras` in [SpaceCamera.cpp](../../src/Freelancer/Client/Space/Cameras/SpaceCamera.cpp), which calls the four camera loaders. A ship without the key logs a warning and uses `cockpits\cockpit.ini`. |
-| Encounter-parameter files `missions\encounters\*.ini` | a system file, each `[EncounterParameters]` section | two consecutive lines, `nickname` (encounter ID) then `filename` | `CSystemInfo::LoadFromReader` in [SystemInfo.cpp](../../src/Game/Content/Universe/SystemInfo.cpp) via `OpenContentDataINI`, which constructs `EncounterParameters` ([EncounterParameters.cpp](../../src/Game/Content/Encounters/EncounterParameters.cpp)). The two lines are read **positionally**; the key names are not checked. They are loaded only by the full system load (`CSystemInfo::LoadFull`), not by the lighter `Load(false)` used for path queries. |
+| Encounter-parameter files `missions\encounters\*.ini` | a system file, each `[EncounterParameters]` section | two consecutive lines, `nickname` (encounter ID) then `filename` | `CSystemInfo::LoadFromReader` in [SystemInfo.cpp](../../src/Game/Content/Universe/SystemInfo.cpp) via `OpenContentDataINI`, which constructs `EncounterParameters` ([EncounterParameters.cpp](../../src/Game/Content/Encounters/EncounterParameters.cpp)). The two lines are read **positionally**; the key names are not checked. They are loaded only by the full system load (`CSystemInfo::LoadFull`), not by the `Load(false)` used for path queries. |
 | NPC ship tables `missions\m##\npcships.ini` | a mission file, `[Mission]` | `npc_ship_file` | `LoadMissionHeaderValues` in [MissionObjectLoad.cpp](../../src/Game/Content/Missions/MissionObjectLoad.cpp) via `OpenContentDataINI`, then `LoadNpcShipArchs` ([NpcArchetypes.cpp](../../src/Game/Content/NPCs/NpcArchetypes.cpp)) |
 | Real-time-cutscene ("RTC") scripts `missions\m##\*_nrml.ini`, `*_offer.ini`, `*_reoffer.ini` | a mission file, trigger lines | `Act_AddRTC = <path>[, repeatable]`, `Act_RemoveRTC = <path>`, `Cnd_RTCDone = <path>` | `CharacterEncounter::Load` in [RTCScripts.cpp](../../src/Game/Content/Bases/RTCScripts.cpp), started from [MissionScript.cpp](../../src/Game/Content/Missions/MissionScript.cpp) (`StartRTCScript`); a script is also re-created from the `rtc` lines of a saved `[MissionState]` |
 | Story mission files (for example `Missions\M01a\m01a.ini`) and generic missions | the story controllers, or for a generic mission the creation parameters (a save records them as the second value of `Mission` in `[StoryInfo]`) | path passed to the mission constructor | `CMissionScript::LoadMissionINI` in [MissionScript.cpp](../../src/Game/Content/Missions/MissionScript.cpp), see [missions.md](missions.md) |
 | HUD shape table `interface\HUD\hud_txm.ini` | `interface\hud.ini`, `[HUD]` | `shapes` | `LoadHUDElementsFromINI` in [HUD.cpp](../../src/Freelancer/Client/Space/HUD/HUD.cpp), which calls `ShapeDB::Load` |
-| DACOM includes of the development version of the original: `FL_Dev.ini`, `FL_DevOnlyLibs.ini` | `DACOM.INI` / `dacomsrv.ini` | `@include <file>` | the DACOM parser, [INIParser.cpp](../../src/Engine/DACOM/INIParser.cpp). A missing include is ignored silently. The file `bin\dacomsrv.ini` still starts with `@include FL_Dev.ini`, a file that does not exist in `bin`. |
+| DACOM includes of the development version of the original: `FL_Dev.ini`, `FL_DevOnlyLibs.ini` | `DACOM.INI` / `dacomsrv.ini` | `@include <file>` | the DACOM parser, [INIParser.cpp](../../src/Engine/DACOM/INIParser.cpp). A missing include is ignored without a message. The file `bin\dacomsrv.ini` starts with `@include FL_Dev.ini`, a file that does not exist in `bin`. |
 
 Except for DACOM includes, the files use [`INIReader`](parsers.md) and support both text and BINI. The following references describe the individual file formats.
 
@@ -42,12 +42,10 @@ The decomp has no reader for `concave.ini`, `MISSIONS\factionsets.ini`, `MISSION
 
 ## Modules without INI files and non-INI formats
 
-Some modules receive settings from their host or use other configuration formats.
-
 * Engine and support libraries without any INI access: `ximage`, `x86math`, `ReadFile`, `SoundStreamer`, `flmaterials`, `Thorn`, `IVP`, `qhull`, `zlib`, `imeui`, `movie`, `Editor`.
 * Networking: `RemoteClient`, `RemoteServer`, `RemoteCommon` and `rpclocal` take their settings from the `SStartupInfo` structure the client or server fills in, not from files.
 * `luaprofile.dll` implements the `IProfileParser` interface over Lua globals; it does not parse INI text.
-* The Win32 profile functions (`GetPrivateProfileString` and relatives) are not used anywhere in the project.
+* The Win32 profile functions (`GetPrivateProfileString` and relatives) are used only by the list server ([ServerSettings.cpp](../../src/ListServer/ServerSettings.cpp)), which has its own INI file.
 * `bin\flconfigdatabase.txt` (hardware-quirk list of the render pipeline) is not an INI file.
 
 Modules that read `DACOM.INI` through the DACOM parser rather than `INIReader` (`dacom`, `EngBase`, `RendComp`, `RP9`, `Shading`, `SoundManager`, `system`, `alchemy`, `Deformable2`) are covered in [engine-dacom.md](engine-dacom.md).
