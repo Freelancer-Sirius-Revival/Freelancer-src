@@ -148,27 +148,36 @@ private:
     CommVoice& operator=(CommVoice const&) = delete;
 };
 
+enum CommWindowState
+{
+    COMM_WINDOW_CLOSED,
+    COMM_WINDOW_OPENING,  // laid out in the next frame
+    COMM_WINDOW_OPEN,
+    COMM_WINDOW_CLOSING,  // drawn until the next frame
+};
+
 class CommWindow
 {
 public:
     CommWindow();
     ~CommWindow();
 
-    // Reads corner, btn_pos, win_pos, win_size, fly_time and static. False for another key.
+    // Reads corner, btn_pos, win_pos, win_size and static. fly_time has no effect. False for
+    // another key.
     bool ReadINI(INIReader& reader);
     void Layout(ICamera* cam);
     void DrawCorners();
 
-    bool Open;
+    bool IsDrawn() const { return State != COMM_WINDOW_CLOSED; }
+    // Not for a window that closes in the next frame.
+    bool IsInUse() const { return State == COMM_WINDOW_OPENING || State == COMM_WINDOW_OPEN; }
+
+    CommWindowState State = COMM_WINDOW_CLOSED;
     int Rect[4];                  // pixels, left, top, right, bottom
     Vector WinPos;
     Vector BtnPos;
     float WinSizeX;               // win_size
     float WinSizeY;
-    float OpenFraction;           // 1 open, 0 closed. It changes at once.
-    float FlyTime;                // fly_time, without effect
-    bool OpenRequest;
-    bool CloseRequest;
     bool StaticFlag;                 // static: noise over the window
     CClientMeshHolder Corner;
     Transform CornerXform[4];

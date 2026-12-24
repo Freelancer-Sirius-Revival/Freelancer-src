@@ -233,7 +233,7 @@ A section name that no element accepts logs `HUD - unknown INI entry` and is ski
 | `btn_pos` | vector | `0, 0, -2` | Position of the comm button. |
 | `win_pos` | vector | `0.3, 0.3, -1` | Window position. Parsed, but the first channel's window position is afterwards overwritten with a fixed `-1.068, 0.65, -2.392`, so the key has no effect there. |
 | `win_size` | number, number | `0.2, 0.2` | Window width and height. |
-| `fly_time` | number | `0.5` | Fly time of the window opening animation (stored as given; not validated). |
+| `fly_time` | number | none | Without effect. The window opens and closes at once. |
 | `static` | flag | on | Show the static/noise overlay on the portrait. |
 | `speaker_offset` | - | - | Obsolete: logs a warning that names the two keys below; the value is not read. |
 | `male_speaker_offset` | vector | `0, 0, 0` | Position of a male speaker's head model. |
