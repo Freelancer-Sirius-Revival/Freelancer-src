@@ -13,7 +13,6 @@ class CClientProjectileGameobj : public CClientSimpleGameobj
 {
 public:
     explicit CClientProjectileGameobj(ClientGameobjKind kind);
-    ~CClientProjectileGameobj() override;
 
     void Create(Archetype::CRootArchetype* arch) override = 0;
     // Starts the const_effect, or its delay.
@@ -38,7 +37,7 @@ private:
     void StartConstEffect(IDString const* effect, long engineIndex, Transform const& xform);
 
     float m_ConstEffectDelay;     // Seconds. Below 0 no effect is waiting.
-    EffectCompanion m_OneShotCompanion;  // The const_effect.
+    OwnedEffectCompanion m_OneShotCompanion;  // The const_effect.
 };
 
 class CClientMunitionGameobj : public CClientProjectileGameobj
@@ -74,7 +73,7 @@ public:
     unsigned GetTypeBits() const override;
 
 private:
-    EffectCompanion m_Companion;
+    OwnedEffectCompanion m_Companion;
     CBeamEffect* m_BeamAlloc;   // Holds a reference. Null when the munition has no beam effect.
 
 public:
