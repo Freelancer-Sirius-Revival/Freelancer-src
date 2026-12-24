@@ -97,6 +97,7 @@ Added by the base class of all 25 equipment kinds ([ArchetypeEquipment.cpp](../.
 | `volume` | float | 0.0 | Hold space one unit occupies: `EquipDesc::GetCargoSpaceOccupied` returns count times `volume` for items in the cargo bay, and the server compares the sum with the ship's `hold_size`. |
 | `tractored_explosion` | id | 0 | `[Explosion]` the client plays at a loot crate of this archetype when a tractor beam pulls it in. Empty removes the crate without an explosion (`CClientLootGameobj::Destroy`). |
 | `lootable` | bool | true | When false, `CEquip::IsLootable` returns false, so the server drops no loot for the item when its ship is destroyed or the part is shot off (the part separates instead), and the client disables the jettison button for it. |
+| `hp_type` | id | none | The one hardpoint type of the item, a name from `hardpoint_types.ini` ([world-data.md](world-data.md#13-hardpoint-types-data-hardpoint_types)). The original reads the key only for `[ShieldGenerator]` and `[Munition]`; its lists `hp_gun_type` and `hp_shield_type` are no longer read. So far the game uses it for guns, shield generators and munitions, by the [built-in types](archetypes-weapons.md#hardpoint-type-names). The other classes only store it. An unknown name counts as `hp_elite_shield_generator` for a shield generator, as in the original, and as no type for the others. |
 
 ## Attached equipment keys (`CAttachedEquipmentArchetype::Read`)
 
@@ -192,7 +193,6 @@ linear_drag = 0.4
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `hp_type` | hardpoint-type name (`str[0]`) | none | One entry of the hardpoint-type table in [archetypes-weapons.md](archetypes-weapons.md#hardpoint-type-names). The generator fits only this type. The list in `hp_shield_type` of the original is no longer read. **An unknown name sets the value 7 (`hp_elite_shield_generator`), not the default.** |
 | `shield_type` | id | 0 | Shield type matched against the `shield_mod` entries of a munition's `weapon_type` in `WeaponModDB.ini`: `CEShield::GetWeaponModifier` multiplies munition damage to the shield by the average of these modifiers over the shield's generators (1.0 for no entry). |
 | `regeneration_rate` | float | 0.0 | Shield hit points per second `CEShieldGenerator::Update` restores while the shield is below full and the ship's power covers the draw. |
 | `max_capacity` | float | 0.0 | Shield hit points the generator adds to its shield's maximum. The values of all generators on one shield add up (`CEShield::AddGen`). |

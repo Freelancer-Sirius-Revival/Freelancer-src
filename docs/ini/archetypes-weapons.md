@@ -35,7 +35,7 @@ Launcher keys plus:
 | `muzzle_cone` | float, degrees | `MUZZLE_CONE_ANGLE` | Not in the original. The gun's own [`MUZZLE_CONE_ANGLE`](goods-loadouts-constants.md): the gun refuses the shot when the aim point is further than this angle off its first barrel's direction (`CEGun::CanFire`). Without the line, or with a negative value, `[Constants] MUZZLE_CONE_ANGLE` applies. 180 allows every direction. 0 is a value of its own and does not fall back to `MUZZLE_CONE_ANGLE`; rounding then decides whether a shot straight ahead is allowed. `inherit` copies the value. See [firing angle](../deviations.md#weapons-equipment-and-objects). |
 | `gun_azimuth` | float `[0]` min, float `[1]` max, degrees | 0, 0 | Read and stored; no code uses the limits. |
 | `gun_elevation` | float `[0]` min, float `[1]` max, degrees | 0, 0 | Read and stored; no code uses the limits. |
-| `hp_type` | hardpoint-type name (`str[0]`) | none | The one hardpoint type the gun fits. A name that is not in the table is skipped without a message. Without the line the gun fits only `hp_gun` hardpoints. The original reads a list of types from `hp_gun_type`, which is no longer read. |
+| `hp_type` | id | none | The hardpoint type the gun fits, a key of every [equipment class](archetypes-and-equipment.md). Without the line the gun fits only `hp_gun` hardpoints. Hardpoints are checked only when the player mounts equipment, not for loadouts. |
 
 `CGunArchetype::GetHPType` returns `hp_turret` when `auto_turret = true`, none when `projectile_archetype` is empty or names no record (logged once per gun), and otherwise the `hp_type` of the referenced `Munition`.
 
@@ -76,7 +76,7 @@ Munitions accept the shared projectile keys. Their default object type is `BULLE
 | `seeker_fov_deg` | float, degrees | 0 | The seeker sees a target only when the angle between the munition's nose and the target direction is at most this value (`CGuided::SeekerCanSee`). |
 | `max_angular_velocity` | float | 100.0 | Highest turn rate in radians per second that the server's homing steering of a guided munition requests (`CSrvGuided`). |
 | `detonation_dist` | float | 0.0 | Proximity fuse radius in metres: above 0, the server gives the guided munition a sphere of this radius that detonates it when an object enters, except the owner while `owner_safe_time` runs. |
-| `hp_type` | hardpoint-type name (`str[0]`) | `hp_gun` (4) | Hardpoint type the munition belongs to. A name that is not in the table also gives 4. |
+| `hp_type` | id | none, counts as `hp_gun` | Kind of the munition: `hp_torpedo` marks a torpedo. A name that is not in the table also counts as `hp_gun`. A key of every [equipment class](archetypes-and-equipment.md). |
 | `cruise_disruptor` | bool | false | When true, the guided munition's explosion has the cause `CRUISE_DISRUPTER`, which takes every ship it damages out of cruise (the server for NPC ships, the client for the player's ship) and starts `[EngineEquipConsts] CRUISE_DISRUPT_TIME`. |
 
 Example (synthetic):

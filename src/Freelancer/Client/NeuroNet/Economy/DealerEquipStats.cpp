@@ -167,7 +167,7 @@ namespace
 
     void BuildGun(StatWriter& writer, const Archetype::CGunArchetype* gun)
     {
-        WriteMountClass(writer, gun->HPGunType);
+        WriteMountClass(writer, gun->GetBuiltInHPType());
 
         if (gun->ProjectileArchetype.IsEmpty())
             return;

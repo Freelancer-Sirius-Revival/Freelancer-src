@@ -30,14 +30,6 @@ namespace Archetype
     // Helpers local to this file.
     namespace
     {
-        unsigned LookupHPType(const char* name)
-        {
-            unsigned value = HP_TYPE_GUN;
-            if (TryLookupHPType(name, &value))
-                return value;
-            return HP_TYPE_GUN;
-        }
-
         // The guns whose missing projectile has been logged.
         std::set<unsigned> s_ReportedGunsWithoutProjectile;
     } // namespace
@@ -141,7 +133,6 @@ namespace Archetype
         , AzimuthValid(false)
         , ElevationValid(false)
         , AutoTurret(false)
-        , HPGunType(HP_TYPE_NONE)
         , RangeCached(false)
         , CachedMunitionRange(0.0f)
     {
@@ -201,14 +192,7 @@ namespace Archetype
             return true;
         }
 
-        // The original reads a list of types from hp_gun_type.
-        if (!reader.IsValue("hp_type"))
-            return false;
-
-        unsigned hpType = 0;
-        if (TryLookupHPType(reader.GetValueString(), &hpType))
-            HPGunType = (HPAttachmentType)hpType;
-        return true;
+        return false;
     }
 
     // CachedMunitionRange stays.
@@ -241,7 +225,8 @@ namespace Archetype
             }
             return HP_TYPE_NONE;
         }
-        return (HPAttachmentType)(static_cast<CMunitionArchetype*>(found))->HPType;
+        const HPAttachmentType munitionType = found->GetBuiltInHPType();
+        return munitionType != HP_TYPE_NONE ? munitionType : HP_TYPE_GUN;
     }
 
     AClassType CGunArchetype::GetClassType() const
@@ -381,7 +366,6 @@ namespace Archetype
         , SeekerFovCos(1.0f)
         , MaxAngularVelocity(100.0f)
         , DetonationDistSq(0.0f)
-        , HPType(HP_TYPE_GUN)
         , CruiseDisruptor(false)
     {
         WeaponType.Clear();
@@ -469,12 +453,6 @@ namespace Archetype
             return true;
         }
 
-        if (reader.IsValue("hp_type"))
-        {
-            HPType = LookupHPType(reader.GetValueString());
-            return true;
-        }
-
         if (reader.IsValue("cruise_disruptor"))
         {
             CruiseDisruptor = reader.GetValueBool(0);
@@ -552,7 +530,7 @@ namespace Archetype
         return A_CLASS_MUNITION;
     }
 
-    // The type for the gun is the field HPType.
+    // The type for the gun is the field HPType, which the gun reads itself.
     // Retail: 0x0626c9a0
     HPAttachmentType CMunitionArchetype::GetHPType() const
     {

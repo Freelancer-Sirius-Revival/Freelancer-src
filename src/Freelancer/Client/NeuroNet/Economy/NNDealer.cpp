@@ -1584,7 +1584,7 @@ namespace
         }
         if (classValue == Archetype::A_CLASS_MUNITION)
         {
-            const unsigned hpType = static_cast<const Archetype::CMunitionArchetype*>(equip)->HPType;
+            const HPAttachmentType hpType = equip->GetBuiltInHPType();
             return hpType == HP_TYPE_TORPEDO || hpType == HP_TYPE_TORPEDO_SPECIAL2;
         }
         return false;

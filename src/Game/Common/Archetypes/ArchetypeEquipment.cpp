@@ -136,6 +136,7 @@ namespace Archetype
         , Lootable(true)
     {
         TractoredExplosion.Clear();
+        HPType.Clear();
         HitPts = 1.0f;
     }
 
@@ -202,10 +203,16 @@ namespace Archetype
             return true;
         }
 
+        if (reader.IsValue("hp_type"))
+        {
+            HPType.ID = CreateID(reader.GetValueString(0));
+            return true;
+        }
+
         return false;
     }
 
-    // TractoredExplosion stays.
+    // TractoredExplosion and HPType stay.
     void CEquipmentArchetype::Redefine(const CRootArchetype& other)
     {
         CRootArchetype::Redefine(other);
@@ -219,6 +226,11 @@ namespace Archetype
     AClassType CEquipmentArchetype::GetClassType() const
     {
         return A_CLASS_EQUIPMENT;
+    }
+
+    HPAttachmentType CEquipmentArchetype::GetBuiltInHPType() const
+    {
+        return HPTypeFromID(HPType.ID);
     }
 
     // Retail: 0x06325390
@@ -568,7 +580,6 @@ namespace Archetype
 
     CShieldGeneratorArchetype::CShieldGeneratorArchetype(ICliObj* companion)
         : CAttachedEquipmentArchetype(companion)
-        , HPType(HP_TYPE_NONE)
         , RegenerationRate(0.0f)
         , MaxCapacity(0.0f)
         , ConstantPowerDraw(0.0f)
@@ -579,25 +590,11 @@ namespace Archetype
         ShieldType.Clear();
     }
 
-    // An unknown hp_type gives the elite type. The original also reads a list of types from
-    // hp_shield_type.
     // Retail: 0x062f5980
     bool CShieldGeneratorArchetype::Read(INIReader& reader)
     {
         if (CAttachedEquipmentArchetype::Read(reader))
             return true;
-
-        if (reader.IsValue("hp_type"))
-        {
-            unsigned value = 0;
-            if (!TryLookupHPType(reader.GetValueString(0), &value))
-            {
-                HPType = HP_TYPE_ELITE_SHIELD_GENERATOR;
-                return true;
-            }
-            HPType = value;
-            return true;
-        }
 
         if (reader.IsValue("shield_type"))
         {
@@ -644,7 +641,7 @@ namespace Archetype
         return false;
     }
 
-    // HPType and MaxCapacity stay.
+    // MaxCapacity stays.
     // Retail: 0x062f5d50
     void CShieldGeneratorArchetype::Redefine(const CRootArchetype& other)
     {
@@ -664,10 +661,14 @@ namespace Archetype
         return A_CLASS_SHIELD_GENERATOR;
     }
 
+    // An unknown hp_type counts as the elite generator, as in the original.
     // Retail: 0x06262d50
     HPAttachmentType CShieldGeneratorArchetype::GetHPType() const
     {
-        return (HPAttachmentType)HPType;
+        const HPAttachmentType type = GetBuiltInHPType();
+        if (type == HP_TYPE_NONE && !HPType.IsEmpty())
+            return HP_TYPE_ELITE_SHIELD_GENERATOR;
+        return type;
     }
 
     CThrusterArchetype::CThrusterArchetype(ICliObj* companion)

@@ -126,6 +126,19 @@ namespace Archetype
             return true;
         }
 
+        HPAttachmentType HPTypeFromID(unsigned nicknameID)
+        {
+            static std::map<unsigned, HPAttachmentType> s_TypesByID;
+            if (s_TypesByID.empty())
+            {
+                for (const NamedValue& type : HP_TYPES)
+                    s_TypesByID[CreateID(type.Name)] = (HPAttachmentType)type.Value;
+            }
+
+            const std::map<unsigned, HPAttachmentType>::const_iterator found = s_TypesByID.find(nicknameID);
+            return found != s_TypesByID.end() ? found->second : HP_TYPE_NONE;
+        }
+
         bool ReadLootAppearance(INIReader& reader, CEquipmentArchetype*& out)
         {
             if (!reader.IsValue("loot_appearance"))

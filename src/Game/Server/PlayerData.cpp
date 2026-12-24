@@ -902,7 +902,7 @@ bool PlayerData::EquipmentExceedsShipSpecs() const
         if (aClassType != Archetype::A_CLASS_GUN)
             continue;
         const Archetype::CGunArchetype* gunArch = static_cast<const Archetype::CGunArchetype*>(equip);
-        if (RankOfType(GunRanking(), gunArch->HPGunType) < hullGunRank)
+        if (RankOfType(GunRanking(), gunArch->GetBuiltInHPType()) < hullGunRank)
             return true;
     }
 
