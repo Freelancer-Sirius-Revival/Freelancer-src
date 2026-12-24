@@ -6,6 +6,7 @@
 #include "Decomp/BitCast.h"
 #include "MaterialAnimation.h"
 #include "MaterialLibrary.h"
+#include "ReadFile/UtfNode.h"
 #include "Render/FvfSize.h"
 #include "Render/RenderPipeline.h"
 #include "Render/StateTables.h"
@@ -435,82 +436,6 @@ namespace
             break;
         }
     }
-
-    // Retail: 0x06eb3450
-    Genresult ReadSinglePassWord(IFileSystem* fileSystem, const char* name, unsigned long* output)
-    {
-        FileSystemDesc desc;
-        desc.Init(name, "FileSystem");
-        const int handle = fileSystem->OpenByDesc(&desc);
-        if (handle == NO_FILE_HANDLE)
-            return GR_GENERIC;
-        unsigned long readValue;
-        unsigned long bytesRead;
-        const int readResult = fileSystem->Read(handle, &readValue, sizeof(readValue), &bytesRead, 0);
-        const bool success = readResult != 0 && bytesRead == sizeof(readValue);
-        if (success)
-            *output = readValue;
-        fileSystem->CloseFile(handle);
-        return success ? GR_OK : GR_GENERIC;
-    }
-} // namespace
-
-// Helpers local to this file.
-namespace
-{
-    // count is in floats.
-    // Retail: 0x06eb35d0
-    Genresult ReadSinglePassVector(IFileSystem* fileSystem, const char* name,
-                                   unsigned long count, void* out, unsigned long* outCount)
-    {
-        FileSystemDesc desc;
-        desc.Init(name, "FileSystem");
-        const int handle = fileSystem->OpenByDesc(&desc);
-        if (handle == NO_FILE_HANDLE)
-            return GR_GENERIC;
-        if (outCount != nullptr)
-        {
-            const unsigned long available = fileSystem->GetSize(handle, 0) / sizeof(float);
-            if (available < count)
-                count = available;
-            *outCount = count;
-        }
-        const unsigned long size = count * sizeof(float);
-        unsigned long bytesRead;
-        const int readResult = fileSystem->Read(handle, out, size, &bytesRead, 0);
-        const bool success = readResult != 0 && bytesRead == size;
-        fileSystem->CloseFile(handle);
-        return success ? GR_OK : GR_GENERIC;
-    }
-} // namespace
-
-// Helpers local to this file.
-namespace
-{
-    // The caller owns *out, also after an error.
-    // Retail: 0x06eb36b0
-    Genresult ReadSinglePassString(IFileSystem* fileSystem, const char* name,
-                                   unsigned long size, char** out)
-    {
-        FileSystemDesc desc;
-        desc.Init(name, "FileSystem");
-        const int handle = fileSystem->OpenByDesc(&desc);
-        if (handle == NO_FILE_HANDLE)
-            return GR_GENERIC;
-        if (size == 0)
-            size = fileSystem->GetSize(handle, 0);
-        char* storage = new (std::nothrow) char[size];
-        bool success = false;
-        if (storage != nullptr)
-        {
-            *out = storage;
-            unsigned long bytesRead;
-            const int readResult = fileSystem->Read(handle, storage, size, &bytesRead, 0);
-            success = readResult != 0 && bytesRead == size;
-        }
-        fileSystem->CloseFile(handle);
-        return success ? GR_OK : GR_GENERIC;
-    }
 } // namespace
 
 // A parameter that the file does not have keeps its default value.
@@ -526,43 +451,33 @@ Genresult CMaterial::LoadDeclaredSchema(IFileSystem* fileSystem)
             continue;
         ShadingPropertyValue value = {};
         value.Type = record.Current.Type;
-        Genresult result = GR_OK;
+        bool read = true;
         switch (value.Type)
         {
         case MATERIAL_PARAM_INTEGER:
-            result = ReadSinglePassWord(fileSystem, record.Name, &value.Integer);
+            read = ReadUtfValue(fileSystem, record.Name, &value.Integer);
             break;
         case MATERIAL_PARAM_FLOAT:
-        {
-            unsigned long bits;
-            result = ReadSinglePassWord(fileSystem, record.Name, &bits);
-            if (result >= 0)
-                value.Floats[0] = BitCast<float>(bits);
-            break;
-        }
         case MATERIAL_PARAM_VECTOR3:
         case MATERIAL_PARAM_VECTOR4:
-            result = ReadSinglePassVector(fileSystem, record.Name, MaterialParamFloatCount(value.Type),
-                                          value.Floats, nullptr);
+            read = ReadUtfNode(fileSystem, record.Name, value.Floats,
+                               MaterialParamFloatCount(value.Type) * sizeof(float));
             break;
         case MATERIAL_PARAM_STRING:
         case MATERIAL_PARAM_TEXTURE_NAME:
         {
-            char* rawString;
-            result = ReadSinglePassString(fileSystem, record.Name, 0, &rawString);
-            if (result >= 0)
-            {
-                value.AssignText(value.Type, rawString);
-                delete[] rawString;
-            }
+            std::string text;
+            read = ReadUtfString(fileSystem, record.Name, &text);
+            if (read)
+                value.AssignText(value.Type, text.c_str());
             break;
         }
         case MATERIAL_PARAM_WRAP_MODE:
         case MATERIAL_PARAM_ADDRESS_MODE:
         {
             unsigned long packed;
-            result = ReadSinglePassWord(fileSystem, record.Name, &packed);
-            if (result < 0)
+            read = ReadUtfValue(fileSystem, record.Name, &packed);
+            if (!read)
                 break;
 
             if (value.Type == MATERIAL_PARAM_WRAP_MODE)
@@ -579,7 +494,7 @@ Genresult CMaterial::LoadDeclaredSchema(IFileSystem* fileSystem)
         default:
             break;
         }
-        if (result >= 0)
+        if (read)
             StoreParameterValue(index, &record, &value);
         value.ReleaseOwnedPayload();
     }
@@ -659,7 +574,7 @@ Genresult DACOM_API CMaterial::SaveProperties(IFileSystem* fileSystem)
         case MATERIAL_PARAM_ADDRESS_MODE:
         {
             unsigned long packed = 0;
-            ReadSinglePassWord(files, record.Name, &packed);
+            ReadUtfValue(files, record.Name, &packed);
             if (value.Type == MATERIAL_PARAM_WRAP_MODE)
                 packed = (packed & ~DT_FLAGS_WRAP_MASK) | ((value.Integer << DT_FLAGS_WRAP_SHIFT) & DT_FLAGS_WRAP_MASK);
             else
