@@ -10,8 +10,6 @@
 #include "AI/Ideas/MoveIdea.h"
 #include "AI/Ideas/FaceIdea.h"
 
-#include <cstddef>
-
 struct IObjInspect;
 
 enum StrafeMode
@@ -25,7 +23,6 @@ class CStrafeBehavior : public CBehavior  // retail: StrafeBehavior
 {
 public:
     CStrafeBehavior();
-    ~CStrafeBehavior() override;
 
     CStrafeBehavior(CStrafeBehavior const&) = delete;
     CStrafeBehavior& operator=(CStrafeBehavior const&) = delete;

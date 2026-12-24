@@ -84,7 +84,7 @@ Read by `LoadBuzzHeadTowardBlock`.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `buzz_head_toward_style_weight` | weight key | all 0 | Relative weights of `STRAIGHT_TO`, `SLIDE`, `WAGGLE`, drawn each time the buzz engages (`CBuzzBehavior::RecomputeApproach`). All 0 gives `STRAIGHT_TO`. The style selects the manoeuvre of the head-away and head-toward stages. |
+| `buzz_head_toward_style_weight` | weight key | all 0 | Relative weights of `STRAIGHT_TO`, `SLIDE`, `WAGGLE`, drawn each time the buzz engages (`CBuzzBehavior::OnEngage`). All 0 gives `STRAIGHT_TO`. The style selects the manoeuvre of the head-away and head-toward stages. |
 | `buzz_min_distance_to_head_toward` | float | 200 | Gap in metres to the target: closer, the buzz flies away from the target (head-away stage). Farther, it turns towards it. During the head-toward run the style's manoeuvre runs inside this distance and a full-throttle lock-on outside it. |
 | `buzz_min_distance_to_head_toward_variance_percent` | float | 1.0 | Fraction: each time the buzz engages, the distance is multiplied by a factor drawn uniformly from 1 - value to 1 + value (0 to 2 for the default). |
 | `buzz_max_time_to_head_away` | float | 4.0 | Seconds the head-away stage may last before the buzz ends. |

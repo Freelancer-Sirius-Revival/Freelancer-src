@@ -13,7 +13,7 @@ symbols:
   - IBehaviorManager::UpdateBehaviorTick
   - IBehaviorManager::ScoreCandidateBehaviors
   - IBehaviorManager::ReevaluateBehavior
-  - CBuzzBehavior::RecomputeApproach
+  - CBuzzBehavior::OnEngage
   - GetPilotPersonality
   - IBehaviorManager::DrawWeightedBehavior
   - TargetManager::UpdateAttackTargetOverride
@@ -30,7 +30,7 @@ This guide documents how the AI chooses the flight behaviour of an NPC ship and 
 | State graph tables | `DATA/AI/state_graph.db`, `state_graph` in `[NPCShipArch]` | [[pub::StateGraph::LoadFromFile]] |
 | Order priority | `SetPriority` in a mission `[ObjList]` | [[CObjListSetPriority::Execute]], [[CContentShipBase::SetDirectives]] |
 | Formation role | `MakeNewFormation` in a mission `[ObjList]`, `DATA/MISSIONS/formations.ini` | [[CObjListMakeNewFormation::Execute]], [[ResetFormationState]] |
-| Buzz manoeuvre | `[BuzzHeadTowardBlock]`, `[BuzzPassByBlock]` and `[Pilot]` in `pilots_population.ini` and `pilots_story.ini` | [[CBuzzBehavior::RecomputeApproach]], [[GetPilotPersonality]] |
+| Buzz manoeuvre | `[BuzzHeadTowardBlock]`, `[BuzzPassByBlock]` and `[Pilot]` in `pilots_population.ini` and `pilots_story.ini` | [[CBuzzBehavior::OnEngage]], [[GetPilotPersonality]] |
 
 The behaviour code is in `Common.dll`; the order, formation and pilot code is in `Content.dll`.
 
@@ -213,7 +213,7 @@ A follower takes its target from the leader. When the leader runs an `ALWAYS_EXE
 
 ## Pilot personality blocks of the Buzz manoeuvre
 
-`Buzz` is a close pass at the target. [[CBuzzBehavior::RecomputeApproach]] reads the pilot's `[BuzzHeadTowardBlock]` and `[BuzzPassByBlock]` when the ship enters `Buzz` and draws the head-toward and pass-by styles from their weights. The evade blocks of the pilot have no effect on `Buzz`.
+`Buzz` is a close pass at the target. [[CBuzzBehavior::OnEngage]] reads the pilot's `[BuzzHeadTowardBlock]` and `[BuzzPassByBlock]` when the ship enters `Buzz` and draws the head-toward and pass-by styles from their weights. The evade blocks of the pilot have no effect on `Buzz`.
 
 `pilot_military_med` in `DATA/MISSIONS/pilots_population.ini` inherits `pilot_military_easy` and replaces `gun_id` and `evade_dodge_id`. Its `buzz_head_toward_id`, `buzz_pass_by_id` and `job_id` are those of `pilot_military_easy`.
 
@@ -221,11 +221,11 @@ Outside the pass stage, [[CBuzzBehavior::Update]] flies along the target's headi
 
 ```mermaid
 flowchart LR
-  Enter["Enter Buzz<br/>RecomputeApproach"] --> Away["1. HeadAway<br/>Open to 375–625 m (at most 5 s)"]
+  Enter["Enter Buzz<br/>OnEngage"] --> Away["1. HeadAway<br/>Open to 375–625 m (at most 5 s)"]
   Away --> Toward["2. HeadToward<br/>Close &amp; weave to 200 m or less"]
   Toward --> Pass["3. PassBy<br/>straight_by / break_away (2 s)"]
   Pass --> Next["ReevaluateBehavior<br/>state_graph.db row 2"]
-  %% anchor Enter -> CBuzzBehavior::RecomputeApproach
+  %% anchor Enter -> CBuzzBehavior::OnEngage
   %% anchor Away -> CBuzzBehavior::HeadAway
   %% anchor Toward -> CBuzzBehavior::HeadToward
   %% anchor Pass -> CBuzzBehavior::PassBy

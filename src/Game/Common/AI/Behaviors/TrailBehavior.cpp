@@ -78,11 +78,6 @@ CTrailBehavior::CTrailBehavior()
 {
 }
 
-// Retail: 0x062ca4c0
-CTrailBehavior::~CTrailBehavior()
-{
-}
-
 // Retail: 0x062ca570
 bool CTrailBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
@@ -273,7 +268,6 @@ bool CTrailBehavior::UpdateNpcLagManoeuvre(IObjRW* leader, int& outResult)
             axis.z = m_BreakRollThrottle;
             m_Face.SetAxis(axis);
             m_Face.Update(m_DeltaTime);
-            m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
             outResult = BEHAVIOR_UPDATE_RUNNING;
             return true;
         }
@@ -301,7 +295,6 @@ bool CTrailBehavior::UpdateNpcLagManoeuvre(IObjRW* leader, int& outResult)
         m_Move.SetDirectionFrom(&sys->SelfTarget.Iface->GetTransform().rotation);
         m_Move.SetMaxThrustBearing(PI_FLOAT);
         m_Move.Update(m_DeltaTime);
-        m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
         outResult = BEHAVIOR_UPDATE_BUSY;
         return true;
     }
@@ -341,17 +334,11 @@ bool CTrailBehavior::UpdateNpcLagManoeuvre(IObjRW* leader, int& outResult)
 int CTrailBehavior::OnUpdate()
 {
     if (m_OwnerContext == nullptr)
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
         return BEHAVIOR_UPDATE_ABORTED;
-    }
 
     SystemManager* const sys = m_SysMgr;
     if (sys->DamageReactions.IsActive(DAMAGE_EVADE_BREAK))
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
-    }
 
     bool trailTarget = false;
     IObjRW* leader = nullptr;
@@ -362,24 +349,15 @@ int CTrailBehavior::OnUpdate()
     else
     {
         if (sys->Targeting.GetTarget() == nullptr)
-        {
-            m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
             return BEHAVIOR_UPDATE_FINISHED;
-        }
         leader = sys->Targeting.GetTarget();
         if (!OwnShipIsPlayer(sys) && leader != nullptr &&
             GetIfaceSpeed(sys->Targeting.GetTarget()) < MIN_TRAIL_TARGET_SPEED)
-        {
-            m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
             return BEHAVIOR_UPDATE_ABORTED;
-        }
         trailTarget = true;
     }
     if (leader == nullptr)
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
-    }
 
     m_MatchThrottle.PublishTargetID(leader->GetID());
     m_Face.PublishTargetID(leader->GetID());
@@ -441,7 +419,6 @@ int CTrailBehavior::OnUpdate()
         m_Face.SetUpVector(up);
     }
     m_Face.Update(m_DeltaTime);
-    m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
     return BEHAVIOR_UPDATE_RUNNING;
 }
 

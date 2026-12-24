@@ -112,7 +112,7 @@ bool CBuzzBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
 }
 
 // Retail: 0x062c5dd0
-void CBuzzBehavior::RecomputeApproach()
+void CBuzzBehavior::OnEngage()
 {
     CBehavior::OnEngage();
 
@@ -189,7 +189,7 @@ void CBuzzBehavior::RecomputeApproach()
 }
 
 // Retail: 0x062c60a0
-void CBuzzBehavior::Disengage()
+void CBuzzBehavior::OnDisengage()
 {
     m_Face.Commit();
     m_Move.Commit();
@@ -202,8 +202,9 @@ void CBuzzBehavior::Disengage()
 
 // After its time has run out, the behavior is not ready once.
 // Retail: 0x062c60f0
-int CBuzzBehavior::EvaluateReadiness()
+int CBuzzBehavior::OnEvaluateReadiness(float elapsedTime)
 {
+    (void)elapsedTime;
     BehaviorReadiness mode = BEHAVIOR_READINESS_NOT_READY;
     if (m_HeadAwayElapsed >= m_MaxTimeToHeadAway)
     {
@@ -299,7 +300,7 @@ void CBuzzBehavior::NotifyFormationLeader(bool breakApart, float breakTime, bool
 
 // The evade break damage timer ends the maneuver.
 // Retail: 0x062c62a0
-int CBuzzBehavior::Update()
+int CBuzzBehavior::OnUpdate()
 {
     IObjRW* const handle = m_SysMgr->Targeting.GetTarget();
 
@@ -307,10 +308,7 @@ int CBuzzBehavior::Update()
     target.Init(m_OwnerContext, handle);
 
     if (m_OwnerContext == nullptr || handle == nullptr)
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
         return BEHAVIOR_UPDATE_ABORTED;
-    }
 
     AITarget* const self = &m_SysMgr->SelfTarget;
 
@@ -323,9 +321,7 @@ int CBuzzBehavior::Update()
         result = FlyStages(self, target, handle);
 
     if (m_SysMgr->DamageReactions.IsActive(DAMAGE_EVADE_BREAK))
-        result = BEHAVIOR_UPDATE_FINISHED;
-
-    m_UpdateResult = result;
+        return BEHAVIOR_UPDATE_FINISHED;
     return result;
 }
 
