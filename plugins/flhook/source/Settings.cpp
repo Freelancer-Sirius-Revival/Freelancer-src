@@ -17,9 +17,13 @@ void LoadSettings()
 
 	if (!config.socket.encryptionKey.empty())
 	{
-		if (!config.socket.bfCTX)
-			config.socket.bfCTX = static_cast<BLOWFISH_CTX*>(malloc(sizeof(BLOWFISH_CTX)));
-		Blowfish_Init(static_cast<BLOWFISH_CTX*>(config.socket.bfCTX),
+		// Bug fix: every rehash leaked the old context. Open connections keep theirs until they end.
+		config.socket.bfCTX = std::shared_ptr<BLOWFISH_CTX>(new BLOWFISH_CTX,
+		    [](BLOWFISH_CTX* ctx) {
+			    SecureZeroMemory(ctx, sizeof(BLOWFISH_CTX));
+			    delete ctx;
+		    });
+		Blowfish_Init(config.socket.bfCTX.get(),
 		    reinterpret_cast<unsigned char*>(config.socket.encryptionKey.data()),
 		    static_cast<int>(config.socket.encryptionKey.length()));
 	}

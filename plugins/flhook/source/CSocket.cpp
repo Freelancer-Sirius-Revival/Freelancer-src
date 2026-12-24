@@ -66,7 +66,7 @@ void CSocket::DoPrint(const std::string& textIn)
 		}
 
 		SwapBytes(data, iLen);
-		if (Blowfish_Encrypt(bfc, data, iLen))
+		if (Blowfish_Encrypt(bfc.get(), data, iLen))
 		{
 			SwapBytes(data, iLen);
 			send(this->s, data, iLen, 0);

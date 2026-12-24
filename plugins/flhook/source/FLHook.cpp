@@ -356,11 +356,7 @@ void FLHookUnload()
 	lstSockets.clear();
 
 	// free blowfish encryption data
-	if (const FLHookConfig* config = FLHookConfig::i(); config->socket.bfCTX)
-	{
-		ZeroMemory(config->socket.bfCTX, sizeof(BLOWFISH_CTX));
-		free(config->socket.bfCTX);
-	}
+	FLHookConfig::i()->socket.bfCTX.reset();
 
 	// misc
 	DeleteCriticalSection(&cs);
@@ -502,7 +498,7 @@ void AcceptSocketConnection(SOCKET listenSocket, const char* name, bool unicode,
 	if (s == INVALID_SOCKET)
 		return;
 
-	auto* bfc = encrypted ? static_cast<BLOWFISH_CTX*>(FLHookConfig::c()->socket.bfCTX) : nullptr;
+	const auto bfc = encrypted ? FLHookConfig::c()->socket.bfCTX : nullptr;
 	if (encrypted && !bfc)
 	{
 		Console::ConWarn(std::format("socket({}): connection refused, encryptionKey is empty", name));
@@ -577,7 +573,7 @@ void ProcessPendingCommands()
 				if (sc->csock.bEncrypted)
 				{
 					SwapBytes(szData, lSize);
-					Blowfish_Decrypt(sc->csock.bfc, szData, lSize);
+					Blowfish_Decrypt(sc->csock.bfc.get(), szData, lSize);
 					SwapBytes(szData, lSize);
 				}
 				if (sc->csock.bUnicode)

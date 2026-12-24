@@ -8,6 +8,7 @@
 #include <set>
 #include <list>
 #include <map>
+#include <memory>
 #include <filesystem>
 #include <variant>
 #include <numbers>
@@ -243,7 +244,8 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		int eWPort = 1922;
 		std::string encryptionKey = "SomeRandomKey000";
 
-		void* bfCTX = nullptr;
+		//! Decomp port: shared with the encrypted connections; a rehash makes a new one.
+		std::shared_ptr<BLOWFISH_CTX> bfCTX;
 		std::map<std::wstring, std::string> passRightsMap = {{L"SuperSecret", "superadmin"}};
 	};
 
@@ -644,7 +646,7 @@ class CSocket final : public CCmds
 {
   public:
 	SOCKET s;
-	BLOWFISH_CTX* bfc;
+	std::shared_ptr<BLOWFISH_CTX> bfc;
 	bool bAuthed;
 	bool bEventMode;
 	bool bUnicode;
@@ -658,7 +660,6 @@ class CSocket final : public CCmds
 		bEventMode = false;
 		bUnicode = false;
 		bEncrypted = false;
-		bfc = nullptr;
 		s = INVALID_SOCKET;
 		rights = 0;
 	}
