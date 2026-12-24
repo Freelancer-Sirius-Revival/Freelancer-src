@@ -15,6 +15,15 @@ namespace probe {
 // The single-player server runs on the render thread, so the hooks and the step machine run
 // on the same thread; the counters still go through g_Lock.
 
+float g_ObjectivePosition[3] = {};
+float g_DestinationPosition[3] = {};
+
+std::string PositionText(const float position[3]) {
+    char text[96];
+    std::snprintf(text, sizeof(text), "%.0f, %.0f, %.0f", position[0], position[1], position[2]);
+    return text;
+}
+
 namespace {
 
 using FnControllerSendMessage = int(__cdecl*)(const unsigned int& controller, int message,
@@ -31,6 +40,13 @@ using FnSendComm = int(__cdecl*)(unsigned int sender, unsigned int target, unsig
 using FnSubmitDirective = int(__cdecl*)(unsigned int ship, void* op);
 
 using FnSetTimer = int(__cdecl*)(const unsigned int& controller, const void* timer, float timeout);
+
+using FnSetMissionObjectives = int(__cdecl*)(const unsigned int& player, const unsigned int& mission,
+                                             const unsigned int* objectives, unsigned int count,
+                                             const void* title, int type, const void* description);
+
+constexpr const char* kImportSetMissionObjectives =
+    "?SetMissionObjectives@Player@pub@@YAHABI0PBUMissionObjective@12@IABUFmtStr@@W4RmMissionType@@2@Z";
 
 constexpr const char* kImportControllerSendMessage =
     "?_SendMessage@Controller@pub@@YAHABIW4Message@12@PBX@Z";
@@ -68,6 +84,8 @@ FnSendComm g_OrigSendComm = nullptr;
 FnSubmitDirective g_OrigSubmitDirective = nullptr;
 
 FnSetTimer g_OrigSetTimer = nullptr;
+
+FnSetMissionObjectives g_OrigSetMissionObjectives = nullptr;
 
 HMODULE g_ContentModule = nullptr;
 
@@ -210,6 +228,61 @@ int __cdecl HookDisplayMissionMessage(const unsigned int& player, const void* fm
     CountGameEvent("mission_message");
     CountGameEvent(std::string("mission_message.") + typeName);
     return g_OrigDisplayMissionMessage(player, fmtStr, type, broadcast);
+}
+
+// MissionObjective (src/include/Server/Pub.h): Type, then a FmtStr (head of the value list, mad-lib
+// id, 14 bytes of counters). FmtStr::Val: next, value, tag.
+constexpr unsigned int kObjectiveWords = 7;
+
+// The position of the first nav marker in the text of an objective.
+bool ReadObjectivePosition(const unsigned int* objective, float position[3]) {
+    unsigned int value[3] = {objective[1]};
+    while (value[0] != 0 &&
+           ReadDwordsGuarded(reinterpret_cast<const void*>(static_cast<uintptr_t>(value[0])), value, 3)) {
+        unsigned int marker[5] = {};  // system, name, position
+        if ((value[2] & 0xFFFFu) == 0x4E &&
+            ReadDwordsGuarded(reinterpret_cast<const void*>(static_cast<uintptr_t>(value[1])), marker, 5)) {
+            std::memcpy(position, marker + 2, 3 * sizeof(float));
+            return true;
+        }
+    }
+    return false;
+}
+
+// The objectives that Content sends to a player: the first with its type, text id and position,
+// and the last position of the list. Counted as `mission_objectives`.
+int __cdecl HookSetMissionObjectives(const unsigned int& player, const unsigned int& mission,
+                                     const unsigned int* objectives, unsigned int count, const void* title,
+                                     int type, const void* description) {
+    std::string body;
+    for (unsigned int i = 0; i < count && i < 32; ++i) {
+        unsigned int objective[kObjectiveWords] = {};
+        if (!ReadDwordsGuarded(objectives + i * kObjectiveWords, objective, kObjectiveWords)) {
+            break;
+        }
+        char text[128];
+        if (i == 0) {
+            std::snprintf(text, sizeof(text), ",\"type\":%u,\"text_id\":%u,\"text_id_hex\":\"0x%08x\"", objective[0],
+                          objective[2], objective[2]);
+            body = text;
+        }
+        if (!ReadObjectivePosition(objective, g_DestinationPosition)) {
+            continue;
+        }
+        if (i == 0) {
+            std::memcpy(g_ObjectivePosition, g_DestinationPosition, sizeof(g_ObjectivePosition));
+            body += ",\"position\":\"" + PositionText(g_ObjectivePosition) + "\"";
+        }
+    }
+    if (count > 0) {
+        body += ",\"destination\":\"" + PositionText(g_DestinationPosition) + "\"";
+    }
+    char msg[128];
+    std::snprintf(msg, sizeof(msg), "\"event\":\"mission_objectives\",\"frame\":%d,\"player_id\":%u,\"count\":%u",
+                  g_TotalFrames, player, count);
+    WriteGameEvent(msg + body);
+    CountGameEvent("mission_objectives");
+    return g_OrigSetMissionObjectives(player, mission, objectives, count, title, type, description);
 }
 
 int __cdecl HookSendComm(unsigned int sender, unsigned int target, unsigned int voice,
@@ -428,6 +501,7 @@ void InstallContentHooks() {
         g_HookedServer = server;
         g_OrigControllerSendMessage = nullptr;
         g_OrigDisplayMissionMessage = nullptr;
+        g_OrigSetMissionObjectives = nullptr;
         g_OrigSendComm = nullptr;
         g_OrigSubmitDirective = nullptr;
         g_OrigSetTimer = nullptr;
@@ -441,6 +515,10 @@ void InstallContentHooks() {
         content, "Server.dll", kImportDisplayMissionMessage,
         reinterpret_cast<void*>(&HookDisplayMissionMessage),
         reinterpret_cast<void**>(&g_OrigDisplayMissionMessage));
+    const bool objectives = PatchModuleIat(
+        content, "Server.dll", kImportSetMissionObjectives,
+        reinterpret_cast<void*>(&HookSetMissionObjectives),
+        reinterpret_cast<void**>(&g_OrigSetMissionObjectives));
     const bool sendComm = PatchModuleIat(content, "Server.dll", kImportSendComm,
                                          reinterpret_cast<void*>(&HookSendComm),
                                          reinterpret_cast<void**>(&g_OrigSendComm));
@@ -455,11 +533,11 @@ void InstallContentHooks() {
         return;
     }
     g_ContentModule = content;
-    char msg[320];
+    char msg[384];
     std::snprintf(msg, sizeof(msg),
-                  "\"event\":\"content_hooks\",\"frame\":%d,\"base\":\"0x%p\",\"send_message\":%s,\"display_mission_message\":%s,\"send_comm\":%s,\"submit_directive\":%s,\"set_timer\":%s",
+                  "\"event\":\"content_hooks\",\"frame\":%d,\"base\":\"0x%p\",\"send_message\":%s,\"display_mission_message\":%s,\"mission_objectives\":%s,\"send_comm\":%s,\"submit_directive\":%s,\"set_timer\":%s",
                   g_TotalFrames, static_cast<void*>(content), sendMessage ? "true" : "false",
-                  displayMessage ? "true" : "false", sendComm ? "true" : "false",
+                  displayMessage ? "true" : "false", objectives ? "true" : "false", sendComm ? "true" : "false",
                   submitDirective ? "true" : "false", setTimer ? "true" : "false");
     WriteLogLine(msg);
     if (g_Config.npcCommOffsetsFromPdb) {

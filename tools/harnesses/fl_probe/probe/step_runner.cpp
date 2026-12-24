@@ -193,6 +193,19 @@ void BeginCurrentStep() {
 
 namespace {
 
+// The text of type_text with the positions of the mission for `{objective}` and `{destination}`.
+std::string WithMissionPositions(std::string text) {
+    const auto replace = [&text](const std::string& placeholder, const float position[3]) {
+        const size_t at = text.find(placeholder);
+        if (at != std::string::npos) {
+            text.replace(at, placeholder.size(), PositionText(position));
+        }
+    };
+    replace("{objective}", g_ObjectivePosition);
+    replace("{destination}", g_DestinationPosition);
+    return text;
+}
+
 // True when the missed wait goes back to its retry_from step; counts the retry.
 bool CountRetry(const ProbeStep& step) {
     if (step.retryFrom < 0 || g_StepRetryCounts[step.order] >= step.retries) {
@@ -500,10 +513,11 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                 g_StepFrames = 0;
                 g_StepSceneFrames = 0;
             }
+            const std::string stepText = WithMissionPositions(step.text);
             const int posted = g_StepSubPhase;
-            if (posted < static_cast<int>(step.text.size())) {
+            if (posted < static_cast<int>(stepText.size())) {
                 if (g_StepFrames >= posted * step.charFrames) {
-                    PostTypedCharacter(static_cast<unsigned char>(step.text[static_cast<size_t>(posted)]));
+                    PostTypedCharacter(static_cast<unsigned char>(stepText[static_cast<size_t>(posted)]));
                     ++g_StepSubPhase;
                 }
                 return;
@@ -514,7 +528,7 @@ void AdvanceScenarioPreSwap(void* pipeline) {
             char msg[320];
             std::snprintf(msg, sizeof(msg),
                           "\"event\":\"type_text\",\"step\":%d,\"text\":\"%s\",\"chars\":%d,\"frame\":%d",
-                          step.order, JsonEscape(step.text).c_str(), posted, g_TotalFrames);
+                          step.order, JsonEscape(stepText).c_str(), posted, g_TotalFrames);
             WriteLogLine(msg);
             ++g_StepIndex;
             BeginCurrentStep();
@@ -854,9 +868,10 @@ void AdvanceScenarioPreSwap(void* pipeline) {
             double distance = -1.0;
             double moved = -1.0;
             if (haveShip && step.hasNear) {
-                const double dx = pos[0] - step.nearPoint[0];
-                const double dy = pos[1] - step.nearPoint[1];
-                const double dz = pos[2] - step.nearPoint[2];
+                const float* marker = step.nearMarker;
+                const double dx = pos[0] - (marker != nullptr ? marker[0] : step.nearPoint[0]);
+                const double dy = pos[1] - (marker != nullptr ? marker[1] : step.nearPoint[1]);
+                const double dz = pos[2] - (marker != nullptr ? marker[2] : step.nearPoint[2]);
                 distance = std::sqrt(dx * dx + dy * dy + dz * dz);
             }
             if (haveShip && g_StepHasStartPos) {

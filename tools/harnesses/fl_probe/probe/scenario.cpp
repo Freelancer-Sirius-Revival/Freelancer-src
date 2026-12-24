@@ -713,6 +713,12 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
                 curStep->speedAbove = std::atof(val.c_str());
             } else if (key == "moved") {
                 curStep->moved = std::atof(val.c_str());
+            } else if (key == "near" && std::sscanf(val.c_str(), "objective , %lf", &curStep->nearPoint[3]) == 1) {
+                curStep->hasNear = true;
+                curStep->nearMarker = g_ObjectivePosition;
+            } else if (key == "near" && std::sscanf(val.c_str(), "destination , %lf", &curStep->nearPoint[3]) == 1) {
+                curStep->hasNear = true;
+                curStep->nearMarker = g_DestinationPosition;
             } else if (key == "near") {
                 double p[4] = {};
                 if (std::sscanf(val.c_str(), "%lf , %lf , %lf , %lf", &p[0], &p[1], &p[2], &p[3]) == 4) {

@@ -210,6 +210,7 @@ Events that scenarios check most. `wait_event` can wait for the events marked wi
 | `lead_object`* | `ship_id`, `watched_id`, `progress`, `value`; also counted as `lead_object.progress_<n>` |
 | `tether_object`* | `ship_id`, `watched_id`; `released` with the original's binaries |
 | `mission_start`*, `player_mission_changed`*, `ship_in_sights`*, `jumpgate_act`*, `npc_turned_hostile`* and others | Other messages to a controller: `controller`, `msg`. `ControllerMessageName` in `probe/game_trace.cpp` has all names. |
+| `mission_objectives`* | The objectives sent to a player: `count`; of the first one `type`, `text_id`, `text_id_hex`; `position` and `destination`, the first and the last position in the list |
 | `mission_message`* | `type` (`failure`, `success`, `objective`, `history` and others), `text_id`, `text_id_hex`; also counted as `mission_message.<type>` |
 | `npc_goto`* | A goto order for the ship of a marker `npc_route`. Counted only. |
 | `send_comm`* | `sender`, `target`, `voice`, `line_count`, `first_line`, `line_ids`, `duration` |
@@ -401,7 +402,7 @@ Steps run in the order of their numbers. Every step can have `info`, its line in
 | `frame_dissect` | Takes the next 3D frame apart into its draw calls: `frame.json`, `final.png`, `stages/`, `thumbs/`, `masks/`, `assembly.mp4` in the folder `path`. `thumb_width`, `thumb_height` (384, 216), `thumb_quality` 10 to 100 (60), `assembly_video` (`true`), `video_bitrate` (1000000), `annotate`, `stage_overlays` (`false`). |
 | `key_down`, `key_up` | `key`: letters, `SPACE`, `TAB`, `SHIFT`, `CTRL`, `ALT`, arrows, `F1` to `F12`, `PRINTSCREEN`, `VK_...`, combinations such as `SHIFT+W`, or a list. |
 | `key_tap` | `key`, `frames` held (2), `seconds`. Like `key_down` it waits until the HUD has taken input for 30 frames. |
-| `type_text` | `text` for the control with the key focus, `char_frames` per character (2). Click a name field first. |
+| `type_text` | `text` for the control with the key focus, `char_frames` per character (2). Click a name field first. `{objective}` and `{destination}` stand for the positions of the last `mission_objectives`. |
 | `mouse_move` | `from` (the cursor), `to`, `seconds`, `frames`, `curve`: `smoothstep` or `linear` (`smoothstep`), `coords`: `auto`, `norm` (0 to 1) or `pixel` (`auto`). |
 | `mouse_down`, `mouse_up` | `button`: `left`, `right`, `middle`; `pos`. |
 | `mouse_click` | `button`, `frames` held (2), `pos`, a selector or `character`: a person in a room of a base, by the string id of `individual_name`. With a selector or `character`: `timeout` (30 s), `settle`: wait until the control stands still (`true`), `if_absent = skip`: no failure when it does not appear, `absent_if = <control>`: ends the step without a click when that control is shown. |
@@ -425,7 +426,7 @@ Conditions of `wait_state`:
 | `hud_pick = free` | The HUD takes clicks. |
 | `target = set`, `none` | The ship has a target, or none. |
 | `speed_below`, `speed_above` | Speed in m/s. |
-| `near = x, y, z, r` | The ship is within `r` metres of the point. |
+| `near = x, y, z, r` | The ship is within `r` metres of the point. `objective, r` and `destination, r` take the positions of the last `mission_objectives`. |
 | `moved` | Metres from the place at the start of the step. |
 | `npc_comm = unmuted` | `trace_npc_comm` has read an NPC ship, and none has its comm muted. |
 | `effects = <type> >= <n>, ...` | At least `n` live effects of the type on the screen. `*` at the end matches the rest of a name, `a \| b` adds two types. |

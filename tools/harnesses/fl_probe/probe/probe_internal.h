@@ -475,6 +475,8 @@ struct ProbeStep {
     double speedBelow = -1.0;
     double speedAbove = -1.0;
     bool hasNear = false;
+    // near = objective, radius or destination, radius: the point moves with the mission's objectives.
+    const float* nearMarker = nullptr;
     double nearPoint[4] = {};
     double moved = -1.0;
     // effects = <type> >= <n>, ...: at least n live effects of the type (a name, EFT_ prefix
@@ -961,6 +963,10 @@ struct NpcCreation {
 extern std::vector<NpcCreation> g_NpcCreations;
 void CountGameEvent(const std::string& name);
 int GetGameEventCount(const std::string& name);
+// The first and the last position in the objectives of the player's mission (mission_objectives).
+extern float g_ObjectivePosition[3];
+extern float g_DestinationPosition[3];
+std::string PositionText(const float position[3]);
 bool ReadDwordsGuarded(const void* src, unsigned int* out, int count);
 
 // scene_markers.cpp
