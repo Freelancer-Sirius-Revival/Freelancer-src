@@ -983,18 +983,16 @@ CRichTextEditWin::CRichTextEditWin()
     , m_ReplacementChar(L'_')
     , m_FilterIsAllowList(false)
     , m_IMEEnabled(true)
-    , m_IMEBox(nullptr)
 {
     m_CaretColor = {0xff, 0xff, 0xff, 0xff};
 
     if (IMEFocus::GetSingleton() != nullptr)
-        m_IMEBox = new CFLIMEInputBox(this);
+        m_IMEBox = std::make_unique<CFLIMEInputBox>(this);
 }
 
 // Retail: 0x0057bbf0
 CRichTextEditWin::~CRichTextEditWin()
 {
-    delete m_IMEBox;
 }
 
 // Retail: 0x0057c360
@@ -1477,15 +1475,11 @@ void CRichTextEditWin::SetIMEEnabled(bool enabled)
             return;
         if (IMEFocus::GetSingleton() == nullptr)
             return;
-        m_IMEBox = new CFLIMEInputBox(this);
+        m_IMEBox = std::make_unique<CFLIMEInputBox>(this);
         ClearText();
         return;
     }
-    if (m_IMEBox != nullptr)
-    {
-        delete m_IMEBox;
-        m_IMEBox = nullptr;
-    }
+    m_IMEBox.reset();
 }
 
 // A read-only window with the input focus also gets USER_CANCEL.
@@ -1512,8 +1506,8 @@ void CRichTextEditWin::ClearText()
     RebuildDisplay();
     if (m_IMEBox != nullptr)
     {
-        delete m_IMEBox;
-        m_IMEBox = new CFLIMEInputBox(this);
+        m_IMEBox.reset();
+        m_IMEBox = std::make_unique<CFLIMEInputBox>(this);
     }
 }
 
@@ -1586,7 +1580,7 @@ void CRichTextEditWin::Activate()
     {
         IMEFocus* const focus = IMEFocus::GetSingleton();
         if (focus != nullptr)
-            focus->SetFocus(m_IMEBox, false);
+            focus->SetFocus(m_IMEBox.get(), false);
     }
     OnActivated();
 }

@@ -7,6 +7,8 @@
 #include "Common/INIReader.h"
 #include "WinControl.h"
 
+#include <memory>
+
 struct CUIImage;
 
 // The text and the animated bar.
@@ -59,7 +61,7 @@ public:
     static void SetClear(bool value);
 
 private:
-    CUIImage* m_Screen;
+    std::unique_ptr<CUIImage> m_Screen;
     CLoadingProgressBar* m_ProgressBar;
     long long m_ResetTicks;
     long long m_LastUpdateTicks;
