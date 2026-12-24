@@ -634,6 +634,38 @@ namespace
         props->Formations.insert(std::make_pair(CreateID(reader->GetValueString(0)), formation));
     }
 
+    // An unknown good is left out.
+    void ParseScanForCargo(INIReader* reader, std::string const& faction, CFactionProps* props)
+    {
+        unsigned int good = 0;
+        if (pub::GetGoodID(good, reader->GetValueString(0)) != 0)
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: %s: [FactionProps] %s names scan_for_cargo %s, which "
+                    "does not exist; the line is left out\n",
+                    __FILE__, __LINE__, reader->GetFileName(), faction.c_str(),
+                    reader->GetValueString(0));
+            return;
+        }
+
+        FactionScanCargo cargo;
+        cargo.Archetype = 0;
+        cargo.Level = SCAN_LEVEL_LOW;
+        pub::SpaceObj::GetArchetypeID(good, cargo.Archetype);
+        int const level = reader->GetValueInt(1);
+        if (level == 1)
+            cargo.Level = SCAN_LEVEL_MEDIUM;
+        else if (level == 2)
+            cargo.Level = SCAN_LEVEL_HIGH;
+
+        bool const known = std::any_of(
+            props->ScanForCargo.begin(), props->ScanForCargo.end(),
+            [&cargo](FactionScanCargo const& other)
+            { return other.Archetype == cargo.Archetype && other.Level == cargo.Level; });
+        if (!known)
+            props->ScanForCargo.push_back(cargo);
+    }
+
     // An unknown ship is left out.
     void ParseNpcShip(INIReader* reader, std::string const& faction, CFactionProps* props)
     {
@@ -679,7 +711,6 @@ namespace
 void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
 {
     unsigned int group = 0;
-    unsigned int good = 0;
     unsigned int voice = 0;
 
     while (reader->ReadHeader())
@@ -717,25 +748,7 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
             }
             else if (reader->IsValue("scan_for_cargo"))
             {
-                FactionScanCargo cargo;
-                cargo.Archetype = 0;
-                cargo.Level = SCAN_LEVEL_LOW;
-                pub::GetGoodID(good, reader->GetValueString(0));
-                pub::SpaceObj::GetArchetypeID(good, cargo.Archetype);
-                int const level = reader->GetValueInt(1);
-                if (level == 0)
-                    cargo.Level = SCAN_LEVEL_LOW;
-                else if (level == 1)
-                    cargo.Level = SCAN_LEVEL_MEDIUM;
-                else if (level == 2)
-                    cargo.Level = SCAN_LEVEL_HIGH;
-
-                bool const known = std::any_of(
-                    props.ScanForCargo.begin(), props.ScanForCargo.end(),
-                    [&cargo](FactionScanCargo const& other)
-                    { return other.Archetype == cargo.Archetype && other.Level == cargo.Level; });
-                if (!known)
-                    props.ScanForCargo.push_back(cargo);
+                ParseScanForCargo(reader, affiliationName, &props);
             }
             else if (props.ReadCommINIData(*reader))
             {
@@ -801,8 +814,6 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
 // Retail: 0x06f503d0
 void __cdecl CFactionProps::LoadFactionGoods(INIReader* reader)
 {
-    unsigned int good = 0;
-
     while (reader->ReadHeader())
     {
         if (!reader->IsHeader("FactionGood"))
@@ -819,13 +830,21 @@ void __cdecl CFactionProps::LoadFactionGoods(INIReader* reader)
             }
             else if (reader->IsValue("MarketGood"))
             {
-                // A MarketGood before a known faction is left out.
-                pub::GetGoodID(good, reader->GetValueString(0));
+                // A MarketGood before a known faction is left out, and so is an unknown good.
                 if (props == nullptr)
                 {
                     g_Fdump(FDUMP_ERROR,
                             "%s(%d) : *** ERROR: %s: [FactionGood] MarketGood %s comes before a "
                             "known faction line; the line is left out\n",
+                            __FILE__, __LINE__, reader->GetFileName(), reader->GetValueString(0));
+                    continue;
+                }
+                unsigned int good = 0;
+                if (pub::GetGoodID(good, reader->GetValueString(0)) != 0)
+                {
+                    g_Fdump(FDUMP_ERROR,
+                            "%s(%d) : *** ERROR: %s: [FactionGood] MarketGood %s does not exist; "
+                            "the line is left out\n",
                             __FILE__, __LINE__, reader->GetFileName(), reader->GetValueString(0));
                     continue;
                 }

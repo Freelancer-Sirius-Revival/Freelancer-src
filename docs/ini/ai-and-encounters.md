@@ -412,7 +412,7 @@ Read in [FactionProps.cpp](../../src/Game/Content/NPCs/FactionProps.cpp).
 | `affiliation` | string | group 0 | Reputation group nickname of the faction. Also fetches the group's short name for the name tables. Not validated against the groups. |
 | `scan_announce` | bool | true | |
 | `scan_chance` | float | 1.0 | |
-| `scan_for_cargo` | string good nickname, int level | - | Repeatable. Value 0 is a good (hashed to an archetype id), value 1 is `0`, `1` or `2` (anything else is stored as 0). An identical pair is not added twice. |
+| `scan_for_cargo` | string good nickname, int level | - | Repeatable. Value 0 is a good (hashed to an archetype id), value 1 is `0`, `1` or `2` (anything else is stored as 0). An identical pair is not added twice. A line with an unknown good is left out with an error line. |
 | `formation` | id, id | - | Repeatable map entry `CreateID(value 0) -> CreateID(value 1)`; a repeated key keeps its first value. |
 | `npc_ship` | id | - | Repeatable; an `[NPCShipArch]` nickname (section 6) the faction may fly. |
 | `msg_id_prefix` | string | empty | Name of the faction's voice lines. NPC messages that name the faction play the line with this name, and the short form appends `_short` (`[Comm] short_faction_suffix`). |
@@ -435,7 +435,7 @@ Read by `CFactionProps::LoadFactionGoods`.
 | Key | Type | Meaning |
 |---|---|---|
 | `faction` | string | Reputation group nickname. Selects the faction whose list is extended. `MarketGood` lines after a faction without a `[FactionProps]` entry are left out with an error line. |
-| `MarketGood` | string | Repeatable; good nickname (`GetGoodID`) appended to the faction's list. `faction` must precede it in the same section. |
+| `MarketGood` | string | Repeatable; good nickname (`GetGoodID`) appended to the faction's list. `faction` must precede it in the same section. An unknown good is left out with an error line. |
 
 ### 5.3 `missions\empathy.ini` - `[RepChangeEffects]`
 
