@@ -415,8 +415,8 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int direc
     }
 
     RefHandle<CRandEncParams> params;
-    CreateRandEncParamsByType(RAND_ENC_PARAMS_TL, &params.Pointer);
-    CRandEncTLParams* attack = static_cast<CRandEncTLParams*>(params.Pointer);
+    CreateRandEncParamsByType(RAND_ENC_PARAMS_TL, params.GetAddress());
+    CRandEncTLParams* attack = static_cast<CRandEncTLParams*>(params.Get());
     attack->System = this;
     attack->ControllerID = g_SpacePopControllerID;
     attack->TargetTradelane = ringID;

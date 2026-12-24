@@ -30,22 +30,22 @@ public:
     RefHandle() = default;
     // Adds a reference.
     explicit RefHandle(T* object)
-        : Pointer(object)
+        : m_Object(object)
     {
-        if (Pointer != nullptr)
-            Pointer->AddRef();
+        if (m_Object != nullptr)
+            m_Object->AddRef();
     }
     RefHandle(RefHandle const& other)
-        : RefHandle(other.Pointer)
+        : RefHandle(other.m_Object)
     {
     }
     RefHandle& operator=(RefHandle const& other)
     {
         // The other handle can hold the last reference to the object of this one.
-        T* const old = Pointer;
-        Pointer = other.Pointer;
-        if (Pointer != nullptr)
-            Pointer->AddRef();
+        T* const old = m_Object;
+        m_Object = other.m_Object;
+        if (m_Object != nullptr)
+            m_Object->AddRef();
         if (old != nullptr)
             old->Release();
         return *this;
@@ -56,26 +56,27 @@ public:
     void Adopt(T* object)
     {
         Reset();
-        Pointer = object;
+        m_Object = object;
     }
     void Reset()
     {
-        if (Pointer != nullptr)
-            Pointer->Release();
-        Pointer = nullptr;
+        if (m_Object != nullptr)
+            m_Object->Release();
+        m_Object = nullptr;
     }
     // For a function that stores a pointer whose reference this handle then owns.
     T** GetAddress()
     {
         Reset();
-        return &Pointer;
+        return &m_Object;
     }
 
-    T* Get() const { return Pointer; }
-    T* operator->() const { return Pointer; }
-    operator T*() const { return Pointer; }
+    T* Get() const { return m_Object; }
+    T* operator->() const { return m_Object; }
+    operator T*() const { return m_Object; }
 
-    T* Pointer = nullptr;
+private:
+    T* m_Object = nullptr;
 };
 
 // A new object. The handle takes over its first reference.

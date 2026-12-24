@@ -433,7 +433,7 @@ CargoPick const* __cdecl PickWeightedCargo(std::vector<CargoPick> const& picks)
 void __cdecl GenerateCargo(ContentNpcShipParams* params, std::vector<CargoPick>* out)
 {
     out->clear();
-    CGuideDesc* const desc = static_cast<CGuideDesc*>(params->GuideDesc.Pointer);
+    CGuideDesc* const desc = static_cast<CGuideDesc*>(params->GuideDesc.Get());
     unsigned int fromTargetID;
     unsigned int toTargetID;
     CContentBase* fromBase = nullptr;

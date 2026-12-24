@@ -1360,8 +1360,8 @@ void CMissionObject::RespawnMissionObjects(bool keepHitPoints)
         CContentNpcShip* npc = FindNpcByName(first.Nickname);
         if (npc == nullptr)
             continue;
-        if (first.Guide.Pointer != nullptr)
-            npc->SetGuide(first.Guide.Pointer, true, true);
+        if (first.Guide != nullptr)
+            npc->SetGuide(first.Guide, true, true);
         else
             npc->SetDirectives(&first.Directives, npc->GetPriority());
     }

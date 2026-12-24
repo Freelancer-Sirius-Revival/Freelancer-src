@@ -1275,7 +1275,7 @@ namespace
 void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
                                    ContentNpcShipParams* leader)
 {
-    CGuideDesc* desc = static_cast<CGuideDesc*>(leader->GuideDesc.Pointer);
+    CGuideDesc* desc = static_cast<CGuideDesc*>(leader->GuideDesc.Get());
     GuideTargets const targets =
         PickGuideTargets(system, plan, leader, desc->Type == GUIDE_TYPE_WANDER);
     desc->SetTargets(targets.Origin, targets.Destination,

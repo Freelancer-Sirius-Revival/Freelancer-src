@@ -498,7 +498,7 @@ void CMissionObject::SaveMission(FILE* file)
             name = ship.Nickname.Data;
             names.push_back(name);
 
-            SaveGuideOrDirectives(file, ship.Guide.Pointer, &ship.Directives);
+            SaveGuideOrDirectives(file, ship.Guide, &ship.Directives);
             std::fprintf(file, "\n[MsnShipSave]\n");
             std::fprintf(file, "nickname = %s\n", ship.Nickname.Data);
             std::fprintf(file, "npc = %u\n", ship.NpcID.ID);
@@ -876,8 +876,8 @@ void CMissionObject::LoadRandEncsSave(INIReader* reader)
                 paramsName = "SPParams";
                 populatorName = "SPPzr";
             }
-            if (paramsName == nullptr || !CreateRandEncParams(paramsName, &record.Params.Pointer) ||
-                !CreateRandEncPopulator(populatorName, &record.Populator.Pointer))
+            if (paramsName == nullptr || !CreateRandEncParams(paramsName, record.Params.GetAddress()) ||
+                !CreateRandEncPopulator(populatorName, record.Populator.GetAddress()))
             {
                 g_Fdump(FDUMP_WARNING,
                         "%s(%d) : *** WARNING: %s: [RandomEncounter] RandomMission cannot load "

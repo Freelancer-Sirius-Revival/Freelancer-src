@@ -802,7 +802,7 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const& placement, int count,
     ContentNpcShipParams& leader = blocks.front();
     GivePatrolGuide(&leader, &plan, &TargetZone->ZoneID);
 
-    SetLeaderGuideTargets(System, &static_cast<CGuideDesc*>(leader.GuideDesc.Pointer)->Plan,
+    SetLeaderGuideTargets(System, &static_cast<CGuideDesc*>(leader.GuideDesc.Get())->Plan,
                           &leader);
 
     PlaceFormationBlocks(&blocks, formation.FormationArch, placement);

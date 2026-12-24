@@ -843,7 +843,7 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
     BuildFormationBlocks(formation, blocks, zone, request->ControllerID);
     // The first ship leads the formation and has the guide. When the first ship line gives no
     // ship, nothing is spawned.
-    if (blocks->empty() || blocks->front().GuideDesc.Pointer == nullptr)
+    if (blocks->empty() || blocks->front().GuideDesc == nullptr)
     {
         blocks->clear();
         return;
@@ -862,7 +862,7 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
 
     // A leader with patrol_path follows the path it is placed on. Only the arrival "cruise" gives
     // one.
-    CGuideDescBase const* leaderDesc = blocks->front().GuideDesc.Pointer;
+    CGuideDescBase const* leaderDesc = blocks->front().GuideDesc;
     if (leaderDesc != nullptr && leaderDesc->Type == GUIDE_TYPE_PATROL_PATH && plan->Path == nullptr)
     {
         static std::set<unsigned int> s_ReportedPathlessEncounters;
@@ -882,7 +882,7 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
     SetLeaderGuideTargets(system, plan, &blocks->front());
     ContentNpcShipParams& leader = blocks->front();
     // BuildFormationBlocks gives the leader a CGuideDesc.
-    CGuideDesc* desc = static_cast<CGuideDesc*>(leader.GuideDesc.Pointer);
+    CGuideDesc* desc = static_cast<CGuideDesc*>(leader.GuideDesc.Get());
     if (desc != nullptr)
     {
         desc->Plan = *plan;
