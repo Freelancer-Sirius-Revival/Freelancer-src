@@ -85,7 +85,6 @@ namespace
     constexpr unsigned SELECTED_ROW_DRAW_LAYER = 2;
     // The smallest part of the cargo bar for the item under the cursor.
     constexpr float MIN_HOVERED_CARGO_FILL = 0.025f;
-    constexpr int SPECIAL_CLASSES_PER_RUN = 10;
 } // namespace
 
 namespace
@@ -98,7 +97,7 @@ namespace
     constexpr unsigned IDS_TIP_BAD_SELL_PRICE = 0x41b;       // "This is rated a bad sell price on this base."
     constexpr unsigned IDS_TIP_AVERAGE_SELL_PRICE = 0x41c;   // "This is rated an average sell price on this base."
 
-    // [Inventory] class_in_item_name: weapons and equipment show " (Class n)".
+    // [Inventory] class_in_item_name: item rows show the class text of the hp_type in brackets.
     bool s_ClassInItemName = true;
     // [Inventory] mount_toggle.
     bool s_MountToggle = true;
@@ -151,8 +150,8 @@ namespace
                            "string 1179 stays, its %d are shown as decimals."),
         DecompExtended::Bool("Inventory", "class_in_item_name", &s_ClassInItemName, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Weapon and equipment rows of the inventory and dealer lists add "
-                           "\" (Class n)\" to the item's name, n from its hardpoint type."),
+                           "Rows of the inventory and dealer lists add the class text of the "
+                           "item's hp_type (hardpoint_types.ini) in brackets to its name."),
         DecompExtended::Bool("Inventory", "mount_toggle", &s_MountToggle, true,
                            DecompExtended::SIDE_CLIENT,
                            "Rows of the inventory list have a toggle that mounts or unmounts the "
@@ -2232,20 +2231,6 @@ namespace
         "Interface\\NeuroNet\\Inventory\\INV_red_square.3db",
         "Interface\\NeuroNet\\Inventory\\INV_yellow_square.3db",
     };
-
-    // The class from 1 to 10 of a hardpoint type for guns, turrets and shields, 0 for the other
-    // types.
-    int NNHPTypeClassNumber(int hpType)
-    {
-        const unsigned index = (unsigned)(hpType - HP_TYPE_GUN_SPECIAL1);
-        if (index > HP_TYPE_FREIGHTER_SHIELD_SPECIAL10 - HP_TYPE_GUN_SPECIAL1)
-            return 0;
-        if (hpType == HP_TYPE_TORPEDO_SPECIAL2 || hpType == HP_TYPE_TORPEDO_SPECIAL1)
-            return 0;
-        if (hpType <= HP_TYPE_TURRET_SPECIAL10)
-            return (hpType - HP_TYPE_GUN_SPECIAL1) % SPECIAL_CLASSES_PER_RUN + 1;
-        return (hpType - HP_TYPE_FIGHTER_SHIELD_SPECIAL1) % SPECIAL_CLASSES_PER_RUN + 1;
-    }
 } // namespace
 
 void CNNInventory::SetItemName(unsigned row, unsigned archID, bool selected, bool transfer)
@@ -2261,25 +2246,16 @@ void CNNInventory::SetItemName(unsigned row, unsigned archID, bool selected, boo
         nameText->SetTextIDs(NO_TEXT);
     else
     {
-        // A gun that fits several classes shows the highest one.
-        int classNumber = 0;
-        if (s_ClassInItemName && (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT))
-        {
-            int hpType = (int)arch->GetHPType();
-            if (arch->GetClassType() == Archetype::A_CLASS_GUN)
-                hpType = (int)arch->GetBuiltInHPType();
-            classNumber = NNHPTypeClassNumber(hpType);
-        }
-        if (classNumber != 0)
+        // The ship dealer's combined list shows plain names, as in the original.
+        const int classIDs = s_ClassInItemName && m_Mode != NN_FILTER_ALL ? EquipmentClassIDs(*arch) : 0;
+        if (classIDs != 0)
         {
             GetIDsStringWWithRawFallback((unsigned)arch->IDsName, g_NNTextScratchB,
                                          g_NNTextScratchCapacity);
-            GetIDsStringWWithRawFallback(IDS_CLASS_OPEN, g_NNTextScratchA, g_NNTextScratchCapacity);
+            GetIDsStringWWithRawFallback((unsigned)classIDs, g_NNTextScratchA, g_NNTextScratchCapacity);
+            wcscat(g_NNTextScratchB, L" (");
             wcscat(g_NNTextScratchB, g_NNTextScratchA);
-            swprintf(g_NNTextScratchA, g_NNTextScratchCapacity, L"%d", classNumber);
-            wcscat(g_NNTextScratchB, g_NNTextScratchA);
-            GetIDsStringWWithRawFallback(IDS_CLASS_CLOSE, g_NNTextScratchA, g_NNTextScratchCapacity);
-            wcscat(g_NNTextScratchB, g_NNTextScratchA);
+            wcscat(g_NNTextScratchB, L")");
             nameText->SetText(g_NNTextScratchB);
             if (transfer)
                 m_TransferItemName->SetText(g_NNTextScratchB);

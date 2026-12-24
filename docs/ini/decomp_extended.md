@@ -595,7 +595,7 @@ Declared in [DealerEquipStats.cpp](../../src/Freelancer/Client/NeuroNet/Economy/
 | `equipment_stats` | bool | true | - | true, false | client | An item's infocard in the inventory and dealer windows lists the values of its archetype (damage, range, capacity, ...); false leaves them out. |
 | `extra_equipment_stats` | bool | true | - | true, false | client | With equipment_stats on, the infocards also list values of power plants, engines, scanners, tractor beams and armour; the original does not. Items with a non-breaking space in the name show n/a. The text is English in every language version. |
 | `cargo_space_decimals` | bool | false | - | true, false | client | The cargo bar's tooltip shows free and total cargo space with decimals (as 12.5) instead of cut to whole units; the text of string 1179 stays, its %d are shown as decimals. |
-| `class_in_item_name` | bool | true | - | true, false | client | Weapon and equipment rows of the inventory and dealer lists add " (Class n)" to the item's name, n from its hardpoint type. |
+| `class_in_item_name` | bool | true | - | true, false | client | Rows of the inventory and dealer lists add the class text of the item's hp_type (hardpoint_types.ini) in brackets to its name. |
 | `mount_toggle` | bool | true | - | true, false | client | Rows of the inventory list have a toggle that mounts or unmounts the item; false hides it. |
 
 ## `[JumpGate]`
