@@ -181,7 +181,7 @@ recipe: tools/harnesses/fl_probe/scenarios/modding_gun.ini
 
 | Line of the infocard | Calculation | Value |
 |---|---|---|
-| Gun/Missile Class | `hp_type` | 2 |
+| Class text without a value | class text of the `hp_type` in `hardpoint_types.ini` | - |
 | Hull Damage Per Shot | `hull_damage` | 60 |
 | Shield Damage Per Shot | `hull_damage` × 0.5 + `energy_damage` | 30 |
 | Range | `lifetime` × `muzzle_velocity` | 800 m |
