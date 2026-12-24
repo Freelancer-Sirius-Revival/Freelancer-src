@@ -1,5 +1,5 @@
-// The ship dealer of a base: up to three ships and the player's own. The selected one is shown in
-// 3D with its data.
+// The ship dealer of a base: a list of the ships that it sells and the player's own. The selected
+// one is shown in 3D with its data.
 //
 // Retail: freelancer.exe, class NN_ShipTrader.
 
@@ -17,6 +17,7 @@
 struct CGoodInfo;
 class CRichTextWin;
 class CShipViewControl;
+class CUIScroll;
 
 enum ShipOfferStatus
 {
@@ -65,18 +66,21 @@ public:
 
     bool OnEvent(unsigned msgID) override;
 
-    // row can be CURRENT_SHIP_ROW.
-    void SelectRow(int row);
-    // Tests rank and reputation again and sorts the rows. The selected ship stays selected.
+    // An index into m_Offers or CURRENT_SHIP.
+    void SelectShip(int index);
+    // Tests rank and reputation again and sorts the ships. The selected ship stays selected.
     void RefreshRows();
 
 private:
-    static const int MAX_SHIP_ROWS = 3;
-    static const int CURRENT_SHIP_ROW = -2;
+    // The visible part of the list.
+    static const int SHIP_ROWS = 4;
+    static const int CURRENT_SHIP = -2;
+    static const int NO_SHIP = -1;
     static const int NO_ROW = -1;
 
     CWinControl* m_CancelButton;
-    ShipRow m_Rows[MAX_SHIP_ROWS];      // one for each entry of m_Offers
+    ShipRow m_Rows[SHIP_ROWS];          // only the first GetRowCount() have controls
+    CUIScroll* m_Scroll;                // hidden when every ship has a row
     CShipViewControl* m_ShipView;
     CRichTextWin* m_InfoFacts;
     CRichTextWin* m_InfoStats;
@@ -91,8 +95,9 @@ private:
     CWinControl* m_WelcomeHelp;
     CWinControl* m_ErrorHelp;
     int m_PlayerWorth;                  // credits and the value of ship and loadout
-    std::vector<ShipOffer> m_Offers;    // at most MAX_SHIP_ROWS
-    int m_Selected;                     // can be CURRENT_SHIP_ROW
+    std::vector<ShipOffer> m_Offers;    // every ship of the market, in the order of the list
+    int m_FirstRow;                     // the entry of m_Offers in row 0
+    int m_Selected;                     // an index into m_Offers, CURRENT_SHIP or NO_SHIP
     int m_HoveredRow;
     ListRow m_CurrentShipRow;           // without controls when the player has no ship
     CWinControl* m_CurrentShipMesh;
@@ -102,11 +107,15 @@ private:
     unsigned m_ReputationRevision;      // at the latest RefreshRows
 
 private:
-    void CreateShipRow(int index, const ShipOffer& offer);
+    // scrollShift moves the row to the left.
+    void CreateShipRow(int index, float scrollShift);
     void CreateCurrentShipControls();
     void CreatePreviewControls();
     void CreateWelcomeControls();
     void CloseWindow();
+    int GetRowCount() const;
+    // Fills the rows with the ships from m_FirstRow on.
+    void ShowRows();
     static void ShowOffer(ShipRow& row, const ShipOffer& offer);
     // The row of a frame, NO_ROW for another control and for a row whose ship is unknown.
     int FindRow(const CWinControl* sender) const;
@@ -115,8 +124,9 @@ private:
     bool OnDoubleClick(const CWinControl* sender);
     // Both frames of a row are highlighted together.
     void HighlightRowOf(const CWinControl* sender, bool highlighted);
-    // Sets m_Selected and lights its frames.
-    void MarkSelectedRow(int row);
+    // NO_ROW while the selected ship is scrolled out of view.
+    int GetSelectedRow() const;
+    void LightSelectedRow();
     void ShowInfoPanes(int factsIDs, int statsIDs, int valuesIDs);
     void UpdateBuyControls();
 
