@@ -51,6 +51,9 @@ namespace Archetype
         // "fuse, start offset, hit point threshold"
         GroupFuse ReadGroupFuse(INIReader& reader);
 
+        // The same type by the id of its name. HP_TYPE_NONE for an unknown one.
+        HPAttachmentType HPTypeFromID(unsigned nicknameID);
+
         // Reads the "loot_appearance" key. False for any other key.
         bool ReadLootAppearance(INIReader& reader, CEquipmentArchetype*& out);
 

@@ -210,7 +210,6 @@ The lines are without the time and the source file at their start.
 | Wrong `base` in the offer | Not for sale | `base name Li01_1_Base is unknown in market data file ..\DATA\equipment\mod_gun_market.ini` |
 | Wrong nickname in `MarketGood`, no `goods` line, or `markets` above `goods` | Not for sale | `..\DATA\equipment\mod_gun_market.ini: [BaseGood] 0xa7303e0d (Li01_01_Base) names MarketGood mod_gun1, which does not exist; the line is left out` |
 | No `ids_name` in the gun | The dealer does not list the gun | `..\DATA\equipment\mod_gun_market.ini: [BaseGood] 0xa7303e0d (Li01_01_Base) names MarketGood mod_gun01, whose equipment has no ids_name; the dealer does not list it` |
-| Wrong name in `hp_type` | As without `hp_type` | `..\DATA\equipment\mod_gun_equip.ini: [Gun] 0xa4506c41 (mod_gun01) names hp_type hp_gun_special2, which does not exist; the gun fits only hp_gun hardpoints` |
 | No `refire_delay` | The gun fires a shot in each frame until the energy is used up. | `..\DATA\equipment\mod_gun_equip.ini: [Gun] 0xa4506c41 (mod_gun01) has no refire_delay above 0; it fires a shot in each frame` |
 | Wrong `projectile_archetype` | The dealer does not list the gun | `[Gun] 0xa4506c41 names projectile_archetype 0x985ba544, which does not exist; the gun fits no hardpoint` |
 | `projectile_archetype` names other equipment | The dealer does not list the gun | `projectile_archetype of launcher 0xa4506c41 (mod_gun01) names 0xa4506c41 (mod_gun01), which is no projectile of this launcher; the launcher has no projectile` |
@@ -229,7 +228,7 @@ A number such as `0xa4506c41` is the ID that the game calculates from a nickname
 | No `markets` line in `freelancer.ini` | Not for sale |
 | No `DLL` line, or wrong text numbers | No name and no infocard, or the texts of other items |
 | Class too high for the player's ship | The dealer does not list the gun |
-| No `hp_type` | The gun fits only `hp_gun` hardpoints. The name and the infocard show no class. |
+| No `hp_type`, or a wrong name in it | The gun fits only `hp_gun` hardpoints. The name and the infocard show no class. |
 | `power_usage` above the capacity of the power plant | The gun does not fire |
 
 The economy guide lists [more mistakes in offers](#/guide/economy-and-dealers?section=mistakes-that-remove-or-change-an-offer).

@@ -803,7 +803,7 @@ namespace
         case EQUIP_VAL_MUNITION_KIND:
             if (ammo->CruiseDisruptor)
                 outVal.IntValue = MUNITION_KIND_CRUISE_DISRUPTOR;
-            else if (ammo->HPType == HP_TYPE_TORPEDO)
+            else if (ammo->GetBuiltInHPType() == HP_TYPE_TORPEDO)
                 outVal.IntValue = MUNITION_KIND_TORPEDO;
             else
                 outVal.IntValue = ammo->Seeker != 0 ? MUNITION_KIND_SEEKER : MUNITION_KIND_PLAIN;

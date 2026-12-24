@@ -24,11 +24,18 @@ namespace Archetype
         virtual CCargoPodArchetype* GetPodAppearance() const;  // retail: get_pod_appearance
         virtual bool IsAttached() const;  // retail: is_attached
 
+        // The HPAttachmentType with the name of HPType, HP_TYPE_NONE without one. Not in
+        // the original.
+        HPAttachmentType GetBuiltInHPType() const;
+
         float Volume;
         bool UseCount;
         int UnitsPerContainer;
         IDString TractoredExplosion;
         bool Lootable;
+        // hp_type, a name of HardpointTypeFind, empty without one. Classes that mount on no hardpoint
+        // ignore it. The original reads the key only for shield generators and munitions.
+        IDString HPType;
     };
 
     // A loot crate.
@@ -141,7 +148,6 @@ namespace Archetype
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
-        unsigned HPType;              // hp_type
         IDString ShieldType;
         float RegenerationRate;
         float MaxCapacity;
@@ -175,6 +181,7 @@ namespace Archetype
         virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
 
+        // Only the kind of the gun: gun, turret or torpedo. Its hardpoint type is HPType.
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
         float GetMunitionRange() const;  // retail: get_munition_range
@@ -189,9 +196,6 @@ namespace Archetype
         bool AzimuthValid;
         bool ElevationValid;
         bool AutoTurret;
-        // The hp_type of the gun, HP_TYPE_NONE without one. The original keeps the list from
-        // hp_gun_type here. GetHPType() returns only the kind: gun, turret or torpedo.
-        HPAttachmentType HPGunType;
         mutable bool RangeCached;
         mutable float CachedMunitionRange;      // the result of GetMunitionRange()
     };
@@ -430,7 +434,6 @@ namespace Archetype
         float SeekerFovCos;               // the cosine of seeker_fov_deg
         float MaxAngularVelocity;
         float DetonationDistSq;           // the square of detonation_dist
-        unsigned HPType;                  // hp_type
         bool CruiseDisruptor;
 
     protected:

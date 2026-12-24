@@ -941,7 +941,7 @@ const char* CShipViewControl::FindHardpointForGood(TradeGoodID goodID, bool firs
 
         const bool weaponMatch =
             hpClass == HP_TYPE_GUN && weapon != nullptr &&
-            type == (int)static_cast<const Archetype::CGunArchetype*>(weapon)->HPGunType;
+            type == (int)weapon->GetBuiltInHPType();
 
         if (type != hpClass && !weaponMatch)
             continue;

@@ -35,7 +35,7 @@ Launcher keys plus:
 | `muzzle_cone` | float, degrees | `MUZZLE_CONE_ANGLE` | Not in the original. The gun's own [`MUZZLE_CONE_ANGLE`](goods-loadouts-constants.md): largest angle between the first barrel and the aim point at which the gun fires. Without the line, or with a negative value, `[Constants] MUZZLE_CONE_ANGLE` applies. 180 allows every direction. 0 is a value of its own and does not fall back to `MUZZLE_CONE_ANGLE`; rounding then decides whether a shot straight ahead is allowed. `inherit` copies the value. See [firing angle](../deviations.md#weapons-equipment-and-objects). |
 | `gun_azimuth` | float `[0]` min, float `[1]` max, degrees | 0, 0 | No effect. The joints of the gun's model limit its movement. |
 | `gun_elevation` | float `[0]` min, float `[1]` max, degrees | 0, 0 | No effect. The joints of the gun's model limit its movement. |
-| `hp_type` | hardpoint-type name (`str[0]`) | none | The one hardpoint type that the gun fits. An unknown name is ignored and logged. Without the line the gun fits only `hp_gun` hardpoints. Original reads a list of types from `hp_gun_type`, which is no longer read. |
+| `hp_type` | id | none | The hardpoint type the gun fits, a key of every [equipment class](archetypes-and-equipment.md). Without the line the gun fits only `hp_gun` hardpoints. Hardpoints are checked only when the player mounts equipment, not for loadouts. |
 
 `CGunArchetype::GetHPType` returns `hp_turret` when `auto_turret = true`, none when `projectile_archetype` is empty or names no record (logged once per gun), and otherwise the `hp_type` of the referenced `Munition`.
 
@@ -76,7 +76,7 @@ Munitions accept the shared projectile keys. Their default object type is `BULLE
 | `seeker_fov_deg` | float, degrees | 0 | A guided munition follows its target only while the angle between its nose and the target is at most this value. |
 | `max_angular_velocity` | float | 100.0 | Highest turn rate of a guided munition in radians per second. |
 | `detonation_dist` | float | 0.0 | Distance in metres at which the guided munition detonates near an object. Its owner does not count during `owner_safe_time`. `0`: no proximity fuse. |
-| `hp_type` | hardpoint-type name (`str[0]`) | `hp_gun` (4) | Hardpoint type of a gun that fires this munition, unless the gun has `auto_turret`. An unknown name counts as `hp_gun` and is logged. |
+| `hp_type` | id | none, counts as `hp_gun` | Kind of the munition: `hp_torpedo` marks a torpedo. An unknown name also counts as `hp_gun`. A key of every [equipment class](archetypes-and-equipment.md). |
 | `cruise_disruptor` | bool | false | `true`: every ship that the explosion of this guided munition damages drops out of cruise. `[EngineEquipConsts] CRUISE_DISRUPT_TIME` then starts for that ship. |
 
 Example (synthetic):

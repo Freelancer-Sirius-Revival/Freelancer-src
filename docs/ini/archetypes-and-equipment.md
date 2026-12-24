@@ -97,6 +97,7 @@ Added by the base class of all 25 equipment kinds ([ArchetypeEquipment.cpp](../.
 | `volume` | float | 0.0 | Cargo space of one unit. Volume of all items in the cargo hold must fit into `hold_size` of the ship. |
 | `tractored_explosion` | id | 0 | `[Explosion]` that is played when a tractor beam pulls in a loot crate of this archetype. Without it the crate disappears without an explosion. |
 | `lootable` | bool | true | `false`: item leaves no loot when its ship is destroyed or it is shot off, and the player cannot jettison it. Part that is shot off then floats away as debris. |
+| `hp_type` | id | none | The one hardpoint type of the item, a name from `hardpoint_types.ini` ([world-data.md](world-data.md#13-hardpoint-types-data-hardpoint_types)). The original reads the key only for `[ShieldGenerator]` and `[Munition]`; its lists `hp_gun_type` and `hp_shield_type` are no longer read. So far the game uses it for guns, shield generators and munitions, by the [built-in types](archetypes-weapons.md#hardpoint-type-names). The other classes only store it. An unknown name counts as `hp_elite_shield_generator` for a shield generator, as in the original, and as no type for the others. |
 
 ## Attached equipment keys (`CAttachedEquipmentArchetype::Read`)
 
@@ -192,7 +193,6 @@ linear_drag = 0.4
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `hp_type` | hardpoint-type name (`str[0]`) | none | The one hardpoint type on which the generator can be mounted, a name of the table in [archetypes-weapons.md](archetypes-weapons.md#hardpoint-type-names). The list in `hp_shield_type` of the original is no longer read. **Unknown name gives value 7 (`hp_elite_shield_generator`)** and logs an error. |
 | `shield_type` | id | 0 | Shield type. It decides how much damage each weapon type does to the shield, according to its `shield_mod` entries in `WeaponModDB.ini`. Without an entry the factor is 1.0. If a shield has several generators, the average of their factors counts. |
 | `regeneration_rate` | float | 0.0 | Hit points per second that the shield regains while it is not full and the ship has enough power. |
 | `max_capacity` | float | 0.0 | Hit points that this generator adds to the maximum of its shield. Values of all generators of one shield add up. |
