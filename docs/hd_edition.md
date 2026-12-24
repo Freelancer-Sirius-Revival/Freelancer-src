@@ -138,7 +138,7 @@ These features are always active. [Built-in changes](deviations.md#built-in-clie
 | Textures, models, effects, interface art, icons, music | The decomp contains no art of the mod. |
 | Data fixes (Jason's Freelancer Patch 1.25, the unofficial 1.4 patch, SDK/QuickFix, the mod's own) | The decomp contains no game data. |
 | Advanced Widescreen HUD | It has its own art and closed DLLs. |
-| FLHook and its server plugins | The compiled files are built for the original programs and do not load into the decomp's server. A port is in [plugins/flhook](../plugins/flhook/README.md), with all 15 plugins of the mod. It is on by default (`[Plugins] server = flhook`). |
+| The mod's compiled files of FLHook and its server plugins | They are built for the original programs. The decomp has a [port](../plugins/flhook/README.md) with all 15 plugins of the mod, on by default (`[Plugins] server = flhook`). |
 | MP Rep | It changes the progress of every player of a server. |
 | [flplusplus THN player](https://github.com/FLHDE/flplusplus/blob/master/flplusplus/src/thnplayer.cpp) | A developer tool that shows single scenes. |
 | FLSharp: button text while multiplayer menus slide out | A text control cannot remove a label that is already drawn. |

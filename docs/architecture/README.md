@@ -11,7 +11,7 @@ Each guide is a Markdown file `docs/architecture/<slug>.md` with YAML front matt
 ```yaml
 ---
 title: Engine equipment and cruise state
-summary: How CEEngine attaches to a ship, registers as a physics controller, and drives normal and cruise thrust.
+summary: How CEEngine attaches to a ship, registers as a physics controller, and applies normal and cruise thrust.
 tags: [Ships, Equipment, Physics]
 audience:
   - contributors

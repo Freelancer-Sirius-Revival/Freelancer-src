@@ -26,7 +26,7 @@ The option names of `PerfOptions.ini` are case-sensitive. On this page a *number
 
 The key map is two files with the same format: the base map `interface\KeyMap.ini` (shipped, defines every command and its default keys) and the user map `UserKeyMap.ini` (written by the in-game Key page, replaces the key bindings of the base map). Sources: [KeyMap.cpp](../../src/Freelancer/Client/Interface/KeyMap.cpp), constants in [KeyMap.h](../../src/Freelancer/Client/Interface/KeyMap.h), name table [KeyMapNicknames.inc](../../src/Freelancer/Client/Interface/KeyMapNicknames.inc).
 
-Loading order: on the first request for an accelerator group the base map is loaded with `fatal = true` (a missing base map is a fatal error, the only reader in the client that passes `fatal = true`), then the user map is loaded on top of it. Group names requested by the code: `IDR_ALWAYS_PRESENT`, `IDR_COCKPIT`, `IDR_SPACE` (string literals in `Main.cpp`, `GameCam.cpp`, `SpaceApp.cpp`).
+Loading order: on the first request for an accelerator group the base map is loaded with `fatal = true` (a missing base map is a fatal error), then the user map is loaded on top of it. Group names requested by the code: `IDR_ALWAYS_PRESENT`, `IDR_COCKPIT`, `IDR_SPACE` (string literals in `Main.cpp`, `GameCam.cpp`, `SpaceApp.cpp`).
 
 ### 1.1 Header line
 
@@ -47,7 +47,7 @@ Read by `ParseKeyCmdSection`.
 | `ids_name` | number -> int | `0` | String-resource id of the command's label on the Key page. `0` = no label (the row then shows an empty caption). Not validated. |
 | `ids_info` | number -> int | `0` | String-resource id of the help text. Not validated. |
 | `state` | comma list of words | `keydown` | Which key events trigger the command. Words (case-insensitive): `keydown`, `keyup`, `repeat`, `shift_ignore`. They are OR-ed together; unknown words add nothing; an empty value or a result of zero means `keydown`. `repeat` is required for auto-repeat key-downs to fire; `shift_ignore` makes the command match whatever modifier keys are held. |
-| `key` | **repeated**; see key syntax below | none | Adds one binding to the command, in file order. Bindings that fail to parse are skipped silently. A command can hold any number of bindings from a file; the in-game Key page shows the first two (primary and alternate) and refuses to add a third. |
+| `key` | **repeated**; see key syntax below | none | Adds one binding to the command, in file order. Bindings that fail to parse are skipped without a message. A command can hold any number of bindings from a file; the in-game Key page shows the first two (primary and alternate) and does not add a third. |
 
 Commands with the same nickname may appear several times; lookups by nickname use the **first** one.
 
@@ -140,7 +140,7 @@ nickname = USER_PAUSE
 key = 19
 ```
 
-Only commands that still have at least one binding are written, and `key` is always written as a decimal code with an optional `,SHIFT`, `,CONTROL` or `,ALT` suffix. When the game reads the file back (`LoadUserKeyMapINI`):
+Only commands with at least one binding are written, and `key` is always written as a decimal code with an optional `,SHIFT`, `,CONTROL` or `,ALT` suffix. When the game reads the file back (`LoadUserKeyMapINI`):
 
 | Key | Type | Meaning |
 |---|---|---|
@@ -168,7 +168,7 @@ Read by `CNNPreferences::LoadKeyList`: the three row lists are cleared, then the
 | `[Group]` | `group_num` | int | `-1` | Group slot the following rows belong to. The group captions have the slots `0 ... 2` (rows of a group outside this range are left out). Group `1` gets a fixed caption row first. |
 | `[Group]` | `name` | int | none | String-resource id of the group's tab caption, stored in the slot given by `group_num` (so `group_num` must come first; a `name` before it, or with a group number outside `0 ... 2`, is ignored). |
 | `[Key]` (repeated, one row each) | `id` | string | `-1` | A `[KeyCmd]` nickname from the key map, or the text `-1` for an empty spacer row. A name not found in the key map leaves the row empty. The row is added to the group set by the most recent `[Group]`. |
-| `[Key]` | `name` | int | none | Read and discarded (the label comes from the key map's `ids_name`). |
+| `[Key]` | `name` | int | none | Read and discarded (the label is the key map's `ids_name`). |
 
 Rows are only added when the group number is `0 ... 3`. The row of the command with internal id `0x14` (`USER_PAUSE`) is shown non-editable when it has a label (see `AddKeyRow`).
 
@@ -202,7 +202,7 @@ A line with a **single** parameter is a section header row (caption only). Param
 
 ## 3. `PerfOptions.ini` (user directory)
 
-Stores the player's graphics, sound and gameplay-comfort settings. Read once at engine start (`LoadPerfOptions`, [PerfOptions.cpp](../../src/Freelancer/Client/Core/PerfOptions.cpp), called from [EngineInit.cpp](../../src/Freelancer/Client/Core/EngineInit.cpp)) and rewritten by `SavePerfOptions` at startup and whenever the Options screen is left or confirmed. Path: `<user directory>\PerfOptions.ini`.
+Stores the player's graphics, sound and gameplay settings. Read once at engine start (`LoadPerfOptions`, [PerfOptions.cpp](../../src/Freelancer/Client/Core/PerfOptions.cpp), called from [EngineInit.cpp](../../src/Freelancer/Client/Core/EngineInit.cpp)) and rewritten by `SavePerfOptions` at startup and whenever the Options screen is left or confirmed. Path: `<user directory>\PerfOptions.ini`.
 
 If any of these checks fail, the client discards the entire file and recalculates defaults from `optlist.ini` and the hardware probe.
 
@@ -250,7 +250,7 @@ The defaults of `[Display]` are the values `InitializeEngine` sets before loadin
 
 ### 3.2 Performance option keys
 
-The `IDS` column is the string-resource id that `optlist.ini` rows use to refer to the option (`0` = no Options-screen row). "Applied by" describes what the value does as implemented; the registry is [PerfOptions.cpp](../../src/Freelancer/Client/Core/PerfOptions.cpp). Written back only for options that have been applied at least once; written with two decimals (`name = 0.50`).
+The `IDS` column is the string-resource id that `optlist.ini` rows use to refer to the option (`0` = no Options-screen row). The options are registered in [PerfOptions.cpp](../../src/Freelancer/Client/Core/PerfOptions.cpp). The client writes back only options that have been applied at least once, with two decimals (`name = 0.50`).
 
 | Key | IDS | Applied by / meaning |
 |---|---|---|
@@ -287,9 +287,9 @@ The `IDS` column is the string-resource id that `optlist.ini` rows use to refer 
 | `enable_rollover` | 0x579 | Rollover help is shown when `v >= 0.999` (default on) ([NNRolloverControl.cpp](../../src/Freelancer/Client/Interface/Controls/NNRolloverControl.cpp)) |
 | `cockpit` | 0x5da | `v > 0.999` draws the cockpit mesh in the first-person view and adds head lag and roll ([FirstPersonCamera.cpp](../../src/Freelancer/Client/Space/Cameras/FirstPersonCamera.cpp)) |
 | `USE_DYNAMIC_COMM_HEAD` | 0x631 | `v > 0` shows the animated speaker head in the comm window ([HUDComm.cpp](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp)) |
-| `DIFFICULTY_SCALE` | 0x57f | Stored (difficulty slot 6). The Options row is a four-step selector, `step * 0.5`: 0 "God Mode" (0.0), 1 "Easy" (0.5), 2 "Average" (1.0), 3 "Hard" (1.5). The stock screen never shows the row: a page shows rows 0..13 of its section and this row is index 18 of `[Video]`. In single player the value is sent to the server after login (`ReqDifficultyScale`), which clamps it to `0 ... 2` and multiplies by it the damage the player's own ship takes (hull, equipment, shield, collision groups, energy drain: five readers in Server.dll); damage dealt by the player, NPC behaviour, loot and rewards are not affected. Multiplayer sends nothing |
+| `DIFFICULTY_SCALE` | 0x57f | Stored (difficulty slot 6). The Options row is a four-step selector, `step * 0.5`: 0 "God Mode" (0.0), 1 "Easy" (0.5), 2 "Average" (1.0), 3 "Hard" (1.5). The stock screen never shows the row: a page shows rows 0..13 of its section and this row is index 18 of `[Video]`. In single player the value is sent to the server after login (`ReqDifficultyScale`), which clamps it to `0 ... 2` and multiplies by it the damage the player's own ship takes (hull, equipment, shield, collision groups, energy drain); damage dealt by the player, NPC behaviour, loot and rewards are not affected. Multiplayer sends nothing |
 | `autohide_maneuver_bar` | 0x613 | `v > 0.999` draws the maneuver bar only while the mouse is over its frame or tab ([HUD_Maneuvers.cpp](../../src/Freelancer/Client/Space/HUD/HUD_Maneuvers.cpp)) |
-| `max_submitted_sounds` | 0x687 | Voice budget `int(v * 100 + 0.5)`. The `optlist.ini` default (32) is not what a first run ends with: the row carries a preset range `0,100`, so the final graphics preset sets it to the probe level times 100 (100 voices on a top machine). The mixer clamps the budget to `8 ... 0x80` |
+| `max_submitted_sounds` | 0x687 | Voice budget `int(v * 100 + 0.5)`. The `optlist.ini` default (32) has no effect on a first run: the row has the preset range `0,100`, so the graphics preset sets the option to the probe level (100 voices at level 1.0). The mixer clamps the budget to `8 ... 0x80` |
 
 ### 3.3 First-run seeding
 
@@ -307,7 +307,7 @@ Later runs load these saved values directly. *Defaults* restores cockpit and tra
 
 ## 4. `Freelancer.ini` client keys
 
-[freelancer.ini](freelancer-ini.md) describes the keys, those that the client reads included. The client opens the file in the current directory; no command-line switch changes the path ([Config.cpp](../../src/Freelancer/Client/Core/Config.cpp)). If `CLoginMgr::LoadConfig` cannot read it, all defaults stay without a message.
+[freelancer.ini](freelancer-ini.md) describes the keys. The client opens the file in the current directory; no command-line switch changes the path ([Config.cpp](../../src/Freelancer/Client/Core/Config.cpp)). If `CLoginMgr::LoadConfig` cannot read it, all defaults stay without a message.
 
 ---
 
@@ -323,7 +323,7 @@ Later runs load these saved values directly. *Defaults* restores cockpit and tra
 | `font` | string (<=127 chars) | empty | GDI face name. |
 | `fixed_height` | number | `0.0` | Font height as a fraction of the screen height ([FontImp.h](../../src/Freelancer/Client/Common/Fonts/FontImp.h)). The font is created non-bold, non-italic, non-underlined. Not validated. |
 
-A font that cannot be created logs `failed to create FONT font <nickname>` and is skipped from the count; loading continues.
+A font that cannot be created logs `failed to create FONT font <nickname>` and is not counted; loading continues.
 
 ### 5.2 Rich fonts file
 
@@ -333,7 +333,7 @@ A font that cannot be created logs `failed to create FONT font <nickname>` and i
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `font` (repeated) | int, string, int | none | `font = <index>, <face name>, <size>`. Index `0 ... 31` is accepted; larger indices are silently ignored. Size is an integer. Always non-bold, non-italic, non-underlined. |
+| `font` (repeated) | int, string, int | none | `font = <index>, <face name>, <size>`. Index `0 ... 31` is accepted; larger indices are ignored without a message. Size is an integer. Always non-bold, non-italic, non-underlined. |
 
 `[Style]` (repeated; one text style per section; the style is registered at the end of the section):
 
@@ -353,7 +353,7 @@ A font that cannot be created logs `failed to create FONT font <nickname>` and i
 
 ## 6. Mouse cursors: `mouse.ini`
 
-Fixed name `mouse.ini`, relative to Data. The same file is loaded twice: as a shape database (`[Texture]`/`[Shape]` sections, see [client-audio-misc.md](client-audio-misc.md#5-shape-databases-texture-and-shape)) and by `LoadCursors` ([Mouse.cpp](../../src/Freelancer/Client/Common/Mouse.cpp)) for the `[Cursor]` sections. At most **20** cursors are kept; further `[Cursor]` sections are parsed but not stored. Cursor names are looked up case-insensitively; the code asks for `DEFAULT` (the cursor most recently set as default), `Arrow`, `Cross`, `Stretch`, `fire`, `fire_friendly`, `fire_neutral`, `friendly`, `hostile`, `neutral`. A cursor that does not exist logs `missing cursor`.
+Fixed name `mouse.ini`, relative to Data. The same file is loaded twice: as a shape database (`[Texture]`/`[Shape]` sections, see [client-audio-misc.md](client-audio-misc.md#5-shape-databases-texture-and-shape)) and by `LoadCursors` ([Mouse.cpp](../../src/Freelancer/Client/Common/Mouse.cpp)) for the `[Cursor]` sections. At most **20** cursors are kept; further `[Cursor]` sections are parsed but not stored. Cursor names are looked up case-insensitively; the code looks up `DEFAULT` (the cursor most recently set as default), `Arrow`, `Cross`, `Stretch`, `fire`, `fire_friendly`, `fire_neutral`, `friendly`, `hostile`, `neutral`. A cursor that does not exist logs `missing cursor`.
 
 `[Cursor]` (repeated). Keys that come **before** `nickname` in a section are skipped, and a section without `nickname` is dropped, so write `nickname` first.
 
@@ -395,7 +395,7 @@ An unknown section name logs `Unknown camera type?` and the section is skipped. 
 | `znear` | number | `3` (game cameras), `0.1` (`[WinCamera]`) | Distance in metres from the camera to the near clipping plane. Geometry closer than this is not drawn. The cockpit mesh is drawn with its own near plane of `0.05` m. |
 | `zfar` | number | `250000` (game cameras), `1000` (`[WinCamera]`) | Distance in metres from the camera to the far clipping plane. In the game cameras the space scene draw replaces it every frame with the draw range + 1,000 m, so the value has no visible effect there. |
 
-Not validated. The game cameras (`CockpitCamera`, `ThirdPersonCamera`, `TurretCamera`, `RearViewCamera`, `DeathCamera`) additionally remember the field of view set by `fovx`/`fovy` as their resting angle ([GameCam.cpp](../../src/Freelancer/Client/Space/Cameras/GameCam.cpp)).
+Not validated. The game cameras (`CockpitCamera`, `ThirdPersonCamera`, `TurretCamera`, `RearViewCamera`, `DeathCamera`) also store the field of view set by `fovx`/`fovy` as their resting angle ([GameCam.cpp](../../src/Freelancer/Client/Space/Cameras/GameCam.cpp)).
 
 ### 7.2 Cockpit files
 

@@ -101,11 +101,9 @@ For an administrator the server sends a LAUNCH packet without a launch object. A
 
 An original server does not know the command and handles the line as a private message to the console: it sends the line back to the sender alone as chat text, and the ship stays. An administrator who plays with an original client can type the same command on a decomp server, because an original client handles the LAUNCH packet in the same way.
 
-The scenario `tools/harnesses/fl_probe/scenarios/mp_admin_teleport.ini` tests both cases on a decomp server.
-
 ### Zone outlines on the system map: `nav_map_zone_outlines`
 
-The [[CNNNavMap]] constructor stores the switch to `m_DrawZoneOutlines`; the original stores 0. While the flag is set, [[CNNNavMap::DrawZoneOutlines]] draws every zone of the current system as a thin red outline: spheres and ellipsoids as 16-point rings, boxes as their top rectangle, cylinders as the rectangle through their axis. Ring and mesh zones have no outline. The outlines include population zones, asteroid field exclusion zones, mission zones and trade lane zones, so they show zone extents that the stock map hides, and a system with many zones gets many lines.
+The [[CNNNavMap]] constructor stores the switch to `m_DrawZoneOutlines`; the original stores 0. While the flag is set, [[CNNNavMap::DrawZoneOutlines]] draws every zone of the current system as a thin red outline: spheres and ellipsoids as 16-point rings, boxes as their top rectangle, cylinders as the rectangle through their axis. Ring and mesh zones have no outline. The outlines include population zones, asteroid field exclusion zones, mission zones and trade lane zones, so they show zone extents that the stock map hides.
 
 :::media media/dormant-features/zone_outlines_pair.png
 caption: New York system map. Left, stock: trade lanes and known bases. Right, with nav_map_zone_outlines: population, asteroid field, exclusion and trade lane zones as red outlines.
@@ -145,7 +143,7 @@ In a windowed single-player game, the client pauses the simulation while the win
 
 Multiplayer keeps simulating while inactive also in the original, and its picture pauses unless `[Display] draw_when_inactive` of `decomp_extended.ini` is set. That key has the effect of `run_when_inactive` for every windowed game, multiplayer included.
 
-The client decides whether to draw when the window loses focus and keeps that decision until the focus changes again. A window deactivated in the menus, where the session still counts as single player, therefore keeps drawing after a multiplayer connection started before the deactivation completes. While the display device is lost during inactivity, for example because the workstation is locked, the client ticks at about 1 fps until the device returns.
+The client tests these settings only when the window loses or gains focus. With `run_when_inactive`, a window that is deactivated in the menus while a multiplayer connection starts therefore keeps drawing after the connection completes, because the session still counts as single player in the menus. While the display device is lost during inactivity, for example because the workstation is locked, the client ticks at about 1 fps until the device returns.
 
 ### Traffic panes in the server window: `server_traffic_panes`
 
@@ -186,7 +184,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_option_like_petal.ini
 
 [[CClientShipGameobj::Update]] latches `DISABLE_COLLIDE` at its first call for the player's ship and switches the ship's collisions only when the value changes after that, so in the original a value set at startup has no effect. While the option is not 0, the decomp also switches off the collisions of the player's current ship and its attachments in every update in which they are on, so the setting also holds after a recharged shield, a launch, a trade lane exit, a respawn and a ship replacement.
 
-Without a physics collision entry, the ship has no collisions and no local ray hits, and the client skips the atmosphere and corona checks and reports no collision damage. Single player runs the whole simulation on the client. In multiplayer the server and the other clients continue their own checks. The effect on explosion damage is not verified.
+Without a physics collision entry, the ship has no collisions and no local ray hits, and the client skips the atmosphere and corona checks and reports no collision damage. Single player runs the whole simulation on the client. In multiplayer the server and the other clients continue their own checks.
 
 ## Features reached by data edits and launch options
 

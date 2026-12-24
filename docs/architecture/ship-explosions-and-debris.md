@@ -131,7 +131,7 @@ symbols: [CSrvEqObj::LightFuse, CSrvEqObj::Destroy]
 recipe: tools/harnesses/fl_probe/scenarios/scene_explosion_cruiser.ini
 :::
 
-`scene_explosion_cruiser.ini` measures 5.03 s from the light to the end of the ship (302 frames at 60 per second). The cruiser's death conversation, one line of 0.5 s, is shorter than the fuse, so the fuse keeps its lifetime.
+In `scene_explosion_cruiser.ini` the ship is destroyed 5.03 s after the fuse is lit (302 frames at 60 per second). The cruiser's death conversation, one line of 0.5 s, is shorter than the fuse, so the fuse keeps its lifetime.
 
 When [[CSrvEqObj::LightFuse]] lights the first fuse with a `[destroy_root]` action on an object, it sends the controller event `DEATH_FUSE_LIT`. When Content.dll answers with a longer lifetime, the fuse uses that lifetime.
 
@@ -227,7 +227,7 @@ caption: The distance band of each target
 
 ## Loot dropped on death
 
-[[CSrvEqObj::CollectDroppableEquip]] lists every intact item of the destroyed object whose archetype is `lootable` and has a good, including cargo and excluding cargo pods. The list travels with `OBJECT_DESTROYED` to Content.dll, which changes it in place:
+[[CSrvEqObj::CollectDroppableEquip]] lists every intact item of the destroyed object whose archetype is `lootable` and has a good, including cargo and excluding cargo pods. `OBJECT_DESTROYED` passes the list to Content.dll, which changes it in place:
 
 1. [[CSpaceSupport::OnObjectDestroyed]] clears the list of a ship unless the player who did most damage to it also did most damage of all attackers, so a ship that took most of its damage from NPCs drops nothing.
 2. [[CSpaceSupport::PrepareLoot]] sets the count of each item from its `[mLootProps]` record in `MISSIONS/lootprops.ini` and adds `[PhantomLoot]` items by the ship's reputation rank ([loot properties](../ini/ai-and-encounters.md#7-loot-missionslootpropsini)). `[Loot] phantom_loot_excludes_nomads` in `decomp_extended.ini` (default true) excludes Nomad ships from phantom loot.
@@ -311,7 +311,7 @@ When the explosion has an `impulse`, [[CAction_Explode::Create]] pushes the play
 
 ## Debris pieces and their lifetime
 
-A [[CClientDebrisGameobj]] carries a piece until it explodes or vanishes. The `[Debris]` records are in `FX/explosions.ini` ([key table](../ini/client-audio-misc.md#6-debris-debris)). [[CClientDebrisGameobj::Init]] draws the piece's lifetime between the two values of `lifetime`, attaches the `trail` effect along the velocity and sets the damping from `linear_drag` and `angular_drag`. `rotation_inertia`, which two stock records set, is not a key of `[Debris]`.
+[[CClientDebrisGameobj]] is the client object of a debris piece. The `[Debris]` records are in `FX/explosions.ini` ([key table](../ini/client-audio-misc.md#6-debris-debris)). [[CClientDebrisGameobj::Init]] draws the piece's lifetime between the two values of `lifetime`, attaches the `trail` effect along the velocity and sets the damping from `linear_drag` and `angular_drag`. `rotation_inertia`, which two stock records set, is not a key of `[Debris]`.
 
 | `death_method` | End of the lifetime |
 |---|---|

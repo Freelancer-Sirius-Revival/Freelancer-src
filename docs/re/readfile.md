@@ -57,7 +57,7 @@ A node of 0x0C bytes has three fields: bit 31 for a folder and the offset of the
 
 - `\` and `/` are the same. Names are not case-sensitive.
 - A path that starts with `\`, `/` or a drive letter is absolute. In other paths a leading `.\` is dropped, and each leading `..` removes a folder.
-- A search in an archive knows `*` and `?`. A pattern without a dot also matches every extension, and a pattern that starts with a dot matches every name. A search on disk uses the rules of Windows.
+- A search in an archive supports `*` and `?`. A pattern without a dot also matches every extension, and a pattern that starts with a dot matches every name. A search on disk uses the rules of Windows.
 - `FindFirst` returns `NO_FILE_HANDLE` without a match.
 - In an archive, characters above 0x7F in a pattern can match a wrong character. Use ASCII names.
 

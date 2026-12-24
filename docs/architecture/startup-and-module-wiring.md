@@ -41,7 +41,7 @@ The game calls [[IServer]] and the server calls [[IClient]] in both modes. In si
 
 ## Executables and DLLs
 
-The network DLL names name the **other end** of the connection: `remoteserver.dll` in the game sends requests to the server, and `RemoteClient.dll` in the dedicated server sends [[IClient]] messages to the game. In single player `rpclocal.dll` handles both directions.
+The names of the network DLLs refer to the other end of the connection: `remoteserver.dll` in the game sends requests to the server, and `RemoteClient.dll` in the dedicated server sends [[IClient]] messages to the game. In single player `rpclocal.dll` handles both directions.
 
 In the table, "import" means the PE import table, so Windows loads the DLL before the entry point runs.
 
@@ -62,8 +62,10 @@ In the table, "import" means the PE import table, so Windows loads the DLL befor
 | `ServerResources.dll` | - | `LoadLibrary` | The server window's menus, dialogs and strings |
 | `DecompResources.dll` | `LoadLibraryEx` as data file | `LoadLibraryEx` as data file | The decomp's own texts. Without the file the built-in English texts are used. |
 | `gundll.dll` | `LoadLibrary` | `LoadLibrary` | The list server connection. Built from `src/Network/GunDll`; the original DLL is not used. |
+| `console_client.dll`, `console_server.dll` | `decomp_extended.ini` `[Plugins] game` | - | The single player console, a [plugin](../plugins.md) |
+| `flhook_server.dll` | - | `decomp_extended.ini` `[Plugins] server` | FLHook, a [plugin](../plugins.md) |
 
-The import columns come from the PE headers in `bin\`. `Server.dll` imports only `Common.dll`, `dacom.dll` and `DALib.dll` of these modules and loads `rpclocal.dll`, `RemoteClient.dll` and `Content.dll` by names it reads at runtime. `freelancer.exe` has no import for `Server.dll`. `remoteserver.dll` imports the client object exported by `freelancer.exe`. `Content.dll` and `RemoteClient.dll` import `Server.dll`. [dll_inventory.md](../dll_inventory.md) lists the source folder of each module.
+`Server.dll` imports only `Common.dll`, `dacom.dll` and `DALib.dll` of these modules and loads `rpclocal.dll`, `RemoteClient.dll` and `Content.dll` by names it reads at runtime. `freelancer.exe` has no import for `Server.dll`. `remoteserver.dll` imports the client object exported by `freelancer.exe`. `Content.dll` and `RemoteClient.dll` import `Server.dll`. [dll_inventory.md](../dll_inventory.md) lists the source folder of each module.
 
 ### Client DLL loading
 
@@ -173,7 +175,7 @@ caption: Server.dll obtains the client interface before loading data, controller
 1. [[DALib::Startup]] passes `DACOM.INI` (game) or `dacomsrv.ini` (server) to the manager. [[CFCOManager::LoadLibraries]] loads the DLLs in `[Libraries]` from `[DACOM] DllPath` (`.\`, the program folder).
 2. Each library registers its factories in its `DllMain`.
 3. `CreateInstance` looks up the CRC-32 of the lower-case component name. It tries the matching factories in descending priority until one creates the object. For equal priorities it tries the newest registration first, usually the DLL listed later in `[Libraries]`.
-4. The caller asks the new object for the interface it wants with `QueryInterface`.
+4. The caller gets an interface of the new object with `QueryInterface`.
 
 :::excerpt src/Engine/RP9/RP9.cpp
 from: BOOL APIENTRY DllMain
@@ -277,7 +279,7 @@ The game holds one [[IServer]] pointer. Its 92 methods include `Startup`, `Updat
 | `IServer` | [[Server::IServerImpl]] in `Server.dll` | [[rpclocal::IServerImpl]] in `rpclocal.dll`, in the game's process | [[CRemoteServerImpl]] in `remoteserver.dll`, in the game's process |
 | `IClient` | [[IClientImpl]] in `freelancer.exe` | [[CLocalClientProxy]] in `rpclocal.dll`, in the game's process | [[CClientImpl]] in `RemoteClient.dll`, in the server's process |
 
-Both proxies use the same packet numbers and channels: channel 1 carries messages valid in either direction, channel 2 server messages and channel 3 client messages ([packets](../re/server.md#packets)).
+Both proxies use the same packet numbers and channels: channel 1 for messages valid in either direction, channel 2 for server messages and channel 3 for client messages ([packets](../re/server.md#packets)).
 
 - **Single player.** Most requests enter a queue as packet pointers. [[rpclocal::IServerImpl::Update]] first delivers the queued replies to [[IClientImpl]], then [[RPCClientPump]] delivers the queued requests to `Server.dll`. A request queued before `Update` therefore reaches the server in the same frame, and its reply reaches the game in the next frame's `Update`. `Startup`, `Connect`, `DisConnect`, `Shutdown` and `ElapseTime` call `Server.dll` directly.
 - **Multiplayer.** [[CRemoteServerImpl::PushToServer]] encodes each request and sends it at once and uncompressed through DALib's DirectPlay client. On the next server tick, [[HandleClientPacket]] dispatches the matching `IServer` call. [[CClientImpl::PushToClient]] encodes the reply and queues it; [DALib sends the queue in compressed blocks](../re/server.md#sending-on-the-server). On the next client frame, [[CRemoteServerImpl::DecodeReceivedPackets]] decodes it and calls [[IClientImpl]]. [Server security](../security.md) documents the checks that `FLServer.exe` applies to these packets.
@@ -383,6 +385,7 @@ A shutdown thread then calls `Shutdown` in `Server.dll` while a wait dialog is o
 | `DACOM.INI`, `dacomsrv.ini` `[Libraries]`, `[System]`, `[Engine]` | game, server | The engine DLLs and the components created from them. `[DACOM] DllPath` is the folder they are loaded from. Libraries built for the original program files cannot be added ([dll_inventory.md](../dll_inventory.md#plugins-and-mods-built-for-the-original)). |
 | `decomp_extended.ini` `[Graphics] max_fps` | game | The client frame cap, default 200 fps. In single player it also limits the local server update rate. |
 | `decomp_extended.ini` `[Startup] play_movies`, `[Display] mode`, `[Log] spew_log`, `spew_file`, `spew_to_console` | game | Intro movies, display mode at start, the spew log ([reference](../ini/decomp_extended.md)). |
+| `decomp_extended.ini` `[Plugins] game`, `server` | game, server | The [plugins](../plugins.md) of the game and of the dedicated server, in load order. An empty value loads none. |
 | `FLServer.exe` `/c`, `/p<port>`, `/l<file>` | server | `/c` skips the options dialog, `/p` sets the port and `/l` writes the console log to a file. |
 
 The server's 30 ticks a second (`SERVER_FRAME_PERIOD`, 1/30 s), the 0.2 s cap of a system's step in multiplayer and the run-permission timeouts are constants in the code.

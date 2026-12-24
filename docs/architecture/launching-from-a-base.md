@@ -100,12 +100,12 @@ caption: SpawnPlayerShip sends PlayerLaunch after the ship exists on the client.
 | Not leaving a base, with `starting_ring` in the character file | the named solar | 1 for a docking ring, else 0 | [[CEqObj::LaunchPos]] of that port |
 | Not leaving a base, otherwise | none | -1 | the saved position and orientation |
 
-[[CStarSystem::CollectDockableSolars]] reads `dock_with`, not `base`. On Planet Manhattan only `Dock_Ring_Li01_01` and `Li01_docking_fixture_1` have `dock_with = Li01_01_Base`. The order of the system's solar list decides which of them is first.
+[[CStarSystem::CollectDockableSolars]] reads `dock_with`, not `base`. On Planet Manhattan only `Dock_Ring_Li01_01` and `Li01_docking_fixture_1` have `dock_with = Li01_01_Base`. The server uses the one that comes first in the system's solar list.
 
 :::excerpt Server_GetLaunchPosition
 from: CSrvGameObject\* const ring = rings.front\(\);
 to: ringEq->LaunchPos
-caption: A docking ring launches from port 1; any other object asks Content for a free terminal.
+caption: A docking ring launches from port 1; for any other object the server requests a free terminal from Content.
 :::
 
 For a launch object other than a docking ring the server dispatches `FREE_TERMINAL_REQUEST`. The handler in [[CSpaceSupport::HandleMessage]] calls [[ChooseDockTerminal]] with the `mission_property` classes of the player's ship ([shiparch.ini mission properties](../ini/random-missions.md#shipsshiparchini-second-pass-mission-properties)):
@@ -119,7 +119,7 @@ The handler reports the port with `pub::ReportFreeTerminal`. Without a report th
 
 [[CEqObj::LaunchPos]] takes the hardpoint of the archetype's docking sphere with the port's index (the `docking_sphere` lines of `solararch.ini`, counted from 0). It returns the hardpoint's position and its orientation turned 180 degrees about the hardpoint's Y axis, because dock hardpoints point into the dock. For an invalid port or a hardpoint the model does not have, it returns the object's own position with its orientation turned 180 degrees about the Y axis. The decomp writes an error to `FLSpew.txt` for the missing hardpoint.
 
-`PlayerLaunch` subtracts the ship's `HpMount` offset, rotated into the launch orientation, so that `HpMount` lies on the launch point. `LAUNCH` carries the launch object, the port, this position and the orientation ([[ServerLaunchInfo]]).
+`PlayerLaunch` subtracts the ship's `HpMount` offset, rotated into the launch orientation, so that `HpMount` lies on the launch point. `LAUNCH` contains the launch object, the port, this position and the orientation ([[ServerLaunchInfo]]).
 
 | Stock example | Archetype | Launch port | Launch hardpoint |
 |---|---|---|---|
@@ -176,7 +176,7 @@ caption: The path position from the elapsed time: a quadratic deceleration, then
 | 2.5 s | 110.0 m | 80 m/s |
 | 3 s | 150.0 m | 80 m/s |
 
-`scene_launch_ring.ini` measured the rows from 1 s on in single player, from the ship's position in every frame and the logged position of `HpDockMountB`. The first frame after the start shows the ship at -233.4 m, the formula's value for 2 frames (1/30 s), at 198 m/s.
+The rows from 1 s on are measured in single player with `scene_launch_ring.ini`.
 
 :::media media/launching-from-a-base/ring_path.mp4
 caption: A launch from Planet Manhattan's docking ring in single player, seen from the side. The ship (green box at its HpMount) moves from the path start 240 m behind the launch point HpDockMountB to the path end 150 m ahead of it in 3 s, then flies on at 80 m/s with full throttle.
@@ -380,9 +380,9 @@ Data that controls a launch:
 | [CB-167](../retail_bugs_fixed.md#cb-167) | The maneuver panel is drawn unset for a few frames after a launch. | Its buttons are set up when it is shown. |
 | [CB-072](../retail_bugs_fixed.md#cb-072) | After a launch the status panel activates weapon group 1 but can keep the group of the last flight as the current one. | Group 1 is also the current group. |
 | [GA-160](../retail_bugs_fixed.md#ga-160) | The equipment check at base exit kicks a player who bought the same ship type again. | Counts the package equipment of every ship bought during the visit. |
-| [GA-005](../retail_bugs_fixed.md#ga-005) | A base exit without a visit record executes a debug break. | Goes on. |
+| [GA-005](../retail_bugs_fixed.md#ga-005) | A base exit without a visit record executes a debug break. | The process continues. |
 
-Where the original crashes on a launch, the decomp logs an error and goes on ([crash offsets](../crash_offsets.md)):
+The original crashes on a launch in these four cases ([crash offsets](../crash_offsets.md)). The decomp logs an error and handles them as follows:
 
 - A base with no object in its system launches the ship at the system origin.
 - A docking sphere whose hardpoint the model does not have launches the ship at the object's position.

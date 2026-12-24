@@ -1,6 +1,6 @@
 # FLServer.exe and Server.dll configuration
 
-The dedicated server uses `FLServer.exe` for startup settings and `Server.dll` for world data, controllers, characters and game rules. Single player runs the same `Server.dll` inside the client. See [DACOM settings](engine-dacom.md), the [shared data file list](freelancer-ini.md) and [INI parsing rules](parsers.md) for settings shared with other modules.
+This page documents the startup settings that `FLServer.exe` reads and the world data, controllers and characters that `Server.dll` reads. Single player runs the same `Server.dll` inside the client. See [DACOM settings](engine-dacom.md), the [shared data file list](freelancer-ini.md) and [INI parsing rules](parsers.md) for settings shared with other modules.
 
 `ServerControl.SetINIPath(<path of FLServer.exe>)` looks for `freelancer.ini` and `SrvLocal-freelancer.ini` beside `FLServer.exe` ([ServerControl.cpp](../../src/FLServer/ServerControl.cpp)). `DALib::Startup` ([FLServerApp.cpp](../../src/FLServer/FLServerApp.cpp)) loads [`DACOMsrv.ini`](engine-dacom.md#13-dacomsrvini-server) from the working directory; if DACOM fails to initialise, the server does not start. `Server.dll` receives the `freelancer.ini` path from the host in `SStartupInfo.IniPath` ([IServerImpl.cpp](../../src/Game/Server/IServerImpl.cpp)). In single player, the client supplies the path to its own `freelancer.ini`.
 
@@ -67,7 +67,7 @@ A missing initial-world file is not reported at the open call.
 | `file` | str (whole value, up to 255 chars) | empty | Asteroid-field file, relative to the data directory. |
 | `zone` | str (whole value, up to 63 chars) | empty | Nickname of the zone the field fills. |
 
-The server silently skips sections missing either value. If `zone` names a zone outside this system or one that does not exist, the server logs an error and skips the field.
+The server skips sections missing either value without a message. If `zone` names a zone outside this system or one that does not exist, the server logs an error and skips the field.
 
 [`SrvAsteroidField::Load`](../../src/Game/Server/Space/SrvAsteroid.cpp) truncates `cube_size` and `fill_dist` to integers. The original server also truncates `empty_cube_frequency`, so `0.5` becomes 0. The decomp [preserves the fraction](../retail_bugs_fixed.md) so the server and client agree on which cubes are empty (GA-074).
 

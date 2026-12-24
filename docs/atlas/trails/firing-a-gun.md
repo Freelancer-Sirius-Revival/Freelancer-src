@@ -42,7 +42,7 @@ to: return FIRE_OK;
 
 ## Firing effects
 
-On `FIRE_OK` the wrapper plays the muzzle effect, takes the energy and, for the player's own ship, one round of ammunition out of the inventory. [[CCliGunFX::TryFire]] then launches the client's own projectiles for an unguided munition.
+On `FIRE_OK` the wrapper plays the muzzle effect and draws the power. When the munition requires ammunition, it also removes one round per projectile from the inventory of the player's own ship. [[CCliGunFX::TryFire]] then launches the client's own projectiles for an unguided munition.
 
 :::excerpt CCliLauncherFX::TryFire
 from: FireResult const result = launch->Fire

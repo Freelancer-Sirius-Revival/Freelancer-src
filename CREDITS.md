@@ -41,7 +41,8 @@ and plugin licences. The mod's repository provides no licence file for the byte 
 The mod's credits file also names people whose work the decomp does not contain: art, game data,
 the installer, tools, support and testing. They are Bidza, Bolte, Buck Danny, Caenen, DAVENAT0R,
 dmutlu, DragonFire, FireFlyEx, Freestalker.fl, IrateRedKite, Jeider, Keenan Weaver, Raikkonen,
-Skotty, Thaddeus, Whiskas T-Mech, and The Starport and the FLHook contributors (FLHook). The list
+Skotty, Thaddeus and Whiskas T-Mech. For FLHook, which is ported in
+[plugins/flhook](plugins/flhook/README.md), it names The Starport and the FLHook contributors. The list
 of byte patches also names Rimshot and Whiskas, for patches the decomp does not take.
 
 ## The Starport wiki lists

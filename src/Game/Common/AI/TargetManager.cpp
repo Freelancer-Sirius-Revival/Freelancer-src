@@ -178,9 +178,9 @@ namespace
         DecompExtended::Int("NPC", "player_enemy_clamp_min", &s_TargetManagerEnemyClampMin,
                           DEFAULT_PLAYER_ENEMY_CLAMP_MIN,
                           DecompExtended::SIDE_SERVER, "ships",
-                          "An NPC attacks a player outright when fewer than this many enemies "
-                          "target him. Act_PlayerEnemyClamp of a mission replaces the value for "
-                          "the rest of the session.")
+                          "An NPC attacks a player before its other candidates when fewer than "
+                          "this many enemies target the player. Act_PlayerEnemyClamp of a "
+                          "mission replaces the value for the rest of the session.")
             .AtLeast(0.0),
         DecompExtended::Int("NPC", "player_enemy_clamp_max", &s_TargetManagerEnemyClampMax,
                           DEFAULT_PLAYER_ENEMY_CLAMP_MAX,
@@ -203,8 +203,8 @@ namespace
                              false, DecompExtended::SIDE_SERVER,
                              "An NPC that passes over a player with more than "
                              "player_enemy_clamp_max attackers examines the next candidate, "
-                             "which spreads attackers more evenly. Off, as in the original, that "
-                             "candidate escapes both clamp limits."),
+                             "which spreads attackers more evenly. Off, as in the original, "
+                             "that candidate is not compared with the clamp limits."),
     };
 
     DecompExtended::Registration s_NpcTargetKeysRegistration(NPC_TARGET_KEYS,

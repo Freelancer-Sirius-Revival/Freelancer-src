@@ -137,7 +137,7 @@ Any other key logs `EffectType (...) has unknown parameter`.
 | `type` | string | none | Row to define: `lod_type_trail`, `lod_type_weapon`, `lod_type_small`, `lod_type_medium`, `lod_type_large`, `lod_type_small_distant` (case-insensitive). `none` is not accepted. An unknown name logs `invalid LOD type` and ends the section. |
 | `max_lod_screen_size` | number | `-1` | Screen size (radius / distance, scaled by the camera) at and above which the effect is at full intensity. |
 | `min_lod_screen_size` | number | `-1` | Screen size at which the fade-in starts (blend = `(size - min_lod) / (max_lod - min_lod)`, clamped to `0 ... 1`). |
-| `min_screen_size` | number | `-1` | Effects smaller than this on screen are not drawn at all. |
+| `min_screen_size` | number | `-1` | Effects smaller than this on screen are not drawn. |
 
 ### 4.3 Built-in effect types
 

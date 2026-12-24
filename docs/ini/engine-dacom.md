@@ -30,7 +30,7 @@ Source files: [DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp), [INIParser.cpp](../
 * `[Name]` starts a section. Everything between `[` and `]` is read as words joined by single spaces (so `[ Libraries ]` is `Libraries`). Section names are compared case-insensitively. A header line whose first token after `[` is a comment (`[;Name]`) turns the rest of the line into a comment: **no new section starts and the following keys stay in the previous section.**
 * The first `=` separates the key from the value. Additional equals signs belong to the value. On both sides, runs of spaces and tabs collapse to one space. Each side can hold about 1 KB.
 * A line without `=` is a bare key with no value (the form used for the DLL names in `[Libraries]` and the component names in `[System]`, `[Engine]`, `[RenderManager]`).
-* `@include <file>` reads another file at that point. Relative paths start in the directory containing the include directive. The parser silently skips a missing file.
+* `@include <file>` reads another file at that point. Relative paths start in the directory containing the include directive. The parser skips a missing file without a message.
 * A key before the first section header is skipped with an FDUMP warning (the original crashes). A stray `]`, `=` or an overlong word is skipped with a warning; a value or section name that does not end where it should ends the parse of that file with a warning (the original stops at a debug break).
 
 **Lookup rules.**
@@ -85,7 +85,7 @@ Loaded by `CFCOManager::LoadLibraries` ([DACOM.cpp](../../src/Engine/DACOM/DACOM
 
 | Entry | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| one DLL per line | bare word | none | Repeatable and ordered: the DLLs are loaded in file order, and the order is observable (a module's factories are registered from its `DllMain`; later sections create components by name from them). The first word of the line is the name; anything after the first blank, tab or `;` is cut. The name must carry its extension (`ReadFile.dll`) because no default extension is added, and cannot contain spaces. It is resolved with `SearchPathA(DllPath, name)`: a bare name is searched in `DllPath`; a name given as an absolute path is used as is. The file in `bin\` lists bare names and sets `DllPath = .\`, which resolves to the executable's directory, so the DLLs built from `src/` are the ones loaded. A name that is not found logs "unable to find dll" and is skipped; a DLL that fails to load logs "unable to load dll" and is skipped. The component manager is considered initialised when at least one DLL loaded. Lines are read into a 260-byte buffer. |
+| one DLL per line | bare word | none | Repeatable and ordered: the DLLs are loaded in file order, and the order is observable (a module's factories are registered from its `DllMain`; later sections create components by name from them). The first word of the line is the name; anything after the first blank, tab or `;` is cut. The name must include its extension (`ReadFile.dll`) because no default extension is added, and cannot contain spaces. It is resolved with `SearchPathA(DllPath, name)`: a bare name is searched in `DllPath`; a name given as an absolute path is used as is. The file in `bin\` lists bare names and sets `DllPath = .\`, which resolves to the executable's directory, so the DLLs built from `src/` are the ones loaded. A name that is not found logs "unable to find dll" and is skipped; a DLL that fails to load logs "unable to load dll" and is skipped. The component manager is considered initialised when at least one DLL loaded. Lines are read into a 260-byte buffer. |
 
 If the section is missing the manager logs "[Libraries] group not found" and stays uninitialised (`SetINIConfig` still reports success, so `DALib::Startup` goes on without any library). **No fallback**: a name that cannot be resolved through `DllPath` is never looked up anywhere else.
 
@@ -111,9 +111,9 @@ Read by `CEngineObject::LoadEngineComponents` ([EngineObject.cpp](../../src/Engi
 
 | Entry | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `Name` or `Name = value` | component name + optional token | none | One engine sub-component per line, in order (`Animation`, `Hardpoint`, `Deformable`, `RenderManager`, `FLAppearance`, `VMeshWire` in the shipped files). The line is split on blanks and tabs: the first token is the name; a token `=` followed by one more token supplies the value handed to the component (only a single token, no spaces); a token starting with `;` ends the line. Each component is created by name and aggregated into the engine; a creation failure is logged and the line skipped. In a second pass every created component is initialised; one whose initialisation fails is removed again (warning). |
+| `Name` or `Name = value` | component name + optional token | none | One engine sub-component per line, in order (`Animation`, `Hardpoint`, `Deformable`, `RenderManager`, `FLAppearance`, `VMeshWire` in the shipped files). The line is split on blanks and tabs: the first token is the name; a token `=` followed by one more token supplies the value passed to the component (only a single token, no spaces); a token starting with `;` ends the line. Each component is created by name and aggregated into the engine; a creation failure is logged and the line skipped. In a second pass every created component is initialised; one whose initialisation fails is removed again (warning). |
 
-If `[Engine]` is missing the engine silently loads no sub-components. If the profile parser cannot be acquired, loading fails.
+If `[Engine]` is missing the engine loads no sub-components and logs nothing. If the profile parser cannot be acquired, loading fails.
 
 ---
 
@@ -125,7 +125,7 @@ Read by `CRenderManager::LoadPlugins` ([RenderManager.cpp](../../src/Engine/Rend
 
 | Entry | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `PluginName` | bare word | none | One render plug-in per line, created in the listed order (`VMesh`, `TriMesh`, `SphereMesh`). Lines beginning with `;` are skipped; the name is cut at the first blank, tab or `;`. The order is significant: the shipped file notes that `TriMesh` must come before `SphereMesh` because "subsystems attempt to create objects in order listed". A plug-in that cannot be created is skipped silently. |
+| `PluginName` | bare word | none | One render plug-in per line, created in the listed order (`VMesh`, `TriMesh`, `SphereMesh`). Lines beginning with `;` are skipped; the name is cut at the first blank, tab or `;`. The order is significant: the shipped file notes that `TriMesh` must come before `SphereMesh` because "subsystems attempt to create objects in order listed". A plug-in that cannot be created is skipped without a message. |
 
 A missing section logs "[RenderManager] section not found!" and the manager fails to initialise.
 
@@ -183,7 +183,7 @@ These keys override the capabilities derived from the Direct3D device caps (and 
 
 ### 8.4 Direct3D render states (default applies when absent)
 
-Every name below is read and applied as the initial value of the Direct3D render state of the same name; the value is the raw DWORD handed to the device (no validation; float-typed states take the float's bit pattern in hex). Defaults in parentheses.
+Every name below is read and applied as the initial value of the Direct3D render state of the same name; the value is the raw DWORD passed to the device (no validation; float-typed states take the float's bit pattern in hex). Defaults in parentheses.
 
 `ZENABLE` (0x1), `FILLMODE` (0x3), `SHADEMODE` (0x2), `LINEPATTERN` (0x0), `ZWRITEENABLE` (0x1), `ALPHATESTENABLE` (0x0), `LASTPIXEL` (0x1), `SRCBLEND` (0x2), `DESTBLEND` (0x1), `CULLMODE` (0x1), `ZFUNC` (0x2), `ALPHAREF` (0x0), `ALPHAFUNC` (0x8), `DITHERENABLE` (0x0), `ALPHABLENDENABLE` (0x0), `FOGENABLE` (0x0), `SPECULARENABLE` (0x0), `ZVISIBLE` (0x1), `FOGCOLOR` (0x0), `FOGTABLEMODE` (0x1), `FOGSTART` (0x0), `FOGEND` (0x0), `FOGDENSITY` (0x0), `EDGEANTIALIAS` (0x0), `ZBIAS` (0x0), `RANGEFOGENABLE` (0x0), `STENCILENABLE` (0x0), `STENCILFAIL` (0x1), `STENCILZFAIL` (0x1), `STENCILPASS` (0x1), `STENCILFUNC` (0x8), `STENCILREF` (0xFFFFFFFF), `STENCILMASK` (0xFFFFFFFF), `STENCILWRITEMASK` (0xFFFFFFFF), `TEXTUREFACTOR` (0x0), `WRAP0` to `WRAP7` (0x0), `CLIPPING` (0x1), `LIGHTING` (0x0), `AMBIENT` (0x0), `FOGVERTEXMODE` (0x0), `COLORVERTEX` (0x0), `LOCALVIEWER` (0x0), `NORMALIZENORMALS` (0x0), `DIFFUSEMATERIALSOURCE` (0x1), `SPECULARMATERIALSOURCE` (0x2), `AMBIENTMATERIALSOURCE` (0x2), `EMISSIVEMATERIALSOURCE` (0x0), `VERTEXBLEND` (0x0), `CLIPPLANEENABLE` (0x0), `SOFTWAREVERTEXPROCESSING` (0x0), `POINTSIZE` (0x3F800000), `POINTSIZE_MIN` (0x3F800000), `POINTSPRITEENABLE` (0x0), `POINTSCALEENABLE` (0x0), `POINTSCALE_A` (0x3F800000), `POINTSCALE_B` (0x0), `POINTSCALE_C` (0x0), `MULTISAMPLEANTIALIAS` (0x1), `MULTISAMPLEMASK` (0xFFFFFFFF), `PATCHEDGESTYLE` (0x0), `PATCHSEGMENTS` (0x0), `DEBUGMONITORTOKEN` (0x0), `POINTSIZE_MAX` (0x3F800000), `INDEXEDVERTEXBLENDENABLE` (0x0), `COLORWRITEENABLE` (0xF), `TWEENFACTOR` (0x0), `BLENDOP` (0x1), `POSITIONORDER` (0x1), `NORMALORDER` (0x1).
 
@@ -323,7 +323,7 @@ Read by `FormatMapLoadFromParser`; not present in the file in `bin\`. The librar
 
 | Line | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `f0:f1:f2:f3:f4:f5 = FOUR` | text line, repeatable | built-in rows | Left of `=`: six fields separated by blanks or `:`; each is a non-negative integer or `*` (match anything). Fields 0 to 3 are compared with the source format's bits per pixel, red bits, green bits and blue bits; fields 4 and 5 are both compared with its alpha bits, exactly as the code does. Right of `=`: the first four characters are the FourCC of the target format class (for example `DAOP`, `DAA1`, `DAA4`, `DAA8`, `DAOT`); it must be a known format FourCC, otherwise the row maps to "no format". `;` starts a comment. Rows are tried in order, the first match wins; DXT source formats map to themselves. A line with an empty right-hand side is ignored. |
+| `f0:f1:f2:f3:f4:f5 = FOUR` | text line, repeatable | built-in rows | Left of `=`: six fields separated by blanks or `:`; each is a non-negative integer or `*` (match anything). Fields 0 to 3 are compared with the source format's bits per pixel, red bits, green bits and blue bits; fields 4 and 5 are both compared with its alpha bits. Right of `=`: the first four characters are the FourCC of the target format class (for example `DAOP`, `DAA1`, `DAA4`, `DAA8`, `DAOT`); it must be a known format FourCC, otherwise the row maps to "no format". `;` starts a comment. Rows are tried in order, the first match wins; DXT source formats map to themselves. A line with an empty right-hand side is ignored. |
 
 ---
 

@@ -21,7 +21,7 @@ Each star system has its own world with its own `IVP_Environment`, without gravi
 | Mode | Steps |
 |---|---|
 | Single player | One step for each call. Time above 99.9 ms is lost, so the simulation runs slower below 10 frames per second. |
-| Multiplayer | The time accumulates until it is above 5.1 ms. Then it is simulated in steps of at most 99.9 ms, so no time is lost. A rest of 0.01 ms or less is dropped. |
+| Multiplayer | The time accumulates until it is above 5.1 ms. Then it is simulated in steps of at most 99.9 ms, so no time is lost. A remainder of 0.01 ms or less is dropped. |
 
 IVP divides each step into intervals of `1 / PHYSICAL_SIM_RATE` seconds.
 

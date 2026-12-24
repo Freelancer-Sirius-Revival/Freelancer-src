@@ -87,7 +87,7 @@ alt: A blue-grey station deck is orange under the passing bolts in the middle pa
 recipe: tools/harnesses/fl_probe/scenarios/scene_beam_lights_newark.ini
 :::
 
-The second fires one volley with the test data at the deck, which the bolts hit within 0.2 s, and counts the lights on at one draw in every frame. The count returns to the two lights of the idle ship two frames after the last frame with the bolts, so the bolt lights end with the bolts and not after the 21 s animation. A build without the fix crashes in [[CGameLight::Tick]] after the first bolt ends, so this capture has no original half.
+The second fires one volley with the test data at the deck, which the bolts hit within 0.2 s, and counts the lights on at one draw in every frame. The count returns to the two lights of the idle ship two frames after the last frame with the bolts. A build without the fix crashes in [[CGameLight::Tick]] after the first bolt ends, so this capture has no original half.
 
 :::media media/object-lights-and-beam-lights/bolt_light_end.png
 caption: Three frames of one run, times after the shot. Left: the two bolts in flight (1), 4 lights on at one draw. Middle: the last frame with the bolts, 4 lights. Right: the bolts have hit the deck and only the impact effect (2) is left, 2 lights, as before the volley.
@@ -135,10 +135,10 @@ Probe scenario: six Liberty Navy elites explode at the same moment 30 m from the
 | `object_light_count` | System lights | Explosion lights used | Lights on the ship |
 |---|---|---|---|
 | 4, original | 1 | 3 of 6 | 4 |
-| 8, decomp default | 1 | 6 of 6 | 7 |
+| 8, decomp default on most devices | 1 | 6 of 6 | 7 |
 
 :::media media/object-lights-and-beam-lights/lights_pair.png
-caption: The same frame of both runs, 0.75 s after the explosions. Left: object_light_count = 4. Middle: 8. Right: the difference, three times brighter, which is the light of the three explosions that only eight lights let through. The lower row magnifies the player's ship.
+caption: The same frame of both runs, 0.75 s after the explosions. Left: object_light_count = 4. Middle: 8. Right: the difference, three times brighter, which is the light of the three explosions that are left out with four lights. The lower row magnifies the player's ship.
 alt: Six explosions around a fighter. The ship and the debris are warmer in the middle panel, and the difference panel shows the extra light on the hull.
 recipe: tools/harnesses/fl_probe/scenarios/scene_object_lights_explosions.ini
 :::
@@ -153,4 +153,4 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_anatomy_badlands.ini
 stage: s02
 :::
 
-The frame viewer shows the `LIGHTING` state of each draw, not the number of lights; the light counts in the six-explosion table are from the probe's light counter. [Alchemy particle effects](#/guide/alchemy-effects) documents the particle draws.
+[Alchemy particle effects](#/guide/alchemy-effects) documents the particle draws.

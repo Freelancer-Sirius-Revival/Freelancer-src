@@ -81,6 +81,8 @@ sequenceDiagram
   %% anchor S -> Server::IServerImpl::Login
 ```
 
+Times of one connection at `127.0.0.1`, measured with `mp_connection_lifecycle.ini`. Client and server times are from separate clocks.
+
 | Client | ms after the connect completes | Server | ms after the connect indication |
 |---|---|---|---|
 | | | CONNECTRESPONSE (client ID 1) | 50 |
@@ -96,7 +98,7 @@ sequenceDiagram
 | quit | 17740 | | |
 | | | destroyed player | 18330 |
 
-`mp_connection_lifecycle.ini` measured the table at `127.0.0.1` with the prepared Manhattan character: the client's sends and the server's sends and events, each on its own clock. The client quits in space, so the saved character file has `system = Li01`, a `pos` near the docking ring and no `base` line.
+The client quits in space, so the saved character file has `system = Li01`, a `pos` near the docking ring and no `base` line.
 
 ## Connect and client ID
 
@@ -112,7 +114,7 @@ For a connect that DirectPlay admits, [[CDPServer::HandleDPServerMsg]] creates a
 :::excerpt CDPServer::HandleDPServerMsg
 from: case DPN_MSGID_INDICATE_CONNECT
 to: LeaveCriticalSection\(&s_ClientProxiesCs\);
-caption: The connect indication creates the proxy and asks the connection limits before DirectPlay creates a player.
+caption: The connect indication creates the proxy and passes it to the connection limits before DirectPlay creates a player.
 :::
 
 ### Player creation and client ID
@@ -127,7 +129,7 @@ When DirectPlay has created the player, [[CDPServer::DispatchMsgs]] calls the pr
 The client waits for `CONNECTRESPONSE` and stores the client ID ([[CLoginMgr::OnConnectResponse]]). `Server.dll` keeps nothing for the connection until the login.
 
 :::excerpt CRemoteClientProxy::OnConnect
-caption: The lowest free slot gives the client ID, which CONNECTRESPONSE carries before Server.dll is told.
+caption: The lowest free slot gives the client ID. CONNECTRESPONSE is sent before the call of Server.dll's OnConnect.
 :::
 
 ## Packets before the login
@@ -154,9 +156,9 @@ caption: Login: the duplicate test, the account checks, the controller event and
 
 ### Account folder
 
-The accounts of a multiplayer server are folders in `Accts\MultiPlayer` of the server's user data folder (`My Games\Freelancer`). [[PlayerDB::LoadUserData]] names an account's folder `<length>-<CRC>` from the length and the account CRC of the account name ([[Server_AccountDirName]]). At start, [[PlayerDB::Init]] reads the server's ID and signature from `accounts.cfg` in the same folder and creates the file when it is missing. The original retries without end when the file cannot be created or verified, the decomp stops after four attempts ([GA-203](../retail_bugs_fixed.md#ga-203)).
+The accounts of a multiplayer server are folders in `Accts\MultiPlayer` of the server's user data folder (`My Games\Freelancer`). [[PlayerDB::LoadUserData]] names an account's folder `<length>-<CRC>` from the length and the account CRC of the account name ([[Server_AccountDirName]]). At start, [[PlayerDB::Init]] reads the server's ID and signature from `accounts.cfg` in the same folder and creates the file when it is missing. The original retries without end when the file cannot be created or verified. The decomp stops after four attempts ([GA-203](../retail_bugs_fixed.md#ga-203)).
 
-- A missing folder is created when the login carries the create flag and the server allows new players (FLServer's "Allow new players"). Otherwise the status is `LOGIN_NO_ACCOUNT`.
+- A missing folder is created when the login contains the create flag and the server allows new players (FLServer's "Allow new players"). Otherwise the status is `LOGIN_NO_ACCOUNT`.
 - The `name` file in the folder holds the account name. A name that does not match gives `LOGIN_NO_ACCOUNT`.
 - A `banned` file marks the account as banned and an `admin` file gives it admin rights. [[CAccount::InitFromFolder]] reads both when [[PlayerDB::Init]] indexes the folders at server start. Admin rights allow universe chat and, on a decomp server, the `/teleport` command ([Nav map teleport](#/guide/dormant-features?section=nav-map-teleport-nav-map-teleport)).
 - Each `.fl` file in the folder is one character. [[PlayerDB::Init]] needs the names of all characters. [[CharacterNameIndex]] keeps them in `character_names.txt` beside the account folders, with the size and the time of each file, so only files that are new or have changed are opened (`[Accounts] character_name_index`, on by default).

@@ -136,7 +136,7 @@ flowchart TD
   P -- no --> X{"X or Y axis more than 0.5 × scale off?"}
   X -- yes --> Reset
   X -- no --> Skip["return false"]
-  Send --> Feed["after a send: feed the sample to the prediction"]
+  Send --> Feed["after a send: pass the sample to the prediction"]
   %% anchor Frame -> ClientObjDB_UpdateRemotePhysics
   %% anchor T -> CRemotePhysicsSimulation::CheckForSync
   %% anchor Feed -> CRemotePhysicsSimulation::RemoteUpdate
@@ -206,7 +206,7 @@ to: view.SendObjectUpdate
 caption: The server's copy receives the sample, then every other player's observer.
 :::
 
-[[CObserver::SendObjectUpdate]] forwards position, timestamp and throttle unchanged when the player's client has the ship. It feeds the sample to the observer's prediction in either case.
+[[CObserver::SendObjectUpdate]] forwards position, timestamp and throttle unchanged when the player's client has the ship. It passes the sample to the observer's prediction in either case.
 
 ## Server updates per client in CObserver::Update
 
@@ -220,7 +220,7 @@ flowchart TD
   P3 -- owned by a player --> Skip["nothing: its updates come from the owner"]
   P3 -- NPC, sync test true --> Queue["queue it, longest without an update first"]
   Queue --> P4["4: UPDATEOBJECT for each queued object"]
-  P4 --> Feed["feed the sample to the prediction"]
+  P4 --> Feed["pass the sample to the prediction"]
   %% anchor P1 -> CRemotePhysicsSimulation::Doit
   %% anchor P2 -> CObserver::SendObjectCreation
   %% anchor P3 -> CObserver::QueuePositionUpdate
@@ -279,7 +279,7 @@ The receiving client passes each sample to the object's controller with [[PhySys
 caption: Client processing of UPDATEOBJECT
 :::
 
-[[CRemotePhysicsSimulation::RemoteUpdate]] feeds three [[CDeadReckonedVector]] instances: the position and the ship's local X and Y axes.
+[[CRemotePhysicsSimulation::RemoteUpdate]] adds the sample to three [[CDeadReckonedVector]] instances: the position and the ship's local X and Y axes.
 
 - **Fit.** [[CDeadReckonedVector::AddSample]] fits `P(t) = P0 + V*t + A*t*t/2` through the three newest samples, with `t = 0` at the newest. When two samples have the same position or timestamp, or the path turns by more than 90 degrees at the middle sample, it extrapolates along the line through the newest two.
 - **Correction.** [[CDeadReckonedVector::Doit]] moves the drawn position from its current value onto the new path over one sample interval, at most 0.25 s for a linear extrapolation.
@@ -290,7 +290,7 @@ The server runs the same prediction in each observer ([previous section](#/guide
 
 ### Test capture: one position report per second
 
-The probe setting `hold_updates = 1.0` exists only in fl_probe. It drops every outgoing `UPDATEOBJECT` sent less than 1 s after the last one that went out. The client does not detect the drop and feeds the dropped sample to its own prediction, so it does not send the update again. The second run uses the same steering inputs with normal timing.
+The probe setting `hold_updates = 1.0` exists only in fl_probe. It drops every outgoing `UPDATEOBJECT` sent less than 1 s after the last one that went out. The client does not detect the drop and passes the dropped sample to its own prediction, so it does not send the update again. The second run uses the same steering inputs with normal timing.
 
 | Run | Distance between client position and server's copy after 5 s of steering |
 |---|---|
@@ -346,7 +346,7 @@ The server's copy moves about 190 m backwards within 0.1 s. The other clients re
 
 ### GA-211 fix
 
-In multiplayer `PlayerLaunch` creates the copy at [[LaunchPathStart]], the start of the client's launch path: 240 m behind the launch point on the ship's z axis at a docking ring, 150 m ahead of it at a ring with `docking_camera = 0`, the launch point at any other object. `LAUNCH` still carries the launch point. Only the start position of the server's copy and the coordinates in the observers' `CREATESHIP` change; packet order and layout are unchanged.
+In multiplayer `PlayerLaunch` creates the copy at [[LaunchPathStart]], the start of the client's launch path: 240 m behind the launch point on the ship's z axis at a docking ring, 150 m ahead of it at a ring with `docking_camera = 0`, the launch point at any other object. `LAUNCH` still contains the launch point. Only the start position of the server's copy and the coordinates in the observers' `CREATESHIP` change; packet order and layout are unchanged.
 
 :::excerpt Server::IServerImpl::PlayerLaunch
 from: In multiplayer the ship on the server starts
@@ -380,8 +380,6 @@ Positions in the first 0.5 s after the server receives the first report at Plane
 | 300 | 73.4 | 71.6 | 74.3 |
 | 400 | 91.1 | 92.0 | 93.0 |
 | 500 | 108.4 | 114.2 | 108.4 |
-
-The original copy starts at the launch point, 233.4 m ahead of the first report, and moves 190.5 m backwards within 100 ms. The decomp copy starts 6.6 m behind the first report and moves forward from the first tick.
 
 ## Single player
 

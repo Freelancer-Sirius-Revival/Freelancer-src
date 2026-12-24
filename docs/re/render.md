@@ -1,6 +1,6 @@
 # Renderer: RendComp, meshes and ximage
 
-`RendComp.dll` draws meshes through the [Direct3D 9 pipeline](../architecture/d3d8-to-d3d9-pipeline-rp9.md) of `RP9.dll`. `ximage.dll` draws large images. This page documents how the render components find each other, the mesh interfaces and the mesh formats.
+`RendComp.dll` draws meshes through the [Direct3D 9 pipeline](../architecture/d3d8-to-d3d9-pipeline-rp9.md) of `RP9.dll`. `ximage.dll` draws large images. This page documents the render components, the mesh interfaces and the mesh formats.
 
 [shading.md](shading.md) covers materials and textures, [alchemy.md](alchemy.md) effects and [frame draw order](../architecture/frame-draw-order.md) the passes of a frame.
 
@@ -14,15 +14,15 @@
 | `RendComp.dll` | `RenderManager`, the mesh plugins `VMesh`, `TriMesh` and `SphereMesh`, `VMeshLibrary`, `VMeshWire` |
 | `ximage.dll` | `BigImage` |
 
-The DLLs do not link to each other. A component asks its parent for the interfaces it needs (`QueryInterface` with the names of `src/include/DACOM/IIDs.h`). `src/include/Render`, `Shading`, `RendComp` and `XImage` declare the interfaces.
+The DLLs do not link to each other. A component gets the interfaces of the others through `QueryInterface` on its parent, with the names of `src/include/DACOM/IIDs.h`. `src/include/Render`, `Shading`, `RendComp` and `XImage` declare the interfaces.
 
-[`DACOM.INI`](../ini/engine-dacom.md) decides which components exist: `[System]` lists the libraries and the pipeline, `[Engine]` the renderer and `[RenderManager]` the mesh plugins. The pipeline must be in `[System]`, because `RenderManager` needs it with its vertex buffer manager. Without a material library it only writes an error to the log.
+[`DACOM.INI`](../ini/engine-dacom.md) lists the components: `[System]` the libraries and the pipeline, `[Engine]` the renderer and `[RenderManager]` the mesh plugins. The pipeline must be in `[System]`, because `RenderManager` needs it with its vertex buffer manager. Without a material library it only writes an error to the log.
 
 `Startup` of the pipeline selects the adapter and reads `[RenderPipeline]` and `FLConfigDatabase.txt`. `CreateBuffers` creates or resets the device; the client calls it when it sets the display mode.
 
 ## Meshes
 
-For each new archetype `RenderManager` asks the mesh plugins in the order of `[RenderManager]`. The first one that finds its node in the file gets the archetype. It loads the texture and material libraries of the same file. A mesh finds its materials by the CRC of the name, which ignores case, so a material with this name must be loaded.
+For each new archetype `RenderManager` tries the mesh plugins in the order of `[RenderManager]`. The first one that finds its node in the file loads the archetype. The client loads the textures and materials of the file (`Client/Common/Graphics/MaterialLib.cpp`). A mesh finds its materials by the CRC of the name, which ignores case, so a material with this name must be loaded.
 
 A model can have levels of detail: `RenderManager` reads the nodes `MultiLevel`, `Level<N>` and `Switch2` and selects the level by distance.
 

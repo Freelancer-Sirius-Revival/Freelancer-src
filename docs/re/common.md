@@ -69,7 +69,7 @@ Every archetype except an explosion also gets a 16-bit ID in the order of loadin
 
 ### Client companions
 
-The client attaches an `ICliObj` with materials, detail levels and camera settings to each ship, solar, asteroid, item of equipment and simple object. It comes from the `ICliObjFactory` that `DataConfig::Startup` received; on the server `Companion` is null. Keys that the archetype does not know go to `ICliObj::Read`. `src/include/Common/ICliObjFactory.h` documents the interface and `src/Freelancer/Client/Common/CliArch.h` the classes of the client.
+The client attaches an `ICliObj` with materials, detail levels and camera settings to each ship, solar, asteroid, item of equipment and simple object. The `ICliObjFactory` passed to `DataConfig::Startup` creates it; on the server `Companion` is null. Keys that the archetype does not read are passed to `ICliObj::Read`. `src/include/Common/ICliObjFactory.h` documents the interface and `src/Freelancer/Client/Common/CliArch.h` the classes of the client.
 
 A new kind of archetype needs a value of `AClassType`, a row in `EQUIPMENT_KINDS` or a section test in `ArchetypeLoader.cpp`, and a case in the factory of the client. The `operator=` of its class must copy the new members, because `inherit` uses it.
 

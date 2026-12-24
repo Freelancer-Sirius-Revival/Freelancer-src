@@ -211,7 +211,7 @@ caption: Surface data, extents and hardpoints in a .sur part record
 
 [[PhySys::BuildIVPReal]] builds the ship's rigid body from the root record, whose surface covers the whole ship including both wings: 466 triangles in 20 convex pieces, against 1,307 triangles in the level 0 mesh. The canopy and bay doors have no collision records.
 
-Each piece carries the CRC of the part or hardpoint that takes its damage: three pieces belong to the root, five to the wing, spoiler and engine parts and twelve to hardpoints. The `HpMount` piece encloses the ship at shield radius. [[PhySys::CPhySurfaceManager]] leaves the pieces of separated parts out of collisions and ray tests.
+Each piece has the CRC of the part or hardpoint that takes its damage: three pieces belong to the root, five to the wing, spoiler and engine parts and twelve to hardpoints. The `HpMount` piece encloses the ship at shield radius. [[PhySys::CPhySurfaceManager]] leaves the pieces of separated parts out of collisions and ray tests.
 
 The wing, spoiler and engine records have no `!fxd` chunk, so `PhySys_BuildInstanceIVP_Real` adds these parts to the ship's part map and builds no body for them. On separation, `PhySys_SplitInstance` builds a body from the separated part's record; a wing's record lists its gun hardpoint.
 
@@ -241,7 +241,7 @@ to: return destroyed;
 caption: DamageHull receives the incoming damage before the wing's reductions.
 :::
 
-At 0 hit points `DamageGroup` destroys the group with the fate `SEPARATED`. [[CSrvEqObj::DestroyGroupContents]] destroys the external equipment mounted on the part except lights and attached effects, so the port wing takes the gun on `HpWeapon04` with it.
+At 0 hit points `DamageGroup` destroys the group with the fate `SEPARATED`. [[CSrvEqObj::DestroyGroupContents]] destroys the external equipment mounted on the part except lights and attached effects, so the gun on `HpWeapon04` is destroyed with the port wing.
 
 [[ArchGroup::Destroy]] attaches the `dmg_obj` cap at `dmg_hp` on the ship, detaches the part as a debris object with the group's `mass`, attaches the `group_dmg_obj` cap to the part if the group has one, and pushes ship and part apart at the joint with `parent_impulse` (240) and `child_impulse` (7).
 

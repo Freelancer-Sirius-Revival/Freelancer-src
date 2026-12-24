@@ -13,7 +13,7 @@ The game's server is `Server.dll`. The client runs it in its own process in sing
 | `DALib.dll` | `src/Engine/DALib` | DirectPlay sessions, queues and compression |
 | `FLServer.exe` | `src/FLServer` | Window and settings of the dedicated server |
 
-The client calls `IServer` and the server calls `IClient` (`src/include/Server/IServer.h`, `src/include/RPC/IClient.h`). The transport modules implement both interfaces, so the callers do not know the mode. `rpclocal.dll` and `Server.dll` must come from the same build.
+The client calls `IServer` and the server calls `IClient` (`src/include/Server/IServer.h`, `src/include/RPC/IClient.h`). The transport modules implement both interfaces, so the calls are the same in single player and multiplayer. `rpclocal.dll` and `Server.dll` must come from the same build.
 
 ## Packets
 
@@ -45,7 +45,7 @@ The original game must understand each packet, so do not change a codec. [Packet
 2. Register the class in `src/Network/RemoteCommon/PacketRegistry.cpp`.
 3. Add the packet to the table of the channel. Write a `Fill` and a deliver function unless the packet only passes on one argument.
 4. Write the encoder and the decoder in `RemoteCommon`. The decoder must check each length and count against the received size.
-5. Send it only to a program that knows it. The original drops unknown packets.
+5. Send it only to a program that supports it. The original drops unknown packets.
 
 ## Sending on the server
 

@@ -114,8 +114,8 @@ namespace
     const DecompExtended::Key GAME_CAMERA_KEYS[] = {
         DecompExtended::Bool("Camera", "screen_shake", &s_ScreenShake, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Hull hits, shield hits and jumps shake the camera; off, nothing "
-                           "does. Multiplayer advantage when off: a steady camera under fire."),
+                           "Hull hits, shield hits and jumps shake the camera. Multiplayer "
+                           "advantage when off: a steady camera under fire."),
         DecompExtended::Float("Camera", "hull_hit_shake", &s_HullHitShake, 0.02f,
                             DecompExtended::SIDE_CLIENT, "radians",
                             "Initial camera shake after a hull hit. "

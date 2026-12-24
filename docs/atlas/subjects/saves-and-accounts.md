@@ -20,7 +20,7 @@ After login, [[PlayerDB]] loads the account's character list. Selecting a charac
 
 ## Modules
 - Server: the player record, saves and accounts in [[src/Game/Server/PlayerData.cpp]], [[src/Game/Server/PlayerDB.cpp]], [[src/Game/Server/CharacterFile.cpp]] and [[src/Game/Server/SaveGame.cpp]].
-- Common: [[CPlayerAccount]] and the reputation data a save carries.
+- Common: [[CPlayerAccount]] and the reputation data stored in a save.
 - Freelancer: the load and save screens of the NeuroNet ([[src/Freelancer/Client/NeuroNet/NNLoadSave.cpp]]).
 - Content: the story and mission state written into a save.
 

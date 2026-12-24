@@ -313,6 +313,6 @@ The [crash offsets](crash_offsets.md) list crashes of the original by address.
 Gameplay, physics and network code calculates in the same order as the original, but does not keep every intermediate value with the precision of an 80-bit register. In drawing and sound, the last digits can differ. No difference in play is known.
 
 - Physics: the argument of a sine, cosine or tangent is rounded to 53 bits, in the original to 64 bits.
-- Spheres of planets and suns: a vertex can differ by one rounding step. In a test picture of Planet Manhattan, 4 pixels differ by one colour step.
+- Spheres of planets and suns: a vertex can differ by one rounding step.
 - Property animations of scripts: equal at the precision that the game uses.
 - Values that are not a number, other rounding modes and the switch `+X`, which makes floating-point errors end the program: results and the place where the program ends can differ.

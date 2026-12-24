@@ -34,7 +34,7 @@ One client state is active at a time. Its class implements `IEnvironment` (`Core
 
 ## HUD elements
 
-[`hud.ini`](../ini/client-ui-config-windows.md#4-hudini) decides which HUD elements exist. For each section `LoadHUDElementsFromINI` (`Space/HUD/HUD.cpp`) asks the registered factories, and the one with the name of the section creates a `CHUDItem`.
+[`hud.ini`](../ini/client-ui-config-windows.md#4-hudini) lists the HUD elements. For each section, `LoadHUDElementsFromINI` (`Space/HUD/HUD.cpp`) creates a `CHUDItem` with the factory registered under the name of the section.
 
 To add an element:
 

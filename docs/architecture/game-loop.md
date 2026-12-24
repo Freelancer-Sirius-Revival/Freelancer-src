@@ -64,7 +64,7 @@ The client samples mouse steering in [[CSpaceApp::DrawSpaceFrame]], after the ph
 
 Differences from the original:
 
-- The frame cap wait polls the clock without sleeping. With `[Graphics] frame_cap_sleep = true` it sleeps 1 ms per check and raises the Windows timer resolution to 1 ms before its first sleep ([frame cap timing](../deviations.md#windows-compatibility)).
+- The frame cap wait polls the clock without sleeping unless `[Graphics] frame_cap_sleep = true` ([frame cap timing](../deviations.md#windows-compatibility)).
 - Bases and cutscenes use `[Graphics] max_fps` in place of the 20 or 30 fps cap of the performance slider ([built-in changes](../deviations.md#built-in-client-and-server-changes)).
 - `[Display] draw_when_inactive = true` keeps an inactive windowed game drawing in single player and multiplayer.
 - The server updates each solar near the players once per system step ([GA-071](../retail_bugs_fixed.md#ga-071)).

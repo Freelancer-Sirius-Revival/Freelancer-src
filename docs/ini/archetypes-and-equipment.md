@@ -37,8 +37,8 @@ Values have no range checks unless specified.
 
 `inherit = <nickname>` copies a previously loaded record of the same kind into the record being read and must come **before** the keys that should override it. The nickname of the record being read is preserved. Details that differ per kind:
 
-* Equipment can inherit only from the same class. A missing parent logs `'inherit' failed. couldn't find %s`. A class mismatch silently skips the copy. `inherit` in an `Armor` record copies no fields.
-* Ships and asteroids log a warning if the parent is missing. Solars skip missing parents silently. See [which fields each type copies](archetypes-ships-solars-asteroids.md).
+* Equipment can inherit only from the same class. A missing parent logs `'inherit' failed. couldn't find %s`. A class mismatch skips the copy without a message. `inherit` in an `Armor` record copies only the client companion fields.
+* Ships, solars and asteroids log a warning if the parent is missing. See [which fields each type copies](archetypes-ships-solars-asteroids.md).
 
 ### Cross-record references
 
@@ -110,7 +110,7 @@ Shared by `Shield`, `ShieldGenerator`, `Thruster`, `CargoPod`, `CloakingDevice` 
 | `child_impulse` | float | 0.0 | Impulse `CAttachedEquip::Disconnect` applies to the part at its joint when it separates as debris. The server also adds `child_impulse / mass` (+/-25%) along the joint to the velocity of the loot crate a shot-off part becomes (`CSrvEqObj::BuildEquipLoot`). |
 | `parent_impulse` | float | 0.0 | Impulse `CAttachedEquip::Disconnect` applies to the ship at the joint when the part separates as debris. |
 | `HP_child` | cstr (`str[0]`) | empty | Hardpoint of the item's own model that `CNonPhysAttachment::Connect` joins to the mounting hardpoint. A failed connection logs an error. |
-| `toughness` | int | 0 | When several shield generators feed one shield, `CEShield::AddGen` selects the one with the highest `toughness`, and the client shield effects use that generator's client keys. No other code reads the equipment value. |
+| `toughness` | int | 0 | When a shield has several generators, `CEShield::AddGen` selects the one with the highest `toughness`, and the client shield effects use that generator's client keys. No other code reads the equipment value. |
 
 ## Equipment sections
 
@@ -160,7 +160,7 @@ linear_drag = 0.4
 |---|---|---|---|
 | `decay_per_second` | float | 0.0 | Hit points lost per second in space; the runtime value is capped at 25% of `hit_pts`. |
 | `loot_appearance` | equipment nickname | none (the commodity itself) | Equipment whose model is shown as loot. Resolved at read time (see cross-record references). |
-| `pod_appearance` | `CargoPod` nickname | none | Cargo pod record. Stored only if the found record is a `CargoPod`; any other class is ignored silently. |
+| `pod_appearance` | `CargoPod` nickname | none | Cargo pod record. Stored only if the found record is a `CargoPod`; any other class is ignored without a message. |
 
 ### `[Power]`
 
@@ -201,7 +201,7 @@ linear_drag = 0.4
 | `rebuild_power_draw` | float | 0.0 | Energy per second drawn in addition to `constant_power_draw` while the shield is below full. |
 | `offline_rebuild_time` | float | 0.0 | Seconds to rebuild after going offline. |
 | `offline_threshold` | float | 0.0 | Capacity fraction at which the shield goes offline. |
-| `hp_shield_type` | list of hardpoint-type names (`str[0..n]`) | empty list | Hardpoint types the generator can be mounted on, one per parameter until the first empty one. A name that is not in the hardpoint-type table is skipped silently. Repeated keys **append**. An empty list means "the built-in 34-entry list" (all `hp_*shield*` types). |
+| `hp_shield_type` | list of hardpoint-type names (`str[0..n]`) | empty list | Hardpoint types the generator can be mounted on, one per parameter until the first empty one. A name that is not in the hardpoint-type table is skipped without a message. Repeated keys **append**. An empty list means "the built-in 34-entry list" (all `hp_*shield*` types). |
 
 ### `[Thruster]`
 

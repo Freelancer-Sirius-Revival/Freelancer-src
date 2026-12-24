@@ -6,7 +6,7 @@ This page documents the files `Content.dll` reads for random missions: the decis
 
 * When `Content.dll` loads, its global `CRandomMissionGenerator` constructor reads seven files under `RandomMissions\` ([RandomMissionGen.cpp](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp)). Missing files leave their tables empty.
 * `missions\shipclasses.ini`, the second pass over `ships\shiparch.ini` and `missions\RankDiff.ini` are read by `LoadContentGameTables` ([GameTables.cpp](../../src/Game/Content/Core/GameTables.cpp)). Missing files leave these tables empty as well.
-* See [mission value types](missions.md#conventions-used-in-the-tables) for argument syntax. `pub::Reputation::GetReputationGroup` resolves faction nicknames. `pub::GetEquipmentID` and `pub::GetNicknameID` resolve archetypes. Unknown names silently return 0 or -1 unless stated otherwise.
+* See [mission value types](missions.md#conventions-used-in-the-tables) for argument syntax. `pub::Reputation::GetReputationGroup` resolves faction nicknames. `pub::GetEquipmentID` and `pub::GetNicknameID` resolve archetypes. Unknown names return 0 or -1 unless stated otherwise.
 
 | File | Header(s) | Reader |
 |---|---|---|
@@ -61,8 +61,8 @@ Named groups of solar objects (stations, defensive turrets, ...) placed around a
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
 | `nickname` | 0 | id | 0 | Formation id; a duplicate keeps the first formation. |
-| `type` | 0 | str | - | The original recognised `big_solar_formation`, `battle_background_formation`, `defensive_outpost_formation` and `loot_group_formation`. The loader reads the string. Formation selection ignores it. |
-| `pos` | 0: `mandatory` or `optional`<br>1: solar type<br>2,3,4: x,y,z<br>5..8: quaternion W,X,Y,Z (optional) | str<br>str<br>float | - | One solar slot (repeatable, in order). Solar type is one of `big_solar` (0), `defensive_solar` (1), `killable_neutral` (2), `background_solar` (3). **An unknown word in value 0 or 1 silently reuses the value of the previous `pos` line** (the first line in the file starts with 0 / 0). The quaternion is normalised; without it the slot has identity orientation. `0, 0, 0, 0` logs an error and gives the identity. |
+| `type` | 0 | str | - | The original recognised `big_solar_formation`, `battle_background_formation`, `defensive_outpost_formation` and `loot_group_formation`. The loader reads the string, but formation selection ignores it. |
+| `pos` | 0: `mandatory` or `optional`<br>1: solar type<br>2,3,4: x,y,z<br>5..8: quaternion W,X,Y,Z (optional) | str<br>str<br>float | - | One solar slot (repeatable, in order). Solar type is one of `big_solar` (0), `defensive_solar` (1), `killable_neutral` (2), `background_solar` (3). **An unknown word in value 0 or 1 reuses the value of the previous `pos` line** (the first line in the file starts with 0 / 0). The quaternion is normalised; without it the slot has identity orientation. `0, 0, 0, 0` logs an error and gives the identity. |
 
 ## `KillableSolars.ini`
 
@@ -95,7 +95,7 @@ Loot items that the player is asked to destroy, tractor or return.
 | `why_desired` | 0, 1: string ids | int | 0, 0 | Two texts explaining why the loot is wanted. Not used. |
 | `type` | 0...: `destroy`, `tractor`, `return` | str | none | Mission kinds the item may be used for (1, 2, 3); other words are ignored. |
 
-No validation is performed; incomplete records are kept as they are.
+The loader keeps incomplete records.
 
 ## `VignetteParams.ini` (the mission decision tree)
 
@@ -199,7 +199,7 @@ A second pass over [ship archetypes](archetypes-ships-solars-asteroids.md) reads
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
 | `nickname` | 0 | str | 0 | Ship archetype (`pub::GetShipID`). |
-| `mission_property` | 0 | str | none | `can_use_berths`, `can_use_med_moors` (stored as the medium-moors property) or `can_use_large_moors` (case-insensitive); other words are ignored. Repeatable; each property is stored once. Tells the generator at which docks the ship can be spawned. |
+| `mission_property` | 0 | str | none | `can_use_berths`, `can_use_med_moors` (stored as the medium-moors property) or `can_use_large_moors` (case-insensitive); other words are ignored. Repeatable; each property is stored once. Kind of dock at which the generator can spawn the ship. |
 
 ## `RankDiff.ini`
 

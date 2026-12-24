@@ -207,7 +207,7 @@ flowchart TD
 ```
 
 :::media media/engine-and-light-upgrades/dealer.mp4
-caption: Purchase: the balance changes from 15,000 to 13,750 credits. Mount switch on the new engine: the switches of both engines change. Selecting ge_le_engine_01 for sale: the dealer refuses.
+caption: Purchase: the balance changes from 15,000 to 13,750 credits. Mount switch on the new engine: the switches of both engines change. Selecting ge_le_engine_01 for sale: the sale is not possible.
 alt: The pilot buys the first engine of the dealer list, clicks its mount switch and selects the Liberty Advanced Fighter Engine.
 symbols: [CNNInventory::BuyFromDealer, CNNInventory::ToggleEquip, CNNDealer]
 recipe: tools/harnesses/fl_probe/equipment_comparison.py
@@ -271,12 +271,12 @@ The stock infocard `264687` states a theoretical speed of 0. With `[Inventory] e
 
 ## Engine sale and ship purchase
 
-Three [dealer settings](../ini/decomp_extended.md#dealer) in `decomp_extended.ini` restrict what happens to an engine.
+Three [dealer settings](../ini/decomp_extended.md#dealer) in `decomp_extended.ini` restrict the sale and the transfer of engines.
 
 | Setting | Default | Effect |
 |---|---|---|
-| `[Dealer] unsellable_classes` | `engine` | The equipment and commodity dealers refuse to buy an item of a listed class. The test is the equipment class, so it also applies to an unequipped engine in the cargo hold. The message is "You can't sell your engine". |
-| `[Dealer] untransferable_classes` | `engine` | The ship dealer refuses to move an item of a listed class between the old and the new ship in the **Cargo Transfer** window. |
+| `[Dealer] unsellable_classes` | `engine` | An item of a listed class cannot be sold to the equipment and commodity dealers. The test is the equipment class, so it also applies to an unequipped engine in the cargo hold. The message is "You can't sell your engine". |
+| `[Dealer] untransferable_classes` | `engine` | An item of a listed class cannot be moved between the old and the new ship in the **Cargo Transfer** window of the ship dealer. |
 | `[ShipDealer] classes_left_on_old_ship` | `engine, scanner, tractor, power` | [[CNNInventory::TransferEquipmentFromDealer]] does not move items of a listed class to the new ship. |
 
 Without `engine` in `unsellable_classes`, the dealer also buys the equipped engine, and the server does not check that a ship has an engine.
@@ -305,7 +305,7 @@ symbols: [CNNInventory::TransferEquipmentFromDealer, CNNDealer]
 
 These three classes report `HP_TYPE_INTERNAL` like engines, so the listing conditions, the two `BuyFromDealer` requests and the class comparison in `ToggleEquip` apply unchanged. Each item needs an `ids_name` on its section in `misc_equip.ini`, a `[Good]` and a `MarketGood` line.
 
-The dealer listing was tested. The values in the table are from `misc_equip.ini` and were not measured in flight.
+The values in the table are from `misc_equip.ini`.
 
 | Replacement | Changed values | Code |
 |---|---|---|
@@ -372,6 +372,6 @@ The stock `[Light]` sections have no `ids_name`, so [[NNItemFilterMode]] returns
 | 2 `DockingLightRedSmall` equipped on `HpDockLight01` and `02` | 2 `cargo` lines |
 | 1 new light in the cargo hold | 1 `equip` line with an empty hardpoint field |
 
-With `[Equipment] attached_fx_hp_type = internal`, `ToggleEquip` executes the same branch for [[CEAttachedFX]] items, so equipping a third item of that class unequips both `contrail01` items of the Defender. This case was not tested.
+With `[Equipment] attached_fx_hp_type = internal`, `ToggleEquip` executes the same branch for [[CEAttachedFX]] items, so equipping a third item of that class unequips both `contrail01` items of the Defender.
 
 The inventory has no control that selects a hardpoint for an item of the cargo bay tab. Replacing one light or one contrail at the dealer requires a change to `ToggleEquip` and to the dealer window.

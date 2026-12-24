@@ -27,7 +27,7 @@ pipeline_test: false
 
 ## Scope
 
-In multiplayer, the player's client decides the movement of its own ship, the hits of its own gun rounds, collisions and direct missile hits on its own objects, mined asteroid drops and the amounts of base transactions, and reports them to `Server.dll`. The server simulates NPCs, server rounds, missiles, explosions, zone damage, docking, loot, trades, missions and chat, and applies all damage. This guide lists for each event which side decides it, which function reports or simulates it and which function checks it on the server.
+This guide lists for each multiplayer event which side decides it, which function reports or simulates it and which function checks it on the server. The player's client decides the movement of its own ship, the hits of its own gun rounds, collisions and direct missile hits on its own objects, mined asteroid drops and the amounts of base transactions, and reports them to `Server.dll`. The server simulates NPCs, server rounds, missiles, explosions, zone damage, docking, loot, trades, missions and chat, and applies all damage.
 
 The decomp server differs from the original in these points. All are server-side only and active only in multiplayer.
 
