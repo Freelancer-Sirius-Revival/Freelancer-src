@@ -61,7 +61,7 @@ public:
     void Update() override;
     void Draw() override;
     bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
-    intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
+    intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
     bool OnEvent(unsigned msgID) override;
 
@@ -151,9 +151,9 @@ private:
     // Overwrites m_OverwriteID or makes a new save, then fills the list again.
     void StoreSave();
     void SetButtonEnabled(int button, bool enabled);
-    void HandleButtonClick(uintptr_t button);
+    void HandleButtonClick(CWinControl const* button);
     // Null when button is another control.
-    CWinControl* ButtonTextFor(uintptr_t button) const;
+    CWinControl* ButtonTextFor(CWinControl const* button) const;
 };
 
 // Does nothing while the window is open.

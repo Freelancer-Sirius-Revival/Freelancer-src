@@ -33,7 +33,7 @@ public:
     void Update() override;
     void Draw() override;
     bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
-    intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
+    intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
     bool OnEvent(unsigned msgID) override;
 

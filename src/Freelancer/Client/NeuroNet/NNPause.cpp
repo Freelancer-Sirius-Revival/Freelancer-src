@@ -258,37 +258,32 @@ void CNNPause::Draw()
 }
 
 // Retail: 0x004a70a0
-bool CNNPause::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
+bool CNNPause::ProcessMessage(unsigned msg, unsigned value, unsigned /*extra*/)
 {
-    if (msg == WIN_MSG_CONFIRM_ANSWER)
-        SetProperty(WIN_MSG_CONFIRM_ANSWER, value, extra);
+    if (msg == WIN_MSG_CONFIRM_ANSWER && value == CNNConfirm::CONFIRM_ANSWER_YES)
+    {
+        HUDPostCommand(USER_EXIT_GAME, false);
+        NNModalResumeGame(m_CursorDrawFlag);
+        ReleaseMouse();
+        m_ClosePending = true;
+    }
     return false;
 }
 
 // Retail: 0x004a7130
-intptr_t CNNPause::SetProperty(int msg, uintptr_t value, uintptr_t)
+intptr_t CNNPause::OnControlNotify(WinControlNotify event, CWinControl* sender,
+                                   uintptr_t /*value*/)
 {
-    if (msg == WIN_NOTIFY_CLICK)
+    if (event != WIN_NOTIFY_CLICK)
+        return 0;
+    for (int index = 0; index < MAX_BUTTONS; ++index)
     {
-        int index = 0;
-        while (index < MAX_BUTTONS)
+        if (sender == m_ButtonBox[index])
         {
-            if (value == reinterpret_cast<uintptr_t>(m_ButtonBox[index]))
-                break;
-            ++index;
+            DoAction(m_ButtonAction[index]);
+            break;
         }
-        if (index == MAX_BUTTONS)
-            return 0;
-        DoAction(m_ButtonAction[index]);
-        return 0;
     }
-    if (msg != WIN_MSG_CONFIRM_ANSWER || value != CNNConfirm::CONFIRM_ANSWER_YES)
-        return 0;
-
-    HUDPostCommand(USER_EXIT_GAME, false);
-    NNModalResumeGame(m_CursorDrawFlag);
-    ReleaseMouse();
-    m_ClosePending = true;
     return 0;
 }
 

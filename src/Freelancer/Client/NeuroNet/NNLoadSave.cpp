@@ -373,11 +373,11 @@ void CNNLoadSave::ClearListsAndSelection()
     SelectSave(-1);
 }
 
-CWinControl* CNNLoadSave::ButtonTextFor(uintptr_t button) const
+CWinControl* CNNLoadSave::ButtonTextFor(CWinControl const* button) const
 {
     for (int index = 0; index < BUTTON_COUNT; ++index)
     {
-        if (button == reinterpret_cast<uintptr_t>(m_Buttons[index]))
+        if (button == m_Buttons[index])
             return m_ButtonTexts[index];
     }
     return nullptr;
@@ -410,8 +410,37 @@ void CNNLoadSave::Draw()
 bool CNNLoadSave::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
 {
     // Returns false for every message.
-    if (msg == WIN_MSG_PRESS || msg == WIN_MSG_DOUBLE_CLICK || msg == WIN_MSG_CONFIRM_ANSWER || msg == WIN_MSG_ESCAPE || msg == WIN_MSG_ENTER)
-        SetProperty((int)msg, value, extra);
+    switch (msg)
+    {
+    case WIN_MSG_PRESS:
+        SelectListRow((int)extra);
+        break;
+    case WIN_MSG_DOUBLE_CLICK:
+        if (m_Mode == NN_LOAD_SAVE_MODE_LOAD || m_Mode == NN_LOAD_SAVE_MODE_STORY_STAR)
+        {
+            int const selected = SelectListRow((int)extra);
+            if (selected != -1)
+                LoadSave(selected);
+        }
+        break;
+    case WIN_MSG_ESCAPE:
+        OnEvent(USER_CANCEL);
+        break;
+    case WIN_MSG_ENTER:
+        if (m_SaveAllowed && m_Mode == NN_LOAD_SAVE_MODE_SAVE)
+            SaveGame();
+        break;
+    case WIN_MSG_CONFIRM_ANSWER:
+        HandleConfirmAnswer(value == CNNConfirm::CONFIRM_ANSWER_YES);
+        m_ConfirmMode = LOAD_SAVE_CONFIRM_NONE;
+        if (m_DescripEdit != nullptr)
+            m_DescripEdit->Activate();
+        m_NameList.Selectable = true;
+        m_TimeList.Selectable = true;
+        break;
+    default:
+        break;
+    }
     return false;
 }
 
@@ -465,22 +494,22 @@ void CNNLoadSave::HandleConfirmAnswer(bool yes)
     }
 }
 
-void CNNLoadSave::HandleButtonClick(uintptr_t button)
+void CNNLoadSave::HandleButtonClick(CWinControl const* button)
 {
-    if (button == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_SAVE]))
+    if (button == m_Buttons[BUTTON_SAVE])
     {
         if (m_ButtonEnabled[BUTTON_SAVE])
             SaveGame();
         return;
     }
-    if (button == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_LOAD]))
+    if (button == m_Buttons[BUTTON_LOAD])
     {
         if (!m_ButtonEnabled[BUTTON_LOAD] || m_NameList.SelectedIndex == -1)
             return;
         LoadSave(m_NameList.SelectedIndex);
         return;
     }
-    if (button == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_DELETE]))
+    if (button == m_Buttons[BUTTON_DELETE])
     {
         if (!m_ButtonEnabled[BUTTON_DELETE] || m_NameList.SelectedIndex == -1)
             return;
@@ -496,7 +525,7 @@ void CNNLoadSave::HandleButtonClick(uintptr_t button)
         NNConfirmOpen(this, text, "ConfirmPlayerText");
         return;
     }
-    if (button == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_MAIN_MENU]))
+    if (button == m_Buttons[BUTTON_MAIN_MENU])
     {
         if (!m_ButtonEnabled[BUTTON_MAIN_MENU])
             return;
@@ -511,15 +540,15 @@ void CNNLoadSave::HandleButtonClick(uintptr_t button)
         NNConfirmOpen(this, text, nullptr);
         return;
     }
-    if (button == reinterpret_cast<uintptr_t>(m_Buttons[BUTTON_RESUME]))
+    if (button == m_Buttons[BUTTON_RESUME])
     {
         if (m_ButtonEnabled[BUTTON_RESUME])
             ResumeAndDelete();
         return;
     }
-    if (button == reinterpret_cast<uintptr_t>(m_DescripButton))
+    if (button == m_DescripButton)
         return;
-    if (button == reinterpret_cast<uintptr_t>(m_CloseButton))
+    if (button == m_CloseButton)
     {
         ResumeAndDelete();
         return;
@@ -528,78 +557,32 @@ void CNNLoadSave::HandleButtonClick(uintptr_t button)
 }
 
 // Retail: 0x00486ca0
-intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t value, uintptr_t extra)
+intptr_t CNNLoadSave::OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value)
 {
-    if ((unsigned)msg > WIN_MSG_CONFIRM_ANSWER)
-    {
-        int const row = (int)extra;
-        switch ((unsigned)msg)
-        {
-        case WIN_MSG_PRESS:
-            SelectListRow(row);
-            return 0;
-        case WIN_MSG_DOUBLE_CLICK:
-        {
-            if (m_Mode != NN_LOAD_SAVE_MODE_LOAD && m_Mode != NN_LOAD_SAVE_MODE_STORY_STAR)
-                return 0;
-            int const selected = SelectListRow(row);
-            if (selected == -1)
-                return 0;
-            LoadSave(selected);
-            return 0;
-        }
-        case WIN_MSG_ESCAPE:
-            OnEvent(USER_CANCEL);
-            return 0;
-        case WIN_MSG_ENTER:
-            if (m_SaveAllowed && m_Mode == NN_LOAD_SAVE_MODE_SAVE)
-                SaveGame();
-            return 0;
-        default:
-            return 0;
-        }
-    }
-
-    if (msg == WIN_MSG_CONFIRM_ANSWER)
-    {
-        HandleConfirmAnswer(value == CNNConfirm::CONFIRM_ANSWER_YES);
-        m_ConfirmMode = LOAD_SAVE_CONFIRM_NONE;
-        if (m_DescripEdit != nullptr)
-            m_DescripEdit->Activate();
-        m_NameList.Selectable = true;
-        m_TimeList.Selectable = true;
-        return 0;
-    }
-
-    switch (msg)
+    switch (event)
     {
     case WIN_NOTIFY_CLICK:
-        HandleButtonClick(value);
-        return 0;
+        HandleButtonClick(sender);
+        break;
     case WIN_NOTIFY_HIGHLIGHT:
-    {
-        CWinControl* const caption = ButtonTextFor(value);
-        if (caption == nullptr || !caption->HasFlag(WIN3D_ACTIVE))
-            return 0;
-        caption->SetBlink(true);
-        return 0;
-    }
     case WIN_NOTIFY_UNHIGHLIGHT:
     {
-        CWinControl* const caption = ButtonTextFor(value);
+        CWinControl* const caption = ButtonTextFor(sender);
         if (caption == nullptr || !caption->HasFlag(WIN3D_ACTIVE))
-            return 0;
-        caption->SetBlink(false);
-        caption->SetColourOverride(g_HUDChromeColorRGBA, false);
-        return 0;
+            break;
+        caption->SetBlink(event == WIN_NOTIFY_HIGHLIGHT);
+        if (event == WIN_NOTIFY_UNHIGHLIGHT)
+            caption->SetColourOverride(g_HUDChromeColorRGBA, false);
+        break;
     }
     case WIN_NOTIFY_SCROLL_VALUE:
-        m_NameList.FirstVisible = (int)extra;
-        m_TimeList.FirstVisible = (int)extra;
-        return 0;
+        m_NameList.FirstVisible = (int)value;
+        m_TimeList.FirstVisible = (int)value;
+        break;
     default:
-        return 0;
+        break;
     }
+    return 0;
 }
 
 // Retail: 0x00487550
