@@ -59,7 +59,7 @@ namespace
 
     bool IsDtName(char const* parameterName)
     {
-        return memcmp(parameterName, "Dt_name", sizeof("Dt_name")) == 0;
+        return strcmp(parameterName, "Dt_name") == 0;
     }
 
     // Calls visit(parameter, value) for the texture names of the Dt_name parameters. Without one

@@ -18,11 +18,9 @@ char g_UIPageDefaultStyle[] = "<default>";
 
 namespace
 {
-    // Compares the terminator too.
-    template <unsigned n>
-    bool TypeIs(char const* type, char const (&literal)[n])
+    bool TypeIs(char const* type, char const* name)
     {
-        return memcmp(type, literal, n) == 0;
+        return strcmp(type, name) == 0;
     }
 
     int Ftol(float value)
