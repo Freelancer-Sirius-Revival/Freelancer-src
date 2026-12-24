@@ -178,6 +178,8 @@ namespace
     // Retail: 0x06eb4b50
     CBaseSupport::~CBaseSupport()
     {
+        // The missions of the offers use the message router, which CGameSupport deletes.
+        g_BaseVisits.clear();
         UnloadGenericScripts();
     }
 
