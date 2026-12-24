@@ -78,7 +78,7 @@ to: m_EntryPathPos = traveller->GetPosition\(\);
 
 ## NPC formation placement
 
-For an NPC formation that spawns in transit, [[PlaceOnTradeLane]] places the leader on the first segment at the distance from the first ring that `[NpcSpawn] tradelane_arrival_offset` sets (3,750 m by default), or at the ring in zones ahead of the player. `[TradeLane] travel_speed` sets the travel speed.
+For an NPC formation that spawns in transit, [[PlaceOnTradeLane]] places the leader on the first segment at the distance from the first ring that `[NpcSpawn] tradelane_arrival_offset` sets (3,750 m by default), or at the ring in zones ahead of the player.
 
 :::excerpt PlaceOnTradeLane
 from: float const offset =

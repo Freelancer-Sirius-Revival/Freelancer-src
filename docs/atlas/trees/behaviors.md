@@ -28,6 +28,6 @@ Each tick, the ship's [[IBehaviorManager]] sends commands to one active behaviou
 - [[CLargeShipBehavior]] (ship): movement of capital ships, clear of the other ships' spheres.
 - [[CLaunchBehavior]] (dock): the fly-out after launching from a base, with shields down and a time limit.
 - [[CLootBehavior]] (loot): flies to the nearest loot that no other ship has claimed and collects it.
-- [[CNullBehavior]] (ai): the placeholder when a ship has nothing to run.
+- [[CNullBehavior]] (ai): the initial behaviour of a ship, which does nothing.
 - [[CStrafeBehavior]] (gun): attack runs that veer off to a strafe point and come back.
 - [[CTrailBehavior]] (ai): tails a target at a set distance, matching its throttle.

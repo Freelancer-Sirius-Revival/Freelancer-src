@@ -19,7 +19,7 @@ External equipment uses a hardpoint. Attached items also have their own model. I
 - [[CEMineDropper]] (missile): drops mines.
 - [[CEShield]] (shield): combines generator hit points, goes offline below a threshold and returns after the rebuild delay.
 - [[CEShieldGenerator]] (shield): adds its capacity to the linked shield and recharges it from the owner's power.
-- [[CEThruster]] (thruster): a physics controller that pushes the ship along its axis while it works.
+- [[CEThruster]] (thruster): a physics controller that pushes the ship along its axis while active.
 - [[CEAttachedFX]] (effect): an effect on a hardpoint.
 - [[CELightEquip]] (effect): a running light on a hardpoint.
 - [[CInternalEquip]] (cargo): the base of equipment inside the hull, without a hardpoint.

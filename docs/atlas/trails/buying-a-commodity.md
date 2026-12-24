@@ -1,6 +1,6 @@
 ---
 title: Commodity purchases
-summary: Purchase, cargo and cash requests link the dealer interface to server pricing and inventory updates.
+summary: Purchase, cargo and cash requests of the dealer screen, with the server's price calculation and inventory update.
 icon: economy
 subjects: [economy-and-trading, network-and-server, saves-and-accounts]
 ---
