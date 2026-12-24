@@ -325,7 +325,7 @@ void Startup__InnerAfter()
 	MailManager::i()->CleanUpOldMail();
 
 	Console::ConInfo("FLHook Ready");
-	Console::ConInfo("This port of FLHook exists only for feature parity and is no sign of further work on FLHook. "
+	Console::ConInfo("This port of FLHook exists only for feature parity, and no further work on FLHook is planned. "
 	                 "For new server extensions use a framework that is better integrated into the open-source game.");
 
 	CoreGlobals::i()->flhookReady = true;
