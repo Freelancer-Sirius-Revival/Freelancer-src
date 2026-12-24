@@ -6,6 +6,8 @@
 #include "ContentInternal.h"
 #include "StaticIDs.h"
 
+#include <utility>
+
 CContentMessageRouter* g_MessageRouter = nullptr;
 
 CContentMessageRouterBase::CContentMessageRouterBase()
@@ -30,12 +32,6 @@ CContentMessageRouter::CContentMessageRouter()
 // Retail: 0x06f05990
 CContentMessageRouter::~CContentMessageRouter()
 {
-    std::list<CStateMachineMessage*>::iterator it = m_PendingMessages.begin();
-    for (; it != m_PendingMessages.end(); ++it)
-    {
-        CStateMachineMessage* pending = *it;
-        delete pending;
-    }
 }
 
 // Without a delay the message is delivered now, else the router queues a copy and sets a timer.
@@ -56,16 +52,16 @@ void CContentMessageRouter::RouteMessage(CStateMachineMessage* msg, float delay,
 
     float deliveryTime = (float)(GetContentGameTime() + delay);
 
-    std::list<CStateMachineMessage*>::iterator where = m_PendingMessages.begin();
+    std::list<std::unique_ptr<CStateMachineMessage>>::iterator where = m_PendingMessages.begin();
     for (; where != m_PendingMessages.end(); ++where)
     {
         if ((*where)->DeliveryTime > deliveryTime)
             break;
     }
 
-    CStateMachineMessage* copy = msg->Clone();
+    std::unique_ptr<CStateMachineMessage> copy(msg->Clone());
     copy->SetDeliveryOptions(deliveryTime, sender, target, scope);
-    m_PendingMessages.insert(where, copy);
+    m_PendingMessages.insert(where, std::move(copy));
 
     pub::Controller::TimerExpired timer;
     timer.TimerID = m_TimerID;
@@ -114,14 +110,13 @@ void CContentMessageRouter::OnTimerExpired(pub::Controller::TimerExpired const* 
     if (timer->TimerID != m_TimerID)
         return;
 
-    std::list<CStateMachineMessage*>::iterator first = m_PendingMessages.begin();
-    CStateMachineMessage* msg = *first;
+    std::list<std::unique_ptr<CStateMachineMessage>>::iterator const first = m_PendingMessages.begin();
+    CStateMachineMessage* const msg = first->get();
     CMessageHandler* handler = LookupHandlerByID(msg->Receiver);
     if (handler != nullptr)
     {
         msg->Delivered = 1;
         handler->ReceiveMessage(msg);
     }
-    delete msg;
     m_PendingMessages.erase(first);
 }
