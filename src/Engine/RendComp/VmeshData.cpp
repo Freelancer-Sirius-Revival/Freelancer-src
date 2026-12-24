@@ -11,6 +11,7 @@
 #include <cstring>
 #include <list>
 #include <map>
+#include <memory>
 #include <new>
 #include <string>
 #include <utility>
@@ -68,7 +69,7 @@ VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
         return found;
     }
 
-    unsigned char* bytes = nullptr;
+    std::unique_ptr<unsigned char[]> bytes;
     unsigned long leafSize = 0;
     int read = 0;
     FileSystemDesc desc;
@@ -77,15 +78,11 @@ VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
     if (handle != (int)NO_FILE_HANDLE)
     {
         leafSize = file->GetSize((unsigned long)handle, 0);
-        unsigned char* buffer = new unsigned char[leafSize];
+        bytes.reset(new unsigned char[leafSize]);
         unsigned long readCount = 0;
-        read = file->Read((unsigned long)handle, buffer, leafSize, &readCount, 0);
-        if (read != 0 && !VMeshDataLeafFits(buffer, leafSize))
+        read = file->Read((unsigned long)handle, bytes.get(), leafSize, &readCount, 0);
+        if (read != 0 && !VMeshDataLeafFits(bytes.get(), leafSize))
             read = 0;
-        if (read != 0)
-            bytes = buffer;
-        else
-            delete[] buffer;
         file->CloseFile((unsigned long)handle);
     }
     if (read == 0)
@@ -95,16 +92,17 @@ VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
         return nullptr;
     }
 
-    VmeshDataHeader* header = reinterpret_cast<VmeshDataHeader*>(bytes);
+    VmeshDataHeader* header = reinterpret_cast<VmeshDataHeader*>(bytes.get());
     if ((header->Flags & VMESH_FACEGROUP_RELATIVE_INDICES) == 0)
     {
         char message[0x2000];
         std::sprintf(message, "mesh in old format: %s", name);
         FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, message);
-        delete[] bytes;
         return nullptr;
     }
 
+    // The mesh data deletes the leaf.
+    bytes.release();
     return new VmeshData(name, header, leafSize);
 }
 
