@@ -15,6 +15,7 @@
 #include "X86Math/X86Math.h"
 
 #include <list>
+#include <memory>
 #include <vector>
 
 struct IFileSystem;
@@ -122,7 +123,7 @@ private:
 struct EngineCharacterCacheNode
 {
     Costume CostumeKey;
-    EngineCharacterBody* Body;
+    std::unique_ptr<EngineCharacterBody> Body;
     unsigned RefCount;
 };
 
