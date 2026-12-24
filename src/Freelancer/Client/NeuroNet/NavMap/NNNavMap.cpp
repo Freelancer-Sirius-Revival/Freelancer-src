@@ -51,9 +51,6 @@ NavMapFilterMode g_NavMapFilterMode = NAV_MAP_FILTER_PHYSICAL;
 NavMapZoneFilter g_NavMapZoneFilter = NAV_MAP_ZONE_FILTER_NEUTRAL;
 bool g_NavMapNoBestPath = false;
 std::vector<NavMapGroupMember> g_NavMapGroupPositions;
-unsigned g_NavMapRequestedSystem = 0;
-Vector g_NavMapRequestedPos = {0.0f, 0.0f, 0.0f};
-bool g_NavMapRequestedPosFlag = false;
 float g_NavMapScreenRectOffset[3] = {0.005f, 0.048f, 0.0f};
 bool g_NavMapRouteChanged = false;
 bool g_NavMapShowLabels = true;
@@ -80,6 +77,15 @@ void NavMapScaleMeshRotation(CMeshHolder* holder, float factor)
 namespace
 {
     CWinfactory<CNNNavMap> s_NNNavMapFactory("NeuroNetNavMap");
+
+    // The place that NavMapRequestFocus has found. The next map takes it when it opens.
+    struct NavMapRequest
+    {
+        unsigned SystemID = 0;           // 0 without a request
+        bool HasPos = false;
+        Vector Pos = {0.0f, 0.0f, 0.0f}; // the map zooms on it; not scaled
+    };
+    NavMapRequest s_Request;
 
     constexpr float NAV_MAP_UNIVERSE_POS_SCALE = 0.06666667f;
     constexpr float NAV_MAP_UNIVERSE_SPAN = 200000.0f;
@@ -454,6 +460,8 @@ CNNNavMap::CNNNavMap()
     m_Transition = false;
     m_PendingSystem = nullptr;
     m_SystemViewPending = false;
+    m_ZoomOnRequestedPos = false;
+    m_RequestedPos = {0.0f, 0.0f, 0.0f};
     m_DrawnOnce = false;
     m_CurrentSystem = nullptr;
     m_ObjectToolsShown = false;
@@ -1166,15 +1174,12 @@ void CNNNavMap::InitialShow()
 
     if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE)
     {
-        if (g_NavMapRequestedSystem != 0)
-        {
-            m_CurrentSystem = Universe::GetSystem(g_NavMapRequestedSystem);
-            g_NavMapRequestedSystem = 0;
-        }
-        else
-        {
-            m_CurrentSystem = Universe::GetSystem(GetPlayerStarSystemID());
-        }
+        NavMapRequest const request = s_Request;
+        s_Request = NavMapRequest();
+        m_CurrentSystem = Universe::GetSystem(request.SystemID != 0 ? request.SystemID
+                                                                    : GetPlayerStarSystemID());
+        m_ZoomOnRequestedPos = request.HasPos;
+        m_RequestedPos = request.Pos;
         m_DrawnOnce = false;
         m_SystemViewPending = true;
 
@@ -1309,7 +1314,7 @@ NavMapItem* CNNNavMap::AddItem(NavMapItemKind kind, int type, float x, float y, 
 // Retail: 0x004a2a80
 void NavMapPostPendingOpen()
 {
-    if (g_NavMapRequestedSystem != 0)
+    if (s_Request.SystemID != 0)
         HUDPostCommand(USER_NAV_MAP, false);
 }
 
@@ -1327,14 +1332,7 @@ void NavMapRequestFocus(unsigned id, bool zoneFlag)
                 Universe::IZone const* const zone = systemZone.Zone;
                 if (zone->GetID() != id)
                     continue;
-                Vector const& pos = zone->GetPos();
-                float const x = pos.x;
-                float const y = pos.y;
-                float const z = pos.z;
-                unsigned const systemID = system->GetID();
-                g_NavMapRequestedPos = {x, y, z};
-                g_NavMapRequestedPosFlag = true;
-                g_NavMapRequestedSystem = systemID;
+                s_Request = {system->GetID(), true, zone->GetPos()};
                 return;
             }
         }
@@ -1346,7 +1344,7 @@ void NavMapRequestFocus(unsigned id, bool zoneFlag)
     {
         if (system->GetID() == id)
         {
-            g_NavMapRequestedSystem = system->GetID();
+            s_Request.SystemID = system->GetID();
             return;
         }
 
@@ -1358,13 +1356,7 @@ void NavMapRequestFocus(unsigned id, bool zoneFlag)
                 continue;
             if (CreateID(object.Nickname.Data) != id)
                 continue;
-            float const x = object.Pos.x;
-            float const y = object.Pos.y;
-            float const z = object.Pos.z;
-            unsigned const systemID = system->GetID();
-            g_NavMapRequestedPos = {x, y, z};
-            g_NavMapRequestedPosFlag = true;
-            g_NavMapRequestedSystem = systemID;
+            s_Request = {system->GetID(), true, object.Pos};
             return;
         }
     }

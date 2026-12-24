@@ -989,13 +989,12 @@ void CNNNavMap::BuildPendingSystemView()
     BuildSystemItems();
     AddPlayerMarker();
     PlaceItems();
-    if (!g_NavMapRequestedPosFlag)
+    if (!m_ZoomOnRequestedPos)
         return;
 
-    g_NavMapRequestedPosFlag = false;
-    g_NavMapRequestedPos *= m_SystemScale;
-    m_ClickU = (g_NavMapRequestedPos.x + m_MapExtentX) / (2.0f * m_MapExtentX);
-    m_ClickV = (g_NavMapRequestedPos.z + m_MapExtentZ) / (2.0f * m_MapExtentZ);
+    Vector const mapPos = m_RequestedPos * m_SystemScale;
+    m_ClickU = (mapPos.x + m_MapExtentX) / (2.0f * m_MapExtentX);
+    m_ClickV = (mapPos.z + m_MapExtentZ) / (2.0f * m_MapExtentZ);
     ZoomToClick();
 }
 

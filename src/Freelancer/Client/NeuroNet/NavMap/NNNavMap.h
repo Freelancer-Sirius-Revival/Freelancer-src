@@ -430,6 +430,8 @@ private:
     // The system to which Update switches, null for none.
     Universe::ISystem const* m_PendingSystem;
     bool m_SystemViewPending;               // the system view is built after the first Draw
+    bool m_ZoomOnRequestedPos;              // NavMapRequestFocus has found a position
+    Vector m_RequestedPos;                  // not scaled
     bool m_DrawnOnce;
     bool m_DebugShowAll;                    // ignore the visit flags of stars, objects and zones
     ShapeDB m_Shapes;
@@ -612,8 +614,7 @@ private:
 
     // Closes the tools when the cursor has moved away from where they were opened.
     void CloseDistantObjectTools();
-    // Opens the system view after the first Draw and zooms on the point that NavMapRequestFocus has
-    // set.
+    // Opens the system view after the first Draw and zooms on m_RequestedPos.
     void BuildPendingSystemView();
     void OpenPendingSystem();
     void UpdateBlink();
@@ -697,9 +698,6 @@ private:
 extern NavMapFilterMode g_NavMapFilterMode;
 extern NavMapZoneFilter g_NavMapZoneFilter;
 extern bool g_NavMapNoBestPath;             // the server found no best path
-extern unsigned g_NavMapRequestedSystem;    // where the map opens; 0: the player's system
-extern Vector g_NavMapRequestedPos;         // the point on which the map zooms when it opens
-extern bool g_NavMapRequestedPosFlag;       // g_NavMapRequestedPos is valid
 // The offset of the map in the window, added to its corners before they are projected.
 extern float g_NavMapScreenRectOffset[3];
 extern bool g_NavMapRouteChanged;           // the best path has changed
