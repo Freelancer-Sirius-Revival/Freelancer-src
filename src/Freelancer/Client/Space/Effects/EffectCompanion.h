@@ -9,7 +9,8 @@ struct CGameLight;
 struct EffectArch;
 struct ISoundSource;
 
-// The owner must call Clear at the end, or use OwnedEffectCompanion.
+// Does not release its references by itself. Members and locals that hold references are an
+// OwnedEffectCompanion.
 struct EffectCompanion
 {
     EffectArch* EffectArchetype = nullptr;

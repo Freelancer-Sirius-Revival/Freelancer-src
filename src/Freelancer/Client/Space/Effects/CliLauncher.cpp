@@ -419,12 +419,6 @@ LauncherAnimHandle::~LauncherAnimHandle()
     Value = LAUNCHER_ANIM_HANDLE_NONE;
 }
 
-LauncherEffectCompanion::~LauncherEffectCompanion()
-{
-    // The second call at the end of ~CCliLauncherFX finds nothing to release.
-    Clear();
-}
-
 namespace
 {
     // Voice messages for the player's own equipment.
@@ -497,8 +491,6 @@ CCliLauncherFX::~CCliLauncherFX()
     }
     if (m_DefaultEffectArch != nullptr)
         m_DefaultEffectArch->Release();
-    // Released before the member is destroyed.
-    m_Companion.Clear();
 }
 
 void CCliLauncherFX::DropOnDestroying()
@@ -750,7 +742,6 @@ CCliLauncherFX::CCliLauncherFX(CEquip* equip, CClientGameobj* host)
     , m_MunitionExplosion(nullptr)
     , m_MuzzleEffect(nullptr)
     , m_DefaultEffectArch(nullptr)
-    , m_Companion{}
 {
     // use_animation
     CELauncher* const launch = LaunchEquip();

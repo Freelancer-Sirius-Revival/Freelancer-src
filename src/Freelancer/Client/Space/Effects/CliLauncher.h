@@ -46,12 +46,6 @@ struct LauncherAnimHandle
     ~LauncherAnimHandle();
 };
 
-// The sparks of a disabled launcher.
-struct LauncherEffectCompanion : EffectCompanion
-{
-    ~LauncherEffectCompanion();
-};
-
 struct CCliLauncherFX : CClientEquip
 {
     CELauncher* LaunchEquip() const { return static_cast<CELauncher*>(m_Equip); }
@@ -69,7 +63,7 @@ private:
     // At the other barrels (CB-142); null without a flash.
     std::vector<CParticleEffect*> m_BarrelFlashes;
     EffectArch* m_DefaultEffectArch;            // the sparks of a disabled launcher
-    LauncherEffectCompanion m_Companion;
+    OwnedEffectCompanion m_Companion;            // the sparks of a disabled launcher
 
 public:
     CCliLauncherFX(CEquip* equip, CClientGameobj* host);
