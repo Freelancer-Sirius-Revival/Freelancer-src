@@ -497,7 +497,7 @@ The original limits the frame rate on bases to 20 or 30 fps with `fps_20_cap` an
 
 ## 13. Hardpoint types (`[Data] hardpoint_types`)
 
-Not in the original. `HardpointTypesLoad` in [HardpointTypes.cpp](../../src/Game/Common/Archetypes/HardpointTypes.cpp) reads the sections `[HardpointTypes]` and `[HpTypeCombinedDisplay]` of `hardpoint_types.ini`. Equipment stores the id of its type (`hp_type`), but the game does not use the loaded types yet: it still works with its built-in ones. The loader logs an error if it cannot open the file or finds an unknown inventory filter, and leaves out a line with an unknown filter.
+Not in the original. `HardpointTypesLoad` in [HardpointTypes.cpp](../../src/Game/Common/Archetypes/HardpointTypes.cpp) reads the sections `[HardpointTypes]` and `[HpTypeCombinedDisplay]` of `hardpoint_types.ini`. Equipment stores the id of its type and ships the ids of the types of each hardpoint (`hp_type`), but the game does not use the loaded types yet: it still works with its built-in ones. The loader logs an error if it cannot open the file or finds an unknown inventory filter, and leaves out a line with an unknown filter.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|

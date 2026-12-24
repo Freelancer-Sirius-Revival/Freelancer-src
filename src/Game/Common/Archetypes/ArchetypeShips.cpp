@@ -614,6 +614,29 @@ namespace Archetype
 
     const int CShipArchetype::MAX_EXHAUST_NOZZLES = 9;
 
+    // Helpers local to this file.
+    namespace
+    {
+        // Adds the type to the ship's hardpoint of this name, which is created if missing.
+        // StringAlloc keeps one string for each name, so the pointers are compared.
+        void AddHardpointType(std::vector<ShipHardpoint>& hardpoints, const CacheString& name, unsigned typeID)
+        {
+            for (ShipHardpoint& hardpoint : hardpoints)
+            {
+                if (hardpoint.Name.Value == name.Value)
+                {
+                    hardpoint.TypeIDs.insert(typeID);
+                    return;
+                }
+            }
+
+            ShipHardpoint hardpoint;
+            hardpoint.Name = name;
+            hardpoint.TypeIDs.insert(typeID);
+            hardpoints.push_back(hardpoint);
+        }
+    } // namespace
+
     CShipArchetype::CShipArchetype(ICliObj* companion)
         : CEqObjArchetype(companion)
         , CCommReferrable()
@@ -783,7 +806,15 @@ namespace Archetype
         if (!reader.IsValue("hp_type"))
             return false;
 
-        // A line with an unknown type is ignored.
+        const unsigned typeID = CreateID(reader.GetValueString(0));
+        for (int index = 1; !reader.IsValueEmpty(index); ++index)
+        {
+            CacheString hp;
+            hp.Value = StringAlloc(reader.GetValueString(index), false);
+            AddHardpointType(Hardpoints, hp, typeID);
+        }
+
+        // LegalHps gets only the types of the built-in table.
         unsigned value = 0;
         if (!TryLookupHPType(reader.GetValueString(0), &value) || value == HP_TYPE_NONE)
             return true;

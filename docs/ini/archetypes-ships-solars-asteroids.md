@@ -70,7 +70,7 @@ Ships accept `Root` and `EqObj` keys plus the ship settings below.
 | `shield_battery_limit` | int | -1 | Maximum number of shield batteries; -1 = not set. |
 | `max_bank_angle` | float, degrees | 0.0 | Values above 180 are clamped to 180, then converted to radians. Negative values are not clamped. |
 | `msg_id_prefix` | str (whole value, stored in a 64-char string) | empty | Name of the ship type's voice line (stock `gcs_refer_shiparch_Liblf`). NPC and station messages that name the player's ship type play it. Read by `CCommReferrable::ReadCommINIData` ([Watchable.cpp](../../src/Game/Common/Core/Watchable.cpp)). |
-| `hp_type` | `[0]` hardpoint-type name, `[1..n]` hardpoint names | none | Declares which hardpoints of the model accept equipment of that type (the "legal hardpoints"). One entry per line; repeated keys append new entries. `[0]` must be in the hardpoint-type table; an unknown name (or one with value 0) skips the line without a message. Names from `[1]` on are read until the first empty parameter. |
+| `hp_type` | `[0]` hardpoint-type name, `[1..n]` hardpoint names | none | Declares which hardpoints of the model accept equipment of that type (the "legal hardpoints"). One entry per line; repeated keys append new entries. The game still uses only types in the [built-in table](archetypes-weapons.md#hardpoint-type-names); it ignores a line with another name. Each ship also stores, for every hardpoint, the ids of all its types (names from [`hardpoint_types.ini`](world-data.md#13-hardpoint-types-data-hardpoint_types)), which nothing uses yet. Names from `[1]` on are read until the first empty parameter. |
 
 ### Ship `inherit`
 
