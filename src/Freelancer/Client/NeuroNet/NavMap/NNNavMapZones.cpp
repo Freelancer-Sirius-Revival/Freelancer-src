@@ -147,38 +147,6 @@ namespace
         }
     }
 
-    // Selects the vertex buffer. When the vertices were rebuilt, or the buffer was lost, it is
-    // created again from desc. False on failure.
-    bool NavMapUploadVertices(bool rebuilt, void** handle, unsigned fvf, int count,
-                              RpVertexSrcDesc* desc, unsigned* outOffset)
-    {
-        IRPVertexBuffer* const vb = g_NavMapVertexBuffer;
-        if (!rebuilt && vb->SelectVB(*handle) == 0)
-            return true;
-        if (*handle != nullptr)
-        {
-            vb->DestroyVB(handle);
-            *handle = nullptr;
-        }
-        if (vb->CreateVB(fvf, (unsigned)count, handle,
-                         0) != 0)
-            return false;
-        *outOffset = 0;
-        if (vb->CopyVertices(*handle, outOffset, desc, 0, (unsigned int)count) != 0)
-            return false;
-        return vb->SelectVB(*handle) == 0;
-    }
-
-    // Copies the indices to the scratch buffer and selects it. False on failure.
-    bool SelectMapIndices(std::vector<unsigned short> const& indices, unsigned vertexOffset,
-                          unsigned* outIndexOffset)
-    {
-        void* const buffer = reinterpret_cast<void*>(SCRATCH_INDEX_BUFFER);
-        return g_NavMapIndexBuffer->CopyIndices(buffer, outIndexOffset, indices.data(),
-                                                (unsigned)indices.size()) == 0 &&
-               g_NavMapIndexBuffer->SelectIB(buffer, vertexOffset, 0, 0) == 0;
-    }
-
     unsigned const NAV_MAP_COLOR_FVF = D3DFVF_XYZ | D3DFVF_DIFFUSE;
     unsigned const NAV_MAP_TEXTURE_FVF = NAV_MAP_COLOR_FVF | D3DFVF_TEX1;
 
@@ -472,6 +440,34 @@ NavMapBuiltView CNNNavMap::CurrentView() const
     return view;
 }
 
+bool CNNNavMap::UploadVertices(MapBuffer buffer, bool rebuilt, unsigned fvf, int count,
+                               RpVertexSrcDesc* desc, unsigned* outOffset)
+{
+    void*& handle = m_BufferHandles[buffer];
+    if (!rebuilt && m_VertexBuffer->SelectVB(handle) == 0)
+        return true;
+    if (handle != nullptr)
+    {
+        m_VertexBuffer->DestroyVB(&handle);
+        handle = nullptr;
+    }
+    if (m_VertexBuffer->CreateVB(fvf, (unsigned)count, &handle, 0) != 0)
+        return false;
+    *outOffset = 0;
+    if (m_VertexBuffer->CopyVertices(handle, outOffset, desc, 0, (unsigned int)count) != 0)
+        return false;
+    return m_VertexBuffer->SelectVB(handle) == 0;
+}
+
+bool CNNNavMap::SelectIndices(std::vector<unsigned short> const& indices, unsigned vertexOffset,
+                              unsigned* outIndexOffset)
+{
+    void* const buffer = reinterpret_cast<void*>(SCRATCH_INDEX_BUFFER);
+    return m_IndexBuffer->CopyIndices(buffer, outIndexOffset, indices.data(),
+                                      (unsigned)indices.size()) == 0 &&
+           m_IndexBuffer->SelectIB(buffer, vertexOffset, 0, 0) == 0;
+}
+
 // Retail: 0x0049dcc0
 void CNNNavMap::DrawZoneShading()
 {
@@ -490,15 +486,15 @@ void CNNNavMap::DrawZoneShading()
     SavedRenderState const lighting(DALib::g_Pipeline, D3DRS_LIGHTING, FALSE);
 
     RpVertexSrcDesc desc = MakeColorDesc(m_ShadeVertices.data(), vertexCount);
-    if (!NavMapUploadVertices(rebuilt, &g_NavMapBufferHandles[NAV_MAP_BUFFER_SHADE], NAV_MAP_COLOR_FVF, vertexCount, &desc,
-                              &m_ShadeVBOffset))
+    if (!UploadVertices(MAP_BUFFER_SHADE, rebuilt, NAV_MAP_COLOR_FVF, vertexCount, &desc,
+                        &m_ShadeVBOffset))
         return;
 
     unsigned indexOffset = 0;
-    if (!SelectMapIndices(m_ShadeIndices, m_ShadeVBOffset, &indexOffset))
+    if (!SelectIndices(m_ShadeIndices, m_ShadeVBOffset, &indexOffset))
         return;
-    g_NavMapDraw->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, (unsigned)vertexCount, indexOffset,
-                                       (unsigned)m_ShadeIndices.size());
+    m_Draw->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, (unsigned)vertexCount, indexOffset,
+                                 (unsigned)m_ShadeIndices.size());
 
     ApplyRenderStates(NAV_MAP_RS_OFF);
 }
@@ -658,12 +654,12 @@ void CNNNavMap::DrawTerrainPatches()
     SavedRenderState const lighting(DALib::g_Pipeline, D3DRS_LIGHTING, FALSE);
 
     RpVertexSrcDesc desc = MakeTexDesc(m_TerrainVertices.data(), vertexCount);
-    if (!NavMapUploadVertices(rebuilt, &g_NavMapBufferHandles[NAV_MAP_BUFFER_TERRAIN], NAV_MAP_TEXTURE_FVF, vertexCount, &desc,
-                              &m_TerrainVBOffset))
+    if (!UploadVertices(MAP_BUFFER_TERRAIN, rebuilt, NAV_MAP_TEXTURE_FVF, vertexCount, &desc,
+                        &m_TerrainVBOffset))
         return;
 
     unsigned indexOffset = 0;
-    if (!SelectMapIndices(m_TerrainIndices, m_TerrainVBOffset, &indexOffset))
+    if (!SelectIndices(m_TerrainIndices, m_TerrainVBOffset, &indexOffset))
         return;
 
     IRenderPipeline* const pipeline = DALib::g_Pipeline;
@@ -673,7 +669,7 @@ void CNNNavMap::DrawTerrainPatches()
         pipeline->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
         ApplyStageStates(0, NAV_MAP_TSS_TEXTURE);
         ApplyStageStates(1, NAV_MAP_TSS_DIFFUSE);
-        g_NavMapDraw->DrawIndexedPrimitive(
+        m_Draw->DrawIndexedPrimitive(
             D3DPT_TRIANGLELIST, (unsigned)patch.FirstVertex, (unsigned)patch.VertexCount,
             (unsigned)patch.FirstIndex + indexOffset, (unsigned)patch.IndexCount);
     }
@@ -843,15 +839,15 @@ void CNNNavMap::DrawTradeLanes()
     SavedRenderState const lighting(DALib::g_Pipeline, D3DRS_LIGHTING, FALSE);
 
     RpVertexSrcDesc desc = MakeTexDesc(m_TradeLaneVertices.data(), vertexCount);
-    if (!NavMapUploadVertices(rebuilt, &g_NavMapBufferHandles[NAV_MAP_BUFFER_TRADE_LANE], NAV_MAP_TEXTURE_FVF, vertexCount,
-                              &desc, &m_TradeLaneVBOffset))
+    if (!UploadVertices(MAP_BUFFER_TRADE_LANE, rebuilt, NAV_MAP_TEXTURE_FVF, vertexCount, &desc,
+                        &m_TradeLaneVBOffset))
         return;
 
     unsigned indexOffset = 0;
-    if (!SelectMapIndices(m_TradeLaneIndices, m_TradeLaneVBOffset, &indexOffset))
+    if (!SelectIndices(m_TradeLaneIndices, m_TradeLaneVBOffset, &indexOffset))
         return;
-    g_NavMapDraw->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, (unsigned)vertexCount, indexOffset,
-                                       (unsigned)m_TradeLaneIndices.size());
+    m_Draw->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, (unsigned)vertexCount, indexOffset,
+                                 (unsigned)m_TradeLaneIndices.size());
 
     pipeline->SetTextureStageTexture(0, nullptr);
     ApplyRenderStates(NAV_MAP_RS_OFF);

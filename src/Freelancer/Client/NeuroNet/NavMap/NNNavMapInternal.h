@@ -9,10 +9,6 @@
 
 #include <vector>
 
-struct IRPDraw;
-struct IRPIndexBuffer;
-struct IRPVertexBuffer;
-
 // Values of the [NavMap] keys of decomp_extended.ini. The defaults are those of Freelancer 1.1.
 struct NavMapSettings
 {
@@ -97,19 +93,6 @@ static_assert(sizeof(NavMapGroupMember) == 0x18, "server record size");
 
 // The list of the last answer of the server, which the next map also starts with.
 extern std::vector<NavMapGroupMember> g_NavMapGroupPositions;
-
-enum NavMapBuffer : int
-{
-    NAV_MAP_BUFFER_TERRAIN = 0,
-    NAV_MAP_BUFFER_SHADE = 1,
-    NAV_MAP_BUFFER_TRADE_LANE = 2,
-    NAV_MAP_BUFFERS = 3
-};
-
-extern IRPVertexBuffer* g_NavMapVertexBuffer;
-extern IRPIndexBuffer* g_NavMapIndexBuffer;
-extern IRPDraw* g_NavMapDraw;
-extern void* g_NavMapBufferHandles[NAV_MAP_BUFFERS];
 
 float const NAV_MAP_COLOR_BYTE_SCALE = 255.0f;
 // The depth of the zone shading, terrain, trade lanes and group markers.

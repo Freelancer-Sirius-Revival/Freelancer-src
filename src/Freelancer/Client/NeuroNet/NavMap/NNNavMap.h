@@ -30,6 +30,7 @@ class IFont;
 struct IRPDraw;
 struct IRPIndexBuffer;
 struct IRPVertexBuffer;
+struct RpVertexSrcDesc;
 class CRichTextWin;
 class CUIScroll;
 
@@ -524,6 +525,17 @@ private:
     float m_TradeLaneFrameTimer;            // in seconds
     int m_LastWaypointCount;                // -1 before the first update
     CSpaceCamera m_Camera;
+    IRPVertexBuffer* m_VertexBuffer;
+    IRPIndexBuffer* m_IndexBuffer;
+    IRPDraw* m_Draw;
+    enum MapBuffer : int
+    {
+        MAP_BUFFER_TERRAIN = 0,
+        MAP_BUFFER_SHADE = 1,
+        MAP_BUFFER_TRADE_LANE = 2,
+        MAP_BUFFERS = 3
+    };
+    void* m_BufferHandles[MAP_BUFFERS];
     // The triangles of the trade lanes and the view for which they were built.
     std::vector<NavMapTexVertex> m_TradeLaneVertices;
     std::vector<unsigned short> m_TradeLaneIndices;
@@ -640,6 +652,14 @@ private:
     void DrawFlatMap();
     void DrawLegend();
     void DrawBaseList();
+
+    // Selects the vertex buffer. When the vertices were rebuilt, or the buffer was lost, it is
+    // created again from desc. False on failure.
+    bool UploadVertices(MapBuffer buffer, bool rebuilt, unsigned fvf, int count,
+                        RpVertexSrcDesc* desc, unsigned* outOffset);
+    // Copies the indices to the scratch buffer and selects it. False on failure.
+    bool SelectIndices(std::vector<unsigned short> const& indices, unsigned vertexOffset,
+                       unsigned* outIndexOffset);
 
     // False when the view, system or filter differs, or when the number of matching zones has
     // changed. The zones are counted once a second.

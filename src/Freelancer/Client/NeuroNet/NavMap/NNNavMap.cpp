@@ -51,12 +51,6 @@ NavMapChoices g_NavMapChoices;
 NavMapEvents g_NavMapEvents;
 NavMapPluginSwitches g_NavMapPluginSwitches;
 
-IRPVertexBuffer* g_NavMapVertexBuffer = nullptr;
-IRPIndexBuffer* g_NavMapIndexBuffer = nullptr;
-IRPDraw* g_NavMapDraw = nullptr;
-// One vertex buffer for the terrain, the zone shading and the trade lanes.
-void* g_NavMapBufferHandles[NAV_MAP_BUFFERS] = {nullptr, nullptr, nullptr};
-
 NavMapSettings g_NavMapSettings;
 
 void NavMapScaleMeshRotation(CMeshHolder* holder, float factor)
@@ -517,14 +511,16 @@ CNNNavMap::CNNNavMap()
     m_TerrainRecheckTimer = ZONE_RECHECK_SECONDS;
     m_ShadeRecheckTimer = ZONE_RECHECK_SECONDS;
 
-    if (g_NavMapVertexBuffer == nullptr)
-        DALib::g_Pipeline->QueryInterface(IID_IRPVertexBuffer,
-                                        reinterpret_cast<void**>(&g_NavMapVertexBuffer));
-    if (g_NavMapIndexBuffer == nullptr)
-        DALib::g_Pipeline->QueryInterface(IID_IRPIndexBuffer,
-                                        reinterpret_cast<void**>(&g_NavMapIndexBuffer));
-    if (g_NavMapDraw == nullptr)
-        DALib::g_Pipeline->QueryInterface(IID_IRPDraw, reinterpret_cast<void**>(&g_NavMapDraw));
+    m_VertexBuffer = nullptr;
+    m_IndexBuffer = nullptr;
+    m_Draw = nullptr;
+    for (void*& handle : m_BufferHandles)
+        handle = nullptr;
+    DALib::g_Pipeline->QueryInterface(IID_IRPVertexBuffer,
+                                      reinterpret_cast<void**>(&m_VertexBuffer));
+    DALib::g_Pipeline->QueryInterface(IID_IRPIndexBuffer,
+                                      reinterpret_cast<void**>(&m_IndexBuffer));
+    DALib::g_Pipeline->QueryInterface(IID_IRPDraw, reinterpret_cast<void**>(&m_Draw));
 
     m_SkipSystemIDs[0] = Universe::GetSystemID("St02");
     m_SkipSystemIDs[1] = Universe::GetSystemID("St03");
@@ -559,29 +555,19 @@ CNNNavMap::~CNNNavMap()
 
     m_Shapes.Clear();
 
-    if (g_NavMapVertexBuffer != nullptr)
+    if (m_VertexBuffer != nullptr)
     {
-        for (int index = 0; index < NAV_MAP_BUFFERS; ++index)
+        for (void*& handle : m_BufferHandles)
         {
-            if (g_NavMapBufferHandles[index] != nullptr)
-            {
-                g_NavMapVertexBuffer->DestroyVB(&g_NavMapBufferHandles[index]);
-                g_NavMapBufferHandles[index] = nullptr;
-            }
+            if (handle != nullptr)
+                m_VertexBuffer->DestroyVB(&handle);
         }
-        g_NavMapVertexBuffer->Release();
-        g_NavMapVertexBuffer = nullptr;
+        m_VertexBuffer->Release();
     }
-    if (g_NavMapIndexBuffer != nullptr)
-    {
-        g_NavMapIndexBuffer->Release();
-        g_NavMapIndexBuffer = nullptr;
-    }
-    if (g_NavMapDraw != nullptr)
-    {
-        g_NavMapDraw->Release();
-        g_NavMapDraw = nullptr;
-    }
+    if (m_IndexBuffer != nullptr)
+        m_IndexBuffer->Release();
+    if (m_Draw != nullptr)
+        m_Draw->Release();
 }
 
 // The open side panels belong to the map.
