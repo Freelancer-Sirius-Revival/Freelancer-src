@@ -7,8 +7,6 @@
 #include "Common/Exports.h"
 #include "BaseFollowerBehavior.h"
 
-#include <cstddef>
-
 class CFormationBehavior : public CBaseFollowerBehavior  // retail: FormationBehavior
 {
 public:
