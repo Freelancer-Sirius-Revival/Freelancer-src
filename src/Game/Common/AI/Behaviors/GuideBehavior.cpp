@@ -205,7 +205,6 @@ bool CGuideBehavior::RefreshGuideDestination()
         {
             m_DirectiveAccepted = false;
             m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GUIDE, pub::AI::DIRECTIVE_RESULT_TARGET_LOST);
-            m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
             return false;
         }
         Vector destinationPos;
@@ -316,20 +315,16 @@ void CGuideBehavior::EvaluateGotoEvents(IObjRW* escort, AITarget* self, float cl
 }
 
 // Retail: 0x062cf5f0
-int CGuideBehavior::Update()
+int CGuideBehavior::OnUpdate()
 {
     IObjRW* const escort = WatchedObject(m_EscortWatcher);
     if (escort == nullptr)
     {
         m_DirectiveAccepted = false;
-        m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
         return BEHAVIOR_UPDATE_ABORTED;
     }
     if (m_OwnerContext == nullptr)
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
         return BEHAVIOR_UPDATE_ABORTED;
-    }
 
     AITarget* const self = &m_SysMgr->SelfTarget;
 
@@ -408,19 +403,12 @@ int CGuideBehavior::Update()
     if (!skipRadialTermination)
     {
         if (!(GetSignedRadialClearanceToPoint(self, m_GuideDestination) <= m_ArrivalRadius))
-        {
-            m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
             return BEHAVIOR_UPDATE_RUNNING;
-        }
     }
     if (!(GetInterceptClearanceOfIface(self, escort) <= m_GotoOp.TetherNearRange))
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
         return BEHAVIOR_UPDATE_RUNNING;
-    }
 
     m_DirectiveAccepted = false;
     m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GUIDE, pub::AI::DIRECTIVE_RESULT_COMPLETED);
-    m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
     return BEHAVIOR_UPDATE_FINISHED;
 }

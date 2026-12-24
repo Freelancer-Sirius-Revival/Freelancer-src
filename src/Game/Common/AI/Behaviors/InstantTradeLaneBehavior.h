@@ -8,8 +8,6 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
 
-#include <cstddef>
-
 enum ItlState
 {
     ITL_STATE_START = 0,
@@ -25,27 +23,18 @@ class CInstantTradeLaneBehavior : public CBehavior, public IObjAffect::CRequestC
 public:
     CInstantTradeLaneBehavior();
 
-    ~CInstantTradeLaneBehavior() override;
-    bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys);
-
-    int OnUpdate() override { return Update(); }
-    void OnEngage() override { PrepareEntry(); }
-    void OnDisengage() override { RequestExitTradeLane(); }
-    int OnEvaluateReadiness(float) override { return UpdateMode(); }
-    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override
-    { return AttachDirective(static_cast<pub::AI::CDirectiveInstantTradelaneOp const*>(directiveOp)); }
-    void OnEvent(BehaviorManagerEvent const* event) override { HandleTargetEvent(event); }
+    bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
+    int OnUpdate() override;
+    void OnEngage() override;
+    void OnDisengage() override;
+    int OnEvaluateReadiness(float elapsedTime) override;
+    // directiveOp is a CDirectiveInstantTradelaneOp.
+    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
+    void OnEvent(BehaviorManagerEvent const* event) override;
 
     bool OnResult(RequestEventType requestType, int response, int extra) override;
 
 private:
-    void PrepareEntry();
-    void RequestExitTradeLane();
-    int UpdateMode();
-    int Update();
-    bool AttachDirective(pub::AI::CDirectiveInstantTradelaneOp const* op);
-    void HandleTargetEvent(BehaviorManagerEvent const* event);
-
     int m_LaneState;
     IObjInspect const* m_EntranceRing;
     IObjInspect const* m_SecondRing;  // can be null

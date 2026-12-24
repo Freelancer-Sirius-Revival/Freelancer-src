@@ -8,8 +8,6 @@
 #include "AI/Behavior.h"
 #include "Common/PubAI.h"
 
-#include <cstddef>
-
 class CGuideBehavior : public CBehavior  // retail: GuideBehavior
 {
 public:
@@ -31,9 +29,7 @@ public:
     // with the Follow behavior. Every m_SampleInterval seconds it tests whether the other ship has
     // come closer to the destination, changes between the two and reports a LeadProgressType. The
     // directive is done when the guide is at the destination and the other ship is near.
-    int Update();
-
-    int OnUpdate() override { return Update(); }
+    int OnUpdate() override;
 
     void OnObjectLeftSystem(unsigned int leftID) override;
 
@@ -41,6 +37,7 @@ public:
 
 private:
     void FireGuideEvent(IObjRW* watched, AITarget* self, int eventCode, float clearance);
+    // False if the destination is gone. Then the directive has ended.
     bool RefreshGuideDestination();
     bool SampleEscortProgress(IObjRW* escort, Vector const& escortPos, float dist);
     void EvaluateFollowEvents(IObjRW* escort, AITarget* self, float clearance, bool insideRadial);

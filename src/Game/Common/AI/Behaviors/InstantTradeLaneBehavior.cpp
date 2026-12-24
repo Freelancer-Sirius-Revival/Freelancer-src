@@ -25,10 +25,6 @@ CInstantTradeLaneBehavior::CInstantTradeLaneBehavior()
 {
 }
 
-CInstantTradeLaneBehavior::~CInstantTradeLaneBehavior()
-{
-}
-
 // Retail: 0x062cee70
 bool CInstantTradeLaneBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
@@ -47,7 +43,7 @@ bool CInstantTradeLaneBehavior::SetContext(IObjRW* owner, IBehaviorManager* mana
 }
 
 // Retail: 0x062cef10
-void CInstantTradeLaneBehavior::PrepareEntry()
+void CInstantTradeLaneBehavior::OnEngage()
 {
     if (m_OwnerContext == nullptr)
         return;
@@ -58,7 +54,7 @@ void CInstantTradeLaneBehavior::PrepareEntry()
 }
 
 // Retail: 0x062cef40
-void CInstantTradeLaneBehavior::RequestExitTradeLane()
+void CInstantTradeLaneBehavior::OnDisengage()
 {
     if (m_OwnerContext == nullptr)
         return;
@@ -86,8 +82,9 @@ void CInstantTradeLaneBehavior::RequestExitTradeLane()
 }
 
 // Retail: 0x062ceeb0
-int CInstantTradeLaneBehavior::UpdateMode()
+int CInstantTradeLaneBehavior::OnEvaluateReadiness(float elapsedTime)
 {
+    (void)elapsedTime;
     BehaviorReadiness mode = BEHAVIOR_READINESS_NOT_READY;
 
     if (m_OwnerContext != nullptr)
@@ -108,19 +105,13 @@ int CInstantTradeLaneBehavior::UpdateMode()
 }
 
 // Retail: 0x062cefb0
-int CInstantTradeLaneBehavior::Update()
+int CInstantTradeLaneBehavior::OnUpdate()
 {
     if (m_DisengageRequested)
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
-        return m_UpdateResult;
-    }
+        return BEHAVIOR_UPDATE_FINISHED;
 
     if (m_OwnerContext == nullptr)
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
-        return m_UpdateResult;
-    }
+        return BEHAVIOR_UPDATE_ABORTED;
 
     switch (m_LaneState)
     {
@@ -133,14 +124,10 @@ int CInstantTradeLaneBehavior::Update()
                 m_EntranceRing, secondRing, m_LaneStart, m_LaneDirection);
 
             if (laneResult != 0)
-            {
-                m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
                 return BEHAVIOR_UPDATE_ABORTED;
-            }
             m_SecondRing = secondRing;
         }
 
-        m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
         m_LaneState = ITL_STATE_ENTER;
         m_LaneRequestActive = true;
         return BEHAVIOR_UPDATE_RUNNING;
@@ -152,7 +139,6 @@ int CInstantTradeLaneBehavior::Update()
 
         if (enterResult != 0)
         {
-            m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
             m_LaneState = ITL_STATE_FAILED;
             return BEHAVIOR_UPDATE_RUNNING;
         }
@@ -160,7 +146,6 @@ int CInstantTradeLaneBehavior::Update()
         // The followers enter together with the leader.
         m_BehaviorMgr->QueueNotification(m_OwnerContext, FORMATION_NOTIFY_UPDATE_FORMATION, 0.0f);
 
-        m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
         m_InTradeLane = true;
         m_LaneState = ITL_STATE_IN_LANE;
         return BEHAVIOR_UPDATE_BUSY;
@@ -177,21 +162,21 @@ int CInstantTradeLaneBehavior::Update()
         m_DisengageRequested = true;
         OnDisengage();
         m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_INSTANT_TRADE_LANE, directiveResult);
-        m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
     }
 
     case ITL_STATE_IN_LANE:
     default:
-        // HandleTargetEvent ends this state.
-        m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
+        // OnEvent ends this state.
         return BEHAVIOR_UPDATE_RUNNING;
     }
 }
 
 // Retail: 0x062cf0f0
-bool CInstantTradeLaneBehavior::AttachDirective(pub::AI::CDirectiveInstantTradelaneOp const* op)
+bool CInstantTradeLaneBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
+    pub::AI::CDirectiveInstantTradelaneOp const* const op =
+        static_cast<pub::AI::CDirectiveInstantTradelaneOp const*>(directiveOp);
     m_DisengageRequested = false;
 
     m_EntranceRing = m_SysMgr->TargetList.FindVerifiedObject(op->TradeLaneID);
@@ -207,7 +192,7 @@ bool CInstantTradeLaneBehavior::AttachDirective(pub::AI::CDirectiveInstantTradel
 }
 
 // Retail: 0x062cf1d0
-void CInstantTradeLaneBehavior::HandleTargetEvent(BehaviorManagerEvent const* event)
+void CInstantTradeLaneBehavior::OnEvent(BehaviorManagerEvent const* event)
 {
     if (event->EventType != BehaviorManagerEvent::EVENT_TRADELANE)
         return;
