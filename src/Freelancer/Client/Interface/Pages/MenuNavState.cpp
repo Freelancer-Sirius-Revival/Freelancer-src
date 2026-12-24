@@ -19,6 +19,7 @@
 #include "Core/Globals.h"
 #include "Core/FrameTimer.h"
 #include "GameFlow/LocationController.h"
+#include "Common/Fonts/IDsRdl.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "Common/Mouse.h"
 #include "Interface/LoadingScreen.h"
@@ -37,12 +38,14 @@
 #include "Network/ServerConnect.h"
 #include "Common/Audio/SoundConfig.h"
 #include "Space/Letterbox.h"
+#include "Interface/Controls/NNTextControl.h"
 #include "Interface/Controls/TextWin.h"
 #include "TypeSelect.h"
 #include "Interface/UIPage/UIPage.h"
 #include "Interface/UIPage/UIPageDesc.h"
 #include "Interface/Win3D.h"
 #include "Interface/Win3DEngineSubmit.h"
+#include "Interface/WinFactory.h"
 #include "Common/Graphics/OpenGL.h"
 
 #include "GameFlow/GF.h"
@@ -51,6 +54,8 @@
 #include "Common/PlayerAccount.h"
 #include "Common/CmnMisc.h"
 #include "Common/DecompExtended.h"
+#include "Decomp/DecompStrings.h"
+#include "Decomp/DecompVersion.h"
 #include "Resources/StringIDs.h"
 #include "Common/FLIDMaker.h"
 
@@ -65,8 +70,6 @@
 #include <windows.h>
 
 #include <list>
-
-int g_VersionFormatIds = IDS_VERSION_FORMAT;
 
 namespace
 {
@@ -85,6 +88,9 @@ namespace
     bool s_ShowSinglePlayerButtons = true;
     bool s_ShowMultiplayerButton = true;
 
+    // [MainMenu] version_format_ids.
+    int s_VersionFormatIds = IDS_VERSION_FORMAT;
+
     const DecompExtended::Key MAIN_MENU_KEYS[] = {
         DecompExtended::Bool("MainMenu", "show_single_player_buttons",
                            &s_ShowSinglePlayerButtons, true, DecompExtended::SIDE_CLIENT,
@@ -94,9 +100,9 @@ namespace
                            true, DecompExtended::SIDE_CLIENT,
                            "The main menu shows MULTIPLAYER; false leaves its place in the "
                            "column empty."),
-        DecompExtended::Int("MainMenu", "version_format_ids", &g_VersionFormatIds, IDS_VERSION_FORMAT,
+        DecompExtended::Int("MainMenu", "version_format_ids", &s_VersionFormatIds, IDS_VERSION_FORMAT,
                           DecompExtended::SIDE_CLIENT, "string id",
-                          "Format string for the main menu and server list version. "
+                          "Format string for the options menu and server list version. "
                           "Include two %d placeholders for the major and minor numbers.")
             .Range(0.0, 1048575.0),
     };
@@ -141,6 +147,36 @@ bool MainMenuEntryShown(MenuState command)
     if (command == MENU_STATE_MULTIPLAYER)
         return s_ShowMultiplayerButton;
     return true;
+}
+
+// The original shows the version in the main menu instead of the options menu, and only the one of the
+// game in the server list.
+CWin3D* CreateMenuVersionText(CWin3D* parent)
+{
+    const float VERSION_BOX_WIDTH = 0.25f;
+    const float VERSION_BOX_HEIGHT = 0.03f;
+    const Vector versionPos = {0.32f, -0.35f, -1.0f};
+
+    CNNTextControl* const versionText =
+        static_cast<CNNTextControl*>(WinFactoryCreate("Version", "TextControl", parent, nullptr));
+    if (versionText == nullptr)
+        return nullptr;
+    versionText->Init("Normal", &versionPos, nullptr, VERSION_BOX_WIDTH, VERSION_BOX_HEIGHT, NO_TEXT,
+                      FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+
+    wchar_t format[0x100];
+    GetIDsStringWWithRawFallback((unsigned)s_VersionFormatIds, format, _countof(format));
+    // The game's version is in the high word.
+    const unsigned versionWord = HIWORD((unsigned)g_ClientGlobals.PackedVersion);
+    wchar_t text[0x100];
+    swprintf(text, _countof(text), format, HIBYTE(versionWord), LOBYTE(versionWord));
+    // The version of the decomp follows.
+    const size_t gameVersionLength = wcslen(text);
+    swprintf(text + gameVersionLength, _countof(text) - gameVersionLength,
+             DecompStrings::Get(DecompStrings::MENU_VERSION_SUFFIX), DecompVersion::MAJOR,
+             DecompVersion::MINOR);
+    versionText->SetText(text);
+    return versionText;
 }
 
 void MenuNavState::ReleaseActivePage()

@@ -13,6 +13,7 @@
 #include "NeuroNet/NNArrivalText.h"
 #include "NeuroNet/NNMainButton.h"
 #include "Space/Cameras/SpaceCamera.h"
+#include "Interface/Pages/PageOptions.h"
 #include "Interface/Pages/PageServerSelect.h"
 #include "Interface/Pages/TypeSelect.h"
 #include "Core/Widescreen.h"
@@ -104,10 +105,11 @@ namespace
         if (const CMissionLogMoveToNNWindow* const in = dynamic_cast<const CMissionLogMoveToNNWindow*>(root))
             return in->GetProgress();
 
-        if (dynamic_cast<const CPageServerSelect*>(root) != nullptr)
+        if (dynamic_cast<const CPageServerSelect*>(root) != nullptr ||
+            dynamic_cast<const CPageOptions*>(root) != nullptr)
             return ChainHasName(object, root, "Version") ? 1.0f : 0.0f;
         if (dynamic_cast<const CTypeSelect*>(root) != nullptr)
-            return ChainHasName(object, root, "Version") ? 1.0f : -1.0f;
+            return -1.0f;
         return 0.0f;
     }
 

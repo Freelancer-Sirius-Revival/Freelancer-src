@@ -94,7 +94,7 @@ private:
     CWin3D* m_ServerInfoBox;
     CWin3D* m_ServerSelectBox;
     CUIRichTextWin* m_Legend;
-    CWin3D* m_Version;                          // created by CreateVersionText, deleted by Destroy
+    CWin3D* m_Version;                          // version line, deleted by Destroy
     Vector m_InfoBoxHome;                    // position at rest
     Vector m_SelectBoxHome;                  // position at rest
     double m_SlideT;                           // time of the movement, see SLIDE_IN_START
@@ -135,8 +135,6 @@ private:
     unsigned m_SelectedServerID;               // -1 = none
     IGunConnection::ConnectStatus m_ListStatus;
 
-    // Shows the version of the game.
-    void CreateVersionText();
     // The column that sorts the table gets the arrow.
     void FillHeaderRow();
     // Set the text of a cell below the header.

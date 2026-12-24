@@ -104,8 +104,9 @@ IntroMode MenuNavGetIntroModeRequest();
 bool MenuNavIsServerSelectActive();
 void MenuNavConsumeIntroModeRequest(); // moves the request into the latch
 
-// [MainMenu] version_format_ids of decomp_extended.ini.
-extern int g_VersionFormatIds;
+// The version line of the options menu and the server list: the version of the game, then the one
+// of the decomp. The caller deletes it. nullptr if the control cannot be created.
+CWin3D* CreateMenuVersionText(CWin3D* parent);
 
 // [MainMenu] show_single_player_buttons and show_multiplayer_button.
 bool MainMenuEntryShown(MenuState command);

@@ -262,9 +262,9 @@ bool ReadClientBase(unsigned int& baseId) {
 // (Space/HUD/WidescreenHUDShiftScope.cpp): on a surface wider than 4:3 the corner windows are
 // drawn and picked half the spare width to the side: HUD_Status and the NeuroNet buttons
 // (CNNMainButton) to the right, HUD_Target, HUD_ContactList and the comm window
-// (CHUD_Receiver) to the left, the main menu column (CTypeSelect) to the left with its "Version"
-// caption to the right; the centred children (SpecialModeText, SpecialModeTextCancel,
-// ScaledBackground) keep their place. A NeuroNet button flying to an open panel loses its shift
+// (CHUD_Receiver) and the main menu column (CTypeSelect) to the left, the "Version" caption of the
+// options menu and the server list to the right; the centred children (SpecialModeText,
+// SpecialModeTextCancel, ScaledBackground) keep their place. A NeuroNet button flying to an open panel loses its shift
 // on the way, and its panel, once open, has none.
 // The share of a NeuroNet object (root is the CNNMainButton): an object in the open button's
 // chain loses the shift as the button flies to its panel (none once the move ends), one in the
@@ -638,7 +638,9 @@ int HudShiftPixels(const void* object) {
                RttiHasBase(root, ".?AVCHUD_Receiver@@")) {
         share = -1;
     } else if (RttiHasBase(root, ".?AVCTypeSelect@@")) {
-        share = version ? 1 : -1;
+        share = -1;
+    } else if (version && (RttiHasBase(root, ".?AVCPageOptions@@") || RttiHasBase(root, ".?AVCPageServerSelect@@"))) {
+        share = 1;
     }
     const double equivalent = g_ClientHeight * 4.0 / 3.0;
     const double spare = std::floor((g_ClientWidth - equivalent) * 0.5);

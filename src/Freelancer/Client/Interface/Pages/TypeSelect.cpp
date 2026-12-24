@@ -10,7 +10,6 @@
 #include "Common/Fonts/IDsRdl.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "Interface/Controls/NNStaticControl.h"
-#include "Interface/Controls/NNTextControl.h"
 #include "Interface/WinFactory.h"
 #include "Network/LoginMgr.h"
 #include "Interface/UISounds.h"
@@ -19,8 +18,6 @@
 #include "NeuroNet/Chat/ChatInit.h"
 
 #include "Common/DecompExtended.h"
-#include "Decomp/DecompStrings.h"
-#include "Decomp/DecompVersion.h"
 #include "Resources/StringIDs.h"
 
 #include <mmsystem.h>
@@ -70,10 +67,6 @@ namespace
     // The part that lights up and takes the click. With the height of the font instead, the boxes
     // would overlap at a high resolution.
     const float MAIN_COLUMN_BOX_HEIGHT = 0.03f;
-
-    const float VERSION_POS_X = 0.32f;
-    const float VERSION_POS_Y = -0.35f;
-    const float VERSION_POS_Z = -1.0f;
 
     const char FRONT_BUTTON_MESH[] = "Interface\\NeuroNet\\Inventory\\FRONT_button.cmp";
 
@@ -178,7 +171,6 @@ void CTextMsgButton::Init(CWin3D* newParent, const wchar_t* caption, float boxWi
 // Retail: 0x005662a0
 CTypeSelect::CTypeSelect()
     : NextState(MENU_STATE_NONE)
-    , m_Version(nullptr)
     , m_PollIntervalMs(0)
     , m_LastPollMs(0)
     , m_AnimTime(0.0)
@@ -210,7 +202,6 @@ bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
     CWin3D::Create(newParent, nullptr);
 
     BuildColumn();
-    BuildVersion();
 
     m_Buttons[MULTIPLAYER_BUTTON].SetEnabled(ProbeMultiplayerAvailable());
     m_PollIntervalMs = 1000;
@@ -251,32 +242,7 @@ void CTypeSelect::BuildColumn()
     }
 }
 
-void CTypeSelect::BuildVersion()
-{
-    CNNTextControl* const versionText =
-        static_cast<CNNTextControl*>(WinFactoryCreate("Version", "TextControl", this, nullptr));
-    m_Version = versionText;
-    if (versionText == nullptr)
-        return;
-    const Vector versionPos = {VERSION_POS_X, VERSION_POS_Y, VERSION_POS_Z};
-    versionText->Init("Normal", &versionPos, nullptr, MAIN_COLUMN_BOX_WIDTH, MAIN_COLUMN_BOX_HEIGHT,
-                      NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-
-    wchar_t format[0x100];
-    GetIDsStringWWithRawFallback((unsigned)g_VersionFormatIds, format, _countof(format));
-    // The game's version is in the high word.
-    const unsigned versionWord = HIWORD((unsigned)g_ClientGlobals.PackedVersion);
-    wchar_t text[0x100];
-    swprintf(text, _countof(text), format, HIBYTE(versionWord), LOBYTE(versionWord));
-    // The version of the decomp follows.
-    const size_t gameVersionLength = wcslen(text);
-    swprintf(text + gameVersionLength, _countof(text) - gameVersionLength,
-             DecompStrings::Get(DecompStrings::MENU_VERSION_SUFFIX), DecompVersion::MAJOR,
-             DecompVersion::MINOR);
-    versionText->SetText(text);
-}
-
-// Deletes the pictures and the version line. The buttons are members.
+// Deletes the pictures. The buttons are members.
 // Retail: 0x00566ab0
 void CTypeSelect::Destroy()
 {
@@ -296,8 +262,6 @@ void CTypeSelect::Destroy()
         delete picture;
         picture = nullptr;
     }
-    delete m_Version;
-    m_Version = nullptr;
     CWin3D::Unregister(this);
 }
 

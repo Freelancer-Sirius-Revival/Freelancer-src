@@ -70,7 +70,7 @@ namespace DecompStrings
     inline constexpr Text ZONE_ENTERING = {13, L"Entering %s"};
     inline constexpr Text ZONE_LEAVING = {14, L"Leaving %s"};
 
-    // The decomp's version after the game's in the main menu's version line, with
+    // The decomp's version after the game's in the options menu's version line, with
     // DecompVersion::MAJOR and MINOR for the two %u (MenuNavState.cpp).
     inline constexpr Text MENU_VERSION_SUFFIX = {15, L" - DECOMP %u.%u"};
 

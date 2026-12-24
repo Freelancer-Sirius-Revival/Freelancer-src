@@ -17,7 +17,6 @@
 #include "Network/LoginMgr.h"
 #include "Interface/UISounds.h"
 #include "NeuroNet/Dialogs/NNPrompt.h"
-#include "Interface/Controls/NNTextControl.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Interface/ServerFilterDialog.h"
 #include "Interface/Controls/ToolTipHoverInfo.h"
@@ -285,7 +284,9 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_SubTitle = static_cast<CUIRichTextWin*>(FindWidget("SubTitle"));
     m_Legend = static_cast<CUIRichTextWin*>(FindWidget("Legend"));
 
-    CreateVersionText();
+    m_Version = CreateMenuVersionText(this);
+    if (m_Version != nullptr)
+        m_Version->HideAndDeactivate();
 
     RegisterEvent(USER_CANCEL);
 
@@ -395,36 +396,6 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_InfoBoxHome = m_ServerInfoBox->Placement.translation;
     m_SelectBoxHome = m_ServerSelectBox->Placement.translation;
     return true;
-}
-
-void CPageServerSelect::CreateVersionText()
-{
-    m_Version = WinFactoryCreate("Version", "TextControl", this, nullptr);
-    if (m_Version == nullptr)
-        return;
-
-    CNNTextControl* const versionText = static_cast<CNNTextControl*>(m_Version);
-    IFont* const normalFont = FindMenuFontImp("Normal");
-    if (normalFont == nullptr)
-    {
-        g_Fdump(FDUMP_ERROR,
-                "%s(%d) : *** ERROR: fonts.ini has no font Normal; the version is not shown\n",
-                __FILE__, __LINE__);
-        m_Version->HideAndDeactivate();
-        return;
-    }
-    const float height =
-        (float)(unsigned)normalFont->GetLineHeight() * 0.002f;
-    const Vector position = {0.32f, -0.35f, -1.0f};
-    versionText->Init("Normal", &position, nullptr, 0.25f, height, NO_TEXT, FONT_ALIGN_CENTER,
-                      NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-    wchar_t format[0x100];
-    GetIDsStringWWithRawFallback((unsigned)g_VersionFormatIds, format, _countof(format));
-    const unsigned versionWord = HIWORD((unsigned)g_ClientGlobals.PackedVersion);
-    wchar_t text[0x100];
-    swprintf(text, _countof(text), format, HIBYTE(versionWord), LOBYTE(versionWord));
-    versionText->SetText(text);
-    m_Version->HideAndDeactivate();
 }
 
 void CPageServerSelect::FillHeaderRow()

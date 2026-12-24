@@ -52,7 +52,6 @@ public:
 private:
     CTextMsgButton m_Buttons[BUTTON_COUNT];
     CWin3D* m_Statics[BUTTON_COUNT];     // pictures of the buttons
-    CWin3D* m_Version;                   // version line, deleted by Destroy
     unsigned m_PollIntervalMs;          // time between two calls of ProbeMultiplayerAvailable
     unsigned m_LastPollMs;              // timeGetTime of the last call
     double m_AnimTime;
@@ -64,8 +63,6 @@ private:
     bool ProbeMultiplayerAvailable();
     // Creates the buttons and their pictures. A hidden entry keeps its place.
     void BuildColumn();
-    // Creates the version line.
-    void BuildVersion();
     // Places the button and its picture for m_AnimTime.
     void PlaceColumnButton(unsigned index);
 };
