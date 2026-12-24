@@ -145,6 +145,13 @@ in the versions of the `builtin-baseline` in `plugins/flhook/vcpkg.json`:
 | `magic-enum`, `refl-cpp` | names of enum values and members | MIT |
 | `SQLite`, `SQLiteCpp` | mail and bank databases | public domain, MIT |
 
+FLHook's own source files include two more, in `plugins/flhook/include/ext`:
+
+| File | Use | Licence |
+|---|---|---|
+| `result.hpp` | return values with an error | MIT |
+| `Wildcard.hpp` | wildcards in the ban list | GNU GPL version 2 or later |
+
 **Licence:** GNU General Public License version 3, for the whole folder.
 
 ## Windows components and original files

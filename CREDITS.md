@@ -11,7 +11,7 @@
 Most of the reverse-engineering work of the initial decompilation was done with Claude Opus 5.5
 at high reasoning effort.
 
-The further work used mainly Claude Fable 5.2, Claude Opus 5.5 and Claude Sonnet 5.5, and to smaller extents Gemini 4 Neon and GPT 6.3 Astra, all at high or extra-high reasoning effort.
+The further work used mainly Claude Fable 5.2, Claude Opus 5.6, Claude Opus 5.5 and Claude Sonnet 5.5, and to smaller extents Gemini 4 Neon and GPT 6.3 Astra, all at high or extra-high reasoning effort.
 
 ## Freelancer: HD Edition
 
@@ -23,7 +23,7 @@ and plugin licences. The mod's repository provides no licence file for the byte 
 |---|---|---|
 | BC46 (C.S. Melis in FLSharp's licence) | The FLSharp plugin: its fixes and settings. Most byte patches of the mod, among them the machine speed test, the frame wait, the nav bar and trade button flicker, the clickable areas of the main menu and the load and save page, the sub-target buttons, the large address space and the DPI awareness. With others: the gamma range (with adoxa), linear mipmaps (with Claude), countermeasures (with Venemon), the cutscene frame rate (with FriendlyFire), the server's asteroid cubes (with Aingar) and the cyrillic_chat plugin (with DF and OutCast). | FLSharp: MIT; cyrillic_chat: MIT |
 | BC46 | [Freelancer lighting bug fix](https://github.com/FLHDE/fl-lighting-bug-fix). The decomp uses BC46's 1.75 divisor for the inner angle of Thorn spotlights when both cone angles are equal. | [MIT](https://github.com/FLHDE/fl-lighting-bug-fix/blob/main/LICENSE), Copyright 2024 Freelancer: HD Edition |
-| Jason Hood (adoxa) | `jflp.dll` 1.27: Alt+Enter, server information of other versions, sector letter first, roll in mouse flight, diagonal strafing, extra equipment stats, level of detail in widescreen. The plugins Call Sign, Console (word editing), Hail, HUDless, Story Factions, Territory, Turret Zoom, Wheel Scroll and Zone. Byte patches: turning planets, the sound elements slider, unencrypted saves, worth in multiplayer, the target name typing effect, the online notice, sphere detail, the level requirements, anti-aliasing, sound while inactive; with others the borderless window (with Laz) and running while inactive (with Cannon). | plugins: "These plugins may be freely used by any mod." (the author's plugin page); `jflp.dll`: none stated |
+| Jason Hood (adoxa) | `jflp.dll` 1.27: Alt+Enter, server information of other versions, sector letter first, roll in mouse flight, diagonal strafing, extra equipment stats, level of detail in widescreen. The plugins Call Sign, Console (the commands of the [single player console](docs/plugins.md) and the word editing), Hail, HUDless, Story Factions, Territory, Turret Zoom, Wheel Scroll and Zone. Byte patches: turning planets, the sound elements slider, unencrypted saves, worth in multiplayer, the target name typing effect, the online notice, sphere detail, the level requirements, anti-aliasing, sound while inactive; with others the borderless window (with Laz) and running while inactive (with Cannon). | plugins: "These plugins may be freely used by any mod." (the author's plugin page); `jflp.dll`: none stated |
 | Callum McGing and flplusplus contributors | [flplusplus](https://github.com/FLHDE/flplusplus) and its [upstream project](https://github.com/TheStarport/flplusplus) inspired the distance scales, save and screenshot locations, screenshot formats, `Restart.fl` handling, console logging, timestamps, ship preview zoom, touchpad, cursor confinement, frame-rate cap, direct servers, private fonts and the saves folder message. | [BSD-3-Clause](https://github.com/FLHDE/flplusplus/blob/master/LICENSE.txt) |
 | M0tah | The DelayDisplay plugin (refire delay); the MultiIntro plugin (more intro scenes; the decomp's version contains none of its code); the chat input length and chat history patches; the explosion damage patch. | DelayDisplay: none stated; MultiIntro: GPL-3.0 |
 | Venemon | The Dynamic Target Screen plugin (top-down target view), in the mod's reimplementation; the group position refresh patch; the countermeasure patch with BC46. | Dynamic Target Screen: MIT |
@@ -41,9 +41,39 @@ and plugin licences. The mod's repository provides no licence file for the byte 
 The mod's credits file also names people whose work the decomp does not contain: art, game data,
 the installer, tools, support and testing. They are Bidza, Bolte, Buck Danny, Caenen, DAVENAT0R,
 dmutlu, DragonFire, FireFlyEx, Freestalker.fl, IrateRedKite, Jeider, Keenan Weaver, Raikkonen,
-Skotty, Thaddeus and Whiskas T-Mech. For FLHook, which is ported in
-[plugins/flhook](plugins/flhook/README.md), it names The Starport and the FLHook contributors. The list
-of byte patches also names Rimshot and Whiskas, for patches the decomp does not take.
+Skotty, Thaddeus and Whiskas T-Mech. The list of byte patches also names Rimshot and Whiskas, for
+patches the decomp does not take.
+
+## FLHook
+
+The folder [plugins/flhook](plugins/flhook/README.md) contains a port of FLHook, the extension framework
+for the Freelancer server, with 15 of its plugins. The source is
+[HD Edition's fork](https://github.com/FLHDE/FLHook) of [The Starport's FLHook](https://github.com/TheStarport/FLHook)
+(4.0.33 line). FLHook and the port are under the [GNU GPL version 3](plugins/flhook/LICENSE). The
+[NOTICE](plugins/flhook/NOTICE) file names the source commit and every change.
+
+- Development, as the fork's README states: mc_horst (initial development), w0dk4 (versions 1.5.5 to
+  1.6.0, supervision of 1.6.0 to 2.0.0), FriendlyFire (supervision of 2.1.0 and later), Laz and
+  Raikkonen (supervision of 4.0.0 and later).
+- Thanked in this README: FriendlyFire (start of the rewrite), Nen (testing and plugins), Aingar
+  (plugins and code quality), and all who worked on FLHook before.
+- Contributors to the fork's repository, which includes the history of The Starport's: adoxa, Aingar,
+  alley, BC46, cannon, Crazy, dwmunster, Friendly0Fire, friendlyfire, IrateRedKite, Lazrius, MrNen,
+  Nekura, oliverpechey, raikkonen, Schmackbolzen, Shiniri, w0dk4, wire0, zibbizor.
+
+The authors of the plugins, as their source files state:
+
+| Plugin | Author | Ported to FLHook 4 by |
+|---|---|---|
+| `afk`, `betting`, `sound_manager`, `stats` | Raikkonen | - |
+| `autobuy` | unknown | Aingar |
+| `bountyhunt`, `kill_tracker` | \|\|KOS\|\|Acid | Raikkonen |
+| `cash_manager` | Lazrius and MrNen | - |
+| `condata` | w0dk4 | - |
+| `crash_catcher` | Cannon | Laz |
+| `mark` | M0tah | Raikkonen |
+| `message`, `misc_commands`, `rename` | Cannon | Raikkonen |
+| `restarts` | Cannon | Raikkonen and Nen |
 
 ## The Starport wiki lists
 
@@ -91,6 +121,9 @@ Xerx, Zephyer.
 - Qhull, by The Geometry Center of the University of Minnesota: convex hulls for collision detection.
 - Lua 3.2.2, by TeCGraf, PUC-Rio: the scene scripts of Thorn.
 - Ipion Virtual Physics: the physics engine, rebuilt from the original's code.
+- FLHook: {fmt} by Victor Zverovich, spdlog by Gabi Melman, JSON for Modern C++ by Niels Lohmann,
+  Magic Enum by Daniil Goncharov, refl-cpp by Veselin Karaganev, SQLite, SQLiteCpp by Sebastien
+  Rombauts, `result.hpp` by Matthew Rodusek and `Wildcard.hpp` by Florian Schintke.
 - The Code Explorer: the fonts Barlow and Barlow Semi Condensed (The Barlow Project Authors) and
   JetBrains Mono (The JetBrains Mono Project Authors), and the libraries Svelte, Cytoscape.js,
   cytoscape-elk, elkjs, Mermaid, Marked, Shiki and MiniSearch.
@@ -107,18 +140,16 @@ The names are taken from each project's own credits and from the contributor lis
 repositories, as of November 2026, in the spelling the source uses. A person can appear under
 more than one name.
 
-### FLHook
+### FLHook 5 and the Discovery Freelancer fork
 
-The extension framework for the Freelancer server.
+The section [FLHook](#flhook) names the people whose work the port contains. The versions named here
+are not part of it.
 
-- Development and supervision, as its README states: mc_horst (initial development), w0dk4
-  (versions 1.5.5 to 2.0.0), FriendlyFire (2.1.0 and later), Laz and Raikkonen (4.0.0 and
-  later), Laz and Aingar (5.0.0 and later).
-- Contributors to the repository: Aingar, dsyalex, dwmunster, Friendly0Fire, IrateRedKite,
-  Lazrius, MrNen, Nekura, oliverpechey, Schmackbolzen, Shiniri, wire0, zibbizor.
-- Contributors to the Discovery Freelancer fork: araxestroy, danswann, dd84ai, dsydalziel,
+- FLHook 5.0.0 and later: supervised by Laz and Aingar, as its README states. dsyalex is a further
+  contributor to its repository.
+- Contributors to the Discovery Freelancer fork: araxestroy, danswann, dd84ai, dsyalex, dsydalziel,
   ItsRaisu, JohnWildkins, lnvoker, PhoenixxClaw, VibrantClouds.
-- Thanked in the README files of its forks: Nen, Niwo, and the Hamburg City Server admin team.
+- Thanked in the README files of other forks: Niwo and the Hamburg City Server admin team.
 
 ### JFLP (Jason's Freelancer Patch)
 
