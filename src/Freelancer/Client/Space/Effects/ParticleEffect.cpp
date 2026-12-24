@@ -639,7 +639,7 @@ namespace
     bool HandOverParts(EffectArch* effectArch, CEffectBase* particle, ISoundSource* sound,
                        CGameLight* light, CClientGameobj* listOwner, EffectCompanion* companionOut)
     {
-        EffectCompanion parts;
+        OwnedEffectCompanion parts;
         parts.EffectArchetype = effectArch;
         parts.Sound = sound;
         parts.Effect = particle;
@@ -650,8 +650,6 @@ namespace
             companionOut->Init(effectArch, particle, sound, light);
         if (alive && listOwner != nullptr)
             listOwner->InsertEffect(&parts);
-
-        parts.Clear();
         return alive;
     }
 } // namespace

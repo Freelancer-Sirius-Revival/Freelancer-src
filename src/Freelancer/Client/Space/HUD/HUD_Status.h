@@ -8,6 +8,7 @@
 #include "Interface/EventHandler.h"
 #include "HUD.h"
 #include "HUDTarget.h"
+#include "PanelRowControl.h"
 #include "WeaponGroups.h"
 #include "Interface/WinControl.h"
 
@@ -61,17 +62,6 @@ struct HUDStatusHPRow
 };
 
 int const HUD_WEAPON_ROWS = 10;
-
-// A control of the small panel. It moves down to the lower border before the panel grows, and
-// back up after the panel has shrunk.
-struct PanelRowControl
-{
-    CWinControl* Control;
-    Vector Closed;
-    Vector Open;
-
-    Vector Lowered() const;
-};
 
 class CHUD_Status : public CHUDTargetBase, public CButtonScaler
 {

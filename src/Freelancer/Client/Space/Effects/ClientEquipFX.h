@@ -56,24 +56,22 @@ struct CCliCloakEquipFX : CClientEquip
 struct CCliAttachedFXEquipFX : CClientEquip
 {
     CCliAttachedFXEquipFX(CEquip* equip, CClientGameobj* host);
-    ~CCliAttachedFXEquipFX() override;
     void Notify(Event code, void* param) override;
     bool Update(float dt) override;
 
 private:
-    EffectCompanion m_Companion = {};
+    OwnedEffectCompanion m_Companion;
 };
 
 // The repair droid.
 struct CCliRepairDroidEquipFX : CClientEquip
 {
     CCliRepairDroidEquipFX(CEquip* equip, CClientGameobj* host);
-    ~CCliRepairDroidEquipFX() override;
     void Notify(Event code, void* param) override;
 
 private:
     // Runs while the droid repairs.
-    EffectCompanion m_Companion = {};
+    OwnedEffectCompanion m_Companion;
 };
 
 // Equipment that only has a sound.

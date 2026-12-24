@@ -136,12 +136,6 @@ CCliRepairDroidEquipFX::CCliRepairDroidEquipFX(CEquip* equip, CClientGameobj* ho
 {
 }
 
-// Retail: 0x005328e0
-CCliRepairDroidEquipFX::~CCliRepairDroidEquipFX()
-{
-    m_Companion.Clear();
-}
-
 // Retail: 0x00532980
 void CCliRepairDroidEquipFX::Notify(Event code, void* /*param*/)
 {
@@ -198,12 +192,6 @@ CCliAttachedFXEquipFX::CCliAttachedFXEquipFX(CEquip* equip, CClientGameobj* host
     long const part = external->GetParentConnector(false);
     CliCreateEffectOneShot(FindEffectArch(&view->GetParticles().ID), m_Host, (int)part,
                            &local, &m_Companion);
-}
-
-// Retail: 0x005323c0
-CCliAttachedFXEquipFX::~CCliAttachedFXEquipFX()
-{
-    m_Companion.Clear();
 }
 
 // Retail: 0x00532460

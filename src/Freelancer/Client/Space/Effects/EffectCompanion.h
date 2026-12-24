@@ -9,7 +9,8 @@ struct CGameLight;
 struct EffectArch;
 struct ISoundSource;
 
-// The owner must call Clear at the end, or use OwnedEffectCompanion.
+// Does not release its references by itself. Members and locals that hold references are an
+// OwnedEffectCompanion.
 struct EffectCompanion
 {
     EffectArch* EffectArchetype = nullptr;
@@ -17,7 +18,8 @@ struct EffectCompanion
     CEffectBase* Effect = nullptr;
     CGameLight* Light = nullptr;
 
-    // Holds a reference to all but the archetype. Null is allowed.
+    // Releases the old parts and takes references to the new ones, except the archetype. Null is
+    // allowed.
     void Init(EffectArch* arch, CEffectBase* particle, ISoundSource* newSound, CGameLight* newLight);
     // The effect, the sound or the light still runs. A light without an animation runs until it is
     // released.

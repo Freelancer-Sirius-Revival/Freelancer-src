@@ -269,6 +269,7 @@
     <ClInclude Include="Client\Space\HUD\HUDButton.h" />
     <ClInclude Include="Client\Space\HUD\HUD_Core.h" />
     <ClInclude Include="Client\Space\HUD\HUD_Status.h" />
+    <ClInclude Include="Client\Space\HUD\PanelRowControl.h" />
     <ClInclude Include="Client\Common\Mouse.h" />
     <ClInclude Include="Client\Core\PerfOptions.h" />
     <ClInclude Include="Client\Common\Audio\Voice.h" />

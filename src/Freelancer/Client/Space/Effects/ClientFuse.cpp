@@ -321,12 +321,6 @@ CStartEffectAction::CStartEffectAction()
     m_Effect.Clear();
 }
 
-// Retail: 0x0052b510
-CStartEffectAction::~CStartEffectAction()
-{
-    m_Companion.Clear();
-}
-
 // Retail: 0x0052a280
 CFuseAction* CStartEffectAction::Clone() const
 {

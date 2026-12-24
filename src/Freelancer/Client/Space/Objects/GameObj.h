@@ -118,12 +118,9 @@ public:
 private:
     struct Entry
     {
-        EffectCompanion Companion;
+        OwnedEffectCompanion Companion;
 
         explicit Entry(EffectCompanion const& source);
-        ~Entry() { Companion.Clear(); }
-        Entry(Entry const&) = delete;
-        Entry& operator=(Entry const&) = delete;
     };
 
     std::list<Entry> m_Entries;
@@ -210,9 +207,9 @@ public:
     void SetHUDLabelValid(bool value);
 
     // pos and normal are in world space. Nothing for the player's ship when the option
-    // GAME_OPT_SURFACE_HIT_EFFECTS is off. companionOut is not used.
+    // GAME_OPT_SURFACE_HIT_EFFECTS is off.
     void SpawnSurfaceHitEffect(unsigned sourceID, EffectArch* effectArch, Vector const* pos,
-                               Vector const* normal, EffectCompanion* companionOut);
+                               Vector const* normal);
     // The effect flies off as if reflected at normal. Nothing for the player's ship when the
     // option GAME_OPT_SPLASH_HIT_EFFECTS is off, or when the effect type is above the performance
     // option.

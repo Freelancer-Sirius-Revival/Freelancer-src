@@ -139,6 +139,7 @@ void EffectCompanion::Clear()
 void EffectCompanion::Init(EffectArch* arch, CEffectBase* particle, ISoundSource* newSound,
                            CGameLight* newLight)
 {
+    Clear();
     Sound = newSound;
     EffectArchetype = arch;
     Effect = particle;

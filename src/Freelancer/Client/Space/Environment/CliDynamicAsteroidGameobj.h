@@ -16,7 +16,6 @@ class CCliDynamicAsteroidGameobj : public CClientGameobj
 {
 public:
     explicit CCliDynamicAsteroidGameobj(CliDynamicAsteroid* owner);
-    ~CCliDynamicAsteroidGameobj() override;
 
     int GetType(Uint& outType) const override;
 
@@ -44,5 +43,5 @@ private:
     bool m_Active;            // false after the explosion
     bool m_Placed;            // inside the placement sphere since it was placed
     float m_Alpha;
-    EffectCompanion m_Companion;
+    OwnedEffectCompanion m_Companion;
 };

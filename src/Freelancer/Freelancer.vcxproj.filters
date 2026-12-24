@@ -1457,6 +1457,9 @@
     <ClInclude Include="Client\Space\HUD\HUDTargetBase.h">
       <Filter>Space\HUD</Filter>
     </ClInclude>
+    <ClInclude Include="Client\Space\HUD\PanelRowControl.h">
+      <Filter>Space\HUD</Filter>
+    </ClInclude>
     <ClInclude Include="Client\Space\HUD\WeaponGroups.h">
       <Filter>Space\HUD</Filter>
     </ClInclude>

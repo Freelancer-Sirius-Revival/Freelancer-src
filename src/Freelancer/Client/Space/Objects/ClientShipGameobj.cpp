@@ -172,31 +172,11 @@ CClientShipGameobj::~CClientShipGameobj()
             ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ)->Disconnect(GetClientObjDB());
         ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ)->Disconnect(static_cast<INotify*>(this));
     }
-    TradeLaneTunnelCompanion.Clear();
-    TradeLaneShipCompanion.Clear();
-    m_AtmosphereBurnCompanion.Clear();
 }
 
-// Types and helpers local to this file.
+// Helpers local to this file.
 namespace
 {
-    struct ScopedEffectCompanion
-    {
-        explicit ScopedEffectCompanion(EffectArch* arch)
-        {
-            Slots.EffectArchetype = arch;
-        }
-        ~ScopedEffectCompanion()
-        {
-            Slots.Clear();
-        }
-        EffectCompanion Slots;
-
-    private:
-        ScopedEffectCompanion(ScopedEffectCompanion const&) = delete;
-        ScopedEffectCompanion& operator=(ScopedEffectCompanion const&) = delete;
-    };
-
     // Starts the parts of the companion and removes those that do not start. False when none is
     // left.
     // Retail: 0x00544230
@@ -284,27 +264,25 @@ void CreateEffectOnGameobj(CClientGameobj* go, EffectArch* arch, long engineInde
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
         return;
 
-    ScopedEffectCompanion scoped(arch);
-    EffectCompanion* const companion = &scoped.Slots;
+    OwnedEffectCompanion companion;
+    companion.EffectArchetype = arch;
     if (GetGameOption(GAME_OPT_PARTICLES) != 0 && arch->VisEffect != nullptr &&
         arch->VisEffect->Nickname[0] != '\0')
-        companion->Effect = new CParticleEffect(0);
+        companion.Effect = new CParticleEffect(0);
     if (arch->SndEffect != nullptr)
-        companion->Sound = CreateClientSoundSource3D();
+        companion.Sound = CreateClientSoundSource3D();
     if (arch->LgtRadius > 0.0f)
-        companion->Light = new CGameLight;
+        companion.Light = new CGameLight;
 
-    if (companion->Effect != nullptr)
-        companion->Effect->Attach(go, engineIndex,
-                                  pose);
-    if (companion->Sound != nullptr)
-        companion->Sound->SetPose(engineIndex, pose);
-    if (companion->Light != nullptr)
-        companion->Light->AttachLocalXform(engineIndex,
-                                           pose);
+    if (companion.Effect != nullptr)
+        companion.Effect->Attach(go, engineIndex, pose);
+    if (companion.Sound != nullptr)
+        companion.Sound->SetPose(engineIndex, pose);
+    if (companion.Light != nullptr)
+        companion.Light->AttachLocalXform(engineIndex, pose);
 
-    if (CreateEffectStart(companion, arch))
-        go->InsertEffect(companion);
+    if (CreateEffectStart(&companion, arch))
+        go->InsertEffect(&companion);
 }
 
 // Retail: 0x00543f50
