@@ -97,29 +97,6 @@ namespace
     }
 } // namespace
 
-void Fill(CServerSetMissionObjectiveStatePacket& packet, const ServerMissionObjectiveStateInfo& info)
-{
-    PayloadServerSetMissionObjectiveState& wire = packet.Wire;
-    wire.MissionID = info.MissionID;
-    wire.ObjectiveIndex = (unsigned int)info.ObjectiveIndex;
-    wire.State = (unsigned short)info.State;
-}
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverSetMissionObjectiveState(const CServerSetMissionObjectiveStatePacket& packet,
-                                         IClient* client, IChatClient*)
-    {
-        const PayloadServerSetMissionObjectiveState& wire = packet.Wire;
-        ServerMissionObjectiveStateInfo info = {};
-        info.MissionID = wire.MissionID;
-        info.ObjectiveIndex = (unsigned char)wire.ObjectiveIndex;
-        info.State = (unsigned int)wire.State;
-        client->SendServerSetMissionObjectiveState(LOCAL_CLIENT_ID, info);
-    }
-} // namespace
-
 // The last three values are cut to a byte.
 void Fill(CServerRequestReturnedPacket& packet, unsigned int shipID, int requestType, int response,
           int extra)
@@ -149,8 +126,7 @@ namespace
 
 void Fill(CServerMarkObjPacket& packet, unsigned int objectID, MarkObjMode markType)
 {
-    packet.Wire.ObjectID = objectID;
-    packet.Wire.MarkType = (unsigned char)markType;
+    packet.Wire = {objectID, markType};
 }
 
 // Helpers local to this file.
@@ -159,29 +135,7 @@ namespace
     void DeliverMarkObj(const CServerMarkObjPacket& packet, IClient* client,
                         IChatClient*)
     {
-        const PayloadServerMarkObj& wire = packet.Wire;
-        client->SendServerMarkObj(LOCAL_CLIENT_ID, wire.ObjectID, (MarkObjMode)wire.MarkType);
-    }
-} // namespace
-
-void Fill(CServerCfgInterfaceNotificationPacket& packet,
-          const PayloadServerCfgInterfaceNotification& info)
-{
-    packet.Wire = info;
-}
-
-// Helpers local to this file.
-namespace
-{
-    void DeliverCfgInterfaceNotification(const CServerCfgInterfaceNotificationPacket& packet,
-                                         IClient* client, IChatClient*)
-    {
-        const PayloadServerCfgInterfaceNotification& wire = packet.Wire;
-        PayloadServerCfgInterfaceNotification info = {};
-        info.NotifType = wire.NotifType;
-        info.Param = wire.Param;
-        info.Enable = (unsigned char)((wire.Enable != 0) ? 1 : 0);
-        client->SendServerCfgInterfaceNotification(LOCAL_CLIENT_ID, info);
+        client->SendServerMarkObj(LOCAL_CLIENT_ID, packet.Wire.ObjectID, packet.Wire.MarkType);
     }
 } // namespace
 
@@ -259,12 +213,6 @@ void DeliverConnectResponse(const CServerConnectResponsePacket& packet,
     client->OnConnect(packet.Wire);
 }
 
-void DeliverAdjustAttitude(const CServerAdjustAttitudePacket& packet,
-                           IClient* client, IChatClient*)
-{
-    client->SendServerAdjustAttitude(LOCAL_CLIENT_ID, packet.Wire);
-}
-
 void DeliverFormationUpdate(const CServerFormationUpdatePacket& packet,
                             IClient* client, IChatClient*)
 {
@@ -340,11 +288,6 @@ void Fill(CServerRemoteObjectCargoUpdatePacket& packet, unsigned int objectID,
     packet.Wire.Flag = flag;
     packet.Wire.ObjectID = objectID;
     packet.Wire.Equipment.AddItems(cargo, false);
-}
-
-void Fill(CServerAdjustAttitudePacket& packet, const PayloadServerAdjustAttitude& info)
-{
-    packet.Wire = info;
 }
 
 void Fill(CServerFormationUpdatePacket& packet, unsigned int leaderID, const Vector& offset)
@@ -727,11 +670,9 @@ namespace
 void Fill(CServerReplaceMissionObjectivePacket& packet,
           const ServerReplaceMissionObjectiveInfo& info)
 {
-    PayloadServerReplaceMissionObjective* wire =
-        &packet.Wire;
-    wire->MissionID = info.MissionID;
-    wire->ObjectiveIndex = info.ObjectiveIndex;
-    wire->TextBuffer = RPCFlattenFmtStr(info.Text, wire->TextSize);
+    packet.Wire.MissionID = info.MissionID;
+    packet.Wire.ObjectiveIndex = info.ObjectiveIndex;
+    packet.Wire.Text = RPCFlattenFmtStr(info.Text);
 }
 
 // Helpers local to this file.
@@ -741,12 +682,10 @@ namespace
     void DeliverReplaceMissionObjective(const CServerReplaceMissionObjectivePacket& packet,
                                         IClient* client, IChatClient*)
     {
-        const PayloadServerReplaceMissionObjective& wire = packet.Wire;
-
         ServerReplaceMissionObjectiveInfo info = {};
-        info.MissionID = wire.MissionID;
-        info.ObjectiveIndex = (unsigned char)wire.ObjectiveIndex;
-        RPCUnflattenFmtStr(info.Text, wire.TextBuffer, wire.TextSize);
+        info.MissionID = packet.Wire.MissionID;
+        info.ObjectiveIndex = packet.Wire.ObjectiveIndex;
+        RPCUnflattenFmtStr(info.Text, packet.Wire.Text);
 
         client->SendServerReplaceMissionObjective(LOCAL_CLIENT_ID, info);
     }
@@ -754,9 +693,8 @@ namespace
 
 void Fill(CServerSetMissionMessagePacket& packet, const SetMissionMessageInfo& message)
 {
-    PayloadServerSetMissionMessage* wire = &packet.Wire;
-    wire->TextBuffer = RPCFlattenFmtStr(message.Text, wire->TextSize);
-    wire->Type = message.Type;
+    packet.Wire.Text = RPCFlattenFmtStr(message.Text);
+    packet.Wire.Type = message.Type;
 }
 
 // Helpers local to this file.
@@ -765,11 +703,9 @@ namespace
     void DeliverSetMissionMessage(const CServerSetMissionMessagePacket& packet,
                                   IClient* client, IChatClient*)
     {
-        const PayloadServerSetMissionMessage& wire = packet.Wire;
-
         ServerSetMissionMessageInfo info;
-        info.Type = wire.Type;
-        RPCUnflattenFmtStr(info.Text, wire.TextBuffer, wire.TextSize);
+        info.Type = packet.Wire.Type;
+        RPCUnflattenFmtStr(info.Text, packet.Wire.Text);
 
         client->SendServerSetMissionMessage(LOCAL_CLIENT_ID, info);
     }
@@ -777,21 +713,16 @@ namespace
 
 void Fill(CServerSetMissionObjectivesPacket& packet, const ServerSetMissionObjectivesInfo& info)
 {
-    PayloadServerSetMissionObjectives* wire =
-        &packet.Wire;
-    wire->MissionID = info.MissionID;
-    wire->MissionType = info.MissionType;
-    wire->TextABuffer = RPCFlattenFmtStr(info.Title, wire->TextASize);
-    wire->TextBBuffer = RPCFlattenFmtStr(info.Description, wire->TextBSize);
-    // Reserved first, so that every text block belongs to a record as soon as it is made.
-    const unsigned int count = info.Count;
-    wire->Objectives.reserve(count);
-    for (unsigned int i = 0; i < count; ++i)
+    PayloadServerSetMissionObjectives& wire = packet.Wire;
+    wire.MissionID = info.MissionID;
+    wire.MissionType = info.MissionType;
+    wire.Title = RPCFlattenFmtStr(info.Title);
+    wire.Description = RPCFlattenFmtStr(info.Description);
+    for (unsigned int i = 0; i < info.Count; ++i)
     {
-        wire->Objectives.push_back(RPCMissionObjectiveRecord());
-        RPCMissionObjectiveRecord& record = wire->Objectives.back();
-        record.State = (unsigned char)info.Entries[i].State;
-        record.TextBuffer = RPCFlattenFmtStr(info.Entries[i].Text, record.TextSize);
+        // The client gets only the low byte of the state, so without OBJECTIVE_KEEP_REQUESTS.
+        wire.Objectives.push_back({(unsigned char)info.Entries[i].State,
+                                   RPCFlattenFmtStr(info.Entries[i].Text)});
     }
 }
 
@@ -801,26 +732,22 @@ namespace
     void DeliverSetMissionObjectives(const CServerSetMissionObjectivesPacket& packet,
                                      IClient* client, IChatClient*)
     {
-        const PayloadServerSetMissionObjectives* wire =
-            &packet.Wire;
+        const PayloadServerSetMissionObjectives& wire = packet.Wire;
+
+        std::vector<ServerMissionObjectiveEntry> entries(wire.Objectives.size());
+        for (unsigned int i = 0; i < entries.size(); ++i)
+        {
+            entries[i].State = wire.Objectives[i].State;
+            RPCUnflattenFmtStr(entries[i].Text, wire.Objectives[i].Text);
+        }
 
         ServerSetMissionObjectivesInfo info = {};
-        info.MissionID = wire->MissionID;
-        const unsigned int count = (unsigned int)wire->Objectives.size();
-        info.Count = count;
-        info.MissionType = (unsigned char)wire->MissionType;
-
-        RPCUnflattenFmtStr(info.Title, wire->TextABuffer, wire->TextASize);
-        RPCUnflattenFmtStr(info.Description, wire->TextBBuffer, wire->TextBSize);
-
-        std::vector<ServerMissionObjectiveEntry> entries(count);
-        for (unsigned int i = 0; i < count; ++i)
-        {
-            const RPCMissionObjectiveRecord& record = wire->Objectives[i];
-            entries[i].State = record.State;
-            RPCUnflattenFmtStr(entries[i].Text, record.TextBuffer, record.TextSize);
-        }
-        info.Entries = entries.empty() ? nullptr : entries.data();
+        info.MissionID = wire.MissionID;
+        info.MissionType = wire.MissionType;
+        RPCUnflattenFmtStr(info.Title, wire.Title);
+        RPCUnflattenFmtStr(info.Description, wire.Description);
+        info.Entries = entries.data();
+        info.Count = (unsigned int)entries.size();
 
         client->SendServerSetMissionObjectives(LOCAL_CLIENT_ID, info);
     }
@@ -1253,7 +1180,8 @@ const RPCClientBoundCodec SERVER_PACKET_CODECS[] = {
       RPCDeliverAs<DeliverRequestCreateShipResp> },
     { FLPacketOpcode(FLPACKET_SERVER_CREATELOOT), RPCDeliverAs<DeliverCreateLoot> },
     { FLPacketOpcode(FLPACKET_SERVER_SETREPUTATION), RPCDeliverAs<DeliverSetReputation> },
-    { FLPacketOpcode(FLPACKET_SERVER_ADJUSTATTITUDE), RPCDeliverAs<DeliverAdjustAttitude> },
+    { FLPacketOpcode(FLPACKET_SERVER_ADJUSTATTITUDE),
+      RPCDeliverAs<DeliverRecord<CServerAdjustAttitudePacket, &IClient::SendServerAdjustAttitude>> },
     { FLPacketOpcode(FLPACKET_SERVER_SETGROUPFEELINGS), RPCDeliverAs<DeliverSetGroupFeelings> },
     { FLPacketOpcode(FLPACKET_SERVER_CREATEMINE),
       RPCDeliverAs<DeliverRecord<CServerCreateMinePacket, &IClient::SendServerCreateMine>> },
@@ -1268,7 +1196,7 @@ const RPCClientBoundCodec SERVER_PACKET_CODECS[] = {
     { FLPacketOpcode(FLPACKET_SERVER_REQUESTSPACESCRIPT),
       RPCDeliverAs<DeliverRecord<CServerRequestSpaceScriptPacket, &IClient::SendServerRequestSpaceScript>> },
     { FLPacketOpcode(FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE),
-      RPCDeliverAs<DeliverSetMissionObjectiveState> },
+      RPCDeliverAs<DeliverRecord<CServerSetMissionObjectiveStatePacket, &IClient::SendServerSetMissionObjectiveState>> },
     { FLPacketOpcode(FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE),
       RPCDeliverAs<DeliverReplaceMissionObjective> },
     { FLPacketOpcode(FLPACKET_SERVER_SETMISSIONOBJECTIVES),
@@ -1298,7 +1226,7 @@ const RPCClientBoundCodec SERVER_PACKET_CODECS[] = {
     { FLPacketOpcode(FLPACKET_SERVER_SET_MISSION_MESSAGE), RPCDeliverAs<DeliverSetMissionMessage> },
     { FLPacketOpcode(FLPACKET_SERVER_MARKOBJ), RPCDeliverAs<DeliverMarkObj> },
     { FLPacketOpcode(FLPACKET_SERVER_CFGINTERFACENOTIFICATION),
-      RPCDeliverAs<DeliverCfgInterfaceNotification> },
+      RPCDeliverAs<DeliverRecord<CServerCfgInterfaceNotificationPacket, &IClient::SendServerCfgInterfaceNotification>> },
     { FLPacketOpcode(FLPACKET_SERVER_SETCOLLISIONGROUPS),
       RPCDeliverAs<DeliverRecord<CServerSetCollisionGroupsPacket, &IClient::SendServerSetCollisionGroups>> },
     { FLPacketOpcode(FLPACKET_SERVER_SETHULLSTATUS),

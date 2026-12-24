@@ -399,47 +399,15 @@ using CServerSetCashPacket = CLocalPacket<FLPACKET_SERVER_SETCASH, int>;
 
 using CServerRequestSpaceScriptPacket = CLocalPacket<FLPACKET_SERVER_REQUESTSPACESCRIPT, ServerRequestSpaceScriptInfo>;
 
-using CServerSetMissionObjectiveStatePacket = CLocalPacket<FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE, PayloadServerSetMissionObjectiveState>;
+using CServerSetMissionObjectiveStatePacket = CLocalPacket<FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE, ServerMissionObjectiveStateInfo>;
 
 using CServerCfgInterfaceNotificationPacket = CLocalPacket<FLPACKET_SERVER_CFGINTERFACENOTIFICATION, PayloadServerCfgInterfaceNotification>;
 
 using CServerMarkObjPacket = CLocalPacket<FLPACKET_SERVER_MARKOBJ, PayloadServerMarkObj>;
 
-class CServerSetMissionObjectivesPacket : public CDAPacket
-{
-public:
-    CServerSetMissionObjectivesPacket() : CDAPacket(FLPACKET_SERVER_SETMISSIONOBJECTIVES) {}
-    ~CServerSetMissionObjectivesPacket() override
-    {
-        for (const RPCMissionObjectiveRecord& record : Wire.Objectives)
-        {
-            ::operator delete(record.TextBuffer);
-        }
-        if (Wire.TextBBuffer != nullptr)
-        {
-            ::operator delete(Wire.TextBBuffer);
-        }
-        if (Wire.TextABuffer != nullptr)
-        {
-            ::operator delete(Wire.TextABuffer);
-        }
-    }
-    PayloadServerSetMissionObjectives Wire{};
-};
+using CServerSetMissionObjectivesPacket = CLocalPacket<FLPACKET_SERVER_SETMISSIONOBJECTIVES, PayloadServerSetMissionObjectives>;
 
-class CServerReplaceMissionObjectivePacket : public CDAPacket
-{
-public:
-    CServerReplaceMissionObjectivePacket() : CDAPacket(FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE) {}
-    ~CServerReplaceMissionObjectivePacket() override
-    {
-        if (Wire.TextBuffer != nullptr)
-        {
-            ::operator delete(Wire.TextBuffer);
-        }
-    }
-    PayloadServerReplaceMissionObjective Wire{};
-};
+using CServerReplaceMissionObjectivePacket = CLocalPacket<FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE, PayloadServerReplaceMissionObjective>;
 
 using CServerSetStoryCuePacket = CLocalPacket<FLPACKET_SERVER_SET_STORY_CUE, unsigned int>;
 
@@ -447,19 +415,7 @@ using CServerSetCameraPacket = CLocalPacket<FLPACKET_SERVER_SET_CAMERA, PayloadS
 
 using CServerRevertCameraPacket = CLocalNoPayloadPacket<FLPACKET_SERVER_REVERT_CAMERA>;
 
-class CServerSetMissionMessagePacket : public CDAPacket
-{
-public:
-    CServerSetMissionMessagePacket() : CDAPacket(FLPACKET_SERVER_SET_MISSION_MESSAGE) {}
-    ~CServerSetMissionMessagePacket() override
-    {
-        if (Wire.TextBuffer != nullptr)
-        {
-            ::operator delete(Wire.TextBuffer);
-        }
-    }
-    PayloadServerSetMissionMessage Wire{};
-};
+using CServerSetMissionMessagePacket = CLocalPacket<FLPACKET_SERVER_SET_MISSION_MESSAGE, PayloadServerSetMissionMessage>;
 
 class CServerRepairObjectPacket : public CLocalPacket<FLPACKET_SERVER_REPAIROBJECT, ServerRepairObjectInfo>
 {

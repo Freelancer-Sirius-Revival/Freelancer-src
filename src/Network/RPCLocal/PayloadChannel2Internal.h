@@ -51,12 +51,10 @@ void Fill(CServerSetCargoPacket& packet, const EquipDescVector& cargo);
 void Fill(CServerRequestCreateShipRespPacket& packet, bool success, unsigned int shipID);
 void Fill(CServerCreateLootPacket& packet, const ServerCreateLootRequest& info);
 void Fill(CServerSetReputationPacket& packet, const ServerSetReputationInfo& info);
-void Fill(CServerAdjustAttitudePacket& packet, const PayloadServerAdjustAttitude& info);
 void Fill(CServerSetGroupFeelingsPacket& packet, const ServerSetGroupFeelingsInfo& info);
 void Fill(CServerSetAddItemPacket& packet, int addResult, const EquipDesc& item);
 void Fill(CServerSetRemoveItemPacket& packet, int removeResult, unsigned short itemID, int count);
 void Fill(CServerRequestSpaceScriptPacket& packet, const ServerRequestSpaceScriptInfo& info);
-void Fill(CServerSetMissionObjectiveStatePacket& packet, const ServerMissionObjectiveStateInfo& info);
 void Fill(CServerReplaceMissionObjectivePacket& packet, const ServerReplaceMissionObjectiveInfo& info);
 void Fill(CServerSetMissionObjectivesPacket& packet, const ServerSetMissionObjectivesInfo& info);
 void Fill(CServerRemoteObjectCargoUpdatePacket& packet, unsigned int objectID,
@@ -66,8 +64,6 @@ void Fill(CServerRequestReturnedPacket& packet, unsigned int shipID, int request
           int extra);
 void Fill(CServerSetMissionMessagePacket& packet, const SetMissionMessageInfo& message);
 void Fill(CServerMarkObjPacket& packet, unsigned int objectID, MarkObjMode markType);
-void Fill(CServerCfgInterfaceNotificationPacket& packet,
-          const PayloadServerCfgInterfaceNotification& info);
 void Fill(CServerSetGuidedTargetPacket& packet, unsigned int guidedID, unsigned int targetID,
           unsigned short targetSubObjID);
 void Fill(CServerLoadHintPacket& packet, CBaseHint* hint);

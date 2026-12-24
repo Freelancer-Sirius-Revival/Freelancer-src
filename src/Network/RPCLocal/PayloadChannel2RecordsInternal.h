@@ -8,6 +8,7 @@
 
 #include "ContainersInternal.h"
 #include "Server/IServerTypes.h"
+#include "RPC/IClient.h"
 #include "RPC/IClientArgs.h"
 #include "Common/DamageList.h"
 #include "Common/Costume.h"
@@ -57,13 +58,6 @@ struct PayloadServerSetRemoveItem
     int Count;
 };
 
-struct PayloadServerSetMissionObjectiveState
-{
-    unsigned int MissionID;
-    unsigned int ObjectiveIndex;
-    unsigned short State;
-};
-
 struct PayloadServerRequestReturned
 {
     unsigned int ShipID;
@@ -75,7 +69,7 @@ struct PayloadServerRequestReturned
 struct PayloadServerMarkObj
 {
     unsigned int ObjectID;
-    unsigned char MarkType;         // MarkObjMode
+    MarkObjMode MarkType;
 };
 
 struct PayloadServerSetGuidedTarget
@@ -174,36 +168,33 @@ struct PayloadServerSetGroupFeelings
     std::vector< ::Reputation::Relation> Relations;
 };
 
+// The texts of the following three packets are flat FmtStrs (RPCFlattenFmtStr).
+
 struct PayloadServerReplaceMissionObjective
 {
     unsigned int MissionID;
-    unsigned int ObjectiveIndex;
-    unsigned int TextSize;
-    void* TextBuffer;
+    unsigned char ObjectiveIndex;
+    std::vector<unsigned char> Text;
 };
 
 struct PayloadServerSetMissionMessage
 {
-    unsigned int TextSize;
-    void* TextBuffer;
+    std::vector<unsigned char> Text;
     unsigned int Type;
 };
 
 struct RPCMissionObjectiveRecord
 {
     unsigned char State;
-    unsigned int TextSize;
-    void* TextBuffer;               // owned by the packet
+    std::vector<unsigned char> Text;
 };
 
 struct PayloadServerSetMissionObjectives
 {
     unsigned int MissionID;
-    unsigned int MissionType;
-    unsigned int TextASize;
-    void* TextABuffer;
-    unsigned int TextBSize;
-    void* TextBBuffer;
+    unsigned char MissionType;
+    std::vector<unsigned char> Title;
+    std::vector<unsigned char> Description;
     std::vector<RPCMissionObjectiveRecord> Objectives;
 };
 
