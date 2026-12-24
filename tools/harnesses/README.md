@@ -63,7 +63,7 @@ Each scenario lists its tiers in `[probe] tier`. `pass <name> [<name> ...]` runs
 | `quick` | `quick_space` | after any change not listed below: interface, texts, settings keys, comments, tools, documents with code moves |
 | `smoke` | quick + `crash_goods`, `regress_trade`, `s302_gotovec`, `decompext_bad_lines`, `mp_session` | changes that touch several areas, before asking for `full` |
 | `crash` | quick + `crash_*` with a tier (`crash_data_li01` has the Li01 data errors whose single files have no tier) | guards and data loading |
-| `missions` | quick + `regress_*`, `s302_*`, `pop_sphere_system`, `rm_vignette_zones`, `rm_job_board` | mission scripts and Content |
+| `missions` | quick + `regress_*`, `s302_*`, `pop_sphere_system`, `rm_vignette_zones`, `rm_job_board`, `bar_*` | mission scripts and Content |
 | `settings` | quick + `decompext_*`, `space_light_count_4`, `options_timing`, `plugin_*`, `console_*` | the `decomp_extended.ini` loader |
 | `mp` | quick + `mp_*` and `decompext_mp*` with the tier | server and network code |
 | `full` | every scenario of the areas and of `engine`, and `space_light_count` | before a merge commit of a wave; after changes to packet handling, physics, save files or startup order |
@@ -80,7 +80,7 @@ Times of one run of `pass full`, without the waits for locks. `smoke` has the ti
 | `quick` | 1 | 18 s |
 | `smoke` | 6 | about 95 s |
 | `crash` | 13 | 72 s |
-| `missions` | 16 | 106 s |
+| `missions` | 18 | about 119 s |
 | `settings` | 18 | about 230 s |
 | `mp` | 23 | about 1,000 s |
 | `full` | 69 | about 1,400 s |
@@ -601,6 +601,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `regress_*.ini` | Regression runs in single player: flight, lane traffic, combat, launch, trade, repair, story, hostility between factions. |
 | `s302_*.ini` | Guide, GotoVec and trade lane directives of NPCs (S3-02, GA-053). |
 | `rm_*.ini`, `pop_sphere_system.ini` | Random mission offers and their zones, population exclusion spheres (GA-054, GA-055). |
+| `bar_*.ini` | Persons in a bar: a mission is accepted and flown to its first objective; a bribe changes money and reputation. |
 | `client_*.ini` | Animation channels, joint blocks, trade lane entry cue (CB-203), background audio. |
 | `decompext_*.ini`, `space_light_count_4.ini` | Loading of `decomp_extended.ini` (`docs/ini/decomp_extended.md`). |
 | `plugin_*.ini`, `console_*.ini` | Plugin interface (`src/include/Decomp/Plugin.h`) and single player console (`plugins/console/`). |
