@@ -5,7 +5,7 @@ the argument count and calling convention of such a call in the original. It is 
 contributors who declare or convert these interfaces.
 
 The Freelancer client uses about 30 modules. They call each other through DACOM interfaces,
-which use virtual function tables much like COM. Check the declarations in
+which use virtual function tables like COM. Check the declarations in
 `src/include/` for method names, argument counts, calling conventions and vtable ownership.
 
 Use the [module address ranges](dll_inventory.md#address-ranges-of-the-original-modules) to
@@ -50,6 +50,6 @@ Check the original caller and callee together. Different slots on one interface 
 - **A slot declared `DACOM_API` instead of `__thiscall`** makes callers push `this` on the stack on top of the arguments, four bytes of extra stack per call. Nothing reports it as long as both sides are `void*`.
 - **Check the declared type.** A local called `Engine` may hold an `IScriptEngine`, not an `IEngine`. In a mass conversion, check the declared type and the argument count of every call.
 - **Null checks on a slot stay raw.** `Vtable[N] == nullptr` tests whether the slot is set, which a typed call cannot express.
-- **Which class a sub-object belongs to** follows from the constructor of the enclosing class (`LEA ECX,[this+N]; CALL <ctor>`) and from the RTTI COL at `vftable[-4]`. The address of a method does not tell, because `/OPT:ICF` merges identical bodies of different classes.
+- **Which class a sub-object belongs to** follows from the constructor of the enclosing class (`LEA ECX,[this+N]; CALL <ctor>`) and from the RTTI COL at `vftable[-4]`. The address of a method does not show the class, because `/OPT:ICF` merges identical bodies of different classes.
 - **Output parameters and the hidden return pointer** change the argument count. A returned structure adds a hidden argument. A handle passed "by address" (`DestroyVB`) must not be replaced by a value.
 - **`ADD ECX,4` is the address of a sub-object, not a field load.** Do not confuse `LEA` or `ADD` with `MOV` when you work out a nested object.

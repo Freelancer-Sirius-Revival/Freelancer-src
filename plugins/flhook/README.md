@@ -2,17 +2,13 @@
 
 HD Edition's fork of FLHook (4.0.33 line), ported to the decomp's server plugin interface
 ([docs/plugins.md](../../docs/plugins.md)). FLHook runs inside `FLServer.exe` as the server plugin
-`flhook` (`bin/flhook_server.dll`); its own plugins live in `bin/plugins/`. This folder is under
+`flhook` (`bin/flhook_server.dll`); its plugins are in `bin/plugins/`. This folder is under
 FLHook's licence, the GNU GPL version 3 ([LICENSE](LICENSE)); [NOTICE](NOTICE) names the source
 commit and lists every change made to FLHook's files.
 
-The port exists only for feature parity with HD Edition and is no sign of further work on FLHook. New
+The port exists only for feature parity with HD Edition, and no further work on FLHook is planned. New
 server extensions belong in a framework that is better integrated into the open-source game. FLHook
-says so at every start, in its console and in the log.
-
-It has FLHook's start, its settings and logs, its user commands with `/help`, its admin commands,
-timers, temporary bans and mail, its events of players, damage, death and docking, and its plugins
-(see "Plugins").
+writes a notice about this to its console and the log at every start.
 
 ## What runs
 
@@ -20,16 +16,16 @@ timers, temporary bans and mail, its events of players, damage, death and dockin
   writes it with every setting the first time), writes its logs under `logs/`, and loads every DLL
   in `plugins/`. The list `plugins` in the section `plugins` of `FLHook.json` names DLLs that it leaves
   out. With `"loadAllPlugins": false` it loads only the DLLs of this list.
-- A JSON file that cannot be read counts as missing, with an `ERR` line in the log. It stays as it is; the
-  first save of the file keeps a copy, `<file>.unreadable`.
+- A JSON file that cannot be read counts as missing, with an `ERR` line in the log. The first
+  save of the file keeps the unreadable one as `<file>.unreadable`.
 - Its console window opens as in HD Edition. `"consoleWindow": false` in the `general` section of
   `FLHook.json` keeps it closed. Each console line also goes to the server's log
   (`FLSpew.txt`, `Plugin flhook: <line>`).
-- Chat: FLHook sees every chat line before the server (`SUBMIT_CHAT`), runs its user commands and
-  those of its plugins, echoes commands, and reformats or drops messages to a player
+- Chat: FLHook gets every chat line before the server (`SUBMIT_CHAT`), runs its user commands (`/help`
+  lists them) and those of its plugins, echoes commands, and reformats or drops messages to a player
   (`CHAT_DELIVER`; `/ignore`, `/set chatfont`). The server's own commands (`/invite`, `/join`,
-  `/teleport` and the others) keep working: FLHook asks the server which commands it knows, so
-  `suppressInvalidCommands` drops only lines nobody handles.
+  `/teleport` and the others) keep working: `suppressInvalidCommands` drops only
+  commands that neither FLHook, its plugins nor the server handles.
 - Admin commands: typed in the console window, as a chat line `.command` in the game, or sent over
   the socket. In the game a player needs the file `flhookadmin.ini` in the account's folder, with
   `rights = ...` in the section `[admin]` (`.setadmin <player> <rights>` writes it). FLHook checks the
@@ -41,16 +37,16 @@ timers, temporary bans and mail, its events of players, damage, death and dockin
   address of the machine itself (`127.x.x.x`). The ports `port`
   and `wPort` send passwords unencrypted.
 - Timers of the section `general`: `antiBaseIdle` and `antiCharMenuIdle` (seconds in a base or in the
-  character menu until a player is kicked), `antiF1` (delay of the way to the character menu), `disconnectDelay` (a ship stays in
-  space this many milliseconds after its connection is lost; the account cannot log in again
+  character menu until a player is kicked), `antiF1` (delay before the change to the
+  character menu), `disconnectDelay` (a ship stays in space this many milliseconds after its connection is lost; the account cannot log in again
   until then), `disableNPCSpawns` (from this server load in milliseconds on, no
   random NPC encounters appear; `[SpacePop] random_encounters`).
 - Temporary bans (`tempban <player> <minutes>`): the account is refused at the login until the time is
   over. They end with the server.
-- Player events: FLHook and its plugins see 26 calls of a client (login, character, base, launch,
+- Player events: FLHook and its plugins get 26 calls of a client (login, character, base, launch,
   jump, target, equipment, cruise, trade lane, cargo, trade) before and after the server, and can
-  refuse them. FLHook's event lines (`login`, `baseenter`, `launch`, `kill` and others) come from
-  them; with `debugMode` they are in the log too.
+  refuse them. FLHook's event lines (`login`, `baseenter`, `launch`, `kill` and others) go to
+  the socket connections in event mode, with `debugMode` also to the log.
 - Damage: no damage from or to a player in the first `antiDockKill` milliseconds after a launch,
   none between players in `noPVPSystems`, `changeCruiseDisruptorBehaviour`,
   `torpMissileBaseDamageMultiplier`, and the `basedestroy` event.
@@ -66,8 +62,8 @@ timers, temporary bans and mail, its events of players, damage, death and dockin
 - `maxGroupSize` of `FLHook.json` replaces `[Group] max_members` of `decomp_extended.ini` while
   FLHook runs. `disableCharfileEncryption` replaces `[Saves] encrypt_saves` only when
   `FLHook.json` has the key; FLHook does not write it, so character files stay plain text by default.
-- Settings that plugins keep per character: the section `[flhook]` of the character file, as HD
-  Edition's FLHook writes it, so characters of an HD server keep theirs. The server writes it with
+- Settings that plugins store per character are in the section `[flhook]` of the character file, in the
+  format of HD Edition's FLHook, so characters of an HD server keep them. The server writes the section with
   every save while FLHook runs, also with the saves at shutdown; the first save without FLHook leaves it out.
 - Character files and accounts: FLHook's helpers read and write files (plain and encoded), rename,
   move, create and delete characters. A rename disconnects a player who is in the game. If it fails,
@@ -82,7 +78,7 @@ with the default values at its first start.
 
 | Plugin | What it does | Commands |
 |---|---|---|
-| `afk` | A player who is away gets back with the next chat line. | `/afk`, `/back` |
+| `afk` | Marks a player as away until the player's next chat line. Players who write to them get a notice. | `/afk`, `/back` |
 | `autobuy` | At each landing it repairs the ship and fills up nanobots, shield batteries and ammunition, as far as the base sells them. Every player switches it on for their character. | `/autobuy <type> on\|off`, `/autobuy info` |
 | `betting` | Duels and free-for-alls for credits. The last one who is not destroyed, does not dock and does not leave wins. The loser of a duel pays at its end, at most what is left then. | `/duel <credits>` to the targeted player, `/acceptduel`, `/ffa <credits>` to everyone in the system, `/acceptffa`, `/cancel` |
 | `bountyhunt` | Credits for destroying a player. The killer gets them, the victim when the time is over, the initiator when the victim leaves the game or the server ends. The credits go to the name of the character: after a rename or deletion they are lost, and the log names the amount. | `/bountyhunt <player> <credits> [minutes]`, `/bountyhuntid <id> <credits> [minutes]` |
@@ -100,9 +96,9 @@ with the default values at its first start.
 
 - The settings of `crash_catcher` are in `config/crashcatcher.json`, those of `kill_tracker` in
   `config/killtracker.json`. `afk` and `betting` have none.
-- `bountyhunt` and `betting` learn about a death only with `dieMsg` of `FLHook.json` on (the default).
-  A payment above `[Economy] max_cash` of `decomp_extended.ini` is cut to that limit; the player and the
-  log are told what is lost.
+- `bountyhunt` and `betting` register a death only when `dieMsg` of `FLHook.json` is on (the default).
+  A payment above `[Economy] max_cash` of `decomp_extended.ini` is cut to that limit. A message to the
+  player and a log line give the lost amount.
   They load only with the server and may not be unloaded. If the server crashes, open bounties and
   pots are lost.
 - `cash_manager`: `transferFee`, `minimumTransfer`, `maximumTransfer`, `cashThreshold` (no withdrawal with
@@ -115,7 +111,7 @@ with the default values at its first start.
 - `restarts`: `maxCash` (1000000) and `maxRank` (5), above which nobody can restart; `availableRestarts`, the
   names and prices; `enableRestartCost` (`false`). A template that is not in the list costs nothing.
 - `misc_commands`: `repDropCost` (0) is the price of `/droprep`.
-- `/automark` of `mark` only keeps its setting, as in the fork: no code there marks ships on its own.
+- `/automark` of `mark` stores its setting but marks no ships, as in the fork.
 
 ## Turning it off
 
@@ -127,7 +123,7 @@ FLHook is on by default, as in HD Edition, and has the settings of HD Edition. T
 server =
 ```
 
-These settings change what players and operators notice. They are in `FLHook.json`, which the first start writes:
+Players and operators notice these settings of `FLHook.json`, which the first start writes:
 
 | Setting | Default | Effect |
 |---|---|---|
@@ -135,7 +131,7 @@ These settings change what players and operators notice. They are in `FLHook.jso
 | `antiCharMenuIdle` | 600 | A player is kicked after 10 minutes in the character menu. 0: never. |
 | `antiDockKill` | 4000 | A ship takes no damage from players and causes none in the first 4 seconds after a launch. |
 | `dieMsg` | true | FLHook's death messages replace those of the server. |
-| `dockingMessages` | true | Players within 15 km read when a ship may dock. |
+| `dockingMessages` | true | Players within 15 km get a message when a ship may dock. |
 | `consoleWindow` | true | The server opens a second window for FLHook's admin commands. |
 
 The log gets `Plugin: flhook_server.dll attached (API 1.1, host
@@ -144,9 +140,8 @@ DEDICATED_SERVER)` and, once FLHook has started, `Plugin flhook: INFO: FLHook Re
 ## Building
 
 Build the decomp first (Release, `src/Freelancer.sln`): FLHook links against its import libraries
-in `bin/` and compiles against its headers. A changed header under `src/include` changes the build
-stamp, and the server refuses an FLHook built against other headers, so FLHook is rebuilt with the
-decomp.
+in `bin/` and compiles against its headers. The server refuses an FLHook built
+against other headers, so rebuild FLHook after a change to a header under `src/include`.
 
 Then open `plugins/flhook/FLHook.sln` and build Release|x86, or:
 
@@ -160,9 +155,8 @@ The libraries (nlohmann-json, refl-cpp, magic-enum, spdlog with fmt, SQLiteCpp w
 mode (`vcpkg.json`). The first build runs `vcpkg_install.cmd`, which uses the vcpkg that Visual
 Studio installs (or the one the environment variable `VCPKG_EXE` names) and needs network access
 once. Everything vcpkg writes stays in this folder: the packages in `vcpkg_installed/`, its
-downloads, build trees and binary cache in `.vcpkg/` (both git-ignored). Nothing is installed
-machine-wide. The triplet `triplets/x86-windows-decomp.cmake` builds the libraries with the decomp's
-Release setting `_ITERATOR_DEBUG_LEVEL=1`; FLHook shares `std` containers with the decomp's DLLs,
+downloads, build trees and binary cache in `.vcpkg/` (both git-ignored). The triplet
+`triplets/x86-windows-decomp.cmake` builds the libraries with the decomp's Release setting `_ITERATOR_DEBUG_LEVEL=1`; FLHook shares `std` containers with the decomp's DLLs,
 so every part must use the same layout.
 
 The port compiles with C++20 and the decomp's compiler settings (`src/Directory.Build.props` and

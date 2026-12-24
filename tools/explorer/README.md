@@ -1,8 +1,9 @@
 # Freelancer Code Explorer
 
-Use the Code Explorer to follow a C++ symbol across modules, inspect a class hierarchy or
-look up an address from Freelancer 1.1. The Explorer links source files to INI keys,
-architecture guides and frame captures that show individual draw calls.
+The Code Explorer shows the source code with links between C++ symbols, class hierarchies, INI keys,
+addresses of Freelancer 1.1, the architecture guides and frame captures that show individual draw
+calls. This page describes how to run it, its functions, the formats of its pages and how it is
+built and published.
 
 The Explorer built from the `master` branch is online at
 <https://chaosgrid.github.io/Freelancer-Decomp>.

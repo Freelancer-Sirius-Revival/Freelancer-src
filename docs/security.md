@@ -74,8 +74,8 @@ teleport](architecture/dormant-features.md#nav-map-teleport-nav_map_teleport)). 
 server accepts the first position report near the destination without a `teleport` line. Other
 accounts get a refusal line, and their ship stays.
 
-For ten seconds after a death, landing or jump, the server accepts or silently ignores delayed
-reports from before the event. Counters reset at login and character selection.
+For ten seconds after a death, landing or jump, the server accepts delayed reports from
+before the event or ignores them without a log line. Counters reset at login and character selection.
 
 ## Cash
 
@@ -86,7 +86,7 @@ displays the balance returned by the server.
 | Transaction | How the server calculates the amount |
 |---|---|
 | Goods other than ships and hulls | At a fixed-price base, multiply the local price by the quantity for goods priced up to 9,999,999 credits. For goods without ammunition, correct and log discrepancies (`cash_buy`, observed). |
-| Items sold with ammunition | Charge for the item at purchase. Charge for the ammunition when it is added, at its price times the quantity added, up to the quantity purchased, if its purchase follows within two seconds of the cash request. Nothing is held: a purchase that stops before the ammunition arrives (base exit, disconnect, another request) has paid for the item only, and later ammunition is a separate purchase. |
+| Items sold with ammunition | Charge for the item at purchase. Charge for the ammunition when it is added, at its price times the quantity added, up to the quantity purchased, if its purchase follows within two seconds of the cash request. A purchase that stops before the ammunition arrives (base exit, disconnect, another request) has paid for the item only, and later ammunition is a separate purchase. |
 | Sale | Wait for the sale announcement and until the item leaves the inventory. For stackable goods, pay the base price times the quantity. For other items, cap the requested payment at the higher of the full price and the used price at full health. Log discrepancies (`cash_sale`, observed). |
 | Incomplete sale | Cancel the payment and log `cash_no_sale` (observed) if another request arrives first, the player leaves the base or the connection closes. |
 | Ship purchase | Accept a new balance only immediately after a ship package purchase at the current base. Cap it at the old balance plus the full local value of the old hull, inventory and package equipment. Resale fractions below 1 count as 1, and at a base with a price variance v the prices count 1 + \|v\| times, the highest price the client can draw there. Log a reduction as `set_cash` (observed) and reject other balance changes as `set_cash` (impossible). |
@@ -171,11 +171,11 @@ hosting starts. DALib tracks connections in `src/Engine/DALib/ConnectionTable.cp
 | Pending per address | `max_pending_per_address` (3) | Reject new connections once the address reaches this many pending logins. |
 | Total per address | `max_connections_per_address` (16) | Count both pending and logged-in clients towards this limit. |
 | Pending across all addresses | `max_pending` (16) | Accept the new connection and close the oldest pending connection from the address with the most pending logins. Break ties by age. |
-| Temporary block | `block_after_timeouts` (3), `block_seconds` (60) | Block new connections from the address after this many login timeouts in 60 seconds. Closing a connection to free a slot does not count. Blocks last only in memory. |
+| Temporary block | `block_after_timeouts` (3), `block_seconds` (60) | Block new connections from the address after this many login timeouts in 60 seconds. Closing a connection to free a slot does not count. Blocks are kept in memory only. |
 | Messages of one client | `max_messages_per_second` (1000) | Disconnect a client that sends more than this on average over 10 seconds. |
 
-DirectPlay rejects a connection before creating a player, so RemoteClient and Server.dll never
-see rejected attempts. The client displays its standard connection error.
+DirectPlay rejects a connection before creating a player, so RemoteClient and Server.dll get
+no event for it. The client displays its standard connection error.
 
 On each tick the server processes incoming logins before it checks the timeouts. Incomplete joins
 count towards the limits until DirectPlay cancels them.

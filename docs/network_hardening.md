@@ -29,7 +29,7 @@ affected object, item or action. The session ends only in the cases listed under
 | Accessories of a costume | 8 | The packet is refused (CREATESHIP, CREATESOLAR, CHARACTERINFO, SENDCOMM, LOADHINT). For a character in a room (GFUPDATECHAR) the first 8 are used. |
 | Text IDs of one comm (SENDCOMM) | 16 | The packet is refused. |
 | Nested texts in a formatted text (`FmtStr`) | 16 levels; the game uses one | The packet is refused or the text is empty; see [Common.dll](#commondll). |
-| Texts and scripts of a script behavior (GFSCRIPTBEHAVIOR) | 32 each | The first 32 are used. |
+| Texts and scripts of a script behaviour (GFSCRIPTBEHAVIOR) | 32 each | The first 32 are used. |
 | Hardpoint name | 255 characters | The packet is refused. |
 | All hardpoint names of the game data and of received packets | 1.5 MB until the program ends, each different name counted once | New names become empty; see below. |
 | Weapon group text (SET_WEAPON_GROUP) | Lines `wg = <number>, <hardpoint>` of at most 494 characters without control characters, then one empty line | The server keeps the old groups. The client leaves out a name whose line is too long. |
@@ -95,7 +95,7 @@ new client never gets the packets of the old one (GA-202 in
 |---|---|---|
 | Chat text on the client (CHATMSG) | A record is longer than the text, or a text record has no terminator. | The message is not shown; the log has "Failed to decode a chat message!". |
 | Cargo list (REMOTEOBJECTCARGOUPDATE, end of a trade) | An item has an unknown archetype. | This item is left out. |
-| Text of the mission computer, a mission offer, a news item or a script behavior | The text is longer than the bytes left, or nested more than 16 levels deep. | The text is empty. |
+| Text of the mission computer, a mission offer, a news item or a script behaviour | The text is longer than the bytes left, or nested more than 16 levels deep. | The text is empty. |
 
 ## Server.dll and Content.dll
 
