@@ -13,8 +13,6 @@
 #include "AI/Ideas/MoveIdea.h"
 #include "AI/Ideas/FaceIdea.h"
 
-#include <cstddef>
-
 #include "Common/DirectiveOps.h"
 
 class SystemManager;
@@ -38,9 +36,7 @@ public:
     // Also makes the target of the ship the target of the AI.
     EvaluateResult Evaluate(unsigned int context) override;
 
-    int Update();
-
-    int OnUpdate() override { return Update(); }
+    int OnUpdate() override;
 
     // Takes a CDirectiveFaceOp. False if the target is gone.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
@@ -62,6 +58,7 @@ public:
 
 private:
     BehaviorReadiness EvaluateAutonomousReadiness();
+    // outResult is the result of the update. True if the update ends at once.
     bool UpdateNpcEngineKillState(int& outResult);
     bool ConfigureFaceTarget();
 

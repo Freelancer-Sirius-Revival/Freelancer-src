@@ -12,8 +12,6 @@
 #include "AI/Ideas/BreakAwayIdea.h"
 #include "AI/Ideas/DodgeMissileIdea.h"
 
-#include <cstddef>
-
 struct IObjRW;
 
 enum EvadeMode
@@ -29,7 +27,6 @@ class CEvadeBehavior : public CBehavior  // retail: EvadeBehavior
 {
 public:
     CEvadeBehavior();
-    ~CEvadeBehavior() override;
 
     CEvadeBehavior(CEvadeBehavior const&) = delete;
     CEvadeBehavior& operator=(CEvadeBehavior const&) = delete;

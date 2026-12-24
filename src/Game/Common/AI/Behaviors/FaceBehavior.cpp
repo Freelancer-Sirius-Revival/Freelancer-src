@@ -198,7 +198,6 @@ bool CFaceBehavior::UpdateNpcEngineKillState(int& outResult)
         m_Face.SetAxis(zeroAxis);
         m_Face.Update(m_DeltaTime);
 
-        m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
         outResult = BEHAVIOR_UPDATE_BUSY;
         return true;
     }
@@ -351,13 +350,12 @@ bool CFaceBehavior::ConfigureFaceTarget()
 // An NPC turns to its target with the engine off. The EngineKillUseStruct of the personality limits
 // each part in time.
 // Retail: 0x062c8de0
-int CFaceBehavior::Update()
+int CFaceBehavior::OnUpdate()
 {
     if (m_ThrottleRequested)
     {
         m_ThrottleRequested = false;
-        m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
-        return m_UpdateResult;
+        return BEHAVIOR_UPDATE_FINISHED;
     }
 
     SystemManager* const sys = m_SysMgr;
@@ -371,10 +369,7 @@ int CFaceBehavior::Update()
     }
 
     if (!ConfigureFaceTarget())
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
         return BEHAVIOR_UPDATE_ABORTED;
-    }
 
     sys->Thrust.SetEngineActive(!m_KillEngine);
 
@@ -383,7 +378,6 @@ int CFaceBehavior::Update()
     if (sys->SelfTarget.Iface->IsPlayer())
         result = BEHAVIOR_UPDATE_RUNNING;
 
-    m_UpdateResult = result;
     return result;
 }
 

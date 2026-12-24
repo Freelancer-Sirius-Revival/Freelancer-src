@@ -147,11 +147,6 @@ CLootBehavior::CLootBehavior()
 {
 }
 
-// Retail: 0x062ce4c0
-CLootBehavior::~CLootBehavior()
-{
-}
-
 // Retail: 0x062ce550
 bool CLootBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
@@ -180,12 +175,6 @@ bool CLootBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
         }
     }
     return ok;
-}
-
-// Retail: 0x062cd5d0
-void CLootBehavior::OnEngage()
-{
-    CBehavior::OnEngage();
 }
 
 // Retail: 0x062ce660
@@ -310,22 +299,15 @@ bool CLootBehavior::AcquireLootTarget()
 int CLootBehavior::OnUpdate()
 {
     if (m_OwnerContext == nullptr)
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
         return BEHAVIOR_UPDATE_ABORTED;
-    }
     IObjRW* const loot = WatchedObject(m_TargetWatcher);
     if (loot == nullptr)
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
-    }
 
     SystemManager* const sys = m_SysMgr;
     if (!OwnHoldHasRoom(sys))
     {
         m_TargetWatcher.Set(nullptr);
-        m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
     }
 
@@ -338,13 +320,9 @@ int CLootBehavior::OnUpdate()
         {
             m_Move.Commit();
             if (!TractorActivate(sys, loot))
-            {
-                m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
                 return BEHAVIOR_UPDATE_RUNNING;
-            }
         }
         m_TargetWatcher.Set(nullptr);
-        m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
     }
 
@@ -355,15 +333,15 @@ int CLootBehavior::OnUpdate()
     {
         m_Move.Commit();
         m_Face.SetWatchObject(loot);
+        // The result of the last update stays when the tractor beam starts.
         if (m_Face.Update(m_DeltaTime) == IDEA_RESULT_DONE && TractorActivate(sys, loot))
-            return m_UpdateResult;
+            return GetStatus();
     }
     else
     {
         m_Face.SetWatchObject(loot);
         m_Face.Update(m_DeltaTime);
     }
-    m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
     return BEHAVIOR_UPDATE_RUNNING;
 }
 

@@ -77,11 +77,6 @@ CEvadeBehavior::CEvadeBehavior()
 {
 }
 
-// Retail: 0x062c7900
-CEvadeBehavior::~CEvadeBehavior()
-{
-}
-
 // Retail: 0x062c79d0
 bool CEvadeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
@@ -312,10 +307,7 @@ int CEvadeBehavior::OnUpdate()
     if (!m_SysMgr->SelfTarget.Iface->IsPlayer())
     {
         if (!IsWatching(m_EvadedWatcher) || !WatchedOutsideCone(m_EvadedWatcher, m_OwnerContext, m_EvadeConeCos))
-        {
-            m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
             return BEHAVIOR_UPDATE_FINISHED;
-        }
     }
 
     int const oldMode = m_EvadeMode;
@@ -334,10 +326,7 @@ int CEvadeBehavior::OnUpdate()
     else
     {
         if (!((double)m_BreakTime + m_DodgeTime > m_Elapsed))
-        {
-            m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
             return BEHAVIOR_UPDATE_FINISHED;
-        }
         m_EvadeMode = EVADE_MODE_BREAK;
     }
 
@@ -374,7 +363,6 @@ int CEvadeBehavior::OnUpdate()
             Vector zero2 = {0.0f, 0.0f, 0.0f};
             sys->Thrust.SetNudgeDirection(zero2);
             sys->Thrust.SetThrottle(1.0f, THROTTLE_MODE_ENGINE);
-            m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
             return BEHAVIOR_UPDATE_BUSY;
         }
 
@@ -402,39 +390,25 @@ int CEvadeBehavior::OnUpdate()
             m_Afterburner.Update(m_DeltaTime);
         else
             m_Afterburner.Commit();
-        m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
         return BEHAVIOR_UPDATE_BUSY;
     }
 
     case EVADE_MODE_BREAK:
     {
-        int const r = m_BreakAway.Update(m_DeltaTime);
-        if (r != IDEA_RESULT_RUNNING)
-        {
-            m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
+        if (m_BreakAway.Update(m_DeltaTime) != IDEA_RESULT_RUNNING)
             return BEHAVIOR_UPDATE_FINISHED;
-        }
-        m_UpdateResult = r;
-        return r;
+        return BEHAVIOR_UPDATE_BUSY;
     }
 
     case EVADE_MODE_BREAK_REVERSE:
     {
         if (IsWatching(m_EvadedWatcher) &&
             !WatchedOutsideCone(m_EvadedWatcher, m_OwnerContext, BREAK_REVERSE_THREAT_COSINE))
-        {
-            m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
             return BEHAVIOR_UPDATE_FINISHED;
-        }
         m_BreakAway.SetBreakStyle(BREAK_STYLE_REVERSE);
-        int const r = m_BreakAway.Update(m_DeltaTime);
-        if (r != IDEA_RESULT_RUNNING)
-        {
-            m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
+        if (m_BreakAway.Update(m_DeltaTime) != IDEA_RESULT_RUNNING)
             return BEHAVIOR_UPDATE_FINISHED;
-        }
-        m_UpdateResult = r;
-        return r;
+        return BEHAVIOR_UPDATE_BUSY;
     }
 
     case EVADE_MODE_MISSILE:
@@ -448,19 +422,14 @@ int CEvadeBehavior::OnUpdate()
         else if (sys->TargetList.IsMissileWithinEvadeAfterburnTime())
             mode = DODGE_MISSILE_AFTERBURN;
         else
-        {
-            m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
             return BEHAVIOR_UPDATE_RUNNING;
-        }
         m_DodgeMissile.SetWatchObject(missile);
         m_DodgeMissile.SetMode(mode);
         m_DodgeMissile.Update(m_DeltaTime);
-        m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
         return BEHAVIOR_UPDATE_RUNNING;
     }
 
     default:
-        m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
     }
 }
