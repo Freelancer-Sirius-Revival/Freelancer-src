@@ -155,8 +155,7 @@ void CRandEncParams::Spawn(bool forced)
     turn.e[2][2] = turnCos;
 
     MissionDirectiveList leaderDirectives;
-    RefHandle<CObjListGotoShip> gotoShip;
-    gotoShip.Adopt(new CObjListGotoShip());
+    RefHandle<CObjListGotoShip> const gotoShip = MakeRef<CObjListGotoShip>();
     gotoShip->SetTarget(GotoTargetID, GOTO_TARGET_RANGE, -1.0f);
     gotoShip->Op.GotoCruise = 0;
     gotoShip->Op.FlyThrough = 1;
@@ -694,8 +693,7 @@ void CRandEncTLParams::Spawn(bool forced)
     placement.translation = {0.0f, 0.0f, 0.0f};
 
     MissionDirectiveList leaderDirectives;
-    RefHandle<CObjListDelay> delay;
-    delay.Adopt(new CObjListDelay());
+    RefHandle<CObjListDelay> const delay = MakeRef<CObjListDelay>();
     delay->SetDelay(TL_ATTACK_LEADER_DELAY);
     delay->Op.Priority = pub::AI::DIR_PRI_LOW;
     leaderDirectives.emplace_back(delay);

@@ -300,8 +300,7 @@ void CTargetGuide::IssueDelayDirective()
 {
     constexpr int MIN_DOCKED_SECONDS = 20;
     constexpr int DOCKED_SECONDS_CHOICES = 11;
-    RefHandle<CObjListDelay> delay;
-    delay.Adopt(new CObjListDelay());
+    RefHandle<CObjListDelay> const delay = MakeRef<CObjListDelay>();
     int const seconds = RandomIndex(DOCKED_SECONDS_CHOICES) + MIN_DOCKED_SECONDS;
     delay->SetDelay((float)(long long)seconds);
     delay->Op.Priority = pub::AI::DIR_PRI_LOW;
@@ -311,8 +310,7 @@ void CTargetGuide::IssueDelayDirective()
 // Retail: 0x06f069c0
 void CTargetGuide::IssueLaunchDirective()
 {
-    RefHandle<CObjListLaunch> launch;
-    launch.Adopt(new CObjListLaunch());
+    RefHandle<CObjListLaunch> const launch = MakeRef<CObjListLaunch>();
     launch->SetOpPriority(pub::AI::DIR_PRI_LOW);
     IssueOnlyDirective(m_Ship, launch);
 }
@@ -320,8 +318,7 @@ void CTargetGuide::IssueLaunchDirective()
 // Retail: 0x06f06920
 void CTargetGuide::IssueDockDirective()
 {
-    RefHandle<CObjListDock> dock;
-    dock.Adopt(new CObjListDock());
+    RefHandle<CObjListDock> const dock = MakeRef<CObjListDock>();
     unsigned int const zero = 0;
     dock->SetTarget(m_DestinationID, zero);
     dock->Op.Priority = pub::AI::DIR_PRI_LOW;
@@ -504,8 +501,7 @@ bool CTradeRoute::AddFormationWaitDirective(MissionDirectiveList* out)
         if (!member->IsInTradeLane())
             continue;
         constexpr float FORMATION_WAIT_SECONDS = 1.0f;
-        RefHandle<CObjListDelay> delay;
-        delay.Adopt(new CObjListDelay());
+        RefHandle<CObjListDelay> const delay = MakeRef<CObjListDelay>();
         delay->SetDelay(FORMATION_WAIT_SECONDS);
         delay->Op.Priority = pub::AI::DIR_PRI_LOW;
         out->emplace_back(delay);

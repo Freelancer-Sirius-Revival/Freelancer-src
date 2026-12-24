@@ -116,8 +116,7 @@ GuideRouteStatus CPatrolRoute::GetStatus()
 
 void CPatrolRoute::AddPointDirective(MissionDirectiveList* out)
 {
-    RefHandle<CObjListGotoVec> gotoVec;
-    gotoVec.Adopt(new CObjListGotoVec());
+    RefHandle<CObjListGotoVec> const gotoVec = MakeRef<CObjListGotoVec>();
     gotoVec->SetDestination(m_Path->Points[m_NextPoint], PATROL_POINT_RANGE, -1.0f, 0, false, false);
     gotoVec->Op.FlyThrough = 1;
     gotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
@@ -397,8 +396,7 @@ void CCargoScanRoute::SetShip(CContentNpcShip* ship)
 // Retail: 0x06f0ca10
 void CCargoScanRoute::AddTractorBeamDirective(unsigned int targetID, MissionDirectiveList* list)
 {
-    RefHandle<CObjListTractorBeam> tractor;
-    tractor.Adopt(new CObjListTractorBeam());
+    RefHandle<CObjListTractorBeam> const tractor = MakeRef<CObjListTractorBeam>();
     tractor->SetTarget(targetID);
     tractor->SetOpPriority(pub::AI::DIR_PRI_NONE);
     list->emplace_back(tractor);
@@ -407,8 +405,7 @@ void CCargoScanRoute::AddTractorBeamDirective(unsigned int targetID, MissionDire
 // Retail: 0x06f0cad0
 void CCargoScanRoute::AddGotoShipDirective(unsigned int targetID, MissionDirectiveList* list)
 {
-    RefHandle<CObjListGotoShip> gotoShip;
-    gotoShip.Adopt(new CObjListGotoShip());
+    RefHandle<CObjListGotoShip> const gotoShip = MakeRef<CObjListGotoShip>();
     gotoShip->SetTarget(targetID, LOOT_GOTO_RANGE, -1.0f);
     gotoShip->Op.Priority = pub::AI::DIR_PRI_NONE;
     list->emplace_back(gotoShip);
@@ -695,8 +692,7 @@ void CCargoScanRoute::SelectScanCargo(EquipDescVector* cargo)
 
 void CCargoScanRoute::AddTrailDirective()
 {
-    RefHandle<CObjListTrail> trail;
-    trail.Adopt(new CObjListTrail());
+    RefHandle<CObjListTrail> const trail = MakeRef<CObjListTrail>();
     trail->SetTarget(m_TargetID, (float)m_ScanRange);
     trail->SetOpPriority(pub::AI::DIR_PRI_LOW);
     m_Directives.emplace_back(trail);

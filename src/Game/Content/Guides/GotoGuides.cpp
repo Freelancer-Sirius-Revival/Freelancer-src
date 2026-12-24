@@ -597,8 +597,7 @@ void CGotoGuide::HandleTimer(float deltaSeconds, NNPathLeg const& leg, double ap
 void CGotoGuide::QueueGuideDirective(Vector const& destination, float range, bool flyThrough,
                                      ScriptPriority priority, MissionDirectiveList* list)
 {
-    RefHandle<CObjListGuide> guide;
-    guide.Adopt(new CObjListGuide());
+    RefHandle<CObjListGuide> const guide = MakeRef<CObjListGuide>();
     guide->SetGuide(m_TargetID, m_FirstPosition, destination, range, m_NoCruise, m_Cruise,
                     m_StartFollowing, flyThrough);
     guide->SetOpPriority((uint32_t)priority);
@@ -644,8 +643,7 @@ void CGotoGuide::Start()
         Vector const shipPosition = GetShipPosition(m_Ship);
         TradeLaneRing entry;
         FindEntryRing(&entry, shipPosition, rings, nullptr);
-        RefHandle<CObjListDock> dock;
-        dock.Adopt(new CObjListDock());
+        RefHandle<CObjListDock> const dock = MakeRef<CObjListDock>();
         dock->SetTarget(entry.ObjectID, leg.ObjectB);
         KeepAndQueue(dock, &directives);
         break;
@@ -812,8 +810,7 @@ void CDockGuide::Start()
     if (m_State == GOTO_DOCK_GUIDE_DOCKING)
     {
         MissionDirectiveList directives;
-        RefHandle<CObjListDock> dock;
-        dock.Adopt(new CObjListDock());
+        RefHandle<CObjListDock> const dock = MakeRef<CObjListDock>();
         unsigned int const zero = 0;
         dock->SetTarget(m_DockTargetID, zero);
         KeepAndQueue(dock, &directives);

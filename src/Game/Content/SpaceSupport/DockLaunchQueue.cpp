@@ -100,8 +100,7 @@ namespace
     {
         if (params->FormationSlot != 0 && params->FormationID != NO_FORMATION_ID)
             return;
-        RefHandle<CObjListDelay> delay;
-        delay.Adopt(new CObjListDelay());
+        RefHandle<CObjListDelay> const delay = MakeRef<CObjListDelay>();
         delay->SetDelay(JUMP_IN_DELAY);
         params->Directives.emplace_front(delay);
     }
@@ -240,8 +239,7 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                 bool const padOrMooring = info.Type == TERM_PAD || IsMooringTerminal(info.Type);
                 if (params.Longevity != NO_LONGEVITY || !padOrMooring)
                 {
-                    RefHandle<CObjListLaunch> launch;
-                    launch.Adopt(new CObjListLaunch());
+                    RefHandle<CObjListLaunch> const launch = MakeRef<CObjListLaunch>();
                     launch->SetLaunch(dockTargetID, dockIndex, info.Type);
                     params.Directives.emplace_front(launch);
                 }

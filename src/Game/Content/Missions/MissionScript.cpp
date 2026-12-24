@@ -651,8 +651,7 @@ void CMissionScript::RevertStaticCam()
     if (ship != nullptr)
     {
         MissionDirectiveList directives;
-        RefHandle<CObjListAvoidance> avoidance;
-        avoidance.Adopt(new CObjListAvoidance());
+        RefHandle<CObjListAvoidance> const avoidance = MakeRef<CObjListAvoidance>();
         avoidance->SetAvoidance(true);
         directives.emplace_back(avoidance);
         ship->SetDirectives(&directives, SCRIPT_PRIORITY_ALWAYS_EXECUTE);

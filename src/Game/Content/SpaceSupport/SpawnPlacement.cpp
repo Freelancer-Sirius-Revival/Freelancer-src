@@ -700,8 +700,7 @@ namespace
         leader.Position = position;
         leader.Orientation = orientation;
 
-        RefHandle<CObjListInstantTradelane> tradeLane;
-        tradeLane.Adopt(new CObjListInstantTradelane());
+        RefHandle<CObjListInstantTradelane> const tradeLane = MakeRef<CObjListInstantTradelane>();
         tradeLane->SetLane(ringID, offset, nextRingID);
         leader.Directives.emplace_front(tradeLane);
         return true;
@@ -906,8 +905,7 @@ namespace
         Matrix const orientation = BuildColumnMatrix(right, up, forward);
         SetBlocksOrientation(blocks, orientation);
 
-        RefHandle<CObjListGotoVec> gotoVec;
-        gotoVec.Adopt(new CObjListGotoVec());
+        RefHandle<CObjListGotoVec> const gotoVec = MakeRef<CObjListGotoVec>();
         gotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
         float const range = blocks->front().GuideDesc->Type == GUIDE_TYPE_PATROL_PATH ? PATH_GOTO_RANGE : CRUISE_GOTO_RANGE;
         gotoVec->SetDestination(destination, range, -1.0f, 0, false, false);
@@ -1006,8 +1004,7 @@ namespace
 
         leader.Position += up * BUZZ_LEADER_RISE;
 
-        RefHandle<CObjListGotoVec> gotoVec;
-        gotoVec.Adopt(new CObjListGotoVec());
+        RefHandle<CObjListGotoVec> const gotoVec = MakeRef<CObjListGotoVec>();
         gotoVec->SetDestination(destination, BUZZ_GOTO_RANGE, -1.0f, 0, false, false);
         gotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
         gotoVec->Op.FlyThrough = 1;

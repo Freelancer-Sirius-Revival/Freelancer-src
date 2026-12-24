@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <utility>
+
 // A new object has one reference.
 class CContentRefObject
 {
@@ -75,3 +77,12 @@ public:
 
     T* Pointer = nullptr;
 };
+
+// A new object. The handle takes over its first reference.
+template <typename T, typename... Args>
+RefHandle<T> MakeRef(Args&&... args)
+{
+    RefHandle<T> handle;
+    handle.Adopt(new T(std::forward<Args>(args)...));
+    return handle;
+}

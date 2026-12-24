@@ -1631,16 +1631,14 @@ namespace
 
     void RmAddStayInRange(RmShipGroup const& group, ContentNpcShipParams* params)
     {
-        RefHandle<CObjListStayInRange> stayInRange;
-        stayInRange.Adopt(new CObjListStayInRange());
+        RefHandle<CObjListStayInRange> const stayInRange = MakeRef<CObjListStayInRange>();
         stayInRange->SetSphere(group.Position, g_RmNpcLeashRange);
         params->Directives.emplace_back(stayInRange);
     }
 
     void RmAddGotoGroup(RmShipGroup const& group, ContentNpcShipParams* params)
     {
-        RefHandle<CObjListGotoVec> gotoGroup;
-        gotoGroup.Adopt(new CObjListGotoVec());
+        RefHandle<CObjListGotoVec> const gotoGroup = MakeRef<CObjListGotoVec>();
         constexpr float GOTO_GROUP_RANGE = 500.0f;
         gotoGroup->SetDestination(group.Position, GOTO_GROUP_RANGE, -1.0f, 0, false, false);
         gotoGroup->Op.Priority = pub::AI::DIR_PRI_LOW;

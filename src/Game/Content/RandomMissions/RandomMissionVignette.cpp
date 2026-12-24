@@ -1101,12 +1101,10 @@ void CRmVignetteMachine::OnTargetBattleOver()
 void CRmVignetteMachine::SendShipsToMainBattle()
 {
     m_AreaRadius = g_RmVignetteOuterRadius;
-    RefHandle<CObjListStayInRange> stayInRange;
-    stayInRange.Adopt(new CObjListStayInRange());
+    RefHandle<CObjListStayInRange> const stayInRange = MakeRef<CObjListStayInRange>();
     stayInRange->SetSphere(*RmMainBattleCenter(m_VignetteOffer.Get()), g_RmNpcLeashRange);
     constexpr float GOTO_MAIN_BATTLE_RANGE = 750.0f;
-    RefHandle<CObjListGotoVec> gotoCenter;
-    gotoCenter.Adopt(new CObjListGotoVec());
+    RefHandle<CObjListGotoVec> const gotoCenter = MakeRef<CObjListGotoVec>();
     gotoCenter->SetDestination(*RmMainBattleCenter(m_VignetteOffer.Get()), GOTO_MAIN_BATTLE_RANGE,
                                -1.0f, 0, false, true);
     CRmRecordList alive = m_Ships->Query(RM_SHIP_KIND_NONE, RM_RECORD_ALIVE, 0);

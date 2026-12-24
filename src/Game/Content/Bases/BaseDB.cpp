@@ -198,8 +198,7 @@ void CContentBase::LoadRoom(INIReader* reader)
         }
         else if (reader->IsValue("fixture"))
         {
-            RefHandle<CBaseFixture> fixture;
-            fixture.Adopt(new CBaseFixture);
+            RefHandle<CBaseFixture> const fixture = MakeRef<CBaseFixture>();
             unsigned int npcID = CreateID(reader->GetValueString(0));
             std::map<unsigned int, BaseNpc>::iterator npcIt = Npcs.find(npcID);
             if (npcIt != Npcs.end())

@@ -769,16 +769,14 @@ void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const& from, Vector
     {
         if (leg.Kind == NN_PATH_LEG_TRADE_LANE)
         {
-            RefHandle<CObjListDock> dock;
-            dock.Adopt(new CObjListDock());
+            RefHandle<CObjListDock> const dock = MakeRef<CObjListDock>();
             dock->SetTarget(leg.ObjectA, leg.ObjectB);
             dock->Op.Priority = pub::AI::DIR_PRI_LOW;
             directives->emplace_back(dock);
         }
         else if (leg.Kind == NN_PATH_LEG_FLIGHT)
         {
-            RefHandle<CObjListGotoVec> gotoVec;
-            gotoVec.Adopt(new CObjListGotoVec());
+            RefHandle<CObjListGotoVec> const gotoVec = MakeRef<CObjListGotoVec>();
             gotoVec->SetDestination(leg.PointB, range, -1.0f, 0, false, false);
             gotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
             directives->emplace_back(gotoVec);
