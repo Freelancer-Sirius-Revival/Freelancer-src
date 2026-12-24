@@ -7,6 +7,7 @@
 #include "FollowBehavior.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/AISteer.h"
+#include "Common/DecompExtended.h"
 #include "Common/SystemManager.h"
 #include "Common/Csys.h"
 #include "X86Math/X86Math.h"
@@ -22,6 +23,20 @@ namespace
 
     // In m/s. A slower leader has stopped.
     constexpr double LEADER_STOPPED_SPEED = 1.0;
+
+    // [Fixes] follow_engage_range.
+    bool s_FixFollowEngageRange = false;
+
+    const DecompExtended::Key FOLLOW_KEYS[] = {
+        DecompExtended::Bool("Fixes", "follow_engage_range", &s_FixFollowEngageRange, false,
+                             DecompExtended::SIDE_SERVER,
+                             "Value 5 of a Follow directive in a mission sets the distance from the "
+                             "leader within which the ship can fight and evade. In mission 2 the "
+                             "escorts fight up to 50 km away from the player. Off, as in the "
+                             "original, the distance is 400 m."),
+    };
+
+    DecompExtended::Registration s_FollowKeysRegistration(FOLLOW_KEYS);
 } // namespace
 
 // Retail: 0x062ccaf0
@@ -115,6 +130,10 @@ bool CFollowBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
                  + (double)m_FollowOffset.y * m_FollowOffset.y)
                 + (double)m_FollowOffset.z * m_FollowOffset.z);
             m_FollowDistance = op->FollowDistance;
+            // Freelancer 1.1 does not read the range here. [Fixes] follow_engage_range does. A
+            // client gets 0 from the server.
+            if (s_FixFollowEngageRange && op->EngageRange > 0.0f)
+                m_EngageRange = op->EngageRange;
 
             (void)ObjAffectOf(m_OwnerContext)->SetFollowOffset(m_FollowOffset);
 
@@ -125,8 +144,7 @@ bool CFollowBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
             return true;
         }
 
-        // Only for a leader that does not exist. A directive that is accepted leaves m_EngageRange
-        // as it is.
+        // For a leader that does not exist.
         m_EngageRange = op->EngageRange;
     }
 

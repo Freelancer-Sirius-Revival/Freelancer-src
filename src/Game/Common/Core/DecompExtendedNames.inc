@@ -160,6 +160,7 @@
 {"EquipmentLights", "light_sources_on_every_ship"},
 {"Fixes", "nebula_cloud_dest_blend"},
 {"Fixes", "nebula_shell_untinted"},
+{"Fixes", "follow_engage_range"},
 {"Fixes", "npc_loot_scan_skips_unwanted"},
 {"Fixes", "npc_attack_candidate_check"},
 {"Fixes", "debris_type_weights"},
