@@ -112,8 +112,8 @@ struct ObjectDamagedMessage
     unsigned int InflictorID;
     EquipType DamagedEquipType;                    // EQUIP_TYPE_POWER for the power plant, EQUIP_TYPE_NONE
                                                    // when the part is not equipment
-    // GROUP_TYPE_NONE when the part is not a collision group.
-    Archetype::CollisionGroup::GroupType CollisionGroupType;
+    // SUBOBJ_ID_NONE when the part is not a collision group. The original has the type of the group.
+    unsigned short CollisionGroupID;
     DamageCause Cause;
     float Damage;                            // the hit points lost
     float RelativeDamage;                    // the part of the maximum hit points

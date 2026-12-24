@@ -515,14 +515,16 @@ Example (synthetic): `hp_type = hp_type_a, Filter_Weapons, 1525, 907, 0`.
 
 ## 14. Collision group types (`[Data] collision_groups`)
 
-Not in the original. `CollisionGroupTypesLoad` in [CollisionGroupTypes.cpp](../../src/Game/Common/Archetypes/CollisionGroupTypes.cpp) reads the `[CollisionGroupType]` sections of `collision_groups.ini`, one per type. The loader logs an error if it cannot open the file. So far the game only loads the types: the `type` of a [`[CollisionGroup]`](archetypes-ships-solars-asteroids.md#collisiongroup-after-ship-or-solar), its name and the engine warning still come from the fixed list.
+Not in the original. `CollisionGroupTypesLoad` in [CollisionGroupTypes.cpp](../../src/Game/Common/Archetypes/CollisionGroupTypes.cpp) reads the `[CollisionGroupType]` sections of `collision_groups.ini`, one per type. The loader logs an error if it cannot open the file. The `type` of a [`[CollisionGroup]`](archetypes-ships-solars-asteroids.md#collisiongroup-after-ship-or-solar) names one of them. The original has a fixed list of 19 types, and only `engine_critical` for the six engine types below 0.05.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `nickname` | id | 0 | Name of the type, case-insensitive. |
-| `ids_name` | int | 0 | String id of the name. |
-| `damage_notification` | id, float | none | Repeatable. An `NNVoice` message and the share of the hit points (0 to 1) below which it is meant to play. |
-| `destruction_notification` | id | none | An `NNVoice` message for the destruction of the group. |
+| `ids_name` | int | 0 | String id of the name in the target window and the repair menu. 0 shows "Component", as for a group without a type. |
+| `damage_notification` | id, float | none | Repeatable. An `NNVoice` message and a share of the hit points (0 to 1). The message plays when a hit takes a group of the player's ship below the share, and again only after a repair. A hit that crosses several shares plays the message of the lowest one. A hit that destroys the group plays none of them. |
+| `destruction_notification` | id | none | An `NNVoice` message that plays when a group of the player's ship is destroyed, by damage, a fuse or together with the part it belongs to. It does not play when the ship itself is destroyed. |
+
+The messages are the `msg` entries of `NNVoice` in `audio\voices_recognizable.ini`. The voice queue holds four messages and leaves out one that is already waiting, so several parts lost at once with the same message play it once.
 
 Example (synthetic):
 

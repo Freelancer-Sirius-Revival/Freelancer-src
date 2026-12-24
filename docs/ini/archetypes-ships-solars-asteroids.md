@@ -118,7 +118,7 @@ Describes one destructible/detachable part of the nearest preceding record ([Arc
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `obj` | cstr (whole value) | empty | Name of the model part (CMP object name). |
-| `type` | group-type name (whole value) | 1 | Case-insensitive; names and values: `Fin` 0x2, `Top_Fin` 0x4, `Port_Fin` 0x8, `Starboard_Fin` 0x10, `Port_Wing` 0x20, `Starboard_Wing` 0x40, `Middle_Wing` 0x80, `Engine` 0x100, `Port_Engine` 0x200, `Middle_Engine` 0x400, `Starboard_Engine` 0x800, `Top_Engine` 0x1000, `Bottom_Engine` 0x2000, `Spoiler` 0x4000, `Tail` 0x8000, `Port_Side_Panel` 0x10000, `Starboard_Side_Panel` 0x20000, `Port_Arm` 0x40000, `Starboard_Arm` 0x80000. Any other value gives 1 without a message. |
+| `type` | id (whole value) | 0 | Type of the group, a `nickname` of [`collision_groups.ini`](world-data.md#14-collision-group-types-data-collision_groups), case-insensitive. The original has a fixed list of 19 names (`Fin` to `Starboard_Arm`) and stores their bit value. Without a type, or with a name the file does not have, the part shows as "Component" and has no voice lines. |
 | `hit_pts` | int | 0 | Hit points of the part. |
 | `separable` | none | false | Presence alone makes the part separable; any value is ignored. |
 | `destroy_parent` | bool, optional | false | `destroy_parent` with no value means true; with a value it is parsed as a bool. |

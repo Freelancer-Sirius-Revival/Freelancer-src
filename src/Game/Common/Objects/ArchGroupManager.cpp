@@ -27,6 +27,7 @@ ArchGroup::ArchGroup(const Archetype::CollisionGroup& groupArch, CEqObj* const o
     m_Owner = ownerObj;
     m_Arch = &groupArch;
     m_HitPts = (float)groupArch.HitPts;
+    m_PreviousHitPts = m_HitPts;
     m_State = STATE_ALIVE;
     m_Fate = DamageEntry::SubObjFate::NONE;
     m_DestroyedObj = nullptr;
@@ -341,16 +342,21 @@ float ArchGroup::GetHitPoints() const
 // Retail: 0x062a0210
 void ArchGroup::SetHitPoints(float newHitPts)
 {
-    const float oldHitPts = m_HitPts;
+    m_PreviousHitPts = m_HitPts;
     m_HitPts = newHitPts;
-    if (newHitPts > 0.0f && newHitPts < oldHitPts)
+    if (newHitPts > 0.0f && newHitPts < m_PreviousHitPts)
         m_Owner->Notify(INotify::ARCH_GROUP_DAMAGED, this);
+}
+
+float ArchGroup::GetPreviousHitPoints() const
+{
+    return m_PreviousHitPts;
 }
 
 // Retail: 0x062a06c0
 unsigned ArchGroup::GetCollisionGroupType() const
 {
-    return m_Arch->Type;
+    return m_Arch->Type.ID;
 }
 
 // Retail: 0x062a02f0

@@ -94,7 +94,7 @@ struct BehaviorDamageEvent
     unsigned int InflictorID;
     unsigned int ObjID;               // the damaged object
     EquipType DamagedEquipType;
-    Archetype::CollisionGroup::GroupType CollisionGroupType;
+    unsigned short CollisionGroupID;  // SUBOBJ_ID_NONE when the part is not a collision group
     int Cause;                        // a DamageCause
     float Damage;                     // in hit points
     float RelativeDamage;

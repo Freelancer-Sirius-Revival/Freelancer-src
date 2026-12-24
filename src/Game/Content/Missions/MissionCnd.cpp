@@ -1042,7 +1042,7 @@ bool CCndHealthDec::Matches(pub::Controller::Message /*eventID*/, const void* ev
         return false;
     if (parms->DamagedEquipType != EQUIP_TYPE_NONE)
         return false;
-    if (parms->CollisionGroupType != Archetype::CollisionGroup::GROUP_TYPE_NONE)
+    if (parms->CollisionGroupID != SUBOBJ_ID_NONE)
         return false;
     const float newHealth = parms->RelativeHealth;
     if (!(newHealth < m_Health || newHealth == m_Health))

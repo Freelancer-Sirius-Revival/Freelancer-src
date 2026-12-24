@@ -460,7 +460,7 @@ void CNNRepair::AddCollisionGroupItems(const Archetype::CShipArchetype* ship, fl
             const Archetype::CollisionGroup* const group = ship->GetGroupByID(desc.ID);
             if (group == nullptr)
                 continue;
-            nameIDs = (int)HUDCollisionGroupTypeIDs(group->Type);
+            nameIDs = (int)HUDCollisionGroupTypeIDs(group->Type.ID);
             cost = (int)((1.0 - desc.Health) * group->HitPts * repairScale);
         }
         if (cost == 0)

@@ -124,7 +124,7 @@ void CSrvSolar::ReportHitWithoutDamage(const DamageList& damage)
     payload.RelativeDamage = event.RelativeDamage;
     payload.RelativeHealth = event.RelativeHealth;
     payload.DamagedEquipType = EQUIP_TYPE_NONE;
-    payload.CollisionGroupType = Archetype::CollisionGroup::GROUP_TYPE_NONE;
+    payload.CollisionGroupID = SUBOBJ_ID_NONE;
     SendBehaviorEvent(m_Object, BehaviorManagerEvent::EVENT_DAMAGE_TAKEN, &payload);
 }
 

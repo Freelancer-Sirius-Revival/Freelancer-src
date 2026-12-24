@@ -82,7 +82,8 @@ float HUDRaySphereClosest(const Vector* origin, const Vector* dir, const Vector*
 // The mouse belongs to a screen, is hidden, or the player is on the way into or out of space.
 bool HUDIsMousePickBlocked();
 
-// 0 for an unknown type.
+// The name of a type of collision_groups.ini, IDS_PART_COMPONENT for an unknown type or one without a
+// name.
 unsigned HUDCollisionGroupTypeIDs(unsigned collisionGroupType);
 
 // Attitudes at which the color of the HUD changes. At or beyond the outer ones a ship is hostile

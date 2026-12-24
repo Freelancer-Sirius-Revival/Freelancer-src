@@ -371,7 +371,7 @@ private:
     float AskDeathFuseLifetime();
     double ScaleByDifficulty(float damage) const;
     void ReportDamage(const DamageList& damage, const DamageEntry& entry, EquipType equipType,
-                      Archetype::CollisionGroup::GroupType groupType, float hitPts, double maxHitPts);
+                      unsigned short groupID, float hitPts, double maxHitPts);
 
     bool CanBeLooted(const DamageList& damage) const;
     void QueueLootVisit(const DamageList& damage);

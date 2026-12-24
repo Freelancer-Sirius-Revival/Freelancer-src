@@ -31,9 +31,6 @@ namespace Archetype
     // Constants local to this file.
     namespace
     {
-        // A missing or unknown "type".
-        constexpr unsigned DEFAULT_GROUP_TYPE = 1;
-
         constexpr double MAX_BANK_ANGLE_DEGREES = 180.0;
     } // namespace
 
@@ -50,29 +47,6 @@ namespace Archetype
             {"pad", TERM_RING}, // there is no type of its own
             {"jump", TERM_JUMP},
             {"airlock", TERM_AIRLOCK},
-        };
-
-        // The names of the "type" key.
-        const NamedValue COLLISION_GROUP_TYPES[] = {
-            {"Fin", CollisionGroup::GROUP_TYPE_FIN},
-            {"Top_Fin", CollisionGroup::GROUP_TYPE_TOP_FIN},
-            {"Port_Fin", CollisionGroup::GROUP_TYPE_PORT_FIN},
-            {"Starboard_Fin", CollisionGroup::GROUP_TYPE_STARBOARD_FIN},
-            {"Port_Wing", CollisionGroup::GROUP_TYPE_PORT_WING},
-            {"Starboard_Wing", CollisionGroup::GROUP_TYPE_STARBOARD_WING},
-            {"Middle_Wing", CollisionGroup::GROUP_TYPE_MIDDLE_WING},
-            {"Engine", CollisionGroup::GROUP_TYPE_ENGINE},
-            {"Port_Engine", CollisionGroup::GROUP_TYPE_PORT_ENGINE},
-            {"Middle_Engine", CollisionGroup::GROUP_TYPE_MIDDLE_ENGINE},
-            {"Starboard_Engine", CollisionGroup::GROUP_TYPE_STARBOARD_ENGINE},
-            {"Top_Engine", CollisionGroup::GROUP_TYPE_TOP_ENGINE},
-            {"Bottom_Engine", CollisionGroup::GROUP_TYPE_BOTTOM_ENGINE},
-            {"Spoiler", CollisionGroup::GROUP_TYPE_SPOILER},
-            {"Tail", CollisionGroup::GROUP_TYPE_TAIL},
-            {"Port_Side_Panel", CollisionGroup::GROUP_TYPE_PORT_SIDE_PANEL},
-            {"Starboard_Side_Panel", CollisionGroup::GROUP_TYPE_STARBOARD_SIDE_PANEL},
-            {"Port_Arm", CollisionGroup::GROUP_TYPE_PORT_ARM},
-            {"Starboard_Arm", CollisionGroup::GROUP_TYPE_STARBOARD_ARM}
         };
 
         // The names of the "linked_equip" key.
@@ -220,7 +194,6 @@ namespace Archetype
     CollisionGroup::CollisionGroup()
         : Next(nullptr)
         , ID(SUBOBJ_ID_NONE)
-        , Type(DEFAULT_GROUP_TYPE)
         , HitPts(0)
         , Separable(false)
         , DestroyParent(false)
@@ -237,6 +210,7 @@ namespace Archetype
         , LinkedEquipHealth(0.0f)
     {
         ObjName.Clear();
+        Type.Clear();
         SeparationExplosion.Clear();
         DebrisType.Clear();
     }
@@ -255,8 +229,7 @@ namespace Archetype
             }
             else if (reader.IsValue("type"))
             {
-                const NamedValue* const type = FindNamedValue(COLLISION_GROUP_TYPES, reader.GetValueString());
-                group->Type = type != nullptr ? type->Value : DEFAULT_GROUP_TYPE;
+                group->Type.ID = CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("hit_pts"))
             {

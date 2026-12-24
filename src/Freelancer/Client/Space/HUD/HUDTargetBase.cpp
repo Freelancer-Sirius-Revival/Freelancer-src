@@ -34,6 +34,7 @@
 #include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/CmnMisc.h"
+#include "Common/CollisionGroupTypes.h"
 #include "Common/DecompExtended.h"
 #include "Common/Reputation.h"
 #include "Common/Universe.h"
@@ -140,39 +141,6 @@ namespace
     // view.
     constexpr float VIEW_DISTANCE_MARGIN = 1.1f;
     constexpr float LOOT_VIEW_DISTANCE_FACTOR = 4.0f;
-
-    struct CollisionTypeIDs
-    {
-        unsigned Type;
-        unsigned IDs;
-    };
-
-    typedef Archetype::CollisionGroup CollisionGroup;
-
-    const CollisionTypeIDs COLLISION_TYPE_IDS[] = {
-        {0x00000000u, IDS_PART_COMPONENT},
-        {0x00000001u, IDS_PART_COMPONENT},
-        {CollisionGroup::GROUP_TYPE_FIN, IDS_PART_FIN},
-        {CollisionGroup::GROUP_TYPE_TOP_FIN, IDS_PART_TOP_FIN},
-        {CollisionGroup::GROUP_TYPE_PORT_FIN, IDS_PART_PORT_FIN},
-        {CollisionGroup::GROUP_TYPE_STARBOARD_FIN, IDS_PART_STARBOARD_FIN},
-        {CollisionGroup::GROUP_TYPE_PORT_WING, IDS_PART_PORT_WING},
-        {CollisionGroup::GROUP_TYPE_STARBOARD_WING, IDS_PART_STARBOARD_WING},
-        {CollisionGroup::GROUP_TYPE_MIDDLE_WING, IDS_PART_MIDDLE_WING},
-        {CollisionGroup::GROUP_TYPE_ENGINE, IDS_PART_ENGINE},
-        {CollisionGroup::GROUP_TYPE_PORT_ENGINE, IDS_PART_PORT_ENGINE},
-        {CollisionGroup::GROUP_TYPE_MIDDLE_ENGINE, IDS_PART_MIDDLE_ENGINE},
-        {CollisionGroup::GROUP_TYPE_STARBOARD_ENGINE, IDS_PART_STARBOARD_ENGINE},
-        {CollisionGroup::GROUP_TYPE_TOP_ENGINE, IDS_PART_TOP_ENGINE},
-        {CollisionGroup::GROUP_TYPE_BOTTOM_ENGINE, IDS_PART_BOTTOM_ENGINE},
-        {CollisionGroup::GROUP_TYPE_SPOILER, IDS_PART_SPOILER},
-        {CollisionGroup::GROUP_TYPE_TAIL, IDS_PART_TAIL},
-        {CollisionGroup::GROUP_TYPE_PORT_SIDE_PANEL, IDS_PART_PORT_SIDE_PANEL},
-        {CollisionGroup::GROUP_TYPE_STARBOARD_SIDE_PANEL, IDS_PART_STARBOARD_SIDE_PANEL},
-        {CollisionGroup::GROUP_TYPE_PORT_ARM, IDS_PART_PORT_ARM},
-        {CollisionGroup::GROUP_TYPE_STARBOARD_ARM, IDS_PART_STARBOARD_ARM},
-    };
-
 
     unsigned char DimChromeByte(unsigned char byte)
     {
@@ -418,14 +386,10 @@ bool HUDIsMousePickBlocked()
 // Retail: 0x0045a7c0
 unsigned HUDCollisionGroupTypeIDs(unsigned collisionGroupType)
 {
-    for (int index = 0; index < (int)_countof(COLLISION_TYPE_IDS); ++index)
-    {
-        if (COLLISION_TYPE_IDS[index].Type == collisionGroupType)
-        {
-            return COLLISION_TYPE_IDS[index].IDs;
-        }
-    }
-    return 0;
+    const CollisionGroupType* const type = CollisionGroupTypeFind(collisionGroupType);
+    if (type == nullptr || type->IDsName == 0)
+        return IDS_PART_COMPONENT;
+    return (unsigned)type->IDsName;
 }
 
 // Above 0.75 the red pulses with the interface.
