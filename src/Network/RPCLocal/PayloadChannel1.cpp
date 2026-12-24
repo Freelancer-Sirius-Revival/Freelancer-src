@@ -184,8 +184,8 @@ namespace
         const PayloadCommonPopUpDialog& wire = packet.Wire;
         FmtStr title;
         FmtStr text;
-        RPCUnflattenFmtStr(title, wire.TitleData, wire.TitleSize);
-        RPCUnflattenFmtStr(text, wire.TextData, wire.TextSize);
+        RPCUnflattenFmtStr(title, wire.Title);
+        RPCUnflattenFmtStr(text, wire.Text);
         client->SendCommonPopUpDialog(LOCAL_CLIENT_ID, title, text, wire.Buttons);
     }
 
@@ -314,8 +314,8 @@ void Fill(CCommonPopUpDialogPacket& packet, ClientBound, const FmtStr& title, co
           unsigned int buttons)
 {
     PayloadCommonPopUpDialog& wire = packet.Wire;
-    wire.TitleData = RPCFlattenFmtStr(title, wire.TitleSize);
-    wire.TextData = RPCFlattenFmtStr(text, wire.TextSize);
+    wire.Title = RPCFlattenFmtStr(title);
+    wire.Text = RPCFlattenFmtStr(text);
     wire.Buttons = buttons;
 }
 

@@ -102,10 +102,6 @@ unsigned int RPCFlattenedFmtStrSize(const FmtStr& source);
 
 // The bytes that FmtStr::Flatten writes, as a packet carries them.
 std::vector<unsigned char> RPCFlattenFmtStr(const FmtStr& source);
-// Returns a new block that the packet owns.
-void* RPCFlattenFmtStr(const FmtStr& source, unsigned int& outSize);
 
 // No bytes clear dest.
 void RPCUnflattenFmtStr(FmtStr& dest, const std::vector<unsigned char>& flat);
-// A null buffer clears dest.
-void RPCUnflattenFmtStr(FmtStr& dest, void* buffer, unsigned int size);

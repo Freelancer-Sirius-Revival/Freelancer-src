@@ -187,22 +187,8 @@ std::vector<unsigned char> RPCFlattenFmtStr(const FmtStr& source)
     return flat;
 }
 
-void* RPCFlattenFmtStr(const FmtStr& source, unsigned int& outSize)
-{
-    const unsigned int size = RPCFlattenedFmtStrSize(source);
-    outSize = size;
-    void* block = ::operator new(size);
-    source.Flatten(block, size);
-    return block;
-}
-
 void RPCUnflattenFmtStr(FmtStr& dest, const std::vector<unsigned char>& flat)
 {
     // Unflatten takes a pointer that is not const, but only reads.
     dest.Unflatten(const_cast<unsigned char*>(flat.data()), (unsigned int)flat.size());
-}
-
-void RPCUnflattenFmtStr(FmtStr& dest, void* buffer, unsigned int size)
-{
-    dest.Unflatten(buffer, size);
 }

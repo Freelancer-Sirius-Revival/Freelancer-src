@@ -74,17 +74,6 @@ inline void* RPCCopyBlock(const void* source, unsigned int size)
     return block;
 }
 
-// text must not be null.
-inline unsigned int RPCStringLength(const char* text)
-{
-    unsigned int length = 0;
-    while (text[length] != '\0')
-    {
-        ++length;
-    }
-    return length;
-}
-
 // PayloadChannel1.cpp
 extern const RPCClientBoundCodec COMMON_PACKET_CODECS[];
 extern const unsigned int COMMON_PACKET_CODEC_COUNT;

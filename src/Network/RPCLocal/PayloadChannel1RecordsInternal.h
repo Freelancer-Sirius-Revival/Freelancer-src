@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include <vector>
+
 // Every packet whose methods have one argument record carries that record itself.
 
 struct PayloadCommonChatMsg
@@ -57,10 +59,8 @@ struct PayloadCommonPlayerTrade
 // The two texts are flattened FmtStrs.
 struct PayloadCommonPopUpDialog
 {
-    unsigned int TitleSize;
-    void* TitleData;
-    unsigned int TextSize;
-    void* TextData;
+    std::vector<unsigned char> Title;
+    std::vector<unsigned char> Text;
     // PopUpButton bits: to the client the buttons to show, to the server the one that was
     // clicked.
     unsigned int Buttons;

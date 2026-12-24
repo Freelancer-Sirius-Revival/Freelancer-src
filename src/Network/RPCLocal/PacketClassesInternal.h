@@ -78,23 +78,6 @@ public:
     PayloadCommonBuffer Wire{};
 };
 
-// The packets with a block that they always own. BlobType is PayloadServerBlob or
-// PayloadServerBlobReversed.
-template<FLPacket ID, typename BlobType>
-class CLocalBlobPacket : public CDAPacket
-{
-public:
-    CLocalBlobPacket() : CDAPacket(ID) {}
-    ~CLocalBlobPacket() override
-    {
-        if (Wire.Buffer != nullptr)
-        {
-            ::operator delete(Wire.Buffer);
-        }
-    }
-    BlobType Wire{};
-};
-
 // Channel 1.
 
 // FireWeaponInfo's constructor sets the target position to FLT_MAX.
@@ -160,23 +143,7 @@ using CCommonRequestBestPathPacket = CLocalBufferPacket<FLPACKET_COMMON_REQUEST_
 
 using CCommonRequestPlayerStatsPacket = CLocalBufferPacket<FLPACKET_COMMON_REQUEST_PLAYER_STATS>;
 
-class CCommonPopUpDialogPacket : public CDAPacket
-{
-public:
-    CCommonPopUpDialogPacket() : CDAPacket(FLPACKET_COMMON_POP_UP_DIALOG) {}
-    ~CCommonPopUpDialogPacket() override
-    {
-        if (Wire.TextData != nullptr)
-        {
-            ::operator delete(Wire.TextData);
-        }
-        if (Wire.TitleData != nullptr)
-        {
-            ::operator delete(Wire.TitleData);
-        }
-    }
-    PayloadCommonPopUpDialog Wire{};
-};
+using CCommonPopUpDialogPacket = CLocalPacket<FLPACKET_COMMON_POP_UP_DIALOG, PayloadCommonPopUpDialog>;
 
 using CCommonRequestGroupPositionsPacket = CLocalBufferPacket<FLPACKET_COMMON_REQUEST_GROUP_POSITIONS>;
 

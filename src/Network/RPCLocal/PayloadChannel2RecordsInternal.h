@@ -24,19 +24,6 @@ struct PayloadServerDwordPair
     unsigned int Second;
 };
 
-struct PayloadServerBlob
-{
-    unsigned int Size;
-    void* Buffer;        // owned by the packet
-};
-
-// DBGLOADSYSTEM of channel 3, which has the two fields the other way round.
-struct PayloadServerBlobReversed
-{
-    void* Buffer;        // owned by the packet
-    unsigned int Size;
-};
-
 struct PayloadServerRequestCreateShipResp
 {
     unsigned char Success;
