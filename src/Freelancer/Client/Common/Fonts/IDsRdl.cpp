@@ -13,96 +13,6 @@ namespace
     const wchar_t EMPTY_LINE_TEXT[] = L" ";
 } // namespace
 
-void RdlAppendNode(RenderDisplayList& rdl, CRDLNode* node)
-{
-    // The list is a ring through a sentinel; its first cell has a null Prev. Common frees the cells
-    // with free.
-    RdlListNode* const sentinel = rdl.GetNodeList();
-    RdlListNode* const tail = sentinel->Prev;
-    RdlListNode* const cell = static_cast<RdlListNode*>(malloc(sizeof(RdlListNode)));
-    if (cell == nullptr)
-    {
-        delete node;
-        return;
-    }
-    cell->Next = sentinel;
-    cell->Prev = tail != nullptr ? tail : cell;
-    sentinel->Prev = cell;
-    cell->Prev->Next = cell;
-    cell->Node = node;
-    rdl.IncrementCount();
-}
-
-void RdlAppendClone(RenderDisplayList& rdl, CRDLNode const& node)
-{
-    CRDLNode* const temp = node.Clone();
-    RdlAppendNode(rdl, temp->Clone());
-    delete temp;
-}
-
-void RdlAppendCopy(RenderDisplayList& dst, RenderDisplayList const& source)
-{
-    if (source.GetCount() == 0)
-        return;
-    RdlListNode* const sentinel = source.GetNodeList();
-    for (RdlListNode* cell = sentinel->Next; cell != sentinel; cell = cell->Next)
-    {
-        RdlAppendNode(dst, cell->Node->Clone());
-    }
-}
-
-// Retail: 0x0046bb50
-void RdlClear(RenderDisplayList& rdl)
-{
-    RdlListNode* const sentinel = rdl.GetNodeList();
-    RdlListNode* cur = sentinel->Next;
-    while (cur != sentinel)
-    {
-        RdlListNode* const cell = cur;
-        cur = cur->Next;
-        cell->Prev->Next = cell->Next;
-        cell->Next->Prev = cell->Prev;
-        CRDLNode* const node = cell->Node;
-        if (node != nullptr)
-        {
-            delete node;
-            cell->Node = nullptr;
-        }
-        free(cell);
-        rdl.DecrementCount();
-    }
-}
-
-// Retail: 0x0057eb40
-bool RdlRemoveLastParagraph(RenderDisplayList& rdl)
-{
-    RdlListNode* const sentinel = rdl.GetNodeList();
-    RdlListNode* cur = sentinel->Prev;
-
-    while (cur != sentinel)
-    {
-        CRDLNode* const node = cur->Node;
-        if (node->operator CParagraphNode*() != nullptr)
-        {
-            RdlListNode* const next = cur->Next;
-            RdlListNode* const prev = cur->Prev;
-            prev->Next = next;
-            next->Prev = prev;
-
-            delete node;
-            free(cur);
-            rdl.DecrementCount();
-            return true;
-        }
-
-        if (cur == sentinel->Next)
-            break;
-        cur = cur->Prev;
-    }
-
-    return false;
-}
-
 namespace
 {
     void EmitRun(RenderDisplayList& rdl, const wchar_t* start, const wchar_t* end,
@@ -115,25 +25,25 @@ namespace
         if (useTextPtr)
         {
             CTextPtrNode node(start, len);
-            RdlAppendNode(rdl, node.Clone());
+            rdl.Append(node);
         }
         else
         {
             CTextNode node(start, len);
-            RdlAppendNode(rdl, node.Clone());
+            rdl.Append(node);
         }
     }
 
     void EmitEmptyLine(RenderDisplayList& rdl)
     {
         CTextNode node(EMPTY_LINE_TEXT, -1);
-        RdlAppendNode(rdl, node.Clone());
+        rdl.Append(node);
     }
 
     void EmitParagraph(RenderDisplayList& rdl)
     {
         CParagraphNode node;
-        RdlAppendNode(rdl, node.Clone());
+        rdl.Append(node);
     }
 } // namespace
 
@@ -288,43 +198,43 @@ bool LoadIDsTextIntoRdl(unsigned int ids, RenderDisplayList& rdl, const wchar_t*
 {
     if (LoadIDsIntoRdl(ids, rdl))
     {
-        RdlRemoveLastParagraph(rdl);
+        rdl.RemoveLastParagraph();
         return true;
     }
 
     CJustifyNode justify(TEXT_JUSTIFY_CENTER);
-    RdlAppendNode(rdl, justify.Clone());
+    rdl.Append(justify);
 
     if (debugText != nullptr)
     {
         CTextNode text(debugText, -1);
-        RdlAppendNode(rdl, text.Clone());
+        rdl.Append(text);
     }
     return false;
 }
 
 void LoadIDs(RenderDisplayList& rdl, unsigned ids)
 {
-    RdlClear(rdl);
+    rdl.Clear();
     LoadIDsIntoRdl(ids, rdl);
 }
 
 void LoadIDsCut(RenderDisplayList& rdl, unsigned ids)
 {
-    RdlClear(rdl);
+    rdl.Clear();
     if (LoadIDsIntoRdl(ids, rdl))
-        RdlRemoveLastParagraph(rdl);
+        rdl.RemoveLastParagraph();
 }
 
 void LoadStyledIDs(RenderDisplayList& rdl, unsigned short style, unsigned ids)
 {
-    RdlClear(rdl);
+    rdl.Clear();
     {
         CStyleNode const node(style);
-        RdlAppendClone(rdl, node);
+        rdl.Append(node);
     }
     if (LoadIDsIntoRdl(ids, rdl))
-        RdlRemoveLastParagraph(rdl);
+        rdl.RemoveLastParagraph();
 }
 
 // Retail: 0x00571220

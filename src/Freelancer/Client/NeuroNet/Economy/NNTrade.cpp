@@ -19,7 +19,6 @@
 #include "Interface/Controls/NNButtonControl.h"
 #include "NNInventory.h"
 #include "NeuroNet/NNMessaging.h"
-#include "NeuroNet/TextPane.h"
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNTextControl.h"
 #include "Space/PlayerBehavior.h"
@@ -1046,7 +1045,7 @@ void CNNTrade::ShowInfoCard(CTradeEquipList* list, bool show)
         card.Model->LoadMesh(mesh.Value, material.Value, false, false);
         card.Title->SetTextIDs(idsName);
         RenderDisplayList text;
-        RdlAppendStyle(text, TEXT_STYLE_CHAT_SYSTEM);
+        text.Append(CStyleNode(TEXT_STYLE_CHAT_SYSTEM));
         LoadIDsIntoRdl((unsigned)idsInfo, text);
         card.Info->ClearContent();
         card.Info->AppendContent(text);

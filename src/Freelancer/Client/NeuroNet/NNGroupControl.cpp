@@ -18,7 +18,6 @@
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
-#include "NeuroNet/TextPane.h"
 
 #include "Common/Object.h"
 #include "Common/IObjInspectImpl.h"
@@ -59,7 +58,7 @@ namespace
                        wchar_t const* debugText)
     {
         if (style != 0)
-            RdlAppendStyle(text, style);
+            text.Append(CStyleNode(style));
         LoadIDsTextIntoRdl(ids, text, debugText);
     }
 
@@ -73,9 +72,9 @@ namespace
                              RenderDisplayList const* name)
     {
         CRDLRefNode ref(prefix);
-        RdlAppendNode(entry->Body, ref.Clone());
+        entry->Body.Append(ref);
         if (name != nullptr)
-            RdlAppendCopy(entry->Body, *name);
+            entry->Body.Append(*name);
     }
 
     // Null for an unknown player.
@@ -546,7 +545,7 @@ void CNNGroupControl::AddTradeRequest(unsigned shipID)
         DiscardEntry(entry);
         return;
     }
-    RdlAppendStyle(entry->Body, TEXT_STYLE_NOTICE);
+    entry->Body.Append(CStyleNode(TEXT_STYLE_NOTICE));
     AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_TRADE_FROM], name);
     ChatCommitEntries();
 }
@@ -595,7 +594,7 @@ void CNNGroupControl::ReceiveInvitation(ChatMessageEntry* entry, unsigned player
         DiscardEntry(entry);
         return;
     }
-    RdlAppendStyle(entry->Body, TEXT_STYLE_NOTICE);
+    entry->Body.Append(CStyleNode(TEXT_STYLE_NOTICE));
     AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_INVITE_FROM], name);
     ChatCommitEntries();
 }

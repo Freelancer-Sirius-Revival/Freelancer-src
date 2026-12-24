@@ -394,11 +394,11 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned command, unsigned /*extr
         RenderDisplayList internetCaption;
         RenderDisplayList question;
         if (LoadIDsIntoRdl(IDS_LAN, lanCaption))
-            RdlRemoveLastParagraph(lanCaption);
+            lanCaption.RemoveLastParagraph();
         if (LoadIDsIntoRdl(IDS_INTERNET, internetCaption))
-            RdlRemoveLastParagraph(internetCaption);
+            internetCaption.RemoveLastParagraph();
         if (LoadIDsIntoRdl(IDS_MP_GAME_TYPE_PROMPT, question))
-            RdlRemoveLastParagraph(question);
+            question.RemoveLastParagraph();
 
         int choice = -1;
         if (s_ServerList != SERVER_LIST_ASK)

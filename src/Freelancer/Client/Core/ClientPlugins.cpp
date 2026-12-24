@@ -59,7 +59,7 @@ namespace
             return 0;
         RenderDisplayList rdl;
         CTextNode node(text, WHOLE_TEXT);
-        RdlAppendNode(rdl, node.Clone());
+        rdl.Append(node);
         CBinaryRDLWriter writer;
         char buffer[0x400];
         unsigned int size = 0;

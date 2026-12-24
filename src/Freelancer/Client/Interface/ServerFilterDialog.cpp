@@ -124,15 +124,15 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
         Edit->SetIMEEnabled(false);
         {
             CStyleNode const style(TEXT_STYLE_BODY);
-            RdlAppendClone(Edit->GetFixedStyle(), style);
+            Edit->GetFixedStyle().Append(style);
         }
         {
             CJustifyNode const justify(TEXT_JUSTIFY_CENTER);
-            RdlAppendClone(Edit->GetPrefix(), justify);
+            Edit->GetPrefix().Append(justify);
         }
         {
             CTextNode const space(L" ", -1);
-            RdlAppendClone(Edit->GetPrefix(), space);
+            Edit->GetPrefix().Append(space);
         }
         Edit->SetMaxLength(4);
         Edit->SetDrawFrame(true);

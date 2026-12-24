@@ -10,7 +10,6 @@
 #include "Common/Fonts/IDsRdl.h"
 #include "NeuroNet/NNGroupControl.h"
 #include "NeuroNet/NNModal.h"
-#include "NeuroNet/TextPane.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerSpawn.h"
 #include "Interface/Controls/RichDisplay.h"
@@ -193,30 +192,30 @@ namespace
     // debugText replaces the string when it cannot be loaded.
     void LoadPaneTitle(RenderDisplayList& title, unsigned ids, wchar_t const* debugText)
     {
-        RdlAppendStyle(title, TEXT_STYLE_CHAT_PANE_TITLE);
+        title.Append(CStyleNode(TEXT_STYLE_CHAT_PANE_TITLE));
         LoadIDsTextIntoRdl(ids, title, debugText);
     }
 
     void AppendGap(RenderDisplayList& text)
     {
         CTextNode gap(CHAT_GAP, -1);
-        RdlAppendClone(text, gap);
+        text.Append(gap);
     }
 
     void AppendImage(RenderDisplayList& text, CTextRenderContext::CTextImage* textImage)
     {
         CImageNode image(textImage);
-        RdlAppendClone(text, image);
+        text.Append(image);
     }
 
     void StartCellText(RenderDisplayList& text, TextJustify mode, unsigned short styleID)
     {
-        RdlClear(text);
+        text.Clear();
         {
             CJustifyNode justify(mode);
-            RdlAppendClone(text, justify);
+            text.Append(justify);
         }
-        RdlAppendStyle(text, styleID);
+        text.Append(CStyleNode(styleID));
     }
 
     unsigned short BroadcastChannelStyle(unsigned key)
@@ -314,7 +313,7 @@ bool CChatControl::Create(CWin3D* newParent, void*)
     for (unsigned column = 0; column < PRIVATE_COLUMNS; ++column)
     {
         if (LoadIDsIntoRdl(CHAT_HEADER_IDS[column], m_Headers[column]))
-            RdlRemoveLastParagraph(m_Headers[column]);
+            m_Headers[column].RemoveLastParagraph();
     }
 
     m_HistoryDisplay = static_cast<CMsgWin*>(WinFactoryCreate("HistoryDisplay", "MsgWin", this, nullptr));
@@ -486,7 +485,7 @@ void CChatControl::RenderBroadcastRow(unsigned row, ChatControlEntry const& entr
     else
     {
         StartCellText(text, TEXT_JUSTIFY_LEFT, TEXT_STYLE_CHAT_PLAYER);
-        RdlAppendStyle(text, BroadcastChannelStyle(entry.Key));
+        text.Append(CStyleNode(BroadcastChannelStyle(entry.Key)));
         if (entry.Key == CHAT_ID_GROUP.ID && g_ChatGroupControl != nullptr)
             enabled = !g_ChatGroupControl->GetGroupMembers().empty();
     }
@@ -496,7 +495,7 @@ void CChatControl::RenderBroadcastRow(unsigned row, ChatControlEntry const& entr
         tip->IDsAlt = (int)BroadcastChannelTip(entry.Key);
 
     if (!enabled)
-        RdlAppendStyle(text, TEXT_STYLE_DISABLED);
+        text.Append(CStyleNode(TEXT_STYLE_DISABLED));
     AppendGap(text);
     if (!enabled)
         AppendImage(text, m_InactiveColorImage);
@@ -505,7 +504,7 @@ void CChatControl::RenderBroadcastRow(unsigned row, ChatControlEntry const& entr
     else if (entry.Key == CHAT_ID_GROUP.ID)
         AppendImage(text, m_GroupColorImage);
     AppendGap(text);
-    RdlAppendCopy(text, *entry.Name);
+    text.Append(*entry.Name);
 
     UIFastTableRow* const tableRow = m_BroadcastList->GetRow(row);
     tableRow->Hoverable = enabled;
@@ -578,15 +577,15 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
         StartCellText(text, TEXT_JUSTIFY_LEFT,
                       (unsigned short)(entry->Key == current.ID ? TEXT_STYLE_ROW_SELECTED : TEXT_STYLE_ROW));
         if (!enabled)
-            RdlAppendStyle(text, TEXT_STYLE_DISABLED);
-        RdlAppendCopy(text, *entry->Name);
+            text.Append(CStyleNode(TEXT_STYLE_DISABLED));
+        text.Append(*entry->Name);
         m_PrivateList->SetCellSpanToEnd(row, 0, true);
         m_PrivateList->InvalidateCell(row, 0);
     }
     for (unsigned column = PRIVATE_COLUMN_GROUP; column < PRIVATE_COLUMNS; ++column)
     {
         if (m_PrivateList->GetCell(row, column, &cell))
-            RdlClear(cell->Source);
+            cell->Source.Clear();
     }
 
     {
@@ -618,12 +617,12 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
         {
             swprintf(buffer, sizeof(buffer) / sizeof(buffer[0]), L"%u", entry->Info->GroupID);
             CTextNode value(buffer, -1);
-            RdlAppendClone(text, value);
+            text.Append(value);
         }
         else
         {
             CRDLRefNode none(m_NoneText);
-            RdlAppendClone(text, none);
+            text.Append(none);
         }
         m_PrivateList->SetCellSpanToEnd(detail, PRIVATE_COLUMN_GROUP, false);
         m_PrivateList->InvalidateCell(detail, PRIVATE_COLUMN_GROUP);
@@ -635,7 +634,7 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
         swprintf(buffer, sizeof(buffer) / sizeof(buffer[0]), L"%u", entry->Info->Rank);
         {
             CTextNode value(buffer, -1);
-            RdlAppendClone(text, value);
+            text.Append(value);
         }
         m_PrivateList->SetCellSpanToEnd(detail, PRIVATE_COLUMN_RANK, false);
         m_PrivateList->InvalidateCell(detail, PRIVATE_COLUMN_RANK);
@@ -647,7 +646,7 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
         if (g_ChatSystemNameCache != nullptr)
         {
             CRDLRefNode system(*ChatGetSystemName(entry->Info->SystemID));
-            RdlAppendClone(text, system);
+            text.Append(system);
         }
         m_PrivateList->SetCellSpanToEnd(detail, PRIVATE_COLUMN_SYSTEM, false);
         m_PrivateList->InvalidateCell(detail, PRIVATE_COLUMN_SYSTEM);
@@ -674,7 +673,7 @@ void CChatControl::RenderPrivateHeader()
                       sorted ? TEXT_STYLE_CHAT_HEADER_SORTED : TEXT_STYLE_CHAT_HEADER);
         {
             CRDLRefNode header(m_Headers[column]);
-            RdlAppendClone(text, header);
+            text.Append(header);
         }
         if (sorted)
             AppendImage(text, m_SortAscending[column] ? m_DownPipImage : m_UpPipImage);

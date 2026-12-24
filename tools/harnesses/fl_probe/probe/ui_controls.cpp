@@ -536,11 +536,11 @@ std::string ControlText(const void* object) {
     if (!ReadDwordsGuarded(base + g_Win3D.richContentOffset + 4, &head, 1) || head == 0) {
         return out;
     }
-    // The cells from the sentinel's Next round to the sentinel.
+    // The cells from the one after the head round to the head.
     unsigned int at = 0;
     ReadDwordsGuarded(reinterpret_cast<const void*>(static_cast<uintptr_t>(head)), &at, 1);
     for (int i = 0; i < 256 && at != 0 && at != head; ++i) {
-        unsigned int cell[3] = {};  // Next, Prev, Node
+        unsigned int cell[3] = {};  // next, previous, node
         if (!ReadDwordsGuarded(reinterpret_cast<const void*>(static_cast<uintptr_t>(at)), cell, 3)) {
             break;
         }

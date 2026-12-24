@@ -7,7 +7,7 @@
 #include <richedit.h>
 
 #include "RichEditText.h"
-#include "ChatRdlNodeHolder.h"
+#include "ChatStyledText.h"
 
 // Constants local to this file.
 namespace

@@ -309,9 +309,8 @@ std::string ChatText(const void* data, unsigned long size) {
     RenderDisplayList list;
     reader.ReadBuffer(list, static_cast<const char*>(data), size);
     std::wstring text;
-    const RdlListNode* const end = list.GetNodeList();
-    for (const RdlListNode* entry = end->Next; entry != end; entry = entry->Next) {
-        const CRDLNode& node = *entry->Node;
+    for (const auto& entry : list.GetNodes()) {
+        const CRDLNode& node = *entry;
         if (const CTextNode* const textNode = node.operator const CTextNode*()) {
             text += textNode->GetText();
         }
@@ -1227,18 +1226,7 @@ void Chat(const Step& step) {
     }
 
     RenderDisplayList list;
-    const CTextNode node(ToWide(text), TEXT_TO_TERMINATOR);
-    RdlListNode* const end = list.GetNodeList();
-    RdlListNode* const entry = static_cast<RdlListNode*>(std::malloc(sizeof(RdlListNode)));
-    if (entry == nullptr) {
-        Fail("out of memory");
-    }
-    entry->Next = end;
-    entry->Prev = end->Prev;
-    entry->Node = node.Clone();
-    end->Prev->Next = entry;
-    end->Prev = entry;
-    list.IncrementCount();
+    list.Append(CTextNode(ToWide(text), TEXT_TO_TERMINATOR));
 
     char buffer[kChatBufferSize];
     unsigned size = 0;

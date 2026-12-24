@@ -455,7 +455,7 @@ void CPageServerSelect::SetCell(unsigned row, unsigned column, std::wstring cons
                                 bool versionMatch, bool selected)
 {
     RenderDisplayList content;
-    RdlAppendClone(content, CTextNode(text.c_str(), -1));
+    content.Append(CTextNode(text.c_str(), -1));
     SetCell(row, column, content, versionMatch, selected);
 }
 
@@ -555,12 +555,12 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
         {
             TextRenderAttributes const attrs = PackTextAttributes(0, 0, 0, 0, OTHER_VERSION_COLOR);
             CTRANode const tra(attrs, TEXT_ATTR_COLOR_MASK, 0);
-            RdlAppendClone(text, tra);
+            text.Append(tra);
         }
         std::wstring const versionText = std::to_wstring((server->Version >> 24) & 0xff) + L"." +
                                          std::to_wstring((server->Version >> 16) & 0xff);
         CTextNode const node(versionText.c_str(), -1);
-        RdlAppendClone(text, node);
+        text.Append(node);
         SetCell(row, SERVER_COLUMN_VERSION, text, versionMatch, selected);
     }
 
@@ -571,12 +571,12 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
         if (server->Password)
         {
             CImageNode const image(selected ? m_Locked : (versionMatch ? m_BlueLock : m_GrayLock));
-            RdlAppendClone(icons, image);
+            icons.Append(image);
         }
         if (server->AllowPvp)
         {
             CImageNode const image(selected ? m_Skull : (versionMatch ? m_BlueSkull : m_GraySkull));
-            RdlAppendClone(icons, image);
+            icons.Append(image);
         }
         SetCell(row, SERVER_COLUMN_FLAGS, icons, versionMatch, selected);
     }

@@ -17,7 +17,6 @@
 #include "Interface/Win3DRenderables.h"
 #include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
-#include "NeuroNet/TextPane.h"
 #include "NeuroNet/TextStyles.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "Resources/StringIDs.h"
@@ -95,18 +94,18 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
         m_PromptEdit->SetFixedStyle(true);
         m_PromptEdit->SetIMEEnabled(false);
 
-        RdlAppendStyle(m_PromptEdit->GetFixedStyle(), TEXT_STYLE_BODY);
+        m_PromptEdit->GetFixedStyle().Append(CStyleNode(TEXT_STYLE_BODY));
 
-        RdlClear(m_PromptEdit->GetPrefix());
+        m_PromptEdit->GetPrefix().Clear();
 
         {
             CJustifyNode const justify(TEXT_JUSTIFY_CENTER);
-            RdlAppendClone(m_PromptEdit->GetPrefix(), justify);
+            m_PromptEdit->GetPrefix().Append(justify);
         }
 
         {
             CTextPtrNode const space(PROMPT_EDIT_SEED, -1);
-            RdlAppendClone(m_PromptEdit->GetPrefix(), space);
+            m_PromptEdit->GetPrefix().Append(space);
         }
 
         m_PromptEdit->RebuildDisplay();
@@ -241,7 +240,7 @@ void CNNPrompt::SetPromptIDs(unsigned ids, unsigned short styleID)
         return;
 
     RenderDisplayList text;
-    RdlAppendStyle(text, styleID);
+    text.Append(CStyleNode(styleID));
 
     if (LoadIDsIntoRdl(ids, text))
     {

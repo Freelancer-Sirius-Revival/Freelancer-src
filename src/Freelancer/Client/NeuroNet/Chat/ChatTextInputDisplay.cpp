@@ -14,7 +14,6 @@
 #include "Interface/Win3D.h"
 #include "Common/MiscUtil.h"
 #include "NeuroNet/NNGroupControl.h"
-#include "NeuroNet/TextPane.h"
 #include "Space/PlayerSpawn.h"
 #include "Interface/Win3DRenderables.h"
 #include "Interface/WinFactory.h"
@@ -333,23 +332,23 @@ void CChatTextInputDisplay::SetTarget(ChatID const& id)
     SetFrameColor(*color);
     m_Target = id;
 
-    RdlClear(m_Prefix);
-    RdlAppendStyle(m_Prefix, style);
+    m_Prefix.Clear();
+    m_Prefix.Append(CStyleNode(style));
     {
         CTextNode const node(text, -1);
-        RdlAppendClone(m_Prefix, node);
+        m_Prefix.Append(node);
     }
 
     if (name != nullptr)
-        RdlAppendCopy(m_Prefix, *name);
+        m_Prefix.Append(*name);
 
     {
         CTextNode const node(TARGET_ARROW, -1);
-        RdlAppendClone(m_Prefix, node);
+        m_Prefix.Append(node);
     }
 
-    RdlClear(m_FixedStyle);
-    RdlAppendStyle(m_FixedStyle, style);
+    m_FixedStyle.Clear();
+    m_FixedStyle.Append(CStyleNode(style));
 }
 
 // The order is that of ChatChannelTable::NameMap. The player is skipped.

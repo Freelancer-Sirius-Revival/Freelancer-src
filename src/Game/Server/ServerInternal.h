@@ -27,7 +27,6 @@ constexpr unsigned int CHAT_ID_UNIVERSE = ChatAddress::UNIVERSE;
 constexpr unsigned short TEXT_STYLE_CHAT_UNIVERSE = ChatStyle::UNIVERSE;
 // Decomp-only: whether text, a chat line after its '/', is one of Server_SubmitChat's commands.
 bool Server_IsChatCommand(const wchar_t* text);
-void Server_RdlAppend(RenderDisplayList& rdl, const CRDLNode& node);
 
 // A group message to a client.
 struct GroupMsgPayload

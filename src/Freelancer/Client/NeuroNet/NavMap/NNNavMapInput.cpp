@@ -97,7 +97,7 @@ namespace
                  pos.z);
         RenderDisplayList rdl;
         CTextNode text(line, -1);
-        RdlAppendNode(rdl, text.Clone());
+        rdl.Append(text);
         CBinaryRDLWriter writer;
         char buffer[0x200];
         unsigned size = 0;
@@ -890,7 +890,7 @@ void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsi
         return;
 
     RenderDisplayList card;
-    RdlAppendStyle(card, TEXT_STYLE_CARD_TITLE);
+    card.Append(CStyleNode(TEXT_STYLE_CARD_TITLE));
     if (idsName != 0)
     {
         GetIDsStringWWithRawFallback((unsigned)idsName, g_NNTextScratchB,
@@ -900,7 +900,7 @@ void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsi
         AppendTextMaybeXMLRdl(g_NNTextScratchB, (unsigned)wcslen(g_NNTextScratchB),
                               card, false);
     }
-    RdlAppendStyle(card, TEXT_STYLE_BODY);
+    card.Append(CStyleNode(TEXT_STYLE_BODY));
     g_NNTextScratchB[0] = 0;
 
     if (idsInfo != 0)

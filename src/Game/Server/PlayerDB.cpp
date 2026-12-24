@@ -306,15 +306,15 @@ void PlayerData::ReportCheat(CheatReason reason)
     RenderDisplayList rdl;
     {
         CStyleNode style(TEXT_STYLE_CHAT_UNIVERSE);
-        Server_RdlAppend(rdl, style);
+        rdl.Append(style);
     }
     {
         CTextNode prefix(s_CheatMessage, TEXT_TO_TERMINATOR);
-        Server_RdlAppend(rdl, prefix);
+        rdl.Append(prefix);
     }
     {
         CTextNode name(GetCharacterName(), TEXT_TO_TERMINATOR);
-        Server_RdlAppend(rdl, name);
+        rdl.Append(name);
     }
 
     {

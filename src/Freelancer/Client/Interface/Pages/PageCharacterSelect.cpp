@@ -264,9 +264,9 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
     for (unsigned column = 0; column < CHARACTER_COLUMN_COUNT; ++column)
     {
-        RdlClear(m_ColumnHeaders[column]);
+        m_ColumnHeaders[column].Clear();
         LoadIDsIntoRdl(COLUMN_HEADER_IDS[column], m_ColumnHeaders[column]);
-        RdlRemoveLastParagraph(m_ColumnHeaders[column]);
+        m_ColumnHeaders[column].RemoveLastParagraph();
         m_Ascending[column] = true;
         ToolTipHoverInfo* const tip = m_CharacterTable->GetCellTip(0, column);
         if (tip != nullptr)
@@ -413,7 +413,7 @@ void CPageCharacterSelect::SetCell(unsigned row, unsigned column, std::wstring c
                                    bool selected)
 {
     RenderDisplayList content;
-    RdlAppendClone(content, CTextNode(text.c_str(), -1));
+    content.Append(CTextNode(text.c_str(), -1));
     SetCell(row, column, content, selected);
 }
 

@@ -10,12 +10,6 @@
 
 #include <wchar.h>
 
-void RdlAppendStyle(RenderDisplayList& text, unsigned short styleID)
-{
-    CStyleNode const style(styleID);
-    RdlAppendClone(text, style);
-}
-
 void SetPaneContent(CRichTextWin* pane, RenderDisplayList const& content)
 {
     pane->ClearContent();
@@ -26,7 +20,7 @@ void SetPaneContent(CRichTextWin* pane, RenderDisplayList const& content)
 void SetPaneText(CRichTextWin* pane, wchar_t const* text)
 {
     RenderDisplayList content;
-    RdlAppendStyle(content, TEXT_STYLE_BODY);
+    content.Append(CStyleNode(TEXT_STYLE_BODY));
     AppendTextMaybeXMLRdl(text, (unsigned)wcslen(text), content, false);
     SetPaneContent(pane, content);
 }
@@ -34,7 +28,7 @@ void SetPaneText(CRichTextWin* pane, wchar_t const* text)
 void SetPaneTextIDs(CRichTextWin* pane, unsigned ids)
 {
     RenderDisplayList content;
-    RdlAppendStyle(content, TEXT_STYLE_BODY);
+    content.Append(CStyleNode(TEXT_STYLE_BODY));
     LoadIDsIntoRdl(ids, content);
     SetPaneContent(pane, content);
 }

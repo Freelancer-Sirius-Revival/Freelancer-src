@@ -135,7 +135,7 @@ bool CUITextMsgButton::Create(CWin3D* newParent, void* data)
         else
         {
             CTextNode text(payload->CaptionUTF16, -1);
-            RdlAppendNode(m_TextBodyList, text.Clone());
+            m_TextBodyList.Append(text);
         }
         m_MessageArg = payload->Command;
     }

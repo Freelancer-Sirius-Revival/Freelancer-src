@@ -1036,7 +1036,7 @@ struct Win3DAccess {
     long nnTextHeightOffset = -1;
     // The texts of controls (FindOpenPrompts): CNNTextControl::m_FontString (a FontString*,
     // whose first member is its text, a std::wstring), CRichTextWin::m_Content (a RenderDisplayList:
-    // +4 the list's head sentinel, cells Next, Prev, Node), CTextNode::m_Text (std::wstring) and
+    // +4 the head of its std::list, cells next, previous, node), CTextNode::m_Text (std::wstring) and
     // CTextPtrNode::m_TextPtr / m_TextLen.
     long nnTextFontStringOffset = -1;
     // CHUD_ContactList::m_RowLabels: the FontString each contact row's name text shows (the row

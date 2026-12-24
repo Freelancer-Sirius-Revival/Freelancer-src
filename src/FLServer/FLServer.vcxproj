@@ -94,7 +94,7 @@
     <ClInclude Include="SelectStarSystemDlg.h" />
     <ClInclude Include="ServerConfigDlg.h" />
     <ClInclude Include="CreateAccountDlg.h" />
-    <ClInclude Include="ChatRdlNodeHolder.h" />
+    <ClInclude Include="ChatStyledText.h" />
     <ClInclude Include="IFLListBox.h" />
     <ClInclude Include="ResourceStrings.h" />
     <ClInclude Include="ServerStringIDs.h" />
@@ -125,7 +125,7 @@
     <ClCompile Include="SelectStarSystemDlg.cpp" />
     <ClCompile Include="ServerConfigDlg.cpp" />
     <ClCompile Include="CreateAccountDlg.cpp" />
-    <ClCompile Include="ChatRdlNodeHolder.cpp" />
+    <ClCompile Include="ChatStyledText.cpp" />
     <ClCompile Include="ChatAccountDlg.cpp" />
     <ClCompile Include="ChatSystemDlg.cpp" />
     <ClCompile Include="ResourceStrings.cpp" />

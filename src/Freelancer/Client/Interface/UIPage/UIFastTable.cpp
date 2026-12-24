@@ -164,7 +164,7 @@ bool CUIFastTable::ClearCell(unsigned row, unsigned column)
     unsigned const index = (unsigned)m_ColEdges.size() * row + column;
     if (index >= m_Cells.size())
         return false;
-    RdlClear(m_Cells[index].Source);
+    m_Cells[index].Source.Clear();
     MarkDirty(true, true);
     return true;
 }
@@ -190,12 +190,12 @@ void CUIFastTable::SetCellText(unsigned row, unsigned column, unsigned short sty
     UIFastTableCell* cell = nullptr;
     if (!GetCell(row, column, &cell))
         return;
-    RdlClear(cell->Source);
-    RdlAppendClone(cell->Source, CStyleNode(styleID));
-    RdlAppendClone(cell->Source, CJustifyNode(justify));
-    RdlAppendCopy(cell->Source, content);
+    cell->Source.Clear();
+    cell->Source.Append(CStyleNode(styleID));
+    cell->Source.Append(CJustifyNode(justify));
+    cell->Source.Append(content);
     if (endImage != nullptr)
-        RdlAppendClone(cell->Source, CImageNode(endImage));
+        cell->Source.Append(CImageNode(endImage));
     InvalidateCell(row, column);
 }
 
@@ -647,16 +647,16 @@ void CUIFastTable::ProjectRowEdges(float const* projection, int viewY, int viewH
 
 void CUIFastTable::LayoutCell(UIFastTableCell& cell, RECT const& rect)
 {
-    RdlClear(cell.Laid);
+    cell.Laid.Clear();
     {
         CClipNode clip(rect);
-        RdlAppendNode(cell.Laid, clip.Clone());
+        cell.Laid.Append(clip);
     }
     LayoutRichText(m_Trc, cell.Source, rect.right - rect.left, cell.Laid, rect.left,
                    rect.top, m_LayoutFlag, nullptr, true);
     {
         CRDLRefNode ref(cell.Laid);
-        RdlAppendNode(m_LayoutList, ref.Clone());
+        m_LayoutList.Append(ref);
     }
 }
 

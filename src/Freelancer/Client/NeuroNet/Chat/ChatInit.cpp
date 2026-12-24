@@ -12,7 +12,6 @@
 #include "Common/Fonts/IDsRdl.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "NeuroNet/NNGroupControl.h"
-#include "NeuroNet/TextPane.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerSpawn.h"
 #include "Interface/Controls/RichDisplay.h"
@@ -180,11 +179,11 @@ void ChatRegisterTextStyles()
         TextRenderAttributes attrs;
         attrs.Packed = 0xe0c38708;
         CTRANode tra(attrs, ALL_TEXT_ATTRS, 0);
-        RdlAppendClone(style, tra);
+        style.Append(tra);
     }
     {
         CJustifyNode justify(TEXT_JUSTIFY_CENTER);
-        RdlAppendClone(style, justify);
+        style.Append(justify);
     }
     StyleCollection::SetStyle(TEXT_STYLE_LIST, style);
 }
@@ -227,7 +226,7 @@ namespace
     // debugText replaces the string when it cannot be loaded.
     void BuildPrefix(RenderDisplayList& prefix, unsigned ids, wchar_t const* debugText)
     {
-        RdlAppendStyle(prefix, TEXT_STYLE_NOTICE);
+        prefix.Append(CStyleNode(TEXT_STYLE_NOTICE));
         LoadIDsTextIntoRdl(ids, prefix, debugText);
     }
 
@@ -259,9 +258,9 @@ namespace
     {
         if (!haveIDs || !LoadIDsIntoRdl(ids, *name))
         {
-            RdlClear(*name);
+            name->Clear();
             CTextPtrNode unknown(L"????", -1);
-            RdlAppendNode(*name, unknown.Clone());
+            name->Append(unknown);
         }
         cache[id] = name;
         return name;
@@ -270,18 +269,18 @@ namespace
     void AppendMessageLine(RenderDisplayList& display, RenderDisplayList& body)
     {
         CRDLRefNode ref(body);
-        RdlAppendNode(display, ref.Clone());
+        display.Append(ref);
         CParagraphNode para;
-        RdlAppendNode(display, para.Clone());
+        display.Append(para);
     }
 
     void PostNotice(RenderDisplayList& prefix, wchar_t const* name)
     {
         ChatMessageEntry* const entry = ChatAcquireEntry();
         CRDLRefNode ref(prefix);
-        RdlAppendNode(entry->Body, ref.Clone());
+        entry->Body.Append(ref);
         CTextNode text(name, -1);
-        RdlAppendNode(entry->Body, text.Clone());
+        entry->Body.Append(text);
         ChatCommitEntries();
     }
 } // namespace
@@ -330,7 +329,7 @@ void ChatChannelTable::AddChannel(ChatID id, RenderDisplayList const& name)
     if (it == Names.end())
     {
         RenderDisplayList* const copy = new RenderDisplayList();
-        RdlAppendCopy(*copy, name);
+        copy->Append(name);
         Names[id.ID] = copy;
         ChatPlayerInfo& info = PlayerInfo[id.ID];
         info.GroupID = 0;
@@ -343,8 +342,8 @@ void ChatChannelTable::AddChannel(ChatID id, RenderDisplayList const& name)
 
     ChatNotice(__LINE__, "Channel add attempted on existing channel. Modifying instead.\n");
     RenderDisplayList* const existing = Names[id.ID];
-    RdlClear(*existing);
-    RdlAppendCopy(*existing, name);
+    existing->Clear();
+    existing->Append(name);
     ChatPlayerInfo& info = PlayerInfo[id.ID];
     info.GroupID = 0;
     info.Rank = 0;
@@ -402,7 +401,7 @@ ChatMessageStore::~ChatMessageStore()
 {
     for (ChatMessageEntry* const entry : Active)
     {
-        RdlClear(entry->Body);
+        entry->Body.Clear();
         Free.push_back(entry);
     }
     Active.clear();
@@ -419,7 +418,7 @@ void ChatMessageStore::RecycleOldest()
     if (Active.empty())
         return;
     ChatMessageEntry* const oldest = Active.front();
-    RdlClear(oldest->Body);
+    oldest->Body.Clear();
     oldest->TimestampMs = 0;
     Free.push_back(oldest);
     Active.pop_front();
@@ -435,7 +434,7 @@ ChatMessageEntry* ChatMessageStore::Acquire()
     if (Free.empty() && !Active.empty())
         RecycleOldest();
     ChatMessageEntry* const entry = Free.front();
-    RdlClear(entry->Body);
+    entry->Body.Clear();
     entry->TimestampMs = ChatNowMsRounded();
     Free.pop_front();
     Active.push_back(entry);
@@ -464,7 +463,7 @@ void ChatMessageStore::RebuildRecent()
 
     if (kept < 1 && Recent.Display.GetCount() == 0)
         return;
-    RdlClear(Recent.Display);
+    Recent.Display.Clear();
     ++Recent.Generation;
     for (std::list<ChatMessageEntry*>::iterator fwd = it.base(); fwd != Active.end(); ++fwd)
         AppendMessageLine(Recent.Display, (*fwd)->Body);
@@ -473,7 +472,7 @@ void ChatMessageStore::RebuildRecent()
 // Retail: 0x004686e0
 void ChatMessageStore::RebuildAll()
 {
-    RdlClear(All.Display);
+    All.Display.Clear();
     for (ChatMessageEntry* const entry : Active)
         AppendMessageLine(All.Display, entry->Body);
     ++All.Generation;
@@ -485,7 +484,7 @@ bool ChatMessageStore::Discard(ChatMessageEntry* entry)
     {
         if (*it != entry)
             continue;
-        RdlClear(entry->Body);
+        entry->Body.Clear();
         entry->TimestampMs = 0;
         Free.push_back(entry);
         Active.erase(it);
@@ -498,7 +497,7 @@ void ChatMessageStore::DiscardAll()
 {
     for (ChatMessageEntry* const entry : Active)
     {
-        RdlClear(entry->Body);
+        entry->Body.Clear();
         entry->TimestampMs = 0;
         Free.push_back(entry);
     }
@@ -617,7 +616,7 @@ void ChatPlayerJoined(wchar_t const* name, unsigned playerID, bool notify)
     {
         RenderDisplayList label;
         CTextNode text(name, -1);
-        RdlAppendNode(label, text.Clone());
+        label.Append(text);
         g_ChatChannelTable->AddChannel(ChatIDForPlayer(playerID), label);
     }
     if (!notify || !s_ShowNewPlayerMessages)
@@ -625,9 +624,9 @@ void ChatPlayerJoined(wchar_t const* name, unsigned playerID, bool notify)
 
     ChatMessageEntry* const entry = ChatAcquireEntry();
     CRDLRefNode ref(g_ChatPrefixNewPlayer);
-    RdlAppendNode(entry->Body, ref.Clone());
+    entry->Body.Append(ref);
     CTextNode text(name, -1);
-    RdlAppendNode(entry->Body, text.Clone());
+    entry->Body.Append(text);
     ChatCommitEntries();
 }
 
@@ -647,8 +646,8 @@ void ChatPlayerLeft(unsigned playerID, bool notify)
     {
         ChatMessageEntry* const entry = ChatAcquireEntry();
         CRDLRefNode ref(g_ChatPrefixDepartingPlayer);
-        RdlAppendNode(entry->Body, ref.Clone());
-        RdlAppendCopy(entry->Body, *name);
+        entry->Body.Append(ref);
+        entry->Body.Append(*name);
         ChatCommitEntries();
     }
 
@@ -865,7 +864,7 @@ void ChatGroupTradeRequestRemoved(unsigned shipID)
 // Retail: 0x0046b0f0
 void ChatSetServerMotd(const wchar_t* text)
 {
-    RdlClear(s_ChatServerMotd);
+    s_ChatServerMotd.Clear();
     AppendTextAsRdl(text, (unsigned int)wcslen(text), s_ChatServerMotd, false);
     ++s_ChatServerMotdVersion;
 }

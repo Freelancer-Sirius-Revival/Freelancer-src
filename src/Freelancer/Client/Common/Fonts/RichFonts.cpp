@@ -42,7 +42,7 @@ namespace
     void AppendJustify(RenderDisplayList& styleList, TextJustify mode)
     {
         CJustifyNode node(mode);
-        RdlAppendNode(styleList, node.Clone());
+        styleList.Append(node);
     }
 
     void ReadStyleBit(INIReader& reader, TextAttr bit, unsigned int& packed, unsigned int& mask)
@@ -146,7 +146,7 @@ namespace
             TextRenderAttributes attrs;
             attrs.Packed = packed;
             CTRANode node(attrs, mask, 0);
-            RdlAppendNode(styleList, node.Clone());
+            styleList.Append(node);
         }
 
         StyleCollection::SetStyle((unsigned short)styleID, styleList);
