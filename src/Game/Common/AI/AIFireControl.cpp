@@ -16,7 +16,6 @@
 #include "Common/SystemManager.h"
 #include "Common/IObjDB.h"
 #include "Common/Universe.h"
-#include "AITargetList.h"
 #include "Math/X87Trig.h"
 #include "Common/FLIDMaker.h"
 #include "Common/DecompExtended.h"
@@ -75,30 +74,6 @@ namespace
     constexpr double MINE_DROP_MIN_SPEED = 20.0;
 } // namespace
 
-// Once active, the timer runs to its end, even if the level falls.
-// Retail: 0x062e6a20
-bool SustainedThresholdTimer::Update(float deltaTime, float level)
-{
-    if (level > 0.0f && level > TriggerThreshold)
-    {
-        Active = 1;
-    }
-    else if (!Active)
-    {
-        return false;
-    }
-
-    double const sum = (double)deltaTime + Accumulator;
-    Accumulator = (float)sum;
-    if (sum > Duration)
-    {
-        Accumulator = 0.0f;
-        Active = 0;
-        return false;
-    }
-    return true;
-}
-
 IObjRW* SystemManagerGunGroupManager::CurrentTarget() const
 {
     return WatchedObject(m_TargetWatcher);
@@ -119,7 +94,7 @@ bool SystemManagerGunGroupManager::FireAutoTurrets()
     if (sys->SelfTarget.Iface->IsPlayer())
         spreadAngle = 0.0f;
 
-    unsigned char const forceAll = sys->Timers.GetTimers()[SystemManagerTimerTable::TIMER_FIRE_GUNS_DAMAGE].Active;
+    bool const forceAll = sys->DamageReactions.IsActive(DAMAGE_FIRE_GUNS);
     for (unsigned index = 0; index < (unsigned)m_GunCount; ++index)
     {
         GunGroupSlot& slot = m_Guns[index];
@@ -411,7 +386,7 @@ void SystemManagerGunGroupManager::FireGuns()
         return;
 
     int count = 0;
-    bool const forceAll = sys->Timers.GetTimers()[SystemManagerTimerTable::TIMER_FIRE_GUNS_DAMAGE].Active != 0;
+    bool const forceAll = sys->DamageReactions.IsActive(DAMAGE_FIRE_GUNS);
 
     IObjRW* const target = CurrentTarget();
     Transform targetXform = target->GetTransform();
@@ -487,7 +462,7 @@ void SystemManagerGunGroupManager::FireMissiles()
 
     unsigned const weaponFlags = (unsigned)sys->Targeting.GetAttackWeaponFlags();
     bool const forceFire =
-        sys->Timers.GetTimers()[SystemManagerTimerTable::TIMER_FIRE_MISSILES_DAMAGE].Active != 0;
+        sys->DamageReactions.IsActive(DAMAGE_FIRE_MISSILES);
 
     for (unsigned index = 0; index < (unsigned)m_GunCount; ++index)
     {
@@ -570,7 +545,7 @@ void SystemManagerGunGroupManager::DropMines()
     if (!IsWatcherLive(sys->Watcher))
         return;
 
-    bool const aggressive = sys->Timers.GetTimers()[SystemManagerTimerTable::TIMER_DROP_MINES_DAMAGE].Active != 0;
+    bool const aggressive = sys->DamageReactions.IsActive(DAMAGE_DROP_MINES);
     Vector const velocity = sys->SelfTarget.Iface->GetVelocity();
     double const speed = std::sqrt(((double)velocity.z * velocity.z + (double)velocity.y * velocity.y) +
                                    (double)velocity.x * velocity.x);
@@ -578,7 +553,7 @@ void SystemManagerGunGroupManager::DropMines()
         return;
 
     if (!aggressive &&
-        !sys->Timers.HasHostileInMineCone(m_MineLaunchConeAngle, sys->PersonalityData.MineParams.MineLaunchRange))
+        !sys->TargetList.HasHostileInMineCone(m_MineLaunchConeAngle, sys->PersonalityData.MineParams.MineLaunchRange))
         return;
 
     EquipStatus status{};

@@ -147,6 +147,8 @@
     <ClInclude Include="..\..\include\Common\TargetManager.h" />
     <ClInclude Include="..\..\include\Common\IBehaviorManager.h" />
     <ClInclude Include="..\..\include\Common\ScriptBehavior.h" />
+    <ClInclude Include="..\..\include\Common\AITargetList.h" />
+    <ClInclude Include="..\..\include\Common\DamageTimers.h" />
     <ClInclude Include="..\..\include\Common\SystemManager.h" />
     <ClInclude Include="..\..\include\Common\PathfindManager.h" />
     <ClInclude Include="..\..\include\Common\RepairManager.h" />
@@ -156,7 +158,6 @@
     <ClInclude Include="..\..\include\Common\DirectiveOps.h" />
     <ClInclude Include="..\..\include\Common\AISteer.h" />
     <ClInclude Include="..\..\include\Common\ICRSplineSegment.h" />
-    <ClInclude Include="AI\AITargetList.h" />
     <ClInclude Include="AI\Ideas\Idea.h" />
     <ClInclude Include="AI\Ideas\MoveIdea.h" />
     <ClInclude Include="AI\Ideas\MatchThrottle2Idea.h" />
@@ -210,7 +211,7 @@
     <ClCompile Include="Archetypes\ArchetypeLoader.cpp" />
     <ClCompile Include="AI\TargetManager.cpp" />
     <ClCompile Include="AI\PathfindManager.cpp" />
-    <ClCompile Include="AI\SystemManagerTimerTable.cpp" />
+    <ClCompile Include="AI\DamageTimers.cpp" />
     <ClCompile Include="AI\SystemManagerFormationLeader.cpp" />
     <ClCompile Include="..\..\ThirdParty\IVP\ivp_utility\ivp_vhash.cpp" />
     <ClCompile Include="..\..\ThirdParty\IVP\ivp_utility\ivp_hash.cpp" />

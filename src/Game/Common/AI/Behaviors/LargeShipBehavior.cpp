@@ -6,7 +6,6 @@
 
 #include "LargeShipBehavior.h"
 #include "Common/AISteer.h"
-#include "AI/AITargetList.h"
 #include "Common/SystemManager.h"
 #include "Common/INIReader.h"
 #include "AI/AISteerInternal.h"
@@ -269,7 +268,7 @@ void CLargeShipBehavior::ScanForAvoidance(bool canChangeGoal)
     SystemManager* const sys = m_SysMgr;
     Vector const selfPos = sys->OwnerObject()->GetPosition();
     Vector hostileCentre = {};
-    std::vector<AITarget>& list = GetAITargetList(sys)->BuildAITargetList();
+    std::vector<AITarget>& list = sys->TargetList.Build();
     if (FindHostileCentre(list, hostileCentre) && canChangeGoal)
     {
         ChooseAvoidanceGoal(sys, list, selfPos, hostileCentre);

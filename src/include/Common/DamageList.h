@@ -6,6 +6,8 @@
 
 #include "Common/Exports.h"
 
+#include <list>
+
 // The cause of damage. Causes below DAMAGE_CAUSE_WORLD_END are hits: a burning death fuse and the
 // invincibility of an object block only these.
 //   GUIDED_HIT        a missile hits

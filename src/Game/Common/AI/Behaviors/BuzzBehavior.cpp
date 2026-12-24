@@ -279,7 +279,7 @@ void CBuzzBehavior::MoveAlongHeading()
 
 void CBuzzBehavior::UpdateFaceIdea()
 {
-    if (IsRollDamageTimerActive(m_SysMgr))
+    if (m_SysMgr->DamageReactions.IsActive(DAMAGE_ROLL))
     {
         Vector const worldUp{ 0.0f, 0.0f, 1.0f };
         m_Face.SetUpVector(worldUp);
@@ -322,7 +322,7 @@ int CBuzzBehavior::Update()
     else
         result = FlyStages(self, target, handle);
 
-    if (IsEvadeBreakDamageTimerActive(m_SysMgr))
+    if (m_SysMgr->DamageReactions.IsActive(DAMAGE_EVADE_BREAK))
         result = BEHAVIOR_UPDATE_FINISHED;
 
     m_UpdateResult = result;
@@ -483,7 +483,7 @@ void CBuzzBehavior::StartPassBy()
     m_Face.Commit();
     m_Move.Commit();
 
-    if (IsAfterburnerDamageTimerActive(m_SysMgr))
+    if (m_SysMgr->DamageReactions.IsActive(DAMAGE_AFTERBURNER))
     {
         m_Afterburner.Update(m_DeltaTime);
     }
@@ -639,21 +639,6 @@ Matrix const& CBuzzBehavior::FetchHandleBasis(IObjInspect const* handle)
 Matrix const& CBuzzBehavior::GetOwnerBasis(SystemManager* sysMgr)
 {
     return sysMgr->SelfTarget.Iface->GetTransform().rotation;
-}
-
-bool CBuzzBehavior::IsEvadeBreakDamageTimerActive(SystemManager* sysMgr)
-{
-    return sysMgr->Timers.IsEvadeBreakDamageTimerActive();
-}
-
-bool CBuzzBehavior::IsRollDamageTimerActive(SystemManager* sysMgr)
-{
-    return sysMgr->Timers.IsRollDamageTimerActive();
-}
-
-bool CBuzzBehavior::IsAfterburnerDamageTimerActive(SystemManager* sysMgr)
-{
-    return sysMgr->Timers.IsAfterburnerDamageTimerActive();
 }
 
 double CBuzzBehavior::AngleToTarget(SystemManager* sysMgr, Vector const& candidatePos)

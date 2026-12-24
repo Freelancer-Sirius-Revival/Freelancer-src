@@ -9,7 +9,6 @@
 #include "Common/AISteer.h"
 #include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"
-#include "AI/AITargetList.h"
 #include "Common/SystemManager.h"
 
 #include <cmath>
@@ -235,13 +234,13 @@ int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
     SystemManager* const sys = m_SysMgr;
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
 
-    if (sys->PersonalityData.JobParams.ForceAttackFormation != 0 && m_SysMgr->Timers.IsEvadeBreakDamageTimerActive())
+    if (sys->PersonalityData.JobParams.ForceAttackFormation != 0 && m_SysMgr->DamageReactions.IsActive(DAMAGE_EVADE_BREAK))
     {
         m_Elapsed = m_DodgeTime;
         result = BEHAVIOR_READINESS_SELECT;
     }
 
-    if (sys->Timers.HasMissileReactionTarget())
+    if (sys->TargetList.HasMissileReactionTarget())
     {
         return BEHAVIOR_READINESS_SELECT;
     }
@@ -250,7 +249,7 @@ int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
         return BEHAVIOR_READINESS_NOT_READY;
     }
 
-    IObjInspect* const closest = sys->Timers.FindClosestHostileTarget(sys->PersonalityData.EvadeDodgeParams.EvadeActivateRange);
+    IObjInspect* const closest = sys->TargetList.FindClosestHostileTarget(sys->PersonalityData.EvadeDodgeParams.EvadeActivateRange);
     m_EvadedWatcher.Set(static_cast<IObjRW*>(closest));
 
     if (IsWatching(m_EvadedWatcher))
@@ -297,10 +296,10 @@ void CEvadeBehavior::PostUpdate()
 {
     SystemManager* const sys = m_SysMgr;
     // The ship breaks away without a dodge.
-    if (sys->PersonalityData.JobParams.ForceAttackFormation != 0 && sys->Timers.IsEvadeBreakDamageTimerActive())
+    if (sys->PersonalityData.JobParams.ForceAttackFormation != 0 && sys->DamageReactions.IsActive(DAMAGE_EVADE_BREAK))
         m_Elapsed = m_DodgeTime;
     if (!m_DodgeMore)
-        m_DodgeMore = m_SysMgr->Timers.IsEvadeDodgeMoreDamageTimerActive();
+        m_DodgeMore = m_SysMgr->DamageReactions.IsActive(DAMAGE_EVADE_DODGE_MORE);
 }
 
 // Retail: 0x062c7d60
@@ -320,11 +319,11 @@ int CEvadeBehavior::OnUpdate()
     }
 
     int const oldMode = m_EvadeMode;
-    if (sys->Timers.HasMissileReactionTarget())
+    if (sys->TargetList.HasMissileReactionTarget())
     {
         m_EvadeMode = EVADE_MODE_MISSILE;
     }
-    else if (m_SysMgr->Timers.IsBrakeReverseDamageTimerActive())
+    else if (m_SysMgr->DamageReactions.IsActive(DAMAGE_BRAKE_REVERSE))
     {
         m_EvadeMode = EVADE_MODE_BREAK_REVERSE;
     }
@@ -440,13 +439,13 @@ int CEvadeBehavior::OnUpdate()
 
     case EVADE_MODE_MISSILE:
     {
-        IObjRW* const missile = sys->Timers.GetBestCandidate();
+        IObjRW* const missile = sys->TargetList.GetIncomingMissile();
         DodgeMissileMode mode;
-        if (sys->Timers.IsMissileWithinEvadeBreakTime())
+        if (sys->TargetList.IsMissileWithinEvadeBreakTime())
             mode = DODGE_MISSILE_BREAK;
-        else if (sys->Timers.IsMissileWithinEvadeSlideTime())
+        else if (sys->TargetList.IsMissileWithinEvadeSlideTime())
             mode = DODGE_MISSILE_SLIDE;
-        else if (sys->Timers.IsMissileWithinEvadeAfterburnTime())
+        else if (sys->TargetList.IsMissileWithinEvadeAfterburnTime())
             mode = DODGE_MISSILE_AFTERBURN;
         else
         {
@@ -474,12 +473,12 @@ bool CEvadeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     IObjRW* target;
     if (directiveOp != nullptr)
     {
-        target = sys->Timers.FindVerifiedObject(static_cast<pub::AI::CDirectiveEvadeOp const*>(directiveOp)->ThreatID);
+        target = sys->TargetList.FindVerifiedObject(static_cast<pub::AI::CDirectiveEvadeOp const*>(directiveOp)->ThreatID);
     }
     else
     {
         target = static_cast<IObjRW*>(
-            sys->Timers.FindClosestHostileTarget(sys->PersonalityData.EvadeDodgeParams.EvadeActivateRange));
+            sys->TargetList.FindClosestHostileTarget(sys->PersonalityData.EvadeDodgeParams.EvadeActivateRange));
     }
     m_EvadedWatcher.Set(target);
     m_DirectiveAccepted = true;

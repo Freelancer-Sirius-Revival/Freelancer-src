@@ -9,7 +9,6 @@
 #include "Common/SystemManager.h"
 #include "Common/AISteer.h"
 #include "AISteerInternal.h"
-#include "AITargetList.h"
 #include "Common/PathfindManager.h"
 #include "Common/Object.h"
 #include "Common/IObjDB.h"
@@ -317,7 +316,7 @@ double TargetManager::GetHostilePowerRatio()
     IObjRW* const self = m_Owner->OwnerObject();
     float own = (float)(self->GetToughness());
 
-    std::vector<AITarget>& list = GetAITargetList(m_Owner)->BuildAITargetList();
+    std::vector<AITarget>& list = m_Owner->TargetList.Build();
     for (AITarget& target : list)
     {
         if ((target.GetFlags() & (OBJ_SHIP_MASK | OBJ_MISSION_SATELLITE | OBJ_STATION | OBJ_SATELLITE)) == 0)
@@ -358,7 +357,7 @@ double TargetManager::GetHostilePowerRatio()
 // Retail: 0x062eeb70
 pub::AI::ScanResponse TargetManager::GetScanResponse()
 {
-    GetAITargetList(m_Owner)->ResetAITargetList();
+    m_Owner->TargetList.Reset();
 
     double const ratio = GetHostilePowerRatio();
 
@@ -613,7 +612,7 @@ void TargetManager::UpdateAttackTargetOverride()
 
     bool const useAmbientTier = IsInTargetableZoneTier(sys->SelfTarget.Iface);
 
-    std::vector<AITarget>& targets = GetAITargetList(sys)->BuildAITargetList();
+    std::vector<AITarget>& targets = sys->TargetList.Build();
     float const hostileThreshold = HostileAttitudeLimit(targets, selfPos);
 
     if (IsAggressionAboveThreshold())

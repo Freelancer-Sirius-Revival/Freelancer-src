@@ -347,7 +347,7 @@ int CTrailBehavior::OnUpdate()
     }
 
     SystemManager* const sys = m_SysMgr;
-    if (sys->Timers.IsEvadeBreakDamageTimerActive())
+    if (sys->DamageReactions.IsActive(DAMAGE_EVADE_BREAK))
     {
         m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
@@ -435,7 +435,7 @@ int CTrailBehavior::OnUpdate()
 
     // After damage the ship stays upright.
     m_Face.SetWatchObject(leader);
-    if (sys->Timers.IsRollDamageTimerActive())
+    if (sys->DamageReactions.IsActive(DAMAGE_ROLL))
     {
         Vector up = {0.0f, 0.0f, 1.0f};
         m_Face.SetUpVector(up);
@@ -452,7 +452,7 @@ bool CTrailBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     {
         pub::AI::CDirectiveTrailOp const* const op = static_cast<pub::AI::CDirectiveTrailOp const*>(directiveOp);
         m_TrailDistance = op->TrailDistance;
-        IObjRW* const target = m_SysMgr->Timers.FindVerifiedObject(op->TargetID);
+        IObjRW* const target = m_SysMgr->TargetList.FindVerifiedObject(op->TargetID);
         if (target != nullptr)
         {
             m_DirectiveTarget.Set(target);

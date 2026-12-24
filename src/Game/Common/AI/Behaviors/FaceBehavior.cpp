@@ -12,7 +12,6 @@
 #include "Common/AISteer.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/PubAI.h"
-#include "AI/AITargetList.h"
 
 #include <cstdint>
 #include "AI/AISteerInternal.h"
@@ -114,7 +113,7 @@ BehaviorReadiness CFaceBehavior::EvaluateAutonomousReadiness()
     if (pathfind->GetCachedObstacleID() != 0 && pathfind->HasCachedObstacle())
         return BEHAVIOR_READINESS_NOT_READY;
 
-    IObjInspect* const closest = sys->Timers.FindClosestHostileTarget(sys->PersonalityData.EngineKillParams.EngineKillMaxTargetDistance);
+    IObjInspect* const closest = sys->TargetList.FindClosestHostileTarget(sys->PersonalityData.EngineKillParams.EngineKillMaxTargetDistance);
     m_TargetWatcher.Set(static_cast<IObjRW*>(closest));
 
     IObjRW* const watched = GetWatchedTarget();
@@ -131,7 +130,7 @@ BehaviorReadiness CFaceBehavior::EvaluateAutonomousReadiness()
     if (!(speedSq > ENGINE_KILL_MIN_SPEED * ENGINE_KILL_MIN_SPEED))
         return BEHAVIOR_READINESS_NOT_READY;
 
-    return sys->Timers.IsEngineKillFaceDamageTimerActive()
+    return sys->DamageReactions.IsActive(DAMAGE_ENGINE_KILL_FACE)
         ? BEHAVIOR_READINESS_SELECT : BEHAVIOR_READINESS_WEIGHTED;
 }
 
@@ -406,7 +405,7 @@ bool CFaceBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     {
     case FACE_KIND_OBJECT:
     {
-        IObjRW* const target = m_SysMgr->Timers.FindVerifiedObject(op->TargetID);
+        IObjRW* const target = m_SysMgr->TargetList.FindVerifiedObject(op->TargetID);
         m_TargetWatcher.Set(target);
         if (GetWatchedTarget() == nullptr)
         {

@@ -118,7 +118,7 @@ bool CStrafeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     if (directiveOp != nullptr)
     {
         unsigned const opTarget = static_cast<pub::AI::CDirectiveStrafeOp const*>(directiveOp)->TargetID;
-        if (m_SysMgr->Timers.FindVerifiedObject(opTarget) != nullptr)
+        if (m_SysMgr->TargetList.FindVerifiedObject(opTarget) != nullptr)
         {
             m_DirectiveAccepted = true;
             return true;

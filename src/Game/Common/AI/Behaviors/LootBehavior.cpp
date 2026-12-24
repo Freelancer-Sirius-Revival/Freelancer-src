@@ -224,7 +224,7 @@ bool CLootBehavior::IsLootUnclaimed(IObjRW* loot)
         return true;
 
     ScanList const* list = nullptr;
-    (void)m_SysMgr->Timers.GetOwnScanList(list, OBJ_SHIP_MASK);
+    (void)m_SysMgr->TargetList.GetOwnScanList(list, OBJ_SHIP_MASK);
     if (list == nullptr)
         return false;
 
@@ -269,7 +269,7 @@ bool CLootBehavior::AcquireLootTarget()
     IObjRW* best = nullptr;
     float bestDistance = FLT_MAX;
     ScanList const* list = nullptr;
-    (void)sys->Timers.GetOwnScanList(list, OBJ_LOOT);
+    (void)sys->TargetList.GetOwnScanList(list, OBJ_LOOT);
     if (list == nullptr)
         return false;
 
@@ -371,7 +371,7 @@ int CLootBehavior::OnUpdate()
 bool CLootBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     pub::AI::CDirectiveTractorBeamOp const* const op = static_cast<pub::AI::CDirectiveTractorBeamOp const*>(directiveOp);
-    IObjRW* const found = m_SysMgr->Timers.FindVerifiedObject(op->TargetID);
+    IObjRW* const found = m_SysMgr->TargetList.FindVerifiedObject(op->TargetID);
     m_TargetWatcher.Set(found);
     if (WatchedObject(m_TargetWatcher) != nullptr)
     {

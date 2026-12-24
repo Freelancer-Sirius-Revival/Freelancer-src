@@ -13,7 +13,7 @@
 #include "Common/IObjDB.h"
 #include "Common/Csys.h"
 #include "X86Math/X86Math.h"
-#include "AITargetList.h"
+#include "Common/SystemManager.h"
 
 #include "Common/CmnMisc.h"
 #include "Common/NewCharDB.h"
@@ -48,24 +48,24 @@ namespace
     constexpr float SELECTED_BEHAVIOR_WEIGHT = 1.0f;
 
     // All queries of one update share the same target list.
-    struct TimerTableKeepCacheScope
+    struct SharedTargetListScope
     {
-        explicit TimerTableKeepCacheScope(SystemManagerTimerTable* table)
-            : Table(table)
+        explicit SharedTargetListScope(AITargetList& targetList)
+            : TargetList(targetList)
         {
-            Table->SetKeepCache(1);
+            TargetList.SetKeepCache(true);
         }
 
         // Retail: 0x062d3410
-        ~TimerTableKeepCacheScope()
+        ~SharedTargetListScope()
         {
-            Table->SetKeepCache(0);
+            TargetList.SetKeepCache(false);
         }
 
-        TimerTableKeepCacheScope(TimerTableKeepCacheScope const&) = delete;
-        TimerTableKeepCacheScope& operator=(TimerTableKeepCacheScope const&) = delete;
+        SharedTargetListScope(SharedTargetListScope const&) = delete;
+        SharedTargetListScope& operator=(SharedTargetListScope const&) = delete;
 
-        SystemManagerTimerTable* Table;
+        AITargetList& TargetList;
     };
 } // namespace
 
@@ -256,7 +256,7 @@ bool IBehaviorManager::GetCameraLevelStatus()
 // Retail: 0x062d4a30
 float IBehaviorManager::GetClosestTrailingShip() const
 {
-    return GetAITargetList(m_Sys)->GetClosestTrailingShipDistance();
+    return m_Sys->TargetList.GetClosestTrailingShipDistance();
 }
 
 // Retail: 0x062d3e70
@@ -801,7 +801,7 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
     if (m_OwnerWatcher.Target() == nullptr)
         return;
 
-    TimerTableKeepCacheScope const keepCacheScope(&m_Sys->Timers);
+    SharedTargetListScope const sharedTargetList(m_Sys->TargetList);
 
     UpdateNotificationQueue(dt);
 
@@ -870,9 +870,9 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
     // A threat interrupts even a busy behavior, but not a forced directive.
     if (!forcedOrder)
     {
-        if (m_Sys->Timers.IsEngineKillFaceDamageTimerActive() && m_CurrentBehaviorIndex != BEHAVIOR_FACE)
+        if (m_Sys->DamageReactions.IsActive(DAMAGE_ENGINE_KILL_FACE) && m_CurrentBehaviorIndex != BEHAVIOR_FACE)
             reevaluate = true;
-        if (m_Sys->Timers.HasMissileReactionTarget() && m_CurrentBehaviorIndex != BEHAVIOR_EVADE)
+        if (m_Sys->TargetList.HasMissileReactionTarget() && m_CurrentBehaviorIndex != BEHAVIOR_EVADE)
             reevaluate = true;
     }
 
@@ -1342,7 +1342,7 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
     {
     case BehaviorManagerEvent::EVENT_DAMAGE_TAKEN:
         if (data != nullptr)
-            m_Sys->Timers.OnDamageTaken(*static_cast<BehaviorDamageEvent const*>(data));
+            m_Sys->DamageReactions.OnDamageTaken(*static_cast<BehaviorDamageEvent const*>(data));
         return;
 
     case BehaviorManagerEvent::EVENT_MUNITION_HIT:
@@ -1449,7 +1449,7 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
 
     case BehaviorManagerEvent::EVENT_MISSILE_LAUNCHED:
         if (data != nullptr)
-            m_Sys->Timers.OnMissileLaunched(*static_cast<BehaviorMissileLaunchedEvent const*>(data));
+            m_Sys->TargetList.OnMissileLaunched(*static_cast<BehaviorMissileLaunchedEvent const*>(data));
         return;
 
     case BehaviorManagerEvent::EVENT_OBJECT_DYING:

@@ -149,7 +149,7 @@ void FormationLeaderState::Update(float dt)
             m_BreakingFormation = 0;
     }
 
-    if (sys->Timers.GetTimers()[SystemManagerTimerTable::TIMER_BREAK_FORMATION_DAMAGE].Active != 0 &&
+    if (sys->DamageReactions.IsActive(DAMAGE_BREAK_FORMATION) &&
         active != 0 &&
         sys->FormationLeaders.m_LeaderSuppressed == 0)
     {
@@ -157,25 +157,22 @@ void FormationLeaderState::Update(float dt)
             m_BreakingFormation = 1;
     }
 
-    float const impactTime = sys->Timers.GetMinMissileImpactTime();
+    float const impactTime = sys->TargetList.GetMinMissileImpactTime();
     if (impactTime > 0.0f)
     {
-        float const threshold = sys->Timers.GetOwner()->PersonalityData.FormationParams.BreakFormationMissileReactionTime;
-        if (impactTime <= threshold && active != 0 && sys->FormationLeaders.m_LeaderSuppressed == 0)
+        if (impactTime <= formation.BreakFormationMissileReactionTime && active != 0 && sys->FormationLeaders.m_LeaderSuppressed == 0)
         {
             if (IsWatcherLive(sys->FormationLeaders.m_FormationLeaderWatcher))
                 m_BreakingFormation = 1;
         }
     }
 
-    if (sys->Timers.GetTimers()[SystemManagerTimerTable::TIMER_BREAK_APART_FORMATION_DAMAGE].Active == 0)
+    if (!sys->DamageReactions.IsActive(DAMAGE_BREAK_APART_FORMATION))
     {
         bool breakApart = false;
         if (impactTime > 0.0f)
         {
-            float const threshold =
-                sys->Timers.GetOwner()->PersonalityData.FormationParams.BreakApartFormationMissileReactionTime;
-            breakApart = impactTime <= threshold;
+            breakApart = impactTime <= formation.BreakApartFormationMissileReactionTime;
         }
 
         if (!breakApart)

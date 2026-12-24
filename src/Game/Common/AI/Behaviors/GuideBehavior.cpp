@@ -134,7 +134,7 @@ bool CGuideBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_GotoOp = op->GotoParams;
     m_FollowOp = op->FollowParams;
     bool result = true;
-    IObjRW* const gotoTarget = m_SysMgr->Timers.FindVerifiedObject((unsigned)m_GotoOp.TargetID);
+    IObjRW* const gotoTarget = m_SysMgr->TargetList.FindVerifiedObject((unsigned)m_GotoOp.TargetID);
     m_DestinationWatcher.Set(gotoTarget);
     m_SampleInterval = op->SampleInterval;
     m_CourseAngleThreshold = op->CourseAngleThreshold;
@@ -142,7 +142,7 @@ bool CGuideBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_ProgressLowThreshold = op->ProgressLowThreshold;
     if (op->GotoParams.TetherObjectID != 0)
     {
-        IObjRW* const escort = m_SysMgr->Timers.FindVerifiedObject(op->GotoParams.TetherObjectID);
+        IObjRW* const escort = m_SysMgr->TargetList.FindVerifiedObject(op->GotoParams.TetherObjectID);
         m_EscortWatcher.Set(escort);
         if (WatchedObject(m_EscortWatcher) != nullptr)
         {

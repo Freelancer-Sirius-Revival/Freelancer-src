@@ -10,7 +10,6 @@
 #include "Common/CmnMisc.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/PathfindManager.h"
-#include "AITargetList.h"
 #include "Common/Object.h"
 #include "Common/Equip.h"
 #include "Common/IObjDB.h"

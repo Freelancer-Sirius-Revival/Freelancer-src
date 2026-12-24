@@ -89,9 +89,6 @@ private:
     // Turns and flies to the target.
     void AcquireLockEffects();
 
-    static bool IsEvadeBreakDamageTimerActive(SystemManager* sysMgr);
-    static bool IsRollDamageTimerActive(SystemManager* sysMgr);
-    static bool IsAfterburnerDamageTimerActive(SystemManager* sysMgr);
 
     static Matrix const& FetchHandleBasis(IObjInspect const* handle);
     static Matrix const& GetOwnerBasis(SystemManager* sysMgr);

@@ -531,7 +531,7 @@ EvaluateResult CDockBehavior::EvaluateDockTarget()
         candidate->GetBase(base);
         if (base == 0)
             return EVAL_UNAVAILABLE;
-        if (m_SysMgr->Timers.FindObjectDockingAtBase(candidate) == nullptr)
+        if (m_SysMgr->TargetList.FindObjectDockingAtBase(candidate) == nullptr)
             return EVAL_UNAVAILABLE;
     }
 
@@ -1230,11 +1230,10 @@ double const CDockBehavior::DOCK_POINT_RADIUS_SCALE = 0.6;
 // Retail: 0x062c3370
 bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
-    SystemManagerTimerTable* const objDB = &m_SysMgr->Timers;
     m_DockOp = *static_cast<pub::AI::CDirectiveDockOp const*>(directiveOp);
     m_DockState = DOCK_STATE_IDLE;
     m_TargetType = 0;
-    IObjRW* const dock = objDB->FindVerifiedObject(m_DockOp.DockObjectID);
+    IObjRW* const dock = m_SysMgr->TargetList.FindVerifiedObject(m_DockOp.DockObjectID);
     m_TargetWatcher.Set(dock);
     IObjRW* const watched = WatchedObject(m_TargetWatcher);
     if (watched == nullptr)
@@ -1245,13 +1244,13 @@ bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     }
 
     // The object that ships dock with at this base replaces it.
-    IObjRW* const docking = objDB->FindObjectDockingAtBase(watched);
+    IObjRW* const docking = m_SysMgr->TargetList.FindObjectDockingAtBase(watched);
     if (docking != nullptr)
         m_TargetWatcher.Set(docking);
 
     m_TargetType = GetObjectTypeOrZero(
         WatchedObject(m_TargetWatcher));
-    m_LaneNextRing = objDB->FindVerifiedObject(m_DockOp.NextRingID);
+    m_LaneNextRing = m_SysMgr->TargetList.FindVerifiedObject(m_DockOp.NextRingID);
     m_HasAssignedPort = m_DockOp.DockPortSet;
     m_DockPointRadius = NO_DOCK_POINT_RADIUS;
     if (m_DockOp.DockPortSet != 0)
@@ -1264,7 +1263,7 @@ bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         m_TerminalType = TERM_NONE;
     }
 
-    IObjRW* const prox = objDB->FindVerifiedObject((unsigned)m_DockOp.TetherObjectID);
+    IObjRW* const prox = m_SysMgr->TargetList.FindVerifiedObject((unsigned)m_DockOp.TetherObjectID);
     m_ProxWatcher.Init(m_SysMgr, prox, m_DockOp.TetherNearRange, m_DockOp.TetherFarRange,
                        m_DockOp.TetherCruiseRatio);
     m_DisengageRequested = false;

@@ -186,7 +186,7 @@ Read by `LoadGunBlock`, `LoadMineBlock` and `LoadMissileBlock`.
 
 `LoadDamageReactionBlock` and `LoadMissileReactionBlock` read the first two sections, `LoadPilotPersonalities` reads `[CountermeasureBlock]`.
 
-Each `_percent` key of `[DamageReactionBlock]` and `[FormationBlock]` is a threshold on the ship's damage level, as a fraction of maximum shield plus maximum hull: the level adds the weapon damage the ship takes (guns, missiles, torpedoes, cruise disruptors, mines, explosions) and drops by half of maximum shield plus hull per second. A reaction stays active for its `_time` key's seconds, or 1 s without one, after the level exceeds the threshold ([`RefreshTimerThresholdsFromPersonality`](../../src/Game/Common/AI/SystemManagerTimerTable.cpp)).
+Each `_percent` key of `[DamageReactionBlock]` and `[FormationBlock]` is a threshold on the ship's damage level, as a fraction of maximum shield plus maximum hull: the level adds the weapon damage the ship takes (guns, missiles, torpedoes, cruise disruptors, mines, explosions) and drops by half of maximum shield plus hull per second. A reaction stays active for its `_time` key's seconds, or 1 s without one, after the level exceeds the threshold ([`DamageTimers::ReadPersonality`](../../src/Game/Common/AI/DamageTimers.cpp)).
 
 | Section | Key | Type | Default | Meaning |
 |---|---|---|---|---|

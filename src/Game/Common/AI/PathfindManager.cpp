@@ -387,7 +387,7 @@ bool PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** out
     SystemManager* const sys = m_Owner->GetSys();
     *outDirection = {0.0f, 0.0f, 0.0f};
     IObjInspect* const obstacle =
-        sys->Timers.FindClosestObstacleToAvoid(excludeID, (unsigned)m_NudgeObstacleTypeMask);
+        sys->TargetList.FindClosestObstacleToAvoid(excludeID, (unsigned)m_NudgeObstacleTypeMask);
     if (obstacle != nullptr)
     {
         Vector direction;
@@ -906,7 +906,7 @@ IObjRW* PathfindManager::FindDeflectionObstacle(Vector const& ship, Vector const
                                                 Capsule& bestCapsule)
 {
     ScanList const* solars = nullptr;
-    m_Owner->GetSys()->Timers.GetOwnScanList(solars, OBSTACLE_SOLAR_TYPE_MASK);
+    m_Owner->GetSys()->TargetList.GetOwnScanList(solars, OBSTACLE_SOLAR_TYPE_MASK);
     if (solars == nullptr)
         return nullptr;
 

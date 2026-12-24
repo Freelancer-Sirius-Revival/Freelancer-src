@@ -8,7 +8,6 @@
 #include "Common/AISteer.h"
 #include "Common/CmnMisc.h"
 #include "Common/IObjInspectImpl.h"
-#include "AITargetList.h"
 #include "Common/Object.h"
 #include "Common/ELauncher.h"
 #include "AISteerInternal.h"
@@ -311,7 +310,7 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
         float bestDistSq = FLT_MAX;
         IObjInspect* bestIface = nullptr;
 
-        std::vector<AITarget>& list = GetAITargetList(sys)->BuildAITargetList();
+        std::vector<AITarget>& list = sys->TargetList.Build();
         for (AITarget& target : list)
         {
             if (!sys->Targeting.MatchesAttackOrder(&target))
