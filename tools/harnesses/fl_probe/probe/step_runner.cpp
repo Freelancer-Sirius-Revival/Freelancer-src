@@ -172,7 +172,7 @@ const char* StepActionName(StepAction action) {
 std::string g_OverlayStopText;
 std::string g_OverlayWaitStateText;
 
-// Times a step of order `order` was entered again through wait_control's retry_from.
+// Times a wait of order `order` went back to its retry_from step.
 std::map<int, int> g_StepRetryCounts;
 
 // Resets the per-step state and marks the step that starts now in the trace.
@@ -190,6 +190,41 @@ void BeginCurrentStep() {
                        ",\"action\":\"" + StepActionName(step.action) + "\"");
     }
 }
+
+namespace {
+
+// The text of type_text with the positions of the mission for `{objective}` and `{destination}`.
+std::string WithMissionPositions(std::string text) {
+    const auto replace = [&text](const std::string& placeholder, const float position[3]) {
+        const size_t at = text.find(placeholder);
+        if (at != std::string::npos) {
+            text.replace(at, placeholder.size(), PositionText(position));
+        }
+    };
+    replace("{objective}", g_ObjectivePosition);
+    replace("{destination}", g_DestinationPosition);
+    return text;
+}
+
+// True when the missed wait goes back to its retry_from step; counts the retry.
+bool CountRetry(const ProbeStep& step) {
+    if (step.retryFrom < 0 || g_StepRetryCounts[step.order] >= step.retries) {
+        return false;
+    }
+    ++g_StepRetryCounts[step.order];
+    return true;
+}
+
+void GoToRetryStep(const ProbeStep& step) {
+    for (size_t i = 0; i < g_Config.steps.size(); ++i) {
+        if (g_Config.steps[i].order == step.retryFrom) {
+            g_StepIndex = i;
+        }
+    }
+    BeginCurrentStep();
+}
+
+}  // namespace
 
 void AdvanceScenarioPreSwap(void* pipeline) {
     if (!g_Config.valid) {
@@ -478,10 +513,11 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                 g_StepFrames = 0;
                 g_StepSceneFrames = 0;
             }
+            const std::string stepText = WithMissionPositions(step.text);
             const int posted = g_StepSubPhase;
-            if (posted < static_cast<int>(step.text.size())) {
+            if (posted < static_cast<int>(stepText.size())) {
                 if (g_StepFrames >= posted * step.charFrames) {
-                    PostTypedCharacter(static_cast<unsigned char>(step.text[static_cast<size_t>(posted)]));
+                    PostTypedCharacter(static_cast<unsigned char>(stepText[static_cast<size_t>(posted)]));
                     ++g_StepSubPhase;
                 }
                 return;
@@ -492,7 +528,7 @@ void AdvanceScenarioPreSwap(void* pipeline) {
             char msg[320];
             std::snprintf(msg, sizeof(msg),
                           "\"event\":\"type_text\",\"step\":%d,\"text\":\"%s\",\"chars\":%d,\"frame\":%d",
-                          step.order, JsonEscape(step.text).c_str(), posted, g_TotalFrames);
+                          step.order, JsonEscape(stepText).c_str(), posted, g_TotalFrames);
             WriteLogLine(msg);
             ++g_StepIndex;
             BeginCurrentStep();
@@ -530,6 +566,27 @@ void AdvanceScenarioPreSwap(void* pipeline) {
         }
 
         if (step.action == StepAction::MouseClick) {
+            // character = <name ids>: waits until the person of the room can be clicked.
+            const std::string characterName = StepValue(step, "character");
+            int characterX = 0;
+            int characterY = 0;
+            if (!g_StepPhaseInitialized && !characterName.empty()) {
+                if (!g_StepTimerStarted) {
+                    g_StepTimerStarted = true;
+                    g_StepStartMs = now;
+                }
+                const unsigned int nameIds = std::strtoul(characterName.c_str(), nullptr, 0);
+                if (AnimationBusy(g_Animation) || g_TotalFrames - g_AnimationBusyFrame < kAnimationQuietFrames ||
+                    !FindCharacterPoint(nameIds, characterX, characterY)) {
+                    const double waitedSec = static_cast<double>(now - g_StepStartMs) / 1000.0;
+                    if (waitedSec < ControlTimeout(step)) {
+                        return;
+                    }
+                    LogControlNotFound(step, waitedSec, 0);
+                    StopScenarioOnFailure(step, "character_not_found");
+                    return;
+                }
+            }
             if (!g_StepPhaseInitialized) {
                 g_StepPhaseInitialized = true;
                 g_StepTimerStarted = true;
@@ -543,6 +600,9 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                     // match is repeated after a pause (sub-phases 12 and 11) until the step's
                     // time limit.
                     StartLookupAttempt(step, true);
+                } else if (!characterName.empty()) {
+                    SetVirtualMousePosition(characterX, characterY, true);
+                    g_StepSubPhase = 0;
                 } else if (step.hasTo) {
                     int px = g_VirtMouseX;
                     int py = g_VirtMouseY;
@@ -760,14 +820,21 @@ void AdvanceScenarioPreSwap(void* pipeline) {
             // A timeout fails the run (wait_event_timeout); with on_failure = quit the scenario
             // ends here, otherwise the remaining steps still run. With on_timeout = continue it
             // ends the step (wait_event_elapsed).
+            // With retry_from the scenario first goes back to that step (wait_event_missed).
+            const bool retrying = !reached && CountRetry(step);
             char msg[320];
             std::snprintf(msg, sizeof(msg),
                           "\"event\":\"%s\",\"step\":%d,\"wait_for\":\"%s\",\"count\":%d,\"seen\":%d,\"since_step\":%s,\"waited_s\":%.3f,\"frame\":%d",
-                          reached ? "wait_event_done" : step.timeoutContinues ? "wait_event_elapsed" : "wait_event_timeout",
+                          reached ? "wait_event_done" : retrying ? "wait_event_missed"
+                          : step.timeoutContinues ? "wait_event_elapsed" : "wait_event_timeout",
                           step.order,
                           JsonEscape(step.eventName).c_str(), step.eventCount, seen, sinceStep ? "true" : "false",
                           waitedSec, g_TotalFrames);
             WriteLogLine(msg);
+            if (retrying) {
+                GoToRetryStep(step);
+                continue;
+            }
             if (!reached && !step.timeoutContinues && g_Config.quitOnFailure) {
                 StopScenarioOnFailure(step, "wait_event_timeout");
                 return;
@@ -801,9 +868,10 @@ void AdvanceScenarioPreSwap(void* pipeline) {
             double distance = -1.0;
             double moved = -1.0;
             if (haveShip && step.hasNear) {
-                const double dx = pos[0] - step.nearPoint[0];
-                const double dy = pos[1] - step.nearPoint[1];
-                const double dz = pos[2] - step.nearPoint[2];
+                const float* marker = step.nearMarker;
+                const double dx = pos[0] - (marker != nullptr ? marker[0] : step.nearPoint[0]);
+                const double dy = pos[1] - (marker != nullptr ? marker[1] : step.nearPoint[1]);
+                const double dz = pos[2] - (marker != nullptr ? marker[2] : step.nearPoint[2]);
                 distance = std::sqrt(dx * dx + dy * dy + dz * dz);
             }
             if (haveShip && g_StepHasStartPos) {
@@ -979,11 +1047,7 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                 return;
             }
             // A miss that goes back to retry_from is logged as wait_control_missed.
-            const bool retrying =
-                !done && step.retryFrom >= 0 && g_StepRetryCounts[step.order] < step.retries;
-            if (retrying) {
-                ++g_StepRetryCounts[step.order];
-            }
+            const bool retrying = !done && CountRetry(step);
             char msg[560];
             std::snprintf(msg, sizeof(msg),
                           "\"event\":\"%s\",\"step\":%d,\"state\":\"%s\",\"control\":\"%s\",\"control_parent\":\"%s\","
@@ -995,12 +1059,7 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                           frameMs, maxFrameMs, g_Lookup.attempt, g_StepRetryCounts[step.order], g_TotalFrames);
             WriteLogLine(msg);
             if (retrying) {
-                for (size_t i = 0; i < g_Config.steps.size(); ++i) {
-                    if (g_Config.steps[i].order == step.retryFrom) {
-                        g_StepIndex = i;
-                    }
-                }
-                BeginCurrentStep();
+                GoToRetryStep(step);
                 continue;
             }
             if (!done && g_Config.quitOnFailure) {

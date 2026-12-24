@@ -707,7 +707,9 @@ void TickClientState() {
         InjectSingleKey(VK_ESCAPE, false);
         g_SkipKeyDown = false;
     }
-    if (g_Config.skipAnimations && g_Animation.skippable != nullptr && !g_SkipKeyDown) {
+    // A NeuroNet screen over a sequence (the offer of a bar character) takes Escape as its Cancel.
+    const bool nnScreen = g_GameState.nnScreenUp != nullptr && *g_GameState.nnScreenUp;
+    if (g_Config.skipAnimations && g_Animation.skippable != nullptr && !g_SkipKeyDown && !nnScreen) {
         if (g_Animation.skippable != g_SkipTarget) {
             g_SkipTarget = g_Animation.skippable;
             g_SkipPresses = 0;

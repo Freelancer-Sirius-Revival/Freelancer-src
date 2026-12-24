@@ -231,6 +231,8 @@ void ApplyProbeSetting(ProbeConfig& cfg, const std::string& key, const std::stri
         cfg.trace = ParseBool(val, false);
     } else if (key == "local_packet_trace") {
         cfg.localPacketTrace = ParseBool(val, false);
+    } else if (key == "local_packet_events") {
+        cfg.localPacketEvents = SplitCommaList(ToLower(val));
     } else if (key == "audio_focus_test") {
         cfg.audioFocusTest = ParseBool(val, false);
     } else if (key == "lane_trace") {
@@ -713,6 +715,12 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
                 curStep->speedAbove = std::atof(val.c_str());
             } else if (key == "moved") {
                 curStep->moved = std::atof(val.c_str());
+            } else if (key == "near" && std::sscanf(val.c_str(), "objective , %lf", &curStep->nearPoint[3]) == 1) {
+                curStep->hasNear = true;
+                curStep->nearMarker = g_ObjectivePosition;
+            } else if (key == "near" && std::sscanf(val.c_str(), "destination , %lf", &curStep->nearPoint[3]) == 1) {
+                curStep->hasNear = true;
+                curStep->nearMarker = g_DestinationPosition;
             } else if (key == "near") {
                 double p[4] = {};
                 if (std::sscanf(val.c_str(), "%lf , %lf , %lf , %lf", &p[0], &p[1], &p[2], &p[3]) == 4) {

@@ -870,8 +870,31 @@ const PacketClass& ClassOfVptr(uintptr_t vptr) {
     return entry;
 }
 
+// The log event of a packet that local_packet_events names: the members of its `Wire` struct are
+// fields of the event itself. All text is lower case, like the keys of [expect].
+void LogLocalPacketEvent(const char* direction, const std::string& className, const std::string& fields) {
+    for (const std::string& name : g_Config.localPacketEvents) {
+        if (ToLower(className).find(name) == std::string::npos) {
+            continue;
+        }
+        const std::string wire = "{\"Wire\":{";
+        std::string members = "\"fields\":" + (fields.empty() ? "null" : fields);
+        if (fields.compare(0, wire.size(), wire) == 0) {
+            members = fields.substr(wire.size(), fields.size() - wire.size() - 2);
+        }
+        // `kind` last: a member may have the same name, and a reader takes the last one.
+        WriteLogLine("\"event\":\"local_packet\",\"frame\":" + std::to_string(g_TotalFrames) +
+                     (members.empty() ? "" : "," + ToLower(members)) + ",\"dir\":\"" + direction +
+                     "\",\"kind\":\"" + JsonEscape(name) + "\"");
+        CountGameEvent("local_packet." + name);
+        return;
+    }
+}
+
 void TraceLocalPacket(const char* direction, const void* packet) {
     std::string body = std::string("\"event\":\"local_packet\",\"dir\":\"") + direction + "\"";
+    std::string className;
+    std::string fields;
     AcquireSRWLockExclusive(&g_LocalPacketLock);
     uintptr_t vptr = 0;
     unsigned int packetId = 0;
@@ -883,19 +906,23 @@ void TraceLocalPacket(const char* direction, const void* packet) {
         char text[64];
         std::snprintf(text, sizeof(text), ",\"ch\":%u,\"op\":%u", packetId >> 16, packetId & 0xFFFFu);
         body += text;
+        className = cls.name;
         body += ",\"type\":\"" + JsonEscape(cls.name) + "\"";
         if (cls.plan != nullptr && cls.plan->size != 0) {
             std::vector<unsigned char> data(cls.plan->size);
             if (CopyGuarded(packet, data.data(), data.size())) {
-                body += ",\"fields\":";
-                AppendStruct(body, *cls.plan, data.data(), 0);
+                AppendStruct(fields, *cls.plan, data.data(), 0);
+                body += ",\"fields\":" + fields;
             } else {
                 body += ",\"fields\":\"unreadable\"";
             }
         }
     }
     ReleaseSRWLockExclusive(&g_LocalPacketLock);
-    AppendTraceLine(body);
+    if (g_Config.localPacketTrace) {
+        AppendTraceLine(body);
+    }
+    LogLocalPacketEvent(direction, className, fields);
 }
 
 void __fastcall HookPushToServer(void* self, void* unused, void* packet) {
@@ -984,7 +1011,7 @@ bool SlotHolds(void* object, int slot, void* function) {
 }  // namespace
 
 void InstallLocalPacketHooks() {
-    if (!g_Config.localPacketTrace) {
+    if (!g_Config.localPacketTrace && g_Config.localPacketEvents.empty()) {
         return;
     }
     const HMODULE mod = GetModuleHandleA("rpclocal.dll");

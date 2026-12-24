@@ -475,6 +475,8 @@ struct ProbeStep {
     double speedBelow = -1.0;
     double speedAbove = -1.0;
     bool hasNear = false;
+    // near = objective, radius or destination, radius: the point moves with the mission's objectives.
+    const float* nearMarker = nullptr;
     double nearPoint[4] = {};
     double moved = -1.0;
     // effects = <type> >= <n>, ...: at least n live effects of the type (a name, EFT_ prefix
@@ -546,6 +548,9 @@ struct ProbeConfig {
     // local_packet_trace = true: a `local_packet` trace line for every packet that crosses
     // rpclocal.dll (local_packets.cpp); written to the trace file also without trace = true.
     bool localPacketTrace = false;
+    // local_packet_events = <text>, ...: a `local_packet` log event for every packet whose class
+    // name contains one of the texts, case ignored.
+    std::vector<std::string> localPacketEvents;
     bool channelTrace = false;
     // joint_dump: once in space, dump the joint blocks of every .cmp file (joint_probe.cpp).
     bool jointDump = false;
@@ -662,8 +667,9 @@ struct ProbeConfig {
         std::string object;
     };
     std::vector<WatchObject> watchObjects;
-    // group_feeling = <label>, <group>, <group> (repeatable; needs trace): the feeling of the first
-    // reputation group towards the second, logged when the player first enters a base or space.
+    // group_feeling = <label>, <group> or player, <group> (repeatable; needs trace): the feeling of the first
+    // reputation group towards the second, logged when the player first enters a base or space, or the
+    // player's reputation with the group, logged at every change.
     struct GroupFeeling {
         std::string label;
         std::string from;
@@ -960,6 +966,10 @@ struct NpcCreation {
 extern std::vector<NpcCreation> g_NpcCreations;
 void CountGameEvent(const std::string& name);
 int GetGameEventCount(const std::string& name);
+// The first and the last position in the objectives of the player's mission (mission_objectives).
+extern float g_ObjectivePosition[3];
+extern float g_DestinationPosition[3];
+std::string PositionText(const float position[3]);
 bool ReadDwordsGuarded(const void* src, unsigned int* out, int count);
 
 // scene_markers.cpp
@@ -1310,6 +1320,7 @@ void LogControlNotFound(const ProbeStep& step, double waitedSec, int attempts);
 
 enum class LookupStart { CheckPoint, Sweeping, Absent, Unsettled };
 LookupStart BeginControlLookup(const ProbeStep& step, bool first);
+bool FindCharacterPoint(unsigned int nameIds, int& x, int& y);
 
 enum class LookupResult { Point, Sweeping, NotFound };
 LookupResult ContinueControlLookup(const ProbeStep& step);

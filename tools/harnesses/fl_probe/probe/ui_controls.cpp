@@ -790,6 +790,88 @@ void LogControlNotFound(const ProbeStep& step, double waitedSec, int attempts) {
     WriteLogLine(msg);
 }
 
+// The screen point of the person with these name ids in the room: the middle of the CHotspot
+// (s_Hotspots in Hotspot.cpp) whose owner is that CCharacterObject. False while the person is not
+// in the room or takes no clicks.
+bool FindCharacterPoint(unsigned int nameIds, int& x, int& y) {
+    struct Access {
+        const uint8_t* hotspots = nullptr;
+        long owner = -1;
+        long enabled = -1;
+        long rect = -1;
+        long names = -1;
+    };
+    static const Access access = [] {
+        Access a;
+        HMODULE exe = GetModuleHandleA(nullptr);
+        a.hotspots = reinterpret_cast<const uint8_t*>(ResolvePdbGlobalAddress(exe, "s_Hotspots"));
+        HANDLE symHandle = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F1F1F5F));
+        if (SymInitialize(symHandle, GetExeDir().c_str(), FALSE)) {
+            char path[MAX_PATH] = {};
+            GetModuleFileNameA(exe, path, MAX_PATH);
+            MODULEINFO info = {};
+            K32GetModuleInformation(GetCurrentProcess(), exe, &info, sizeof(info));
+            const DWORD64 base = SymLoadModuleEx(symHandle, nullptr, path, nullptr,
+                                                 static_cast<DWORD64>(reinterpret_cast<uintptr_t>(exe)),
+                                                 info.SizeOfImage, nullptr, 0);
+            std::vector<char> symBuffer(sizeof(SYMBOL_INFO) + 256);
+            auto* sym = reinterpret_cast<SYMBOL_INFO*>(symBuffer.data());
+            auto member = [&](const char* type, const wchar_t* name) {
+                sym->SizeOfStruct = sizeof(SYMBOL_INFO);
+                sym->MaxNameLen = 255;
+                return SymGetTypeFromName(symHandle, base, type, sym)
+                           ? PdbMemberOffset(symHandle, base, sym->TypeIndex, name, 0)
+                           : -1;
+            };
+            a.owner = member("CHotspot", L"Owner");
+            a.enabled = member("CHotspot", L"Enabled");
+            a.rect = member("CHotspot", L"ScreenRect");
+            const long props = member("CCharacterObject", L"m_Props");
+            const long names = member("CharacterProperties", L"NameIDs");
+            a.names = props >= 0 && names >= 0 ? props + names : -1;
+            SymUnloadModule64(symHandle, base);
+            SymCleanup(symHandle);
+        }
+        WriteLogLine(std::string("\"event\":\"character_access\",\"ok\":") +
+                     (a.hotspots != nullptr && a.owner >= 0 && a.enabled >= 0 && a.rect >= 0 && a.names >= 0
+                          ? "true" : "false"));
+        return a;
+    }();
+    if (access.hotspots == nullptr || access.owner < 0 || access.enabled < 0 || access.rect < 0 || access.names < 0) {
+        return false;
+    }
+    unsigned int head = 0;
+    unsigned int node = 0;
+    if (!ReadDwordsGuarded(access.hotspots + kListProxyWords * sizeof(void*), &head, 1) ||
+        !ReadDwordsGuarded(reinterpret_cast<const void*>(static_cast<uintptr_t>(head)), &node, 1)) {
+        return false;
+    }
+    for (int i = 0; i < 256 && node != head; ++i) {
+        unsigned int links[3] = {};
+        unsigned int owner = 0;
+        unsigned int enabled = 0;
+        unsigned int names = 0;
+        unsigned int rect[4] = {};  // left, top, width, height
+        if (!ReadDwordsGuarded(reinterpret_cast<const void*>(static_cast<uintptr_t>(node)), links, 3)) {
+            return false;
+        }
+        const auto* hotspot = reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(links[2]));
+        if (ReadDwordsGuarded(hotspot + access.owner, &owner, 1) &&
+            ReadDwordsGuarded(hotspot + access.enabled, &enabled, 1) &&
+            ReadDwordsGuarded(hotspot + access.rect, rect, 4) &&
+            ReadDwordsGuarded(reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(owner)) + access.names, &names, 1) &&
+            names == nameIds && (enabled & 0xFFu) != 0 && static_cast<int>(rect[2]) > 0 &&
+            static_cast<int>(rect[3]) > 0) {
+            x = static_cast<int>(rect[0]) + static_cast<int>(rect[2]) / 2;
+            y = static_cast<int>(rect[1]) + static_cast<int>(rect[3]) / 2;
+            UpdateClientDimensionsFromWindow();
+            return x >= 0 && y >= 0 && x < g_ClientWidth && y < g_ClientHeight;
+        }
+        node = links[0];
+    }
+    return false;
+}
+
 LookupStart BeginControlLookup(const ProbeStep& step, bool first) {
     const ControlLookup previous = g_Lookup;
     g_Lookup = ControlLookup();

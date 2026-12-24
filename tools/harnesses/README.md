@@ -63,7 +63,7 @@ Each scenario lists its tiers in `[probe] tier`. `pass <name> [<name> ...]` runs
 | `quick` | `quick_space` | after any change not listed below: interface, texts, settings keys, comments, tools, documents with code moves |
 | `smoke` | quick + `crash_goods`, `regress_trade`, `s302_gotovec`, `decompext_bad_lines`, `mp_session` | changes that touch several areas, before asking for `full` |
 | `crash` | quick + `crash_*` with a tier (`crash_data_li01` has the Li01 data errors whose single files have no tier) | guards and data loading |
-| `missions` | quick + `regress_*`, `s302_*`, `pop_sphere_system`, `rm_vignette_zones`, `rm_job_board` | mission scripts and Content |
+| `missions` | quick + `regress_*`, `s302_*`, `pop_sphere_system`, `rm_vignette_zones`, `rm_job_board`, `rm_save_load`, `bar_*` | mission scripts and Content |
 | `settings` | quick + `decompext_*`, `space_light_count_4`, `options_timing`, `plugin_*`, `console_*` | the `decomp_extended.ini` loader |
 | `mp` | quick + `mp_*` and `decompext_mp*` with the tier | server and network code |
 | `full` | every scenario of the areas and of `engine`, and `space_light_count` | before a merge commit of a wave; after changes to packet handling, physics, save files or startup order |
@@ -80,7 +80,7 @@ Times of one run of `pass full`, without the waits for locks. `smoke` has the ti
 | `quick` | 1 | 18 s |
 | `smoke` | 6 | about 95 s |
 | `crash` | 13 | 72 s |
-| `missions` | 16 | 106 s |
+| `missions` | 23 | about 155 s |
 | `settings` | 18 | about 230 s |
 | `mp` | 23 | about 1,000 s |
 | `full` | 69 | about 1,400 s |
@@ -210,10 +210,11 @@ Events that scenarios check most. `wait_event` can wait for the events marked wi
 | `lead_object`* | `ship_id`, `watched_id`, `progress`, `value`; also counted as `lead_object.progress_<n>` |
 | `tether_object`* | `ship_id`, `watched_id`; `released` with the original's binaries |
 | `mission_start`*, `player_mission_changed`*, `ship_in_sights`*, `jumpgate_act`*, `npc_turned_hostile`* and others | Other messages to a controller: `controller`, `msg`. `ControllerMessageName` in `probe/game_trace.cpp` has all names. |
+| `mission_objectives`* | The objectives sent to a player: `count`; of the first one `type`, `text_id`, `text_id_hex`; `position` and `destination`, the first and the last position in the list |
 | `mission_message`* | `type` (`failure`, `success`, `objective`, `history` and others), `text_id`, `text_id_hex`; also counted as `mission_message.<type>` |
 | `npc_goto`* | A goto order for the ship of a marker `npc_route`. Counted only. |
 | `send_comm`* | `sender`, `target`, `voice`, `line_count`, `first_line`, `line_ids`, `duration` |
-| `submit_directive`* | `ship_id`, `op_type`, `priority`, `result`; for a goto `goto_kind`, `dest`, `max_speed`, `tether_object`, `tether_near`, `tether_far` |
+| `submit_directive`* | `ship_id`, `kind` (the name of the order), `op_type`, `priority`, `result`; for a goto `goto_kind`, `dest`, `max_speed`, `tether_object`, `tether_near`, `tether_far`; also counted as `submit_directive.<kind>` |
 | `instant_tradelane`* | `ship_id`, `lane_id`, `exit_ring` (the next ring), `lane_speed_bits`, `lane_speed_hex` (the spawn offset in metres as float bits), `result` |
 | `set_timer`* | `controller`, `timer_id`, `user_data`, `timeout` |
 | `positions` | Player ship and ships with a directive (`trace_positions`); `npc_comm` with `muted` and `lines_left` (`trace_npc_comm`) |
@@ -226,6 +227,8 @@ Events that scenarios check most. `wait_event` can wait for the events marked wi
 | `chat_packet`* | A chat message sent: kind `client` or `server`, `text`. The first 50. |
 | `group_message`* | A group message sent: `kind` as for the event `group` of the [second player](#second-player), `side` (`client`, `server`), `to`, `player`; also counted as `group_message.<kind>` |
 | `mark_packet`* | A mark on an object in space sent to a client: `kind` `set` or `cleared`, `to`, `object`; also counted as `mark_packet.<kind>` |
+| `group_feeling`* | `kind` (the label), `value`; also counted as `group_feeling.<label>` |
+| `local_packet`* | A packet of `local_packet_events`: `kind` (the text of the key that matched), `dir`, `frame` and the members of the packet's record in lower case; also counted as `local_packet.<text>` |
 | `anticheat`*, `cheat_detected`*, `connection_limit`* | Server log lines about reports, the original's detector and connection limits: kind, `finding`, `hit`, `text` |
 | `server_limit` | The connection limit lines of the server's console |
 | `light_summary` | `max_enabled_lights` of the run (`light_count`) |
@@ -287,7 +290,7 @@ A value ends at the first `;`. Comment lines above the first section are the hea
 | `virtual_input` | The scenario's input instead of the real one (on when a step needs it). |
 | `input_isolation` | Real input kept away from the game, window in the background (`true`). |
 | `control_lookup` | `fast` or `full`, a scan of every grid point (`fast`). |
-| `skip_animations` | Skips letterboxed sequences and camera moves in bases with Escape (`false`). |
+| `skip_animations` | Skips letterboxed sequences and camera moves in bases with Escape (`false`). Sends no Escape while a window is open over the sequence, such as the offer of a person in a bar. |
 | `intro_movies` | `true` plays all startup movies, `first` the first one (`false`). |
 | `mute` | Mutes the game in the Windows volume mixer (`false`). Windows keeps the setting for the path of the EXE, so later runs of the working copy can stay muted. |
 | `random_population` | `false` keeps the random population off (`true`). |
@@ -327,13 +330,14 @@ Only with `--set`: `data_files=off` leaves out all `data_*` entries, `freelancer
 | `trace` | Gameplay trace (`false`). |
 | `trace_interval`, `trace_radius` | Game seconds between `state` lines (1.0); metres around the player's ship, negative for the whole system (10000). |
 | `local_packet_trace` | Every packet between `freelancer.exe` and `Server.dll` in single player as `local_packet` (`false`). `probe/local_packets.cpp` describes the fields. |
+| `local_packet_events = <text>, ...` | Logs the packets whose class name contains one of the texts as `local_packet` events, without `local_packet_trace` (off). |
 | `trace_positions` | Seconds between `positions` events (0, off). |
 | `trace_npc_comm` | `pdb`, or the two offsets of the comm fields for the staged `Content.dll` (off). |
 | `fault_log` | Logs exceptions with the call stack (`false`). |
 | `heap_check` | Frames between two checks of all heaps, also at the quit (0, off). |
 | `read_value = <label>, <module>, <symbol>, <type>` | Logs a global variable at every change; `<symbol>+4` reads 4 bytes behind its start; `float`, `double`, `int`, `byte` or `bool` (`float`). Can repeat. |
 | `watch_object = <label>, <object>` | Logs hull, shield and position as `watch` at a change. The object is `player`, `id:<nickname>` or an id. Server or single player. Can repeat. |
-| `group_feeling = <label>, <group>, <group>` | Logs the feeling of the first faction towards the second once. Needs `trace`. Can repeat. |
+| `group_feeling = <label>, <group>, <group>` | Logs the feeling of the first faction towards the second once. With `player` as the first name: the player's reputation with the faction at every change. Needs `trace`. Can repeat. |
 | `light_count` | Most lights on one object, as `light_count` every second (`false`). |
 | `log_present`, `log_hover`, `log_throttle`, `log_window` | Log the device parameters, the control under the cursor, the ship's throttle, the window state and frames per second (`false`). |
 | `ship_position_log` | Real milliseconds between `ship_pos` lines of client and server (0, off). Needs `trace`. |
@@ -400,13 +404,13 @@ Steps run in the order of their numbers. Every step can have `info`, its line in
 | `frame_dissect` | Takes the next 3D frame apart into its draw calls: `frame.json`, `final.png`, `stages/`, `thumbs/`, `masks/`, `assembly.mp4` in the folder `path`. `thumb_width`, `thumb_height` (384, 216), `thumb_quality` 10 to 100 (60), `assembly_video` (`true`), `video_bitrate` (1000000), `annotate`, `stage_overlays` (`false`). |
 | `key_down`, `key_up` | `key`: letters, `SPACE`, `TAB`, `SHIFT`, `CTRL`, `ALT`, arrows, `F1` to `F12`, `PRINTSCREEN`, `VK_...`, combinations such as `SHIFT+W`, or a list. |
 | `key_tap` | `key`, `frames` held (2), `seconds`. Like `key_down` it waits until the HUD has taken input for 30 frames. |
-| `type_text` | `text` for the control with the key focus, `char_frames` per character (2). Click a name field first. |
+| `type_text` | `text` for the control with the key focus, `char_frames` per character (2). Click a name field first. `{objective}` and `{destination}` stand for the positions of the last `mission_objectives`. |
 | `mouse_move` | `from` (the cursor), `to`, `seconds`, `frames`, `curve`: `smoothstep` or `linear` (`smoothstep`), `coords`: `auto`, `norm` (0 to 1) or `pixel` (`auto`). |
 | `mouse_down`, `mouse_up` | `button`: `left`, `right`, `middle`; `pos`. |
-| `mouse_click` | `button`, `frames` held (2), `pos` or a selector. With a selector: `timeout` (30 s), `settle`: wait until the control stands still (`true`), `if_absent = skip`: no failure when it does not appear, `absent_if = <control>`: ends the step without a click when that control is shown. |
+| `mouse_click` | `button`, `frames` held (2), `pos`, a selector or `character`: a person in a room of a base, by the string id of `individual_name`. With a selector or `character`: `timeout` (30 s), `settle`: wait until the control stands still (`true`), `if_absent = skip`: no failure when it does not appear, `absent_if = <control>`: ends the step without a click when that control is shown. |
 | `wait_control` | A selector, `state`: `present` or `absent` (`present`), `timeout` (30 s), `retry_from`: step to go back to after the time limit, at most `retries` times (5). |
 | `dump_controls` | Logs all interface objects, or those of a selector, with name, class, parent, text and screen point. |
-| `wait_event` | `event`: a counted event, `server.<event>` or `server.<event>.<kind>` for the server's log, `second.<event>` or `second.<event>.<kind>` for the second player's; `count` (1); `since_step`: count from this step on (`false`); `timeout` (60 s); `on_timeout = continue`: no failure. |
+| `wait_event` | `event`: a counted event, `server.<event>` or `server.<event>.<kind>` for the server's log, `second.<event>` or `second.<event>.<kind>` for the second player's; `count` (1); `since_step`: count from this step on (`false`); `timeout` (60 s); `on_timeout = continue`: no failure; `retry_from` and `retries` as for `wait_control`. |
 | `wait_state` | All given conditions hold, within `timeout` (60 s); `on_timeout`. See below. |
 | `window` | `do`: `minimize`, `restore`, `activate`, `deactivate`, `activate_plain`, `clear_clip`. Needs `input_isolation = false`. With `deactivate`: `reactivate_after` seconds, `capture_every` seconds (1), `capture_path`. |
 | `ids_text` | `ids`: logs the texts of these string ids. |
@@ -424,7 +428,7 @@ Conditions of `wait_state`:
 | `hud_pick = free` | The HUD takes clicks. |
 | `target = set`, `none` | The ship has a target, or none. |
 | `speed_below`, `speed_above` | Speed in m/s. |
-| `near = x, y, z, r` | The ship is within `r` metres of the point. |
+| `near = x, y, z, r` | The ship is within `r` metres of the point. `objective, r` and `destination, r` take the positions of the last `mission_objectives`. |
 | `moved` | Metres from the place at the start of the step. |
 | `npc_comm = unmuted` | `trace_npc_comm` has read an NPC ship, and none has its comm muted. |
 | `effects = <type> >= <n>, ...` | At least `n` live effects of the type on the screen. `*` at the end matches the rest of a name, `a \| b` adds two types. |
@@ -594,9 +598,11 @@ The head comment of a scenario file says what it tests, what a failure means and
 |---|---|
 | `quick_space.ini` | The game starts, loads a save into Li01 space, draws and exits clean. |
 | `crash_*.ini` | Data and save errors of `docs/crash_offsets.md`, one or more per file: the decomp logs the expected message or shows a fatal error. A build without the guards faults. |
-| `regress_*.ini` | Regression runs in single player: flight, lane traffic, combat, launch, trade, repair, story, hostility between factions. |
+| `regress_*.ini` | Regression runs in single player: flight, lane traffic, combat, launch, trade, repair, story, hostility between factions, an attack in a trade lane, cargo scans of a patrol, orders of a mission script. |
 | `s302_*.ini` | Guide, GotoVec and trade lane directives of NPCs (S3-02, GA-053). |
 | `rm_*.ini`, `pop_sphere_system.ini` | Random mission offers and their zones, population exclusion spheres (GA-054, GA-055). |
+| `rm_save_load.ini` | A mission of a person in a bar: launch, load of the autosave, the mission starts again and is finished. |
+| `bar_*.ini` | Persons in a bar: a mission is accepted and flown to its first objective; a bribe changes money and reputation. |
 | `client_*.ini` | Animation channels, joint blocks, trade lane entry cue (CB-203), background audio. |
 | `decompext_*.ini`, `space_light_count_4.ini` | Loading of `decomp_extended.ini` (`docs/ini/decomp_extended.md`). |
 | `plugin_*.ini`, `console_*.ini` | Plugin interface (`src/include/Decomp/Plugin.h`) and single player console (`plugins/console/`). |
