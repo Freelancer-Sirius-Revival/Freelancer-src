@@ -7,15 +7,13 @@
 #pragma once
 
 #include "TransportInternal.h"
+#include "RPC/IClient.h"
 
 #include <cstring>
 #include <new>
 
 // The sender passes its arguments to the packet's Fill function (PayloadChannel<n>Internal.h);
 // the Deliver function of the packet rebuilds them and calls one method of the receiver.
-
-class IClient;
-class IChatClient;
 
 // Makes the one call for the packet. A packet that cannot be delivered makes no call.
 typedef void (*RPCDeliverFn)(const CDAPacket* packet, IClient* client, IChatClient* chatClient);
@@ -51,6 +49,20 @@ void RPCDeliverAs(const CDAPacket* packet, IClient* client, IChatClient* chatCli
 {
     typedef typename RPCCodecPacket<decltype(deliver)>::Type PacketType;
     deliver(*static_cast<PacketType*>(packet), client, chatClient);
+}
+
+// The packets that carry the argument of their method itself.
+template<typename PacketType, auto Method>
+void DeliverRecord(const PacketType& packet, IClient* client, IChatClient*)
+{
+    (client->*Method)(LOCAL_CLIENT_ID, packet.Wire);
+}
+
+// The packets with one byte block.
+template<typename PacketType, auto Method>
+void DeliverBuffer(const PacketType& packet, IClient* client, IChatClient*)
+{
+    (client->*Method)(LOCAL_CLIENT_ID, static_cast<unsigned char*>(packet.Wire.Buffer), packet.Wire.Size);
 }
 
 // A copy of the bytes in a block that the packet owns, also for a size of 0.
