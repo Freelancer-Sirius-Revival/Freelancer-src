@@ -154,6 +154,10 @@ The small digit to the left of the weapon slot is the group of the weapon:
 - Grey: the most recently used group that contains the weapon, or the lowest one if none was used.
 - No digit: the weapon is in no group.
 
+![Three weapon lists with a missile launcher, four guns, a mine dropper and a countermeasure dropper: no group digits on the left, yellow digits beside the four guns in the centre, only grey digits on the right](media/deviations/weapon_groups_pair.png)
+
+The four guns are in group 1, the missile launcher and the mine dropper in group 2: the original's list (left), the decomp's list with group 1 active (centre) and after weapon 4 was toggled off (right). The number after `--` is the time until the next shot in seconds.
+
 `[WeaponGroups] explicit_assignment = false` and `[StatusPanel] show_weapon_groups = false` restore the original behaviour independently of each other.
 
 ## Widescreen
