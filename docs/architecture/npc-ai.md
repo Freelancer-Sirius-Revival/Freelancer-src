@@ -85,7 +85,7 @@ flowchart TD
   %% anchor Row -> ResetFormationState
   %% anchor Order -> IBehaviorManager::ScoreCandidateBehaviors
   %% anchor Loop -> IBehaviorManager::ScoreCandidateBehaviors
-  %% anchor Ready -> CBuzzBehavior::EvaluateReadiness
+  %% anchor Ready -> CBuzzBehavior::OnEvaluateReadiness
   %% anchor Pick -> IBehaviorManager::ReevaluateBehavior
   %% anchor Draw -> IBehaviorManager::DrawWeightedBehavior
 ```
@@ -140,7 +140,7 @@ Selected columns of the stock tables:
 | FIGHTER ESCORT · Goto (3) | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
 
 - The `TRANSPORT` leader table has weight 0 from `Idle` to `Buzz`, so a `TRANSPORT` ship does not start `Buzz` from `Idle`.
-- In the `FIGHTER` leader `Idle` row, `Trail` has ten times the weight of `Buzz`. [[CTrailBehavior::OnEvaluateReadiness]] reports `WEIGHTED` without a trail order only for a target that moves at 20 m/s or faster, so a stationary target rules out `Trail`. [[CBuzzBehavior::EvaluateReadiness]] reports `WEIGHTED` for a target whose type is in `[NPC] buzz_target_types` (fighter or freighter by default).
+- In the `FIGHTER` leader `Idle` row, `Trail` has ten times the weight of `Buzz`. [[CTrailBehavior::OnEvaluateReadiness]] reports `WEIGHTED` without a trail order only for a target that moves at 20 m/s or faster, so a stationary target rules out `Trail`. [[CBuzzBehavior::OnEvaluateReadiness]] reports `WEIGHTED` for a target whose type is in `[NPC] buzz_target_types` (fighter or freighter by default).
 - After `Buzz` starts, the next re-evaluation uses row 2. There `Evade` has 1.00, so a ready `Evade` wins without a draw.
 
 ### FIGHTER and TRANSPORT capture
@@ -150,7 +150,7 @@ Both Defenders use the `[NPCShipArch]` of the Liberty Navy fighter `li_n_li_elit
 :::media media/npc-ai/state_graphs.mp4
 caption: A trigger makes both pilots hostile to the stationary player. FIGHTER (cyan) switches from Idle to Buzz and flies past the player. TRANSPORT (orange) stays in Idle and fires. The labels show the current behaviour of each ship.
 alt: Two Defenders start on the right. The lower ship crosses the view, leaving a cyan track. The upper ship remains in place.
-symbols: [IBehaviorManager::UpdateBehaviorTick, CBuzzBehavior::EvaluateReadiness]
+symbols: [IBehaviorManager::UpdateBehaviorTick, CBuzzBehavior::OnEvaluateReadiness]
 recipe: tools/harnesses/fl_probe/scenarios/scene_pilot_graphs.ini
 :::
 
@@ -217,7 +217,7 @@ A follower takes its target from the leader. When the leader runs an `ALWAYS_EXE
 
 `pilot_military_med` in `DATA/MISSIONS/pilots_population.ini` inherits `pilot_military_easy` and replaces `gun_id` and `evade_dodge_id`. Its `buzz_head_toward_id`, `buzz_pass_by_id` and `job_id` are those of `pilot_military_easy`.
 
-Outside the pass stage, [[CBuzzBehavior::Update]] flies along the target's heading when the ship is behind a co-aligned target within 300 m. Otherwise [[CBuzzBehavior::FlyStages]] runs three stages. The behaviour label in the captures shows `Buzz` for all stages.
+Outside the pass stage, [[CBuzzBehavior::OnUpdate]] flies along the target's heading when the ship is behind a co-aligned target within 300 m. Otherwise [[CBuzzBehavior::FlyStages]] runs three stages. The behaviour label in the captures shows `Buzz` for all stages.
 
 ```mermaid
 flowchart LR

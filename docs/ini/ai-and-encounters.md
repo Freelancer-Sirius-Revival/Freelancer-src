@@ -205,7 +205,7 @@ Each `_percent` key of `[DamageReactionBlock]` and `[FormationBlock]` is a thres
 | | `fire_guns_damage_trigger_time` | float | 1.0 | Seconds the fire-guns reaction stays active. |
 | | `fire_missiles_damage_trigger_percent` | float | 1.0 | While active, launchers fire without pointing at the target within the launch cone. |
 | | `fire_missiles_damage_trigger_time` | float | 0.5 | Seconds the fire-missiles reaction stays active. |
-| `[MissileReactionBlock]` | `evade_missile_distance` | float | 250 | Metres: the nearest guided missile closing on the ship within this distance gives the estimated impact time (distance / closing speed) that the reaction times below and the `[FormationBlock]` missile keys compare with (`UpdateCandidateScan`). |
+| `[MissileReactionBlock]` | `evade_missile_distance` | float | 250 | Metres: the nearest guided missile closing on the ship within this distance gives the estimated impact time (distance / closing speed) that the reaction times below and the `[FormationBlock]` missile keys compare with (`AITargetList::UpdateIncomingMissile`). |
 | | `evade_break_missile_reaction_time` | float | 0 | Seconds: at an estimated impact time at or below this, the evade behaviour is selected and dodges the missile in `BREAK` mode (tested first). |
 | | `evade_slide_missile_reaction_time` | float | 0 | Seconds: the same in `SLIDE` mode (tested second). |
 | | `evade_afterburn_missile_reaction_time` | float | 0 | Seconds: the same in `AFTERBURN` mode (tested third). |
