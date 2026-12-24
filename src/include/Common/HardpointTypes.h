@@ -49,3 +49,6 @@ COMMON_API const std::vector<HardpointType>& __cdecl HardpointTypesGet();
 COMMON_API const HardpointCombinationMap& __cdecl HardpointCombinationsGet();
 // Null for an unknown type.
 COMMON_API const HardpointType* __cdecl HardpointTypeFind(unsigned nicknameID);
+// How the inventory shows a hardpoint with these types: as the hp_combination line of exactly
+// these types, else as the type that comes last in the file. Null if none of them is in the file.
+COMMON_API const HardpointDisplay* __cdecl HardpointDisplayFind(const std::set<unsigned>& typeIDs);
