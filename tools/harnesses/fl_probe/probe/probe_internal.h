@@ -1310,6 +1310,7 @@ void LogControlNotFound(const ProbeStep& step, double waitedSec, int attempts);
 
 enum class LookupStart { CheckPoint, Sweeping, Absent, Unsettled };
 LookupStart BeginControlLookup(const ProbeStep& step, bool first);
+bool FindCharacterPoint(unsigned int nameIds, int& x, int& y);
 
 enum class LookupResult { Point, Sweeping, NotFound };
 LookupResult ContinueControlLookup(const ProbeStep& step);

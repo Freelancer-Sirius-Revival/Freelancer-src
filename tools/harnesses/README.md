@@ -403,7 +403,7 @@ Steps run in the order of their numbers. Every step can have `info`, its line in
 | `type_text` | `text` for the control with the key focus, `char_frames` per character (2). Click a name field first. |
 | `mouse_move` | `from` (the cursor), `to`, `seconds`, `frames`, `curve`: `smoothstep` or `linear` (`smoothstep`), `coords`: `auto`, `norm` (0 to 1) or `pixel` (`auto`). |
 | `mouse_down`, `mouse_up` | `button`: `left`, `right`, `middle`; `pos`. |
-| `mouse_click` | `button`, `frames` held (2), `pos` or a selector. With a selector: `timeout` (30 s), `settle`: wait until the control stands still (`true`), `if_absent = skip`: no failure when it does not appear, `absent_if = <control>`: ends the step without a click when that control is shown. |
+| `mouse_click` | `button`, `frames` held (2), `pos`, a selector or `character`: a person in a room of a base, by the string id of `individual_name`. With a selector or `character`: `timeout` (30 s), `settle`: wait until the control stands still (`true`), `if_absent = skip`: no failure when it does not appear, `absent_if = <control>`: ends the step without a click when that control is shown. |
 | `wait_control` | A selector, `state`: `present` or `absent` (`present`), `timeout` (30 s), `retry_from`: step to go back to after the time limit, at most `retries` times (5). |
 | `dump_controls` | Logs all interface objects, or those of a selector, with name, class, parent, text and screen point. |
 | `wait_event` | `event`: a counted event, `server.<event>` or `server.<event>.<kind>` for the server's log, `second.<event>` or `second.<event>.<kind>` for the second player's; `count` (1); `since_step`: count from this step on (`false`); `timeout` (60 s); `on_timeout = continue`: no failure. |

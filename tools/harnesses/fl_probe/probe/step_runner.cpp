@@ -530,6 +530,27 @@ void AdvanceScenarioPreSwap(void* pipeline) {
         }
 
         if (step.action == StepAction::MouseClick) {
+            // character = <name ids>: waits until the person of the room can be clicked.
+            const std::string characterName = StepValue(step, "character");
+            int characterX = 0;
+            int characterY = 0;
+            if (!g_StepPhaseInitialized && !characterName.empty()) {
+                if (!g_StepTimerStarted) {
+                    g_StepTimerStarted = true;
+                    g_StepStartMs = now;
+                }
+                const unsigned int nameIds = std::strtoul(characterName.c_str(), nullptr, 0);
+                if (AnimationBusy(g_Animation) || g_TotalFrames - g_AnimationBusyFrame < kAnimationQuietFrames ||
+                    !FindCharacterPoint(nameIds, characterX, characterY)) {
+                    const double waitedSec = static_cast<double>(now - g_StepStartMs) / 1000.0;
+                    if (waitedSec < ControlTimeout(step)) {
+                        return;
+                    }
+                    LogControlNotFound(step, waitedSec, 0);
+                    StopScenarioOnFailure(step, "character_not_found");
+                    return;
+                }
+            }
             if (!g_StepPhaseInitialized) {
                 g_StepPhaseInitialized = true;
                 g_StepTimerStarted = true;
@@ -543,6 +564,9 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                     // match is repeated after a pause (sub-phases 12 and 11) until the step's
                     // time limit.
                     StartLookupAttempt(step, true);
+                } else if (!characterName.empty()) {
+                    SetVirtualMousePosition(characterX, characterY, true);
+                    g_StepSubPhase = 0;
                 } else if (step.hasTo) {
                     int px = g_VirtMouseX;
                     int py = g_VirtMouseY;
