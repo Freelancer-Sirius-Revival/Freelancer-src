@@ -280,11 +280,7 @@ long __stdcall CGunConnection::SetProperty(unsigned long itemID, const char* key
 // Retail: 0x10005a90
 void CGunConnection::FreeLastSentHostData()
 {
-    if (m_LastSentItems != nullptr)
-    {
-        delete m_LastSentItems;
-        m_LastSentItems = nullptr;
-    }
+    m_LastSentItems.reset();
 }
 
 // After a failure the data stays marked as changed, but it is sent only after the next change.
@@ -310,14 +306,13 @@ HRESULT __stdcall CGunConnection::SendHostData()
             else
             {
                 data->Clear();
-                data->Compute(m_LastSentItems, snapshot.get());
+                data->Compute(m_LastSentItems.get(), snapshot.get());
                 result = message.Init(0, data);
                 if (result >= 0)
                     result = SendGunMessage(&message);
                 if (result >= 0)
                 {
-                    delete m_LastSentItems;
-                    m_LastSentItems = snapshot.release();
+                    m_LastSentItems = std::move(snapshot);
                     m_HostDataDirty = false;
                 }
             }

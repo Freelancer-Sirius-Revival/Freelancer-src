@@ -139,5 +139,5 @@ private:
     GunAttributeTable* m_ConnectionAttributes;    // GameV and Locale
     GunItemList* m_SessionItems;                  // the host session; null without one
     // The items as last sent.
-    GunItemList* m_LastSentItems;
+    std::unique_ptr<GunItemList> m_LastSentItems;
 };
