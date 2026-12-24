@@ -5,13 +5,14 @@
 // Retail: flmaterials.dll, libs\include\IMaterialImpl.h.
 
 #include "FLMaterialsInternal.h"
-#include "ReadFile/ReadFile.h"
+#include "ReadFile/UtfNode.h"
 #include "Render/FvfSize.h"
 #include "Render/PixelFormat.h"
 
 #include <cstdlib>
 #include <cstring>
 #include <new>
+#include <string>
 
 // Types and helpers local to this file.
 namespace
@@ -58,41 +59,6 @@ namespace
         default:
             break;
         }
-    }
-
-    unsigned long FsOpen(IFileSystem* fileSystem, const char* path)
-    {
-        FileSystemDesc desc;
-        desc.Init(path, "FileSystem");
-        return (unsigned long)(fileSystem->OpenByDesc(&desc));
-    }
-
-    bool FsRead(IFileSystem* fileSystem, unsigned long handle, void* buffer, unsigned long size)
-    {
-        unsigned long bytesRead = 0;
-        const int result = fileSystem
-                               ->Read(handle, buffer, size, &bytesRead, 0);
-        return result != 0 && bytesRead == size;
-    }
-
-    // Reads a file of one 32-bit value. *outValue changes only when all four bytes were read.
-    // Retail: 0x066f30a0
-    Genresult FlmReadPackedWord(IFileSystem* fileSystem, const char* path,
-                                unsigned long* outValue)
-    {
-        FileSystemDesc desc;
-        desc.Init(path, "FileSystem");
-        const unsigned long handle = fileSystem->OpenByDesc(&desc);
-        if (handle == NO_FILE_HANDLE)
-            return GR_GENERIC;
-        unsigned long rawValue;
-        unsigned long bytesRead = 0;
-        const int readResult = fileSystem->Read(handle, &rawValue, sizeof(rawValue), &bytesRead, 0);
-        const bool read = readResult != 0 && bytesRead == sizeof(rawValue);
-        if (read)
-            *outValue = rawValue;
-        fileSystem->CloseFile(handle);
-        return read ? GR_OK : GR_GENERIC;
     }
 
     // Extracts two-bit field 0 or 1; 0 for any other index.
@@ -242,9 +208,8 @@ bool CMaterialImpl::LoadDeclaredParameter(IFileSystem* fileSystem, const Shading
     value.Value.Type = type;
     if (type == MATERIAL_PARAM_ADDRESS_MODE)
     {
-        const char* path = entry->Name;
         unsigned long rawValue;
-        if (FlmReadPackedWord(fileSystem, path, &rawValue) < 0)
+        if (!ReadUtfValue(fileSystem, entry->Name, &rawValue))
             return false;
         const unsigned long flags = entry->Flags;
         const int fieldIndex = (flags & MATERIAL_PARAM_FLAG_ADDRESS_U) == 0 && (flags & MATERIAL_PARAM_FLAG_ADDRESS_V) != 0 ? 1 : 0;
@@ -254,42 +219,22 @@ bool CMaterialImpl::LoadDeclaredParameter(IFileSystem* fileSystem, const Shading
     }
     if (type >= MATERIAL_PARAM_INTEGER && type <= MATERIAL_PARAM_WRAP_MODE && type != MATERIAL_PARAM_COMPONENT)
     {
-        const char* path = entry->Name;
-        FileSystemDesc desc;
-        desc.Init(path, "FileSystem");
-        IFileSystem* fs = fileSystem;
-        const unsigned long handle = fs->OpenByDesc(&desc);
-        if (handle == NO_FILE_HANDLE)
-            return false;
+        const unsigned long floatCount = MaterialParamFloatCount(type);
         if (type == MATERIAL_PARAM_STRING || type == MATERIAL_PARAM_TEXTURE_NAME)
         {
-            const unsigned long size = fs->GetSize(handle, 0);
-            char* buffer = new (std::nothrow) char[size];
-            if (buffer == nullptr)
-            {
-                fs->CloseFile(handle);
+            std::string text;
+            if (!ReadUtfString(fileSystem, entry->Name, &text))
                 return false;
-            }
-            const bool ok = FsRead(fs, handle, buffer, size);
-            fs->CloseFile(handle);
-            if (!ok)
-            {
-                delete[] buffer;
+            value.Value.AssignText(type, text.c_str());
+        }
+        else if (floatCount != 0)
+        {
+            if (!ReadUtfNode(fileSystem, entry->Name, value.Value.Floats, floatCount * sizeof(float)))
                 return false;
-            }
-            value.Value.AssignText(type, buffer);
-            delete[] buffer;
         }
         else
         {
-            const unsigned long floatCount = MaterialParamFloatCount(type);
-            bool ok;
-            if (floatCount != 0)
-                ok = FsRead(fs, handle, value.Value.Floats, floatCount * sizeof(float));
-            else
-                ok = FsRead(fs, handle, &value.Value.Integer, sizeof(value.Value.Integer));
-            fs->CloseFile(handle);
-            if (!ok)
+            if (!ReadUtfValue(fileSystem, entry->Name, &value.Value.Integer))
                 return false;
             if (type == MATERIAL_PARAM_WRAP_MODE)
                 value.Value.Integer = (value.Value.Integer >> WRAP_MODE_FIELD_SHIFT) & WRAP_MODE_FIELD_MASK;
@@ -318,21 +263,14 @@ bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const Sha
     if (type == MATERIAL_PARAM_WRAP_MODE)
     {
         unsigned long packed = 0;
-        const unsigned long handle = FsOpen(fileSystem, path);
-        if (handle != NO_FILE_HANDLE)
-        {
-            unsigned long readValue;
-            if (FsRead(fileSystem, handle, &readValue, sizeof(readValue)))
-                packed = readValue;
-            fileSystem->CloseFile(handle);
-        }
+        ReadUtfValue(fileSystem, path, &packed);
         packed ^= (packed ^ (value.Value.Integer << WRAP_MODE_FIELD_SHIFT)) & (WRAP_MODE_FIELD_MASK << WRAP_MODE_FIELD_SHIFT);
         return (long)(FlmWriteSmallConfigValue(fileSystem, path, &packed)) >= 0;
     }
     if (type == MATERIAL_PARAM_ADDRESS_MODE)
     {
         unsigned long packed = 0;
-        FlmReadPackedWord(fileSystem, path, &packed);
+        ReadUtfValue(fileSystem, path, &packed);
         const unsigned long flags = entry->Flags;
         const int fieldIndex = (flags & MATERIAL_PARAM_FLAG_ADDRESS_U) == 0 && (flags & MATERIAL_PARAM_FLAG_ADDRESS_V) != 0 ? 1 : 0;
         FlmPackTwoBitField(&packed, value.Value.Integer, fieldIndex);
