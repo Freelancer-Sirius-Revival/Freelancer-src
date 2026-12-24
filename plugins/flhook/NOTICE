@@ -68,6 +68,7 @@ include/FLHook.hpp
   - New setting Socket::bindAddress (default 0.0.0.0, every address): the address the sockets listen on.
   - CoreGlobals::allBases removed: autobuy reads the market of the one base from the server.
   - CmdRehash declared. Bug fix: CSocket left its rights, socket and encryption members unset.
+  - Socket::bfCTX and CSocket::bfc are std::shared_ptr (see Settings.cpp).
 include/Features/TempBan.hpp
   - #pragma once.
 include/Tools/Utils.hpp
@@ -83,6 +84,8 @@ source/Settings.cpp
   - Bug fix: the default noBeamBases has nicknames in square brackets, which matched no base, so /beam
     went there; the brackets are left out for the comparison.
   - Bug fix: noPVPSystems had no effect before a rehash, since the server had not read its systems yet.
+  - Bug fix: every rehash leaked the encryption context of the sockets, 4 KB. The old one is deleted when the
+    last connection that uses it ends.
 source/Global.hpp
   - New declarations: FLHookInit_Plugins, the IServerImplHook handlers of the decomp's hooks
     (Startup_Before/After, Shutdown, Update_Before/After, OnConnect_Before/After,
@@ -108,6 +111,8 @@ source/FLHook.cpp
     100 ms when there is no input and takes only the characters it has read.
   - Bug fix: the encryption context was cleared with the size of a pointer.
   - Bug fix: the log named the port of a socket connection with its two bytes swapped.
+  - Bug fix: the close button of the console window, Ctrl+C and Ctrl+Break ended FLServer at once, without
+    its shutdown. They now close the server's window.
   - One function accepts the connections of the four ports. Bug fix: a connection that was gone before it was
     accepted stayed in the list, and one to an encrypted port without encryptionKey raised an exception.
   - ProcessEvent also writes the event line to FLHook's log with debugMode.

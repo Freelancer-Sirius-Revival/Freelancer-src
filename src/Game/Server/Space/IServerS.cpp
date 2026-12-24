@@ -858,9 +858,11 @@ void IServerImpl::RequestGroupPositions(unsigned int sessionID, unsigned char* d
         if (member->ShipObjectID != 0)
         {
             entry->BaseID = 0;
+            // null when the member's last base is in a system that universe.ini does not have
             CStarSystem* const memberSystem = SysDB_LookupSystem(entry->SystemID);
-            CSrvGameObject* const memberShip =
-                memberSystem->FindObject(member->ShipObjectID, OBJ_SHIP_MASK);
+            CSrvGameObject* const memberShip = (memberSystem != nullptr)
+                ? memberSystem->FindObject(member->ShipObjectID, OBJ_SHIP_MASK)
+                : nullptr;
             if (memberShip == nullptr)
             {
                 entry->Position = {0.0f, 0.0f, 0.0f};

@@ -460,8 +460,11 @@ public:
     static CPlayerGroup* __cdecl FromGroupID(unsigned int groupID);
     // Tells the members and the new player. false when the player cannot join.
     bool AddMember(unsigned int playerID);
-    // The controllers get GROUP_MEMBER_LEFT while the player is still a member.
+    // The controllers get GROUP_MEMBER_LEFT while the player is still a member. An empty group is
+    // not deleted.
     bool DelMember(unsigned int playerID);
+    // DelMember for a player who leaves. A group without members deletes itself.
+    void RemoveMember(unsigned int playerID);
     bool IsMember(unsigned int playerID);
     bool AddInvite(unsigned int playerID);
     bool DelInvite(unsigned int playerID);

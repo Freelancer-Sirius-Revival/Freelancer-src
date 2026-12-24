@@ -155,8 +155,8 @@ LoginStatus PlayerData::LoginAccount(const char* accountDir, const LoginInfo& in
                 }
                 findResult = _findnext(findHandle, &findData);
             }
+            _findclose(findHandle);
         }
-        _findclose(findHandle);
 
         if (SinglePlayer())
         {
