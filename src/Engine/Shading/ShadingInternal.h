@@ -70,22 +70,6 @@ inline bool PixelFormatHasAlpha(int formatIndex)
     return PixelFormatGetDesc(formatIndex)->AlphaPresent != 0;
 }
 
-inline bool ReadNamedBytes(IFileSystem* fileSystem, const char* name, void* buffer, unsigned long size)
-{
-    if (fileSystem == nullptr || name == nullptr || buffer == nullptr)
-        return false;
-    FileSystemDesc desc;
-    desc.Init(name, "FileSystem");
-    const int handle = fileSystem->OpenByDesc(&desc);
-    if (handle == NO_FILE_HANDLE)
-        return false;
-    unsigned long bytesRead = 0;
-    const int readOk =
-        fileSystem->Read((unsigned long)handle, buffer, size, &bytesRead, 0);
-    fileSystem->CloseFile((unsigned long)handle);
-    return readOk != 0 && bytesRead == size;
-}
-
 // Replaces the file. False when it is not written completely.
 inline bool WriteNamedBytes(IFileSystem* fileSystem, const char* name, const void* buffer,
                             unsigned long size)

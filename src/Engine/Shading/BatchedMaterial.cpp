@@ -1,7 +1,7 @@
 // "BatchedMaterial": the material wrapper that forwards to a queued inner material and records its
 // batch bin. CBatchedFace is the IBatchedMaterial face, CBatchedMaterial the material itself.
 //
-// The classes are declared in Material.h; the other material classes are in Material.cpp.
+// The classes are declared in Material.h. The other materials have a file for each kind.
 //
 // Retail: Shading.dll, Src\Shading\Materials\BatchedMaterial.cpp.
 
@@ -9,6 +9,7 @@
 #include "MaterialAnimation.h"
 #include "MaterialLibrary.h"
 #include "EngBase/EngBase.h"
+#include "ReadFile/UtfNode.h"
 #include "Render/Slots.h"
 #include "X86Math/X86Math.h"
 
@@ -183,7 +184,7 @@ Genresult DACOM_API CBatchedMaterial::LoadFromFileSystem(IFileSystem* fileSystem
 {
     if (m_Inner == nullptr)
         return GR_GENERIC;
-    if (!ReadNamedBytes(fileSystem, "Bin", &m_BatchBin, sizeof(m_BatchBin)))
+    if (!ReadUtfValue(fileSystem, "Bin", &m_BatchBin))
         m_BatchBin = UNASSIGNED_BATCH_BIN;
     return m_Inner->LoadFromFileSystem(fileSystem);
 }

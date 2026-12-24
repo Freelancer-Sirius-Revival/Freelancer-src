@@ -97,7 +97,7 @@ private:
     int m_UseCount;               // number of instances
     VmeshData* m_Data;
     VmeshDataID m_DataID;
-    VmeshRef* m_Ref;             // the leaf, owned
+    VmeshRef* m_Ref;             // owned
     RpVertexSrcDesc m_VertexDesc;
 
 public:

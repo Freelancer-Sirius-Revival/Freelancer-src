@@ -4,6 +4,7 @@
 
 #include "FVMeshPart.h"
 #include "RendCompInternal.h"
+#include "ReadFile/UtfNode.h"
 #include "Render/ICamera.h"
 #include "Shading/Shading.h"
 #include "X86Math/X86Math.h"
@@ -88,7 +89,7 @@ CFVMeshPart::~CFVMeshPart()
         }
         m_Data->Release();
     }
-    delete[] m_Ref;
+    delete m_Ref;
 }
 
 // The caller gets no reference.
@@ -212,26 +213,9 @@ int CFVMeshPart::TriangleCount() const
 // Succeeds also when the materials are not found.
 int CFVMeshPart::Claim(IFileSystem* file)
 {
-    FileSystemDesc desc;
-    desc.Init("VMeshRef", "FileSystem");
-    const int handle = file->OpenByDesc(&desc);
-    if (handle != (int)NO_FILE_HANDLE)
-    {
-        // A file shorter than one record is not read. The buffer has space for all bytes of a
-        // longer one.
-        const unsigned long size = file->GetSize((unsigned long)handle, 0);
-        if (size >= sizeof(VmeshRef))
-        {
-            const unsigned long recordCount = (size + sizeof(VmeshRef) - 1) / sizeof(VmeshRef);
-            VmeshRef* buffer = new VmeshRef[recordCount];
-            unsigned long readCount = 0;
-            if (file->Read((unsigned long)handle, buffer, size, &readCount, 0) != 0)
-                m_Ref = buffer;
-            else
-                delete[] buffer;
-        }
-        file->CloseFile((unsigned long)handle);
-    }
+    VmeshRef ref;
+    if (ReadUtfValue(file, "VMeshRef", &ref))
+        m_Ref = new VmeshRef(ref);
 
     if (m_Ref == nullptr)
     {

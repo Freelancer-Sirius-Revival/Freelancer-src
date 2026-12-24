@@ -8,7 +8,7 @@
 #include "ShadingInternal.h"
 
 #include <list>
-#include <map>
+#include <unordered_map>
 #include <memory>
 
 // One draw. Context points to other members, so a record is never moved.
@@ -34,14 +34,26 @@ struct BatchRecord
     BatchRecord();
 };
 
+// The draws of one material, in the order of their Submit calls.
+struct BatchGroup
+{
+    IMaterial* Material;  // borrowed
+    std::list<BatchRecord> Records;
+};
+
 struct BatchBin
 {
     long OrderKey;
     unsigned long SortKind;
-    std::map<IMaterial*, std::list<BatchRecord>> Queue;  // the materials are borrowed
+    // In the order of the first Submit of each material, so that parts of equal depth are drawn in
+    // the same order in every run.
+    std::list<BatchGroup> Groups;
+    std::unordered_map<IMaterial*, BatchGroup*> GroupOfMaterial;
     unsigned long RecordCount;
 
     BatchBin();
+    BatchRecord& AddRecord(IMaterial* material);
+    void Clear();
 };
 
 class CMaterialBatcher;

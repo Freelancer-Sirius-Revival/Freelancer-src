@@ -39,7 +39,7 @@ Each material is a folder below `Material library` with `Type` and the values of
 | `TileRate`, `TileRate0`, `TileRate1` | Repetitions of a detail texture, float |
 | `Bin` | uint32, bin of the batcher |
 
-The parameter tables in `src/Engine/Shading/Material.cpp`, `src/Engine/Shading/AtmosphereMaterial.cpp` and `src/Engine/FLMaterials/FLMaterialsInternal.h` list the values and defaults of each type.
+The parameter tables in the files `src/Engine/Shading/*Material.cpp` and in `src/Engine/FLMaterials/FLMaterialsInternal.h` list the values and defaults of each type.
 
 ### Adding a material type
 

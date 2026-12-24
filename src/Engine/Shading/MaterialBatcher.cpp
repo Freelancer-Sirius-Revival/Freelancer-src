@@ -137,6 +137,25 @@ BatchRecord::BatchRecord()
 
 BatchBin::BatchBin() : OrderKey(0), SortKind(0), RecordCount(0) {}
 
+BatchRecord& BatchBin::AddRecord(IMaterial* material)
+{
+    BatchGroup*& group = GroupOfMaterial[material];
+    if (group == nullptr)
+    {
+        group = &Groups.emplace_back();
+        group->Material = material;
+    }
+    ++RecordCount;
+    return group->Records.emplace_back();
+}
+
+void BatchBin::Clear()
+{
+    Groups.clear();
+    GroupOfMaterial.clear();
+    RecordCount = 0;
+}
+
 // Batched is borrowed.
 struct BatchDispatch
 {
@@ -219,16 +238,16 @@ namespace
 // Retail: 0x06ec9da0
 void CMaterialBatcher::BuildBatchDispatch(BatchBin* bin, BatchDispatch* dispatch)
 {
-    for (auto& group : bin->Queue)
+    for (BatchGroup& group : bin->Groups)
     {
-        IMaterial* material = group.first;
+        IMaterial* material = group.Material;
         unsigned long materialFlags = 0;
         material->GetRenderFlags(&materialFlags);
         IBatchedMaterial* batched = nullptr;
         if (material->QueryInterface(IID_IBatchedMaterial, (void**)&batched) < 0)
             continue;
 
-        for (BatchRecord& record : group.second)
+        for (BatchRecord& record : group.Records)
         {
             dispatch->MaterialFlags = materialFlags;
             dispatch->Record = &record;
@@ -388,8 +407,7 @@ void CMaterialBatcher::ClearBin(BatchBin* bin)
 {
     if (bin == nullptr)
         return;
-    bin->Queue.clear();
-    bin->RecordCount = 0;
+    bin->Clear();
 }
 
 // Helpers local to this file.
@@ -697,10 +715,7 @@ Genresult DACOM_API CMaterialBatcher::Submit(IMaterial* material, MaterialSubmit
         return material->Submit(context, primType, start, count, ibStart, indexSpan, flags);
     }
 
-    ++m_SelectedBin->RecordCount;
-    std::list<BatchRecord>& records = m_SelectedBin->Queue[material];
-    records.emplace_back();
-    BatchRecord& record = records.back();
+    BatchRecord& record = m_SelectedBin->AddRecord(material);
     record.PrimType = primType;
     record.Flags = flags;
     record.SortDepth = sortDepth;
