@@ -228,41 +228,23 @@ void DeliverSetMusic(const CServerSetMusicPacket& packet, IClient* client,
                                wire.OverrideMusic, wire.PlayOnce, wire.Fade);
 }
 
-// Made with _wcsdup; the packet frees it with free. text may be null.
-wchar_t* RPCDupWide(const wchar_t* text)
-{
-    if (text == nullptr)
-    {
-        return nullptr;
-    }
-    wchar_t* copy = _wcsdup(text);
-    if (copy == nullptr)
-    {
-        throw std::bad_alloc();
-    }
-    return copy;
-}
-
+// Any other kind is dropped.
 void DeliverPlayerList(const CServerPlayerListPacket& packet, IClient* client,
                        IChatClient*)
 {
     const PayloadServerPlayerList& wire = packet.Wire;
-    if (wire.Kind == PLAYER_LIST_KIND_CLEAR)
+    switch (wire.Kind)
     {
+    case PLAYER_LIST_KIND_CLEAR:
         client->SendServerPlayerListClear(LOCAL_CLIENT_ID);
-        return;
-    }
-    if (wire.Kind == PLAYER_LIST_KIND_ENTRY)
-    {
-        client->SendServerPlayerListAdd(LOCAL_CLIENT_ID, wire.Name, wire.PlayerID, wire.AlreadyPresent != 0);
-        return;
-    }
-    if (wire.Kind == PLAYER_LIST_KIND_DROP)
-    {
+        break;
+    case PLAYER_LIST_KIND_ENTRY:
+        client->SendServerPlayerListAdd(LOCAL_CLIENT_ID, wire.Name.c_str(), wire.PlayerID, wire.AlreadyPresent);
+        break;
+    case PLAYER_LIST_KIND_DROP:
         client->SendServerPlayerListRemove(LOCAL_CLIENT_ID, wire.PlayerID);
-        return;
+        break;
     }
-    // Any other kind is dropped.
 }
 }  // namespace
 
@@ -309,9 +291,9 @@ void Fill(CServerPlayerListPacket& packet, PlayerListAdd, const wchar_t* name,
 {
     PayloadServerPlayerList& wire = packet.Wire;
     wire.Kind = PLAYER_LIST_KIND_ENTRY;
-    wire.Name = RPCDupWide(name);
+    wire.Name = name;
     wire.PlayerID = playerID;
-    wire.AlreadyPresent = (unsigned char)(alreadyPresent ? 1 : 0);
+    wire.AlreadyPresent = alreadyPresent;
 }
 
 void Fill(CServerPlayerListPacket& packet, PlayerListRemove, unsigned int playerID)
@@ -327,31 +309,12 @@ void Fill(CServerPlayerListPacket& packet, PlayerListClear)
 
 // Eight senders share this packet. Each sets the flags of the fields it stores.
 
-// The flag is set for an empty text too.
-// Retail: 0x06d98b20
-void PayloadServerMiscObjUpdate::SetText(const std::wstring& source)
-{
-    Flags = (unsigned short)(Flags | MISC_OBJ_UPDATE_FLAG_TEXT);
-    Text.assign(source, 0, std::wstring::npos);
-}
-
-// Without a call the flag stays clear and the client gets no formation update.
-// Retail: 0x06d98cf0
-void PayloadServerMiscObjUpdate::AddID(unsigned int value)
-{
-    Flags = (unsigned short)(Flags | MISC_OBJ_UPDATE_FLAG_IDS);
-    IDs.push_back(value);
-    // the low byte of the size; the count in the packet
-    IDCount = (unsigned char)IDs.size();
-}
-
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateObjectGroup, unsigned int objectID,
           unsigned int groupID)
 {
     PayloadServerMiscObjUpdate& wire = packet.Wire;
-    wire.Flags = (unsigned short)(wire.Flags | MISC_OBJ_UPDATE_FLAG_OBJECT_ID);
+    wire.Flags = MISC_OBJ_UPDATE_FLAG_OBJECT_ID | MISC_OBJ_UPDATE_FLAG_GROUP_ID;
     wire.ObjectID = objectID;
-    wire.Flags = (unsigned short)(wire.Flags | MISC_OBJ_UPDATE_FLAG_GROUP_ID);
     wire.GroupID = groupID;
 }
 
@@ -359,23 +322,24 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateMission, unsigned int
           unsigned int missionSetBy)
 {
     PayloadServerMiscObjUpdate& wire = packet.Wire;
-    wire.Flags = (unsigned short)(wire.Flags | MISC_OBJ_UPDATE_FLAG_MISSION);
+    wire.Flags = MISC_OBJ_UPDATE_FLAG_MISSION;
     wire.MissionID = missionID;
     wire.MissionSetBy = missionSetBy;
 }
 
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateMotd, const std::wstring& motd)
 {
-    packet.Wire.SetText(motd);
+    PayloadServerMiscObjUpdate& wire = packet.Wire;
+    wire.Flags = MISC_OBJ_UPDATE_FLAG_TEXT;
+    wire.Text = motd;
 }
 
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateAffiliation, unsigned int objectID,
           unsigned int affiliation)
 {
     PayloadServerMiscObjUpdate& wire = packet.Wire;
-    wire.Flags = (unsigned short)(wire.Flags | MISC_OBJ_UPDATE_FLAG_OBJECT_ID);
+    wire.Flags = MISC_OBJ_UPDATE_FLAG_OBJECT_ID | MISC_OBJ_UPDATE_FLAG_AFFILIATION;
     wire.ObjectID = objectID;
-    wire.Flags = (unsigned short)(wire.Flags | MISC_OBJ_UPDATE_FLAG_AFFILIATION);
     wire.Affiliation = affiliation;
 }
 
@@ -383,9 +347,8 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateAffiliation, unsigned
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateRank, unsigned int playerID, int rank)
 {
     PayloadServerMiscObjUpdate& wire = packet.Wire;
-    wire.Flags = (unsigned short)(wire.Flags | MISC_OBJ_UPDATE_FLAG_PLAYER_ID);
+    wire.Flags = MISC_OBJ_UPDATE_FLAG_PLAYER_ID | MISC_OBJ_UPDATE_FLAG_RANK;
     wire.PlayerID = playerID;
-    wire.Flags = (unsigned short)(wire.Flags | MISC_OBJ_UPDATE_FLAG_RANK);
     wire.Rank = (unsigned short)rank;
 }
 
@@ -393,9 +356,8 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdatePlayerGroup, unsigned
           unsigned int groupID)
 {
     PayloadServerMiscObjUpdate& wire = packet.Wire;
-    wire.Flags = (unsigned short)(wire.Flags | MISC_OBJ_UPDATE_FLAG_PLAYER_ID);
+    wire.Flags = MISC_OBJ_UPDATE_FLAG_PLAYER_ID | MISC_OBJ_UPDATE_FLAG_GROUP_ID;
     wire.PlayerID = playerID;
-    wire.Flags = (unsigned short)(wire.Flags | MISC_OBJ_UPDATE_FLAG_GROUP_ID);
     wire.GroupID = groupID;
 }
 
@@ -403,18 +365,19 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateSystem, unsigned int 
           unsigned int systemID)
 {
     PayloadServerMiscObjUpdate& wire = packet.Wire;
-    wire.Flags = (unsigned short)(wire.Flags | MISC_OBJ_UPDATE_FLAG_PLAYER_ID);
+    wire.Flags = MISC_OBJ_UPDATE_FLAG_PLAYER_ID | MISC_OBJ_UPDATE_FLAG_SYSTEM_ID;
     wire.PlayerID = playerID;
-    wire.Flags = (unsigned short)(wire.Flags | MISC_OBJ_UPDATE_FLAG_SYSTEM_ID);
     wire.SystemID = systemID;
 }
 
+// Without a member the flag stays clear and the client gets no formation update.
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateFormation,
           const std::vector<unsigned int>& memberIDs)
 {
-    for (unsigned int memberID : memberIDs)
+    if (!memberIDs.empty())
     {
-        packet.Wire.AddID(memberID);
+        packet.Wire.Flags = MISC_OBJ_UPDATE_FLAG_IDS;
+        packet.Wire.IDs = memberIDs;
     }
 }
 
@@ -425,42 +388,42 @@ namespace
     void DeliverMiscObjUpdate(const CServerMiscObjUpdatePacket& packet,
                               IClient* client, IChatClient*)
     {
-        const PayloadServerMiscObjUpdate* wire = &packet.Wire;
+        const PayloadServerMiscObjUpdate& wire = packet.Wire;
 
-        if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_AFFILIATION) != 0)
+        if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_AFFILIATION) != 0)
         {
-            client->SendServerMiscObjUpdateAffiliation(LOCAL_CLIENT_ID, wire->ObjectID, wire->Affiliation);
+            client->SendServerMiscObjUpdateAffiliation(LOCAL_CLIENT_ID, wire.ObjectID, wire.Affiliation);
         }
-        if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_GROUP_ID) != 0)
+        if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_GROUP_ID) != 0)
         {
-            if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_PLAYER_ID) != 0)
+            if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_PLAYER_ID) != 0)
             {
-                client->SendServerMiscObjUpdatePlayerGroup(LOCAL_CLIENT_ID, wire->PlayerID, wire->GroupID);
+                client->SendServerMiscObjUpdatePlayerGroup(LOCAL_CLIENT_ID, wire.PlayerID, wire.GroupID);
             }
             else
             {
-                client->SendServerMiscObjUpdateObjectGroup(LOCAL_CLIENT_ID, wire->ObjectID, wire->GroupID);
+                client->SendServerMiscObjUpdateObjectGroup(LOCAL_CLIENT_ID, wire.ObjectID, wire.GroupID);
             }
         }
-        if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_MISSION) != 0)
+        if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_MISSION) != 0)
         {
-            client->SendServerMiscObjUpdateMission(LOCAL_CLIENT_ID, wire->MissionID, wire->MissionSetBy);
+            client->SendServerMiscObjUpdateMission(LOCAL_CLIENT_ID, wire.MissionID, wire.MissionSetBy);
         }
-        if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_TEXT) != 0)
+        if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_TEXT) != 0)
         {
-            client->SendServerMiscObjUpdateMotd(LOCAL_CLIENT_ID, wire->Text);
+            client->SendServerMiscObjUpdateMotd(LOCAL_CLIENT_ID, wire.Text);
         }
-        if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_RANK) != 0)
+        if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_RANK) != 0)
         {
-            client->SendServerMiscObjUpdateRank(LOCAL_CLIENT_ID, wire->PlayerID, (int)wire->Rank);
+            client->SendServerMiscObjUpdateRank(LOCAL_CLIENT_ID, wire.PlayerID, (int)wire.Rank);
         }
-        if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_SYSTEM_ID) != 0)
+        if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_SYSTEM_ID) != 0)
         {
-            client->SendServerMiscObjUpdateSystem(LOCAL_CLIENT_ID, wire->PlayerID, wire->SystemID);
+            client->SendServerMiscObjUpdateSystem(LOCAL_CLIENT_ID, wire.PlayerID, wire.SystemID);
         }
-        if ((wire->Flags & MISC_OBJ_UPDATE_FLAG_IDS) != 0)
+        if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_IDS) != 0)
         {
-            client->SendServerMiscObjUpdateFormation(LOCAL_CLIENT_ID, wire->IDs);
+            client->SendServerMiscObjUpdateFormation(LOCAL_CLIENT_ID, wire.IDs);
         }
     }
 } // namespace
@@ -542,12 +505,6 @@ void Fill(CServerRequestSpaceScriptPacket& packet, const ServerRequestSpaceScrip
         packet.Wire.CameraMode = REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM;
     }
 }
-
-// Constants local to this file.
-namespace
-{
-    constexpr int TEXT_ID_SIZE_SHIFT = 2;
-} // namespace
 
 void Fill(CServerSetReputationPacket& packet, const ServerSetReputationInfo& info)
 {
@@ -705,22 +662,10 @@ struct CRPCLocalCostumeHint final : public CCostumeHint
 // Copies the serialized hint, then lets the hint free its buffer.
 void Fill(CServerLoadHintPacket& packet, CBaseHint* hint)
 {
-    PayloadServerLoadHint* wire = &packet.Wire;
-
     unsigned char* serialized = nullptr;
     const unsigned int size = hint->Serialize(&serialized);
-    {
-        void* block = ::operator new(size);
-        unsigned char* dest = static_cast<unsigned char*>(block);
-        for (unsigned int i = 0; i < size; ++i)
-        {
-            dest[i] = serialized[i];
-        }
-        wire->Buffer = block;
-        wire->Size = size;
-    }
-    wire->Kind = hint->GetKind();
-
+    packet.Wire.Data.assign(serialized, serialized + size);
+    packet.Wire.Kind = hint->GetKind();
     hint->CleanUp(serialized);
 }
 
@@ -738,7 +683,8 @@ void DeliverLoadHint(const CServerLoadHintPacket& packet, IClient* client,
     if (wire.Kind == LOAD_HINT_KIND_COSTUME)
     {
         hint = new CRPCLocalCostumeHint;
-        hint->UnSerialize(static_cast<unsigned char*>(wire.Buffer), wire.Size);
+        // UnSerialize takes a pointer that is not const, but only reads.
+        hint->UnSerialize(const_cast<unsigned char*>(wire.Data.data()), (unsigned int)wire.Data.size());
     }
 
     client->SendServerLoadHint(LOCAL_CLIENT_ID, hint);
@@ -783,58 +729,25 @@ void DeliverObjectCargoUpdate(const CServerObjectCargoUpdatePacket& packet,
 
 void Fill(CServerSendCommPacket& packet, unsigned int senderID, unsigned int receiverID,
           unsigned int voiceID, const Costume& commCostume, unsigned int captionIDs,
-          const unsigned int* textIDs, int textCount, unsigned int permutationIDs, float duration,
-          bool receiverIsOwnShip)
+          const unsigned int* textIDs, int textCount, unsigned int permutationIDs, float duration)
 {
     PayloadServerSendComm& wire = packet.Wire;
     wire.SenderID = senderID;
     wire.ReceiverID = receiverID;
     wire.VoiceID = voiceID;
-
-    for (unsigned int i = 0; i < COSTUME_PART_COUNT; ++i)
-    {
-        wire.CommCostume.PartIDs[i] = commCostume.PartIDs[i];
-    }
-    // At most eight accessories fit; a pub::SpaceObj::SendComm of another module can ask for
-    // more.
-    int accessoryCount = (int)commCostume.AccessoryCount;
-    if (accessoryCount < 0)
-    {
-        accessoryCount = 0;
-    }
-    else if (accessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
-    {
-        accessoryCount = (int)COSTUME_ACCESSORY_CAPACITY;
-    }
-    wire.CommCostume.AccessoryCount = (unsigned int)accessoryCount;
-    for (int i = 0; i < accessoryCount; ++i)
-    {
-        wire.CommCostume.AccessoryIDs[i] = commCostume.AccessoryIDs[i];
-    }
-
+    // A pub::SpaceObj::SendComm of another module can ask for more accessories than fit; CopyFrom
+    // limits them.
+    wire.CommCostume.CopyFrom(&commCostume);
     wire.CaptionIDs = captionIDs;
-    if (wire.TextIDs != nullptr)
+    if (textCount > 0)
     {
-        ::operator delete(wire.TextIDs);
-    }
-    // A negative count gets no block; the receiver reads none.
-    wire.TextIDs = nullptr;
-    if (textCount >= 0)
-    {
-        wire.TextIDs =
-            static_cast<unsigned int*>(::operator new((unsigned int)textCount << TEXT_ID_SIZE_SHIFT));
+        wire.TextIDs.assign(textIDs, textIDs + textCount);
     }
     // The low byte. The receiver takes it as signed, so 128 texts or more arrive as a negative
     // count.
     wire.TextCount = (unsigned char)textCount;
-    for (int i = 0; i < textCount; ++i)
-    {
-        wire.TextIDs[i] = textIDs[i];
-    }
-
     wire.PermutationIDs = permutationIDs;
     wire.Duration = duration;
-    wire.ReceiverIsOwnShip = (unsigned char)(receiverIsOwnShip ? 1 : 0);
 }
 
 // Helpers local to this file.
@@ -845,17 +758,10 @@ void DeliverSendComm(const CServerSendCommPacket& packet, IClient* client,
                      IChatClient*)
 {
     const PayloadServerSendComm& wire = packet.Wire;
-    const int bufferCount = (int)(signed char)wire.TextCount;
-    client->SendServerSendComm(LOCAL_CLIENT_ID,
-                               wire.SenderID, wire.ReceiverID, wire.VoiceID,
-                               wire.CommCostume,
-                               wire.CaptionIDs,
-                               wire.TextIDs,
-                               bufferCount,
-                               wire.PermutationIDs,
-                               wire.Duration,
-                               // ReceiverIsOwnShip is not passed on.
-                               false);
+    // receiverIsOwnShip is not sent; the client gets false.
+    client->SendServerSendComm(LOCAL_CLIENT_ID, wire.SenderID, wire.ReceiverID, wire.VoiceID,
+                               wire.CommCostume, wire.CaptionIDs, wire.TextIDs.data(),
+                               (signed char)wire.TextCount, wire.PermutationIDs, wire.Duration, false);
 }
 } // namespace
 

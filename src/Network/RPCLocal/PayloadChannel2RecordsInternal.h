@@ -100,9 +100,9 @@ struct PayloadServerSetMusic
 struct PayloadServerPlayerList
 {
     unsigned int Kind;          // PLAYER_LIST_KIND_*
-    wchar_t* Name;              // made with _wcsdup, freed by the packet
+    std::wstring Name;
     unsigned int PlayerID;
-    unsigned char AlreadyPresent;
+    bool AlreadyPresent;
 };
 
 // MISCOBJUPDATE. Flags says which fields are set (MISC_OBJ_UPDATE_FLAG_*); the client gets one
@@ -119,14 +119,8 @@ struct PayloadServerMiscObjUpdate
     unsigned int MissionID;
     unsigned int MissionSetBy;
     std::wstring Text;
-    unsigned int Affiliation;          // -1 when not set
+    unsigned int Affiliation = NO_AFFILIATION;
     std::vector<unsigned int> IDs;
-    // The low byte of the number of ids.
-    unsigned char IDCount;
-
-    void SetText(const std::wstring& source);
-
-    void AddID(unsigned int value);
 };
 
 struct PayloadServerDamageObject
@@ -195,8 +189,7 @@ struct PayloadServerSetMissionObjectives
 // LOADHINT: a serialized CBaseHint.
 struct PayloadServerLoadHint
 {
-    void* Buffer;                   // owned by the packet
-    unsigned int Size;
+    std::vector<unsigned char> Data;
     unsigned int Kind;              // LOAD_HINT_KIND_COSTUME or another kind, for which the client gets
                                     // null
 };
@@ -218,13 +211,12 @@ struct PayloadServerSendComm
     unsigned int SenderID;
     unsigned int ReceiverID;
     unsigned int VoiceID;
-    Costume CommCostume;             // at most eight accessories
+    Costume CommCostume;
     unsigned int CaptionIDs;
-    unsigned int* TextIDs;           // owned by the packet
+    std::vector<unsigned int> TextIDs;
     unsigned char TextCount;      // The low byte of the count. The receiver takes it as signed.
     unsigned int PermutationIDs;
     float Duration;
-    unsigned char ReceiverIsOwnShip;       // not passed on by the receiver
 };
 
 struct PayloadServerRemoteObjectCargoUpdate

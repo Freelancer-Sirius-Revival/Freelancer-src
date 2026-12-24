@@ -337,19 +337,7 @@ using CServerCreateCounterPacket = CLocalPacket<FLPACKET_SERVER_CREATECOUNTER, S
 
 using CServerExplodeAsteroidMinePacket = CLocalPacket<FLPACKET_SERVER_EXPLODEASTEROIDMINE, MineExplosion>;
 
-class CServerLoadHintPacket : public CDAPacket
-{
-public:
-    CServerLoadHintPacket() : CDAPacket(FLPACKET_SERVER_LOADHINT) {}
-    ~CServerLoadHintPacket() override
-    {
-        if (Wire.Buffer != nullptr)
-        {
-            ::operator delete(Wire.Buffer);
-        }
-    }
-    PayloadServerLoadHint Wire{};
-};
+using CServerLoadHintPacket = CLocalPacket<FLPACKET_SERVER_LOADHINT, PayloadServerLoadHint>;
 
 using CServerSetDirectivePacket = CLocalPacket<FLPACKET_SERVER_SETDIRECTIVE, PayloadServerSetDirective>;
 
@@ -423,55 +411,17 @@ using CServerSetHullStatusPacket = CLocalPacket<FLPACKET_SERVER_SETHULLSTATUS, f
 
 using CServerSetGuidedTargetPacket = CLocalPacket<FLPACKET_SERVER_SETGUIDEDTARGET, PayloadServerSetGuidedTarget>;
 
-class CServerSendCommPacket : public CDAPacket
-{
-public:
-    CServerSendCommPacket() : CDAPacket(FLPACKET_SERVER_SENDCOMM)
-    {
-        Wire.ReceiverIsOwnShip = 1;
-    }
-    ~CServerSendCommPacket() override
-    {
-        if (Wire.TextIDs != nullptr)
-        {
-            ::operator delete(Wire.TextIDs);
-        }
-    }
-    PayloadServerSendComm Wire{};
-};
+using CServerSendCommPacket = CLocalPacket<FLPACKET_SERVER_SENDCOMM, PayloadServerSendComm>;
 
 using CServerUseItemPacket = CLocalPacket<FLPACKET_SERVER_USE_ITEM, PayloadServerUseItem>;
 
 using CServerScanNotifyPacket = CLocalPacket<FLPACKET_SERVER_SCANNOTIFY, PayloadServerDwordPair>;
 
-class CServerPlayerListPacket : public CDAPacket
-{
-public:
-    CServerPlayerListPacket() : CDAPacket(FLPACKET_SERVER_PLAYERLIST)
-    {
-        Wire.Kind = PLAYER_LIST_KIND_NONE;
-    }
-    ~CServerPlayerListPacket() override
-    {
-        if (Wire.Name != nullptr)
-        {
-            ::free(Wire.Name);          // made with _wcsdup
-        }
-    }
-    PayloadServerPlayerList Wire{};
-};
+using CServerPlayerListPacket = CLocalPacket<FLPACKET_SERVER_PLAYERLIST, PayloadServerPlayerList>;
 
 using CServerRemoteObjectCargoUpdatePacket = CLocalPacket<FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE, PayloadServerRemoteObjectCargoUpdate>;
 
-class CServerMiscObjUpdatePacket : public CDAPacket
-{
-public:
-    CServerMiscObjUpdatePacket() : CDAPacket(FLPACKET_SERVER_MISCOBJUPDATE)
-    {
-        Wire.Affiliation = NO_AFFILIATION;
-    }
-    PayloadServerMiscObjUpdate Wire{};
-};
+using CServerMiscObjUpdatePacket = CLocalPacket<FLPACKET_SERVER_MISCOBJUPDATE, PayloadServerMiscObjUpdate>;
 
 using CServerFormationUpdatePacket = CLocalPacket<FLPACKET_SERVER_FORMATION_UPDATE, PayloadServerFormationUpdate>;
 

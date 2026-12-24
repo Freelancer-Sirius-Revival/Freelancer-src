@@ -539,11 +539,11 @@ public:
     void SendServerSendComm(unsigned int clientID, unsigned int senderID, unsigned int receiverID,
                             unsigned int voiceID, Costume commCostume, unsigned int captionIDs,
                             const unsigned int* textIDs, int textCount, unsigned int permutationIDs,
-                            float duration, bool receiverIsOwnShip) override
+                            float duration, bool /*receiverIsOwnShip*/) override
     {
         SendToClient<CServerSendCommPacket>(clientID, senderID, receiverID, voiceID,
                                              commCostume, captionIDs, textIDs, textCount, permutationIDs,
-                                             duration, receiverIsOwnShip);
+                                             duration);
     }
 
     // Retail: 0x06d89100

@@ -69,8 +69,7 @@ void Fill(CServerSetGuidedTargetPacket& packet, unsigned int guidedID, unsigned 
 void Fill(CServerLoadHintPacket& packet, CBaseHint* hint);
 void Fill(CServerSendCommPacket& packet, unsigned int senderID, unsigned int receiverID,
           unsigned int voiceID, const Costume& commCostume, unsigned int captionIDs,
-          const unsigned int* textIDs, int textCount, unsigned int permutationIDs, float duration,
-          bool receiverIsOwnShip);
+          const unsigned int* textIDs, int textCount, unsigned int permutationIDs, float duration);
 void Fill(CServerPlayerListPacket& packet, PlayerListAdd, const wchar_t* name, unsigned int playerID,
           bool alreadyPresent);
 void Fill(CServerPlayerListPacket& packet, PlayerListRemove, unsigned int playerID);

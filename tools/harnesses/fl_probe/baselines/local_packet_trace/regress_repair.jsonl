@@ -11,7 +11,7 @@
 {"f":2,"t":0.0483,"event":"local_packet","dir":"to_client","ch":1,"op":28,"type":"CLocalBufferPacket<65564>","fields":{"Wire":{"Buffer":{"bytes":4,"fnv":"9bc23426"},"Size":4,"OwnsBuffer":1}}}
 {"f":2,"t":0.0483,"event":"local_packet","dir":"to_client","ch":2,"op":41,"type":"CServerSetReputationPacket","fields":{"Wire":{"NameA":{"bytes":6,"fnv":"7f77879d"},"NameB":{"bytes":6,"fnv":"7f77879d"},"DisplayName":"fl_probe_pilot","VibeHandle":1,"Attitude":0,"Affiliation":4294967295,"Relations":[]}}}
 {"f":2,"t":0.0483,"event":"local_packet","dir":"to_client","ch":2,"op":8,"type":"CServerCharSelectVerifiedPacket","fields":{"Wire":{"VibeHandle":1,"ServerTime":0}}}
-{"f":2,"t":0.0483,"event":"local_packet","dir":"to_client","ch":2,"op":84,"type":"CServerMiscObjUpdatePacket","fields":{"Wire":{"Flags":40,"PlayerID":0,"ObjectID":0,"Rank":0,"SystemID":0,"GroupID":0,"MissionID":0,"MissionSetBy":0,"Text":"","Affiliation":4294967295,"IDs":[],"IDCount":0}}}
+{"f":2,"t":0.0483,"event":"local_packet","dir":"to_client","ch":2,"op":84,"type":"CLocalPacket<131156,PayloadServerMiscObjUpdate>","fields":{"Wire":{"Flags":40,"PlayerID":0,"ObjectID":0,"Rank":0,"SystemID":0,"GroupID":0,"MissionID":0,"MissionSetBy":0,"Text":"","Affiliation":4294967295,"IDs":[]}}}
 {"f":4,"t":0.0817,"event":"local_packet","dir":"to_server","ch":3,"op":7,"type":"CLocalPacket<196615,PayloadClientDword>","fields":{"Wire":{"Value":2804956685}}}
 {"f":4,"t":0.0817,"event":"local_packet","dir":"to_server","ch":3,"op":8,"type":"CLocalPacket<196616,PayloadClientInfoRequest>","fields":{"Wire":{"ID":2804956685,"Full":1}}}
 {"f":4,"t":0.0817,"event":"local_packet","dir":"to_client","ch":2,"op":90,"type":"CLocalPacket<131162,unsigned char>","fields":{"Wire":4}}
