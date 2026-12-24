@@ -127,7 +127,7 @@ bool CLaunchBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, Syste
 
 // The shield is off until the ship has left.
 // Retail: 0x062cd830
-void CLaunchBehavior::Engage()
+void CLaunchBehavior::OnEngage()
 {
     CBehavior::OnEngage();
 
@@ -144,7 +144,7 @@ void CLaunchBehavior::Engage()
 }
 
 // Retail: 0x062cd8b0
-void CLaunchBehavior::Disengage()
+void CLaunchBehavior::OnDisengage()
 {
     m_Move.Commit();
     m_Face.Commit();
@@ -162,17 +162,19 @@ void CLaunchBehavior::Disengage()
 }
 
 // Retail: 0x062cd910
-int CLaunchBehavior::SetModeFromFlags()
+int CLaunchBehavior::OnEvaluateReadiness(float elapsedTime)
 {
-    BehaviorReadiness mode = m_DirectiveAccepted ? BEHAVIOR_READINESS_SELECT : BEHAVIOR_READINESS_NOT_READY;
-    if (m_UpdateResult == BEHAVIOR_UPDATE_FINISHED || m_UpdateResult == BEHAVIOR_UPDATE_ABORTED)
-        mode = BEHAVIOR_READINESS_NOT_READY;
-    return mode;
+    (void)elapsedTime;
+    int const lastResult = GetStatus();
+    if (lastResult == BEHAVIOR_UPDATE_FINISHED || lastResult == BEHAVIOR_UPDATE_ABORTED)
+        return BEHAVIOR_READINESS_NOT_READY;
+    return m_DirectiveAccepted ? BEHAVIOR_READINESS_SELECT : BEHAVIOR_READINESS_NOT_READY;
 }
 
 // Retail: 0x062cdf30
-bool CLaunchBehavior::ApplyDirective(pub::AI::CDirectiveLaunchOp const* op)
+bool CLaunchBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
+    pub::AI::CDirectiveLaunchOp const* const op = static_cast<pub::AI::CDirectiveLaunchOp const*>(directiveOp);
     IObjRW* const found = FindLaunchObject(m_SysMgr, op);
     CWatchable const* const foundWatchable = found;
 
@@ -184,7 +186,6 @@ bool CLaunchBehavior::ApplyDirective(pub::AI::CDirectiveLaunchOp const* op)
     if (WatchedObject(m_TargetWatcher) != nullptr)
     {
         m_DirectiveAccepted = true;
-        m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
         return true;
     }
 
@@ -193,31 +194,19 @@ bool CLaunchBehavior::ApplyDirective(pub::AI::CDirectiveLaunchOp const* op)
 }
 
 // Retail: 0x062cd950
-int CLaunchBehavior::Update()
+int CLaunchBehavior::OnUpdate()
 {
     if (m_OwnerContext == nullptr)
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
         return BEHAVIOR_UPDATE_ABORTED;
-    }
     if (m_TargetWatcher.Target() == nullptr)
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
         return BEHAVIOR_UPDATE_ABORTED;
-    }
 
     // A ship that has changed the system has launched.
     if (m_SystemID != FetchSystemID())
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
-    }
 
     if (m_TotalLaunchElapsed > m_LaunchTimeout)
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
         return BEHAVIOR_UPDATE_ABORTED;
-    }
     m_TotalLaunchElapsed += m_DeltaTime;
 
     switch (m_LaunchState)
@@ -227,7 +216,6 @@ int CLaunchBehavior::Update()
         if (m_LaunchDwellElapsed > m_LaunchDwellDuration)
             m_LaunchState = LAUNCH_STATE_PLAN_APPROACH;
         m_LaunchDwellElapsed += m_DeltaTime;
-        m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
         return BEHAVIOR_UPDATE_BUSY;
     }
     case LAUNCH_STATE_PLAN_APPROACH:
@@ -242,22 +230,18 @@ int CLaunchBehavior::Update()
         {
             StartLaunchSequence();
             m_LaunchState = LAUNCH_STATE_EXIT_BAY;
-            m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
             return BEHAVIOR_UPDATE_BUSY;
         }
         if (m_DockPortIndex == pub::AI::NO_DOCK_PORT)
         {
             m_LaunchState = LAUNCH_STATE_PLAN_APPROACH;
-            m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
             return BEHAVIOR_UPDATE_BUSY;
         }
         if (m_DockPortIndex == LAUNCH_REFUSED_PORT)
         {
-            Disengage();
-            m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
+            OnDisengage();
             return BEHAVIOR_UPDATE_ABORTED;
         }
-        m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
         return BEHAVIOR_UPDATE_BUSY;
     }
     case LAUNCH_STATE_EXIT_BAY:
@@ -267,7 +251,6 @@ int CLaunchBehavior::Update()
             m_Move.SetArrivalRange(STRAIGHT_LAUNCH_ARRIVAL_RANGE);
             m_Move.SetMode(MOVE_MODE_ENGINE);
             m_LaunchState = LAUNCH_STATE_FLY_OUT;
-            m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
             return BEHAVIOR_UPDATE_BUSY;
         }
 
@@ -280,13 +263,9 @@ int CLaunchBehavior::Update()
         m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
         int tickResult = m_Move.Update(m_DeltaTime);
         if (tickResult != IDEA_RESULT_DONE)
-        {
-            m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
             return BEHAVIOR_UPDATE_BUSY;
-        }
         m_Move.SetArrivalRange(FLY_OUT_ARRIVAL_RANGE);
         m_LaunchState = LAUNCH_STATE_FLY_OUT;
-        m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
         return BEHAVIOR_UPDATE_BUSY;
     }
     case LAUNCH_STATE_FLY_OUT:
@@ -310,10 +289,7 @@ int CLaunchBehavior::Update()
         {
             double const dot = (wayOut.z * delta2Z + wayOut.y * delta2Y) + wayOut.x * delta2X;
             if (!(dot > 0.0))
-            {
-                m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
                 return BEHAVIOR_UPDATE_BUSY;
-            }
         }
 
         m_Move.Commit();
@@ -327,13 +303,11 @@ int CLaunchBehavior::Update()
             RotateBasisRowsXZ(m_OuterPoint.rotation, (double)PI_FLOAT);
 
             m_LaunchState = LAUNCH_STATE_TURN_AROUND;
-            m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
             return BEHAVIOR_UPDATE_BUSY;
         }
 
         m_DirectiveAccepted = false;
         m_DisengageRequested = true;
-        m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
     }
     case LAUNCH_STATE_TURN_AROUND:
@@ -342,17 +316,12 @@ int CLaunchBehavior::Update()
         m_Face.SetBasis(m_OuterPoint.rotation);
         int tickResult = m_Face.Update(m_DeltaTime);
         if (tickResult != IDEA_RESULT_DONE)
-        {
-            m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
             return BEHAVIOR_UPDATE_BUSY;
-        }
         m_DirectiveAccepted = false;
         m_DisengageRequested = true;
-        m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
     }
     default:
-        m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
         return BEHAVIOR_UPDATE_BUSY;
     }
 }
