@@ -44,7 +44,8 @@ public:
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void Draw() override;
-    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t scrollValue) override;
+    intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
+    void CloseFromOutside() override;
 
     bool OnEvent(unsigned msgID) override;
 
@@ -94,6 +95,9 @@ private:
     static void ClearRow(NewsRow& row);
     // The row of a frame, -1 for another control.
     int FindRow(CWinControl const* control) const;
+    void OnClick(CWinControl const* sender);
+    // Both frames of a row are highlighted together.
+    void HighlightRowOf(CWinControl const* sender, bool highlighted);
     // Nothing when no row shows the selected news.
     void SetSelectedDrawLayer(unsigned layer);
 

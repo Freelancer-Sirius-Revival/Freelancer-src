@@ -69,11 +69,6 @@ namespace
 
     constexpr int TEXT_BUFFER_CHARS = 0x400;
 
-    uintptr_t PointerArg(void const* pointer)
-    {
-        return reinterpret_cast<uintptr_t>(pointer);
-    }
-
     void FormatReward(MissionVendorProperties const& offer, wchar_t* buffer)
     {
         FmtStr reward;
@@ -535,70 +530,74 @@ void CNNMissionVendor::Update()
         CloseWindow();
 }
 
-// The board stays open until the server has answered.
 // Retail: 0x0048c460
-intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t control, uintptr_t scrollValue)
+intptr_t CNNMissionVendor::OnControlNotify(WinControlNotify event, CWinControl* sender,
+                                           uintptr_t value)
 {
-    CWinControl const* const sender = reinterpret_cast<CWinControl const*>(control);
-    switch (msg)
+    switch (event)
     {
-    case WIN_PROP_CLOSE_FROM_OUTSIDE:
-    {
-        CWin3D::DeleteTree(this);
-        return 0;
-    }
     case WIN_NOTIFY_SCROLL_VALUE:
-    {
-        if (control == PointerArg(m_SummaryScroll) && (int)scrollValue != m_ScrollOffset)
+        if (sender == m_SummaryScroll && (int)value != m_ScrollOffset)
         {
-            m_ScrollOffset = (int)scrollValue;
+            m_ScrollOffset = (int)value;
             RefreshRows();
         }
-        return 0;
-    }
+        break;
     case WIN_NOTIFY_HIGHLIGHT:
     case WIN_NOTIFY_UNHIGHLIGHT:
-    {
-        int const row = FindRow(sender);
-        if (row < 0)
-            return 0;
-        bool const on = msg == WIN_NOTIFY_HIGHLIGHT;
-        if (on)
-            m_HoveredRow = row;
-        else if (m_HoveredRow == row)
-            m_HoveredRow = -1;
-        m_Rows[row].HighlightOther(sender, on);
-        return 0;
-    }
+        HighlightRowOf(sender, event == WIN_NOTIFY_HIGHLIGHT);
+        break;
     case WIN_NOTIFY_CLICK:
-    {
-        if (control == PointerArg(m_CloseButton))
-        {
-            CloseWindow();
-            return 0;
-        }
-        if (control == PointerArg(m_AcceptButton))
-        {
-            if (m_Selected < 0)
-                return 0;
-            MissionVendorProperties const& offer = m_Offers[m_Selected];
-            g_Server->MissionResponse(offer.OfferID, (pub::Controller::MissionOfferKind)offer.OfferKind,
-                                      true, GetPlayerConnectionID());
-            return 0;
-        }
-
-        // A click on another control selects the row above the first visible one.
-        m_Clicked = FindRow(sender);
-        m_Selected = m_ScrollOffset + m_Clicked;
-        RefreshRows();
-        ShowSelected();
-        if (m_Selected != -1)
-            RevealSelectedOffer();
-        return 0;
-    }
+        OnClick(sender);
+        break;
     default:
-        return 0;
+        break;
     }
+    return 0;
+}
+
+void CNNMissionVendor::CloseFromOutside()
+{
+    CWin3D::DeleteTree(this);
+}
+
+void CNNMissionVendor::HighlightRowOf(CWinControl const* sender, bool highlighted)
+{
+    int const row = FindRow(sender);
+    if (row < 0)
+        return;
+    if (highlighted)
+        m_HoveredRow = row;
+    else if (m_HoveredRow == row)
+        m_HoveredRow = -1;
+    m_Rows[row].HighlightOther(sender, highlighted);
+}
+
+void CNNMissionVendor::OnClick(CWinControl const* sender)
+{
+    if (sender == m_CloseButton)
+    {
+        CloseWindow();
+        return;
+    }
+    if (sender == m_AcceptButton)
+    {
+        // The board stays open until the server has answered.
+        if (m_Selected < 0)
+            return;
+        MissionVendorProperties const& offer = m_Offers[m_Selected];
+        g_Server->MissionResponse(offer.OfferID, (pub::Controller::MissionOfferKind)offer.OfferKind,
+                                  true, GetPlayerConnectionID());
+        return;
+    }
+
+    // A click on another control selects the row above the first visible one.
+    m_Clicked = FindRow(sender);
+    m_Selected = m_ScrollOffset + m_Clicked;
+    RefreshRows();
+    ShowSelected();
+    if (m_Selected != -1)
+        RevealSelectedOffer();
 }
 
 // Retail: 0x0048d540

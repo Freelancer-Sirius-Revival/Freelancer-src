@@ -85,11 +85,6 @@ namespace
     constexpr float TICKER_WIDTH_FRACTION = 0.73125f;
     constexpr double TICKER_PIXELS_PER_SECOND = 50.0;
 
-    uintptr_t PointerArg(void const* pointer)
-    {
-        return reinterpret_cast<uintptr_t>(pointer);
-    }
-
     // An unknown category gets the headline icon.
     void NewsIconFor(unsigned category, char const** outPath, int* outIDs)
     {
@@ -599,59 +594,63 @@ void CNNNews::Update()
 }
 
 // Retail: 0x004a4d60
-intptr_t CNNNews::SetProperty(int msg, uintptr_t control, uintptr_t scrollValue)
+intptr_t CNNNews::OnControlNotify(WinControlNotify event, CWinControl* sender,
+                                  uintptr_t value)
 {
-    CWinControl const* const sender = reinterpret_cast<CWinControl const*>(control);
-    switch (msg)
+    switch (event)
     {
-    case WIN_PROP_CLOSE_FROM_OUTSIDE:
-    {
-        CWin3D::DeleteTree(this);
-        return 0;
-    }
     case WIN_NOTIFY_SCROLL_VALUE:
-    {
-        if (control == PointerArg(m_Scroll) && (int)scrollValue != m_ScrollOffset)
+        if (sender == m_Scroll && (int)value != m_ScrollOffset)
         {
-            m_ScrollOffset = (int)scrollValue;
+            m_ScrollOffset = (int)value;
             RefreshRows();
         }
-        return 0;
-    }
+        break;
     case WIN_NOTIFY_HIGHLIGHT:
     case WIN_NOTIFY_UNHIGHLIGHT:
-    {
-        int const row = FindRow(sender);
-        if (row < 0)
-            return 0;
-        bool const on = msg == WIN_NOTIFY_HIGHLIGHT;
-        if (on)
-            m_HoveredRow = row;
-        else if (m_HoveredRow == row)
-            m_HoveredRow = -1;
-        m_Rows[row].HighlightOther(sender, on);
-        return 0;
-    }
+        HighlightRowOf(sender, event == WIN_NOTIFY_HIGHLIGHT);
+        break;
     case WIN_NOTIFY_CLICK:
-    {
-        if (control == PointerArg(m_CloseButton))
-        {
-            CNavBar::CloseBarService(false);
-            CWin3D::DeleteTree(this);
-            return 0;
-        }
-
-        // A click on another control selects the row above the first visible one.
-        m_Clicked = FindRow(sender);
-        m_Selected = m_ScrollOffset + m_Clicked;
-        RefreshRows();
-        ShowSelected();
-        RevealSelected();
-        return 0;
-    }
+        OnClick(sender);
+        break;
     default:
-        return 0;
+        break;
     }
+    return 0;
+}
+
+void CNNNews::CloseFromOutside()
+{
+    CWin3D::DeleteTree(this);
+}
+
+void CNNNews::HighlightRowOf(CWinControl const* sender, bool highlighted)
+{
+    int const row = FindRow(sender);
+    if (row < 0)
+        return;
+    if (highlighted)
+        m_HoveredRow = row;
+    else if (m_HoveredRow == row)
+        m_HoveredRow = -1;
+    m_Rows[row].HighlightOther(sender, highlighted);
+}
+
+void CNNNews::OnClick(CWinControl const* sender)
+{
+    if (sender == m_CloseButton)
+    {
+        CNavBar::CloseBarService(false);
+        CWin3D::DeleteTree(this);
+        return;
+    }
+
+    // A click on another control selects the row above the first visible one.
+    m_Clicked = FindRow(sender);
+    m_Selected = m_ScrollOffset + m_Clicked;
+    RefreshRows();
+    ShowSelected();
+    RevealSelected();
 }
 
 // Retail: 0x004a5f40
