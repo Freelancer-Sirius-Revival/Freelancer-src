@@ -32,7 +32,7 @@ The loader reads `[Time]`, `[System]` and `[Base]` and skips all other headers w
 
 Repeated blocks add systems; a block whose `nickname` hashes to an id that already exists, or to an invalid id (`id & 0x3fffffff == 0`), is rejected with an error and not inserted. After the block, a system whose `msg_id_prefix` is empty is reported as an error unless its nickname is one of `St01 St02 St03 St02b St02c St03b Tut Ew05 FP7_system Ew06` (exact, case-sensitive).
 
-Read by `ReadSystemValues`; `CWatchable::ReadCommINIData` in [Watchable.cpp](../../src/Game/Common/Core/Watchable.cpp) reads `msg_id_prefix`.
+Read by `ReadSystemValues`; `CCommReferrable::ReadCommINIData` in [Watchable.cpp](../../src/Game/Common/Core/Watchable.cpp) reads `msg_id_prefix`.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
