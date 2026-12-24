@@ -20,6 +20,7 @@
 #include "Server/Pub.h"
 #include "X86Math/X86Math.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -336,6 +337,9 @@ namespace
                 CancelDockingBehindLeader(member, member->GetFormationID());
                 member->SetFormation(NO_FORMATION_ID, 0, nullptr);
             }
+            // The leader takes the first free slot.
+            std::partition(joining.begin(), joining.end(),
+                           [ship](CContentShipBase* joiningShip) { return joiningShip == ship; });
         }
         else
         {
