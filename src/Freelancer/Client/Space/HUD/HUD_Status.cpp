@@ -73,6 +73,12 @@ namespace
     unsigned const ACTIVE_GROUP_DIGIT_COLOUR = 0xff75eaff;
     unsigned const GROUP_DIGIT_COLOUR = 0xffc2b9af;
     // Above any price, for the order of the loot.
+    // The lower border of the screen.
+    float const ROW_LOWERED_Y = -0.4f;
+    Vector const MINIMIZED_FRAME_POSITION = {0.4101f, -0.37f, -1.0f};
+    Vector const MINIMIZED_FRAME_LOWERED = {0.4101f, ROW_LOWERED_Y, -1.0f};
+    Vector const TOGGLE_OPEN_POSITION = {0.371f, -0.27f, 0.0f};
+
     float const ZERO_VOLUME_LOOT_VALUE = 1.0e30f;
     float const REPAIR_LOOT_VALUE = 1.0e20f;
 } // namespace
@@ -314,6 +320,11 @@ void CHUD_Status::HideExpandedControls(bool hide)
     m_CloseButton->SetVisible(!hide);
 }
 
+Vector PanelRowControl::Lowered() const
+{
+    return {Closed.x, ROW_LOWERED_Y, Closed.z};
+}
+
 // Retail: 0x004da930
 bool CHUD_Status::Create(CWin3D* newParent, void* data)
 {
@@ -324,10 +335,9 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
                                       "StatusBackground", "Interface\\hud\\HUD_shipinfo.cmp",
                                       &backgroundPos, nullptr, &zero, &zero);
 
-    Vector const minimizedPos = {0.4101f, -0.37f, -1.0f};
     m_MinimizedFrame = CreateStaticControl(
         STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "StatusMinimizedFrame",
-        "Interface\\hud\\HUD_shipinfo_min.cmp", &minimizedPos, nullptr, &zero, &zero);
+        "Interface\\hud\\HUD_shipinfo_min.cmp", &MINIMIZED_FRAME_POSITION, nullptr, &zero, &zero);
 
     HalfExtents = {0.105f, 0.02f, 0.0f};
     m_HitOffset = {0.4f, -0.371f, 0.0f};
@@ -418,6 +428,13 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
         s_ShowBatteryCount ? 0.034f : 0.0f, 0.03f, NO_TEXT, FONT_ALIGN_CENTER,
         IDS_TIP_SHIELD_BATTERIES_AVAILABLE, TEXT_ANCHOR_TOP_LEFT);
     m_BatteryCountText->SetText(STATUS_COUNT_PLACEHOLDER);
+
+    m_RowControls = {
+        {m_RepairButton, repairPos, {0.3f, -0.171f, 0.0f}},
+        {m_RepairCountText, repairCountPos, {0.306f, -0.16f, 0.0f}},
+        {m_UseBatteryButton, batteryPos, {0.357f, -0.171f, 0.0f}},
+        {m_BatteryCountText, batteryCountPos, {0.365f, -0.16f, 0.0f}},
+    };
 
     Vector const scrollPos = {0.49f, -0.234f, -1.0f};
     m_WeaponListScroll = CreateUIScroll("WeaponListScroll", &scrollPos, 0.016f, 0.118f, 0, 5, HUD_WEAPON_ROWS,
@@ -736,23 +753,13 @@ void CHUD_Status::ToggleExpanded()
     {
         // OnMoveFinished continues.
         CButtonMover::Start(s_AnimationSeconds);
-        Vector const toggleEnd = {0.371f, -0.27f, 0.0f};
-        CButtonMover::AddButton(m_ToggleButton, &m_HomePosition, &toggleEnd);
-        Vector const frameStart = {0.4101f, -0.37f, -1.0f};
-        Vector const frameEnd = {0.4101f, -0.4f, -1.0f};
-        CButtonMover::AddButton(m_MinimizedFrame, &frameStart, &frameEnd);
-        Vector const repairStart = {0.341f, -0.371f, 0.0f};
-        Vector const repairEnd = {0.341f, -0.4f, 0.0f};
-        CButtonMover::AddButton(m_RepairButton, &repairStart, &repairEnd);
-        Vector const repairCountStart = {0.347f, -0.359f, 0.0f};
-        Vector const repairCountEnd = {0.347f, -0.4f, 0.0f};
-        CButtonMover::AddButton(m_RepairCountText, &repairCountStart, &repairCountEnd);
-        Vector const batteryStart = {0.397f, -0.371f, 0.0f};
-        Vector const batteryEnd = {0.397f, -0.4f, 0.0f};
-        CButtonMover::AddButton(m_UseBatteryButton, &batteryStart, &batteryEnd);
-        Vector const batteryCountStart = {0.404f, -0.359f, 0.0f};
-        Vector const batteryCountEnd = {0.404f, -0.4f, 0.0f};
-        CButtonMover::AddButton(m_BatteryCountText, &batteryCountStart, &batteryCountEnd);
+        CButtonMover::AddButton(m_ToggleButton, &m_HomePosition, &TOGGLE_OPEN_POSITION);
+        CButtonMover::AddButton(m_MinimizedFrame, &MINIMIZED_FRAME_POSITION, &MINIMIZED_FRAME_LOWERED);
+        for (PanelRowControl const& row : m_RowControls)
+        {
+            Vector const lowered = row.Lowered();
+            CButtonMover::AddButton(row.Control, &row.Closed, &lowered);
+        }
         m_RefreshTimer = s_RefreshSeconds;
         return;
     }
@@ -804,14 +811,8 @@ void CHUD_Status::OnScaleFinished()
         m_Expanded = true;
         SetGameSessionFlags(SESSION_STATUS_PANEL_EXPANDED, true);
         HideExpandedControls(false);
-        Vector const repairPos = {0.3f, -0.171f, 0.0f};
-        m_RepairButton->SetOwnOffset(repairPos);
-        Vector const repairCountPos = {0.306f, -0.16f, 0.0f};
-        m_RepairCountText->SetOwnOffset(repairCountPos);
-        Vector const batteryPos = {0.357f, -0.171f, 0.0f};
-        m_UseBatteryButton->SetOwnOffset(batteryPos);
-        Vector const batteryCountPos = {0.365f, -0.16f, 0.0f};
-        m_BatteryCountText->SetOwnOffset(batteryCountPos);
+        for (PanelRowControl const& row : m_RowControls)
+            row.Control->SetOwnOffset(row.Open);
         if (m_ShowWeaponList)
         {
             for (int index = 0; index < HUD_WEAPON_ROWS; ++index)
@@ -831,27 +832,14 @@ void CHUD_Status::OnScaleFinished()
     // OnMoveFinished continues.
     m_MinimizedFrame->Show();
     CButtonMover::Start(s_AnimationSeconds);
-    Vector const toggleStart = {0.371f, -0.27f, 0.0f};
-    CButtonMover::AddButton(m_ToggleButton, &toggleStart, &m_HomePosition);
-    Vector const repairLow = {0.341f, -0.4f, 0.0f};
-    m_RepairButton->SetOwnOffset(repairLow);
-    Vector const repairCountLow = {0.347f, -0.4f, 0.0f};
-    m_RepairCountText->SetOwnOffset(repairCountLow);
-    Vector const batteryLow = {0.397f, -0.4f, 0.0f};
-    m_UseBatteryButton->SetOwnOffset(batteryLow);
-    Vector const batteryCountLow = {0.404f, -0.4f, 0.0f};
-    m_BatteryCountText->SetOwnOffset(batteryCountLow);
-    Vector const repairHome = {0.341f, -0.371f, 0.0f};
-    CButtonMover::AddButton(m_RepairButton, &repairLow, &repairHome);
-    Vector const repairCountHome = {0.347f, -0.359f, 0.0f};
-    CButtonMover::AddButton(m_RepairCountText, &repairCountLow, &repairCountHome);
-    Vector const batteryHome = {0.397f, -0.371f, 0.0f};
-    CButtonMover::AddButton(m_UseBatteryButton, &batteryLow, &batteryHome);
-    Vector const batteryCountHome = {0.404f, -0.359f, 0.0f};
-    CButtonMover::AddButton(m_BatteryCountText, &batteryCountLow, &batteryCountHome);
-    Vector const frameLow = {0.4101f, -0.4f, -1.0f};
-    Vector const frameHome = {0.4101f, -0.37f, -1.0f};
-    CButtonMover::AddButton(m_MinimizedFrame, &frameLow, &frameHome);
+    CButtonMover::AddButton(m_ToggleButton, &TOGGLE_OPEN_POSITION, &m_HomePosition);
+    CButtonMover::AddButton(m_MinimizedFrame, &MINIMIZED_FRAME_LOWERED, &MINIMIZED_FRAME_POSITION);
+    for (PanelRowControl const& row : m_RowControls)
+    {
+        Vector const lowered = row.Lowered();
+        row.Control->SetOwnOffset(lowered);
+        CButtonMover::AddButton(row.Control, &lowered, &row.Closed);
+    }
     m_RefreshTimer = s_RefreshSeconds;
 }
 
