@@ -204,14 +204,7 @@ namespace
 } // namespace
 
 // Retail: 0x062fdb80
-int CGotoBehavior::Update()
-{
-    int const result = RunTick();
-    m_UpdateResult = result;
-    return result;
-}
-
-int CGotoBehavior::RunTick()
+int CGotoBehavior::OnUpdate()
 {
     if (m_DisengageRequested)
         return BEHAVIOR_UPDATE_FINISHED;
