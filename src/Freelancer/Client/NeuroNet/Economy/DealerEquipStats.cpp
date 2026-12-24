@@ -165,22 +165,9 @@ namespace
         writer.Line(IDS_THRUSTER_TOP_SPEED, DecimalText(speed));
     }
 
-    HPAttachmentType MaxGunHPType(const Archetype::CGunArchetype* gun)
-    {
-        HPAttachmentType best = HP_TYPE_NONE;
-        const int count = gun->GetNumberOfHPTypes();
-        for (int index = 0; index < count; ++index)
-        {
-            const HPAttachmentType hp = gun->GetHPTypeByIndex(index);
-            if ((int)best < (int)hp)
-                best = hp;
-        }
-        return best;
-    }
-
     void BuildGun(StatWriter& writer, const Archetype::CGunArchetype* gun)
     {
-        WriteMountClass(writer, MaxGunHPType(gun));
+        WriteMountClass(writer, gun->HPGunType);
 
         if (gun->ProjectileArchetype.IsEmpty())
             return;

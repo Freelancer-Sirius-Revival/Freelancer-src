@@ -902,15 +902,7 @@ bool PlayerData::EquipmentExceedsShipSpecs() const
         if (aClassType != Archetype::A_CLASS_GUN)
             continue;
         const Archetype::CGunArchetype* gunArch = static_cast<const Archetype::CGunArchetype*>(equip);
-        HPAttachmentType best = HP_TYPE_NONE;
-        const int types = gunArch->GetNumberOfHPTypes();
-        for (int typeIndex = 0; typeIndex < types; ++typeIndex)
-        {
-            const HPAttachmentType candidate = gunArch->GetHPTypeByIndex(typeIndex);
-            if (candidate > best)
-                best = candidate;
-        }
-        if (RankOfType(GunRanking(), best) < hullGunRank)
+        if (RankOfType(GunRanking(), gunArch->HPGunType) < hullGunRank)
             return true;
     }
 

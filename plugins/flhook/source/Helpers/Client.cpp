@@ -388,7 +388,7 @@ namespace Hk::Client
 		{
 			case Archetype::A_CLASS_GUN: {
 				const auto* gun = static_cast<const Archetype::CGunArchetype*>(eq);
-				const auto type = gun->GetNumberOfHPTypes() > 0 ? gun->GetHPTypeByIndex(0) : HP_TYPE_NONE;
+				const auto type = gun->HPGunType;
 				if (type == HP_TYPE_TORPEDO_SPECIAL1)
 					return ET_TORPEDO;
 				if (type == HP_TYPE_TORPEDO_SPECIAL2)

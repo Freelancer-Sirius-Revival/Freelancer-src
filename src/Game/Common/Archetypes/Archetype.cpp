@@ -23,8 +23,6 @@
 #include <map>
 #include <math.h>
 #include <memory>
-#include <stdlib.h>
-#include <string.h>
 #include <vector>
 
 namespace Archetype

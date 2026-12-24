@@ -21,8 +21,6 @@
 #include <map>
 #include <math.h>
 #include <memory>
-#include <stdlib.h>
-#include <string.h>
 #include <vector>
 
 namespace Archetype
@@ -570,7 +568,7 @@ namespace Archetype
 
     CShieldGeneratorArchetype::CShieldGeneratorArchetype(ICliObj* companion)
         : CAttachedEquipmentArchetype(companion)
-        , HPType(HP_TYPE_SHIELD_GENERATOR)
+        , HPType(HP_TYPE_NONE)
         , RegenerationRate(0.0f)
         , MaxCapacity(0.0f)
         , ConstantPowerDraw(0.0f)
@@ -581,7 +579,8 @@ namespace Archetype
         ShieldType.Clear();
     }
 
-    // An unknown hp_type gives the elite type. Unknown names in hp_shield_type are skipped.
+    // An unknown hp_type gives the elite type. The original also reads a list of types from
+    // hp_shield_type.
     // Retail: 0x062f5980
     bool CShieldGeneratorArchetype::Read(INIReader& reader)
     {
@@ -642,18 +641,7 @@ namespace Archetype
             return true;
         }
 
-        if (!reader.IsValue("hp_shield_type"))
-            return false;
-
-        unsigned index = 0;
-        while (!reader.IsValueEmpty(index))
-        {
-            unsigned value = 0;
-            if (TryLookupHPType(reader.GetValueString(index), &value))
-                HPShieldTypes.push_back(value);
-            index += 1;
-        }
-        return true;
+        return false;
     }
 
     // HPType and MaxCapacity stay.
@@ -1148,50 +1136,4 @@ namespace Archetype
         return A_CLASS_TRADE_LANE;
     }
 
-    // Constants local to this file.
-    namespace
-    {
-        // Four general types and ten special types for each of the three shield classes.
-        const int DEFAULT_SHIELD_HP_COUNT = 34;
-    } // namespace
-
-    // Retail: 0x062f5e20
-    int CShieldGeneratorArchetype::GetNumberOfHPTypes() const
-    {
-        return !HPShieldTypes.empty() ? (int)HPShieldTypes.size() : DEFAULT_SHIELD_HP_COUNT;
-    }
-
-    // Retail: 0x062f5e40
-    HPAttachmentType CShieldGeneratorArchetype::GetHPTypeByIndex(int index) const
-    {
-        // For a generator without hp_shield_type.
-        static const HPAttachmentType DEFAULT_SHIELD_HP_TYPES[DEFAULT_SHIELD_HP_COUNT] = {
-            HP_TYPE_SHIELD_GENERATOR,          HP_TYPE_FIGHTER_SHIELD_GENERATOR,
-            HP_TYPE_ELITE_SHIELD_GENERATOR,     HP_TYPE_FREIGHTER_SHIELD_GENERATOR,
-            HP_TYPE_FIGHTER_SHIELD_SPECIAL1,    HP_TYPE_FIGHTER_SHIELD_SPECIAL2,
-            HP_TYPE_FIGHTER_SHIELD_SPECIAL3,    HP_TYPE_FIGHTER_SHIELD_SPECIAL4,
-            HP_TYPE_FIGHTER_SHIELD_SPECIAL5,    HP_TYPE_FIGHTER_SHIELD_SPECIAL6,
-            HP_TYPE_FIGHTER_SHIELD_SPECIAL7,    HP_TYPE_FIGHTER_SHIELD_SPECIAL8,
-            HP_TYPE_FIGHTER_SHIELD_SPECIAL9,    HP_TYPE_FIGHTER_SHIELD_SPECIAL10,
-            HP_TYPE_ELITE_SHIELD_SPECIAL1,      HP_TYPE_ELITE_SHIELD_SPECIAL2,
-            HP_TYPE_ELITE_SHIELD_SPECIAL3,      HP_TYPE_ELITE_SHIELD_SPECIAL4,
-            HP_TYPE_ELITE_SHIELD_SPECIAL5,      HP_TYPE_ELITE_SHIELD_SPECIAL6,
-            HP_TYPE_ELITE_SHIELD_SPECIAL7,      HP_TYPE_ELITE_SHIELD_SPECIAL8,
-            HP_TYPE_ELITE_SHIELD_SPECIAL9,      HP_TYPE_ELITE_SHIELD_SPECIAL10,
-            HP_TYPE_FREIGHTER_SHIELD_SPECIAL1,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL2,
-            HP_TYPE_FREIGHTER_SHIELD_SPECIAL3,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL4,
-            HP_TYPE_FREIGHTER_SHIELD_SPECIAL5,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL6,
-            HP_TYPE_FREIGHTER_SHIELD_SPECIAL7,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL8,
-            HP_TYPE_FREIGHTER_SHIELD_SPECIAL9,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL10};
-
-        if (HPShieldTypes.empty())
-        {
-            if (index >= 0 && index < DEFAULT_SHIELD_HP_COUNT)
-                return DEFAULT_SHIELD_HP_TYPES[index];
-            return HP_TYPE_NONE;
-        }
-        if (index >= 0 && (unsigned)index < HPShieldTypes.size())
-            return (HPAttachmentType)HPShieldTypes[index];
-        return HP_TYPE_NONE;
-    }
 }

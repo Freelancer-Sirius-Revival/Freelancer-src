@@ -192,7 +192,7 @@ linear_drag = 0.4
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `hp_type` | hardpoint-type name (`str[0]`) | `hp_shield_generator` (5) | One entry of the hardpoint-type table in [archetypes-weapons.md](archetypes-weapons.md#hardpoint-type-names). **An unknown name sets the value 7 (`hp_elite_shield_generator`), not the default.** |
+| `hp_type` | hardpoint-type name (`str[0]`) | none | One entry of the hardpoint-type table in [archetypes-weapons.md](archetypes-weapons.md#hardpoint-type-names). The generator fits only this type. The list in `hp_shield_type` of the original is no longer read. **An unknown name sets the value 7 (`hp_elite_shield_generator`), not the default.** |
 | `shield_type` | id | 0 | Shield type matched against the `shield_mod` entries of a munition's `weapon_type` in `WeaponModDB.ini`: `CEShield::GetWeaponModifier` multiplies munition damage to the shield by the average of these modifiers over the shield's generators (1.0 for no entry). |
 | `regeneration_rate` | float | 0.0 | Shield hit points per second `CEShieldGenerator::Update` restores while the shield is below full and the ship's power covers the draw. |
 | `max_capacity` | float | 0.0 | Shield hit points the generator adds to its shield's maximum. The values of all generators on one shield add up (`CEShield::AddGen`). |
@@ -200,7 +200,6 @@ linear_drag = 0.4
 | `rebuild_power_draw` | float | 0.0 | Energy per second drawn in addition to `constant_power_draw` while the shield is below full. |
 | `offline_rebuild_time` | float | 0.0 | Seconds that the shield stays offline after it went down. A shield battery ends this time. The shield then returns when its capacity is above `offline_threshold`. With several generators the longest time counts. |
 | `offline_threshold` | float | 0.0 | Share of the maximum capacity (0..1) at or below which the shield goes offline. With several generators their average counts. |
-| `hp_shield_type` | list of hardpoint-type names (`str[0..n]`) | empty list | Hardpoint types the generator can be mounted on, one per parameter until the first empty one. A name that is not in the hardpoint-type table is skipped without a message. Repeated keys **append**. An empty list means "the built-in 34-entry list" (all `hp_*shield*` types). |
 
 ### `[Thruster]`
 

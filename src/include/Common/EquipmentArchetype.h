@@ -141,9 +141,6 @@ namespace Archetype
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
-        int GetNumberOfHPTypes() const;  // retail: get_number_of_hp_types
-        HPAttachmentType GetHPTypeByIndex(int index) const;  // retail: get_hp_type_by_index
-
         unsigned HPType;              // hp_type
         IDString ShieldType;
         float RegenerationRate;
@@ -152,7 +149,6 @@ namespace Archetype
         float RebuildPowerDraw;
         float OfflineThreshold;
         float OfflineRebuildTime;
-        std::vector<unsigned> HPShieldTypes;   // hp_shield_type
     };
 
     struct COMMON_API CThrusterArchetype : public CAttachedEquipmentArchetype  // retail: Thruster
@@ -182,7 +178,6 @@ namespace Archetype
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
         float GetMunitionRange() const;  // retail: get_munition_range
-        int GetNumberOfHPTypes() const;  // retail: get_number_of_hp_types
 
         float DispersionAngle;            // radians
         float TurnRate;                   // radians
@@ -194,11 +189,11 @@ namespace Archetype
         bool AzimuthValid;
         bool ElevationValid;
         bool AutoTurret;
-        std::vector<unsigned> HPGunTypes;      // hp_gun_type
+        // The hp_type of the gun, HP_TYPE_NONE without one. The original keeps the list from
+        // hp_gun_type here. GetHPType() returns only the kind: gun, turret or torpedo.
+        HPAttachmentType HPGunType;
         mutable bool RangeCached;
         mutable float CachedMunitionRange;      // the result of GetMunitionRange()
-
-        HPAttachmentType GetHPTypeByIndex(int index) const;  // retail: get_hp_type_by_index
     };
 
     struct COMMON_API CMineDropperArchetype : public CLauncherArchetype  // retail: MineDropper

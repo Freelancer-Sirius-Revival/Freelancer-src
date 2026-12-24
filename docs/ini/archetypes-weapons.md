@@ -35,7 +35,7 @@ Launcher keys plus:
 | `muzzle_cone` | float, degrees | `MUZZLE_CONE_ANGLE` | Not in the original. The gun's own [`MUZZLE_CONE_ANGLE`](goods-loadouts-constants.md): the gun refuses the shot when the aim point is further than this angle off its first barrel's direction (`CEGun::CanFire`). Without the line, or with a negative value, `[Constants] MUZZLE_CONE_ANGLE` applies. 180 allows every direction. 0 is a value of its own and does not fall back to `MUZZLE_CONE_ANGLE`; rounding then decides whether a shot straight ahead is allowed. `inherit` copies the value. See [firing angle](../deviations.md#weapons-equipment-and-objects). |
 | `gun_azimuth` | float `[0]` min, float `[1]` max, degrees | 0, 0 | Read and stored; no code uses the limits. |
 | `gun_elevation` | float `[0]` min, float `[1]` max, degrees | 0, 0 | Read and stored; no code uses the limits. |
-| `hp_gun_type` | list of hardpoint-type names (`str[0..n]`) | empty list | Hardpoint types the gun fits, one per parameter up to the first empty one. A name that is not in the table is skipped without a message. Repeated keys **append**. An empty list means the built-in list of 23 types (`hp_gun`, `hp_gun_special_1..10`, `hp_turret_special_1..10`, `hp_torpedo_special_1..2`). |
+| `hp_type` | hardpoint-type name (`str[0]`) | none | The one hardpoint type the gun fits. A name that is not in the table is skipped without a message. Without the line the gun fits only `hp_gun` hardpoints. The original reads a list of types from `hp_gun_type`, which is no longer read. |
 
 `CGunArchetype::GetHPType` returns `hp_turret` when `auto_turret = true`, none when `projectile_archetype` is empty or names no record (logged once per gun), and otherwise the `hp_type` of the referenced `Munition`.
 
@@ -118,7 +118,7 @@ Countermeasures accept the shared projectile keys and three additional settings.
 
 ## Hardpoint-type names
 
-The 63 names ([Archetype.cpp](../../src/Game/Common/Archetypes/Archetype.cpp)) are matched case-insensitively. Used by `Gun hp_gun_type`, `Munition hp_type`, `ShieldGenerator hp_type` / `hp_shield_type` and `Ship hp_type` (the ship's first parameter).
+The 63 names ([Archetype.cpp](../../src/Game/Common/Archetypes/Archetype.cpp)) are matched case-insensitively. Used by `Gun hp_type`, `Munition hp_type`, `ShieldGenerator hp_type` and `Ship hp_type` (the ship's first parameter).
 
 | Name | Value | Name | Value |
 |---|---|---|---|

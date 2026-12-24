@@ -2209,15 +2209,7 @@ void CNNInventory::SetItemName(unsigned row, unsigned archID, bool selected, boo
         {
             int hpType = (int)arch->GetHPType();
             if (arch->GetClassType() == Archetype::A_CLASS_GUN)
-            {
-                const Archetype::CGunArchetype* const gun = static_cast<const Archetype::CGunArchetype*>(arch);
-                const int typeCount = gun->GetNumberOfHPTypes();
-                for (int index = 0; index < typeCount; ++index)
-                {
-                    if ((int)gun->GetHPTypeByIndex(index) > hpType)
-                        hpType = (int)gun->GetHPTypeByIndex(index);
-                }
-            }
+                hpType = (int)static_cast<const Archetype::CGunArchetype*>(arch)->HPGunType;
             classNumber = NNHPTypeClassNumber(hpType);
         }
         if (classNumber != 0)

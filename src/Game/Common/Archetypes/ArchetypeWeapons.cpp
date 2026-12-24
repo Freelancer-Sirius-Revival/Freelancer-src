@@ -23,8 +23,6 @@
 #include <math.h>
 #include <memory>
 #include <set>
-#include <stdlib.h>
-#include <string.h>
 #include <vector>
 
 namespace Archetype
@@ -143,6 +141,7 @@ namespace Archetype
         , AzimuthValid(false)
         , ElevationValid(false)
         , AutoTurret(false)
+        , HPGunType(HP_TYPE_NONE)
         , RangeCached(false)
         , CachedMunitionRange(0.0f)
     {
@@ -202,17 +201,13 @@ namespace Archetype
             return true;
         }
 
-        if (!reader.IsValue("hp_gun_type"))
+        // The original reads a list of types from hp_gun_type.
+        if (!reader.IsValue("hp_type"))
             return false;
 
-        unsigned index = 0;
-        while (!reader.IsValueEmpty(index))
-        {
-            unsigned hpType = 0;
-            if (TryLookupHPType(reader.GetValueString(index), &hpType))
-                HPGunTypes.push_back(hpType);
-            index += 1;
-        }
+        unsigned hpType = 0;
+        if (TryLookupHPType(reader.GetValueString(), &hpType))
+            HPGunType = (HPAttachmentType)hpType;
         return true;
     }
 
@@ -247,36 +242,6 @@ namespace Archetype
             return HP_TYPE_NONE;
         }
         return (HPAttachmentType)(static_cast<CMunitionArchetype*>(found))->HPType;
-    }
-
-    // Constants local to this file.
-    namespace
-    {
-        // Without the HP_TYPE_NONE at the end of the table.
-        const int DEFAULT_GUN_HP_COUNT = 23;
-    } // namespace
-
-    HPAttachmentType CGunArchetype::GetHPTypeByIndex(int index) const
-    {
-        // For a gun without hp_gun_type.
-        static const HPAttachmentType EMPTY_GUN_HP_TYPES[DEFAULT_GUN_HP_COUNT + 1] = {
-            HP_TYPE_GUN,            HP_TYPE_GUN_SPECIAL1,    HP_TYPE_GUN_SPECIAL2,    HP_TYPE_GUN_SPECIAL3,
-            HP_TYPE_GUN_SPECIAL4,    HP_TYPE_GUN_SPECIAL5,    HP_TYPE_GUN_SPECIAL6,    HP_TYPE_GUN_SPECIAL7,
-            HP_TYPE_GUN_SPECIAL8,    HP_TYPE_GUN_SPECIAL9,    HP_TYPE_GUN_SPECIAL10,   HP_TYPE_TURRET_SPECIAL1,
-            HP_TYPE_TURRET_SPECIAL2, HP_TYPE_TURRET_SPECIAL3, HP_TYPE_TURRET_SPECIAL4, HP_TYPE_TURRET_SPECIAL5,
-            HP_TYPE_TURRET_SPECIAL6, HP_TYPE_TURRET_SPECIAL7, HP_TYPE_TURRET_SPECIAL8, HP_TYPE_TURRET_SPECIAL9,
-            HP_TYPE_TURRET_SPECIAL10, HP_TYPE_TORPEDO_SPECIAL1, HP_TYPE_TORPEDO_SPECIAL2,
-            HP_TYPE_NONE};
-
-        if (HPGunTypes.empty())
-        {
-            if (index >= 0 && index < (int)_countof(EMPTY_GUN_HP_TYPES))
-                return EMPTY_GUN_HP_TYPES[index];
-            return HP_TYPE_NONE;
-        }
-        if (index >= 0 && (unsigned)index < HPGunTypes.size())
-            return (HPAttachmentType)HPGunTypes[index];
-        return HP_TYPE_NONE;
     }
 
     AClassType CGunArchetype::GetClassType() const
@@ -768,11 +733,5 @@ namespace Archetype
         CachedMunitionRange = (float)(postBurn + sum);
         RangeCached = true;
         return CachedMunitionRange;
-    }
-
-    // Retail: 0x062f68a0
-    int CGunArchetype::GetNumberOfHPTypes() const
-    {
-        return !HPGunTypes.empty() ? (int)HPGunTypes.size() : DEFAULT_GUN_HP_COUNT;
     }
 }
