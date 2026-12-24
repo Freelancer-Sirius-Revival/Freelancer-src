@@ -8,7 +8,6 @@
 
 #include "Common/FLIDMaker.h"
 
-constexpr int NO_EMPTY_SLOT_CLASS = -1;
 
 extern const VoiceLineID NN_VOICE_MOUNTED_ID;
 

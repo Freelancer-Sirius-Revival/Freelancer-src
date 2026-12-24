@@ -228,7 +228,7 @@ A number such as `0xa4506c41` is the ID that the game calculates from a nickname
 | No `markets` line in `freelancer.ini` | Not for sale |
 | No `DLL` line, or wrong text numbers | No name and no infocard, or the texts of other items |
 | Class too high for the player's ship | The dealer does not list the gun |
-| No `hp_type`, or a wrong name in it | The gun fits only `hp_gun` hardpoints. The name and the infocard show no class. |
+| No `hp_type`, or a wrong name in it | The dealer does not list the gun, because it fits no hardpoint. |
 | `power_usage` above the capacity of the power plant | The gun does not fire |
 
 The economy guide lists [more mistakes in offers](#/guide/economy-and-dealers?section=mistakes-that-remove-or-change-an-offer).

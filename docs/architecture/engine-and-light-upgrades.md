@@ -90,7 +90,7 @@ The rest of the guide uses the third edit.
 
 The original also returns `NN_FILTER_NONE` while the player is docked and the market price of the good at the base is 0. Now such equipment is listed. If the `price` of the good itself is 0, the equipment is [fixed](../deviations.md#weapons-equipment-and-objects): the player cannot unmount, sell or transfer it.
 
-Otherwise the tab follows from the hardpoint type of the archetype. Engines, power plants, scanners and tractor beams report `HP_TYPE_INTERNAL` and are listed on the cargo bay tab (`NN_FILTER_CARGO_BAY`), the fourth tab of the dealer window. Nanobots and shield batteries are on the same tab.
+Otherwise the tab is the filter of the item's `hp_type` in [`hardpoint_types.ini`](../ini/world-data.md#13-hardpoint-types-data-hardpoint_types), or without one follows from its class. Engines, power plants, scanners and tractor beams are listed on the cargo bay tab (`NN_FILTER_CARGO_BAY`), the fourth tab of the dealer window. Nanobots and shield batteries are on the same tab.
 
 :::excerpt NNItemFilterMode
 from: arch == nullptr
@@ -159,6 +159,8 @@ MarketGood = ge_le_engine_01, 0, -1, 0, 0, 1, 1
 | `ge_le_engine_01` | 0 | 1: the base only buys | The base has a price of 2,000 credits for the engine and does not offer it. |
 
 ## Buy and mount requests
+
+> The recordings and the request sequence of this section are from before [`hardpoint_types.ini`](../ini/world-data.md#13-hardpoint-types-data-hardpoint_types). Engines, power plants, scanners, tractor beams, repair droids, armor and cloaking devices are now mounted like weapons: `hp_type = hp_engine` in the `[Engine]` section, a hardpoint of that type on the ship, no switch that replaces the old engine. The dealer sells an engine only while the engine hardpoint is free (`[EquipmentDealer] require_free_hardpoint`), so unmount the old one first. The sequence below still applies to items without a hardpoint, such as lights.
 
 ### BuyFromDealer
 

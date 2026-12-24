@@ -259,6 +259,9 @@ void CNNInventory::SetItemMesh(unsigned row, const CGoodInfo* good, bool selecte
     else
     {
         mesh->ClearMesh();
+        // Mounted equipment without a good.
+        if (transfer)
+            m_TransferItemMesh->ClearMesh();
     }
     mesh->SetRenderFlags(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING);
     mesh->SetLit(selected);
@@ -315,7 +318,7 @@ void CNNInventory::SetItemMountToggle(unsigned row, const ItemRow& item, const C
 
     const bool consumable = item.ArchID == NANOBOT_ARCH_ID || item.ArchID == SHIELD_BATTERY_ARCH_ID;
     bool toggle = item.ShowToggle && s_MountToggle && !consumable;
-    if (toggle && !item.Equipped && (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT))
+    if (toggle && !item.Equipped && (item.ArchID == NO_ARCHETYPE_ID || NNItemNeedsHardpoint(item.ArchID)))
     {
         toggle = good != nullptr
                  && m_Ship.ShipView->FindHardpointForGood(good->ID, false) != nullptr;
@@ -479,7 +482,7 @@ void CNNInventory::UpdateRowVisibility(int count)
 
         if (controls.MountToggle != nullptr)
         {
-            if (!visible || m_Mode == NN_FILTER_COMMODITY || m_Mode == NN_FILTER_AMMO)
+            if (!visible || m_Mode == NN_FILTER_COMMODITY)
                 controls.MountToggle->Hide();
             if (m_DealerMode)
             {
@@ -536,13 +539,6 @@ void CNNInventory::UpdateTradeRouteButton()
 
 namespace
 {
-    // The info card of an empty hardpoint, by ShipViewHPEntry::ClassValue.
-    const unsigned NN_HP_CLASS_INFO_IDS[10] = {
-        IDS_HARDPOINT_GUN_MISSILE, IDS_HARDPOINT_TORPEDO, IDS_HARDPOINT_CRUISE_DISRUPTOR,
-        IDS_HARDPOINT_MINE, IDS_HARDPOINT_TURRET, IDS_HARDPOINT_COUNTERMEASURE,
-        IDS_HARDPOINT_FIGHTER_SHIELD, IDS_HARDPOINT_HEAVY_FIGHTER_SHIELD,
-        IDS_HARDPOINT_FREIGHTER_SHIELD, IDS_HARDPOINT_THRUSTER};
-
     // The price that the trade pays for used equipment; the two dealers round it differently. Not
     // in Freelancer 1.1: there the list can show one credit more or less than is paid.
     int UsedItemPrice(float marketPrice, float health, bool shipTrade)
@@ -595,7 +591,7 @@ void CNNInventory::ResyncWithPlayerLoadout(NNTradeMode dealerTradeMode)
             partner->Inventory->m_PendingMountHardpoint.Clear();
             const TradeGoodID goodID = partner->GetSelectedMarketGood();
             if (goodID != NO_GOOD_ID && partner->Inventory->m_Ship.ShipView != nullptr &&
-                (partner->m_Mode == NN_FILTER_WEAPONS || partner->m_Mode == NN_FILTER_EQUIPMENT))
+                NNItemNeedsHardpoint(Good2Arch(goodID)))
             {
                 const char* const hardpoint =
                     partner->Inventory->m_Ship.ShipView->FindHardpointForGood(goodID, false);
@@ -650,6 +646,20 @@ void CNNInventory::ResyncWithPlayerLoadout(NNTradeMode dealerTradeMode)
     }
 }
 
+namespace
+{
+    // The item of list on the hardpoint. Lights and effects can share it.
+    const EquipDesc* FindItemOnHardpoint(const EquipDescList& list, const char* hardpoint)
+    {
+        for (const EquipDesc& item : list)
+        {
+            if (_stricmp(item.Hardpoint.Value, hardpoint) == 0 && NNItemNeedsHardpoint(item.ArchID))
+                return &item;
+        }
+        return nullptr;
+    }
+} // namespace
+
 // One pass of RefreshItemList. The items belong to the loadout.
 struct CNNInventory::ItemListState
 {
@@ -658,7 +668,8 @@ struct CNNInventory::ItemListState
     bool ShipTrade = false;
     int Count = 0;
     int FocusIndex = NO_ROW;
-    int EmptySlotClass = NO_EMPTY_SLOT_CLASS;
+    bool EmptySlot = false;
+    int EmptySlotInfoIDs = 0;
     const EquipDesc* Selected = nullptr;
     const EquipDesc* Hovered = nullptr;
     std::vector<GameArchetypeID> ListedAmmo;
@@ -703,22 +714,21 @@ void CNNInventory::AddHardpointRows(ItemListState& rows)
             continue;
 
         ItemRow row;
-        row.Filter = (entry->Group == SHIP_VIEW_HP_EQUIPMENT) ? NN_FILTER_EQUIPMENT : NN_FILTER_WEAPONS;
+        row.Filter = NNFilterOfHardpoint(entry->Filter);
         row.Count = 1;
         row.EmptyIDs = entry->IDs;
 
-        CacheString hardpoint;
-        hardpoint.Value = StringAlloc(entry->Name.c_str(), false);
-        const EquipDesc* const item = list->FindEquipmentItem(hardpoint);
+        const EquipDesc* const item = FindItemOnHardpoint(*list, entry->Name.c_str());
         const CGoodInfo* good = nullptr;
         if (item != nullptr)
         {
             row.ArchID = item->ArchID;
             row.Health = (int)(item->Health * 100.0);
-            row.ShowToggle = true;
             row.Equipped = true;
             row.Mission = item->Mission;
             good = GoodList::FindByArchetype(row.ArchID);
+            // Without a good the inventory could not list the item once it is unmounted.
+            row.ShowToggle = good != nullptr;
 
             if ((row.Filter == m_Mode || rows.AllFilters) && rows.Count == m_HoverIndex && rows.Hovered == nullptr)
                 rows.Hovered = item;
@@ -734,7 +744,10 @@ void CNNInventory::AddHardpointRows(ItemListState& rows)
 
         rows.Selected = item;
         if (row.ArchID == NO_ARCHETYPE_ID)
-            rows.EmptySlotClass = entry->ClassValue;
+        {
+            rows.EmptySlot = true;
+            rows.EmptySlotInfoIDs = entry->IDsInfo;
+        }
     }
 }
 
@@ -748,7 +761,8 @@ bool CNNInventory::HasLoadoutRow(const EquipDesc& item) const
         return true;
     if (NNItemFilterMode(item.ArchID) != m_Mode)
         return false;
-    return !item.Equipped || (m_Mode != NN_FILTER_WEAPONS && m_Mode != NN_FILTER_EQUIPMENT);
+    // Items mounted on hardpoints are on the hardpoint rows, or their hardpoint is hidden.
+    return !NNIsMountedOnHardpoint(item);
 }
 
 void CNNInventory::AddLoadoutRows(ItemListState& rows)
@@ -767,7 +781,8 @@ void CNNInventory::AddLoadoutRows(ItemListState& rows)
         row.Price = ItemSalePrice(rows, item, good, row.Filter);
         row.Health = (int)(item.Health * 100.0);
         row.Mission = item.Mission;
-        if (row.Filter != NN_FILTER_AMMO && row.Filter != NN_FILTER_COMMODITY)
+        const bool needsHardpoint = NNItemNeedsHardpoint(item.ArchID);
+        if ((row.Filter != NN_FILTER_AMMO && row.Filter != NN_FILTER_COMMODITY) || needsHardpoint)
         {
             row.ShowToggle = true;
             row.Equipped = item.Equipped;
@@ -779,8 +794,7 @@ void CNNInventory::AddLoadoutRows(ItemListState& rows)
         if (m_FocusEquipID != SUBOBJ_ID_NONE && item.ID == m_FocusEquipID)
             rows.FocusIndex = rows.Count;
 
-        if (!row.Equipped && !m_DealerMode &&
-            (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT))
+        if (!row.Equipped && !m_DealerMode && needsHardpoint)
         {
             row.Usable = m_Ship.ShipView->FindHardpointForGood(good->ID, true) != nullptr;
         }
@@ -851,7 +865,7 @@ void CNNInventory::UpdateSelectionControls(const ItemListState& rows)
     if (rows.Hovered != nullptr)
     {
         m_HoveredCargoVolume = (int)rows.Hovered->GetCargoSpaceOccupied();
-        if ((m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT) && (m_DealerMode || rows.Hovered->Equipped))
+        if (NNItemNeedsHardpoint(rows.Hovered->ArchID) && (m_DealerMode || rows.Hovered->Equipped))
             m_HoveredCargoVolume = 0;
     }
 
@@ -933,8 +947,8 @@ void CNNInventory::UpdateSelectionInfo(const ItemListState& rows, bool rebuilt)
     }
     else if (!rows.AllFilters && m_SelectedIndex != NO_ROW)
     {
-        if (rows.EmptySlotClass != NO_EMPTY_SLOT_CLASS)
-            ShowInfoCard(NO_ARCHETYPE_ID, NN_HP_CLASS_INFO_IDS[rows.EmptySlotClass]);
+        if (rows.EmptySlot)
+            ShowInfoCard(NO_ARCHETYPE_ID, (unsigned)rows.EmptySlotInfoIDs);
         else if (rows.Selected != nullptr)
             ShowInfoCard(rows.Selected->ArchID, 0);
         else
@@ -1038,15 +1052,12 @@ EquipDesc* CNNInventory::GetSelectedItem()
             const ShipViewHPEntry* const entry = m_Ship.ShipView->GetHardpointListEntry(index);
             if (entry == nullptr)
                 continue;
-            const NNItemFilter rowMode =
-                (entry->Group == SHIP_VIEW_HP_EQUIPMENT) ? NN_FILTER_EQUIPMENT : NN_FILTER_WEAPONS;
+            const NNItemFilter rowMode = NNFilterOfHardpoint(entry->Filter);
             if (rowMode != m_Mode)
                 continue;
             if (counter == m_SelectedIndex)
             {
-                CacheString hardpoint;
-                hardpoint.Value = StringAlloc(entry->Name.c_str(), false);
-                m_SelectedItem = m_Ship.Loadout.FindEquipmentItem(hardpoint);
+                m_SelectedItem = const_cast<EquipDesc*>(FindItemOnHardpoint(m_Ship.Loadout, entry->Name.c_str()));
                 return m_SelectedItem;
             }
             ++counter;
