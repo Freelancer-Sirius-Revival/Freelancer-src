@@ -63,7 +63,7 @@ some reports.
 | Hail, comm, launch or jump-in | `hail`, `comm_complete`, `launch_complete`, `jump_in_complete` | | The sender's ship is absent from the hail or comm, or the launch or jump-in completes in another system (observed). |
 | Hull health | `repair` | | Hull health increased without a cash request in the preceding five seconds (observed). |
 | Player trade | `trade_distance` | | The server compares the distance between ships at the end of the trade with 1,500 m (measured). |
-| Transactions at a base | `cash_buy`, `cash_sale`, `cash_no_sale`, `set_cash`, `buy_reputation`, `buy_unannounced` | See [cash](#cash) and [required reputation](#required-reputation). | |
+| Transactions at a base | `cash_buy`, `cash_sale`, `cash_no_sale`, `set_cash`, `buy_reputation`, `buy_unannounced`, `mount` | See [cash](#cash), [required reputation](#required-reputation) and [mounted equipment](#mounted-equipment). | |
 
 The original client uses the server's docking queue in multiplayer and sends a landing report
 only in single player, so the landing check does not affect it.
@@ -137,6 +137,24 @@ a launcher need no reputation of their own. The server does not check the requir
 ten seconds old. The original client's ship dealer does not know the player's reputation in
 multiplayer and can offer ships that this server refuses.
 
+## Mounted equipment
+
+In the original only the client checks whether an item fits a hardpoint. In multiplayer this server
+checks it too. Weapons, shield generators, thrusters and internal equipment such as engines must be
+on a hardpoint whose types in the ship's `hp_type` lines include the item's
+[`hp_type`](ini/world-data.md#13-hardpoint-types-data-hardpoint_types). Items without `hp_type` fit
+nowhere. Lights and attached effects are not checked.
+
+| Request | Response when the item does not fit |
+|---|---|
+| Add a mounted item | Put it into the hold and log `mount` (impossible). |
+| Mount an item the player has | Ignore it, send the client its equipment and log `mount` (impossible). |
+| Equipment list | Accept it. The [cheat detector](#original-cheat-detector) checks it at launch, because the list of a new ship arrives before the ship itself. |
+
+An item that was already mounted the same way on landing passes until it is moved or the ship
+changes. Characters of older versions have engines and other internal equipment without a
+hardpoint. NPCs, stations and the loadouts of missions are not checked, as in the original.
+
 ## Original cheat detector
 
 In multiplayer, both versions run the original cheat detector when the server saves a docked
@@ -148,7 +166,7 @@ text of the log message.
 
 | Reason | Condition |
 |---|---|
-| Equipment exceeds ship specs | A gun, turret or shield exceeds its hardpoint's class limit. |
+| Equipment exceeds ship specs | A mounted item is not on a hardpoint of the ship that takes its `hp_type` (see [mounted equipment](#mounted-equipment)). The original only compares the special classes of guns and shields with the best ones of the ship. |
 | Ship or Equipment not sold on base | The player acquired a ship or item the base does not sell. The check accounts for inventory on arrival and, up to the number bought, the equipment of each ship package bought during the visit. |
 | Ship Related | The player's net worth exceeds its value on arrival plus server payments such as mission rewards and trades. |
 | Ship capacity exceeded | Cargo exceeds the ship's capacity. |

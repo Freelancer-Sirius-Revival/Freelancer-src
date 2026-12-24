@@ -497,7 +497,7 @@ The original limits the frame rate on bases to 20 or 30 fps with `fps_20_cap` an
 
 ## 13. Hardpoint types (`[Data] hardpoint_types`)
 
-Not in the original. `HardpointTypesLoad` in [HardpointTypes.cpp](../../src/Game/Common/Archetypes/HardpointTypes.cpp) reads the sections `[HardpointTypes]` and `[HpTypeCombinedDisplay]` of `hardpoint_types.ini`. Equipment stores the id of its type and ships the ids of the types of each hardpoint (`hp_type`), and the inventory, the equipment dealer, the ship view and the weapon list of the HUD work with them. The server's equipment check still uses the [built-in types](archetypes-weapons.md#hardpoint-type-names). The loader logs an error if it cannot open the file or finds an unknown inventory filter, and leaves out a line with an unknown filter.
+Not in the original. `HardpointTypesLoad` in [HardpointTypes.cpp](../../src/Game/Common/Archetypes/HardpointTypes.cpp) reads the sections `[HardpointTypes]` and `[HpTypeCombinedDisplay]` of `hardpoint_types.ini`. Equipment stores the id of its type and ships the ids of the types of each hardpoint (`hp_type`), and the inventory, the equipment dealer, the ship view and the weapon list of the HUD work with them. In multiplayer the server checks the equipment of players with them ([mounted equipment](../security.md#mounted-equipment)). The loader logs an error if it cannot open the file or finds an unknown inventory filter, and leaves out a line with an unknown filter.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|

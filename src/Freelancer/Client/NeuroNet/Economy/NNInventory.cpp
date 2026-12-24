@@ -245,26 +245,7 @@ bool NNItemNeedsHardpoint(unsigned archID)
     if (archID == 0)
         return false;
     const Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(archID);
-    if (arch == nullptr)
-        return false;
-    switch (arch->GetClassType())
-    {
-    case Archetype::A_CLASS_GUN:
-    case Archetype::A_CLASS_MINE_DROPPER:
-    case Archetype::A_CLASS_COUNTER_MEASURE_DROPPER:
-    case Archetype::A_CLASS_SHIELD_GENERATOR:
-    case Archetype::A_CLASS_THRUSTER:
-    case Archetype::A_CLASS_ENGINE:
-    case Archetype::A_CLASS_POWER:
-    case Archetype::A_CLASS_SCANNER:
-    case Archetype::A_CLASS_TRACTOR:
-    case Archetype::A_CLASS_REPAIR_DROID:
-    case Archetype::A_CLASS_ARMOR:
-    case Archetype::A_CLASS_CLOAKING_DEVICE:
-        return true;
-    default:
-        return false;
-    }
+    return arch != nullptr && arch->NeedsHardpoint();
 }
 
 bool NNIsMountedOnHardpoint(const EquipDesc& item)

@@ -127,6 +127,10 @@ struct PlayerData
     void ModifyEquipment(unsigned short id, const CacheString& hardpoint, int count, float health,
                           bool equipped);
 
+    // Whether the ship takes the item on the hardpoint (CShipArchetype::CanMount). True for items
+    // that need no hardpoint. Not in the original.
+    bool CanMount(unsigned int archID, const char* hardpoint) const;
+
     // Remembers the ship and the equipment, also without a selected character.
     void SnapshotEquipment();
 
@@ -179,8 +183,8 @@ struct PlayerData
     // true when the player has cheated; the character is then not saved.
     bool CheckForCheats();
 
-    // The tests of CheckForCheats. EquipmentExceedsShipSpecs: a shield or gun is of a higher
-    // class than the ship can mount.
+    // The tests of CheckForCheats. EquipmentExceedsShipSpecs: a mounted item is on no
+    // hardpoint of the ship that takes it.
     bool EquipmentExceedsShipSpecs() const;
     bool EquipmentNotSoldOnBase() const;
     // Cash and the prices of the equipment and 80 % of the hull at the current base, also above

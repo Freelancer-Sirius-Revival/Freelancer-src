@@ -27,6 +27,9 @@ namespace Archetype
         // The HPAttachmentType with the name of HPType, HP_TYPE_NONE without one. Not in
         // the original.
         HPAttachmentType GetBuiltInHPType() const;
+        // Whether a player can only mount the item on a hardpoint of its hp_type: weapons, shield
+        // generators, thrusters and the internal equipment of the ship. Not in the original.
+        bool NeedsHardpoint() const;
 
         float Volume;
         bool UseCount;

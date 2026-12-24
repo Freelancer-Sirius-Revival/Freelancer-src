@@ -233,6 +233,28 @@ namespace Archetype
         return HPTypeFromID(HPType.ID);
     }
 
+    bool CEquipmentArchetype::NeedsHardpoint() const
+    {
+        switch (GetClassType())
+        {
+        case A_CLASS_GUN:
+        case A_CLASS_MINE_DROPPER:
+        case A_CLASS_COUNTER_MEASURE_DROPPER:
+        case A_CLASS_SHIELD_GENERATOR:
+        case A_CLASS_THRUSTER:
+        case A_CLASS_ENGINE:
+        case A_CLASS_POWER:
+        case A_CLASS_SCANNER:
+        case A_CLASS_TRACTOR:
+        case A_CLASS_REPAIR_DROID:
+        case A_CLASS_ARMOR:
+        case A_CLASS_CLOAKING_DEVICE:
+            return true;
+        default:
+            return false;
+        }
+    }
+
     // Retail: 0x06325390
     HPAttachmentType CEquipmentArchetype::GetHPType() const
     {

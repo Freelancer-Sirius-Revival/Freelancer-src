@@ -712,55 +712,6 @@ void PlayerData::FlushPendingVisits()
 namespace
 {
 
-    // The types of gun and shield hardpoints. The best comes first.
-    typedef std::vector<HPAttachmentType> HPTypeRanking;
-
-    const HPTypeRanking& GunRanking()
-    {
-        static const HPTypeRanking RANKING = {
-            HP_TYPE_GUN_SPECIAL10, HP_TYPE_TURRET_SPECIAL10,
-            HP_TYPE_GUN_SPECIAL9,  HP_TYPE_TURRET_SPECIAL9,
-            HP_TYPE_GUN_SPECIAL8,  HP_TYPE_TURRET_SPECIAL8,
-            HP_TYPE_GUN_SPECIAL7,  HP_TYPE_TURRET_SPECIAL7,
-            HP_TYPE_GUN_SPECIAL6,  HP_TYPE_TURRET_SPECIAL6,
-            HP_TYPE_GUN_SPECIAL5,  HP_TYPE_TURRET_SPECIAL5,
-            HP_TYPE_GUN_SPECIAL4,  HP_TYPE_TURRET_SPECIAL4,
-            HP_TYPE_GUN_SPECIAL3,  HP_TYPE_TURRET_SPECIAL3,
-            HP_TYPE_GUN_SPECIAL2,  HP_TYPE_TURRET_SPECIAL2,
-            HP_TYPE_GUN_SPECIAL1,  HP_TYPE_TURRET_SPECIAL1};
-        return RANKING;
-    }
-
-    const HPTypeRanking& ShieldRanking()
-    {
-        static const HPTypeRanking RANKING = {
-            HP_TYPE_FIGHTER_SHIELD_SPECIAL10, HP_TYPE_ELITE_SHIELD_SPECIAL10, HP_TYPE_FREIGHTER_SHIELD_SPECIAL10,
-            HP_TYPE_FIGHTER_SHIELD_SPECIAL9,  HP_TYPE_ELITE_SHIELD_SPECIAL9,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL9,
-            HP_TYPE_FIGHTER_SHIELD_SPECIAL8,  HP_TYPE_ELITE_SHIELD_SPECIAL8,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL8,
-            HP_TYPE_FIGHTER_SHIELD_SPECIAL7,  HP_TYPE_ELITE_SHIELD_SPECIAL7,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL7,
-            HP_TYPE_FIGHTER_SHIELD_SPECIAL6,  HP_TYPE_ELITE_SHIELD_SPECIAL6,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL6,
-            HP_TYPE_FIGHTER_SHIELD_SPECIAL5,  HP_TYPE_ELITE_SHIELD_SPECIAL5,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL5,
-            HP_TYPE_FIGHTER_SHIELD_SPECIAL4,  HP_TYPE_ELITE_SHIELD_SPECIAL4,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL4,
-            HP_TYPE_FIGHTER_SHIELD_SPECIAL3,  HP_TYPE_ELITE_SHIELD_SPECIAL3,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL3,
-            HP_TYPE_FIGHTER_SHIELD_SPECIAL2,  HP_TYPE_ELITE_SHIELD_SPECIAL2,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL2,
-            HP_TYPE_FIGHTER_SHIELD_SPECIAL1,  HP_TYPE_ELITE_SHIELD_SPECIAL1,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL1};
-        return RANKING;
-    }
-
-    // The place in the ranking, or its size when the type is not in it.
-    size_t RankOfType(const HPTypeRanking& ranking, HPAttachmentType type)
-    {
-        return (size_t)(std::find(ranking.begin(), ranking.end(), type) - ranking.begin());
-    }
-
-    // The place of the best type that the hull has.
-    size_t RankOfHull(const HPTypeRanking& ranking, const Archetype::CShipArchetype& hull)
-    {
-        const HPTypeRanking::const_iterator best = std::find_if(ranking.begin(), ranking.end(),
-            [&hull](HPAttachmentType type) { return hull.GetLegalHps(type) != nullptr; });
-        return (size_t)(best - ranking.begin());
-    }
-
     // Items with an invalid count do not count.
     int CountArchInList(const std::list<EquipDesc>& items, unsigned int archID)
     {
@@ -867,42 +818,32 @@ long long PlayerData::TotalEquipmentValue() const
     return total;
 }
 
-// The best hardpoint type of each shield generator and gun must not be better than the best one
-// of the hull. Cargo and unknown equipment are skipped.
+bool PlayerData::CanMount(unsigned int archID, const char* hardpoint) const
+{
+    const Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(archID);
+    if (equip == nullptr || !equip->NeedsHardpoint())
+        return true;
+    const Archetype::CShipArchetype* const hull = Archetype::GetShip(ShipArchetype);
+    return hull == nullptr || (hardpoint != nullptr && hull->CanMount(*equip, hardpoint));
+}
+
+// The original compares the special classes of the guns and shield generators with the best ones of
+// the hull. Here every mounted item must be on a hardpoint of the hull that takes its hp_type. An
+// item that was mounted the same way on landing passes: characters of older versions have internal
+// equipment without a hardpoint.
 // Retail: 0x06d50120
 bool PlayerData::EquipmentExceedsShipSpecs() const
 {
-    const Archetype::CShipArchetype* hull = Archetype::GetShip(ShipArchetype);
-    if (hull == nullptr)
-        return false;
-
-    const size_t hullShieldRank = RankOfHull(ShieldRanking(), *hull);
-    const size_t hullGunRank = RankOfHull(GunRanking(), *hull);
-
-    const CacheString& cargoBayHP = EquipDesc::CARGO_BAY_HP_NAME;
+    const bool shipUnchanged = (EquipSnapshotArch == ShipArchetype);
 
     for (const EquipDesc& item : Equipment)
     {
-        // by address; hardpoint names are shared strings
-        if (item.Hardpoint.Value == cargoBayHP.Value)
+        if (!item.Equipped || CanMount(item.ArchID, item.Hardpoint.Value))
             continue;
 
-        const Archetype::CEquipmentArchetype* equip = Archetype::GetEquipment(item.ArchID);
-        if (equip == nullptr)
-            continue;
-
-        const Archetype::AClassType aClassType = equip->GetClassType();
-
-        if (aClassType == Archetype::A_CLASS_SHIELD_GENERATOR)
-        {
-            if (RankOfType(ShieldRanking(), equip->GetHPType()) < hullShieldRank)
-                return true;
-        }
-
-        if (aClassType != Archetype::A_CLASS_GUN)
-            continue;
-        const Archetype::CGunArchetype* gunArch = static_cast<const Archetype::CGunArchetype*>(equip);
-        if (RankOfType(GunRanking(), gunArch->GetBuiltInHPType()) < hullGunRank)
+        const EquipDesc* const landed = shipUnchanged ? EquipSnapshot.FindEquipmentItem(item.ID) : nullptr;
+        if (landed == nullptr || !landed->Equipped || landed->ArchID != item.ArchID ||
+            landed->Hardpoint.Value != item.Hardpoint.Value)
             return true;
     }
 
