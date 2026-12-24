@@ -6,6 +6,12 @@
 - **chaosgrid**: refactoring, naming, documentation, comparison with the original game,
   bug fixes and network hardening.
 
+## Contributors
+
+- **SomeeName**: collisions of moving ships, a server hang with large messages, particles in bases
+  after loading a save, colours and ship labels of the HUD, and the builds of `RP8.dll` and `RP9.dll`.
+- **Mathero11**: cargo scans by patrols.
+
 ## AI models
 
 Most of the reverse-engineering work of the initial decompilation was done with Claude Opus 5.5
