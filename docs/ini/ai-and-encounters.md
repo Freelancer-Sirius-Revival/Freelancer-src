@@ -329,7 +329,7 @@ Define one section per possible formation. `EncounterFormation::ParseSection` pr
 | `pilot_job` | id | empty | Job (a `[JobBlock]` nickname) for the last ship line; ignored if no ship line precedes. |
 | `formation` | id | empty | Formation from `formations.ini`. Taken only while neither `formation` nor `formation_by_class` has been set (first one wins). |
 | `formation_by_class` | id | empty | Same rule, mutually exclusive with `formation`. |
-| `behavior` | string | 0 | Exact (case-sensitive) words: `nothing` (1), `trade` (2), `patrol_path` (3), `wander` (4), `goto_guide` (5), `dock_guide` (6), `patrol_guide` (7). Any other non-empty text -> 1; absent -> 0. Parsed in [Guides.cpp](../../src/Game/Content/Guides/Guides.cpp). |
+| `behavior` | string | 0 | Exact (case-sensitive) words: `nothing` (1), `trade` (2), `patrol_path` (3), `wander` (4), `goto_guide` (5), `dock_guide` (6), `patrol_guide` (7, no guide: the ship only follows its directives). Any other non-empty text -> 1; absent -> 0. Parsed in [Guides.cpp](../../src/Game/Content/Guides/Guides.cpp). |
 | `arrival` | list of words | all places allowed | Resets the arrival mask to "none", then each word sets a place: `all`, `tradelane`, `object_all`, `object_docking_ring`, `object_capital`, `object_jump_gate`, `object_station`, `cruise`, `buzz`. A leading `-` makes that word clear instead of set (so it only matters after `all` or `object_all`). Unknown words are ignored; words are cut at 49 characters. |
 | `longevity` | int | 24 | |
 | `allow_simultaneous_creation` | string | `true` | Exact lower-case `yes`/`true` -> true, `no`/`false` -> false, other text leaves the default. |
