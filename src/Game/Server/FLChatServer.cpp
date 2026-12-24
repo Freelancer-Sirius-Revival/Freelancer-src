@@ -148,11 +148,10 @@ namespace
     // Retail: 0x06d19f20
     void ChatGroup_Invite(unsigned int inviter, unsigned int invitee, const wchar_t* name)
     {
-        // inviter must be a valid session id; it is not tested.
-        PlayerData& inviterSlot = g_Players[inviter];
-
-        if (!g_Players.IsValid(invitee))
+        // The sender can be the console, which has no player.
+        if (!g_Players.IsValid(inviter) || !g_Players.IsValid(invitee))
             return;
+        PlayerData& inviterSlot = g_Players[inviter];
         PlayerData& inviteeSlot = g_Players[invitee];
         if (!inviteeSlot.HasSelectedCharacter())
             return;
@@ -197,10 +196,10 @@ namespace
     // Retail: 0x06d1a2e0
     void ChatGroup_Join(unsigned int joiner, unsigned int inviter, const wchar_t* name)
     {
-        PlayerData& joinerSlot = g_Players[joiner];                  // not tested
-
-        if (!g_Players.IsValid(inviter))
+        // The sender can be the console, which has no player.
+        if (!g_Players.IsValid(joiner) || !g_Players.IsValid(inviter))
             return;
+        PlayerData& joinerSlot = g_Players[joiner];
         PlayerData& inviterSlot = g_Players[inviter];
         if (!inviterSlot.HasSelectedCharacter())
             return;
@@ -246,7 +245,10 @@ namespace
     // Retail: 0x06d1a6b0
     void ChatGroup_Leave(unsigned int player)
     {
-        PlayerData& slot = g_Players[player];                        // not tested
+        // The sender can be the console, which has no player.
+        if (!g_Players.IsValid(player))
+            return;
+        PlayerData& slot = g_Players[player];
         CPlayerGroup* const group = slot.Group;
         if (group != nullptr)
         {
