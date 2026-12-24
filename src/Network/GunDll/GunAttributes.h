@@ -11,6 +11,7 @@
 #include <windows.h>
 
 #include <cstddef>
+#include <memory>
 
 // With the terminator.
 constexpr unsigned long GUN_ATTRIBUTE_CHARS = 0x80;
@@ -91,8 +92,8 @@ public:
 
     // null without the item.
     GunAttributeTable* Find(unsigned long itemID);
-    // false without memory for a node; item then stays with the caller.
-    bool Insert(GunAttributeTable* item);
+    // false without memory for a node; item is then deleted.
+    bool Insert(std::unique_ptr<GunAttributeTable> item);
 
     // Copies item with its attributes into the list destination and replaces one of the same id.
     // false without memory.

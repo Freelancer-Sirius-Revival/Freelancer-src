@@ -12,6 +12,7 @@
 
 #include <windows.h>
 
+#include <memory>
 #include <string>
 
 class CXmlDocument;
@@ -127,9 +128,9 @@ HRESULT __stdcall GunReadHostData(CXmlDocument* document, FXMLNode* parent, cons
                                   GunHostData** hostData);
 // Reads the children Item of node. ItemId is required; every other attribute becomes a property.
 // Without an item *items is null.
-HRESULT __stdcall GunReadHostItemTable(CXmlDocument* document, FXMLNode* node, GunItemList** items);
+HRESULT __stdcall GunReadHostItemTable(CXmlDocument* document, FXMLNode* node, std::unique_ptr<GunItemList>* items);
 HRESULT __stdcall GunCopyHostData(GunHostData** copy, const GunHostData* hostData);
 // null gives null.
-HRESULT __stdcall GunCopyHostItemTable(GunItemList** copy, GunItemList* items);
+HRESULT __stdcall GunCopyHostItemTable(std::unique_ptr<GunItemList>* copy, GunItemList* items);
 // hostData can be null.
 HRESULT __stdcall GunFreeHostData(GunHostData* hostData);

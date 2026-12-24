@@ -14,6 +14,8 @@
 #include <string.h>
 #include <wchar.h>
 
+#include <utility>
+
 // Types and helpers local to this file.
 namespace
 {
@@ -499,75 +501,58 @@ void __stdcall GunWriteHostData(std::wstring& out, const char* childName, const 
 
 // ItemId is the id of the item; all other attributes are its properties.
 // Retail: 0x1002c970
-HRESULT __stdcall GunReadHostItemTable(CXmlDocument* document, FXMLNode* node, GunItemList** items)
+HRESULT __stdcall GunReadHostItemTable(CXmlDocument* document, FXMLNode* node, std::unique_ptr<GunItemList>* items)
 {
-    GunItemList* list = GunItemList::Create();
+    std::unique_ptr<GunItemList> list(GunItemList::Create());
     // Out of memory.
     if (list == nullptr)
         return E_OUTOFMEMORY;
-    GunAttributeTable* item = nullptr;
     unsigned long children = 0;
     HRESULT result = document->GetChildCount(node, &children);
     if (result < 0)
-        goto FreeList;
+        return result;
     for (unsigned long index = 0; index < children; ++index)
     {
         FXMLNode* child;
         result = document->GetChild(node, index, &child);
         if (result < 0)
-            goto FreeList;
+            return result;
         char* name;
         result = document->GetName(child, &name);
         if (result < 0)
-            goto FreeList;
+            return result;
         if (GunStrICmp(GUN_ATTR_ITEM, name) != 0)
             continue;
         int itemID;
         result = document->GetAttrInt(child, GUN_ATTR_ITEM_ID, &itemID);
         if (result < 0)
-            goto FreeList;
-        item = GunAttributeTable::Create((unsigned long)itemID);
+            return result;
+        std::unique_ptr<GunAttributeTable> item(GunAttributeTable::Create((unsigned long)itemID));
         if (item == nullptr)
-        {
-            result = E_OUTOFMEMORY;
-            goto FreeList;
-        }
+            return E_OUTOFMEMORY;
         unsigned long attrCount = 0;
         result = document->GetAttrCount(child, &attrCount);
         if (result < 0)
-            goto FreeItem;
+            return result;
         for (unsigned long attr = 0; attr < attrCount; ++attr)
         {
             char* attrName;
             wchar_t* attrValue;
             result = document->GetAttrAt(child, attr, &attrName, &attrValue);
             if (result < 0)
-                goto FreeItem;
+                return result;
             if (GunStrICmp(GUN_ATTR_ITEM_ID, attrName) == 0)
                 continue;
             result = item->SetAttribute(attrName, attrValue);
             if (result < 0)
-                goto FreeItem;
+                return result;
         }
-        if (!list->Insert(item))
-        {
-            result = E_OUTOFMEMORY;
-            goto FreeItem;
-        }
-        item = nullptr;
+        if (!list->Insert(std::move(item)))
+            return E_OUTOFMEMORY;
     }
     if (list->GetCount() == 0)
-    {
-        delete list;
-        list = nullptr;
-    }
-    *items = list;
-    return result;
-
-FreeItem:
-    delete item;
-FreeList:
-    delete list;
+        list.reset();
+    *items = std::move(list);
     return result;
 }
 
@@ -575,8 +560,8 @@ FreeList:
 HRESULT __stdcall GunReadHostData(CXmlDocument* document, FXMLNode* parent, const char* childName,
                                   GunHostData** hostData)
 {
-    GunItemList* newItems = nullptr;
-    GunItemList* mod = nullptr;
+    std::unique_ptr<GunItemList> newItems;
+    std::unique_ptr<GunItemList> mod;
     int* del = nullptr;
     unsigned long delCount = 0;
     FXMLNode* data;
@@ -589,91 +574,75 @@ HRESULT __stdcall GunReadHostData(CXmlDocument* document, FXMLNode* parent, cons
         return result;
     result = GunReadHostItemTable(document, list, &newItems);
     if (result < 0)
-        goto Failed;
+        return result;
     result = document->GetChildByName(data, GUN_ATTR_MOD, &list);
     if (result < 0)
-        goto Failed;
+        return result;
     result = GunReadHostItemTable(document, list, &mod);
     if (result < 0)
-        goto Failed;
+        return result;
     result = document->GetChildByName(data, GUN_ATTR_DEL, &list);
     if (result < 0)
-        goto Failed;
+        return result;
     result = GunReadNumList(document, list, GUN_ATTR_ITEM, &del, &delCount);
     if (result < 0)
-        goto Failed;
+        return result;
     if (delCount == 0)
     {
         GunFree(del);
         del = nullptr;
     }
+    GunHostData* const created = static_cast<GunHostData*>(GunAlloc(sizeof(GunHostData)));
+    if (created == nullptr)
     {
-        GunHostData* const created = static_cast<GunHostData*>(GunAlloc(sizeof(GunHostData)));
-        if (created == nullptr)
-        {
-            result = E_OUTOFMEMORY;
-            goto Failed;
-        }
-        created->Init(newItems, mod, del, delCount);
-        *hostData = created;
-        return result;
+        GunFree(del);
+        return E_OUTOFMEMORY;
     }
-
-Failed:
-    delete newItems;
-    delete mod;
-    GunFree(del);
+    created->Init(newItems.release(), mod.release(), del, delCount);
+    *hostData = created;
     return result;
 }
 
 // Without memory the list holds the items that were copied before.
 // Retail: 0x1002ce10
-HRESULT __stdcall GunCopyHostItemTable(GunItemList** copy, GunItemList* items)
+HRESULT __stdcall GunCopyHostItemTable(std::unique_ptr<GunItemList>* copy, GunItemList* items)
 {
     if (items == nullptr)
     {
-        *copy = nullptr;
+        copy->reset();
         return S_OK;
     }
-    GunItemList* const list = GunItemList::Create();
+    std::unique_ptr<GunItemList> list(GunItemList::Create());
     if (list == nullptr)
         return E_OUTOFMEMORY;
-    items->ForEach(GunItemList::CopyItem, list);
-    *copy = list;
+    items->ForEach(GunItemList::CopyItem, list.get());
+    *copy = std::move(list);
     return S_OK;
 }
 
 // Retail: 0x1002d510
 HRESULT __stdcall GunCopyHostData(GunHostData** copy, const GunHostData* hostData)
 {
-    GunItemList* newItems = nullptr;
-    GunItemList* mod = nullptr;
+    std::unique_ptr<GunItemList> newItems;
+    std::unique_ptr<GunItemList> mod;
     int* del = nullptr;
     HRESULT result = GunCopyHostItemTable(&newItems, hostData->NewItems);
     if (result < 0)
-        goto Failed;
+        return result;
     result = GunCopyHostItemTable(&mod, hostData->Mod);
     if (result < 0)
-        goto Failed;
+        return result;
     result = GunCopyNumList(&del, hostData->Del, hostData->DelCount);
     if (result < 0)
-        goto Failed;
-    {
-        GunHostData* const created = static_cast<GunHostData*>(GunAlloc(sizeof(GunHostData)));
-        if (created == nullptr)
-        {
-            result = E_OUTOFMEMORY;
-            goto Failed;
-        }
-        created->Init(newItems, mod, del, hostData->DelCount);
-        *copy = created;
         return result;
+    GunHostData* const created = static_cast<GunHostData*>(GunAlloc(sizeof(GunHostData)));
+    if (created == nullptr)
+    {
+        GunFree(del);
+        return E_OUTOFMEMORY;
     }
-
-Failed:
-    delete newItems;
-    delete mod;
-    GunFree(del);
+    created->Init(newItems.release(), mod.release(), del, hostData->DelCount);
+    *copy = created;
     return result;
 }
 
