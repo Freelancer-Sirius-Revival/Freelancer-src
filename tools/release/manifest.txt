@@ -39,7 +39,7 @@ bin/DecompResources.dll     EXE/DecompResources.dll     # project DecompResource
 bin/console_client.dll      EXE/console_client.dll      # project ConsoleClient
 bin/console_server.dll      EXE/console_server.dll      # project ConsoleServer
 
-# FLHook, off by default, GNU GPL version 3. Built by plugins\flhook\FLHook.sln after the solution above.
+# FLHook, on by default in FLServer, GNU GPL version 3. Built by plugins\flhook\FLHook.sln after the solution above.
 bin/flhook_server.dll       EXE/flhook_server.dll
 bin/plugins/afk.dll         EXE/plugins/afk.dll
 bin/plugins/autobuy.dll     EXE/plugins/autobuy.dll
@@ -110,6 +110,7 @@ tools/release/licenses/fmt-LICENSE.txt                LICENSES/fmt-LICENSE.txt
 tools/release/licenses/magic_enum-LICENSE.txt         LICENSES/magic_enum-LICENSE.txt
 tools/release/licenses/nlohmann-json-LICENSE.txt      LICENSES/nlohmann-json-LICENSE.txt
 tools/release/licenses/refl-cpp-LICENSE.txt           LICENSES/refl-cpp-LICENSE.txt
+tools/release/licenses/result-LICENSE.txt             LICENSES/result-LICENSE.txt
 tools/release/licenses/spdlog-LICENSE.txt             LICENSES/spdlog-LICENSE.txt
 tools/release/licenses/SQLiteCpp-LICENSE.txt          LICENSES/SQLiteCpp-LICENSE.txt
 
