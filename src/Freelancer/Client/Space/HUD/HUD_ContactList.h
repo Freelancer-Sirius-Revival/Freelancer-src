@@ -138,8 +138,8 @@ private:
     // NO_ROW when control is no icon or text of a row.
     int FindRow(CWinControl const* control) const;
     void OnClick(CWinControl const* sender);
-    // Also opens the view of the target.
-    void OnDoubleClick(CWinControl const* sender);
+    // On a row also opens the view of the target. Returns false for another control.
+    bool OnDoubleClick(CWinControl const* sender);
     void SetFilter(ContactFilter filter);
     void AddFormationContacts(CShip const* playerShip);
     void AddLeaderAndFollowers(CShip const* playerShip);

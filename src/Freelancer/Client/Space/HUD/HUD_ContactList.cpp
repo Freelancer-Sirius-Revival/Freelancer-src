@@ -881,19 +881,13 @@ void CHUD_ContactList::UpdateInactive()
 intptr_t CHUD_ContactList::OnControlNotify(WinControlNotify event, CWinControl* sender,
                                            uintptr_t value)
 {
+    if (event == WIN_NOTIFY_DOUBLE_CLICK)
+        return OnDoubleClick(sender) ? 1 : 0;
+
     if (event == WIN_NOTIFY_CLICK)
-    {
         OnClick(sender);
-    }
-    else if (event == WIN_NOTIFY_DOUBLE_CLICK)
-    {
-        OnDoubleClick(sender);
-    }
-    else if (event == WIN_NOTIFY_SCROLL_VALUE)
-    {
-        if (!HUDIsMousePickBlocked() && sender == m_Scroll)
-            m_ScrollPos = (unsigned)value;
-    }
+    else if (event == WIN_NOTIFY_SCROLL_VALUE && !HUDIsMousePickBlocked() && sender == m_Scroll)
+        m_ScrollPos = (unsigned)value;
     return 0;
 }
 
@@ -929,16 +923,17 @@ void CHUD_ContactList::OnClick(CWinControl const* sender)
     PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
 }
 
-void CHUD_ContactList::OnDoubleClick(CWinControl const* sender)
+bool CHUD_ContactList::OnDoubleClick(CWinControl const* sender)
 {
     int const row = FindRow(sender);
     if (row == NO_ROW)
-        return;
+        return false;
     SelectEntry((int)m_ScrollPos + row);
     // With g_TargetPanelAlwaysWireframe the contact list stays open.
     g_HUDTargetPanel->SetMode(g_TargetPanelAlwaysWireframe ? TARGET_PANEL_CONTACT_LIST
                                                            : TARGET_PANEL_TARGET);
     PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
+    return true;
 }
 
 void CHUD_ContactList::SetFilter(ContactFilter filter)
