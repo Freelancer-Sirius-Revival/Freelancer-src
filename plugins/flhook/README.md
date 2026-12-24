@@ -40,8 +40,8 @@ timers, temporary bans and mail, its events of players, damage, death and dockin
   own `passRightsMap` first: with FLHook's published default password the socket opens only on an
   address of the machine itself (`127.x.x.x`). The ports `port`
   and `wPort` send passwords unencrypted.
-- Timers of the section `general`: `antiBaseIdle` and `antiCharMenuIdle` (seconds until an idle player
-  is kicked), `antiF1` (delay of the way to the character menu), `disconnectDelay` (a ship stays in
+- Timers of the section `general`: `antiBaseIdle` and `antiCharMenuIdle` (seconds in a base or in the
+  character menu until a player is kicked), `antiF1` (delay of the way to the character menu), `disconnectDelay` (a ship stays in
   space this many milliseconds after its connection is lost; the account cannot log in again
   until then), `disableNPCSpawns` (from this server load in milliseconds on, no
   random NPC encounters appear; `[SpacePop] random_encounters`).
@@ -117,16 +117,28 @@ with the default values at its first start.
 - `misc_commands`: `repDropCost` (0) is the price of `/droprep`.
 - `/automark` of `mark` only keeps its setting, as in the fork: no code there marks ships on its own.
 
-## Turning it on
+## Turning it off
 
-FLHook is off by default. In `bin/decomp_extended.ini`:
+FLHook is on by default, as in HD Edition, and has the settings of HD Edition. To turn it off, write in
+`decomp_extended.ini` beside `FLServer.exe`:
 
 ```ini
 [Plugins]
-server = flhook
+server =
 ```
 
-Then start `FLServer.exe`. The log gets `Plugin: flhook_server.dll attached (API 1.1, host
+These settings change what players and operators notice. They are in `FLHook.json`, which the first start writes:
+
+| Setting | Default | Effect |
+|---|---|---|
+| `antiBaseIdle` | 7200 | A player is kicked 2 hours after landing on a base. 0: never. |
+| `antiCharMenuIdle` | 600 | A player is kicked after 10 minutes in the character menu. 0: never. |
+| `antiDockKill` | 4000 | A ship takes no damage from players and causes none in the first 4 seconds after a launch. |
+| `dieMsg` | true | FLHook's death messages replace those of the server. |
+| `dockingMessages` | true | Players within 15 km read when a ship may dock. |
+| `consoleWindow` | true | The server opens a second window for FLHook's admin commands. |
+
+The log gets `Plugin: flhook_server.dll attached (API 1.1, host
 DEDICATED_SERVER)` and, once FLHook has started, `Plugin flhook: INFO: FLHook Ready`.
 
 ## Building

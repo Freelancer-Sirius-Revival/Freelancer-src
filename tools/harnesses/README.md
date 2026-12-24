@@ -128,7 +128,7 @@ The comments at the top of the source files in `fl_probe/probe/` describe the ho
 - `[ListServer]` names `127.0.0.1`. The runner refuses staged `.ini` and `.cfg` files with an address outside this machine, also in comments.
 - `[Login]` names the character of `save_file`.
 
-The runner writes a settings file beside the staged EXE for every run: `[Graphics] frame_cap_sleep = true` (the virtual clock needs it), `[Plugins] game =` (no plugin), the name of the log file (`[Log] spew_file`) and, in single player, `[Paths] folders_beside_game = true`. A scenario line of the same key replaces the first two. Staged saves have a name with `fl_probe_` and are removed after the run.
+The runner writes a settings file beside the staged EXE for every run: `[Graphics] frame_cap_sleep = true` (the virtual clock needs it), `[Plugins] game =` and `[Plugins] server =` (no plugins), the name of the log file (`[Log] spew_file`) and, in single player, `[Paths] folders_beside_game = true`. A scenario line of the same key replaces the first two. Staged saves have a name with `fl_probe_` and are removed after the run.
 
 A build needs its PDBs in the binary folder: control lookup, cursor position, game state, scene cameras, zone and effect markers and the fault log read addresses and offsets from them.
 

@@ -17,8 +17,8 @@ and [server checks](security.md) have their own pages.
 
 The decomp adds features only to reach parity with what Freelancer development offered before
 the decomp existed: the fixes and options of [Freelancer: HD Edition](hd_edition.md), its single
-player console and its FLHook server extension. Both are [plugins](plugins.md). FLHook is in
-`plugins/flhook` and off by default. It exists only for this parity and is no sign of further work on
+player console and its FLHook server extension. Both are [plugins](plugins.md) and on by default,
+as in HD Edition. FLHook is in `plugins/flhook`. It exists only for this parity and is no sign of further work on
 FLHook: new server extensions belong in a framework that is better integrated into the open-source
 game.
 

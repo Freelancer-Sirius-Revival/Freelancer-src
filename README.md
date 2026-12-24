@@ -94,7 +94,8 @@ other default settings are those of Freelancer: HD Edition. The differences are 
   [kept for compatibility](docs/retail_bugs_kept.md).
 - **Features of [Freelancer: HD Edition](docs/hd_edition.md)**, rebuilt in C++ without the
   mod's artwork or game data ([credits](CREDITS.md)). Its single player console and its FLHook with
-  15 plugins are [plugins](docs/plugins.md) of the decomp. [FLHook](plugins/flhook/README.md) is off by default.
+  15 plugins are [plugins](docs/plugins.md) of the decomp. Both are on by default
+  ([`[Plugins]`](docs/ini/decomp_extended.md#plugins)).
 - **Server checks.** FLServer validates network packets and player reports and limits
   pending logins ([server security](docs/security.md)).
 

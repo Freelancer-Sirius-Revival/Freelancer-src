@@ -87,6 +87,8 @@ The default settings are those of [Freelancer: HD Edition](hd_edition.md), excep
 | Ctrl+Up and Ctrl+Down in the chat input | Change the recipient, like Up and Down. | Recall sent lines that start with the text before the cursor. `[Chat] input_history_keys = false` |
 | Server list | Asks the list server and the local network. | Also asks `127.0.0.1:2302`, a server on the same computer. `[ServerList] direct_servers =` (empty) |
 | Formation with a group member of a hostile faction | Refused. | Allowed. `[Group] formation_with_hostile_members = false` |
+| Extensions of FLServer | None. | [FLHook](../plugins/flhook/README.md#turning-it-off) with 15 plugins. `[Plugins] server =` (empty) |
+| Console commands in single player | None. | Typed into the chat; `help` lists them. `[Plugins] game =` (empty) |
 
 **Viewing distance, model detail and debris**
 

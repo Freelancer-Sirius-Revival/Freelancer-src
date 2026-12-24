@@ -748,9 +748,10 @@ def settings_file_name(ini_lines: list[tuple[str, str]]) -> str:
 # decomp_extended.ini lines of every run, before the scenario's own lines. The virtual clock stands
 # still while the game polls the time, so the frame-rate cap has to sleep ([Graphics]
 # frame_cap_sleep, false by default). A scenario that stages its own settings file with exe_file
-# gets none of these lines. The plugins of the game are off unless a scenario names them with its
-# own [Plugins] game line.
-PROBE_SETTINGS = ["[Graphics] frame_cap_sleep = true", "[Plugins] game ="]
+# gets none of these lines. The plugins of the game and of FLServer are off unless a scenario
+# names them with its own [Plugins] line.
+PROBE_SETTINGS = ["[Graphics] frame_cap_sleep = true", "[Plugins] game =",
+                  "[Plugins] server ="]
 # The game's log of this working copy's runs, in the owner's local application data folder, so a
 # run of another working copy does not write the same file.
 SPEW_FILE = f"fl_probe_spew_{hashlib.sha1(str(REPO_ROOT).lower().encode()).hexdigest()[:8]}.txt"

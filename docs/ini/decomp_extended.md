@@ -917,7 +917,7 @@ Declared in [PluginHost.cpp](../../src/Game/Common/Core/PluginHost.cpp).
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
 | `game` | text | console | - | names separated by commas, up to 255 characters | client and server | Plugins of the game and its single player server, in load order; empty for none. Plugin N is N_client.dll, N_server.dll or both, beside freelancer.exe. console is the single player console. |
-| `server` | text |  | - | names separated by commas, up to 255 characters | server | The plugins of FLServer, separated by commas, loaded in this order: the file N_server.dll beside FLServer.exe for each name N. Empty: no plugin. |
+| `server` | text | flhook | - | names separated by commas, up to 255 characters | server | The plugins of FLServer, separated by commas, loaded in this order; empty for none. Plugin N is N_server.dll beside FLServer.exe. flhook is FLHook. |
 
 ## `[PopUpDialog]`
 

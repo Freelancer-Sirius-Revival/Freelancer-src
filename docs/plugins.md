@@ -1,7 +1,7 @@
 # Plugin interface
 
 The plugin interface runs HD Edition's single player console and its FLHook fork
-([plugins/flhook](../plugins/flhook/README.md), off by default) as plugins. It is not a general
+([plugins/flhook](../plugins/flhook/README.md)) as plugins. It is not a general
 modding API (see [features beyond the original](MISSION.md#features-beyond-the-original)).
 
 The headers are `src/include/Decomp/Plugin.h` (loading, the host table),
@@ -26,7 +26,7 @@ commas:
 | Key | Default | Read by |
 |---|---|---|
 | `[Plugins] game` | `console` | `freelancer.exe` (`N_client.dll`) and its single player server (`N_server.dll`) |
-| `[Plugins] server` | empty | `FLServer.exe` (`N_server.dll`) |
+| `[Plugins] server` | `flhook` | `FLServer.exe` (`N_server.dll`) |
 
 For each name the host checks the file before it runs any code of it. It maps the DLL as an image
 resource and reads the data export `DecompPluginInfoData`. The host refuses the DLL, with a

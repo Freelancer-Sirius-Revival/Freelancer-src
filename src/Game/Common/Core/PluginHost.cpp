@@ -29,7 +29,7 @@ namespace PluginHost
         const unsigned int HOST_COUNT = 4;
 
         char s_GamePlugins[LIST_CHARS] = "console";
-        char s_ServerPlugins[LIST_CHARS] = "";
+        char s_ServerPlugins[LIST_CHARS] = "flhook";
 
         const DecompExtended::Key PLUGIN_KEYS[] = {
             DecompExtended::Text("Plugins", "game", s_GamePlugins, "console",
@@ -39,11 +39,11 @@ namespace PluginHost
                                  "or both, beside freelancer.exe. console is the single player "
                                  "console.")
                 .List(),
-            DecompExtended::Text("Plugins", "server", s_ServerPlugins, "",
+            DecompExtended::Text("Plugins", "server", s_ServerPlugins, "flhook",
                                  DecompExtended::SIDE_SERVER,
                                  "The plugins of FLServer, separated by commas, loaded in this "
-                                 "order: the file N_server.dll beside FLServer.exe for each "
-                                 "name N. Empty: no plugin.")
+                                 "order; empty for none. Plugin N is N_server.dll beside "
+                                 "FLServer.exe. flhook is FLHook.")
                 .List(),
         };
 
