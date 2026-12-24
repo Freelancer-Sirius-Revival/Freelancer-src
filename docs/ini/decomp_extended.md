@@ -375,7 +375,7 @@ Declared in [PlayerData.cpp](../../src/Game/Server/PlayerData.cpp), [ResaleFract
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
-| `max_cash` | int | 999999999 | credits | 0 to 1073741823 | server | Maximum player balance and net worth used by the multiplayer cheat detector. The upper limit of 1073741823 keeps the sum of two capped amounts within a signed 32-bit integer. |
+| `max_cash` | int | 999999999 | credits | 0 to 1073741823 | server | Maximum player balance. The upper limit of 1073741823 keeps the sum of two capped amounts within a signed 32-bit integer. |
 | `ship_resale_fraction` | float | 0.8 | fraction of the price | at least 0 | client and server, must match | Part of a ship's price the dealer pays for it, scaled by the ship's condition. |
 | `used_equipment_resale_fraction` | float | 0.3 | fraction of the price | at least 0 | client and server, must match | Part of the market price a used item of equipment (not a commodity, not stackable) sells for, scaled by its health. |
 
