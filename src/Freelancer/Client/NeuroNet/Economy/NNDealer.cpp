@@ -1396,7 +1396,7 @@ void CNNDealer::RefreshMarketList()
     {
         const TradeGoodID goodID = GetSelectedMarketGood();
         if (goodID != NO_GOOD_ID && Inventory != nullptr)
-            Inventory->GetShip().ShipView->SelectGood(goodID, true);
+            Inventory->GetShip().ShipView->ClearSelection(true);
     }
 
     --m_MarketRefreshDepth;
@@ -1512,10 +1512,7 @@ namespace
                    static_cast<const Archetype::CMunitionArchetype*>(projectile)->Seeker != 0;
         }
         if (classValue == Archetype::A_CLASS_MUNITION)
-        {
-            const HPAttachmentType hpType = equip->GetBuiltInHPType();
-            return hpType == HP_TYPE_TORPEDO || hpType == HP_TYPE_TORPEDO_SPECIAL2;
-        }
+            return static_cast<const Archetype::CMunitionArchetype*>(equip)->IsTorpedo();
         return false;
     }
 
@@ -1648,10 +1645,10 @@ int CNNDealer::GetMaxBuyCount(TradeGoodID goodID, BuyLimitReason* outReason)
     const NNItemFilter partnerMode = (Inventory != nullptr) ? Inventory->GetMode() : NN_FILTER_NONE;
     const bool needsHardpoint = NNItemNeedsHardpoint(archID);
     if (partnerMode == NN_FILTER_WEAPONS || partnerMode == NN_FILTER_EQUIPMENT ||
-        partnerMode == NN_FILTER_CARGO_BAY || needsHardpoint)
+        partnerMode == NN_FILTER_INTERNAL || needsHardpoint)
     {
         const bool packedGood =
-            partnerMode == NN_FILTER_CARGO_BAY &&
+            partnerMode == NN_FILTER_INTERNAL &&
             (archID == NANOBOT_ARCH_ID || archID == SHIELD_BATTERY_ARCH_ID);
         if (packedGood)
         {

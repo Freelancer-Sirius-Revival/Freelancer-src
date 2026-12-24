@@ -37,8 +37,6 @@ Launcher keys plus:
 | `gun_elevation` | float `[0]` min, float `[1]` max, degrees | 0, 0 | No effect. The joints of the gun's model limit its movement. |
 | `hp_type` | id | none | The hardpoint type the gun fits, a key of every [equipment class](archetypes-and-equipment.md). The player cannot mount a gun without the line. Hardpoints are checked only when the player mounts equipment, not for loadouts. |
 
-`CGunArchetype::GetHPType` returns `hp_turret` when `auto_turret = true`, none when `projectile_archetype` is empty or names no record (logged once per gun), and otherwise the `hp_type` of the referenced `Munition`.
-
 ## `[CounterMeasureDropper]`
 
 Launcher keys plus:
@@ -76,7 +74,7 @@ Munitions accept the shared projectile keys. Their default object type is `BULLE
 | `seeker_fov_deg` | float, degrees | 0 | A guided munition follows its target only while the angle between its nose and the target is at most this value. |
 | `max_angular_velocity` | float | 100.0 | Highest turn rate of a guided munition in radians per second. |
 | `detonation_dist` | float | 0.0 | Distance in metres at which the guided munition detonates near an object. Its owner does not count during `owner_safe_time`. `0`: no proximity fuse. |
-| `hp_type` | id | none, counts as `hp_gun` | Kind of the munition: `hp_torpedo` marks a torpedo. An unknown name also counts as `hp_gun`. A key of every [equipment class](archetypes-and-equipment.md). |
+| `hp_type` | id | none | Kind of the munition: `hp_torpedo` marks a torpedo, every other name is ignored. A key of every [equipment class](archetypes-and-equipment.md). |
 | `cruise_disruptor` | bool | false | `true`: every ship that the explosion of this guided munition damages drops out of cruise. `[EngineEquipConsts] CRUISE_DISRUPT_TIME` then starts for that ship. |
 
 Example (synthetic):
@@ -118,18 +116,7 @@ Countermeasures accept the shared projectile keys and three additional settings.
 
 ## Hardpoint-type names
 
-The 63 names ([Archetype.cpp](../../src/Game/Common/Archetypes/Archetype.cpp)) are matched case-insensitively. Used by `Gun hp_type`, `Munition hp_type`, `ShieldGenerator hp_type` and `Ship hp_type` (the ship's first parameter).
+The original has a fixed table of 63 names. Now the types come from [`hardpoint_types.ini`](world-data.md#13-hardpoint-types-data-hardpoint_types), which ships and equipment name in `hp_type`. The code knows only two names:
 
-| Name | Value | Name | Value |
-|---|---|---|---|
-| `hp_gun` | 4 | `hp_shield_generator` | 5 |
-| `hp_fighter_shield_generator` | 6 | `hp_elite_shield_generator` | 7 |
-| `hp_freighter_shield_generator` | 8 | `hp_thruster` | 9 |
-| `hp_torpedo` | 0xa | `hp_mine_dropper` | 0xb |
-| `hp_countermeasure_dropper` | 0xc | `hp_turret` | 0xd |
-| `hp_cargo_pod` | 0xe | `hp_gun_special_1` ... `hp_gun_special_10` | 0xf ... 0x18 |
-| `hp_turret_special_1` ... `hp_turret_special_10` | 0x19 ... 0x22 | `hp_torpedo_special_2` | 0x23 |
-| `hp_torpedo_special_1` | 0x24 | `hp_fighter_shield_special_1` ... `_10` | 0x25 ... 0x2e |
-| `hp_elite_shield_special_1` ... `_10` | 0x2f ... 0x38 | `hp_freighter_shield_special_1` ... `_10` | 0x39 ... 0x42 |
-
-The two torpedo specials are in swapped order (`_1` = 0x24, `_2` = 0x23). A `Ship hp_type` line with a name that is not in the table is skipped with an error line.
+* `hp_cargo_pod`: the hardpoints of a transport on which the server places its cargo pods. A ship lists them in `hp_type`; the name does not belong in `hardpoint_types.ini`.
+* `hp_torpedo`: as `hp_type` of a `[Munition]` it marks a torpedo (`CMunitionArchetype::IsTorpedo`). This decides the torpedo warning, the command that fires the weapon, how NPCs use it and its place in the dealer's list.

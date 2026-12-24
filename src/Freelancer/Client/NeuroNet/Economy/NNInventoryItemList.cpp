@@ -269,7 +269,7 @@ void CNNInventory::SetItemQuantity(unsigned row, const ItemRow& item, const CGoo
     {
         quantityText->SetText(L"");
     }
-    if (m_Mode == NN_FILTER_CARGO_BAY)
+    if (m_Mode == NN_FILTER_INTERNAL)
     {
         quantityText->SetVisible(item.ArchID == NANOBOT_ARCH_ID ||
                                  item.ArchID == SHIELD_BATTERY_ARCH_ID ||

@@ -19,7 +19,7 @@ enum HardpointFilter
     HARDPOINT_FILTER_WEAPONS,
     HARDPOINT_FILTER_EQUIPMENT,
     HARDPOINT_FILTER_AMMO,
-    HARDPOINT_FILTER_CARGO_BAY,
+    HARDPOINT_FILTER_INTERNAL,
 };
 
 // How the inventory shows a hardpoint.

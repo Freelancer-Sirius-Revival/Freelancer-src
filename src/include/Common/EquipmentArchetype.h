@@ -17,19 +17,20 @@ namespace Archetype
         virtual bool Read(INIReader& reader);  // retail: read
         virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
-        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
         // The equipment that shows this item as loot. By default it is the item itself.
         virtual CEquipmentArchetype* GetLootAppearance();  // retail: get_loot_appearance
         // Null for none.
         virtual CCargoPodArchetype* GetPodAppearance() const;  // retail: get_pod_appearance
         virtual bool IsAttached() const;  // retail: is_attached
 
-        // The HPAttachmentType with the name of HPType, HP_TYPE_NONE without one. Not in
-        // the original.
-        HPAttachmentType GetBuiltInHPType() const;
         // Whether a player can only mount the item on a hardpoint of its hp_type: weapons, shield
         // generators, thrusters and the internal equipment of the ship. Not in the original.
         bool NeedsHardpoint() const;
+        // Munitions, mines and countermeasures. Not in the original.
+        bool IsAmmunition() const;
+        // Whether the item is only cargo: a commodity, or a class players neither mount nor use,
+        // such as lights and attached effects. Not in the original.
+        bool IsTradeGood() const;
 
         float Volume;
         bool UseCount;
@@ -93,7 +94,6 @@ namespace Archetype
         virtual bool Read(INIReader& reader);  // retail: read
         virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
-        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
         float Capacity;
         float ChargeRate;
@@ -108,7 +108,6 @@ namespace Archetype
         virtual bool Read(INIReader& reader);  // retail: read
         virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
-        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
         float ThrustMultiplier;           // max_force
         float LinearDrag;
@@ -126,7 +125,6 @@ namespace Archetype
         virtual bool Read(INIReader& reader);  // retail: read
         virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
-        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
         // [Equipment] armor_is_attached of decomp_extended.ini.
         virtual bool IsAttached() const;
 
@@ -149,7 +147,6 @@ namespace Archetype
         virtual bool Read(INIReader& reader);  // retail: read
         virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
-        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
         IDString ShieldType;
         float RegenerationRate;
@@ -167,7 +164,6 @@ namespace Archetype
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual bool Read(INIReader& reader);  // retail: read
         virtual void Redefine(const CRootArchetype& other);  // retail: redefine
-        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
         float PowerUsage;
         float MaxThrust;
@@ -183,9 +179,6 @@ namespace Archetype
         virtual bool Read(INIReader& reader);  // retail: read
         virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
-
-        // Only the kind of the gun: gun, turret or torpedo. Its hardpoint type is HPType.
-        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
         float GetMunitionRange() const;  // retail: get_munition_range
 
@@ -208,7 +201,6 @@ namespace Archetype
     public:
         explicit CMineDropperArchetype(ICliObj* companion = nullptr);
         virtual AClassType GetClassType() const;  // retail: get_class_type
-        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
     };
 
     // A counter-measure dropper.
@@ -220,7 +212,6 @@ namespace Archetype
         virtual bool Read(INIReader& reader);  // retail: read
         virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
-        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
         float AIRangeSq;   // the square of ai_range
     };
@@ -232,7 +223,6 @@ namespace Archetype
         virtual bool Read(INIReader& reader);  // retail: read
         virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
-        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
         float PowerThreshold;         // power_usage, for a cargo scan
         float RadarRange;             // range
@@ -245,8 +235,6 @@ namespace Archetype
         explicit CLightArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
         virtual AClassType GetClassType() const;  // retail: get_class_type
-        // [Equipment] light_hp_type of decomp_extended.ini.
-        virtual HPAttachmentType GetHPType() const;
 
         bool AlwaysOn;
         bool DockingLight;
@@ -259,7 +247,6 @@ namespace Archetype
         virtual bool Read(INIReader& reader);  // retail: read
         virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
-        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
         float MaxLength;
         float ReachSpeed;
@@ -270,7 +257,6 @@ namespace Archetype
     public:
         explicit CCargoPodArchetype(ICliObj* companion = nullptr);
         virtual AClassType GetClassType() const;  // retail: get_class_type
-        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
     };
 
     // An effect on a hardpoint.
@@ -280,8 +266,6 @@ namespace Archetype
     public:
         explicit CAttachedFXEquipArchetype(ICliObj* companion = nullptr);
         virtual AClassType GetClassType() const;  // retail: get_class_type
-        // [Equipment] attached_fx_hp_type of decomp_extended.ini.
-        virtual HPAttachmentType GetHPType() const;
     };
 
     // An effect inside the ship.
@@ -304,7 +288,6 @@ namespace Archetype
         virtual bool Read(INIReader& reader);  // retail: read
         virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
-        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
         float RepairRate;
     };
@@ -318,8 +301,6 @@ namespace Archetype
         virtual bool Read(INIReader& reader);  // retail: read
         virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
-        // [Equipment] cloaking_device_hp_type of decomp_extended.ini.
-        virtual HPAttachmentType GetHPType() const;
 
         float PowerUsage;
         float CloakInTime;
@@ -336,7 +317,6 @@ namespace Archetype
         virtual bool Read(INIReader& reader);  // retail: read
         virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
-        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
         float GetDecayPerSecond() const;  // retail: get_decay_per_second
         virtual CEquipmentArchetype* GetLootAppearance();  // retail: get_loot_appearance
@@ -354,7 +334,6 @@ namespace Archetype
         explicit CRepairKitArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
         virtual AClassType GetClassType() const;  // retail: get_class_type
-        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
         virtual CEquipmentArchetype* GetLootAppearance();  // retail: get_loot_appearance
 
         CEquipmentArchetype* LootAppearance;
@@ -366,7 +345,6 @@ namespace Archetype
         explicit CShieldBatteryArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
         virtual AClassType GetClassType() const;  // retail: get_class_type
-        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
         virtual CEquipmentArchetype* GetLootAppearance();  // retail: get_loot_appearance
 
         CEquipmentArchetype* LootAppearance;
@@ -411,7 +389,8 @@ namespace Archetype
         virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual bool Load();  // retail: load
         virtual AClassType GetClassType() const;  // retail: get_class_type
-        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
+        // Whether hp_type is hp_torpedo, its only meaning for a munition. Not in the original.
+        bool IsTorpedo() const;
 
         // s_BeamArchIndex is the handle of "BEAM_ARCH", -1 while it is not loaded.
         static void LoadBeamArchIdx();
@@ -451,7 +430,6 @@ namespace Archetype
         virtual bool Read(INIReader& reader);  // retail: read
         virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
-        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
         float LinearDrag;
         float DetonationDist;             // not squared
@@ -469,7 +447,6 @@ namespace Archetype
         virtual bool Read(INIReader& reader);  // retail: read
         virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
-        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
         float LinearDrag;
         float Range;

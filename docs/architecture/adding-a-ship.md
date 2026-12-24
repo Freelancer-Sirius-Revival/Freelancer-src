@@ -259,7 +259,6 @@ The lines are without the time and the source file at their start.
 | Wrong or missing `cockpit` | No cockpit, and wrong cameras | `cockpit file not found '..\DATA\cockpits\corsair\bw_fightr.ini'` |
 | Wrong shield in `shield_link` | No shield bubble | `Failed to create shield(0xb085480c) on hardpoint(HpMount). (Ignorable)` |
 | No `mass` | The ship flies 990 m/s | `..\DATA\ships\mod_ship.ini: [Ship] 0xb8c49b8c (mod_ship01) has no mass; its mass is 1` |
-| Wrong type in `hp_type` | The equipment cannot be mounted | `..\DATA\ships\mod_ship.ini: [Ship] 0xb8c49b8c (mod_ship01) names hp_type hp_gun_special1, which does not exist; the line is ignored` |
 | Wrong `obj` in a `[CollisionGroup]` | The wing does not break off | `[CollisionGroup] of ship 0xb8c49b8c (mod_ship01) names obj bw_port_wing1_lod1, which is no part of ships\border_world\bw_fighter\bw_fighter.cmp; the group has no effect` |
 | Wrong `fuse` | No smoke | `[Ship] 0xb8c49b8c (mod_ship01) names fuse 0x9e4a0c88 (intermed_damage_smallship2), which does not exist; the line has no effect` |
 | Wrong `explosion_arch` | No explosion | `[Ship] 0xb8c49b8c (mod_ship01) names explosion_arch 0x999d8540 (explosion_li_fightr), which does not exist; there is no explosion` |
@@ -274,7 +273,7 @@ The lines are without the time and the source file at their start.
 | No `material_library` | No preview at the dealer |
 | `linear_drag` 0 in the engine | The ship flies 990 m/s |
 | No `steering_torque` | The ship does not turn |
-| No `hp_type` lines | The equipment cannot be mounted |
+| No `hp_type` lines, or a wrong type in one | The equipment cannot be mounted |
 | No `ids_name` | No name in the list of the dealer |
 | No `ids_info1`, `ids_info2` or `ids_info3` | "Object Unknown" instead of the text |
 | No `DLL` line, or wrong text numbers | "IDS?" as the name, or the texts of other items |

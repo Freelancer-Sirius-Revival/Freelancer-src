@@ -44,15 +44,8 @@ namespace Archetype
         // The name of the INI section that defines archetypes of this class.
         const char* SectionNameOf(AClassType classType);
 
-        // Reads a hardpoint type of the current line. An unknown name leaves outValue as it is and is
-        // logged with its section and with effect, which says what happens instead.
-        bool ReadHPType(INIReader& reader, unsigned index, const IDString& nickname, const char* effect,
-                        unsigned* outValue);
         // "fuse, start offset, hit point threshold"
         GroupFuse ReadGroupFuse(INIReader& reader);
-
-        // The same type by the id of its name. HP_TYPE_NONE for an unknown one.
-        HPAttachmentType HPTypeFromID(unsigned nicknameID);
 
         // Reads the "loot_appearance" key. False for any other key.
         bool ReadLootAppearance(INIReader& reader, CEquipmentArchetype*& out);

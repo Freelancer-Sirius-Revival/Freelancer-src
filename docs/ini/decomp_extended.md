@@ -398,10 +398,6 @@ Declared in [ArchetypeEquipment.cpp](../../src/Game/Common/Archetypes/ArchetypeE
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
 | `armor_is_attached` | bool | false | - | true, false | client | true: dealers show armour with the model of its equipment (DA_archetype), unless the good has its own. |
-| `armor_hp_type` | enum | internal | - | one of none, internal, hp_gun, hp_turret, hp_torpedo, hp_mine_dropper, hp_countermeasure_dropper, hp_thruster, hp_shield_generator | client | Hardpoint type of armour in dealer, inventory, repair and ship view screens. It decides in which tab armour is listed, which class is shown with its name and which hardpoints the ship view marks. |
-| `cloaking_device_hp_type` | enum | none | - | one of none, internal, hp_gun, hp_turret, hp_torpedo, hp_mine_dropper, hp_countermeasure_dropper, hp_thruster, hp_shield_generator | client | Hardpoint type of cloaking devices in dealer, inventory, repair and ship view screens. It has the same effect as armor_hp_type. |
-| `light_hp_type` | enum | none | - | one of none, internal, hp_gun, hp_turret, hp_torpedo, hp_mine_dropper, hp_countermeasure_dropper, hp_thruster, hp_shield_generator | client | Hardpoint type of lights in dealer, inventory, repair and ship view screens. It has the same effect as armor_hp_type. |
-| `attached_fx_hp_type` | enum | none | - | one of none, internal, hp_gun, hp_turret, hp_torpedo, hp_mine_dropper, hp_countermeasure_dropper, hp_thruster, hp_shield_generator | client | Hardpoint type of attached effects in dealer, inventory, repair and ship view screens. It has the same effect as armor_hp_type. |
 | `heal_item_round_up_fraction` | float | 0.05 | fraction of one item | 0 to 1 | server | Nanobots and shield batteries are used as whole items. If the damage left over is larger than this fraction of one item, one more is used. 0: any damage left over uses one more. |
 
 ## `[EquipmentDealer]`

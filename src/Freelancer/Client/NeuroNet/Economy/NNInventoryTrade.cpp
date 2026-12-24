@@ -230,7 +230,7 @@ bool CNNInventory::AddPurchase(GameArchetypeID archID, int count)
         return false;
     }
 
-    if (s_MountInternalOnBuy && NNItemFilterMode(archID) == NN_FILTER_CARGO_BAY && count == 1 &&
+    if (s_MountInternalOnBuy && NNItemFilterMode(archID) == NN_FILTER_INTERNAL && count == 1 &&
         !NNItemNeedsHardpoint(archID) && archID != NANOBOT_ARCH_ID && archID != SHIELD_BATTERY_ARCH_ID &&
         !HasEquippedOfClass(archID))
     {

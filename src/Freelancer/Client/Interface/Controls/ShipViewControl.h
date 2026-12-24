@@ -39,14 +39,6 @@ struct ShipViewHPEntry
     int IDsInfo = 0;                                // info card of the empty hardpoint
 };
 
-// The hp type of an equipment, HP_TYPE_GUN for guns, turrets and torpedoes. 0 for an unknown one, 1
-// without a hp type. Also returns the archetype in outWeapon or outShield for a weapon or a shield
-// generator, null otherwise.
-int ShipViewEquipmentHPClass(GameArchetypeID archID, const Archetype::CEquipmentArchetype** outWeapon,
-                             const Archetype::CEquipmentArchetype** outShield);
-int ShipViewEquipDescHPClass(const EquipDesc* desc, const Archetype::CEquipmentArchetype** outWeapon,
-                             const Archetype::CEquipmentArchetype** outShield);
-
 class CShipViewControl : public CWinControl  // retail: ShipViewControl
 {
 public:
@@ -87,11 +79,8 @@ public:
     bool LoadShip(const IDString* shipID, bool fixedDistance, bool dpConnect);
     // -1 changes nothing.
     void SelectInstance(long newSelection, bool flag);
-    // These three only clear the selected instance.
-    void SelectHPClass(int hpClass, const Archetype::CEquipmentArchetype* weapon,
-                       const Archetype::CEquipmentArchetype* shield, bool flag);
-    void SelectEquipDesc(const EquipDesc* desc, bool flag);
-    void SelectGood(TradeGoodID goodID, bool flag);
+    // Clears the selected instance. flag is not used.
+    void ClearSelection(bool flag);
     // Null when not found.
     const char* GetHardpointOfInstance(long itemInstance) const;
     // -1 when not found or empty.
