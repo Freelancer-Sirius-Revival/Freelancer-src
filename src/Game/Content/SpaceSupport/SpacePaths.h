@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "Missions/ObjListDirective.h"
 #include "Common/PubAI.h"
 
 #include <list>
@@ -12,7 +13,6 @@
 
 class CContentNpcShip;
 struct CSystemInfo;
-class CObjListDirective;
 struct NNPathLeg;
 struct TradeLaneRing;
 
@@ -49,11 +49,10 @@ double __cdecl FastLength(double lengthSquared);
 bool __cdecl BuildNNPath(CSystemInfo* system, Vector const& from, Vector const& to,
                          std::list<NNPathLeg>* legs, float range);
 
-// Appends one directive for each leg of BuildNNPath; the list holds a reference to each. Lanes
-// become OBJLIST_DOCK, flights OBJLIST_GOTO_VEC with range.
+// Appends one directive for each leg of BuildNNPath. Lanes become OBJLIST_DOCK, flights
+// OBJLIST_GOTO_VEC with range.
 void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const& from, Vector const& to,
-                                 std::list<CObjListDirective*>* directives,
-                                 float range);
+                                 MissionDirectiveList* directives, float range);
 
 class CContentShipBase;
 

@@ -35,13 +35,6 @@ namespace
     // For a ship that does not exist yet.
     unsigned int const LAUNCH_NO_SHIP_ID = 0;
 
-    // The list holds a reference of its own.
-    void AddLeadingDirective(ContentNpcShipParams* params, CObjListDirective* directive)
-    {
-        params->Directives.Items.push_front(directive);
-        directive->AddRef();
-    }
-
     // From a docking ring the ship starts 10 to 20 km above the hardpoint. At a terminal its
     // HpMount is put on the hardpoint; unless it is moored, it faces outward.
     // Retail: 0x06f603d0
@@ -107,10 +100,9 @@ namespace
     {
         if (params->FormationSlot != 0 && params->FormationID != NO_FORMATION_ID)
             return;
-        RefHandle<CObjListDirective> directive;
-        CreateObjListDirective(OBJLIST_DELAY, &directive.Pointer);
-        static_cast<CObjListDelay*>(directive.Pointer)->SetDelay(JUMP_IN_DELAY);
-        AddLeadingDirective(params, directive);
+        RefHandle<CObjListDelay> const delay = MakeRef<CObjListDelay>();
+        delay->SetDelay(JUMP_IN_DELAY);
+        params->Directives.emplace_front(delay);
     }
 
     CContentNpcShip* CreateLaunchedShip(ContentNpcShipParams* params)
@@ -247,11 +239,9 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
                 bool const padOrMooring = info.Type == TERM_PAD || IsMooringTerminal(info.Type);
                 if (params.Longevity != NO_LONGEVITY || !padOrMooring)
                 {
-                    RefHandle<CObjListDirective> directive;
-                    CreateObjListDirective(OBJLIST_LAUNCH, &directive.Pointer);
-                    static_cast<CObjListLaunch*>(directive.Pointer)->SetLaunch(
-                        dockTargetID, dockIndex, info.Type);
-                    AddLeadingDirective(&params, directive);
+                    RefHandle<CObjListLaunch> const launch = MakeRef<CObjListLaunch>();
+                    launch->SetLaunch(dockTargetID, dockIndex, info.Type);
+                    params.Directives.emplace_front(launch);
                 }
             }
 

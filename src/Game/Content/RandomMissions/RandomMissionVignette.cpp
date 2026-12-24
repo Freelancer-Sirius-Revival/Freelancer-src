@@ -1101,24 +1101,20 @@ void CRmVignetteMachine::OnTargetBattleOver()
 void CRmVignetteMachine::SendShipsToMainBattle()
 {
     m_AreaRadius = g_RmVignetteOuterRadius;
-    RefHandle<CObjListDirective> stayInRange;
-    CreateObjListDirective(OBJLIST_STAY_IN_RANGE, &stayInRange.Pointer);
-    static_cast<CObjListStayInRange*>(stayInRange.Pointer)
-        ->SetSphere(*RmMainBattleCenter(m_VignetteOffer.Get()), g_RmNpcLeashRange);
+    RefHandle<CObjListStayInRange> const stayInRange = MakeRef<CObjListStayInRange>();
+    stayInRange->SetSphere(*RmMainBattleCenter(m_VignetteOffer.Get()), g_RmNpcLeashRange);
     constexpr float GOTO_MAIN_BATTLE_RANGE = 750.0f;
-    RefHandle<CObjListDirective> gotoCenter;
-    CreateObjListDirective(OBJLIST_GOTO_VEC, &gotoCenter.Pointer);
-    static_cast<CObjListGotoVec*>(gotoCenter.Pointer)
-        ->SetDestination(*RmMainBattleCenter(m_VignetteOffer.Get()), GOTO_MAIN_BATTLE_RANGE, -1.0f, 0,
-                         false, true);
+    RefHandle<CObjListGotoVec> const gotoCenter = MakeRef<CObjListGotoVec>();
+    gotoCenter->SetDestination(*RmMainBattleCenter(m_VignetteOffer.Get()), GOTO_MAIN_BATTLE_RANGE,
+                               -1.0f, 0, false, true);
     CRmRecordList alive = m_Ships->Query(RM_SHIP_KIND_NONE, RM_RECORD_ALIVE, 0);
     for (CRmSpawnRecord* record : alive.Records)
     {
         CContentNpcShip* const ship = record->NpcShip;
         RemoveFromFormation(ship);
         ship->CancelDirectives();
-        ship->AddDirective(stayInRange.Pointer);
-        ship->AddDirective(gotoCenter.Pointer);
+        ship->AddDirective(stayInRange);
+        ship->AddDirective(gotoCenter);
         ship->RestartDirectives();
     }
 }

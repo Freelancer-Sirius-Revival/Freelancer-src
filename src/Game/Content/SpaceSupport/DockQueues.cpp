@@ -894,8 +894,9 @@ void __cdecl BreakFormationAtDock(unsigned int systemID, unsigned int shipID,
             leader->IsNpcShip() ? static_cast<CContentNpcShip*>(leader)->GetGuide() : nullptr;
         if (leaderGuide == nullptr)
             continue;
-        member->SetGuide(leaderGuide->Clone(), true, false);
-        member->GetGuide()->Release();
+        ContentGuideHandle guide;
+        guide.Adopt(leaderGuide->Clone());
+        member->SetGuide(guide, true, false);
     }
 
     if (!releasePlayers && !redirectPlayers)
@@ -907,15 +908,13 @@ void __cdecl BreakFormationAtDock(unsigned int systemID, unsigned int shipID,
 
     for (CContentShipBase* player : playerMembers)
     {
-        // Owns the references of the copies.
-        MissionDirectiveList directives;
-        directives.Items = leader->CopyDirectives();
+        MissionDirectiveList const directives = leader->GetDirectives();
         std::list<DockQueueEntry>::iterator entry =
             FindDockQueueEntry(&g_DockingShips, player->SpaceObjID);
-        if (!directives.Items.empty())
+        if (!directives.empty())
         {
-            CObjListDock* dock = directives.Items.front()->GetType() == OBJLIST_DOCK
-                                     ? dynamic_cast<CObjListDock*>(directives.Items.front())
+            CObjListDock* dock = directives.front()->GetType() == OBJLIST_DOCK
+                                     ? dynamic_cast<CObjListDock*>(directives.front().Get())
                                      : nullptr;
             if (dock != nullptr)
             {

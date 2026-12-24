@@ -5,6 +5,7 @@
 #pragma once
 
 #include "NPCs/NpcArchetypes.h"
+#include "RandomMissions/RandomMission.h"
 
 #include "Common/Costume.h"
 #include "Common/Reputation.h"
@@ -24,7 +25,6 @@ struct CContentBase;
 struct CContentPlayerState;
 struct NpcCharacterDesc;
 struct CharacterEncounter;
-class CRandomMissionLoader;
 struct CRandomMissionData;
 
 // A bribe offered to one player.
@@ -41,10 +41,10 @@ public:
     int TextIDs = 0;
 };
 
-// A generated random mission and the loader that made it. A copy takes no reference.
+// A generated random mission and the loader that made it. The loader keeps the mission alive.
 struct BarMissionOfferData
 {
-    CRandomMissionLoader* Loader = nullptr;
+    RefHandle<CRandomMissionLoader> Loader;
     CRandomMissionData* Mission = nullptr;
     FixedString<24> Type;
 
@@ -58,9 +58,7 @@ struct BarMissionOfferData
 class CBarMissionOffer : public CContentRefObject
 {
 public:
-    // Takes over the reference and the mission of data.
     explicit CBarMissionOffer(BarMissionOfferData const* data);
-    // Releases the mission and the loader.
     ~CBarMissionOffer() override;
 
     BarMissionOfferData const& GetData() const { return m_Data; }
@@ -81,19 +79,9 @@ enum BarOfferKind
 struct BarOffer
 {
     BarOfferKind Kind = BAR_OFFER_NONE;
-    union
-    {
-        CContentRefObject* Object;              // a bribe or a mission, holds a reference
-        BaseNpcRumor const* Rumor;
-        BaseNpcKnow const* Know;
-    };
-
-    BarOffer() : Object(nullptr) {}
-    BarOffer(BarOffer const& other);
-    BarOffer& operator=(BarOffer const& other);
-    ~BarOffer();
-
-    void ReleaseObject();
+    RefHandle<CContentRefObject> Object;        // a bribe or a mission
+    BaseNpcRumor const* Rumor = nullptr;
+    BaseNpcKnow const* Know = nullptr;
 
     // The player accepts the offer of character. False when the player has too little cash; a
     // mission is started unless the group already has one.

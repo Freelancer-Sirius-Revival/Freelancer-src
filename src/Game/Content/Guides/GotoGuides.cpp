@@ -73,12 +73,10 @@ namespace
     }
 } // namespace
 
-// The list takes a second reference; the one of the creator is not released.
 void CGotoGuide::KeepAndQueue(CObjListDirective* newObject, MissionDirectiveList* list)
 {
-    AssignDirective(&m_Directive.Pointer, newObject);
-    list->Items.push_back(m_Directive);
-    m_Directive->AddRef();
+    m_Directive = RefHandle<CObjListDirective>(newObject);
+    list->push_back(m_Directive);
 }
 
 void CGotoGuide::RebuildPath()
@@ -599,13 +597,11 @@ void CGotoGuide::HandleTimer(float deltaSeconds, NNPathLeg const& leg, double ap
 void CGotoGuide::QueueGuideDirective(Vector const& destination, float range, bool flyThrough,
                                      ScriptPriority priority, MissionDirectiveList* list)
 {
-    RefHandle<CObjListDirective> newObject;
-    CreateObjListDirective(OBJLIST_GUIDE, &newObject.Pointer);
-    CObjListGuide* guide = static_cast<CObjListGuide*>(newObject.Pointer);
+    RefHandle<CObjListGuide> const guide = MakeRef<CObjListGuide>();
     guide->SetGuide(m_TargetID, m_FirstPosition, destination, range, m_NoCruise, m_Cruise,
                     m_StartFollowing, flyThrough);
     guide->SetOpPriority((uint32_t)priority);
-    KeepAndQueue(newObject, list);
+    KeepAndQueue(guide, list);
 }
 
 // The directives of the new state replace those of the ship. A ship in a trade lane restarts
@@ -647,10 +643,9 @@ void CGotoGuide::Start()
         Vector const shipPosition = GetShipPosition(m_Ship);
         TradeLaneRing entry;
         FindEntryRing(&entry, shipPosition, rings, nullptr);
-        RefHandle<CObjListDirective> newObject;
-        CreateObjListDirective(OBJLIST_DOCK, &newObject.Pointer);
-        static_cast<CObjListDock*>(newObject.Pointer)->SetTarget(entry.ObjectID, leg.ObjectB);
-        KeepAndQueue(newObject, &directives);
+        RefHandle<CObjListDock> const dock = MakeRef<CObjListDock>();
+        dock->SetTarget(entry.ObjectID, leg.ObjectB);
+        KeepAndQueue(dock, &directives);
         break;
     }
     case GOTO_FOLLOW_PATH:
@@ -658,8 +653,7 @@ void CGotoGuide::Start()
         CSystemInfo* system = m_Ship->GetSystem();
         if (system == nullptr)
             break;
-        BuildPathDirectives(system, GetShipPosition(m_Ship), m_Waypoint, &directives.Items,
-                            m_Range);
+        BuildPathDirectives(system, GetShipPosition(m_Ship), m_Waypoint, &directives, m_Range);
         break;
     }
     case GOTO_DESTINATION:
@@ -668,7 +662,7 @@ void CGotoGuide::Start()
     default:
         break;
     }
-    m_Ship->SetDirectives(&directives.Items, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
+    m_Ship->SetDirectives(&directives, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
 }
 
 // Retail: 0x06f0a270
@@ -816,12 +810,11 @@ void CDockGuide::Start()
     if (m_State == GOTO_DOCK_GUIDE_DOCKING)
     {
         MissionDirectiveList directives;
-        RefHandle<CObjListDirective> newObject;
-        CreateObjListDirective(OBJLIST_DOCK, &newObject.Pointer);
+        RefHandle<CObjListDock> const dock = MakeRef<CObjListDock>();
         unsigned int const zero = 0;
-        static_cast<CObjListDock*>(newObject.Pointer)->SetTarget(m_DockTargetID, zero);
-        KeepAndQueue(newObject, &directives);
-        m_Ship->SetDirectives(&directives.Items, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
+        dock->SetTarget(m_DockTargetID, zero);
+        KeepAndQueue(dock, &directives);
+        m_Ship->SetDirectives(&directives, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
     }
     m_DockRestart = false;
 }

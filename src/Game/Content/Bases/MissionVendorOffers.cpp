@@ -37,7 +37,7 @@ bool __cdecl CreateBarMissionOffer(BaseNpcMission const* mission, CContentPlayer
                                    BarMissionOfferData* out)
 {
     out->Type = mission->Type.Data;
-    bool const loaderCreated = CreateRandomMissionLoader(mission->Type.Data, &out->Loader);
+    bool const loaderCreated = CreateRandomMissionLoader(mission->Type.Data, out->Loader.GetAddress());
 
     RmMissionRequest request;
     request.PlayerID = player->GetPlayerID();
@@ -118,7 +118,7 @@ namespace
                              BarMissionOfferData* offer, MVEmptyReason* reason)
     {
         offer->Type = type.Type.Data;
-        if (!CreateRandomMissionLoader(offer->Type.Data, &offer->Loader))
+        if (!CreateRandomMissionLoader(offer->Type.Data, offer->Loader.GetAddress()))
             return false;
 
         RmMissionRequest request;
@@ -140,7 +140,6 @@ namespace
                                                      : MV_EMPTY_REASON_CREATE_FAILED;
         }
         offer->Loader->ReleaseMission(offer->Mission);
-        offer->Loader->Release();
         return false;
     }
 
@@ -170,7 +169,6 @@ namespace
             BarMissionOfferData offer;
             if (!CreateVendorMission(state, *base, group, type, &offer, &reason))
                 continue;
-            // out takes over the loader.
             out->push_back(offer);
             --count;
         }
@@ -223,7 +221,6 @@ void __cdecl BuildMissionVendorOffers(CContentBase* base, BaseVisit* visit,
         desc.OfferKind = pub::Controller::MISSION_OFFER_VENDOR;
         desc.OfferID = state->AllocateVendorOfferID();
 
-        // The record takes over the mission and the loader.
         BaseVendorOffer record;
         record.VendorHandle = pub::GF::MissionVendorOfferCreate(desc);
         record.OfferID = desc.OfferID;
@@ -240,7 +237,6 @@ void __cdecl ClearMissionVendorOffers(BaseVisit* visit)
     {
         pub::GF::MissionVendorOfferDestroy(&offer.VendorHandle);
         offer.Data.Loader->ReleaseMission(offer.Data.Mission);
-        offer.Data.Loader->Release();
     }
     visit->VendorOffers.clear();
 }

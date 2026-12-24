@@ -117,54 +117,16 @@ namespace
     }
 } // namespace
 
-void BarOffer::ReleaseObject()
-{
-    if ((Kind == BAR_OFFER_MISSION || Kind == BAR_OFFER_BRIBE) && Object != nullptr)
-        Object->Release();
-}
-
-BarOffer::BarOffer(BarOffer const& other)
-    : Kind(other.Kind), Object(other.Object)
-{
-    if ((Kind == BAR_OFFER_MISSION || Kind == BAR_OFFER_BRIBE) && Object != nullptr)
-        Object->AddRef();
-}
-
-// Retail: 0x06ea8cd0
-BarOffer& BarOffer::operator=(BarOffer const& other)
-{
-    ReleaseObject();
-    Object = nullptr;
-    Kind = BAR_OFFER_NONE;
-    Kind = other.Kind;
-    Object = other.Object;
-    if ((Kind == BAR_OFFER_MISSION || Kind == BAR_OFFER_BRIBE) && Object != nullptr)
-        Object->AddRef();
-    return *this;
-}
-
 CBarMissionOffer::CBarMissionOffer(BarMissionOfferData const* data)
+    : m_Data(*data)
 {
-    m_Data.Loader = data->Loader;
-    m_Data.Mission = data->Mission;
-    m_Data.Type = data->Type.Data;
 }
 
 // Retail: 0x06ea7b90
 CBarMissionOffer::~CBarMissionOffer()
 {
     if (m_Data.Loader != nullptr)
-    {
         m_Data.Loader->ReleaseMission(m_Data.Mission);
-        m_Data.Loader->Release();
-        m_Data.Loader = nullptr;
-    }
-}
-
-// Retail: 0x06ea7c30
-BarOffer::~BarOffer()
-{
-    ReleaseObject();
 }
 
 // Retail: 0x06ea7bf0
@@ -293,7 +255,7 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter* character)
 
     case BAR_OFFER_MISSION:
     {
-        CBarMissionOffer* missionOffer = static_cast<CBarMissionOffer*>(Object);
+        CBarMissionOffer* missionOffer = static_cast<CBarMissionOffer*>(Object.Get());
         BarMissionOfferData const* data = &missionOffer->GetData();
         if (state->GetGroupLiveMission() == 0)
         {
@@ -313,7 +275,7 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter* character)
 
     case BAR_OFFER_BRIBE:
     {
-        CBarBribeOffer* bribe = static_cast<CBarBribeOffer*>(Object);
+        CBarBribeOffer* bribe = static_cast<CBarBribeOffer*>(Object.Get());
         if (!TakeCash(state->GetPlayerID(), bribe->Price))
             return false;
         ApplyFactionReputationChange(state->GetReputation(), bribe->Discount, bribe->Group,
@@ -629,12 +591,11 @@ namespace
                                   npc.Desc.Affiliation, &offerData))
         {
             out->Kind = BAR_OFFER_MISSION;
-            out->Object = new CBarMissionOffer(&offerData);
+            out->Object.Adopt(new CBarMissionOffer(&offerData));
         }
         else
         {
             offerData.Loader->ReleaseMission(offerData.Mission);
-            offerData.Loader->Release();
         }
     }
 
@@ -652,7 +613,7 @@ namespace
         bribe->Group = pick.Group;
         bribe->TextIDs = pick.TextIDs;
         GetFactionHostileGroups(bribe->Group, bribe->IDs, CBarBribeOffer::HOSTILE_GROUP_COUNT);
-        out->Object = bribe;
+        out->Object.Adopt(bribe);
         out->Kind = BAR_OFFER_BRIBE;
     }
 

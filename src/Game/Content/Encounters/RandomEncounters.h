@@ -9,6 +9,7 @@
 #include "Bases/BaseDB.h"
 #include "RandomMissions/RandomMissionLoot.h"
 #include "Core/ContentRef.h"
+#include "Missions/ObjListDirective.h"
 #include "Common/FLIDMaker.h"
 #include "Server/Controller.h"
 #include "Common/FixedString.h"
@@ -22,7 +23,6 @@
 #include <vector>
 
 class INIReader;
-class CObjListDirective;
 struct CContentPlayerState;
 struct Formation;
 struct CSystemInfo;
@@ -82,7 +82,7 @@ public:
     // removes the first name from the list. directives go to the first ship only. False when the
     // player has no system, or a ship has no archetype.
     bool SpawnFormation(Transform const& placement, int count,
-                        std::list<CObjListDirective*> const& directives,
+                        MissionDirectiveList const& directives,
                         std::list<RandEncShipChoice> const* choices,
                         std::list<FixedString<0x30>>* names, int priority, unsigned int dockTarget);
 
@@ -125,7 +125,7 @@ public:
     // The ships follow the path of the zone around the ring. A ship without an archetype is left
     // out. Always returns true.
     bool SpawnLaneFormation(Transform const& placement, int count,
-                            std::list<CObjListDirective*> const& directives,
+                            MissionDirectiveList const& directives,
                             std::list<RandEncShipChoice> const* choices,
                             std::list<FixedString<0x30>>* names);
 

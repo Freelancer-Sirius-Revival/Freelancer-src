@@ -29,7 +29,6 @@ class INIReader;
 struct ObjectDestroyedMessage;
 class CContentGuide;
 class CObjListDirective;
-class CMetaBehavior;
 class CRandEncParams;
 class CRandEncPopulator;
 struct CContentPlayerState;
@@ -41,18 +40,6 @@ enum MissionState : int
     MISSION_STATE_FAIL = 0,
     MISSION_STATE_SUCCEED = 1,
     MISSION_STATE_NO_STATE = 2
-};
-
-// A [MetaBehavior] list that holds one reference on each object.
-class MissionMetaBehaviorList
-{
-public:
-    MissionMetaBehaviorList() = default;
-    MissionMetaBehaviorList(MissionMetaBehaviorList const& other);
-    MissionMetaBehaviorList& operator=(MissionMetaBehaviorList const&) = delete;
-    ~MissionMetaBehaviorList();
-
-    std::list<CMetaBehavior*> Items;
 };
 
 // One "cargo = good, count" of a mission ship.

@@ -175,47 +175,41 @@ namespace
         if (!reader->IsValueEmpty(first + 11))
             *failTextID = reader->GetValueInt(first + 11);
     }
-} // namespace
 
-// Retail: 0x06f24870
-bool __cdecl CreateObjListDirective(ObjListDirectiveType type, CObjListDirective** out)
-{
-    CObjListDirective* directive = nullptr;
-    switch (type)
+    // The caller owns the reference of the new directive. Null for a type without a class.
+    // Retail: 0x06f24870
+    CObjListDirective* CreateObjListDirective(ObjListDirectiveType type)
     {
-    case OBJLIST_AVOIDANCE: directive = new CObjListAvoidance(); break;
-    case OBJLIST_DELAY: directive = new CObjListDelay(); break;
-    case OBJLIST_IDLE: directive = new CObjListIdle(); break;
-    case OBJLIST_GOTO_SHIP: directive = new CObjListGotoShip(); break;
-    case OBJLIST_GOTO_SPLINE: directive = new CObjListGotoSpline(); break;
-    case OBJLIST_GOTO_VEC: directive = new CObjListGotoVec(); break;
-    case OBJLIST_TRAIL: directive = new CObjListTrail(); break;
-    case OBJLIST_FOLLOW: directive = new CObjListFollow(); break;
-    case OBJLIST_GUIDE: directive = new CObjListGuide(); break;
-    case OBJLIST_GUIDE_SHIP: directive = new CObjListGuideShip(); break;
-    case OBJLIST_FACE: directive = new CObjListFace(); break;
-    case OBJLIST_SET_LIFE_TIME: directive = new CObjListSetLifeTime(); break;
-    case OBJLIST_SET_PRIORITY: directive = new CObjListSetPriority(); break;
-    case OBJLIST_STAY_IN_RANGE: directive = new CObjListStayInRange(); break;
-    case OBJLIST_STAY_OUT_OF_RANGE: directive = new CObjListStayOutOfRange(); break;
-    case OBJLIST_MAKE_NEW_FORMATION: directive = new CObjListMakeNewFormation(); break;
-    case OBJLIST_FOLLOW_PLAYER: directive = new CObjListFollowPlayer(); break;
-    case OBJLIST_BREAK_FORMATION: directive = new CObjListBreakFormation(); break;
-    case OBJLIST_CANCEL_OBJECTIVE: directive = new CObjListCancelObjective(); break;
-    case OBJLIST_DOCK: directive = new CObjListDock(); break;
-    case OBJLIST_INSTANT_TRADELANE: directive = new CObjListInstantTradelane(); break;
-    case OBJLIST_LAUNCH: directive = new CObjListLaunch(); break;
-    case OBJLIST_WAIT_FOR_PLAYER_MANEUVER: directive = new CObjListWaitForPlayerManeuver(); break;
-    case OBJLIST_TRACTOR_BEAM: directive = new CObjListTractorBeam(); break;
-    default: break;
+        switch (type)
+        {
+        case OBJLIST_AVOIDANCE: return new CObjListAvoidance();
+        case OBJLIST_DELAY: return new CObjListDelay();
+        case OBJLIST_IDLE: return new CObjListIdle();
+        case OBJLIST_GOTO_SHIP: return new CObjListGotoShip();
+        case OBJLIST_GOTO_SPLINE: return new CObjListGotoSpline();
+        case OBJLIST_GOTO_VEC: return new CObjListGotoVec();
+        case OBJLIST_TRAIL: return new CObjListTrail();
+        case OBJLIST_FOLLOW: return new CObjListFollow();
+        case OBJLIST_GUIDE: return new CObjListGuide();
+        case OBJLIST_GUIDE_SHIP: return new CObjListGuideShip();
+        case OBJLIST_FACE: return new CObjListFace();
+        case OBJLIST_SET_LIFE_TIME: return new CObjListSetLifeTime();
+        case OBJLIST_SET_PRIORITY: return new CObjListSetPriority();
+        case OBJLIST_STAY_IN_RANGE: return new CObjListStayInRange();
+        case OBJLIST_STAY_OUT_OF_RANGE: return new CObjListStayOutOfRange();
+        case OBJLIST_MAKE_NEW_FORMATION: return new CObjListMakeNewFormation();
+        case OBJLIST_FOLLOW_PLAYER: return new CObjListFollowPlayer();
+        case OBJLIST_BREAK_FORMATION: return new CObjListBreakFormation();
+        case OBJLIST_CANCEL_OBJECTIVE: return new CObjListCancelObjective();
+        case OBJLIST_DOCK: return new CObjListDock();
+        case OBJLIST_INSTANT_TRADELANE: return new CObjListInstantTradelane();
+        case OBJLIST_LAUNCH: return new CObjListLaunch();
+        case OBJLIST_WAIT_FOR_PLAYER_MANEUVER: return new CObjListWaitForPlayerManeuver();
+        case OBJLIST_TRACTOR_BEAM: return new CObjListTractorBeam();
+        default: return nullptr;
+        }
     }
-    *out = directive;
-    return directive != nullptr;
-}
 
-// Types and helpers local to this file.
-namespace
-{
     struct ObjListKey
     {
         char const* Key;
@@ -249,10 +243,8 @@ namespace
     };
 } // namespace
 
-// The list holds the only reference on each directive.
 // Retail: 0x06f25260
-void __cdecl LoadObjList(INIReader* reader, std::list<CObjListDirective*>* list,
-                         unsigned int* outNickname)
+void __cdecl LoadObjList(INIReader* reader, MissionDirectiveList* list, unsigned int* outNickname)
 {
     *outNickname = CreateID("");
     while (reader->ReadValue())
@@ -280,11 +272,10 @@ void __cdecl LoadObjList(INIReader* reader, std::list<CObjListDirective*>* list,
             continue;
 
         RefHandle<CObjListDirective> directive;
-        CreateObjListDirective(type, &directive.Pointer);
+        directive.Adopt(CreateObjListDirective(type));
         directive->SetName(reader->GetLinePtr());
         directive->Parse(reader);
         list->push_back(directive);
-        directive->AddRef();
     }
 }
 

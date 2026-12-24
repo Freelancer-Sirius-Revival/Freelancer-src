@@ -79,11 +79,7 @@ CSolarNpc::CSolarNpc(CSolarNpcDesc const* desc)
     if (IsSetID(SpaceObjID) && desc->ReputationGroup != NO_AFFILIATION)
     {
         unsigned int group = desc->ReputationGroup;
-        ReputationHandle = new CSolarNpcReputation(Nickname.Data, group);
-    }
-    else
-    {
-        ReputationHandle = nullptr;
+        ReputationHandle.Adopt(new CSolarNpcReputation(Nickname.Data, group));
     }
 }
 
@@ -104,13 +100,6 @@ void CSolarNpc::CombatStateNotification(CSNType type, Uint objectID, Uint target
     m_InCombat = (type == CSN_ENGAGE);
     unsigned int controller = 0;
     pub::Controller::_SendMessage(controller, pub::Controller::Message::COMBAT_STATE, &msg);
-}
-
-// Retail: 0x06ed5940
-void CSolarNpc::DeleteReputationHandle()
-{
-    delete ReputationHandle;
-    ReputationHandle = nullptr;
 }
 
 // A solar with a reputation gets its state graph also without a pilot. With submit false nothing
