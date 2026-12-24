@@ -65,7 +65,7 @@ public:
     void Update() override;
     void Draw() override;
     bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
-    intptr_t SetProperty(int msg, uintptr_t control, uintptr_t extra) override;
+    intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
     // true for the objectives, false for the log lines. Each page keeps its scroll position.
     void SetMissionMode(bool mission);

@@ -935,46 +935,46 @@ bool CNNStoryStar::ProcessMessage(unsigned msg, unsigned, unsigned)
 }
 
 // Retail: 0x004bc110
-intptr_t CNNStoryStar::SetProperty(int msg, uintptr_t control, uintptr_t)
+intptr_t CNNStoryStar::OnControlNotify(WinControlNotify event, CWinControl* sender,
+                                       uintptr_t /*value*/)
 {
-    if (msg != WIN_NOTIFY_CLICK)
+    if (event != WIN_NOTIFY_CLICK)
         return 0;
-    CWinControl* const clicked = reinterpret_cast<CWinControl*>(control);
 
-    if (clicked == m_CloseButton)
+    if (sender == m_CloseButton)
     {
         NNCloseOpenPanels();
         return 1;
     }
-    if (clicked == m_MissionButton)
+    if (sender == m_MissionButton)
     {
         SetMissionMode(true);
         return 1;
     }
-    if (clicked == m_LogButton)
+    if (sender == m_LogButton)
     {
         SetMissionMode(false);
         return 1;
     }
-    if (clicked == m_LoadAutosaveButton)
+    if (sender == m_LoadAutosaveButton)
     {
         NNCloseOpenPanels();
         LoadAutosave();
         return 1;
     }
-    if (clicked == m_LoadSavegameButton)
+    if (sender == m_LoadSavegameButton)
     {
         NNCloseOpenPanels();
         OpenNNLoadSave(NN_LOAD_SAVE_MODE_STORY_STAR);
         return 1;
     }
-    if (clicked == m_MainMenuButton)
+    if (sender == m_MainMenuButton)
     {
         NNCloseOpenPanels();
         SetClientQuitRequested(true);
         return 1;
     }
-    if (clicked == m_RespawnButton)
+    if (sender == m_RespawnButton)
     {
         // The objectives still count after the respawn.
         NNCloseOpenPanels();
@@ -983,14 +983,14 @@ intptr_t CNNStoryStar::SetProperty(int msg, uintptr_t control, uintptr_t)
         HUDPostCommand(USER_EXIT_GAME, false);
         return 1;
     }
-    if (clicked == m_NewPlayerButton)
+    if (sender == m_NewPlayerButton)
     {
         NNCloseOpenPanels();
         MenuNavSetIntroModeRequest(INTRO_MODE_CHARACTER_SELECT);
         HUDPostCommand(USER_EXIT_GAME, false);
         return 1;
     }
-    if (clicked != m_NewServerButton)
+    if (sender != m_NewServerButton)
         return 0;
 
     NNCloseOpenPanels();

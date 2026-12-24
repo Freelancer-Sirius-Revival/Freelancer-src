@@ -375,13 +375,13 @@ void CNNMissionMessage::Draw()
 }
 
 // Retail: 0x0048af30
-intptr_t CNNMissionMessage::SetProperty(int msg, uintptr_t control, uintptr_t)
+intptr_t CNNMissionMessage::OnControlNotify(WinControlNotify event, CWinControl* sender,
+                                            uintptr_t /*value*/)
 {
-    if (msg != WIN_NOTIFY_CLICK)
+    if (event != WIN_NOTIFY_CLICK)
         return 0;
 
-    CWinControl* const clicked = reinterpret_cast<CWinControl*>(control);
-    if (clicked == m_DropCargoButton)
+    if (sender == m_DropCargoButton)
     {
         // Drops the whole stack. Equipment that is mounted or belongs to a mission stays.
         unsigned const arch = Good2Arch(s_NNMissionMessageGood);
@@ -396,25 +396,25 @@ intptr_t CNNMissionMessage::SetProperty(int msg, uintptr_t control, uintptr_t)
             }
         }
     }
-    else if (clicked == m_CancelButton)
+    else if (sender == m_CancelButton)
     {
     }
-    else if (clicked == m_YesButton)
+    else if (sender == m_YesButton)
     {
         g_Server->PopUpDialog(GetPlayerConnectionID(), POP_UP_BUTTON_YES);
         g_NNScreenUp = false;
     }
-    else if (clicked == m_NoButton)
+    else if (sender == m_NoButton)
     {
         g_Server->PopUpDialog(GetPlayerConnectionID(), POP_UP_BUTTON_NO);
         g_NNScreenUp = false;
     }
-    else if (clicked == m_LaterButton)
+    else if (sender == m_LaterButton)
     {
         g_Server->PopUpDialog(GetPlayerConnectionID(), POP_UP_BUTTON_LATER);
         g_NNScreenUp = false;
     }
-    else if (clicked == m_CloseButton || clicked == m_OkButton)
+    else if (sender == m_CloseButton || sender == m_OkButton)
     {
         g_NNScreenUp = false;
         if (s_NNMissionMessageKind == MISSION_MESSAGE_POP_UP)
