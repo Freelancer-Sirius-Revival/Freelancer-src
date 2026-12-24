@@ -70,7 +70,7 @@ namespace
         Genresult DACOM_API SetTransform(const Transform* xform) override;
         const Transform* DACOM_API GetTransform() override;
         Genresult DACOM_API Update(void* deltaBits) override;
-        Genresult DACOM_API Render(void* camera) override;
+        Genresult DACOM_API Render(ICamera* camera) override;
         Genresult DACOM_API Destroy() override;
     };
 
@@ -147,7 +147,7 @@ namespace
 
     // Tested against the depth buffer, but not written to it.
     // Retail: 0x004f6970
-    Genresult DACOM_API CFLFXMesh::Render(void* camera)
+    Genresult DACOM_API CFLFXMesh::Render(ICamera* camera)
     {
         SavedRenderState const depthWrite(DALib::g_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
         SavedRenderState const depthFunc(DALib::g_Pipeline, D3DRS_ZFUNC, D3DCMP_LESSEQUAL);

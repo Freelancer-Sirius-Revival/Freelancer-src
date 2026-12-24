@@ -14,13 +14,13 @@ extern CSpaceCamera g_Win3DSceneCamera;
 // Draws in one colour. materialSelector is an index for GetOverrideMaterial. With depthTested the
 // mesh is tested against the depth buffer and does not write to it. Draws nothing when the option
 // SHIP_WIRES is off.
-void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInstance,
+void SubmitWin3DTintedEngineInstance(ICamera* camera, InstanceIndex engineInstance,
                                      unsigned char materialSelector, unsigned long flags,
                                      ColorRGBA8 const& colour, bool depthTested,
                                      float scale);
 
 // The same with the wire material.
-void SubmitWin3DTintedEngineInstanceWrapped(void* archAnchor, InstanceIndex engineInstance,
+void SubmitWin3DTintedEngineInstanceWrapped(ICamera* camera, InstanceIndex engineInstance,
                                             bool drawChildren,
                                             ColorRGBA8 const& colour,
                                             bool depthTested, float scale,
@@ -28,13 +28,13 @@ void SubmitWin3DTintedEngineInstanceWrapped(void* archAnchor, InstanceIndex engi
 
 // Draws tinted with colour. useColorizeTexture replaces the texture of the mesh. Returns the result
 // of RenderInstance, or 1 for an invalid instance.
-int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance, bool drawChildren,
+int SubmitWin3DMaterialEngineInstance(ICamera* camera, InstanceIndex engineInstance, bool drawChildren,
                                       ColorRGBA8 const& colour,
                                       bool depthTested, float scale,
                                       bool useColorizeTexture, unsigned long flags);
 
 // Draws the mesh black and the wires in front of it in colour.
-void SubmitWin3DOutlinedEngineInstance(void* camera, InstanceIndex engineInstance,
+void SubmitWin3DOutlinedEngineInstance(ICamera* camera, InstanceIndex engineInstance,
                                        bool drawChildren, ColorRGBA8 const& colour,
                                        float scale, unsigned long flags);
 

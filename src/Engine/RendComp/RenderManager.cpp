@@ -156,11 +156,11 @@ public:
     int DACOM_API QueryInstance(InstanceIndex instance, const char* iid, void** out) override;
     int DACOM_API Notify(float seconds) override;
 
-    int DACOM_API QueryGeometry(ArchetypeIndex id, float lod, void* queryMode, void* flags,
+    int DACOM_API QueryGeometry(ArchetypeIndex id, float lod, int queryMode, unsigned long flags,
                                 void* unusedA, int* out, void* unusedB) override;
     int DACOM_API GetBounds(ArchetypeIndex id, float lod, float* out) override;
     int DACOM_API GetCentroid(ArchetypeIndex id, float lod, void* out) override;
-    int DACOM_API RenderInstance(void* camera, InstanceIndex inst, float threshold, unsigned long flags, const Transform* xform,
+    int DACOM_API RenderInstance(ICamera* camera, InstanceIndex inst, float threshold, unsigned long flags, const Transform* xform,
                         void* extra) override;
     int DACOM_API GetInstanceLODCount(InstanceIndex inst, int* out) override;
     int DACOM_API GetInstanceCurrentLOD(InstanceIndex inst, int* out) override;
@@ -176,11 +176,11 @@ public:
                                       float* outFarDistance) override;
     int DACOM_API SetInstanceLODRange(InstanceIndex inst, int index, float nearDistance,
                                       float farDistance) override;
-    int DACOM_API QueryGeometryAtLOD(ArchetypeIndex id, void* lodIndex, void* queryMode,
-                                     void* flags, void* unusedA, int* out, void* unusedB) override;
+    int DACOM_API QueryGeometryAtLOD(ArchetypeIndex id, int lodIndex, int queryMode,
+                                     unsigned long flags, void* unusedA, int* out, void* unusedB) override;
     int DACOM_API SetArchetypeRootLODSelection(ArchetypeIndex id, void* unused,
                                                unsigned long flags) override;
-    int DACOM_API SetInstanceRootLODSelection(InstanceIndex id, void* unused, void* flags) override;
+    int DACOM_API SetInstanceRootLODSelection(InstanceIndex id, void* unused, unsigned long flags) override;
     int DACOM_API GetArchetypeRootLODSelection(ArchetypeIndex key, void* unused,
                                                unsigned long* out) override;
     int DACOM_API GetInstanceRootLODSelection(InstanceIndex id, void* unused,
@@ -638,8 +638,8 @@ int DACOM_API CRenderManager::Notify(float seconds)
     return 0;
 }
 
-int DACOM_API CRenderManager::QueryGeometry(ArchetypeIndex id, float lod, void* queryMode,
-                                            void* flags, void* /*unusedA*/, int* out, void* /*unusedB*/)
+int DACOM_API CRenderManager::QueryGeometry(ArchetypeIndex id, float lod, int queryMode,
+                                            unsigned long flags, void* /*unusedA*/, int* out, void* /*unusedB*/)
 {
     FLODSet* set = FindSet(id);
     if (set == nullptr)
@@ -647,8 +647,7 @@ int DACOM_API CRenderManager::QueryGeometry(ArchetypeIndex id, float lod, void* 
     FLODEntry* entry = set->Pick(lod);
     if (entry == nullptr)
         return 0;
-    return entry->Plugin->QueryGeometry(entry->Handle, (int)((intptr_t)queryMode),
-                                        (unsigned long)((uintptr_t)flags), out) ? 1 : 0;
+    return entry->Plugin->QueryGeometry(entry->Handle, queryMode, flags, out) ? 1 : 0;
 }
 
 // Retail: 0x06c33350
@@ -678,13 +677,12 @@ int DACOM_API CRenderManager::GetCentroid(ArchetypeIndex id, float lod, void* ou
 // Children are drawn also when the parent is out of view. Returns the SphereClass of the instance
 // with its children.
 // Retail: 0x06c32a80
-int DACOM_API CRenderManager::RenderInstance(void* cameraArg, InstanceIndex inst, float threshold, unsigned long flags,
+int DACOM_API CRenderManager::RenderInstance(ICamera* camera, InstanceIndex inst, float threshold, unsigned long flags,
                                     const Transform* mat, void* extra)
 {
     if (threshold < 0.0f)
         return SPHERE_OUTSIDE;
 
-    ICamera* camera = static_cast<ICamera*>(cameraArg);
     const Transform* world = static_cast<const Transform*>(g_Services.Engine->GetInstanceTransform(inst));
     const float scale = (mat != nullptr) ? LargestAxisLength(*mat) : 1.0f;
     Transform composed;
@@ -889,18 +887,16 @@ int DACOM_API CRenderManager::SetInstanceLODRange(InstanceIndex inst, int index,
 }
 
 // Retail: 0x06c332b0
-int DACOM_API CRenderManager::QueryGeometryAtLOD(ArchetypeIndex id, void* lodIndex, void* queryMode,
-                                                 void* flags, void* /*unusedA*/, int* out, void* /*unusedB*/)
+int DACOM_API CRenderManager::QueryGeometryAtLOD(ArchetypeIndex id, int lodIndex, int queryMode,
+                                                 unsigned long flags, void* /*unusedA*/, int* out, void* /*unusedB*/)
 {
     FLODSet* set = FindSet(id);
     if (set == nullptr)
         return 0;
-    const int index = (int)((intptr_t)lodIndex);
-    if (index >= set->LODCount)
+    if (lodIndex >= set->LODCount)
         return 0;
-    FLODEntry& entry = set->Entries[index];
-    return entry.Plugin->QueryGeometry(entry.Handle, (int)((intptr_t)queryMode),
-                                       (unsigned long)((uintptr_t)flags), out) ? 1 : 0;
+    FLODEntry& entry = set->Entries[lodIndex];
+    return entry.Plugin->QueryGeometry(entry.Handle, queryMode, flags, out) ? 1 : 0;
 }
 
 // Retail: 0x06c33890
@@ -916,12 +912,12 @@ int DACOM_API CRenderManager::SetArchetypeRootLODSelection(ArchetypeIndex id, vo
 
 // Retail: 0x06c33900
 int DACOM_API CRenderManager::SetInstanceRootLODSelection(InstanceIndex id, void* unused,
-                                                          void* flags)
+                                                          unsigned long flags)
 {
     const ArchetypeIndex arch = InstanceArchetype(id);
     if (arch == INVALID_ARCHETYPE_INDEX)
         return -1;
-    return SetArchetypeRootLODSelection(arch, unused, (unsigned long)((uintptr_t)flags));
+    return SetArchetypeRootLODSelection(arch, unused, flags);
 }
 
 // Retail: 0x06c33950

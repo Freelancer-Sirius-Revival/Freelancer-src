@@ -205,7 +205,7 @@ void CMeshHolder::SetMatrix(const Transform* xform)
 }
 
 // Retail: 0x00421120
-void CMeshHolder::Render(void* camera, unsigned long flags)
+void CMeshHolder::Render(ICamera* camera, unsigned long flags)
 {
     DALib::g_Renderer->RenderInstance(camera, EngineInstance, 1.0f, flags, nullptr, nullptr);
 }

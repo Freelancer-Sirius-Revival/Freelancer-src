@@ -17,6 +17,7 @@ struct IAlchemy;
 struct IFxEffect;
 struct IFxEffectLibrary;
 struct IFxMeshFactory;
+struct ICamera;
 struct IFileSystem;
 
 // Node record in ALE file order. The archetype stores ParentID and ID first.
@@ -159,7 +160,7 @@ struct IFxMesh : IDAComponent
     // IEngine::UpdateInstance(inst, 0, deltaBits).
     virtual Genresult DACOM_API Update(void* deltaBits) = 0;
     // Draws with ZWRITEENABLE off and ZFUNC LESSEQUAL.
-    virtual Genresult DACOM_API Render(void* camera) = 0;
+    virtual Genresult DACOM_API Render(ICamera* camera) = 0;
     // Drops the material and the instance.
     virtual Genresult DACOM_API Destroy() = 0;
 };
