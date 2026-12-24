@@ -376,6 +376,7 @@ void* DACOM_API CMaterialAnimation::LoadAnimationGroup(IFileSystem* fileSystem)
             if (childFs != nullptr)
                 childFs->Release();
         } while (fileSystem->FindNext((unsigned long)find, &findData) != 0);
+        fileSystem->FindClose((unsigned long)find);
     }
     fs->OpenNode("..");
     return group;
