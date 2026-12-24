@@ -84,8 +84,14 @@ docs/ini/decomp_extended.md docs/ini/decomp_extended.md
 
 # Pictures the shipped documents show.
 docs/media/deviations/graphics_defaults_pair.png  docs/media/deviations/graphics_defaults_pair.png
+docs/media/deviations/group_member.png  docs/media/deviations/group_member.png
+docs/media/deviations/infocard_values_pair.png  docs/media/deviations/infocard_values_pair.png
 docs/media/deviations/object_lights_pair.png  docs/media/deviations/object_lights_pair.png
+docs/media/deviations/spotlight_falloff_pair.png  docs/media/deviations/spotlight_falloff_pair.png
+docs/media/deviations/subtarget_arrows_pair.png  docs/media/deviations/subtarget_arrows_pair.png
+docs/media/deviations/weapon_groups_pair.png  docs/media/deviations/weapon_groups_pair.png
 docs/media/deviations/widescreen_pair.png  docs/media/deviations/widescreen_pair.png
+docs/media/deviations/zone_caption.png  docs/media/deviations/zone_caption.png
 docs/media/hd_edition/distance_keys_pair.png  docs/media/hd_edition/distance_keys_pair.png
 docs/media/retail_bugs_fixed/cb016_jump_tunnel_pair.png  docs/media/retail_bugs_fixed/cb016_jump_tunnel_pair.png
 docs/media/retail_bugs_fixed/cb025_sun_glare_pair.png  docs/media/retail_bugs_fixed/cb025_sun_glare_pair.png

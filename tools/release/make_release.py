@@ -8,6 +8,7 @@ the manifest is never packed; a manifest entry whose source is missing is an err
 
 Checks before packing:
   - the version in src/include/Decomp/DecompVersion.h equals --version (error);
+  - every picture that a packed document shows is packed too (error);
   - no source is taken from bin_debug\ or binasan\, and no packed program imports a debug C
     runtime (error);
   - every packed program was linked into bin\, the Release output folder, as the symbols path
@@ -28,6 +29,7 @@ import argparse
 import hashlib
 import io
 import os
+import posixpath
 import re
 import struct
 import subprocess
@@ -98,6 +100,22 @@ def check_entries(entries, report):
         if key in seen:
             report.error("manifest lines %d and %d: both write %s" % (seen[key], number, target))
         seen[key] = number
+
+
+def check_pictures(entries, report):
+    targets = {target.lower() for _, target, _ in entries}
+    for source, target, _ in entries:
+        path = os.path.join(ROOT, source)
+        if not target.lower().endswith(".md") or not os.path.isfile(path):
+            continue
+        text = open(path, encoding="utf-8").read()
+        for link in re.findall(r"!\[[^\]]*\]\(([^)\s]+)\)|<img[^>]*\ssrc=\"([^\"]+)\"", text):
+            link = link[0] or link[1]
+            if "://" in link:
+                continue
+            picture = posixpath.normpath(posixpath.join(posixpath.dirname(target), link))
+            if picture.lower() not in targets:
+                report.error("%s shows %s, which is not in the manifest" % (target, picture))
 
 
 # ---------------------------------------------------------------- PE headers
@@ -296,6 +314,7 @@ def main():
     report = Report()
     entries = read_manifest(report)
     check_entries(entries, report)
+    check_pictures(entries, report)
     check_version(args.version, report)
     check_tree(entries, report)
     external = check_binaries(entries, report)
