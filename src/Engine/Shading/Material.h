@@ -12,6 +12,9 @@ constexpr unsigned long ADDRESS_MODE_CLAMP = D3DTADDRESS_CLAMP - D3DTADDRESS_WRA
 
 // Selects the texture of the block with its coordinate set and address modes.
 void BindDetailTexture(IRenderPipeline* pipeline, const TexBlock& block, unsigned long stage);
+// Switches the vertex colours on when the vertices of the context have them. context can be null.
+void BindMaterialAndContext(IRenderPipeline* pipeline, const D3DMATERIAL8* material,
+                            MaterialSubmitContext* context);
 
 // The part every Shading material shares. The sixteen material classes derive
 // from it and add their own members after it; CMaterialObject<> makes each a component.
@@ -301,6 +304,21 @@ enum DetailMapParam
     DETAIL_MAP_TILE_RATE = 12,
 };
 
+// The number of repetitions of a detail texture between the coordinates 0 and 1.
+constexpr float DEFAULT_TILE_RATE = 4.0f;
+
+// In the second of two passes a pixel is drawn when its alpha is above this.
+constexpr unsigned long MASK_SECOND_PASS_ALPHA_REFERENCE = 1;
+
+// The texture stages of the materials with a repeated detail texture: the base texture is in stage
+// 0, the detail texture in stage 1. Teardown calls ResetDetailStages.
+void SetDetailTileTransform(IRenderPipeline* pipeline, float tileRate);
+void BindTiledDetail(IRenderPipeline* pipeline, const TexBlock& detail, float tileRate);
+// detail can be null.
+void BindBaseAndDetail(IRenderPipeline* pipeline, const TexBlock& base, const TexBlock* detail,
+                       float tileRate);
+void ResetDetailStages(IRenderPipeline* pipeline);
+
 // The base class of the detail materials that draw twice. The second pass is blended over the first
 // with the alpha of the base texture. Without detail textures there is only one pass.
 class CDetailPassMaterial : public CMaterial
@@ -439,6 +457,10 @@ enum NebulaParam
     NEBULA_TEXTURE_ADDRESS_U = 2,
     NEBULA_TEXTURE_ADDRESS_V = 3,
 };
+
+// The parameters of Nebula and LightMap, in the order of NebulaParam.
+constexpr unsigned long TEXTURE_PARAMETER_COUNT = 4;
+extern const ShadingPropertyRecord TEXTURE_PARAMETERS[TEXTURE_PARAMETER_COUNT];
 
 // "LightMap".
 class CFLightMapMaterial : public CMaterial

@@ -1,7 +1,7 @@
 // "BatchedMaterial": the material wrapper that forwards to a queued inner material and records its
 // batch bin. CBatchedFace is the IBatchedMaterial face, CBatchedMaterial the material itself.
 //
-// The classes are declared in Material.h; the other material classes are in Material.cpp.
+// The classes are declared in Material.h. The other materials have a file for each kind.
 //
 // Retail: Shading.dll, Src\Shading\Materials\BatchedMaterial.cpp.
 
