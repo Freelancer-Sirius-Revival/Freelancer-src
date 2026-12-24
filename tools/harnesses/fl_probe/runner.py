@@ -1458,6 +1458,11 @@ def is_os_revocation_lookup(entry: dict[str, Any]) -> bool:
             and any(destination_matches(host, p) for p in OS_REVOCATION_HOSTS))
 
 
+# FLHook, which the server loads by default, looks up the host name of each player's address. The
+# guard refuses the lookup; it counts as expected in every scenario.
+PLAYER_NAME_LOOKUPS = "*.in-addr.arpa*"
+
+
 def net_guard_result(events: list[dict[str, Any]], allow: list[str]) -> dict[str, Any]:
     """The network guard of one process: installed, the refused attempts by destination, and
     those no `net_blocked.allow` pattern expects."""
@@ -1477,7 +1482,7 @@ def net_guard_result(events: list[dict[str, Any]], allow: list[str]) -> dict[str
         key = f"{entry.get('api')} {entry.get('dest')} ({entry.get('caller')})"
         destinations[key] = destinations.get(key, 0) + times
         if not is_os_revocation_lookup(entry) and not any(
-            destination_matches(str(entry.get("dest", "")), p) for p in allow
+            destination_matches(str(entry.get("dest", "")), p) for p in [*allow, PLAYER_NAME_LOOKUPS]
         ):
             unexpected.add(key)
     installed = bool(guard and guard.get("ok"))
