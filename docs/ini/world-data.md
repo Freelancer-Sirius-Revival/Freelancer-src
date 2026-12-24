@@ -493,6 +493,19 @@ Room files can use slider setting names as priorities (section 5). The loader ac
 
 The original limits the frame rate on bases to 20 or 30 fps with `fps_20_cap` and `fps_30_cap`. The [decomp ignores these limits](../deviations.md#built-in-client-and-server-changes), so `[Graphics] max_fps` in `decomp_extended.ini` (default 200) applies.
 
+---
+
+## 13. Hardpoint types (`[Data] hardpoint_types`)
+
+Not in the original. `HardpointTypesLoad` in [HardpointTypes.cpp](../../src/Game/Common/Archetypes/HardpointTypes.cpp) reads the sections `[HardpointTypes]` and `[HpTypeCombinedDisplay]` of `hardpoint_types.ini`. The game does not use the loaded types yet: it still works with its built-in ones. The loader logs an error if it cannot open the file or finds an unknown inventory filter, and leaves out a line with an unknown filter.
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `[HardpointTypes] hp_type` | id, filter, int, int, int | none | Repeatable `hp_type = key, inventory filter, ids name, ids info, class ids`. The filter is `Filter_Weapons`, `Filter_Equipment`, `Filter_Ammo` or `Filter_CargoBay`. A name of 0 is meant to hide the hardpoint in the inventory, a class of 0 to show no class text. The order of the lines is kept. |
+| `[HpTypeCombinedDisplay] hp_combination` | filter, int, int, id... | none | Repeatable `hp_combination = inventory filter, ids name, ids info, key, key, ...`: the display of a hardpoint that has exactly these types. The last line of the same types counts. |
+
+Example (synthetic): `hp_type = hp_type_a, Filter_Weapons, 1525, 907, 0`.
+
 ## See also
 
 * [parsers.md](parsers.md): `INIReader` grammar and number parsing.

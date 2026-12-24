@@ -4,6 +4,7 @@
 #include "Common/DataConfig.h"
 #include "Common/Archetype.h"
 #include "Common/Fuse.h"
+#include "Common/HardpointTypes.h"
 #include "Common/PetalInterfaceDatabase.h"
 #include "Common/WeaponModDB.h"
 #include "Common/BaseData.h"
@@ -148,6 +149,11 @@ namespace
             GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
             WeaponModDBLoad(fullPath);
         }
+        else if (reader.IsValue("hardpoint_types"))
+        {
+            GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
+            HardpointTypesLoad(fullPath);
+        }
         else if (reader.IsValue("NewCharDB"))
         {
             GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
@@ -234,5 +240,6 @@ void __cdecl DataConfig::Shutdown()
     Reputation::Shutdown();
     FuseDB::Shutdown();
     WeaponModDBDestroy();
+    HardpointTypesDestroy();
     NewChar::g_TheDB->Shutdown();
 }

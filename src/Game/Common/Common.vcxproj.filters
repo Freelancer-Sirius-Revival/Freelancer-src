@@ -465,6 +465,9 @@
     <ClCompile Include="Archetypes\WeaponModDB.cpp">
       <Filter>Archetypes</Filter>
     </ClCompile>
+    <ClCompile Include="Archetypes\HardpointTypes.cpp">
+      <Filter>Archetypes</Filter>
+    </ClCompile>
     <ClCompile Include="Archetypes\NewCharDB.cpp">
       <Filter>Archetypes</Filter>
     </ClCompile>
@@ -852,6 +855,9 @@
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\..\include\Common\WeaponModDB.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\Common\HardpointTypes.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\..\include\Common\NewCharDB.h">

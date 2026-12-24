@@ -140,6 +140,7 @@ A file of `equipment`, `solar`, `ships`, `asteroids`, `explosions` or `loadouts`
 | `Groups` | 1 | both | Faction groups and their reputation matrix: `InitialWorld.ini` (the same file as `initial_world`) | `Reputation::Startup` | [saves-and-initial-world.md](saves-and-initial-world.md) |
 | `fuses` | 16 | both | Fuse definitions (scripted effect sequences); queued here, parsed later by the server and client fuse databases | `FuseDB::AddFuseINIFile` | [client-world-fx-effects.md](client-world-fx-effects.md#5-fuses-data-fuses) |
 | `WeaponModDB` | 1 | both | Weapon-modifier table | `WeaponModDBLoad` | [world-data.md](world-data.md) |
+| `hardpoint_types` | 1 | both | Not in the original: hardpoint types and their display in the inventory; put it before `equipment` and `ships` | `HardpointTypesLoad` | [world-data.md](world-data.md) |
 | `NewCharDB` | 1 | both | New-character table: factions, packages and pilots offered at character creation | `NewChar::CDatabase::Load` | [world-data.md](world-data.md) |
 | `RtcSlider` | 1 (spelled `rtcslider`) | both | Slider table for real-time-cutscene scripts | `RtcSlider::Load` | [world-data.md](world-data.md) |
 | `decomp_extended` | 0 (a commented-out line) | both | Decomp-only, optional: names the settings file to read in place of `decomp_extended.ini`; `none` or an empty value reads none. Read once at start, before every other `[Data]` entry; the last such line counts | `DecompExtended::LoadAtStart` | [decomp_extended.md](decomp_extended.md) |
