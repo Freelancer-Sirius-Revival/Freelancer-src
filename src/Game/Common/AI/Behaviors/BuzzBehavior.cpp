@@ -370,8 +370,6 @@ int CBuzzBehavior::FlyFastPath(AITarget& target)
 // A stage that ends lets the next one run in the same update.
 int CBuzzBehavior::FlyStages(AITarget* self, AITarget& target, IObjRW* handle)
 {
-    target.RefreshPos();
-
     int result = BEHAVIOR_UPDATE_RUNNING;
     if (m_BuzzState == BUZZ_STATE_HEAD_AWAY)
         result = HeadAway(self, target);
@@ -439,11 +437,12 @@ void CBuzzBehavior::TurnAwayFromTarget(AITarget* self, AITarget& target)
     m_Move.SetThrottle(1.0f);
     MoveAlongHeading();
 
-    self->RefreshPos();
+    Vector const& ownPos = self->Position();
+    Vector const& targetPos = target.Position();
     Vector const away{
-        self->CachedPos.x - target.CachedPos.x,
-        self->CachedPos.y - target.CachedPos.y,
-        self->CachedPos.z - target.CachedPos.z };
+        ownPos.x - targetPos.x,
+        ownPos.y - targetPos.y,
+        ownPos.z - targetPos.z };
     m_Face.SetDirection(away);
 
     m_Face.SetTurnThrottle(1.0f);
@@ -552,9 +551,7 @@ void CBuzzBehavior::RunHeadTowardStyle(AITarget* self, AITarget& target)
 // maxAngle is in radians.
 bool CBuzzBehavior::IsTargetWithinAngle(AITarget* self, AITarget& target, float maxAngle)
 {
-    target.RefreshPos();
-    self->RefreshPos();
-    return AngleToTarget(m_SysMgr, target.CachedPos) < maxAngle;
+    return AngleToTarget(m_SysMgr, target.Position()) < maxAngle;
 }
 
 void CBuzzBehavior::WaggleTowardTarget(AITarget* self, AITarget& target)
@@ -562,7 +559,7 @@ void CBuzzBehavior::WaggleTowardTarget(AITarget* self, AITarget& target)
     pub::AI::Personality::BuzzHeadTowardUseStruct const& head = m_SysMgr->PersonalityData.BuzzHeadParams;
     ConfigureDodge(DODGE_STYLE_WAGGLE, head.BuzzDodgeIntervalTime, head.BuzzDodgeIntervalTimeVariancePercent);
 
-    Vector guide = target.CachedPos - self->CachedPos;
+    Vector guide = target.Position() - self->Position();
     m_Dodge.SetPreferredForward(guide);
 
     m_Dodge.Update(m_DeltaTime);
@@ -662,5 +659,5 @@ bool CBuzzBehavior::IsAfterburnerDamageTimerActive(SystemManager* sysMgr)
 double CBuzzBehavior::AngleToTarget(SystemManager* sysMgr, Vector const& candidatePos)
 {
     Matrix const* const basis = &GetOwnerBasis(sysMgr);
-    return AngleToBasisZColumn3(basis, &sysMgr->SelfTarget.CachedPos, &candidatePos);
+    return AngleToBasisZColumn3(basis, &sysMgr->SelfTarget.Position(), &candidatePos);
 }

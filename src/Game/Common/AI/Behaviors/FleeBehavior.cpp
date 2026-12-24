@@ -154,10 +154,10 @@ int CFleeBehavior::Perform()
         {
             // Without an answer the ship flies along the x axis.
             type = CContentCallback::FLEE_DEST_POINT;
-            sys->SelfTarget.RefreshPos();
-            destination.x = sys->SelfTarget.CachedPos.x + FLEE_DESTINATION_OFFSET_X;
-            destination.y = sys->SelfTarget.CachedPos.y;
-            destination.z = sys->SelfTarget.CachedPos.z;
+            Vector const& ownPos = sys->SelfTarget.Position();
+            destination.x = ownPos.x + FLEE_DESTINATION_OFFSET_X;
+            destination.y = ownPos.y;
+            destination.z = ownPos.z;
             radius = FLEE_ARRIVAL_RADIUS;
         }
 

@@ -243,8 +243,7 @@ int CStrafeBehavior::OnUpdate()
 
     AITarget* const self = SelfRecord(sys);
     int result = BEHAVIOR_UPDATE_RUNNING;
-    self->RefreshPos();
-    Vector const& selfPos = self->CachedPos;
+    Vector const& selfPos = self->Position();
 
     if (m_StrafeMode == STRAFE_MODE_ATTACK)
     {
@@ -375,10 +374,8 @@ void CStrafeBehavior::StartRunAway(IObjInspect const* target)
     m_Move.SetPosition(m_StrafePoint);
     m_Face.SetPosition(m_StrafePoint);
 
-    sys->SelfTarget.RefreshPos();
-
     m_Move.SetArrivalRange(
-        (float)((double)sys->SelfTarget.CachedRadius * RUN_AWAY_ARRIVAL_RADIUS_SCALE));
+        (float)((double)sys->SelfTarget.Radius() * RUN_AWAY_ARRIVAL_RADIUS_SCALE));
 
     m_StrafeMode = STRAFE_MODE_RUN_AWAY;
 }

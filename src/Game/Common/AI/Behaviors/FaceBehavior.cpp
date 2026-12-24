@@ -299,16 +299,15 @@ bool CFaceBehavior::ConfigureFaceTarget()
         }
         else
         {
+            Vector const& ownPos = sys->SelfTarget.Position();
             bool frameBuilt = false;
             if (!sys->Thrust.CheckSteeringGate())
             {
-                sys->SelfTarget.RefreshPos();
-
                 Vector diff;
                 Vec3Assign(&diff,
-                           m_TargetPosition.x - sys->SelfTarget.CachedPos.x,
-                           m_TargetPosition.y - sys->SelfTarget.CachedPos.y,
-                           m_TargetPosition.z - sys->SelfTarget.CachedPos.z);
+                           m_TargetPosition.x - ownPos.x,
+                           m_TargetPosition.y - ownPos.y,
+                           m_TargetPosition.z - ownPos.z);
 
                 frameBuilt = BuildPerpendicularFrame(diff, &m_Orientation,
                                                      PERPENDICULAR_FRAME_DOT_LIMIT, nullptr);
@@ -316,13 +315,11 @@ bool CFaceBehavior::ConfigureFaceTarget()
 
             if (!frameBuilt)
             {
-                sys->SelfTarget.RefreshPos();
-
                 Vector diff;
                 Vec3Assign(&diff,
-                           m_TargetPosition.x - sys->SelfTarget.CachedPos.x,
-                           m_TargetPosition.y - sys->SelfTarget.CachedPos.y,
-                           m_TargetPosition.z - sys->SelfTarget.CachedPos.z);
+                           m_TargetPosition.x - ownPos.x,
+                           m_TargetPosition.y - ownPos.y,
+                           m_TargetPosition.z - ownPos.z);
 
                 Matrix frame;
                 BuildOrientationBasis(frame,

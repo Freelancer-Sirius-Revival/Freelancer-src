@@ -339,11 +339,9 @@ void SystemManagerGunGroupManager::ComputeLeadFirePosition(Vector* outPos, IObjR
         }
     }
 
-    sys->SelfTarget.RefreshPos();
-
+    Vector const& ownPos = sys->SelfTarget.Position();
     Vector dirVec;
-    Vec3Assign(&dirVec, leadPos.x - sys->SelfTarget.CachedPos.x, leadPos.y - sys->SelfTarget.CachedPos.y,
-               leadPos.z - sys->SelfTarget.CachedPos.z);
+    Vec3Assign(&dirVec, leadPos.x - ownPos.x, leadPos.y - ownPos.y, leadPos.z - ownPos.z);
 
     int const randBits = std::rand();
     float const randFrac = (float)((double)randBits * (double)RAND_UNIT_SCALE);
@@ -528,12 +526,11 @@ void SystemManagerGunGroupManager::FireMissiles()
             if (!(m_CruiseHeldTime > sys->PersonalityData.MissileParams.AntiCruiseMissilePreFireDelay))
                 continue;
 
-            sys->SelfTarget.RefreshPos();
-
             Vector const& targetPos = CurrentTarget()->GetPosition();
-            double const dx = (double)targetPos.x - sys->SelfTarget.CachedPos.x;
-            double const dy = (double)targetPos.y - sys->SelfTarget.CachedPos.y;
-            double const dz = (double)targetPos.z - sys->SelfTarget.CachedPos.z;
+            Vector const& ownPos = sys->SelfTarget.Position();
+            double const dx = (double)targetPos.x - ownPos.x;
+            double const dy = (double)targetPos.y - ownPos.y;
+            double const dz = (double)targetPos.z - ownPos.z;
             double const dist = InlineFastLength((dz * dz + dy * dy) + dx * dx);
 
             if (!(dist > sys->PersonalityData.MissileParams.AntiCruiseMissileMinDistance))

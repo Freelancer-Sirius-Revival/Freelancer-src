@@ -68,12 +68,11 @@ int CDodgeMissileIdea::Update(float /*deltaTime*/)
 
     if (m_Mode == DODGE_MISSILE_SLIDE)
     {
-        nav->RefreshPos();
-
         Vector const& missilePos = missile->GetPosition();
-        Vector delta{ missilePos.x - nav->CachedPos.x,
-                      missilePos.y - nav->CachedPos.y,
-                      missilePos.z - nav->CachedPos.z };
+        Vector const& ownPos = nav->Position();
+        Vector delta{ missilePos.x - ownPos.x,
+                      missilePos.y - ownPos.y,
+                      missilePos.z - ownPos.z };
 
         Vector dir{ 0.0f, 0.0f, 0.0f };
         VecNormalize3(&delta, &dir);
@@ -101,12 +100,11 @@ int CDodgeMissileIdea::Update(float /*deltaTime*/)
 
     if (m_Mode == DODGE_MISSILE_BREAK)
     {
-        nav->RefreshPos();
-
         Vector const& missilePos = missile->GetPosition();
-        Vector delta{ missilePos.x - nav->CachedPos.x,
-                      missilePos.y - nav->CachedPos.y,
-                      missilePos.z - nav->CachedPos.z };
+        Vector const& ownPos = nav->Position();
+        Vector delta{ missilePos.x - ownPos.x,
+                      missilePos.y - ownPos.y,
+                      missilePos.z - ownPos.z };
 
         Vector dir{ 0.0f, 0.0f, 0.0f };
         VecNormalize3(&delta, &dir);

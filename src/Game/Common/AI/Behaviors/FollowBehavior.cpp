@@ -238,11 +238,10 @@ void CFollowBehavior::UpdateFollowerSteering()
 
             Vector const forward{ leaderBasis.e[0][2], leaderBasis.e[1][2], leaderBasis.e[2][2] };
 
-            m_SysMgr->SelfTarget.RefreshPos();
-
-            Vector const delta{ m_SysMgr->SelfTarget.CachedPos.x - targetPoint.x,
-                                m_SysMgr->SelfTarget.CachedPos.y - targetPoint.y,
-                                m_SysMgr->SelfTarget.CachedPos.z - targetPoint.z };
+            Vector const& ownPos = m_SysMgr->SelfTarget.Position();
+            Vector const delta{ ownPos.x - targetPoint.x,
+                                ownPos.y - targetPoint.y,
+                                ownPos.z - targetPoint.z };
             Vector projected;
             Vector const* const projectedOut = VecCosineProject3(&projected, &delta, &forward);
 
@@ -255,7 +254,7 @@ void CFollowBehavior::UpdateFollowerSteering()
 
             // The rounding of x and y before the sum reaches the physics.
             double const lookAhead =
-                ((double)weight * m_LeadClearanceScale + m_SysMgr->SelfTarget.CachedRadius) + projectedDistance;
+                ((double)weight * m_LeadClearanceScale + m_SysMgr->SelfTarget.Radius()) + projectedDistance;
             float const productX = (float)(-(double)forward.x * lookAhead);
             float const productY = (float)(-(double)forward.y * lookAhead);
             double const productZ = -(double)forward.z * lookAhead;

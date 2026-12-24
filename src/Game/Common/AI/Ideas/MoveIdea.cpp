@@ -85,13 +85,12 @@ int CMoveIdea::Update(float /*deltaTime*/)
     float distanceSq = BitCast<float>((unsigned int)UNLIMITED_DISTANCE_SQUARED_BITS);
 
     AITarget* const nav = &m_SysMgr->SelfTarget;
-    nav->RefreshPos();
 
     // In the space of the world.
     Transform const& xform = m_SysMgr->SelfTarget.Iface->GetTransform();
     Vector const rotated = RotateVector(xform.rotation, m_Offset);
 
-    Vector const& navCentre = nav->CachedPos;
+    Vector const& navCentre = nav->Position();
     Vector lead = rotated + navCentre;
 
     IObjRW const* const watched = WatchedObject(m_Watcher);

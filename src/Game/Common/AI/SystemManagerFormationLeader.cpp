@@ -230,8 +230,6 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
     if (count == 0)
         return false;
 
-    sys->SelfTarget.RefreshPos();
-
     IObjInspect const* const ext = sys->SelfTarget.Iface;
     Transform const* const ownerTransform = &ext->GetTransform();
 
@@ -259,13 +257,12 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
         Vector formationOffset = { 0.0f, 0.0f, 0.0f };
         follower->GetFormationOffset(formationOffset);
 
-        sys->SelfTarget.RefreshPos();
-
         Vector const rotatedOffset = RotateVector(ownerTransform->rotation, formationOffset);
 
-        Vector const desiredPos = { rotatedOffset.x + sys->SelfTarget.CachedPos.x,
-                                    rotatedOffset.y + sys->SelfTarget.CachedPos.y,
-                                    rotatedOffset.z + sys->SelfTarget.CachedPos.z };
+        Vector const& ownPos = sys->SelfTarget.Position();
+        Vector const desiredPos = { rotatedOffset.x + ownPos.x,
+                                    rotatedOffset.y + ownPos.y,
+                                    rotatedOffset.z + ownPos.z };
 
         Vector followerPos = { 0.0f, 0.0f, 0.0f };
         GetIfacePositionOrZero(&followerPos, follower);

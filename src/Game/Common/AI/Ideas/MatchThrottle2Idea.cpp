@@ -202,26 +202,22 @@ Vector CMatchThrottle2Idea::ComputeAimVector(IObjRW* watched, float distance)
         }
         else
         {
-            nav->RefreshPos();
-            float const ownRadius = nav->CachedRadius;
+            float const ownRadius = nav->Radius();
             float const standoff = (float)(
                 ((double)Behavior_GetObjectExtent(watched) + ownRadius) + m_Distance);
-            nav->RefreshPos();
-            Vector away = nav->CachedPos - watchedCenter;
+            Vector away = nav->Position() - watchedCenter;
             Vector awayDir;
             VecNormalize3(&away, &awayDir);
             // The rounding of each step reaches the physics.
             aim = awayDir * standoff;
             aim += watchedCenter;
-            nav->RefreshPos();
-            aim = aim - nav->CachedPos;
+            aim = aim - nav->Position();
         }
         m_Position = watchedCenter;
         return aim;
     }
 
-    nav->RefreshPos();
-    aim = m_Position - nav->CachedPos;
+    aim = m_Position - nav->Position();
     return aim;
 }
 
@@ -264,9 +260,8 @@ int CMatchThrottle2Idea::Update(float deltaTime)
     SystemManager* const sys = m_SysMgr;
     AITarget* const nav = &m_SysMgr->SelfTarget;
 
-    nav->RefreshPos();
     Vector const& watchedPos = watched->GetPosition();
-    Vector delta = nav->CachedPos - watchedPos;
+    Vector delta = nav->Position() - watchedPos;
 
     // An estimate, less than 0.2% too low.
     double const distSq = ((double)delta.x * delta.x + (double)delta.y * delta.y) +

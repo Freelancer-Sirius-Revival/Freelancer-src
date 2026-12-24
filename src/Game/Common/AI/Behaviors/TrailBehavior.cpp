@@ -246,11 +246,10 @@ bool CTrailBehavior::UpdateNpcLagManoeuvre(IObjRW* leader, int& outResult)
 {
     SystemManager* const sys = m_SysMgr;
     AITarget* const nav = NavOf(sys);
-    nav->RefreshPos();
 
     Vector leaderCenter;
     GetIfacePositionOrZero(&leaderCenter, leader);
-    Vector toLeader = leaderCenter - nav->CachedPos;
+    Vector toLeader = leaderCenter - nav->Position();
     Vector toLeaderDir;
     VecNormalize3(&toLeader, &toLeaderDir);
 

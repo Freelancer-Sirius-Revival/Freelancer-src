@@ -35,12 +35,8 @@ struct AITarget
 
     unsigned CachedFlags = 0;
 
-    Vector CachedPos{};
-    float CachedRadius = 0.0f;
-
     unsigned char AttitudeValid = 0;
     unsigned char FlagsValid = 0;
-    unsigned char PosValid = 0;
 
     // AttitudeRefIface is the ship whose attitude counts, Iface this object.
     IObjInspect* AttitudeRefIface = nullptr;
@@ -51,10 +47,19 @@ struct AITarget
 
     unsigned GetFlags();
 
-    void RefreshPos();
+    // The centre and the radius, read from the object once per update.
+    Vector const& Position();
+    float Radius();
 
     // The first is the attitude of the ship towards this object.
     void GetCachedAttitudes(float* outAttitude, float* outReverseAttitude);
+
+private:
+    void ReadPosition();
+
+    Vector m_Position{};
+    float m_Radius = 0.0f;
+    bool m_PositionValid = false;
 };
 
 // Any other value has no effect.

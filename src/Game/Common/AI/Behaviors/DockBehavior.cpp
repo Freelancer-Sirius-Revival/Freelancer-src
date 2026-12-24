@@ -328,10 +328,9 @@ bool CDockBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
     }
 
     SystemManager* const sys = m_SysMgr;
-    sys->SelfTarget.RefreshPos();
 
     // In the space of the ship.
-    Vector source = hpPos - sys->SelfTarget.CachedPos;
+    Vector source = hpPos - sys->SelfTarget.Position();
 
     Transform const& ownerXform = sys->SelfTarget.Iface->GetTransform();
     m_HPMountOffset = InverseRotateVector(ownerXform.rotation, source);
@@ -629,12 +628,12 @@ void CDockBehavior::HandleDockEvent(BehaviorManagerEvent const* event)
 void CDockBehavior::ComputeDirectionalIntercept()
 {
     SystemManager* const sys = m_SysMgr;
-    sys->SelfTarget.RefreshPos();
 
+    Vector const& ownPos = sys->SelfTarget.Position();
     Vector delta;
-    delta.x = (float)((double)sys->SelfTarget.CachedPos.x - m_MiddlePoint.translation.x);
-    delta.y = (float)((double)sys->SelfTarget.CachedPos.y - m_MiddlePoint.translation.y);
-    delta.z = (float)((double)sys->SelfTarget.CachedPos.z - m_MiddlePoint.translation.z);
+    delta.x = (float)((double)ownPos.x - m_MiddlePoint.translation.x);
+    delta.y = (float)((double)ownPos.y - m_MiddlePoint.translation.y);
+    delta.z = (float)((double)ownPos.z - m_MiddlePoint.translation.z);
 
     // Aims beside the ring, on the side that is nearer to the ship.
     IObjRW* const watched = WatchedObject(m_TargetWatcher);
@@ -1118,8 +1117,7 @@ int CDockBehavior::UpdateDockPointState()
 bool CDockBehavior::IsOnEntrySide()
 {
     SystemManager* const sys = m_SysMgr;
-    sys->SelfTarget.RefreshPos();
-    Vector const delta = sys->SelfTarget.CachedPos - m_MiddlePoint.translation;
+    Vector const delta = sys->SelfTarget.Position() - m_MiddlePoint.translation;
     double const along = (double)delta.z * m_ApproachDirection.z
                        + (double)delta.y * m_ApproachDirection.y
                        + (double)delta.x * m_ApproachDirection.x;
@@ -1198,8 +1196,7 @@ void CDockBehavior::BuildFinalApproachSpline()
         formationOffset = RotateVector(shipXform.rotation, formationOffset);
     }
 
-    sys->SelfTarget.RefreshPos();
-    m_Spline.P1 = sys->SelfTarget.CachedPos + formationOffset;
+    m_Spline.P1 = sys->SelfTarget.Position() + formationOffset;
 
     m_Spline.P2 = m_MiddlePoint.translation + m_MiddlePointOffset + formationOffset;
 

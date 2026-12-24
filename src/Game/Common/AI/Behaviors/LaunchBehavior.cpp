@@ -300,12 +300,12 @@ int CLaunchBehavior::Update()
         Vector const wayOut = m_OuterPoint.translation - m_MiddlePoint.translation;
 
         SystemManager* const sys = m_SysMgr;
-        sys->SelfTarget.RefreshPos();
 
         // The ship has passed the point.
-        double const delta2X = (double)sys->SelfTarget.CachedPos.x - m_OuterPoint.translation.x;
-        double const delta2Y = (double)sys->SelfTarget.CachedPos.y - m_OuterPoint.translation.y;
-        double const delta2Z = (double)sys->SelfTarget.CachedPos.z - m_OuterPoint.translation.z;
+        Vector const& ownPos = sys->SelfTarget.Position();
+        double const delta2X = (double)ownPos.x - m_OuterPoint.translation.x;
+        double const delta2Y = (double)ownPos.y - m_OuterPoint.translation.y;
+        double const delta2Z = (double)ownPos.z - m_OuterPoint.translation.z;
         if (tickResult != IDEA_RESULT_DONE)
         {
             double const dot = (wayOut.z * delta2Z + wayOut.y * delta2Y) + wayOut.x * delta2X;
@@ -389,9 +389,7 @@ void CLaunchBehavior::ComputeLaunchApproachTransform()
 
     SystemManager* const sys = m_SysMgr;
 
-    sys->SelfTarget.RefreshPos();
-
-    m_LaunchOffset = hardpointPos - sys->SelfTarget.CachedPos;
+    m_LaunchOffset = hardpointPos - sys->SelfTarget.Position();
 
     Transform const& ownerXform = sys->SelfTarget.Iface->GetTransform();
 
