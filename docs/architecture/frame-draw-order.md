@@ -15,7 +15,7 @@ symbols:
   - CMaterialBatcher
   - CBackdropMaterial
   - CEnvMapMaterial
-  - CAtmosphereMaterial::SubmitAtmosphereLock
+  - CAtmosphereMaterial::Submit
   - CRoomRuntime::Draw
   - CDeformInstance::DrawParts
   - EnqueueObject
@@ -31,7 +31,7 @@ This guide documents the order in which the client draws a space frame and a bas
 | Part | Code | Section |
 |---|---|---|
 | Draw order of a space frame, near and distant draw buckets | [[CGameCamera::DrawScene]], [[EnqueueObject]], [[CHUDCamera::DrawSceneAndHUD]] | [Space frame order](#/guide/frame-draw-order?section=space-frame-order) |
-| Captured space frames near Planet Manhattan and inside the Badlands nebula | [[CSphereAnim::Draw]], [[CAtmosphereMaterial::SubmitAtmosphereLock]] | [Manhattan](#/guide/frame-draw-order?section=manhattan-frame-dissection), [Badlands](#/guide/frame-draw-order?section=fog-and-asteroids-in-the-badlands) |
+| Captured space frames near Planet Manhattan and inside the Badlands nebula | [[CSphereAnim::Draw]], [[CAtmosphereMaterial::Submit]] | [Manhattan](#/guide/frame-draw-order?section=manhattan-frame-dissection), [Badlands](#/guide/frame-draw-order?section=fog-and-asteroids-in-the-badlands) |
 | Draw order of a base room frame, captured in the Manhattan bar | [[CRoomRuntime::Draw]] | [Bar and job board](#/guide/frame-draw-order?section=bar-and-job-board-frame-dissection) |
 | Level of detail, face groups and material batching | [[CRenderManager::RenderInstance]], [[CFVMeshPart::Draw]], [[CMaterialBatcher]] | [Mesh submission](#/guide/frame-draw-order?section=mesh-submission-and-material-selection) |
 
@@ -150,9 +150,9 @@ Manhattan is within the draw range and in bucket 0. Its surface is drawn after t
 | 95–98 | Atmosphere, one draw per visible face | On | Off | On |
 | 99 | First ship mesh | On | On | Off |
 
-[[CAtmosphereMaterial::SubmitAtmosphereLock]] scales the shell and computes the texture coordinates from the camera distance and the angle between the view direction and each normal. It keeps the depth test, so nearer geometry hides the atmosphere, and turns depth writes off, so the shell does not hide later geometry. [Deferred state changes](#/guide/d3d8-to-d3d9-pipeline-rp9?section=deferred-state-changes-in-rp9) shows how RP9 handles the depth-write requests of these four draws.
+[[CAtmosphereMaterial::Submit]] scales the shell and computes the texture coordinates from the camera distance and the angle between the view direction and each normal. It keeps the depth test, so nearer geometry hides the atmosphere, and turns depth writes off, so the shell does not hide later geometry. [Deferred state changes](#/guide/d3d8-to-d3d9-pipeline-rp9?section=deferred-state-changes-in-rp9) shows how RP9 handles the depth-write requests of these four draws.
 
-:::excerpt CAtmosphereMaterial::SubmitAtmosphereLock
+:::excerpt CAtmosphereMaterial::Submit
 from: const SavedRenderState depthFunc
 to: indexSpan, 0\)
 caption: The two SavedRenderState objects set the depth states for this draw and restore them at the end of the function.

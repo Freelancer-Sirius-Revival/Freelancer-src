@@ -7,6 +7,12 @@
 #include "ShadingInternal.h"
 #include "DACOM/AggregatedComponent.h"
 
+// TexBlock::AddressU and AddressV are a D3DTEXTUREADDRESS value less 1.
+constexpr unsigned long ADDRESS_MODE_CLAMP = D3DTADDRESS_CLAMP - D3DTADDRESS_WRAP;
+
+// Selects the texture of the block with its coordinate set and address modes.
+void BindDetailTexture(IRenderPipeline* pipeline, const TexBlock& block, unsigned long stage);
+
 // The part every Shading material shares. The sixteen material classes derive
 // from it and add their own members after it; CMaterialObject<> makes each a component.
 class CMaterial : public IMaterial
@@ -229,8 +235,6 @@ private:
 
 protected:
     CAtmosphereMaterial();
-    Genresult SubmitAtmosphereLock(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
-                                   unsigned long count, unsigned long ibStart, unsigned long indexSpan);
 };
 
 enum BtDetailParam
