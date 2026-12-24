@@ -190,9 +190,8 @@ void CMbDockGuide::Parse(INIReader* reader)
     Range = reader->GetValueFloat(5);
 }
 
-// The list holds the only reference.
 // Retail: 0x06f065e0
-void __cdecl LoadMetaBehavior(INIReader* reader, std::list<CMetaBehavior*>* list,
+void __cdecl LoadMetaBehavior(INIReader* reader, MissionMetaBehaviorList* list,
                               unsigned int* outNickname)
 {
     while (reader->ReadValue())
@@ -205,33 +204,29 @@ void __cdecl LoadMetaBehavior(INIReader* reader, std::list<CMetaBehavior*>* list
         if (reader->IsValue("system"))
             continue;
 
-        CMetaBehavior* created = nullptr;
+        RefHandle<CMetaBehavior> behavior;
         GuideType type = GUIDE_TYPE_NONE;
         if (_stricmp(reader->GetNamePtr(), "MB_GOTOGUIDE") == 0)
         {
-            created = new CMbGotoGuide();
+            behavior.Adopt(new CMbGotoGuide());
             type = GUIDE_TYPE_GOTO;
         }
         else if (_stricmp(reader->GetNamePtr(), "MB_DOCKGUIDE") == 0)
         {
-            created = new CMbDockGuide();
+            behavior.Adopt(new CMbDockGuide());
             type = GUIDE_TYPE_DOCK;
         }
         else
         {
             continue;
         }
-        RefHandle<CMetaBehavior> behavior;
-        behavior.Adopt(created);
         behavior->Type = type;
         behavior->Line = reader->GetLinePtr();
         behavior->Parse(reader);
         list->push_back(behavior);
-        behavior->AddRef();
     }
 }
 
-// The new guide starts with one reference, which *outGuide holds.
 // Retail: 0x06f05f00
 bool __cdecl CreateGuide(CGuideDescBase* desc, CContentGuide** outGuide)
 {
@@ -260,21 +255,8 @@ bool __cdecl CreateGuide(CGuideDescBase* desc, CContentGuide** outGuide)
         break;
     }
 
-    if (*outGuide != guide)
-    {
-        if (*outGuide != nullptr)
-        {
-            (*outGuide)->Release();
-            *outGuide = nullptr;
-        }
-        *outGuide = guide;
-        if (guide == nullptr)
-            return false;
-        guide->AddRef();
-    }
-    if (*outGuide != nullptr)
-        (*outGuide)->Release();
-    return *outGuide != nullptr;
+    *outGuide = guide;
+    return guide != nullptr;
 }
 
 CTargetGuide::CTargetGuide(CGuideDesc const* desc)

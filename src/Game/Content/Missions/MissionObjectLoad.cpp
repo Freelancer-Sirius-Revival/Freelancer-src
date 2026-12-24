@@ -437,20 +437,6 @@ MissionSolar::MissionSolar()
     SpaceCostume.AccessoryCount = 0;
 }
 
-// Retail: 0x06f20230
-MissionMetaBehaviorList::MissionMetaBehaviorList(MissionMetaBehaviorList const& other)
-    : Items(other.Items)
-{
-    for (CMetaBehavior* behavior : Items)
-        behavior->AddRef();
-}
-
-MissionMetaBehaviorList::~MissionMetaBehaviorList()
-{
-    for (CMetaBehavior* behavior : Items)
-        behavior->Release();
-}
-
 CMissionShip::CMissionShip()
     : Jumper(false)
     , OriginalJumpFlag(false)
@@ -613,8 +599,8 @@ void CMissionObject::LoadMission(INIReader* reader)
             MissionMetaBehaviorList objects;
             IDString nickname;
             nickname.Clear();
-            LoadMetaBehavior(reader, &objects.Items, &nickname.ID);
-            if (objects.Items.empty())
+            LoadMetaBehavior(reader, &objects, &nickname.ID);
+            if (objects.empty())
             {
                 g_Fdump(FDUMP_ERROR,
                         "%s(%d) : *** ERROR: %s: [MetaBehavior] 0x%08x has no MB_GOTOGUIDE or "

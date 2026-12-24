@@ -208,7 +208,7 @@ CContentNpcShip::CContentNpcShip(ContentNpcShipParams const* params)
             }
             if (desc->Type != GUIDE_TYPE_NONE)
             {
-                CreateGuide(desc, &m_Guide.Pointer);
+                CreateGuide(desc, m_Guide.GetAddress());
                 if (start && GetDirectives().empty())
                     m_Guide->Start();
             }
@@ -625,7 +625,7 @@ void CContentNpcShip::SetGuideFromDesc(CGuideDescBase* desc, bool start)
     }
     if (desc->Type == GUIDE_TYPE_NONE)
         return;
-    CreateGuide(desc, &m_Guide.Pointer);
+    CreateGuide(desc, m_Guide.GetAddress());
     if (start && GetDirectives().empty())
         m_Guide->Start();
 }

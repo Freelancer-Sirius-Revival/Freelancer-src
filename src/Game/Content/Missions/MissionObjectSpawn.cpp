@@ -149,7 +149,7 @@ void CMissionObject::SetInitialShipOrders(CMissionShip const& ship, ContentNpcSh
         return;
 
     params.Directives.clear();
-    params.GuideDesc = GuideDescHandle(meta->second.Items.front());
+    params.GuideDesc = GuideDescHandle(meta->second.front());
 }
 
 // Retail: 0x06f15e20

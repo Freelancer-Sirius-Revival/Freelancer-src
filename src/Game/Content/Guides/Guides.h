@@ -186,9 +186,11 @@ public:
     unsigned int DockTargetID = 0;               // value 4
 };
 
-// Appends one object per MB_GOTOGUIDE or MB_DOCKGUIDE line; the list holds the only reference.
-// *outNickname keeps its value without a "nickname".
-void __cdecl LoadMetaBehavior(INIReader* reader, std::list<CMetaBehavior*>* list,
+using MissionMetaBehaviorList = std::list<RefHandle<CMetaBehavior>>;
+
+// Appends one object per MB_GOTOGUIDE or MB_DOCKGUIDE line. *outNickname keeps its value without
+// a "nickname".
+void __cdecl LoadMetaBehavior(INIReader* reader, MissionMetaBehaviorList* list,
                               unsigned int* outNickname);
 
 // The NPC ship owns its guide and sends it its events.
@@ -266,5 +268,6 @@ public:
     }
 };
 
-// Replaces the guide in *outGuide. False, with *outGuide null, for a type without a guide.
+// *outGuide gets a new guide, which the caller owns. False, with *outGuide null, for a type
+// without a guide.
 bool __cdecl CreateGuide(CGuideDescBase* desc, CContentGuide** outGuide);

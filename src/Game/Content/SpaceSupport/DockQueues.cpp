@@ -894,8 +894,9 @@ void __cdecl BreakFormationAtDock(unsigned int systemID, unsigned int shipID,
             leader->IsNpcShip() ? static_cast<CContentNpcShip*>(leader)->GetGuide() : nullptr;
         if (leaderGuide == nullptr)
             continue;
-        member->SetGuide(leaderGuide->Clone(), true, false);
-        member->GetGuide()->Release();
+        ContentGuideHandle guide;
+        guide.Adopt(leaderGuide->Clone());
+        member->SetGuide(guide, true, false);
     }
 
     if (!releasePlayers && !redirectPlayers)

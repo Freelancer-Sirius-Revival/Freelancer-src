@@ -1649,7 +1649,7 @@ void CActGiveMb::Execute()
     if (meta == m_Mission->MetaBehaviors.end())
         return;
     ship->CancelDirectives();
-    std::list<CMetaBehavior*> const& items = meta->second.Items;
+    MissionMetaBehaviorList const& items = meta->second;
     if (items.empty())
         return;
     CMetaBehavior* const first = items.front();

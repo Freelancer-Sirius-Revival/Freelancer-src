@@ -678,19 +678,17 @@ void CMissionObject::LoadSavedShip(INIReader* reader, std::vector<CMissionShip>&
     }
     ship.InitObjectives.ID = ID_LOCAL_OBJECTIVE;
     ship.Directives = objectiveList;
-    if (!metaList.Items.empty())
+    if (!metaList.empty())
     {
         ship.Directives.clear();
         ship.InitMetaBehavior.ID = ID_LOCAL_OBJECTIVE;
-        CreateGuide(metaList.Items.front(), &ship.Guide.Pointer);
+        CreateGuide(metaList.front(), ship.Guide.GetAddress());
     }
     // The ship waits for its [MsnWingSave]. The meta behavior is not used for the next ship
     // (GA-016).
     pendingShips.push_back(ship);
     objectiveList.clear();
-    for (CMetaBehavior* behavior : metaList.Items)
-        behavior->Release();
-    metaList.Items.clear();
+    metaList.clear();
 }
 
 void CMissionObject::LoadSavedEncounter(INIReader* reader, MissionDirectiveList& objectiveList)
@@ -793,7 +791,7 @@ void CMissionObject::LoadMissionSave(INIReader* reader)
             // Appends to the list; the nickname is not used.
             IDString nickname;
             nickname.Clear();
-            LoadMetaBehavior(reader, &metaList.Items, &nickname.ID);
+            LoadMetaBehavior(reader, &metaList, &nickname.ID);
         }
         else if (reader->IsHeader("MsnShipSave"))
             LoadSavedShip(reader, pendingShips, objectiveList, metaList);
