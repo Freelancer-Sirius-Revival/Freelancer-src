@@ -144,8 +144,8 @@ void CNNScanner::Update()
         Update();
     }
 
-    for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
-        m_ItemDamage[row]->HideAndDeactivate();
+    for (ItemRowControls const& controls : m_Rows)
+        controls.Health->HideAndDeactivate();
 
     if (m_SelectedIndex == NO_ROW)
         m_ShowShipInfoCard = true;

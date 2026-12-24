@@ -1226,8 +1226,7 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t value, uintptr_t extra)
 
         for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
         {
-            if (control != m_ItemButton[row] && control != m_ItemView[row] &&
-                control != m_ItemGoodDeal[row])
+            if (!m_Rows[row].HasFrame(control) && control != m_Rows[row].DealIcon)
                 continue;
             SelectDealerRow(row);
             m_ShowShipInfoCard = false;
