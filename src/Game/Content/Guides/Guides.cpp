@@ -416,15 +416,14 @@ bool CTargetGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
     return true;
 }
 
-// The directive keeps the reference of its creator and is never deleted.
 CNothingGuide::CNothingGuide(CGuideDesc const* desc)
     : CTargetGuide(desc)
 {
     CObjListDelay* delay = new CObjListDelay();
-    AssignDirective(&m_DelayDirective.Pointer, delay);
+    m_DelayDirective.Adopt(delay);
     constexpr float NOTHING_DELAY_SECONDS = 10000.0f;
-    static_cast<CObjListDelay*>(m_DelayDirective.Pointer)->SetDelay(NOTHING_DELAY_SECONDS);
-    static_cast<CObjListDelay*>(m_DelayDirective.Pointer)->Op.Priority = pub::AI::DIR_PRI_LOW;
+    delay->SetDelay(NOTHING_DELAY_SECONDS);
+    delay->Op.Priority = pub::AI::DIR_PRI_LOW;
 }
 
 // Retail: 0x06f06e00
