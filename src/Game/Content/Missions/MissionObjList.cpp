@@ -175,11 +175,7 @@ namespace
         if (!reader->IsValueEmpty(first + 11))
             *failTextID = reader->GetValueInt(first + 11);
     }
-} // namespace
 
-// Types and helpers local to this file.
-namespace
-{
     // The caller owns the reference of the new directive. Null for a type without a class.
     // Retail: 0x06f24870
     CObjListDirective* CreateObjListDirective(ObjListDirectiveType type)
