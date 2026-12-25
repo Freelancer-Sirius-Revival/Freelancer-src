@@ -47,7 +47,7 @@ to: ^    return false;
 In `DOCK_STATE_DOCK_POINT`, the ship aligns with the ring and clears its target. The behaviour calls `GoTradelane` with the entrance and next rings, then waits in `DOCK_STATE_IN_TRADELANE`.
 
 :::excerpt CDockBehavior::UpdateDockPointState
-from: IObjRW\* entranceRing = WatchedObject\(m_TargetWatcher\);
+from: IObjRW const\* entranceRing = WatchedObject\(m_TargetWatcher\);
 to: m_RequestActive = true;
 :::
 
@@ -72,7 +72,7 @@ to: TradeLaneShipGoHandler\(this, entranceGo, secondGo\);
 [[CLaneAction]] takes `HpRightLane` towards `next_ring` and `HpLeftLane` on the reverse route, and [[CLaneAction::InitializeApproach]] disables collisions and registers the controller. A docking ship aligns over three seconds and accelerates from its approach speed to `[TradeLane] travel_speed` (2,500 m/s), while an NPC with [[CInstantTradeLaneBehavior]] skips both and brakes at once when it joins on the last segment.
 
 :::excerpt CLaneAction::InitializeApproach
-from: IObjRW\* const traveller = TradelaneObj\(\);
+from: IObjRW const\* const traveller = TradelaneObj\(\);
 to: m_EntryPathPos = traveller->GetPosition\(\);
 :::
 
