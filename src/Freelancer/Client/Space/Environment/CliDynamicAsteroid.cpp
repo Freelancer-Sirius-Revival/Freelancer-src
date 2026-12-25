@@ -273,6 +273,7 @@ void CliDynamicAsteroid::PlaceInSlot(CCliDynamicAsteroidGameobj*& rock, const Ve
 
     StartEffect(rock);
 
+    rock->ResetHealth();
     rock->m_Placed = true;
     rock->m_Active = true;
     rock->m_Alpha = 0.0f;

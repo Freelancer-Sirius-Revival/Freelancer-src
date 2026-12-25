@@ -91,6 +91,15 @@ void CCliDynamicAsteroidGameobj::OnCollision(const ClientCollisionRecord* contac
     if (otherObj == nullptr || !IsObjectClass(otherObj, CObject::CLASS_PROJECTILE))
         return;
 
+    // The original explodes on any hit. Only munitions have hull damage; mines and
+    // countermeasures leave the health as it is.
+    const CMunition* const munition =
+        ObjectCast<CMunition>(otherObj, CObject::CLASS_MUNITION);
+    if (munition != nullptr)
+        m_Health -= munition->Munitionarch()->HullDamage;
+    if (m_Health > 0.0f)
+        return;
+
     Explode(&contact->Point);
 
     if (static_cast<const CProjectile*>(otherObj)->GetOwner() != GetPlayerCharacterID())
@@ -185,4 +194,9 @@ void CCliDynamicAsteroidGameobj::Place(const Vector& pos, float maxVelocity,
     const float angZ =
         (float)rand() * maxAngularVelocity * RAND_SCALE2 - maxAngularVelocity;
     PhySys::AddToAngularVelocityOS(m_Object, Vector{angX, angY, angZ} - angCurrent);
+}
+
+void CCliDynamicAsteroidGameobj::ResetHealth()
+{
+    m_Health = m_Object->GetArchetype()->HitPts;
 }

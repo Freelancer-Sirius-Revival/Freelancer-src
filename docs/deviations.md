@@ -370,6 +370,10 @@ Now a player's ship lands at the base when it moors, with the behaviour of adoxa
 
 Some details differ from the plugin. The plugin launches a moored ship from the last dockable object of the base, whether or not that has a mooring point, and does not test for a base. In single player, ships that use berths still launch from the first berth, where the plugin picks a random one. The launch direction is exact at tilted stations too. Small mooring points follow the same rule as medium and large ones.
 
+### Weapons, equipment and objects
+
+- **Dynamic asteroids.** The original ignores `hit_pts` and `mass` of `[DynamicAsteroid]`: every projectile hit destroys the drifting rock, and its mass is always 1. Both values now have an effect, as in adoxa's DynAstEx plugin, but without the plugin's random variance of 10%. A hit takes the munition's `hull_damage` off, and the asteroid explodes at 0. Without `hit_pts` the first hit still destroys it. Collisions with these asteroids still do no damage.
+
 ## Components not built
 
 The game works without these parts of the original:
