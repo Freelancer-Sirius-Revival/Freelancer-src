@@ -335,7 +335,7 @@ The [crash offsets](crash_offsets.md) list crashes of the original by address.
 ## Components not built
 
 - `DebugLib.dll`: nothing in the game uses it. `dacomsrv.ini` of the decomp does not name it.
-- The parts of the list server library `gundll.dll` that the game does not use. The original's programs therefore cannot use the decomp's `gundll.dll`. The decomp's programs load `gundll.dll` from their own folder, the original from `..\exe`.
+- The parts of the list server library `gundll.dll` that the game does not use. The original's programs therefore cannot use the decomp's `gundll.dll`.
 - The encoding of local packets: in single player, client and server pass their packets by pointer.
 
 ## Numerical differences
