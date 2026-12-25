@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <pattern id="grid_serverconnectionlifecycle" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#132339" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="bg_serverconnectionlifecycle" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b182c"/>
+      <stop offset="100%" stop-color="#050a12"/>
+    </linearGradient>
+    <linearGradient id="glow_serverconnectionlifecycle" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ffb347" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#ffb347" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg_serverconnectionlifecycle)"/>
+  <rect width="640" height="360" fill="url(#grid_serverconnectionlifecycle)"/>
+  <rect x="0" y="0" width="640" height="3" fill="#ffb347" opacity="0.65"/>
+  <!-- HUD corner brackets -->
+  <path d="M18 38 V18 H38 M602 18 H622 V38 M18 322 V342 H38 M602 342 H622 V322" fill="none" stroke="#ffb347" stroke-width="2" opacity="0.7"/>
+  <!-- Header row -->
+  <rect x="34" y="30" width="123" height="24" fill="url(#glow_serverconnectionlifecycle)" stroke="#ffb347" stroke-width="1"/>
+  <text x="45" y="46.5" fill="#ffb347" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12.5" font-weight="600" letter-spacing="0.8">MULTIPLAYER</text>
+  <text x="604" y="46.5" text-anchor="end" fill="#7f93ad" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12">DALib · RemoteClient · Server.dll</text>
+  <!-- Central schematic: the states of one connection, left to right -->
+  <g transform="translate(34,78)" font-family="ui-monospace, Consolas, monospace">
+    <!-- Module bands -->
+    <text x="0" y="10" fill="#5cc8ff" font-size="10.5">DALib CDPServer</text>
+    <text x="196" y="10" fill="#3fbf8a" font-size="10.5">RemoteClient id slot</text>
+    <text x="392" y="10" fill="#ffcf8a" font-size="10.5">Server.dll PlayerDB slot</text>
+
+    <!-- Connect -->
+    <rect x="0" y="22" width="96" height="44" fill="#0d1626" stroke="#5cc8ff" stroke-width="1.5"/>
+    <text x="48" y="41" text-anchor="middle" fill="#a8e2ff" font-size="11" font-weight="600">CONNECT</text>
+    <text x="48" y="57" text-anchor="middle" fill="#8ea3bd" font-size="9.5">limits, block</text>
+    <path d="M96 44 H106" stroke="#5cc8ff" stroke-width="2"/>
+    <polygon points="106,39 114,44 106,49" fill="#5cc8ff"/>
+
+    <!-- Player created -->
+    <rect x="114" y="22" width="96" height="44" fill="#0d1626" stroke="#5cc8ff" stroke-width="1.5"/>
+    <text x="162" y="41" text-anchor="middle" fill="#a8e2ff" font-size="11" font-weight="600">PLAYER</text>
+    <text x="162" y="57" text-anchor="middle" fill="#8ea3bd" font-size="9.5">id 1..128</text>
+    <path d="M210 44 H220" stroke="#3fbf8a" stroke-width="2"/>
+    <polygon points="220,39 228,44 220,49" fill="#3fbf8a"/>
+
+    <!-- Pending login -->
+    <rect x="228" y="22" width="110" height="44" fill="rgba(255,179,71,0.12)" stroke="#ffb347" stroke-width="2"/>
+    <text x="283" y="41" text-anchor="middle" fill="#ffcf8a" font-size="11" font-weight="600">PENDING</text>
+    <text x="283" y="57" text-anchor="middle" fill="#8ea3bd" font-size="9.5">LOGIN only, 15 s</text>
+    <path d="M338 44 H348" stroke="#ffb347" stroke-width="2"/>
+    <polygon points="348,39 356,44 348,49" fill="#ffb347"/>
+
+    <!-- Logged in -->
+    <rect x="356" y="22" width="96" height="44" fill="#0d1626" stroke="#3fbf8a" stroke-width="1.5"/>
+    <text x="404" y="41" text-anchor="middle" fill="#9ef0c4" font-size="11" font-weight="600">LOGGED IN</text>
+    <text x="404" y="57" text-anchor="middle" fill="#8ea3bd" font-size="9.5">account</text>
+    <path d="M452 44 H462" stroke="#3fbf8a" stroke-width="2"/>
+    <polygon points="462,39 470,44 462,49" fill="#3fbf8a"/>
+
+    <!-- In game -->
+    <rect x="470" y="22" width="102" height="44" fill="#0d1626" stroke="#3fbf8a" stroke-width="1.5"/>
+    <text x="521" y="41" text-anchor="middle" fill="#9ef0c4" font-size="11" font-weight="600">CHARACTER</text>
+    <text x="521" y="57" text-anchor="middle" fill="#8ea3bd" font-size="9.5">base, space</text>
+
+    <!-- Exits down to the disconnect -->
+    <path d="M283 66 V118 M404 66 V118 M521 66 V118 M48 66 V118" stroke="#e0607e" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <rect x="0" y="118" width="572" height="40" fill="rgba(224,96,126,0.10)" stroke="#e0607e" stroke-width="1.5"/>
+    <text x="16" y="135" fill="#f2a5b6" font-size="11" font-weight="600">DISCONNECT</text>
+    <text x="16" y="150" fill="#8ea3bd" font-size="9.5">refused · login time · quit · DirectPlay timeout · kick · bad packet</text>
+    <text x="556" y="135" text-anchor="end" fill="#8ea3bd" font-size="9.5">Logout: save, slot cleared</text>
+    <text x="556" y="150" text-anchor="end" fill="#8ea3bd" font-size="9.5">proxy deleted: id free</text>
+
+    <!-- Slot strip -->
+    <g transform="translate(0,182)">
+      <text x="0" y="12" fill="#7f93ad" font-size="10">client id slots</text>
+      <rect x="110" y="0" width="22" height="18" fill="#3fbf8a" opacity="0.7"/>
+      <rect x="134" y="0" width="22" height="18" fill="#3fbf8a" opacity="0.7"/>
+      <rect x="158" y="0" width="22" height="18" fill="none" stroke="#3fbf8a"/>
+      <rect x="182" y="0" width="22" height="18" fill="#3fbf8a" opacity="0.7"/>
+      <rect x="206" y="0" width="22" height="18" fill="none" stroke="#3fbf8a"/>
+      <rect x="230" y="0" width="22" height="18" fill="none" stroke="#3fbf8a"/>
+      <text x="121" y="13" text-anchor="middle" fill="#050a12" font-size="10">1</text>
+      <text x="145" y="13" text-anchor="middle" fill="#050a12" font-size="10">2</text>
+      <text x="169" y="13" text-anchor="middle" fill="#9ef0c4" font-size="10">3</text>
+      <text x="193" y="13" text-anchor="middle" fill="#050a12" font-size="10">4</text>
+      <text x="262" y="13" fill="#7f93ad" font-size="10">... 128</text>
+      <path d="M169 30 V22" stroke="#ffb347" stroke-width="1.5"/>
+      <polygon points="164,24 169,18 174,24" fill="#ffb347"/>
+      <text x="182" y="40" fill="#ffcf8a" font-size="9.5">next connect: lowest free id</text>
+    </g>
+  </g>
+  <!-- Footer telemetry bar -->
+  <line x1="34" y1="306" x2="606" y2="306" stroke="#1a2d47" stroke-width="1"/>
+  <text x="34" y="328" fill="#8ea3bd" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="10.5">LIFECYCLE: DirectPlay player · client id · login · character · logout · id reuse</text>
+</svg>

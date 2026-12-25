@@ -2,6 +2,7 @@
 title: Launching from a base, docking ring and station paths
 summary: How the server selects the launch point of a ship that leaves a base, how CLaunchAction and CLaunchBehavior move it out of a docking ring, a berth or a mooring, when the pilot gets control, and how NPC launches and multiplayer differ.
 cover: media/launching-from-a-base/cover.svg
+schematic: media/launching-from-a-base/schematic.svg
 tags: [Ships, Multiplayer, AI]
 audience:
   - contributors

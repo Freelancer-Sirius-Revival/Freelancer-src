@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <pattern id="grid_d3d8tod3d9pipelinerp9" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#132339" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="bg_d3d8tod3d9pipelinerp9" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b182c"/>
+      <stop offset="100%" stop-color="#050a12"/>
+    </linearGradient>
+    <linearGradient id="glow_d3d8tod3d9pipelinerp9" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#5cc8ff" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#5cc8ff" stop-opacity="0"/>
+    </linearGradient>
+    <marker id="arrow_d3d8tod3d9pipelinerp9" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#5f7391"/>
+    </marker>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg_d3d8tod3d9pipelinerp9)"/>
+  <rect width="640" height="360" fill="url(#grid_d3d8tod3d9pipelinerp9)"/>
+  <rect x="0" y="0" width="640" height="3" fill="#5cc8ff" opacity="0.65"/>
+  <!-- HUD corner brackets -->
+  <path d="M18 38 V18 H38 M602 18 H622 V38 M18 322 V342 H38 M602 342 H622 V322" fill="none" stroke="#5cc8ff" stroke-width="2" opacity="0.7"/>
+  <!-- Header row -->
+  <rect x="34" y="30" width="105" height="24" fill="url(#glow_d3d8tod3d9pipelinerp9)" stroke="#5cc8ff" stroke-width="1"/>
+  <text x="45" y="46.5" fill="#5cc8ff" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12.5" font-weight="600" letter-spacing="0.8">RENDERING</text>
+  <text x="604" y="46.5" text-anchor="end" fill="#7f93ad" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12">RP9.dll · Direct3D 9</text>
+  <!-- Central schematic: Direct3D 8 calls, what RP9 does with them, Direct3D 9 calls -->
+  <g font-family="ui-monospace, Consolas, monospace" font-size="10.5">
+    <text x="115" y="84" text-anchor="middle" fill="#ffcf8a" font-size="12" font-weight="600">Direct3D 8 caller</text>
+    <text x="303" y="84" text-anchor="middle" fill="#9ef0c4" font-size="12" font-weight="600">RP9</text>
+    <text x="508" y="84" text-anchor="middle" fill="#a8e2ff" font-size="12" font-weight="600">IDirect3DDevice9</text>
+    <!-- row 1 -->
+    <rect x="34" y="98" width="162" height="30" fill="rgba(255,179,71,0.14)" stroke="#ffb347" stroke-width="1.2"/>
+    <text x="115" y="117" text-anchor="middle" fill="#ffcf8a">SetRenderState</text>
+    <rect x="222" y="98" width="162" height="30" fill="rgba(63,191,138,0.14)" stroke="#3fbf8a" stroke-width="1.2"/>
+    <text x="303" y="117" text-anchor="middle" fill="#9ef0c4">Pending · flush at draw</text>
+    <rect x="410" y="98" width="196" height="30" fill="rgba(92,200,255,0.12)" stroke="#5cc8ff" stroke-width="1.2"/>
+    <text x="508" y="117" text-anchor="middle" fill="#a8e2ff">SetRenderState if changed</text>
+    <!-- row 2 -->
+    <rect x="34" y="140" width="162" height="30" fill="rgba(255,179,71,0.14)" stroke="#ffb347" stroke-width="1.2"/>
+    <text x="115" y="159" text-anchor="middle" fill="#ffcf8a">ZBIAS n</text>
+    <rect x="222" y="140" width="162" height="30" fill="rgba(63,191,138,0.14)" stroke="#3fbf8a" stroke-width="1.2"/>
+    <text x="303" y="159" text-anchor="middle" fill="#9ef0c4">-n × depth step</text>
+    <rect x="410" y="140" width="196" height="30" fill="rgba(92,200,255,0.12)" stroke="#5cc8ff" stroke-width="1.2"/>
+    <text x="508" y="159" text-anchor="middle" fill="#a8e2ff">DEPTHBIAS</text>
+    <!-- row 3 -->
+    <rect x="34" y="182" width="162" height="30" fill="rgba(255,179,71,0.14)" stroke="#ffb347" stroke-width="1.2"/>
+    <text x="115" y="201" text-anchor="middle" fill="#ffcf8a">SetTextureStageState</text>
+    <rect x="222" y="182" width="162" height="30" fill="rgba(63,191,138,0.14)" stroke="#3fbf8a" stroke-width="1.2"/>
+    <text x="303" y="201" text-anchor="middle" fill="#9ef0c4">split by state ID</text>
+    <rect x="410" y="182" width="196" height="30" fill="rgba(92,200,255,0.12)" stroke="#5cc8ff" stroke-width="1.2"/>
+    <text x="508" y="201" text-anchor="middle" fill="#a8e2ff">SetSamplerState · TSS</text>
+    <!-- row 4 -->
+    <rect x="34" y="224" width="162" height="30" fill="rgba(255,179,71,0.14)" stroke="#ffb347" stroke-width="1.2"/>
+    <text x="115" y="243" text-anchor="middle" fill="#ffcf8a">SetIndices(ib, base)</text>
+    <rect x="222" y="224" width="162" height="30" fill="rgba(63,191,138,0.14)" stroke="#3fbf8a" stroke-width="1.2"/>
+    <text x="303" y="243" text-anchor="middle" fill="#9ef0c4">base vertex kept</text>
+    <rect x="410" y="224" width="196" height="30" fill="rgba(92,200,255,0.12)" stroke="#5cc8ff" stroke-width="1.2"/>
+    <text x="508" y="243" text-anchor="middle" fill="#a8e2ff">DrawIndexedPrimitive(base)</text>
+    <!-- arrows -->
+    <g stroke="#5f7391" stroke-width="1.5" marker-end="url(#arrow_d3d8tod3d9pipelinerp9)">
+      <line x1="198" y1="113" x2="219" y2="113"/>
+      <line x1="386" y1="113" x2="407" y2="113"/>
+      <line x1="198" y1="155" x2="219" y2="155"/>
+      <line x1="386" y1="155" x2="407" y2="155"/>
+      <line x1="198" y1="197" x2="219" y2="197"/>
+      <line x1="386" y1="197" x2="407" y2="197"/>
+      <line x1="198" y1="239" x2="219" y2="239"/>
+      <line x1="386" y1="239" x2="407" y2="239"/>
+    </g>
+    <text x="320" y="282" text-anchor="middle" fill="#5f7391" font-size="11.5">Deferred render states · removed states translated · samplers split out</text>
+  </g>
+  <!-- Footer telemetry bar -->
+  <line x1="34" y1="306" x2="606" y2="306" stroke="#1a2d47" stroke-width="1"/>
+  <text x="34" y="328" fill="#8ea3bd" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="10.5">TRANSLATION: D3D8 IRenderPipeline → Rp9RenderStateCache → IDirect3DDevice9</text>
+</svg>

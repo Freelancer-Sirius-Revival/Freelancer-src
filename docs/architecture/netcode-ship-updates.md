@@ -2,6 +2,7 @@
 title: Multiplayer ship position updates and dead reckoning
 summary: When the owner's client and the server send UPDATEOBJECT for a ship, which clients receive it, how each receiver predicts motion between two packets, and the decomp fixes CB-137, CB-202 and GA-211.
 cover: media/netcode-ship-updates/cover.svg
+schematic: media/netcode-ship-updates/schematic.svg
 tags: [Multiplayer, Ships, Physics]
 audience:
   - contributors

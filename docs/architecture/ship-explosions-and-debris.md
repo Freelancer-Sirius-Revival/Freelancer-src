@@ -2,6 +2,7 @@
 title: Ship and solar destruction, explosions and debris
 summary: How the server decides that a ship, a collision group or a solar is destroyed, which fuses run before the end, what the explosion archetype does on server and client, which debris pieces it creates and how long they last, what loot drops, and the optional fix for the weights of the debris (CO-075).
 cover: media/ship-explosions-and-debris/cover.svg
+schematic: media/ship-explosions-and-debris/schematic.svg
 tags: [Ships, Effects, Modding]
 audience:
   - modders

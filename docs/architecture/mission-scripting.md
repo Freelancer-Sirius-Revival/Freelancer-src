@@ -2,6 +2,7 @@
 title: Mission controllers, triggers and campaign progression
 summary: How CStory creates a story or GenericMission controller from [StoryInfo], how CMissionScript loads, activates, fires and saves [Trigger] sections, and which chapter CStory starts after a mission succeeds. The examples are a custom checkpoint mission and the trade lane approach in M01A.
 cover: media/mission-scripting/cover.svg
+schematic: media/mission-scripting/schematic.svg
 tags: [Missions, Scripting, Modding]
 audience:
   - modders

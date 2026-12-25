@@ -2,6 +2,7 @@
 title: Ship goods, dealer listings and internal equipment
 summary: How a ship good defines the starting loadout, which conditions list an item at the equipment dealer, and how the inventory mounts internal equipment by class. The example adds a second engine for the Liberty Defender at Planet Manhattan.
 cover: media/engine-and-light-upgrades/cover.svg
+schematic: media/engine-and-light-upgrades/schematic.svg
 tags: [Equipment, Ships, Modding]
 audience:
   - modders

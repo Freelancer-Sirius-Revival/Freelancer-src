@@ -810,19 +810,24 @@ def parse_and_validate_guide(
             sym = resolver.symbols[target]
             front_symbols.append({"symbolId": target, "name": sym["qualifiedName"], "module": sym["module"], "kind": sym["kind"]})
 
-    cover_rel: str | None = None
-    raw_cover = meta.get("cover")
-    if isinstance(raw_cover, str) and raw_cover.strip():
-        c_rel, c_kind, c_err = _validate_media_target(resolved_arch_root, guide_path.parent, raw_cover)
-        if c_err or c_rel is None:
-            errors.append(ValidationError(guide_rel, 1, "front-matter:cover", c_err or "invalid cover path"))
-        elif c_kind != "image":
-            errors.append(ValidationError(guide_rel, 1, "front-matter:cover", f"cover '{c_rel}' must be an image, not {c_kind}"))
+    # cover: the picture of the card on the index page; schematic: the drawing above the guide.
+    header_images: dict[str, str | None] = {}
+    for field in ("cover", "schematic"):
+        header_images[field] = None
+        raw_image = meta.get(field)
+        if raw_image is None or raw_image == "":
+            continue
+        if not isinstance(raw_image, str):
+            errors.append(ValidationError(guide_rel, 1, f"front-matter:{field}", f"{field} must be a path string"))
+            continue
+        image_rel, image_kind, image_err = _validate_media_target(resolved_arch_root, guide_path.parent, raw_image)
+        if image_err or image_rel is None:
+            errors.append(ValidationError(guide_rel, 1, f"front-matter:{field}", image_err or f"invalid {field} path"))
+        elif image_kind != "image":
+            errors.append(ValidationError(guide_rel, 1, f"front-matter:{field}", f"{field} '{image_rel}' must be an image, not {image_kind}"))
         else:
-            cover_rel = c_rel
-            referenced_media.add(c_rel)
-    elif raw_cover is not None and not isinstance(raw_cover, str):
-        errors.append(ValidationError(guide_rel, 1, "front-matter:cover", "cover must be a path string"))
+            header_images[field] = image_rel
+            referenced_media.add(image_rel)
 
     blocks: list[dict] = []
     md_buf: list[str] = []
@@ -1183,7 +1188,8 @@ def parse_and_validate_guide(
         "sourcePath": guide_rel,
         "title": meta["title"],
         "summary": meta["summary"],
-        "cover": cover_rel,
+        "cover": header_images["cover"],
+        "schematic": header_images["schematic"],
         "tags": tags,
         "audience": meta.get("audience", []),
         "pipelineTest": bool(meta.get("pipeline_test", False)),

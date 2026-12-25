@@ -283,19 +283,19 @@
       {#if guide.tags?.length}
         <div class="guide-tags"><GuideTags tags={guide.tags} /></div>
       {/if}
-      {#if !isDoc && guide.cover}
+      {#if !isDoc && guide.schematic}
         <button
           type="button"
-          class="guide-cover"
+          class="guide-schematic"
           onclick={() => {
             lightbox = {
-              items: [{ src: `./data/guides/${guide!.cover}`, alt: `Overview schematic for ${guide!.title}`, caption: guide!.summary }],
+              items: [{ src: `./data/guides/${guide!.schematic}`, alt: `Overview schematic for ${guide!.title}`, caption: guide!.summary }],
               index: 0,
             };
           }}
           title="Click to enlarge schematic"
         >
-          <img src="./data/guides/{guide.cover}" alt="Overview schematic for {guide.title}" />
+          <img src="./data/guides/{guide.schematic}" alt="Overview schematic for {guide.title}" />
         </button>
       {/if}
       {#if indexPage}
@@ -607,7 +607,7 @@
     font-size: var(--fs-lead);
   }
   .guide-tags { margin-bottom: 1.25rem; }
-  .guide-cover {
+  .guide-schematic {
     display: block;
     width: 100%;
     max-width: 720px;
@@ -619,11 +619,11 @@
     cursor: zoom-in;
     transition: border-color 0.15s ease;
   }
-  .guide-cover:hover,
-  .guide-cover:focus-visible {
+  .guide-schematic:hover,
+  .guide-schematic:focus-visible {
     border-color: var(--accent);
   }
-  .guide-cover img {
+  .guide-schematic img {
     display: block;
     width: 100%;
     height: auto;

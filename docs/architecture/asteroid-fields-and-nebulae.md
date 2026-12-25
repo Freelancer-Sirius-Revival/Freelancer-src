@@ -2,6 +2,7 @@
 title: Asteroid field layers, billboard fades and nebula fog
 summary: How the client draws the four layers of an asteroid field and a nebula seen from outside and from inside, which keys of the field and nebula files set their counts and distances, and how [Asteroids] distance_scale moves the fade distances. Captures from Tau-31, Omicron Theta and Tau-37.
 cover: media/asteroid-fields-and-nebulae/cover.svg
+schematic: media/asteroid-fields-and-nebulae/schematic.svg
 tags: [Star systems, Rendering, Effects]
 audience:
   - modders

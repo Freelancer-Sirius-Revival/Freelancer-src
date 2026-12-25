@@ -2,6 +2,7 @@
 title: Alchemy effect lookup, emitter properties and particle draws
 summary: How the client resolves an [Effect] nickname to an effect in an .ale file, how emitter and appearance properties depend on throttle and age, and where particles are drawn in the frame, with the Liberty Defender wing trails and a Rogue fighter explosion as examples and the original bug EN-022.
 cover: media/alchemy-effects/cover.svg
+schematic: media/alchemy-effects/schematic.svg
 tags: [Effects, Rendering, Ships]
 audience:
   - modders

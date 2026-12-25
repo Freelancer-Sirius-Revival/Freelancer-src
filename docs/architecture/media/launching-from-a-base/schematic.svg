@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <pattern id="grid_launchingfromabase" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#132339" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="bg_launchingfromabase" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b182c"/>
+      <stop offset="100%" stop-color="#050a12"/>
+    </linearGradient>
+    <linearGradient id="glow_launchingfromabase" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#5cc8ff" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#5cc8ff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg_launchingfromabase)"/>
+  <rect width="640" height="360" fill="url(#grid_launchingfromabase)"/>
+  <rect x="0" y="0" width="640" height="3" fill="#5cc8ff" opacity="0.65"/>
+  <!-- HUD corner brackets -->
+  <path d="M18 38 V18 H38 M602 18 H622 V38 M18 322 V342 H38 M602 342 H622 V322" fill="none" stroke="#5cc8ff" stroke-width="2" opacity="0.7"/>
+  <!-- Header row -->
+  <rect x="34" y="30" width="80" height="24" fill="url(#glow_launchingfromabase)" stroke="#5cc8ff" stroke-width="1"/>
+  <text x="45" y="46.5" fill="#5cc8ff" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12.5" font-weight="600" letter-spacing="0.8">LAUNCH</text>
+  <text x="604" y="46.5" text-anchor="end" fill="#7f93ad" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12">CLaunchAction · CLaunchBehavior</text>
+  <!-- Central schematic -->
+  <g transform="translate(36,80)">
+    <!-- Docking ring launch path: start 240 m behind the launch point, end 150 m ahead -->
+    <text x="0" y="8" fill="#dbe7f5" font-family="ui-monospace, Consolas, monospace" font-size="12">Docking ring: path for 3 s</text>
+    <ellipse cx="190" cy="52" rx="10" ry="30" fill="none" stroke="#5cc8ff" stroke-width="2"/>
+    <line x1="20" y1="52" x2="500" y2="52" stroke="#1a2d47" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <path d="M30 52 L 478 52" fill="none" stroke="#5cc8ff" stroke-width="2.5"/>
+    <path d="M478 52 l -10 -6 v 12 z" fill="#5cc8ff"/>
+    <circle cx="30" cy="52" r="5" fill="#ffb347"/>
+    <circle cx="190" cy="52" r="5" fill="#ffffff"/>
+    <circle cx="430" cy="52" r="5" fill="#3fbf8a"/>
+    <text x="30" y="76" text-anchor="middle" fill="#ffcf8a" font-family="ui-monospace, Consolas, monospace" font-size="11">start, -240 m</text>
+    <text x="190" y="98" text-anchor="middle" fill="#a8e2ff" font-family="ui-monospace, Consolas, monospace" font-size="11">launch point</text>
+    <text x="430" y="76" text-anchor="middle" fill="#9ef0c4" font-family="ui-monospace, Consolas, monospace" font-size="11">end, +150 m</text>
+    <text x="110" y="40" text-anchor="middle" fill="#8ea3bd" font-family="ui-monospace, Consolas, monospace" font-size="10.5">200 m/s</text>
+    <text x="330" y="40" text-anchor="middle" fill="#8ea3bd" font-family="ui-monospace, Consolas, monospace" font-size="10.5">80 m/s</text>
+    <text x="520" y="56" fill="#9ef0c4" font-family="ui-monospace, Consolas, monospace" font-size="10.5">throttle 1</text>
+    <!-- Station berth launch: dock mount, middle point, outer point -->
+    <text x="0" y="138" fill="#dbe7f5" font-family="ui-monospace, Consolas, monospace" font-size="12">Berth: launch behaviour</text>
+    <rect x="20" y="150" width="120" height="54" fill="rgba(92,200,255,0.08)" stroke="#5cc8ff" stroke-width="1.5"/>
+    <path d="M60 177 L 200 177 L 400 177" fill="none" stroke="#ffb347" stroke-width="2" stroke-dasharray="6 4"/>
+    <path d="M400 177 l -10 -6 v 12 z" fill="#ffb347"/>
+    <circle cx="60" cy="177" r="5" fill="#ffffff"/>
+    <circle cx="200" cy="177" r="5" fill="#ffb347"/>
+    <circle cx="380" cy="177" r="5" fill="#ffb347"/>
+    <text x="60" y="222" text-anchor="middle" fill="#a8e2ff" font-family="ui-monospace, Consolas, monospace" font-size="11">dock mount</text>
+    <text x="200" y="200" text-anchor="middle" fill="#ffcf8a" font-family="ui-monospace, Consolas, monospace" font-size="11">point 1</text>
+    <text x="380" y="200" text-anchor="middle" fill="#ffcf8a" font-family="ui-monospace, Consolas, monospace" font-size="11">point 2</text>
+    <text x="80" y="166" text-anchor="middle" fill="#8ea3bd" font-family="ui-monospace, Consolas, monospace" font-size="10.5">3.5 s wait</text>
+    <text x="440" y="181" fill="#9ef0c4" font-family="ui-monospace, Consolas, monospace" font-size="10.5">LAUNCH_COMPLETE</text>
+  </g>
+  <!-- Footer telemetry bar -->
+  <line x1="34" y1="306" x2="606" y2="306" stroke="#1a2d47" stroke-width="1"/>
+  <text x="34" y="328" fill="#8ea3bd" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="10.5">DATA: solararch.ini docking_sphere · LAUNCH packet · [Launch] keys in decomp_extended.ini</text>
+</svg>

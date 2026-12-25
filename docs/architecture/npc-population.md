@@ -2,6 +2,7 @@
 title: NPC population spawning and lifetimes (New York, Li01)
 summary: How Content.dll spawns NPC formations around players from the encounter entries of the zones in a system INI file, where it places them, and when it removes them. New York (Li01) is the example throughout.
 cover: media/npc-population/cover.svg
+schematic: media/npc-population/schematic.svg
 tags: [AI, Star systems, Modding]
 audience:
   - modders

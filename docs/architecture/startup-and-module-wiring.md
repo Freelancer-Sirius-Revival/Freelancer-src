@@ -2,6 +2,7 @@
 title: Program modules, startup order and IServer/IClient transports
 summary: Which DLLs the game and the dedicated server load and how, how DACOM creates engine components, the startup and shutdown order of both programs, and how IServer and IClient calls pass through rpclocal.dll in single player and RemoteServer.dll and RemoteClient.dll in multiplayer.
 cover: media/startup-and-module-wiring/cover.svg
+schematic: media/startup-and-module-wiring/schematic.svg
 tags: [Architecture, Multiplayer]
 audience:
   - contributors

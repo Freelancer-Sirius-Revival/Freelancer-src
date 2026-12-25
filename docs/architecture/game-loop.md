@@ -2,6 +2,7 @@
 title: Client frame and server tick order
 summary: The order of work in one freelancer.exe frame and one Server.dll tick, how each mode splits elapsed time into system and physics steps, and where in the frame mouse steering is sampled.
 cover: media/game-loop/cover.svg
+schematic: media/game-loop/schematic.svg
 tags: [Architecture, Physics, Multiplayer]
 audience:
   - contributors

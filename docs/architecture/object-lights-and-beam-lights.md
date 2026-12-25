@@ -2,6 +2,7 @@
 title: Effect light lifetime (CB-055) and light selection per object
 summary: How the client attaches an effect light to a projectile and ends it with the projectile (CB-055), how it selects the lights for each object in space, and which draws those lights reach.
 cover: media/object-lights-and-beam-lights/cover.svg
+schematic: media/object-lights-and-beam-lights/schematic.svg
 tags: [Rendering, Effects, Equipment]
 audience:
   - contributors

@@ -2,6 +2,7 @@
 title: Multiplayer connection lifecycle on the server
 summary: How the dedicated server accepts a DirectPlay connection, assigns the client ID, handles login and character selection, ends the connection by quit, link loss, timeout, kick or ban, saves the character and frees the client ID for the next connection.
 cover: media/server-connection-lifecycle/cover.svg
+schematic: media/server-connection-lifecycle/schematic.svg
 tags: [Multiplayer, Architecture]
 audience:
   - contributors

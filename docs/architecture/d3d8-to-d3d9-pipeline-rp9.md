@@ -2,6 +2,7 @@
 title: "RP9: the Direct3D 8 render pipeline interface on Direct3D 9"
 summary: How RP9.dll executes the Direct3D 8 render pipeline interface on a Direct3D 9 device (draw functions, deferred render states, removed render states, samplers and texture formats), and how it creates the device, applies the MGSDB adapter rules, lists display modes and presents the frame.
 cover: media/d3d8-to-d3d9-pipeline-rp9/cover.svg
+schematic: media/d3d8-to-d3d9-pipeline-rp9/schematic.svg
 tags: [Rendering, Architecture]
 audience:
   - contributors

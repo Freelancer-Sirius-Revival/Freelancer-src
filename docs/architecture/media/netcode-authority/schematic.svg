@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <pattern id="grid_netcodeauthority" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#132339" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="bg_netcodeauthority" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b182c"/>
+      <stop offset="100%" stop-color="#050a12"/>
+    </linearGradient>
+    <linearGradient id="glow_netcodeauthority" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ffb347" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#ffb347" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg_netcodeauthority)"/>
+  <rect width="640" height="360" fill="url(#grid_netcodeauthority)"/>
+  <rect x="0" y="0" width="640" height="3" fill="#ffb347" opacity="0.65"/>
+  <!-- HUD corner brackets -->
+  <path d="M18 38 V18 H38 M602 18 H622 V38 M18 322 V342 H38 M602 342 H622 V322" fill="none" stroke="#ffb347" stroke-width="2" opacity="0.7"/>
+  <!-- Header row -->
+  <rect x="34" y="30" width="123" height="24" fill="url(#glow_netcodeauthority)" stroke="#ffb347" stroke-width="1"/>
+  <text x="45" y="46.5" fill="#ffb347" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12.5" font-weight="600" letter-spacing="0.8">MULTIPLAYER</text>
+  <text x="604" y="46.5" text-anchor="end" fill="#7f93ad" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12">Client ↔ Server.dll</text>
+  <!-- Central schematic -->
+  <g transform="translate(36,84)">
+    <rect x="0" y="8" width="176" height="176" fill="#0d1626" stroke="#5cc8ff" stroke-width="1.5"/>
+    <rect x="0" y="8" width="176" height="30" fill="rgba(92,200,255,0.16)"/>
+    <text x="88" y="28" text-anchor="middle" fill="#a8e2ff" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">CLIENT DECIDES</text>
+    <text x="16" y="64" fill="#dbe7f5" font-family="system-ui, sans-serif" font-size="13">Own ship flight</text>
+    <text x="16" y="92" fill="#dbe7f5" font-family="system-ui, sans-serif" font-size="13">Player gun hits</text>
+    <text x="16" y="120" fill="#dbe7f5" font-family="system-ui, sans-serif" font-size="13">Ship collisions</text>
+    <text x="16" y="148" fill="#dbe7f5" font-family="system-ui, sans-serif" font-size="13">Asteroid mining</text>
+
+    <!-- Validation gate in the middle -->
+    <path d="M176 70 H226 M176 124 H226" stroke="#5cc8ff" stroke-width="2"/>
+    <polygon points="226,65 234,70 226,75" fill="#5cc8ff"/>
+    <polygon points="226,119 234,124 226,129" fill="#5cc8ff"/>
+
+    <rect x="234" y="28" width="104" height="136" fill="rgba(255,179,71,0.12)" stroke="#ffb347" stroke-width="2"/>
+    <text x="286" y="76" text-anchor="middle" fill="#ffcf8a" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">SERVER</text>
+    <text x="286" y="96" text-anchor="middle" fill="#ffcf8a" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">CHECKS</text>
+    <text x="286" y="126" text-anchor="middle" fill="#8ea3bd" font-family="ui-monospace, Consolas, monospace" font-size="11">AntiCheat</text>
+    <text x="286" y="144" text-anchor="middle" fill="#8ea3bd" font-family="ui-monospace, Consolas, monospace" font-size="11">Accept*</text>
+
+    <path d="M338 96 H384" stroke="#ffb347" stroke-width="2"/>
+    <polygon points="384,91 392,96 384,101" fill="#ffb347"/>
+
+    <rect x="392" y="8" width="176" height="176" fill="#0d1626" stroke="#3fbf8a" stroke-width="1.5"/>
+    <rect x="392" y="8" width="176" height="30" fill="rgba(63,191,138,0.16)"/>
+    <text x="480" y="28" text-anchor="middle" fill="#9ef0c4" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">SERVER DECIDES</text>
+    <text x="408" y="64" fill="#dbe7f5" font-family="system-ui, sans-serif" font-size="13">NPC flight &amp; shots</text>
+    <text x="408" y="92" fill="#dbe7f5" font-family="system-ui, sans-serif" font-size="13">Damage &amp; kills</text>
+    <text x="408" y="120" fill="#dbe7f5" font-family="system-ui, sans-serif" font-size="13">Docking &amp; trade</text>
+    <text x="408" y="148" fill="#dbe7f5" font-family="system-ui, sans-serif" font-size="13">Loot &amp; missions</text>
+  </g>
+  <!-- Footer telemetry bar -->
+  <line x1="34" y1="306" x2="606" y2="306" stroke="#1a2d47" stroke-width="1"/>
+  <text x="34" y="328" fill="#8ea3bd" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="10.5">SPLIT: Client reports hits &amp; collisions · Server validates damage, loot &amp; cash</text>
+</svg>

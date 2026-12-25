@@ -585,6 +585,7 @@ export interface GuideDetail {
   title: string;
   summary: string;
   cover?: string | null;
+  schematic?: string | null;
   audience: string[];
   tags: string[];
   pipelineTest: boolean;

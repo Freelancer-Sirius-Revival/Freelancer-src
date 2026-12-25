@@ -2,6 +2,7 @@
 title: System INI files, zones, trade lanes and environment (New York, Li01)
 summary: Which modules read a system INI file, what the zone keys do, and how trade lanes, jump gates, the client environment and space dust use the file. New York (Li01) is the example throughout.
 cover: media/system-anatomy/cover.svg
+schematic: media/system-anatomy/schematic.svg
 tags: [Star systems, Rendering, Modding]
 audience:
   - modders

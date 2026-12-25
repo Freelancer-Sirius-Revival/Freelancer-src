@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <pattern id="grid_engineandlightupgrades" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#132339" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="bg_engineandlightupgrades" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b182c"/>
+      <stop offset="100%" stop-color="#050a12"/>
+    </linearGradient>
+    <linearGradient id="glow_engineandlightupgrades" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#5cc8ff" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#5cc8ff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg_engineandlightupgrades)"/>
+  <rect width="640" height="360" fill="url(#grid_engineandlightupgrades)"/>
+  <rect x="0" y="0" width="640" height="3" fill="#5cc8ff" opacity="0.65"/>
+  <!-- HUD corner brackets -->
+  <path d="M18 38 V18 H38 M602 18 H622 V38 M18 322 V342 H38 M602 342 H622 V322" fill="none" stroke="#5cc8ff" stroke-width="2" opacity="0.7"/>
+  <!-- Header row -->
+  <rect x="34" y="30" width="165" height="24" fill="url(#glow_engineandlightupgrades)" stroke="#5cc8ff" stroke-width="1"/>
+  <text x="45" y="46.5" fill="#5cc8ff" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12.5" font-weight="600" letter-spacing="0.8">EQUIPMENT DEALER</text>
+  <text x="604" y="46.5" text-anchor="end" fill="#7f93ad" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12">Common.dll · CNNInventory</text>
+  <!-- Central schematic -->
+  <g transform="translate(36,80)" font-family="ui-monospace, Consolas, monospace" text-anchor="middle">
+    <path d="M284 6 V204" stroke="#1a2d47"/>
+    <g transform="translate(139,91)" stroke="#ffb347" stroke-width="1.5" fill="#0d1626">
+      <circle r="53"/>
+      <circle r="45" stroke-width="4" stroke-dasharray="3 7"/>
+      <circle r="35" fill="#ffb347" fill-opacity="0.08"/>
+      <path id="vane" d="M-5-13 Q-14-23-11-31 L3-32 Q-4-22 2-13 Z" fill="#ffb347" stroke="none"/>
+      <use href="#vane" transform="rotate(45)"/><use href="#vane" transform="rotate(90)"/>
+      <use href="#vane" transform="rotate(135)"/><use href="#vane" transform="rotate(180)"/>
+      <use href="#vane" transform="rotate(225)"/><use href="#vane" transform="rotate(270)"/>
+      <use href="#vane" transform="rotate(315)"/>
+      <circle r="9" fill="#ffcf8a"/>
+    </g>
+    <text x="139" y="16" fill="#ffcf8a" font-size="12">Internal engine</text>
+    <text x="139" y="182" fill="#dbe7f5" font-size="12">ge_le_engine_01</text>
+    <text x="429" y="16" fill="#a8e2ff" font-size="12">Running lights</text>
+    <path d="M361 56 H497 V126 H361 Z" stroke="#5cc8ff" stroke-dasharray="5 5" stroke-width="1.3" opacity="0.55" fill="none"/>
+    <g id="beacon" transform="translate(361,56)">
+      <circle r="21" fill="#5cc8ff" opacity="0.10"/>
+      <circle r="13" fill="#0d1626" stroke="#5cc8ff" stroke-width="1.5"/>
+      <circle r="8" fill="#5cc8ff" opacity="0.45"/>
+      <circle r="4" fill="#a8e2ff"/>
+    </g>
+    <use href="#beacon" x="136"/><use href="#beacon" y="70"/><use href="#beacon" x="136" y="70"/>
+    <text x="429" y="182" fill="#dbe7f5" font-size="12">HpRunningLight01–04</text>
+  </g>
+  <!-- Footer telemetry bar -->
+  <line x1="34" y1="306" x2="606" y2="306" stroke="#1a2d47" stroke-width="1"/>
+  <text x="34" y="328" fill="#8ea3bd" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="10.5">DEFENDER (le_package) · 1 internal engine · 4 running light hardpoints</text>
+</svg>

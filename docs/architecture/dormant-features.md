@@ -2,6 +2,7 @@
 title: Developer switches, unused data hooks and unfinished features
 summary: The [Developer] section of freelancer.ini that the decomp reads to activate debug code of the original game, data edits and launch options for features that no stock file uses (with the CB-176 fix for effect meshes), and the features that stay unreachable because nothing activates them or code or data is missing.
 cover: media/dormant-features/cover.svg
+schematic: media/dormant-features/schematic.svg
 tags: [Modding, Effects, Missions]
 audience:
   - modders

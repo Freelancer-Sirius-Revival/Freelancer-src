@@ -2,6 +2,7 @@
 title: Ship top speed and chase camera
 summary: How engine, thruster and hull values set a ship's top speed and damping in normal flight, cruise and drag zones, and how the chase camera moves back with speed and limits its turn rate.
 cover: media/flight-response/cover.svg
+schematic: media/flight-response/schematic.svg
 tags: [Physics, Cameras, Ships]
 audience:
   - modders

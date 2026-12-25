@@ -2,6 +2,7 @@
 title: Random missions, population exclusion spheres and objective zones
 summary: How a job board mission picks its objective zone and blocks population spawns around its battle positions, and the two original bugs in that code that the decomp fixes (GA-054 and GA-055).
 cover: media/random-mission-spawn-fixes/cover.svg
+schematic: media/random-mission-spawn-fixes/schematic.svg
 tags: [Missions, Star systems, AI]
 audience:
   - contributors

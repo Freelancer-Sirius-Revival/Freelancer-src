@@ -2,6 +2,7 @@
 title: Multiplayer authority, client reports and server checks
 summary: Which multiplayer events the player's client decides and reports to the server, which events the server simulates, and which server function checks each client report.
 cover: media/netcode-authority/cover.svg
+schematic: media/netcode-authority/schematic.svg
 tags: [Multiplayer, Architecture]
 audience:
   - contributors

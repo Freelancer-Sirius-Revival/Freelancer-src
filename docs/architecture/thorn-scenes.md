@@ -2,6 +2,7 @@
 title: Thorn cutscenes in space, Act_CallThorn and script camera events
 summary: How Act_CallThorn starts a Thorn script on the client, how CScriptCamera places and plays it, how the path, look-at and marker events of m01a_fp7_01.thn move and aim the Freeport 7 camera, how a scene ends, and the inner cone that the client sets for spotlights with equal cone angles.
 cover: media/thorn-scenes/cover.svg
+schematic: media/thorn-scenes/schematic.svg
 tags: [Scripting, Cameras, Missions]
 audience:
   - modders

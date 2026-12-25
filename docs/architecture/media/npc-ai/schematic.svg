@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <pattern id="grid_npcai" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#132339" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="bg_npcai" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b182c"/>
+      <stop offset="100%" stop-color="#050a12"/>
+    </linearGradient>
+    <linearGradient id="glow_npcai" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#3fbf8a" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#3fbf8a" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg_npcai)"/>
+  <rect width="640" height="360" fill="url(#grid_npcai)"/>
+  <rect x="0" y="0" width="640" height="3" fill="#3fbf8a" opacity="0.65"/>
+  <!-- HUD corner brackets -->
+  <path d="M18 38 V18 H38 M602 18 H622 V38 M18 322 V342 H38 M602 342 H622 V322" fill="none" stroke="#3fbf8a" stroke-width="2" opacity="0.7"/>
+  <!-- Header row -->
+  <rect x="34" y="30" width="123" height="24" fill="url(#glow_npcai)" stroke="#3fbf8a" stroke-width="1"/>
+  <text x="45" y="46.5" fill="#3fbf8a" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12.5" font-weight="600" letter-spacing="0.8">AI &amp; PILOTS</text>
+  <text x="604" y="46.5" text-anchor="end" fill="#7f93ad" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12">Common.dll · state_graph.db</text>
+  <!-- Central schematic -->
+  <g transform="translate(38,88)">
+    <!-- Mini state_graph matrix -->
+    <rect x="0" y="10" width="168" height="162" fill="#0d1626" stroke="#5cc8ff" stroke-width="1.5"/>
+    <text x="84" y="32" text-anchor="middle" fill="#a8e2ff" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">state_graph.db</text>
+    <g transform="translate(16,44)" font-family="ui-monospace, Consolas, monospace" font-size="11">
+      <rect x="0" y="0" width="42" height="24" fill="rgba(92,200,255,0.22)" stroke="#2a4568"/>
+      <text x="21" y="16" text-anchor="middle" fill="#fff">0.05</text>
+      <rect x="46" y="0" width="42" height="24" fill="rgba(255,179,71,0.28)" stroke="#ffb347"/>
+      <text x="67" y="16" text-anchor="middle" fill="#ffcf8a">0.50</text>
+      <rect x="92" y="0" width="42" height="24" fill="#070d18" stroke="#1a2d47"/>
+      <text x="113" y="16" text-anchor="middle" fill="#5f7391">0.00</text>
+
+      <rect x="0" y="30" width="42" height="24" fill="rgba(63,191,138,0.25)" stroke="#3fbf8a"/>
+      <text x="21" y="46" text-anchor="middle" fill="#9ef0c4">0.20</text>
+      <rect x="46" y="30" width="42" height="24" fill="rgba(255,179,71,0.35)" stroke="#ffb347"/>
+      <text x="67" y="46" text-anchor="middle" fill="#fff">1.00</text>
+      <rect x="92" y="30" width="42" height="24" fill="rgba(92,200,255,0.16)" stroke="#2a4568"/>
+      <text x="113" y="46" text-anchor="middle" fill="#a8e2ff">0.30</text>
+
+      <rect x="0" y="60" width="42" height="24" fill="#070d18" stroke="#1a2d47"/>
+      <text x="21" y="76" text-anchor="middle" fill="#5f7391">0.00</text>
+      <rect x="46" y="60" width="42" height="24" fill="rgba(92,200,255,0.22)" stroke="#2a4568"/>
+      <text x="67" y="76" text-anchor="middle" fill="#fff">0.40</text>
+      <rect x="92" y="60" width="42" height="24" fill="#070d18" stroke="#1a2d47"/>
+      <text x="113" y="76" text-anchor="middle" fill="#5f7391">0.00</text>
+      <text x="67" y="108" text-anchor="middle" fill="#8ea3bd" font-size="11">21 × 21 weights</text>
+    </g>
+
+    <path d="M168 91 H208" stroke="#ffb347" stroke-width="2"/>
+    <polygon points="208,86 216,91 208,96" fill="#ffb347"/>
+
+    <!-- Score & Priority -->
+    <rect x="216" y="42" width="144" height="98" fill="#0d1626" stroke="#ffb347" stroke-width="1.5"/>
+    <text x="288" y="72" text-anchor="middle" fill="#ffcf8a" font-family="system-ui, sans-serif" font-size="14" font-weight="600">Priority &amp; Draw</text>
+    <text x="288" y="96" text-anchor="middle" fill="#dbe7f5" font-family="ui-monospace, Consolas, monospace" font-size="11.5">ALWAYS_EXECUTE</text>
+    <text x="288" y="118" text-anchor="middle" fill="#8ea3bd" font-family="ui-monospace, Consolas, monospace" font-size="11.5">vs. NORMAL (0.001)</text>
+
+    <path d="M360 91 H396" stroke="#5cc8ff" stroke-width="2"/>
+    <polygon points="396,86 404,91 396,96" fill="#5cc8ff"/>
+
+    <!-- Manoeuvre stack -->
+    <rect x="404" y="14" width="156" height="44" fill="#0d1626" stroke="#3fbf8a" stroke-width="1.5"/>
+    <text x="482" y="41" text-anchor="middle" fill="#9ef0c4" font-family="ui-monospace, Consolas, monospace" font-size="12.5">Buzz (PassBy)</text>
+    <rect x="404" y="69" width="156" height="44" fill="#0d1626" stroke="#5cc8ff" stroke-width="1.5"/>
+    <text x="482" y="96" text-anchor="middle" fill="#a8e2ff" font-family="ui-monospace, Consolas, monospace" font-size="12.5">Goto / Trail</text>
+    <rect x="404" y="124" width="156" height="44" fill="#0d1626" stroke="#b69cff" stroke-width="1.5"/>
+    <text x="482" y="151" text-anchor="middle" fill="#d2c4ff" font-family="ui-monospace, Consolas, monospace" font-size="12.5">Evade / Flee</text>
+  </g>
+  <!-- Footer telemetry bar -->
+  <line x1="34" y1="306" x2="606" y2="306" stroke="#1a2d47" stroke-width="1"/>
+  <text x="34" y="328" fill="#8ea3bd" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="10.5">DECISION: state_graph.db (21×21) × readiness → weighted draw → Buzz / Goto / Evade</text>
+</svg>

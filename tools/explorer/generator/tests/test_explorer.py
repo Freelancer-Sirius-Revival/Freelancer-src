@@ -476,7 +476,8 @@ symbols: [NoSuchMediaSymbol]
         arch_dir = self.root / "docs/architecture"
         media_dir = arch_dir / "media/cover-test"
         media_dir.mkdir(parents=True, exist_ok=True)
-        (media_dir / "cover.svg").write_text("<svg xmlns='http://www.w3.org/2000/svg'/>", encoding="utf-8")
+        for name in ("cover.svg", "schematic.svg"):
+            (media_dir / name).write_text("<svg xmlns='http://www.w3.org/2000/svg'/>", encoding="utf-8")
         (media_dir / "clip.mp4").write_bytes(b"\x00\x00\x00\x18ftypmp42")
 
         ok_guide = arch_dir / "cover-ok.md"
@@ -488,6 +489,7 @@ tags: [Ships, Equipment]
 audience: [contributors]
 symbols: [CShip]
 cover: media/cover-test/cover.svg
+schematic: media/cover-test/schematic.svg
 ---
 
 Body referencing [[CShip]].
@@ -498,7 +500,9 @@ Body referencing [[CShip]].
         self.assertEqual(errors, [])
         assert guide is not None
         self.assertEqual(guide["cover"], "media/cover-test/cover.svg")
+        self.assertEqual(guide["schematic"], "media/cover-test/schematic.svg")
         self.assertIn("media/cover-test/cover.svg", guide["mediaFiles"])
+        self.assertIn("media/cover-test/schematic.svg", guide["mediaFiles"])
 
         for bad_cover, expected in (
             ("media/cover-test/missing.svg", "not found on disk"),

@@ -2,6 +2,7 @@
 title: Frame draw order, draw buckets and mesh submission
 summary: The order in which the client draws a space frame and a base room frame, the near and distant draw buckets, and the selection of meshes and materials for each draw, with captured frames near Planet Manhattan, in the Badlands and in the Manhattan bar.
 cover: media/frame-draw-order/cover.svg
+schematic: media/frame-draw-order/schematic.svg
 tags: [Rendering, Cameras]
 audience:
   - contributors

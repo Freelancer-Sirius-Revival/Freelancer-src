@@ -2,6 +2,7 @@
 title: Ship archetype, model, collision hull and equipment of the Liberty Defender
 summary: How Common.dll, the server and the client build a ship from its shiparch.ini archetype, .cmp model, .sur collision hull and loadout, with the Liberty Defender's values for hardpoints, equipment, collision groups, part separation, physics and damage, and how the decomp handles incomplete ship data.
 cover: media/ship-anatomy/cover.svg
+schematic: media/ship-anatomy/schematic.svg
 tags: [Ships, Equipment, Physics]
 audience:
   - modders

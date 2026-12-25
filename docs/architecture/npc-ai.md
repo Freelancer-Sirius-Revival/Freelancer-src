@@ -2,6 +2,7 @@
 title: NPC behaviour selection from state graphs, order priority and pilot personalities
 summary: How the AI chooses the flight behaviour of an NPC ship from the state_graph.db weights and readiness checks, how ObjList priority and formation role change the choice, and which pilot personality blocks set the Buzz manoeuvre.
 cover: media/npc-ai/cover.svg
+schematic: media/npc-ai/schematic.svg
 tags: [AI, Ships, Scripting]
 audience:
   - modders

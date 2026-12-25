@@ -2,6 +2,7 @@
 title: Base rooms, bar characters and story scenes
 summary: How a base's rooms are defined and loaded, how the client builds a room scene, how Content.dll chooses and places the bartender, the dealers and the bar visitors of a room, what each character offers, and how story scenes run in a room. Planet Manhattan (Li01_01) is the example throughout.
 cover: media/base-interiors-and-characters/cover.svg
+schematic: media/base-interiors-and-characters/schematic.svg
 tags: [Bases, Missions, Modding]
 audience:
   - modders
