@@ -75,7 +75,7 @@ Differences from the original:
 
 1. [[UpdateClientTiming]] waits for the frame cap and measures the frame time.
 2. [[PumpMessages]] dispatches the DirectInput mouse queue through [[MouseDispatchEvents]], then empties the Windows message queue. A message that the input method or [[KeyMapRouteInputMessage]] claims is not dispatched to the window. `WM_QUIT` ends the loop.
-3. When [[ClientPresentAllowed]] returns true, [[TickClientFrame]] advances the global game clock, handles a lost connection and calls [[Win3DUpdateAll]], [[TickLocalServer]] and the `Update` of the current state ([[CSpaceApp::Update]] in flight). Each state draws and presents its own frame inside `Update`.
+3. When [[ClientPresentAllowed]] returns true, [[TickClientFrame]] advances the global game clock, handles a lost connection and calls [[Win3DUpdateAll]], [[TickLocalServer]] and the `Update` of the current state ([[CSpaceApp::Update]] in flight). Each state draws and presents its own frame inside `Update`. [[ClientPluginsFrame]] then calls the frame function of each plugin.
 
 :::excerpt WinMain
 from: for \(;;\)
@@ -312,4 +312,5 @@ Between [[EndClientRenderScene]] and [[PresentClientRenderFrame]], [[ClientObjDB
 |---|---|---|
 | Default | [[ClientPresentAllowed]] returns false: no [[TickClientFrame]], so no simulation and no drawing. | [[TickClientFrame]] runs: simulation and position reports continue, no scene is drawn. |
 | Windowed, `[Display] draw_when_inactive = true` | Simulates and draws. | Simulates and draws. |
+| Windowed, `[Developer] run_when_inactive` in `freelancer.ini` ([developer keys](#/guide/dormant-features?section=background-execution-run-when-inactive)) | Simulates and draws. | As default. |
 | Exclusive full screen | As default. | As default. |

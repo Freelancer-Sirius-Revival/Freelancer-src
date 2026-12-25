@@ -55,7 +55,7 @@ The two bugs are in steps 2 and 6 to 8 of this sequence.
 5. [[CRmVignetteMachine::HandleStart]] sets the nav marker at the target position and enters `RM_STATE_PRE_BATTLE` if the offer has target ships. Otherwise it sets the marker at the main battle position and enters `RM_STATE_APPROACH_MAIN`.
 6. [[CRmVignetteMachine::HandlePreBattle]] creates two proximity triggers at the target position. The 10,000 m trigger calls [[SpacePopAddExclusionSphere]]. The `ship_spawn_range` trigger enters `RM_STATE_TARGET_BATTLE`, and [[CRmVignetteMachine::HandleTargetBattle]] spawns the first target group.
 7. [[CRmVignetteMachine::OnTargetBattleOver]] enters `RM_STATE_SUCCEEDED` when no mission ship is alive and the main battle has no ship group left to spawn. Otherwise it moves the nav marker to the main battle position and enters `RM_STATE_APPROACH_MAIN`.
-8. [[CRmVignetteMachine::HandleApproachMain]] creates three proximity triggers at the main battle position: 10,000 m for a second population exclusion sphere, `solar_spawn_range` for the mission solars and `ship_spawn_range` for the ships.
+8. [[CRmVignetteMachine::HandleApproachMain]] creates two proximity triggers at the main battle position: 10,000 m for a second population exclusion sphere and `solar_spawn_range` for the mission solars. When the solars have spawned, it creates the `ship_spawn_range` trigger for the ships.
 9. [[CRmVignetteMachine::Shutdown]] removes both spheres when the mission ends.
 
 | Distance of a mission player to the battle position | Effect | Setting in `decomp_extended.ini` |
@@ -160,7 +160,7 @@ flowchart TB
 
 ### GA-054 test capture
 
-The probe scenario runs a single-player ship in New York (Li01) near Planet Manhattan and adds a 10,000 m sphere with the system ID of California (Li02) at the ship's coordinates. It records population spawns for 90 seconds, once with the original record test and once with the fix.
+The pictures show 90 seconds of population around a ship in New York (Li01) near Planet Manhattan. A 10,000 m sphere with the system ID of California (Li02) is at the ship's coordinates.
 
 :::media media/random-mission-spawn-fixes/spawn_li02_pair.png
 caption: Left, original test: the Li02 sphere applies in Li01 and no population ship spawns. Right, with the fix: the sphere does not apply in Li01. New ships are magenta.
@@ -218,7 +218,7 @@ For lawful factions, [[CRandomMissionLoader::PickObjectiveZone]] receives 72 add
 
 | Zone pairs | `mission_type` of the mission zone | Effect of the additional candidate |
 |---|---|---|
-| 56 | includes `lawful` | The position has two candidates. A lawful faction picks it twice as often as a position with one zone. |
+| 56 | includes `lawful` (20) or missing, so that the nickname rule sets `Lawful` (36) | The position has two candidates. A lawful faction picks it twice as often as a position with one zone. |
 | 16 | `unlawful` only | A lawful faction can pick a position that the data assigns to unlawful factions only. |
 
 In both cases the additional candidate has type `open` where the mission zone has `exclusion`. Step 3 filters encounters by this type, so an offer for the additional candidate can use an open-space encounter inside an asteroid field.
@@ -241,10 +241,10 @@ caption: IsExclusionZone tests the property flags first, then the nickname.
 
 ### GA-055 test capture at Planet New London
 
-The probe scenario docks at Planet New London (Br01) with random seed 3 and records the objective zone of every job board offer, once with the original rule and once with the fix. With the original rule, one offer has `ZONE_Br01_vignette18_exclusion` as its objective zone.
+The maps show the objective zones of the job board offers on Planet New London (Br01). With the original rule, one offer has `ZONE_Br01_vignette18_exclusion` as its objective zone.
 
 :::media media/random-mission-spawn-fixes/rm_zones_map_pair.png
-caption: Objective zones of the recorded offers. Circle size is the number of offers per zone. Left, original rule: the red circle is ZONE_Br01_vignette18_exclusion. Right, with the fix: the zone is not a candidate.
+caption: Objective zones of the offers. Circle size is the number of offers per zone. Left, original rule: the red circle is ZONE_Br01_vignette18_exclusion. Right, with the fix: the zone is not a candidate.
 alt: Two overhead maps of New London with cyan circles at the picked zones. The left map has one additional red circle.
 recipe: tools/harnesses/fl_probe/scenarios/scene_rm_zones.ini
 :::

@@ -14,7 +14,7 @@
   <g transform="translate(24,50)">
     <rect x="0" y="0" width="812" height="142" fill="#0d1626" stroke="#1a2d47" stroke-width="1.5"/>
     <rect x="0" y="0" width="812" height="26" fill="rgba(92,200,255,0.12)"/>
-    <text x="12" y="17.5" fill="#5cc8ff" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">SINGLE PLAYER — one thread (freelancer.exe drives rpclocal → Server.dll)</text>
+    <text x="12" y="17.5" fill="#5cc8ff" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">SINGLE PLAYER — one thread (freelancer.exe calls rpclocal → Server.dll)</text>
 
     <g transform="translate(14,40)">
       <rect x="0" y="0" width="96" height="44" fill="#070d18" stroke="#5cc8ff" stroke-width="1.5"/>

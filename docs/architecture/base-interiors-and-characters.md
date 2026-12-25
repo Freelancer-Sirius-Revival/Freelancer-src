@@ -36,7 +36,7 @@ This guide documents what happens inside a base after docking: which files defin
 | News and job board | [[CBaseSupport::OnBaseEnter]] | `missions\news.ini`, `[MVendor]` |
 | Story scenes | [[CMissionScript::StartRTCScript]], [[CContentBase::CreateBarScene]], [[CRoomRuntime::FindStartScript]] | `Act_AddRTC`, `[CharacterEncounter]` files |
 
-Trading is out of scope: the guide names the hotspot that opens each dealer screen. The [commodity purchase trail](#/trail/buying-a-commodity) and the [interface subject](#/subject/hud-and-interface) document the dealer screens.
+Trading is out of scope: the guide names the hotspot that opens each dealer screen. The [commodity purchase trail](#/trail/buying-a-commodity) and the [interface subject](#/atlas/hud-and-interface) document the dealer screens.
 
 The fixes in this code are always active: [CA-012](../retail_bugs_fixed.md#ca-012) in the room runtime, [CB-073](../retail_bugs_fixed.md#cb-073), [CB-160](../retail_bugs_fixed.md#cb-160) and [CB-161](../retail_bugs_fixed.md#cb-161) in the navigation bar, and [GA-005](../retail_bugs_fixed.md#ga-005) in `Content.dll`. The `[Bar]` keys of [decomp_extended.ini](../ini/decomp_extended.md#bar) set the reputation limits of the offers. [Original bugs and decomp differences](#/guide/base-interiors-and-characters?section=original-bugs-and-decomp-differences) lists them.
 
@@ -76,7 +76,7 @@ Zg/NPC/mFloor2/01/A/Stand        a standing visitor
 Zg/NPC/mTable3/01/A/SitLow       a seated visitor
 ```
 
-The sections of the room INI that name a setpoint look it up in this list, so `[Room_Info]` with `set_script` comes first in the file. A `[CharacterPlacement]` creates no placement: it adds a `start_script` to an existing one. `[Spiels]` in stock room files is read by no code.
+The sections of the room INI that name a setpoint look it up in this list, so `[Room_Info]` with `set_script` must come first in the file. A `[CharacterPlacement]` creates no placement: it adds a `start_script` to an existing one. `[Spiels]` in stock room files is read by no code.
 
 ## Base and room entry
 
@@ -293,7 +293,7 @@ After an accepted offer the character has no offer until the player leaves the r
 [[CBaseSupport::OnBaseEnter]] runs on `BASE_ENTER`:
 
 - When the player has a ship, the player gets the job board offers of the base (`[MVendor] num_offers`, [[BuildMissionVendorOffers]]). [Random missions](#/guide/random-mission-spawn-fixes?section=mission-sequence-from-offer-to-battle) documents their generation.
-- Each `[NewsItem]` of `missions\news.ini` whose `base` lines name the base and whose `rank` stages hold the player's story stage becomes a news item ([news keys](../ini/systems-and-bases.md#6-missionsnewsini)). The client shows the news window with one item selected at random.
+- Each `[NewsItem]` of `missions\news.ini` whose `base` lines name the base and whose `rank` stages hold the player's story stage becomes a news item ([news keys](../ini/systems-and-bases.md#6-missionsnewsini)). The news window lists the items with `autoselect` first, then those with the icon `critical`, then those with `breaking`, then the others, and opens with the first one selected.
 
 `BASE_EXIT` destroys both.
 

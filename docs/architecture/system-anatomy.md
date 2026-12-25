@@ -131,18 +131,18 @@ Each module reads a different set of `[zone]` keys.
 | Kind | Keys | Read by | What they do |
 |---|---|---|---|
 | Physical | `damage`, `drag_modifier`, `interference` | Common, Server | Damage per second, drag multiplier and scanner interference |
-| Look and sound | `spacedust`, `spacedust_maxparticles`, `music`, `property_fog_color`, `edge_fraction` | Common, client | Dust inside the zone, the zone's music track, the fog colour |
+| Look and sound | `spacedust`, `spacedust_maxparticles`, `music`, `edge_fraction` | Common, client | Dust inside the zone, the zone's music track |
 | Field and exclusion | `property_flags` and the zone references in `[Asteroids]` or `[Nebula]` | Common, client, server | Field boundaries and clearings. The field file lists the zones to clear in `[Exclusion Zones]` |
 | Population | `encounter` with its `faction` lines, `density`, `repop_time`, `relief_time`, `max_battle_size`, `density_restriction`, `population_additive`, `tradelane_attack` | Content | Which formations spawn and how often |
 | Path | `path_label`, `usage`, `mission_eligible` | Content | The zone is one leg of a patrol or trade path |
 | Trade lane | a nickname containing `Tradelane` on a `BOX` more than ten times longer than wide | Content | Traffic emerging from a lane |
 | Mission | `mission_type`, `vignette_type`, a nickname containing `vignette` | Content | A place a random mission may use |
-| Name and map | `ids_name`, `ids_info`, `visit` | Common, client | Name, infocard and nav map visibility |
+| Name and map | `ids_name`, `ids_info`, `visit`, `property_fog_color` | Common, client | Name, infocard, nav map visibility and the colour of a nebula zone on the nav map. The colour of the fog in space is `color` in `[Fog]` of the nebula file |
 
 The game ignores the editor fields `toughness`, `pop_type`, `faction_weight`, `attack_ids`, `lane_id`, `tradelane_down`, `sort` and `comment`.
 
 :::media media/system-anatomy/system_zones_annotated.png
-caption: All 414 zones of li01.ini by kind. Grey: 267 path cylinders. Green: population zones. Orange: the fields near Pittsburgh and in the Badlands. Cyan: eight trade lane zones and the lane rings. Dashed yellow: 56 mission spheres. Red: 38 exclusion zones. Magenta: seven damage zones.
+caption: All 414 zones of li01.ini by kind. Grey: 267 path cylinders. Green: population zones. Orange: 11 asteroid, debris and nebula fields. Cyan: eight trade lane zones and the lane rings; the zones of the other two lanes are also exclusion zones and therefore red. Dashed yellow: 56 mission spheres. Red: 38 exclusion zones. Magenta: seven damage zones. White: eight other zones.
 alt: A top-down map of the system with hundreds of overlapping outlines in grey, green, orange, cyan, yellow, red and magenta, the planets, stations and gates named, a legend with the count of each kind
 recipe: tools/harnesses/fl_probe/scenarios/scene_system_overview.ini
 :::
@@ -241,7 +241,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_system_overview.ini
 
 ### Trade lanes
 
-A lane is a chain of `Trade_Lane_Ring` objects linked by `prev_ring` and `next_ring`. Content builds the chains in [[CSystemInfo::BuildTradeLanes]]. Li01 has 10 lanes of 5 to 12 rings, 30 to 82.5 km long. The rings stand 7,500 m apart (one lane has legs of 7,164 and 7,839 m). The end rings have `tradelane_space_name`, the name of the place at that end shown on the lane's target and arrival text (196766 at ring 147 is Planet Manhattan).
+A lane is a chain of `Trade_Lane_Ring` objects linked by `prev_ring` and `next_ring`. Content builds the chains in [[CSystemInfo::BuildTradeLanes]]. Li01 has 10 lanes of 5 to 12 rings, 30 to 82.5 km long. The rings stand about 7,500 m apart. The end rings have `tradelane_space_name`, the name of the place at that end shown on the lane's target and arrival text (196766 at ring 147 is Planet Manhattan).
 
 ```ini
 [Object]
@@ -265,7 +265,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_lane_environment.ini
 
 ### Jump gates and jump holes
 
-A gate's `goto = Li02, Li02_to_Li01, gate_tunnel_bretonia` names the target system, the object a ship comes out of and the tunnel effect. Content keeps the gates and holes of each system as its jump list, and Common turns each `goto` into a connection record of the system. The `jumpgate` archetype docks through one sphere of 225 m radius at `HpDockMountA`, the `jumphole` through one of 150 m. An arriving ship appears on a 500 m ring 350 m behind the target gate or hole (`[JumpGate] arrival_ring_radius`, `arrival_distance_behind`) and glides in.
+A gate's `goto = Li02, Li02_to_Li01, gate_tunnel_bretonia` names the target system, the object a ship comes out of and the tunnel effect. Content keeps the gates and holes of each system as its jump list, and Common turns each `goto` into a connection record of the system. The `jumpgate` archetype docks through one sphere of 225 m radius at `HpDockMountA`, the `jumphole` through one of 150 m. An arriving ship appears on a 500 m ring 350 m in front of the target gate or hole (`[JumpGate] arrival_ring_radius`, `arrival_distance_behind`) and glides in.
 
 ### Docking rings
 

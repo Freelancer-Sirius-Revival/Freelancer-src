@@ -78,8 +78,6 @@ flowchart TD
 - every large solar and the object of the HUD waypoint;
 - every ship, guided missile, mine, countermeasure, loot item and debris object of the client object lists, each class behind its scene layer and game option.
 
-The object query limits only small solars. Ships are limited by the draw range in [[EnqueueObject]].
-
 | Condition in [[EnqueueObject]] | Bucket |
 |---|---|
 | Distance at least the draw range (`[Space] default_draw_range`, 40 km): only a solar, only when the camera is not fully inside a nebula, the object is not inside a nebula, and [[CClientGameobj::PickLOD]] with the far plane `[Space] distant_far_plane` (250 km) returns a visible object with LOD group below 2 | 2 |
@@ -88,15 +86,19 @@ The object query limits only small solars. Ships are limited by the draw range i
 | Distance below 200 m | 0, or 1 when the camera is inside or partly inside a nebula |
 | Equipped object whose archetype has the `Nomad` flag | Bucket above plus 3: 0 becomes 3, 1 becomes 4 |
 
+[[EnqueueObject]] rejects objects that fog hides. When the camera is fully inside a nebula, these are all objects outside it. When the camera is outside, these are the objects deep inside a nebula.
+
 For a moon, planet or sun without a star sphere, [[EnqueueObject]] subtracts the squared radius from the squared distance. [[SortBuckets]] sorts each bucket by this value, farthest first, so a large planet can be drawn after a station whose centre is closer.
 
-[[CGameCamera::SelectFieldControllers]] selects the nebula that controls the fog. [[CGameCamera::DrawScene]] then draws:
+[[CGameCamera::SelectFieldControllers]] selects the nebula that controls the fog and puts the other nebulae into bucket 2. Asteroid bands within the draw range go into bucket 0, farther ones into bucket 2. For planet rings this limit is 5 km shorter. [[CGameCamera::DrawScene]] then draws:
 
 1. [[StarSphereDraw]]: the star sphere, unless the camera is fully inside a nebula. [[CFLAppearance::DrawStarsphere]] applies the camera rotation and no translation, so the star sphere stays centred on the camera. [[CBackdropMaterial::Submit]] turns depth test and depth writes off.
 2. [[DrainBucket2Special]]: bucket 2 at the distant far plane, with depth test and depth writes off for each object. Distant planets add colour and leave no depth value.
-3. [[DrainMeshAndAsteroids]]: the ordinary far plane with depth test and depth writes on. Outside a nebula it draws the fog shell of the controlling nebula, bucket 1, the nebula exterior, bucket 0, texture panels, asteroid fields and bucket 3. Inside or partly inside a nebula it draws buckets 0 and 3, the fog overlay, the sun billboards, bucket 1, asteroid fields, bucket 4 and the cloud panels.
+3. [[DrainMeshAndAsteroids]]: the ordinary far plane with depth test and depth writes on. Outside a nebula it draws the fog shell of the controlling nebula, bucket 1, the nebula exterior, bucket 0, the cloud panels of planet rings, asteroid fields and bucket 3. Inside or partly inside a nebula it draws buckets 0 and 3, the fog overlay, the sun billboards, bucket 1, asteroid fields, bucket 4 and the cloud panels.
 4. [[SpaceEffectsDrawFrame]]: particles and screen effects. Inside a nebula the fog colour is black for these draws.
 5. [[CGameCamera::ScaleEnvironmentEffects]]: sun spikes, corona and lens flare.
+
+In a jump tunnel, [[CGameCamera::DrawScene]] draws only the tunnel, the player's ship and its effects.
 
 :::excerpt CGameCamera::DrawScene
 from: SortBuckets\(\)
@@ -110,7 +112,7 @@ alt: A Defender at 2 km and Newark Station at 12 km enter bucket 0. At 90 km the
 symbols: [EnqueueObject, SortBuckets, DrainBucket2Special, DrainMeshAndAsteroids]
 :::
 
-In a system without `space_farclip`, [[SpaceResetFarClip]] sets the draw range to `[Space] default_draw_range` and the ordinary far plane 1 km beyond it. With `space_farclip`, [[SpaceSetFarClip]] sets the far plane to that value and the draw range 1 km short of it. `[Space] distant_far_plane` applies only to bucket 2, the star sphere and asteroid bands. The [Space settings](../ini/decomp_extended.md#space) list all three keys.
+In a system without `space_farclip`, [[SpaceResetFarClip]] sets the draw range to `[Space] default_draw_range` and the ordinary far plane 1 km beyond it. With `space_farclip`, [[SpaceSetFarClip]] sets the far plane to that value and the draw range 1 km short of it. `[Space] distant_far_plane` applies to bucket 2, the star sphere, asteroid bands, and the fog shell and exterior of nebulae. The [Space settings](../ini/decomp_extended.md#space) describe the `[Space]` keys.
 
 ## Manhattan frame dissection
 

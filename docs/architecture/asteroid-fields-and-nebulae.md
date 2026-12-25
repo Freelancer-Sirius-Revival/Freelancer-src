@@ -37,7 +37,7 @@ This guide documents how the client draws asteroid fields and nebulae and which 
 Differences from the original:
 
 - `[Asteroids] distance_scale` in [decomp_extended.ini](../ini/decomp_extended.md) multiplies `fill_dist` of every field (default 1). With 3, static cells are drawn and billboards start three times as far from the camera.
-- `[Asteroids] draw_near_field = false` skips the draw of the static cells. The collision objects remain. The Tau-31 comparison uses this setting.
+- `[Asteroids] draw_near_field = false` skips the draw of the static cells. The collision objects remain.
 - [[CliAsteroid::DrawNearField]] culls cells with the horizontal field of view of the current aspect ratio (Hor+). The original uses the 4:3 angle.
 - GA-074: the original server reads `empty_cube_frequency` as an integer. The decomp keeps the fraction, so server and client leave the same cells empty ([fixed bugs](../retail_bugs_fixed.md)).
 

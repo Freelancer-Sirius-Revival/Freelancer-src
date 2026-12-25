@@ -130,7 +130,7 @@
       <text x="843" y="281" font-size="20" fill="#ffada3">Outside the ship draw range</text>
     </g>
     <g font-size="21" font-weight="600">
-      <text x="578" y="353" text-anchor="middle">60 km  ·  Draw range</text>
+      <text x="578" y="353" text-anchor="middle">40 km  ·  Draw range</text>
       <text x="1162" y="353" text-anchor="end" fill="#ffca89">250 km  ·  Distant far plane</text>
     </g>
 

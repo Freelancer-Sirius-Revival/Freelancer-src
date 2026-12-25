@@ -96,7 +96,7 @@ The [atmosphere draws 95 to 98](#/guide/frame-draw-order?section=planet-surface-
 |---|---|
 | `EDGEANTIALIAS` | Sets `ANTIALIASEDLINEENABLE`. |
 | `PATCHSEGMENTS` | Calls `SetNPatchMode`. |
-| `SOFTWAREVERTEXPROCESSING` | Calls `SetSoftwareVertexProcessing`. On failure the cached device value is unchanged. |
+| `SOFTWAREVERTEXPROCESSING` | Calls `SetSoftwareVertexProcessing`, which works only on a device with mixed vertex processing. |
 | `LINEPATTERN`, `ZVISIBLE` | Keeps the value in the cache only. Direct3D 9 has no equivalent. |
 | `ZBIAS` | Sets `DEPTHBIAS` to the negated request times one depth-buffer step. |
 
@@ -159,7 +159,7 @@ The render state and texture stage caches use the Direct3D 8 numbers, and `Get` 
 
 ### Resolution and vertex processing
 
-[[CDirectX9::GetDisplayModeEnum]] lists the 16-bit `R5G6B5` modes, then the 32-bit `X8R8G8B8` modes. [[BuildWidescreenModeTable]] and [[CNNPreferences::FindVideoMode]] keep the original 4:3 resolutions and add the resolutions whose aspect ratio is within 1% of the desktop's. [[SelectInitialRenderMode]] chooses the first fullscreen resolution when no saved selection exists.
+[[CDirectX9::GetDisplayModeEnum]] lists the 16-bit `R5G6B5` modes, then the 32-bit `X8R8G8B8` modes. [[BuildWidescreenModeTable]] and [[CNNPreferences::FindVideoMode]] keep the original 4:3 resolutions and add the resolutions whose aspect ratio is within 1% of the desktop's. Without a saved resolution, [[SelectInitialRenderMode]] starts exclusive fullscreen at the desktop resolution when the desktop is 4:3 or wider, and a framed window at 1024 × 768.
 
 [[CDirectX9::Startup]] reads the device creation flags from `[RenderPipeline]`:
 
@@ -167,14 +167,14 @@ The render state and texture stage caches use the Direct3D 8 numbers, and `Get` 
 |---|---|
 | `SOFTWARE_VERTEXPROCESSING` | Software vertex processing. Takes precedence over `MIXED_VERTEXPROCESSING`. |
 | `MIXED_VERTEXPROCESSING` | Mixed vertex processing. |
-| neither | Hardware vertex processing. |
+| neither | Hardware vertex processing. RP9 does not read `HARDWARE_VERTEXPROCESSING`. |
 | `FPU_PRESERVE` | Keeps the x87 precision of the calling thread; without it device creation sets 24-bit precision. |
 
 When device creation with hardware or mixed vertex processing fails, [[CDirectX9::CreateBuffers]] retries with software vertex processing. [[CDirectX9::ApplyPostDeviceHelpers]] restores the default states, transforms and viewport after device creation or reset.
 
 ### Presentation and back buffer capture
 
-[[EndClientRenderScene]] closes the scene and [[PresentClientRenderFrame]] calls [[CDirectX9::SwapBuffers]]. In a window, RP9 replaces the Direct3D 8 swap effect `COPY_VSYNC` by `COPY` with interval `ONE`, and presents `COPY` with interval `IMMEDIATE`. When `HANDLE_SWAPLOSS = 1` (default) and both `Present` and `TestCooperativeLevel` return `D3DERR_DEVICELOST`, RP9 calls `CreateBuffers` with the saved mode.
+[[EndClientRenderScene]] closes the scene and [[PresentClientRenderFrame]] calls [[CDirectX9::SwapBuffers]]. In a window, the present interval is `ONE` with `[Graphics] vsync = true` (default) and `IMMEDIATE` with `false`. The swap effect is `DISCARD` with multisampling and `COPY` without. The shipped `bin/DACOM.INI` sets `HANDLE_SWAPLOSS = false`. When it is on and both `Present` and `TestCooperativeLevel` return `D3DERR_DEVICELOST`, RP9 calls `CreateBuffers` with the saved mode.
 
 Two RP9 functions make the game window differ from a capture of the back buffer:
 

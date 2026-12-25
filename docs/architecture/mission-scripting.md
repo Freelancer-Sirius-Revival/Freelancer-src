@@ -110,7 +110,7 @@ The chain ends at Mission 13: its case in `OnMissionEvent` sets stage 42, `STORY
 
 | Key in `[Trigger]` | Effect in `Trigger::Load` |
 |---|---|
-| `Cnd_<name>` | Creates the condition and appends the messages it listens for. A second `Cnd_` line replaces the condition, and the trigger keeps the messages of both. |
+| `Cnd_<name>` | Creates the condition and sets the messages it listens for. A trigger has one condition: a second `Cnd_` line replaces the first and logs a warning. |
 | `Act_<name>` | Appends the action. Actions run in file order. |
 | `InitState = ACTIVE`, `INACTIVE` or `COMPLETE` | Initial state, `INACTIVE` by default. With `ACTIVE`, `MISSION_START` activates the trigger. |
 | `repeatable = true` | The trigger becomes active again after it fires. |

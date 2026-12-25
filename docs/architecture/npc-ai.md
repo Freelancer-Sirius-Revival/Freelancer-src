@@ -145,7 +145,7 @@ Selected columns of the stock tables:
 
 ### FIGHTER and TRANSPORT capture
 
-Both Defenders use the `[NPCShipArch]` of the Liberty Navy fighter `li_n_li_elite_d1-3` from `DATA/MISSIONS/npcships.ini`, with the same hull, loadout and `pilot = pilot_military_med`. One copy has `state_graph = FIGHTER`, the other `state_graph = TRANSPORT`. Neither ship has an order. The test mission makes the player invulnerable and turns off random population.
+Both Defenders use the `[NPCShipArch]` of the Liberty Navy fighter `li_n_li_elite_d1-3` from `DATA/MISSIONS/npcships.ini`, with the same hull, loadout and `pilot = pilot_military_med`. One copy has `state_graph = FIGHTER`, the other `state_graph = TRANSPORT`. Neither ship has an order.
 
 :::media media/npc-ai/state_graphs.mp4
 caption: A trigger makes both pilots hostile to the stationary player. FIGHTER (cyan) switches from Idle to Buzz and flies past the player. TRANSPORT (orange) stays in Idle and fires. The labels show the current behaviour of each ship.

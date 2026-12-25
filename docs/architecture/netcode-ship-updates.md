@@ -51,7 +51,7 @@ The three fixes are always active and do not change the packet layout. CB-137 an
 
 The server sends no position correction to the owner's client, so the owner's client alone sets the position of its ship. The server [logs unusually fast movement](../security.md#player-reports) and accepts it. [Multiplayer authority](#/guide/netcode-authority) documents which machine decides hits, collisions and damage.
 
-The server runs AI, solar guns, fuses and timers for objects within `[Server] object_update_radius` (default 10,000 m) of a player ship, and for docking solars at any distance. The [NPC creation trail](#/trail/spawning-a-ship) shows how server and client create their copies.
+The server updates the NPC ships of a system at any distance while a player is in the system, solars (guns, fuses, timers) within `[Server] object_update_radius` (default 10,000 m) of a player ship, and docking solars at any distance. The [NPC creation trail](#/trail/spawning-a-ship) shows how server and client create their copies.
 
 ```mermaid
 sequenceDiagram

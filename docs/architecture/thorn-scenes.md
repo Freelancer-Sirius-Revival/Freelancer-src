@@ -64,7 +64,7 @@ The script path is relative to `DATA`. `fp7base` is the nickname of a mission `[
 
 [[CScriptCamera::Update]] multiplies each camera pose of the script by the starting transform. The positions in `m01a_fp7_01.thn` are system coordinates and M01A passes no coordinates, so the starting transform stays identity. Passing the station coordinates would add them a second time and move the whole shot.
 
-When the mission has a player, `Execute` also sets the mission's cutscene state: the player ship becomes invulnerable, the comms of the mission NPCs are muted, and the nag clamp and the population's GCS clamp are on. Only `Act_RevertCam` clears this state.
+When the mission has a player, `Execute` also sets the mission's cutscene state: the player ship becomes invulnerable, the comms of the mission NPCs are muted, and the nag clamp and the population's GCS clamp are on. `Act_RevertCam` clears the whole state; `Act_Invulnerable`, `Act_NagClamp` and `Act_GCSClamp` change single parts of it.
 
 :::excerpt CActCallThorn::Execute
 from: pub::SpaceObj::RequestSpaceScript\(targetID
@@ -170,7 +170,7 @@ caption: Update converts a point on Path_shot1 from path coordinates to system c
 :::
 
 :::media media/thorn-scenes/path.png
-caption: The path of Camera_shot1 seen from above. Yellow: the four Path_shot1 positions in system coordinates. Cyan: the recorded camera position every 5 s; the camera passes the second position at 15 s and the last at 35 s. Green: Lookat_FP7 rising over 20 s. The test mission plays only this script.
+caption: The path of Camera_shot1 seen from above. Yellow: the four Path_shot1 positions in system coordinates. Cyan: the recorded camera position every 5 s; the camera passes the second position at 15 s and the last at 35 s. Green: Lookat_FP7 rising over 20 s.
 alt: Freeport 7 and the curved camera approach, with timestamps from 0 to 35 seconds.
 symbols: [CThornPathEvent::Update]
 recipe: tools/harnesses/fl_probe/scenarios/scene_thorn_camera.ini
@@ -190,7 +190,7 @@ With `flags = LOOK_AT`, [[CThornAttachEvent::Update]] turns the camera towards t
 `START_SPATIAL_PROP_ANIM` with `Lookat_FP7` and `Lookat_FP7_b` also moves the marker: `Lookat_FP7` rises from Y = 1025 to Y = 1114.433, the height of `Lookat_FP7_b`, over 20 s ([[CThornSpatialPropEvent::Update]]). A shorter `duration` on this event finishes the upward tilt sooner; a shorter `duration` on the attachment ends the tracking sooner.
 
 :::media media/thorn-scenes/shot1.mp4
-caption: Camera_shot1 in the recipe's test mission, which spawns Freeport 7 and its domes but no transport or escorts. The camera approaches the station and tilts up towards the tower while Lookat_FP7 rises.
+caption: Camera_shot1 without the transport and the escorts. The camera approaches the station and tilts up towards the tower while Lookat_FP7 rises.
 alt: Video of Camera_shot1 sweeping around Freeport 7 and tilting up towards the central tower.
 symbols: [CScriptCamera::Update, CThornPathEvent::Update, CThornAttachEvent::Update]
 recipe: tools/harnesses/fl_probe/scenarios/scene_thorn_camera.ini
@@ -210,4 +210,4 @@ A later `Act_CallThorn` replaces the running script: [[CScriptCamera::Setup]] te
 
 `tr_fp7_cam_end`, activated by `tr_fp7_cam`, runs `Act_ForceLand = Li01_01_Base` after 68.5 s, so `m01a_fp7_01.thn` never reaches its `duration` of 74.527 s. To find why a longer camera move is cut short, check the next `Act_CallThorn` and the trigger that activates it.
 
-A scene that returns to flight needs `Act_RevertCam = no_params` in the trigger that ends it. [[CActRevertCam::Execute]] sends `REVERT_CAMERA`, and [[IClientImpl::SendServerRevertCamera]] switches the client to the player camera. When the player is valid, [[CMissionScript::RevertStaticCam]] clears the cutscene state: it removes the invulnerability, clears the nag clamp, unmutes the NPC comms, gives the player ship an avoidance directive and turns the GCS clamp off. No other action clears this state.
+A scene that returns to flight needs `Act_RevertCam = no_params` in the trigger that ends it. [[CActRevertCam::Execute]] sends `REVERT_CAMERA`, and [[IClientImpl::SendServerRevertCamera]] switches the client to the player camera. When the player is valid, [[CMissionScript::RevertStaticCam]] clears the cutscene state: it removes the invulnerability, clears the nag clamp, unmutes the NPC comms, gives the player ship an avoidance directive and turns the GCS clamp off.

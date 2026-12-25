@@ -1,6 +1,6 @@
 # Architecture guides
 
-The [Code Explorer](../../tools/explorer/README.md) combines these Markdown guides with generated modules, files, symbols, class hierarchies, cross-references, INI keys and original addresses.
+This page describes how to write and check a guide in `docs/architecture/`. The [Code Explorer](../../tools/explorer/README.md) shows the guides together with generated modules, files, symbols, class hierarchies, cross-references, INI keys and original addresses.
 
 Link code by symbol name or repository path. The build checks each reference against the current source and reports missing symbols, files and excerpt patterns.
 
@@ -44,6 +44,14 @@ Refer to a symbol or file in prose with double brackets:
 - `[[CShip::SetTarget|SetTarget]]` uses a shorter display label while still validating `CShip::SetTarget`.
 - `[[Common::CShip]]` disambiguates a symbol name that exists in more than one module.
 - `[[src/Game/Common/Equipment/EEngine.cpp]]` renders as a link to the file view.
+
+### Links to other pages
+
+- `[text](#/guide/<slug>)` links to a guide and `[text](#/guide/<slug>?section=<heading-slug>)` to one of its sections. The heading slug is the heading in lower case, with one `-` for each group of characters that are not letters or digits.
+- `[text](#/atlas/<subject>)`, `[text](#/trail/<slug>)` and `[text](#/tree/<slug>)` link to pages of `docs/atlas`.
+- Links to other documentation files are relative paths, for example `[Deviations](../deviations.md)`.
+
+The validator does not check links that start with `#/`.
 
 ### Code excerpts by symbol
 

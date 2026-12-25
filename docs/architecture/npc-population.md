@@ -93,7 +93,7 @@ For a single zone at the ship, the chance per pass is `(density - nearby ships) 
 | `Zone_Li01_Badlands_Nebula` | 5 | 20 | 0.25 | 12 s |
 | `Zone_Li01_path_navy6_1` (a patrol path) | 3 | 90 | 0.033 | 90 s |
 
-After a successful roll, [[ZonePopulation::Populate]] selects encounters by weight until one spawns. [[EncounterParameters::Spawn]] enforces `max_battle_size`, `relief_time` and `density_restriction` ([[EncounterParameters::CheckDensityRestrictions]]). In single player it also skips hostile factions while a mission sets the hostile clamp to 0.
+After a successful roll, [[ZonePopulation::Populate]] selects encounters by weight until one spawns. [[EncounterParameters::Spawn]] enforces `max_battle_size`, `relief_time` and `density_restriction` ([[EncounterParameters::CheckDensityRestrictions]]). In single player it also skips factions that are hostile to the player while a mission has set `Act_HostileClamp = true`.
 
 ### NPC spawning on arrival
 
@@ -103,7 +103,7 @@ For a trade lane entry the arrival point is 1,200 m beyond the exit ring (`[Spac
 
 ### Formation placement
 
-An encounter file lists the arrival methods of each formation (`arrival = all, -tradelane, -object_jump_gate` in `area_defend.ini`). [[PlaceSpawnFormation]] draws a random slot and scans forward to the next enabled method, wrapping at the end. Each method is tried once; a dock launch attempt disables all dock methods. When every method fails, the formation is not spawned.
+An encounter file lists the arrival methods of each formation (`arrival = all, -tradelane, -object_jump_gate` in `area_defend.ini`). [[PlaceSpawnFormation]] draws a random slot and scans forward to the next enabled method, wrapping at the end. Each method is tried once; a dock launch attempt disables all dock methods. When every method fails, the formation is not spawned. An arrival pass allows `cruise` for every formation. For a formation without `behavior = patrol_path` it also allows `buzz` and excludes `tradelane`.
 
 | Method | `arrival` value | Where the formation appears |
 |---|---|---|
@@ -181,7 +181,7 @@ caption: Beyond the protection radius, each extra 100 m adds one second of decay
 
 Outside those areas, the distance to the nearest player sets how fast the lifetime runs down. A ship is removed when its lifetime is **negative**, so a ship at exactly zero survives until the next update.
 
-| Distance | Lifetime deducted per 1 s update | First update below zero from 48 s |
+| Distance to the nearest player in single player, outside the view cone | Lifetime deducted per 1 s update | First update below zero from 48 s |
 |---|---|---|
 | 2,500 m or less | None | Never |
 | 3,000 m | 6 s | 9th |
@@ -191,7 +191,7 @@ A formation expires with its leader: the lifetimes of the other members are refi
 
 In single player, docking shuts down the system and removes every NPC ship in it ([[CSystemInfo::DestroyObjectsIfUnoccupied]]). [[CSystemInfo::DestroyFlaggedObjectsAwayFromPlayers]] removes flagged mission objects once no player is within 10 km.
 
-[[CStarSystem::UpdateNearShips]] runs AI, guns, fuses and timers for objects within 10,000 m of a player (`[Server] object_update_radius`) and for solars with pending dock requests. A multiplayer server keeps systems loaded but advances physics only in occupied systems ([[CStarSystem::Update]]).
+The server updates the NPC ships of a system at any distance from the players, but only while a player is in the system ([[CStarSystem::Update]]). It updates solars, such as stations and weapon platforms, within 10,000 m of a player (`[Server] object_update_radius`) and solars with a pending dock request ([[CStarSystem::UpdateNearShips]]).
 
 :::media media/system-anatomy/ships_track_annotated.png
 caption: Two-leg flight past Newark Station. White dots: the 33 points where NPC ships were created. Boxes: the seven NPC ships that exist at the end; the others have expired behind the player.
