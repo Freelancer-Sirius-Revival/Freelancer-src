@@ -5,6 +5,8 @@ import type { GuideDetail } from './types';
 /** A heading of a guide's Markdown text with the anchor id it gets on the page. */
 export interface GuideHeading {
   id: string;
+  /** The id that GitHub gives the heading. Links in the repository use it. */
+  repositoryId: string;
   text: string;
   depth: number;
   /** Index of the Markdown block in `GuideDetail.blocks` that holds the heading. */
@@ -47,6 +49,7 @@ export function guideHeadings(guide: GuideDetail): GuideHeading[] {
   const cached = cache.get(guide);
   if (cached) return cached;
   const used = new Map<string, number>();
+  const usedInRepository = new Map<string, number>();
   const headings: GuideHeading[] = [];
   guide.blocks.forEach((blk, index) => {
     if (blk.type !== 'markdown') return;
@@ -54,11 +57,23 @@ export function guideHeadings(guide: GuideDetail): GuideHeading[] {
     marked.walkTokens(tokens, (token: Token) => {
       if (token.type !== 'heading') return;
       const heading = token as Tokens.Heading;
-      headings.push({ ...headingAnchor(heading.text, !!guide.isDoc, used), depth: heading.depth, block: index });
+      headings.push({
+        ...headingAnchor(heading.text, !!guide.isDoc, used),
+        repositoryId: headingAnchor(heading.text, true, usedInRepository).id,
+        depth: heading.depth,
+        block: index,
+      });
     });
   });
   cache.set(guide, headings);
   return headings;
+}
+
+/** The id on the page of the section that an address names, by either id of its heading. */
+export function sectionId(guide: GuideDetail, section: string): string {
+  const headings = guideHeadings(guide);
+  const heading = headings.find((h) => h.id === section) ?? headings.find((h) => h.repositoryId === section);
+  return heading?.id ?? section;
 }
 
 /** The last heading of level 2 or 3 before the given block: the section the block belongs to. */

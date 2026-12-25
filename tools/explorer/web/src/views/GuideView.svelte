@@ -7,7 +7,7 @@
   import MermaidDiagram from '../components/MermaidDiagram.svelte';
   import MissionBranch from '../components/MissionBranch.svelte';
   import { loadDocument, loadDocumentIndex, loadGuideDetail } from '../lib/data';
-  import { guideHeadings, renderGuideMarkdown, sectionOfBlock } from '../lib/guide-headings';
+  import { guideHeadings, renderGuideMarkdown, sectionId, sectionOfBlock } from '../lib/guide-headings';
   import { highlightCppLines } from '../lib/highlight';
   import { lazyClip, mediaSizeStyle } from '../lib/guide-media';
   import { isRestoring } from '../lib/scroll-memory';
@@ -123,8 +123,8 @@
 
   // Back and Forward restore the saved place instead (lib/scroll-memory.ts).
   $effect(() => {
-    const target = section;
-    if (!guide || !target || isRestoring()) return;
+    if (!guide || !section || isRestoring()) return;
+    const target = sectionId(guide, section);
     tick().then(() => followSection(target));
   });
 
