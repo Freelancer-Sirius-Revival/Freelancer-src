@@ -76,53 +76,6 @@ namespace
     // For one notch of the wheel.
     constexpr int WHEEL_SCROLL_LINES = 2;
 
-    // Scrolls object when it is a scroll bar or slider, otherwise the vertical bar beside object or
-    // beside one of its parents. Returns false when there is none.
-    bool ScrollListUnderWheel(CWin3D* object, int wheel)
-    {
-        if (wheel == 0)
-            return false;
-        const int lines = (wheel > 0) ? -WHEEL_SCROLL_LINES : WHEEL_SCROLL_LINES;
-        if (object->ClassName != nullptr && strcmp(object->ClassName, "UIScroll") == 0)
-        {
-            static_cast<CUIScroll*>(object)->ScrollByWheel(lines);
-            return true;
-        }
-        for (const CWin3D* level = object; level != nullptr; level = level->GetParent())
-        {
-            // A bar is at the right side of its list: of several bars, the nearest one to the right
-            // of the mouse scrolls.
-            CUIScroll* nearest = nullptr;
-            float nearestX = 0.0f;
-            for (CWin3D* child = level->GetChildHead(); child != nullptr;
-                 child = child->GetNextSibling())
-            {
-                if (!child->HasFlag(WIN3D_VISIBLE) || child->ClassName == nullptr)
-                    continue;
-                if (strcmp(child->ClassName, "ScrollControl") == 0 &&
-                    static_cast<CScrollControl*>(child)->ScrollByWheel(lines))
-                    return true;
-                if (strcmp(child->ClassName, "UIScroll") != 0)
-                    continue;
-                CUIScroll* const bar = static_cast<CUIScroll*>(child);
-                if (bar->IsHorizontal())
-                    continue;
-                const float x = bar->GetOffsetFrom(&s_MouseRay);
-                if (nearest == nullptr || (x >= 0.0f && (x < nearestX || nearestX < 0.0f)))
-                {
-                    nearest = bar;
-                    nearestX = x;
-                }
-            }
-            if (nearest != nullptr)
-            {
-                nearest->ScrollByWheel(lines);
-                return true;
-            }
-        }
-        return false;
-    }
-
     // Removes the null entries of s_Registry.
     void DrainPendingRemove()
     {
@@ -525,6 +478,51 @@ CWin3D* Win3DFindByName(const char* name)
 CWin3D* Win3DGetFirstRegistered()
 {
     return s_Registry.empty() ? nullptr : s_Registry.front();
+}
+
+bool Win3DScrollListUnderWheel(CWin3D* object, int wheel)
+{
+    if (wheel == 0)
+        return false;
+    const int lines = (wheel > 0) ? -WHEEL_SCROLL_LINES : WHEEL_SCROLL_LINES;
+    if (object->ClassName != nullptr && strcmp(object->ClassName, "UIScroll") == 0)
+    {
+        static_cast<CUIScroll*>(object)->ScrollByWheel(lines);
+        return true;
+    }
+    for (const CWin3D* level = object; level != nullptr; level = level->GetParent())
+    {
+        // A bar is at the right side of its list: of several bars, the nearest one to the right
+        // of the mouse scrolls.
+        CUIScroll* nearest = nullptr;
+        float nearestX = 0.0f;
+        for (CWin3D* child = level->GetChildHead(); child != nullptr;
+             child = child->GetNextSibling())
+        {
+            if (!child->HasFlag(WIN3D_VISIBLE) || child->ClassName == nullptr)
+                continue;
+            if (strcmp(child->ClassName, "ScrollControl") == 0 &&
+                static_cast<CScrollControl*>(child)->ScrollByWheel(lines))
+                return true;
+            if (strcmp(child->ClassName, "UIScroll") != 0)
+                continue;
+            CUIScroll* const bar = static_cast<CUIScroll*>(child);
+            if (bar->IsHorizontal())
+                continue;
+            const float x = bar->GetOffsetFrom(&s_MouseRay);
+            if (nearest == nullptr || (x >= 0.0f && (x < nearestX || nearestX < 0.0f)))
+            {
+                nearest = bar;
+                nearestX = x;
+            }
+        }
+        if (nearest != nullptr)
+        {
+            nearest->ScrollByWheel(lines);
+            return true;
+        }
+    }
+    return false;
 }
 
 // Retail: 0x0059da70
@@ -1185,5 +1183,5 @@ bool Win3DWheelUnderMouse()
 {
     CWin3D* const target = s_CaptureHead != nullptr ? s_CaptureHead : Win3DPick(&s_MouseRay);
     const int wheel = GetClientMouseWheel();
-    return target != nullptr && (WheelWidescreen(target, wheel) || ScrollListUnderWheel(target, wheel));
+    return target != nullptr && (WheelWidescreen(target, wheel) || Win3DScrollListUnderWheel(target, wheel));
 }

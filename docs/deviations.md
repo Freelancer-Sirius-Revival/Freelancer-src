@@ -362,6 +362,10 @@ Stations and mooring fixtures have mooring points for transports and capital shi
 
 Some details differ from the plugin. The plugin launches a moored ship from the last dockable object of the base, whether or not that has a mooring point, and does not test for a base. In single player, ships that use berths still launch from the first berth, where the plugin picks a random one. The launch direction is exact at tilted stations too. Small mooring points follow the same rule as medium and large ones.
 
+### Interface
+
+- **Ship and equipment stats.** At the ship dealer, the original shows no scroll bar for the stats, so long stats are cut off. In the info card of a selected ship or item, the stats and their values each have a scroll bar, and the one of the stats covers the values. Now one scroll bar beside the values scrolls both columns, as adoxa's Scroller plugin does. The mouse wheel works over either column.
+
 ## Components not built
 
 The game works without these parts of the original:

@@ -356,6 +356,7 @@ void CNNShipTrader::CreatePreviewControls()
     const Vector valuesOffset = {0.27f, -0.164f, -1.0f};
     m_InfoValues = CreateRichTextWin("ShipInfoCard_Values", 0.14f, 0.2f, &valuesOffset,
                                      RICH_TEXT_AUTO_SCROLLBAR);
+    m_InfoStats->ShareScrollBarV(m_InfoValues);
 }
 
 void CNNShipTrader::CreateWelcomeControls()
@@ -697,8 +698,8 @@ void CNNShipTrader::ShowInfoPanes(int factsIDs, int statsIDs, int valuesIDs)
     SetPaneTextIDs(m_InfoFacts, (unsigned)factsIDs);
     SetPaneTextIDs(m_InfoStats, (unsigned)statsIDs);
     m_InfoStats->SetAutoScrollbar(false);
+    // The original turns the scroll bar of the values off too, so longer stats cannot be read.
     SetPaneTextIDs(m_InfoValues, (unsigned)valuesIDs);
-    m_InfoValues->SetAutoScrollbar(false);
 }
 
 void CNNShipTrader::UpdateBuyControls()

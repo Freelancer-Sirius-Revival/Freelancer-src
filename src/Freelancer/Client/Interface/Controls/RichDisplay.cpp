@@ -121,6 +121,8 @@ CBaseRichTextWin::CBaseRichTextWin()
     m_Trc.SetOriginV(0);
     m_Trc.SetOriginH(0);
     m_ScrollBarV = nullptr;
+    m_ScrollOwner = nullptr;
+    m_ScrollFollower = nullptr;
     m_AutoScrollbar = false;
     m_ScrollBarWidth = 0.02f;
     m_ScrollBarGap = 0.002f;
@@ -403,9 +405,18 @@ bool CBaseRichTextWin::ProcessMessage(unsigned msg, unsigned scrollBar, unsigned
     if (msg == WIN_MSG_SCROLL && scrollBar == (unsigned)reinterpret_cast<uintptr_t>(m_ScrollBarV))
     {
         SetScrollOrigin(m_ScrollX, (int)m_ScrollBarV->GetValue());
+        if (m_ScrollFollower != nullptr)
+            m_ScrollFollower->SetScrollOrigin(m_ScrollFollower->m_ScrollX, m_ScrollY);
         return true;
     }
     return CWinControl::ProcessMessage(msg, scrollBar, extra);
+}
+
+bool CBaseRichTextWin::MouseWheelEvent(int value)
+{
+    if (m_ScrollOwner != nullptr)
+        return Win3DScrollListUnderWheel(m_ScrollOwner, value);
+    return CWinControl::MouseWheelEvent(value);
 }
 
 // Retail: 0x0057ebb0
@@ -504,6 +515,12 @@ void CBaseRichTextWin::SetAutoScrollbar(bool autoFlag)
     m_AutoScrollbar = autoFlag;
     m_LayoutDirty = true;
     m_SurfaceDirty = true;
+}
+
+void CBaseRichTextWin::ShareScrollBarV(CBaseRichTextWin* owner)
+{
+    m_ScrollOwner = owner;
+    owner->m_ScrollFollower = this;
 }
 
 // Retail: 0x00579a10

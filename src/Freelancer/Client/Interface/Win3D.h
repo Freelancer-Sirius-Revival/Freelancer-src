@@ -211,6 +211,9 @@ CWin3D* Win3DFindByClassName(const char* className);
 CWin3D* Win3DFindByName(const char* name);
 // Null when there is none.
 CWin3D* Win3DGetFirstRegistered();
+// Scrolls object when it is a scroll bar or slider, otherwise the vertical bar beside object or
+// beside one of its parents. Returns false when there is none.
+bool Win3DScrollListUnderWheel(CWin3D* object, int wheel);
 // The ray from the camera through the mouse. Returns out.
 Vector* Win3DGetMouseRay(Vector* out);
 // The same ray, computed from the present position of the cursor.

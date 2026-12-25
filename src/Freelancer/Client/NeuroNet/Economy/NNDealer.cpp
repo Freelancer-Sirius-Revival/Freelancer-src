@@ -475,12 +475,14 @@ void CNNDealer::CreateInfoCards()
     m_InfoCardFacts->HideAndDeactivate();
     const Vector statsOffset = {0.69f, -0.537f, 0.0f};
     m_InfoCardStats = CreateRichTextWin("InfoCard_Stats", 0.29f, 0.265f, &statsOffset,
-                                        RICH_TEXT_AUTO_SCROLLBAR);
+                                        RICH_TEXT_NO_AUTO_SCROLLBAR);
     m_InfoCardStats->HideAndDeactivate();
     const Vector valuesOffset = {0.99f, -0.537f, 0.0f};
     m_InfoCardValues = CreateRichTextWin("InfoCard_Values", 0.17f, 0.265f, &valuesOffset,
                                          RICH_TEXT_AUTO_SCROLLBAR);
     m_InfoCardValues->HideAndDeactivate();
+    // The original gives both panes a scroll bar, and the one of the stats covers the values.
+    m_InfoCardStats->ShareScrollBarV(m_InfoCardValues);
 }
 
 // Shown until something is selected.

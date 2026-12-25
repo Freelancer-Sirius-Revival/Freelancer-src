@@ -58,6 +58,8 @@ public:
     void Draw() override;
     // WIN_MSG_SCROLL comes from the scroll bars.
     bool ProcessMessage(unsigned msg, unsigned scrollBar, unsigned extra) override;
+    // A window that uses the scroll bar of another window passes the wheel to it.
+    bool MouseWheelEvent(int value) override;
     intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
 
     // Builds m_LayoutList and sets m_LayoutHeight. The result is not used.
@@ -71,6 +73,9 @@ public:
     void SetScrollOrigin(int scrollX, int scrollY);
     void GetScrollOrigin(int* outScrollX, int* outScrollY);
     void SetAutoScrollbar(bool autoFlag);
+    // The vertical scroll bar of owner also scrolls this window, which should have none of its
+    // own. Both windows must live equally long, as children of the same parent do.
+    void ShareScrollBarV(CBaseRichTextWin* owner);
     void ScrollToEnd();
     void ScrollToTop();
     void SetKeepScrolledToEnd(bool keep);
@@ -104,6 +109,10 @@ protected:
     int m_Pitch;
     IBigImage2* m_Image;
     CUIScroll* m_ScrollBarV;
+    // ShareScrollBarV: the window whose scroll bar scrolls this one, and the window that the scroll
+    // bar of this one scrolls too. Null without one.
+    CBaseRichTextWin* m_ScrollOwner;
+    CBaseRichTextWin* m_ScrollFollower;
     float m_ScrollBarWidth;
     float m_ScrollBarGap;
     bool m_LayoutDirty;
