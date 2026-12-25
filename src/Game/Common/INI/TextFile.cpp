@@ -11,8 +11,7 @@
 // Constants local to this file.
 namespace
 {
-    // XOR with this turns '\r' into '
-    // ' and back.
+    // XOR with this turns '\r' into '\n' and back.
     constexpr char LINE_END_PAIR_BITS = '\r' ^ '\n';
 } // namespace
 
@@ -403,9 +402,7 @@ unsigned int TextFile32::GetLineNum() const
     return LineNum;
 }
 
-// "\r
-// " and "
-// \r" are one line end. A line of more than 1023 characters is split.
+// "\r\n" and "\n\r" are one line end. A line of more than 1023 characters is split.
 // Retail: 0x0630f2c0
 bool TextFile32::ReadLine(LineParser32& line)
 {
