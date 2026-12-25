@@ -38,7 +38,7 @@ This guide documents the multiplayer position updates of ships: when the owner's
 | Prediction on the receiver | [[CRemotePhysicsSimulation]], [[CDeadReckonedVector]] | none |
 | Start position of the server's copy at launch | [[Server::IServerImpl::PlayerLaunch]], [[LaunchPathStart]] | [GA-211](../retail_bugs_fixed.md#ga-211): the copy starts where the client starts the launch path. |
 
-The three fixes are always active and change no packet. CB-137 and CB-202 are also fixed by FLSharp in [Freelancer: HD Edition](../hd_edition.md). None of this code runs in single player.
+The three fixes are always active and do not change the packet layout. CB-137 and CB-202 are also fixed by FLSharp in [Freelancer: HD Edition](../hd_edition.md). None of this code runs in single player.
 
 ## Player and NPC simulation ownership
 
@@ -51,7 +51,7 @@ The three fixes are always active and change no packet. CB-137 and CB-202 are al
 
 The server sends no position correction to the owner's client, so the owner's client alone sets the position of its ship. The server [logs unusually fast movement](../security.md#player-reports) and accepts it. [Multiplayer authority](#/guide/netcode-authority) documents which machine decides hits, collisions and damage.
 
-The server runs AI, guns, fuses and timers only for objects within `[Server] object_update_radius` (default 10,000 m) of a player ship. The [NPC creation trail](#/trail/spawning-a-ship) shows how server and client create their copies.
+The server runs AI, solar guns, fuses and timers for objects within `[Server] object_update_radius` (default 10,000 m) of a player ship, and for docking solars at any distance. The [NPC creation trail](#/trail/spawning-a-ship) shows how server and client create their copies.
 
 ```mermaid
 sequenceDiagram
@@ -85,16 +85,6 @@ The client passes an [[SPObjUpdateInfo]] to `IServer::SPObjUpdate`. `remoteserve
 | `Timestamp` | seconds since the client created the ship, the sum of its frame times | a float, 4 bytes |
 
 The original client never writes `ThrottleBits`, so the field holds stack contents, in practice 0, and other clients set the ship's throttle and engine effects to that value. The decomp sends the ship's throttle ([CB-137](../retail_bugs_fixed.md#cb-137)).
-
-Throttle bytes of the decomp client's UPDATEOBJECT packets after a launch from Planet Manhattan ([mp_launch_handover.ini](../../tools/harnesses/fl_probe/scenarios/mp_launch_handover.ini), evaluated by [launch_handover.py](../../tools/harnesses/fl_probe/launch_handover.py)):
-
-| Ship's throttle | Throttle byte |
-|---|---:|
-| 0, on the launch path | 0 |
-| 1, set by the game at the end of the launch path | 127 |
-| 0.5, lowered by holding S (`USER_DEC_THROTTLE`) for 0.5 s | 63 |
-| 0.5 with engine kill on | 0 |
-| 0.5 after engine kill is switched off | 63 |
 
 The server sends the same layout ([[CommonUpdateObjectInfo]]) to clients. In a forwarded player update `Timestamp` is the owner's clock. In an NPC update it is the clock of the receiving player's [[CObserver]], which starts when the player enters the system. A receiver compares timestamps only between samples of the same object.
 
@@ -174,7 +164,7 @@ The receiver fits its prediction through the three newest samples ([dead reckoni
 
 ### CB-202 test capture
 
-The probe flies the same 50 s course south from Planet Manhattan once with the original timing and once with [[PaceShipUpdate]]: 15 s straight, 10 s turning, 15 s straight, then engine kill on and off 5 s apart.
+A ship flies the same 50 s course once with the original timing and once with [[PaceShipUpdate]]: 15 s straight, 10 s turning, 15 s straight, then engine kill on and off 5 s apart.
 
 | Timing | Updates | Longest gap |
 |---|---|---|
@@ -237,7 +227,7 @@ caption: QueuePositionUpdate sends DESTROYOBJECT for an object out of view, skip
 
 ### View distances in ShouldBeVisible
 
-[[CObserver::ShouldBeVisible]] compares the distance between the object and the player's ship with three radii. The keys are in [`decomp_extended.ini`](../ini/decomp_extended.md#visibility); the two player radii default to the original values. The radius for objects no player owns is 2,500 m in the original; the default is the value of [Freelancer: HD Edition](../hd_edition.md)'s servers.
+[[CObserver::ShouldBeVisible]] compares the distance between the object and the player's ship with three radii. The keys are in [`decomp_extended.ini`](../ini/decomp_extended.md#visibility); the two player radii default to the original values. The radius for objects no player owns is 2,500 m in the original and 6,500 m in the decomp, as on the servers of [Freelancer: HD Edition](../hd_edition.md).
 
 | Object | Visible within | Key |
 |---|---|---|
@@ -248,7 +238,7 @@ caption: QueuePositionUpdate sends DESTROYOBJECT for an object out of view, skip
 When an object leaves its radius, the server sends `DESTROYOBJECT` with the kind "vanish", and it creates the object again when it returns. A client receives damage, comm, explosion, jump and group notifications only for objects in range. Larger radii put more objects in view, so a client's send queue reaches the [bandwidth limit](#/guide/netcode-ship-updates?section=bandwidth-limit-per-client) sooner.
 
 :::media media/netcode-ship-updates/view_distances_overview.png
-caption: Ships near Planet Manhattan, 6 km around the player's ship. Green: the five ships the client has, all within the 2,500 m NPC view distance (yellow). Grey: two NPC ships the server has and the client does not. Cyan: the 5,000 m player view distance.
+caption: Ships within 6 km of the player's ship near Planet Manhattan, with the original's NPC view distance of 2,500 m. Green: the five ships the client has, all within 2,500 m (yellow). Grey: two NPC ships the server has and the client does not. Cyan: the 5,000 m player view distance.
 alt: Overhead view with a yellow circle of 2,500 m and a cyan circle of 5,000 m around the player. Green markers lie inside the yellow circle, grey markers on or outside it.
 recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_views.ini
 :::
@@ -262,14 +252,14 @@ For an NPC, [[CObserver::QueuePositionUpdate]] passes the position of the player
 | up to 500 m | 1 | 2 m | 0.5 (29 degrees) |
 | 1,000 m | 2 | 4 m | 1.0 (60 degrees) |
 | 2,000 m | 4 | 8 m | 2.0: never exceeded |
-| 2,500 m (NPC view distance) | 5 | 10 m | never exceeded |
-| 5,000 m and beyond | 10 | 20 m | never exceeded |
+| 2,500 m (NPC view distance of the original) | 5 | 10 m | never exceeded |
+| 5,000 m and beyond (NPC view distance of the decomp: 6,500 m) | 10 | 20 m | never exceeded |
 
 Two unit vectors are at most 2.0 apart, so from 2,000 m on a turn alone does not trigger an NPC update; the position test and the backoff still do. An observer sends at most one update per object per tick, 30 per second.
 
 ### Bandwidth limit per client
 
-Before each creation, destruction and update message, [[CObserver::Update]] reads the client's link saturation and ends its work for this tick at 0.9 or more. [[CDPClientProxy::UpdateQueueHistory]] computes the saturation at most once per second: the bytes waiting for the client in the proxy and in the DirectPlay queue, averaged over the last three samples, times 0.0005. An average of 1,800 bytes gives 0.9; one sample of 5,400 bytes and two of 0 give the same. Objects left unsent are first in the next tick's queue, because their time since the last update is the longest. The single-player transport returns 0.
+Before each creation, destruction and update message, [[CObserver::Update]] reads the client's link saturation and ends its work for this tick at 0.9 or more. [[CDPClientProxy::UpdateQueueHistory]] computes the saturation at most once per second: the bytes waiting for the client in the proxy and in the DirectPlay queue, averaged over the last three samples, times 0.0005. An average of 1,800 bytes gives 0.9; one sample of 5,400 bytes and two of 0 give the same. Objects left unsent are first in the next tick's queue, because their time since the last update is the longest.
 
 ## Dead reckoning in CDeadReckonedVector
 
@@ -290,7 +280,7 @@ The server runs the same prediction in each observer ([previous section](#/guide
 
 ### Test capture: one position report per second
 
-The probe setting `hold_updates = 1.0` exists only in fl_probe. It drops every outgoing `UPDATEOBJECT` sent less than 1 s after the last one that went out. The client does not detect the drop and passes the dropped sample to its own prediction, so it does not send the update again. The second run uses the same steering inputs with normal timing.
+For this capture the test tool drops every outgoing `UPDATEOBJECT` sent less than 1 s after the last one that went out. The client does not detect the drop and passes the dropped sample to its own prediction, so it does not send the update again. The other run uses the same steering inputs with normal timing.
 
 | Run | Distance between client position and server's copy after 5 s of steering |
 |---|---|
@@ -315,7 +305,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_trailing.ini
 - **Prediction during gaps.** Without a new sample the receiver continues the last fitted velocity and acceleration, and the acceleration term grows with the square of the time. The next sample starts a correction.
 - **Bandwidth limit.** When a client's link saturation reaches 0.9, the server defers the remaining updates and creations to the next tick.
 
-The probe step `receive_delay` exists only in fl_probe. It delays every message the client receives by 250 ms, so the client draws an NPC from samples that are 250 ms old while the server's NPC has moved on.
+For the right-hand picture the test tool delays every message the client receives by 250 ms, so the client draws the NPC from samples that are 250 ms older.
 
 :::media media/netcode-ship-updates/latency_pair.png
 caption: One NPC with its position on the client (cyan circle) and on the server (orange square). Left, local connection: 2.5 m apart. Right, every received message delayed by 250 ms: 20.6 m apart.
@@ -356,30 +346,13 @@ caption: LAUNCH keeps the launch point; the server's copy starts at the start of
 
 ### GA-211 test capture
 
-The probe records the first 3 s after a launch at Planet Manhattan and at Newark Station. The start of the server's copy is the position the observers receive in `CREATESHIP`.
+The values are from the first 3 s after a launch at Planet Manhattan and at Newark Station. The start of the server's copy is the position the observers receive in `CREATESHIP`.
 
 | Launch | Start of the server's copy | First update relative to the start | Backward movement | Largest error of the copy | Velocity fitted by an observer |
 |---|---|---|---|---|---|
 | Planet Manhattan's ring | Original (launch point) | 233.4 m behind (at 0.033 s) | 187–194 m in 0.1 s | 212–229 m | -7,008 m/s |
 | Planet Manhattan's ring | Decomp (start of the launch path) | 6.6 m ahead | none | 11–22 m | 199 m/s |
 | Newark Station's berth | Both | at the start | none | 6–8 m | 0 m/s |
-
-Positions in the first 0.5 s after the server receives the first report at Planet Manhattan, in metres along the ship's forward axis from the first report's position. Each value is the last sample at or before that moment: every client frame for the client's ship, every server tick for the copy. Both runs use one build, with the fix switched off and on ([mp_launch_handover.ini](../../tools/harnesses/fl_probe/scenarios/mp_launch_handover.ini), evaluated by [launch_handover.py](../../tools/harnesses/fl_probe/launch_handover.py)).
-
-| ms after the first report | Client's ship | Server's copy, original | Server's copy, decomp |
-|---:|---:|---:|---:|
-| 0 | 0.0 | 233.4 | -6.6 |
-| 25 | 20.5 | 203.5 | 24.4 |
-| 50 | 27.0 | 171.6 | 32.3 |
-| 75 | 30.1 | 127.4 | 45.0 |
-| 100 | 36.5 | 42.9 | 48.7 |
-| 125 | 39.6 | 46.3 | 56.2 |
-| 150 | 45.9 | 53.2 | 61.0 |
-| 175 | 49.0 | 55.2 | 61.0 |
-| 200 | 55.2 | 61.1 | 64.4 |
-| 300 | 73.4 | 71.6 | 74.3 |
-| 400 | 91.1 | 92.0 | 93.0 |
-| 500 | 108.4 | 114.2 | 108.4 |
 
 ## Single player
 

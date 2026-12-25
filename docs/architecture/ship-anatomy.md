@@ -117,7 +117,7 @@ The model has three levels of detail: level 0 has 1,307 triangles, level 1 783 a
 
 [[Archetype::ReadLODValue]] multiplies each `LODranges` value by `[Graphics] lod_range_scale` in `decomp_extended.ini` (default 15; 1 gives the original distances). At the standard field of view the Defender switches meshes at 1,125 m and 2,250 m and disappears at 19,500 m; with `lod_range_scale = 1` at 75 m, 150 m and 1,300 m.
 
-The renderer compares each range with the distance times the tangent of half the horizontal field of view. `ApplyArchLODRanges` in [[src/Freelancer/Client/Common/Graphics/ArchLod.cpp]] multiplies the ranges by 0.700208, the tangent of 35 degrees (half the field of view at 4:3), so at that field of view the ranges are distances in metres. A narrower field of view keeps the detailed meshes and the ship visible farther away.
+The renderer compares each range with the distance times the tangent of half the horizontal field of view. `ApplyArchLODRanges` in [[src/Freelancer/Client/Common/Graphics/ArchLod.cpp]] multiplies the ranges by 0.700208, the tangent of 35 degrees (half the field of view at 4:3), so at that field of view the ranges are distances in metres. A wide screen shows more at the sides but uses the 4:3 angle here, so its distances are the same. A narrower field of view, as in a zoomed view, keeps the detailed meshes and the ship visible farther away.
 
 With the level-of-detail slider below 0.75, `ApplyArchLODRanges` gives the levels below `MinSpecLOD` an empty range. `MinSpecLOD` is 1, or 0 when `LODranges` has fewer than three values, so at this setting the Defender is drawn from level 1. A `[LOD]` section with `obj = <part>` sets the ranges of one part; the stock `shiparch.ini` has none, so all Defender parts use `LODranges`.
 
@@ -233,7 +233,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
 
 [[CSrvEqObj::DamageGroup]] divides the damage by the armour's `hit_pts_scale` (1.3689 for the Navy Defender). On a player's ship it also divides by `PLAYER_COLLISION_GROUP_HIT_PTS_SCALE` (3 in `DATA/constants.ini`) and multiplies by the player's difficulty scale, so a 267-point wing without armour at difficulty scale 1 takes 801 points of damage.
 
-With `root_health_proxy = true`, `DamageGroup` also passes the original damage, before these reductions, to the hull. Raising `PLAYER_COLLISION_GROUP_HIT_PTS_SCALE` therefore protects the wing but not the hull.
+With `root_health_proxy = true`, `DamageGroup` also passes the damage before these reductions to the hull. Raising `PLAYER_COLLISION_GROUP_HIT_PTS_SCALE` therefore protects the wing but not the hull.
 
 :::excerpt CSrvEqObj::DamageGroup
 from: if \(group->IsRootHealthProxy\(\)
@@ -409,7 +409,7 @@ Plain arrows inside a box go from a class to its derived class. The [object tree
 | Equipment | [[CEquip]] objects with a [[CServerEquip]] listener each (gun fire, thrust, tractor) | [[CEquip]] objects with a [[CClientEquip]] effect wrapper each (flames, muzzle flashes, lights, shield bubble) |
 | Damage | decided by [[CSrvEqObj]]: hull, groups, equipment, shield, power | applied from `DAMAGEOBJECT` by [[IClientImpl::SendServerDamageObject]] |
 
-In single player both sides run in one process and share Common.dll's object database: the server creates the [[CShip]] and the client's [[CClientShipGameobj]] wraps the same object. In multiplayer each side has its own [[CShip]], built by the same [[CShip::Init]]. The [spawn trail](#/trail/spawning-a-ship) follows a ship from the server to a client.
+In single player both sides run in one process and share Common.dll's object database, so there is one [[CShip]] per ship: the client creates the player's ship and the server's [[CSrvShip]] wraps it, and the server creates every other ship and the client's [[CClientShipGameobj]] wraps it. In multiplayer each side has its own [[CShip]], built by the same [[CShip::Init]]. The [spawn trail](#/trail/spawning-a-ship) follows a ship from the server to a client.
 
 ## Configuration checks for a new ship
 

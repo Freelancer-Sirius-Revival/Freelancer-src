@@ -64,10 +64,10 @@ sequenceDiagram
     Des->>Fuse: light death_comm, return
     Fuse->>Des: destroy_root at the end
   end
-  Des->>Sys: Explode: blast damage when radius > 0
-  Des->>Sys: DropLoot
   Des->>Obs: OnObjectDestroyed
   Obs->>Cli: DESTROYOBJECT (fuse)
+  Des->>Sys: Explode: blast damage when radius > 0
+  Des->>Sys: DropLoot
   Cli->>Cli: equipment and parts off, groups killed
   Cli->>Exp: CAction_Explode::Create
   Exp->>Exp: effects, innards, shatter into debris
@@ -131,8 +131,6 @@ symbols: [CSrvEqObj::LightFuse, CSrvEqObj::Destroy]
 recipe: tools/harnesses/fl_probe/scenarios/scene_explosion_cruiser.ini
 :::
 
-In `scene_explosion_cruiser.ini` the ship is destroyed 5.03 s after the fuse is lit (302 frames at 60 per second). The cruiser's death conversation, one line of 0.5 s, is shorter than the fuse, so the fuse keeps its lifetime.
-
 When [[CSrvEqObj::LightFuse]] lights the first fuse with a `[destroy_root]` action on an object, it sends the controller event `DEATH_FUSE_LIT`. When Content.dll answers with a longer lifetime, the fuse uses that lifetime.
 
 ### NPC death conversation
@@ -183,7 +181,7 @@ Each side runs only its own actions and skips the other sections.
 | `[destroy_root]` | [[CSrvEqObj::Destroy]] with `DESTROY_FUSE` | - |
 | `[damage_root]` | Hull damage, cause `FUSE` | - |
 | `[destroy_group]`, `[damage_group]` | A named or random collision group: `fate = debris` separates it, `fate = disappear` removes it | - |
-| `[destroy_hp_attachment]`, `[damage_hp_attachment]` | Mounted equipment at a named or random hardpoint: `fate = loot` detaches it in place as loot | - |
+| `[destroy_hp_attachment]`, `[damage_hp_attachment]` | Mounted equipment at a named or random hardpoint: `fate = debris` separates it, `fate = loot` detaches it in place as loot, `fate = disappear` removes it | - |
 | `[dump_cargo]` | Ejects the cargo as loot | - |
 | `[tumble]`, `[make_invincible]` | Random turn and throttle input, invulnerability on or off | - |
 | `[ignite_fuse]` | Lights another fuse, which sends its own `BURNFUSE` | Loads the other fuse |
@@ -229,7 +227,7 @@ caption: The distance band of each target
 
 [[CSrvEqObj::CollectDroppableEquip]] lists every intact item of the destroyed object whose archetype is `lootable` and has a good, including cargo and excluding cargo pods. `OBJECT_DESTROYED` passes the list to Content.dll, which changes it in place:
 
-1. [[CSpaceSupport::OnObjectDestroyed]] clears the list of a ship unless the player who did most damage to it also did most damage of all attackers, so a ship that took most of its damage from NPCs drops nothing.
+1. [[CSpaceSupport::OnObjectDestroyed]] clears the list of a ship when the attacker with the most damage is not a player, so such a ship drops nothing.
 2. [[CSpaceSupport::PrepareLoot]] sets the count of each item from its `[mLootProps]` record in `MISSIONS/lootprops.ini` and adds `[PhantomLoot]` items by the ship's reputation rank ([loot properties](../ini/ai-and-encounters.md#7-loot-missionslootpropsini)). `[Loot] phantom_loot_excludes_nomads` in `decomp_extended.ini` (default true) excludes Nomad ships from phantom loot.
 
 [[CSrvEqObj::DropLoot]] then builds crates with [[CSrvEqObj::BuildLoot]] and creates them with [[CStarSystem::CreateLoot]]:
@@ -404,4 +402,4 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_explosion_elite.ini
 | Wing break-off | `SHIPS/shiparch.ini` | `[CollisionGroup] debris_type`, `separation_explosion`, `parent_impulse`, `child_impulse` |
 | Loot | `MISSIONS/lootprops.ini`, equipment files | `[mLootProps] drop_properties`, `lootable`, `units_per_container` |
 
-The server uses only `explosion_arch` and the keys `radius`, `impulse`, `hull_damage` and `energy_damage` of `[Explosion]`. Changes to effects, debris and fuse effects are client data, so a multiplayer client with changed data shows them while every other client shows its own data.
+In multiplayer the server's files decide loot, the server actions of fuses, the separation of parts and blast damage (`explosion_arch`, `radius`, `impulse`, `hull_damage` and `energy_damage`). Each client shows effects, sounds and debris from its own files.

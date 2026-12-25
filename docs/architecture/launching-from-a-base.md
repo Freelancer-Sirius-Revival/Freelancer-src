@@ -129,7 +129,7 @@ The handler reports the port with `pub::ReportFreeTerminal`. Without a report th
 
 ## Launch start on the client
 
-[[IClientImpl::SendServerLaunch]] receives `LAUNCH`. In multiplayer it moves the ship to the transmitted position. In single player [[Server::IServerImpl::PlayerLaunch]] moves the shared ship object. It then calls [[CClientShipGameobj::LaunchFromDock]], which acts only on the player's own ship:
+[[IClientImpl::SendServerLaunch]] receives `LAUNCH`. In multiplayer it moves the ship to the transmitted position. In single player [[Server::IServerImpl::PlayerLaunch]] moves the shared ship object. `SendServerLaunch` then calls [[CClientShipGameobj::LaunchFromDock]], which acts only on the player's own ship:
 
 :::excerpt CClientShipGameobj::LaunchFromDock
 from: ship->Launch\(this, dockEqObj, launchIndex\);
@@ -175,8 +175,6 @@ caption: The path position from the elapsed time: a quadratic deceleration, then
 | 2 s | 64.0 m | 104 m/s |
 | 2.5 s | 110.0 m | 80 m/s |
 | 3 s | 150.0 m | 80 m/s |
-
-The rows from 1 s on are measured in single player with `scene_launch_ring.ini`.
 
 :::media media/launching-from-a-base/ring_path.mp4
 caption: A launch from Planet Manhattan's docking ring in single player, seen from the side. The ship (green box at its HpMount) moves from the path start 240 m behind the launch point HpDockMountB to the path end 150 m ahead of it in 3 s, then flies on at 80 m/s with full throttle.

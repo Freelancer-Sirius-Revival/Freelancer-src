@@ -81,25 +81,6 @@ sequenceDiagram
   %% anchor S -> Server::IServerImpl::Login
 ```
 
-Times of one connection at `127.0.0.1`, measured with `mp_connection_lifecycle.ini`. Client and server times are from separate clocks.
-
-| Client | ms after the connect completes | Server | ms after the connect indication |
-|---|---|---|---|
-| | | CONNECTRESPONSE (client ID 1) | 50 |
-| LOGIN, REQUESTCHARINFO | 990 | | |
-| | | LOGINRESPONSE | 1030 |
-| | | CHARACTERINFO | 1050 |
-| SELECTCHARACTER | 2630 | | |
-| | | CHARSELECTVERIFIED, base entry | 2660 |
-| ENTERBASE | 2670 | | |
-| REQUESTLAUNCH | 4240 | | |
-| | | ship launched | 4810 |
-| LAUNCHCOMPLETE | 7220 | | |
-| quit | 17740 | | |
-| | | destroyed player | 18330 |
-
-The client quits in space, so the saved character file has `system = Li01`, a `pos` near the docking ring and no `base` line.
-
 ## Connect and client ID
 
 ### Connect indication
@@ -199,8 +180,8 @@ The client has no logout packet. Every disconnect ends with DirectPlay destroyin
 | The player quits or returns to the main menu | [[ShutdownServerConnection]] on the client | `IServer::Shutdown` deletes the DirectPlay client, which closes with `DPNCLOSE_IMMEDIATE` ([CB-190](../retail_bugs_fixed.md#cb-190)) |
 | The link is lost | DirectPlay | DirectPlay destroys the player when the other side stops answering |
 | No login within `login_seconds`, or room for a new pending connection at `max_pending` | [[CDPServer::DispatchMsgs]] | [[CDPClientProxy::Disconnect]] |
-| A packet type the client must not send, or a packet that does not decode | [[CRemoteClientProxy::OnReceive]] | the proxy's `Refuse`, which calls `Disconnect` and drops further data |
-| Kick, ban, character or account deletion in FLServer | [[PlayerDB::LockAccountAccess]], [[PlayerDB::DeleteAccount]] | [[CClientImpl::DisconnectClient]] |
+| A packet type the client must not send, a packet that does not decode, or more messages than `max_messages_per_second` | [[CRemoteClientProxy::OnReceive]] | the proxy's `Refuse`, which calls `Disconnect` and drops further data |
+| Kick, ban, character or account deletion in FLServer or by an [FLHook](../../plugins/flhook/README.md) command | [[PlayerDB::LockAccountAccess]], [[PlayerDB::DeleteAccount]] | [[CClientImpl::DisconnectClient]] |
 | A base or room exit that does not match the player's base, a failed original cheat check at a save | [[PlayerData::SendClientNullPacket]], [[PlayerData::CheckForCheats]] | `PushToClient` with no packet, which calls `Disconnect` |
 | A jump gate to a system that does not exist | [[Server::IServerImpl::SystemSwitchOutComplete]] | [[CClientImpl::DisconnectClient]] |
 

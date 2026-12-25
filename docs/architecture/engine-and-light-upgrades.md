@@ -32,12 +32,7 @@ The stock game sells no engine, power plant, scanner or tractor beam: every ship
 
 Internal equipment has no hardpoint. [[CNNInventory::ToggleEquip]] equips one internal item per equipment class and unequips every other item of that class without comparing hardpoints. This replaces an engine, but it unequips all lights of a ship. The [light section](#/guide/engine-and-light-upgrades?section=lights-one-equipment-item-per-hardpoint) documents this and the data edits that change a single light.
 
-The example used in all sections is `guide_engine`, a copy of `ge_lf_engine_01` with `max_force = 72000` and `cruise_charge_time = 2`, sold at Planet Manhattan (`Li01_01_base`). Measured in single player on the Liberty Defender:
-
-| Engine | Speed at full throttle | Cruise charge time |
-|---|---|---|
-| `ge_le_engine_01` (stock) | 80 m/s | 5 s |
-| `guide_engine` | 120 m/s | 2 s |
+The example used in all sections is `guide_engine`, a copy of `ge_lf_engine_01` with `max_force = 72000` and `cruise_charge_time = 2`, sold at Planet Manhattan (`Li01_01_base`). It raises the Liberty Defender's speed at full throttle from 80 m/s to 120 m/s and shortens the cruise charge time from 5 s to 2 s.
 
 ## Ship goods and the starting loadout
 
@@ -121,7 +116,7 @@ The copy keeps `linear_drag = 599` and `ids_name = 263687`, so it is listed as "
 
 ### Goods
 
-Add two goods to `equipment\engine_good.ini`, which `[Data]` in `bin/freelancer.ini` already loads. The good for `ge_le_engine_01` meets listing condition 3 for the engine that the Defender already has.
+Add two goods to `DATA/EQUIPMENT/engine_good.ini`, which `[Data]` in `EXE/freelancer.ini` already loads. The good for `ge_le_engine_01` meets listing condition 3 for the engine that the Defender already has.
 
 ```ini
 [Good]
@@ -281,7 +276,7 @@ Three [dealer settings](../ini/decomp_extended.md#dealer) in `decomp_extended.in
 
 Without `engine` in `unsellable_classes`, the dealer also buys the equipped engine, and the server does not check that a ship has an engine.
 
-Ship purchase with both engines in the inventory, measured with the Defender save from the previous section and a Patriot (`lf_package`):
+Example: a player with both engines in the inventory buys a Patriot (`lf_package`). The engines stay on the Defender, and the purchase credits each at `[Economy] used_equipment_resale_fraction` (default 0.3) of its market price:
 
 | Position | Credits |
 |---|---|
@@ -314,7 +309,7 @@ The values in the table are from `misc_equip.ini`.
 | `ge_s_tractor_01` by a copy with `max_length = 2200` | `max_length` 1,500 to 2,200. `reach_speed` 2,000 is equal. | [[CETractor::GetRange]] |
 
 :::media media/engine-and-light-upgrades/dealer.png
-caption: Cargo bay tab at the Manhattan equipment dealer with goods and market lines for all three classes. Left: the Defender's power plant, scanner and tractor beam. Right: the dealer stock. All goods of this test use the engine icon.
+caption: Cargo bay tab at the Manhattan equipment dealer with goods and market lines for all three classes. Left: the Defender's power plant, scanner and tractor beam. Right: the dealer stock. All goods in the picture use the engine icon.
 alt: The dealer lists Liberty Heavy and Light Fighter Powerplants, Scanner, Deep Scanner and Light Tractor Beam on the cargo bay tab.
 symbols: [CNNInventory, CEPower, CEScanner, CETractor]
 :::

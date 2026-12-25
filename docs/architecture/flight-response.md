@@ -103,7 +103,7 @@ caption: m_SpeedSlack grows while the speed rises faster than m_AccelerationLimi
 :::
 
 :::media media/flight-response/camera.mp4
-caption: The same flight recorded with chase_look_ahead_time 0.05 s (left) and 0.15 s (right). Thruster from 2.6 s to 5.9 s and turn from 4.0 s to 5.9 s, times computed from the frame counts of the recipe at 60 frames per second. On the right the camera is farther behind the ship while the speed is high. The speed label averages the ship position over 0.4 s.
+caption: The same flight recorded with chase_look_ahead_time 0.05 s (left) and 0.15 s (right). Thruster from 2.6 s to 5.9 s and turn from 4.0 s to 5.9 s. On the right the camera is farther behind the ship while the speed is high.
 alt: Two synchronised rear views of the Defender. The ship gets smaller on the right as it accelerates and grows again when the thruster cuts out.
 symbols: [CThirdPersonCamera::TrackSpeed, CThirdPersonCamera::Solve]
 recipe: tools/harnesses/fl_probe/scenarios/scene_flight_response.ini
@@ -111,7 +111,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_flight_response.ini
 
 ## Chase camera turn rate (CB-174)
 
-[[CThirdPersonCamera::Solve]] starts from the ship's orientation. When the level camera is on and the ship's behaviour manager reports camera levelling, [[CThirdPersonCamera::AutoLevel]] adjusts the up direction. [[CThirdPersonCamera::TurnAndPlace]] turns the view by the steering input times the turn angles, limits the rate at which the camera follows that orientation, and places the camera at the offset in the limited orientation, so in a turn the hull rotates before the camera.
+[[CThirdPersonCamera::Solve]] starts from the ship's orientation. When the level camera is on and the ship's behaviour manager reports camera levelling, [[CThirdPersonCamera::AutoLevel]] adjusts the up direction. [[CThirdPersonCamera::TurnAndPlace]] turns this orientation by the steering input times the turn angles, limits the rate of that turn, and places the camera at the offset in the limited orientation, so while the player steers the camera swings round the ship. It then turns the view back towards the orientation before the turn by `camera_turn_look_ahead_slerp_amount`. With the Defender's value of 1 the camera changes its place but looks along the ship's direction.
 
 The turn rate is the remaining angle divided by the frame time. `camera_angular_acceleration` caps its increase per frame, and `camera_angular_slerp_multiplier` caps the fraction of the remaining angle covered in one frame. The original applies both caps per frame, so the camera follows faster at higher frame rates. The decomp multiplies both by 60 × frame time in seconds, which is 1 at 60 fps ([CB-174](../retail_bugs_fixed.md#cb-174)).
 
@@ -129,3 +129,4 @@ caption: Both turn limits are scaled to the frame time before the turn rate and 
 | `camera_angular_acceleration` | 0.05 | Maximum increase of the turn rate per 1/60 s. A larger value lets the camera follow a sudden turn sooner. |
 | `camera_angular_slerp_multiplier` | not set, default 0.04 | Maximum fraction of the remaining angle covered per 1/60 s. |
 | `camera_horizontal_turn_angle`, `camera_vertical_turn_up_angle`, `camera_vertical_turn_down_angle` | 17, 5, 25 | Angles in degrees for yaw, upward pitch and downward pitch, multiplied by the steering input on that axis. The reader clamps each to 0 to 90. |
+| `camera_turn_look_ahead_slerp_amount` | 1 | 0: the camera looks along the turned orientation. 1: it looks along the orientation before the turn. Default 0.5. |

@@ -1,6 +1,6 @@
 ---
 title: Effect light lifetime (CB-055) and light selection per object
-summary: How the client attaches an effect light to a projectile and ends it with the projectile (CB-055), how it selects up to eight lights for each object in space, and which draws those lights reach.
+summary: How the client attaches an effect light to a projectile and ends it with the projectile (CB-055), how it selects the lights for each object in space, and which draws those lights reach.
 cover: media/object-lights-and-beam-lights/cover.svg
 tags: [Rendering, Effects, Equipment]
 audience:
@@ -27,7 +27,7 @@ This guide documents the client code that creates effect lights and selects the 
 | Effect light lifetime | [[CCliEffectFactory::CreateEffectOneShotOn]], [[CGameLight::Tick]], [[CGameLight::DetachInstance]] | A light with an animation keeps the engine instance of its object after the object is destroyed, so [[CGameLight::Tick]] reads a freed transform: the client crashes or the light follows another object. | The light ends with the object ([CB-055](../retail_bugs_fixed.md#cb-055)). Always active. |
 | Lights per object | [[StarSysApplyObjectLighting]], [[CollectNearbyLights]] | 4 lights per object. | Up to 10, set by `[Lighting] object_light_count` and lowered to the graphics device's limit, usually 8 ([deviation](../deviations.md#per-object-light-limit)). |
 
-Both are client-side only.
+Both affect only the client.
 
 ## CB-055: effect lights outlive their projectile
 
@@ -74,12 +74,12 @@ frame = 21, 0, 0, 0, 0
 The destructor of [[CClientGameobj]] in [[src/Freelancer/Client/Space/Objects/GameObj.cpp]] calls [[CGameLight::DetachInstance]] before it releases the object. `DetachInstance` clears the engine instance of every light attached to the instance or one of its descendants and ends the light: `AnimDetach` for a light with an animation, which also disables it, otherwise `Disable`. The light of a bolt therefore ends with the bolt.
 
 :::excerpt CGameLight::DetachInstance
-caption: DetachInstance reads the next light before it ends the current one, because ending a light can delete it.
+caption: DetachInstance ends every light attached to the instance or to one of its descendants.
 :::
 
 ### CB-055 test capture at Newark Station
 
-The probe scenarios park the player's ship above the deck of Newark Station. The first fires Justice Mk I bolts across the deck, once with the stock effect and once with the test data above.
+The player's ship is above the deck of Newark Station and fires Justice Mk I bolts across it, once with the stock effect and once with the test data above.
 
 :::media media/object-lights-and-beam-lights/newark_bolts_pair.png
 caption: The same frame of both runs. Left: stock bolts. Middle: bolts with red_light. Right: the difference, four times brighter, which is the light of the bolts on the deck.
@@ -87,10 +87,10 @@ alt: A blue-grey station deck is orange under the passing bolts in the middle pa
 recipe: tools/harnesses/fl_probe/scenarios/scene_beam_lights_newark.ini
 :::
 
-The second fires one volley with the test data at the deck, which the bolts hit within 0.2 s, and counts the lights on at one draw in every frame. The count returns to the two lights of the idle ship two frames after the last frame with the bolts. A build without the fix crashes in [[CGameLight::Tick]] after the first bolt ends, so this capture has no original half.
+With the fix, the lights of a volley fired at the deck end two frames after the last frame with the bolts, although their animation runs for 21 s. Without the fix the client crashes in [[CGameLight::Tick]] after the first bolt ends.
 
 :::media media/object-lights-and-beam-lights/bolt_light_end.png
-caption: Three frames of one run, times after the shot. Left: the two bolts in flight (1), 4 lights on at one draw. Middle: the last frame with the bolts, 4 lights. Right: the bolts have hit the deck and only the impact effect (2) is left, 2 lights, as before the volley.
+caption: Three frames of one run, times after the shot. Left: the two bolts in flight (1), 4 lights on. Middle: the last frame with the bolts, 4 lights. Right: the bolts have hit the deck and only the impact effect (2) is left, 2 lights, as before the volley.
 alt: The player's ship on the station deck in three frames. Two white bolts fly ahead of it, then one spot near the deck, then a small white flash on the deck.
 recipe: tools/harnesses/fl_probe/scenarios/scene_bolt_light_end.ini
 :::
@@ -117,8 +117,8 @@ flowchart LR
 ### Light selection in CollectNearbyLights
 
 1. It gathers the distinct lights of the light grid cells near the object and sorts them by range, longest first. A system `[LightSource]` with a range of several kilometres comes before an effect light.
-2. It skips dynamic lights when the caller excludes them, and keeps a light when the horizontal (XZ) distance is less than the light's range plus the object's radius. It stops when the list holds `object_light_count` lights. [[CClientGameobj::UpdateDrawLighting]] excludes dynamic lights for suns, planets, moons and jump holes, and when the generic effect performance value is above 0.001.
-3. [[CEngineLight::AffectsPoint]] removes from that list every disabled light and every non-directional light whose range plus the object's radius does not reach the object in three dimensions. A removed light leaves its slot empty: `CollectNearbyLights` does not go back to the lights it cut off in step 2.
+2. It skips dynamic lights when the caller excludes them, and keeps a light when the horizontal (XZ) distance is less than the light's range plus the object's radius. It stops when the list holds `object_light_count` lights. [[CClientGameobj::UpdateDrawLighting]] excludes dynamic lights for suns, planets, moons and jump holes, and for every object when the effect detail option (`generic_effect_perf`) is below its maximum.
+3. [[CEngineLight::AffectsPoint]] removes from that list every disabled light and every non-directional light whose range plus the object's radius does not reach the object in three dimensions. A removed light is not replaced by one of the lights cut off in step 2.
 
 :::excerpt CollectNearbyLights
 from: int outCount = 0
@@ -130,7 +130,7 @@ caption: The 3D test removes lights from the capped list without replacing them.
 
 `[Lighting] object_light_count` in `decomp_extended.ini` is a client setting, 1 to 10, default 10. 4 is the original limit. 10 is the limit of the slot array in [[StarSysApplyObjectLighting]], which lowers the count to the number of lights the graphics device can have active at once, 8 on most devices. The lights of Thorn scenes are selected by [[GFLightsApplyNearest]] with a fixed limit of four; the setting does not apply there.
 
-Probe scenario: six Liberty Navy elites explode at the same moment 30 m from the player's ship inside the Badlands nebula of New York. Each explosion adds one light with the `elite_flash_to_red` animation. At this position only one system light reaches the ship.
+Example: six Liberty Navy elites explode at the same moment 30 m from the player's ship inside the Badlands nebula of New York. Each explosion adds one light with the `elite_flash_to_red` animation. At this position only one system light reaches the ship.
 
 | `object_light_count` | System lights | Explosion lights used | Lights on the ship |
 |---|---|---|---|
