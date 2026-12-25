@@ -354,6 +354,7 @@ Only with `--set`: `data_files=off` leaves out all `data_*` entries, `freelancer
 | `mp_connect_loopback` | The client connects to `127.0.0.1` (`false`). `client_report` needs it. |
 | `mp_character` | Character file for the test account, plain text (none: the scenario creates one). `rank` decides which ships the dealer sells. |
 | `mp_offline_character` | Character file for a second account, on which nobody logs in. Needs `mp_character` and another character name. |
+| `mp_item_characters` | `<n>, <n>...`: up to five characters with that many items each in the test account, from 18. They are called `Probe_Miner1` and so on. |
 | `mp_admin` | The test account has admin rights (`false`). |
 | `account_file = <src> -> <name>.ini` | Copies a file into the test account's folder on the server. Can repeat. |
 | `server_socket` | TCP port of the server that the runner connects to at `127.0.0.1` once the server runs (none). |

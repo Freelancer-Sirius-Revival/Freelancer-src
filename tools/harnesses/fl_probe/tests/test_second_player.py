@@ -86,6 +86,24 @@ class SecondAccountTest(unittest.TestCase):
             changed = [(old, new) for old, new in zip(original, text.splitlines(), strict=True) if old != new]
             self.assertEqual(len(changed), 1)
 
+    def test_item_characters(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            runner.stage_mp_item_characters(runner.parse_item_counts("18, 141"), root)
+            account_dir = (runner.mp_user_data_dir(root) / "Accts" / "MultiPlayer"
+                           / runner.server_account_dir_name(runner.MP_FIXTURE_ACCOUNT))
+            times = []
+            for name, count in (("Probe_Miner1", 18), ("Probe_Miner2", 141)):
+                text = (account_dir / (runner.server_account_dir_name(name) + ".fl")).read_text(encoding="latin1")
+                self.assertEqual(runner.mp_character_name(text), name)
+                lines = text.splitlines()
+                self.assertEqual(sum(line.startswith(("equip = ", "cargo = ")) for line in lines), count)
+                times.append(next(line for line in lines if line.startswith("tstamp = ")))
+            self.assertGreater(times[0], times[1])
+        for value in ("17", "20, 20, 20, 20, 20, 20"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                runner.parse_item_counts(value)
+
     def test_nothing_is_staged_without_a_character(self):
         with tempfile.TemporaryDirectory() as folder:
             self.player(Path(folder)).stage(Path(folder))

@@ -2684,6 +2684,8 @@ def prepare_mp_user_dirs() -> None:
 # account name it logs in with; with this fixture accounts.cfg that name is MP_FIXTURE_ACCOUNT.
 MP_FIXTURE_DIR = Path(__file__).resolve().parent / "scenarios" / "mpchar"
 MP_FIXTURE_ACCOUNT = "9c22227a-79bcaa4a-afe1c775-1cf27827"
+# The items of li_fighter_li01.fl, the least that mp_item_characters can give a character.
+MP_ITEM_CHARACTER_MIN = 18
 # The account of mp_offline_character, on which nobody logs in.
 MP_OFFLINE_ACCOUNT = "0f0f0f0f-0f0f0f0f-0f0f0f0f-0f0f0f0f"
 # The account folder's "name" file: the name's UTF-16 units XOR this key (AccountNameFileXorKey).
@@ -2782,6 +2784,31 @@ def stage_mp_character(src: Path, user_dir: Path | None = None, account: str = M
     target = account_dir / f"{server_account_dir_name(char_name)}.fl"
     shutil.copy2(src, target)
     return target
+
+
+def parse_item_counts(value: str) -> list[int]:
+    """mp_item_characters: the number of items of each character."""
+    counts = [int(part) for part in value.split(",")] if value.strip() else []
+    if len(counts) > 5 or any(count < MP_ITEM_CHARACTER_MIN for count in counts):
+        raise ValueError(f"mp_item_characters needs up to 5 numbers from {MP_ITEM_CHARACTER_MIN}: {value!r}")
+    return counts
+
+
+def stage_mp_item_characters(counts: list[int], user_dir: Path | None = None) -> None:
+    """mp_item_characters: copies of li_fighter_li01.fl named Probe_Miner1 and so on, each filled up
+    with single units of its first commodity. The server lists the first one first."""
+    account_dir = stage_mp_account(user_dir)
+    base = (MP_FIXTURE_DIR / "li_fighter_li01.fl").read_text(encoding="latin1")
+    high, low = re.search(r"(?m)^tstamp = (\d+),(\d+)$", base).groups()
+    cargo = re.search(r"(?m)^cargo = (\d+), .*\n", base)
+    items = len(re.findall(r"(?m)^(?:equip|cargo) = ", base))
+    for index, count in enumerate(counts):
+        name = f"Probe_Miner{index + 1}"
+        text = base.replace(cargo.group(0),
+                            cargo.group(0) + f"cargo = {cargo.group(1)}, 1, , , 0\n" * (count - items), 1)
+        text = text.replace(f"tstamp = {high},{low}", f"tstamp = {int(high) - index},{low}", 1)
+        (account_dir / f"{server_account_dir_name(name)}.fl").write_text(
+            rename_mp_character(text, name), encoding="latin1")
 
 
 def stage_mp_admin(user_dir: Path | None = None) -> Path:
@@ -2960,6 +2987,10 @@ def _run_scenario(
         if mp_character_name(mp_offline_character.read_text(encoding="latin1")).lower() == \
                 mp_character_name(mp_character.read_text(encoding="latin1")).lower():
             raise ValueError("mp_offline_character needs another name than mp_character")
+    # mp_item_characters = <n>, <n>...: characters with that many items in the client's account.
+    mp_item_counts = parse_item_counts(probe_meta.get("mp_item_characters", ""))
+    if mp_item_counts and not multiplayer:
+        raise ValueError("mp_item_characters needs multiplayer = true")
     # mp_admin = true: the client's account has admin rights on the runner's server.
     mp_admin = parse_mp_admin(probe_meta, multiplayer)
     account_files = resolve_account_files(scenario_path, parsed["account_files"])
@@ -3239,6 +3270,8 @@ def _run_scenario(
                                   window_size)
             if mp_character is not None:
                 stage_mp_character(mp_character)
+            if mp_item_counts:
+                stage_mp_item_characters(mp_item_counts)
             if mp_offline_character is not None:
                 stage_mp_character(mp_offline_character, account=MP_OFFLINE_ACCOUNT)
             if mp_admin:

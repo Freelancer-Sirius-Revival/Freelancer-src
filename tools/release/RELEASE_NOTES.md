@@ -32,6 +32,7 @@ You need Windows 11 and an installed copy of Freelancer.
 - The server could hang after a long time because it ran out of reputation IDs. This is fixed.
 - FLServer saves all players when Windows shuts down.
 - Characters with more than 255 items are sent completely.
+- The server could crash at login when the characters of an account had a few hundred items in total. This is fixed.
 - With 10,000 characters the server starts in 4 seconds instead of almost 3 minutes, because it keeps the character names in a file
   and opens only character files that are new or have changed. The first start reads every file and takes about 20 seconds.
 - The server accepts at most 1,000 messages per second from a player. The fastest guns need about 130. The limit can be changed or
