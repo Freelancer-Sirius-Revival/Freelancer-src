@@ -103,7 +103,7 @@ caption: SpawnPlayerShip sends PlayerLaunch after the ship exists on the client.
 [[CStarSystem::CollectDockableSolars]] reads `dock_with`, not `base`. On Planet Manhattan only `Dock_Ring_Li01_01` and `Li01_docking_fixture_1` have `dock_with = Li01_01_Base`. The server uses the one that comes first in the system's solar list.
 
 :::excerpt Server_GetLaunchPosition
-from: CSrvGameObject\* const ring = rings.front\(\);
+from: CSrvGameObject const\* const ring = rings.front\(\);
 to: ringEq->LaunchPos
 caption: A docking ring launches from port 1; for any other object the server requests a free terminal from Content.
 :::
