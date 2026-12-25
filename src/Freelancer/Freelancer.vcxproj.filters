@@ -324,6 +324,9 @@
     <ClCompile Include="Client\Core\Player.cpp">
       <Filter>Core</Filter>
     </ClCompile>
+    <ClCompile Include="Client\Core\PlayerReputation.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
     <ClCompile Include="Client\Space\Effects\ClientEquipFX.cpp">
       <Filter>Space\Effects</Filter>
     </ClCompile>
@@ -1227,6 +1230,9 @@
       <Filter>Common\Graphics</Filter>
     </ClInclude>
     <ClInclude Include="Client\Core\Player.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Core\PlayerReputation.h">
       <Filter>Core</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\Environment\SpaceDust.h">

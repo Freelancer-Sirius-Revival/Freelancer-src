@@ -7,6 +7,7 @@
 #include "NNNavMapInternal.h"
 #include "NeuroNet/Missions/BestPath.h"
 #include "Core/Player.h"
+#include "Core/PlayerReputation.h"
 #include "Common/Graphics/MeshHolder.h"
 #include "Common/Fonts/FontAtlas.h"
 #include "Common/Fonts/FontImp.h"
@@ -281,7 +282,7 @@ namespace
         }
     }
 
-    float PopulationFeel(Universe::IZone const* zone, int population, int playerVibe)
+    float PopulationFeel(Universe::IZone const* zone, int population)
     {
         float weightedFeel = 0.0f;
         float totalWeight = 0.0f;
@@ -294,7 +295,7 @@ namespace
                 if (!zone->GetPopulationEntry(index, group, weight))
                     continue;
                 float feel = 0.0f;
-                if (Reputation::Vibe::GetGroupFeelingsTowards(playerVibe, group, feel) != VIBE_RESULT_OK)
+                if (!GetPlayerGroupFeeling(group, &feel))
                     continue;
                 weightedFeel += feel * weight;
                 totalWeight += weight;
@@ -502,7 +503,8 @@ void CNNNavMap::DrawZoneShading()
 bool CNNNavMap::IsZoneShadingCurrent()
 {
     if (!(m_ShadeView == CurrentView()) || m_ShadeCacheZoneFilter != g_NavMapChoices.ZoneFilter ||
-        m_ShadeCacheFilterMode != g_NavMapChoices.FilterMode)
+        m_ShadeCacheFilterMode != g_NavMapChoices.FilterMode ||
+        m_ShadeCacheReputation != GetPlayerReputationRevision())
         return false;
 
     m_ShadeRecheckTimer += (float)GetClientFrameTimeCapped();
@@ -561,9 +563,9 @@ bool CNNNavMap::BuildZoneShading()
     m_ShadeView = CurrentView();
     m_ShadeCacheZoneFilter = g_NavMapChoices.ZoneFilter;
     m_ShadeCacheFilterMode = g_NavMapChoices.FilterMode;
+    m_ShadeCacheReputation = GetPlayerReputationRevision();
     m_ShadeVertices.clear();
     m_ShadeIndices.clear();
-    int const playerVibe = GetPlayerRepVibe();
 
     for (Universe::SystemZone const& systemZone : *zones)
     {
@@ -575,7 +577,7 @@ bool CNNNavMap::BuildZoneShading()
         if (!m_DebugShowAll && !IsZoneVisited(zone, VISIT_SHOWN))
             continue;
 
-        float const feel = PopulationFeel(zone, population, playerVibe);
+        float const feel = PopulationFeel(zone, population);
         if (!IsInZoneFilterBand(feel))
             continue;
 

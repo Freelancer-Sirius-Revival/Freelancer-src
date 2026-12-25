@@ -97,8 +97,8 @@ private:
     CWinControl* m_CurrentShipMesh;
     bool m_DragStart;
     int m_CurrentShipClass;
-    float m_BaseFeeling;                // -1 to 1
     int m_RankLevel;                    // at the latest RefreshRows
+    unsigned m_ReputationRevision;      // at the latest RefreshRows
 
 private:
     void CreateShipRow(int index, ShipOffer const& offer);

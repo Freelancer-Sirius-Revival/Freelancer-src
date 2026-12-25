@@ -111,6 +111,6 @@ private:
 // The open window, or null.
 extern CNNPlayerInfo* g_NNPlayerInfo;
 
-// The reply to REQUEST_PLAYER_STATS. Without an open window the dealer gets the reputations.
+// The reply to REQUEST_PLAYER_STATS.
 void NNPlayerInfoOnPlayerStats(PlayerStatsHeader const* stats, PlayerStatsShipKills const* shipKills,
                                Reputation::Relation const* reputations);

@@ -176,6 +176,7 @@
     <ClInclude Include="Client\Interface\KeyMap.h" />
     <ClInclude Include="Client\Common\Graphics\ScreenQuadState.h" />
     <ClInclude Include="Client\Core\Player.h" />
+    <ClInclude Include="Client\Core\PlayerReputation.h" />
     <ClInclude Include="Client\Space\Environment\SpaceDust.h" />
     <ClInclude Include="Client\Space\SceneObjDraw.h" />
     <ClInclude Include="Client\Interface\Win3DRenderables.h" />
@@ -408,6 +409,7 @@
     <ClCompile Include="Client\Space\Effects\Action_Explode.cpp" />
     <ClCompile Include="Client\Space\ActionLand.cpp" />
     <ClCompile Include="Client\Core\Player.cpp" />
+    <ClCompile Include="Client\Core\PlayerReputation.cpp" />
     <ClCompile Include="Client\Space\Effects\ClientEquipFX.cpp" />
     <ClCompile Include="Client\Space\Effects\CliLightEquipFX.cpp" />
     <ClCompile Include="Client\Space\Effects\CliShieldEquipFX.cpp" />

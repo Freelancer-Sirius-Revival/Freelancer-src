@@ -989,7 +989,7 @@ void CNNInventory::CreateItemRow(int row, Vector const& base, float priceX)
         CreateStaticControl(
             STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING |
             STATIC_FLAG_RENDER_TO_WINDOW | STATIC_FLAG_NO_CLEAR_RENDER,
-            name, "equipment\\models\\weapons\\li_rad_launcher.cmp", &meshPosition, nullptr,
+            name, nullptr, &meshPosition, nullptr,
             &meshHalfExtents, &meshStartYpr, 0x50);
     }
 
@@ -2344,13 +2344,11 @@ void CNNInventory::SetItemMesh(unsigned row, CGoodInfo const* good, bool selecte
     if (good != nullptr)
     {
         mesh->SetUserData((int)row);
+        // An empty name, of a good without item_icon, removes the model.
         char const* const icon = good->ItemIcon.Value;
-        if (icon != nullptr)
-        {
-            mesh->SetMesh(icon, nullptr);
-            if (transfer)
-                m_TransferItemMesh->SetMesh(icon, nullptr);
-        }
+        mesh->SetMesh(icon, nullptr);
+        if (transfer)
+            m_TransferItemMesh->SetMesh(icon, nullptr);
         nameIDs = good->IDsName;
     }
     else

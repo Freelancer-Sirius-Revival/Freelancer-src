@@ -565,13 +565,15 @@ private:
     int m_TerrainZoneCount;                 // visited zones at the last count
     unsigned m_TerrainVBOffset;
     NavMapBuiltView m_TerrainView;
-    // The triangles of the zone shading and the view and filter for which they were built.
+    // The triangles of the zone shading and the view, filter and reputation for which they were
+    // built.
     static constexpr int SHADE_VERTEX_CAPACITY = 6000;
     std::vector<NavMapColorVertex> m_ShadeVertices;
     std::vector<unsigned short> m_ShadeIndices;
     NavMapBuiltView m_ShadeView;
     int m_ShadeCacheZoneFilter;
     int m_ShadeCacheFilterMode;
+    unsigned m_ShadeCacheReputation;        // GetPlayerReputationRevision
     float m_ShadeRecheckTimer;
     int m_ShadeZoneCount;                   // zones that pass the filter, at the last count
     unsigned m_ShadeVBOffset;

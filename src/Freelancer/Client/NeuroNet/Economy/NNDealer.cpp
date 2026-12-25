@@ -9,6 +9,7 @@
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/CargoBarControl.h"
 #include "Core/Player.h"
+#include "Core/PlayerReputation.h"
 #include "Interface/EventHandler.h"
 #include "Interface/UISounds.h"
 #include "Space/HUD/WeaponGroups.h"
@@ -250,8 +251,7 @@ CNNDealer::CNNDealer()
         HUDMessageQueueRequestRankRefresh();
         return;
     }
-    unsigned char data[4] = {0, 0, 0, 0};
-    g_Server->RequestPlayerStats(GetPlayerConnectionID(), data, (int)sizeof(data));
+    RequestPlayerReputations();
 }
 
 namespace
@@ -304,7 +304,7 @@ void CNNDealer::CreateItemRow(int row, float priceX)
         CreateStaticControl(
             STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING |
             STATIC_FLAG_RENDER_TO_WINDOW | STATIC_FLAG_NO_CLEAR_RENDER,
-            name, "equipment\\models\\weapons\\li_rad_launcher.cmp", &meshPosition, nullptr,
+            name, nullptr, &meshPosition, nullptr,
             &meshHalfExtents, &meshStartYpr, 0x50);
     }
 
@@ -390,8 +390,8 @@ void CNNDealer::CreateTransferPanel(float priceColumn)
         m_TransferItemMesh = CreateStaticControl(
             STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_RENDER_TO_WINDOW |
             STATIC_FLAG_NO_CLEAR_RENDER,
-            "TransferItemMesh", "equipment\\models\\weapons\\li_rad_launcher.cmp", &meshPosition,
-            nullptr, &meshHalfExtents, &zeroVector, 0x50);
+            "TransferItemMesh", nullptr, &meshPosition, nullptr,
+            &meshHalfExtents, &zeroVector, 0x50);
     }
     {
         Vector const namePosition = {0.691f, -0.15799999f, 0.0f};
@@ -1842,12 +1842,10 @@ float CNNDealer::GetBaseFactionFeeling()
         if (object.DockWith != baseID)
             continue;
 
-        int const playerGroup = GetPlayerRepVibe();
         FixedString<16> groupName;
         groupName = object.Reputation.Data;
-        unsigned const group = Reputation::GetID(groupName);
         float feeling = 0.0f;
-        if (Reputation::Vibe::GetGroupFeelingsTowards(playerGroup, group, feeling) != VIBE_RESULT_OK)
+        if (!GetPlayerGroupFeeling(Reputation::GetID(groupName), &feeling))
             return UNKNOWN_FACTION_FEELING;
         return feeling;
     }
@@ -1855,41 +1853,8 @@ float CNNDealer::GetBaseFactionFeeling()
 }
 
 // Retail: 0x00483f30
-void CNNDealer::ApplyPlayerStatsFeeling(int count, Reputation::Relation const* table)
+void CNNDealer::RefreshBaseFeeling()
 {
-    CNNDealer* const dealer = static_cast<CNNDealer*>(Win3DFindByName("NN_Dealer"));
-    if (dealer == nullptr)
-        return;
-    Universe::ISystem const* const system =
-        Universe::GetSystem(GetPlayerStarSystemID());
-    if (system == nullptr)
-        return;
-
-    unsigned const baseID = GetPlayerBaseID();
-    Universe::SystemObject object;
-    unsigned const objectCount = (unsigned)system->GetObjectCount();
-    unsigned index = 0;
-    for (;;)
-    {
-        if (index >= objectCount)
-            return;
-        if (system->GetSystemObject(index, &object) && object.DockWith == baseID)
-            break;
-        ++index;
-    }
-
-    FixedString<16> groupName;
-    groupName = object.Reputation.Data;
-    unsigned const group = Reputation::GetID(groupName);
-    if (group == NO_AFFILIATION)
-        return;
-
-    for (int entry = 0; entry < count; ++entry)
-    {
-        if (table[entry].GroupID == group)
-        {
-            dealer->m_BaseFeeling = table[entry].Feeling;
-            return;
-        }
-    }
+    if (CNNDealer* const dealer = static_cast<CNNDealer*>(Win3DFindByName("NN_Dealer")))
+        dealer->m_BaseFeeling = GetBaseFactionFeeling();
 }

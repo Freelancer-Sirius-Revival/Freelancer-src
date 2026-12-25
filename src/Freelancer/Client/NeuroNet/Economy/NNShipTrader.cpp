@@ -5,6 +5,7 @@
 #include "NNShipTrader.h"
 
 #include "Core/Player.h"
+#include "Core/PlayerReputation.h"
 #include "BaseMarket.h"
 #include "Interface/EventHandler.h"
 #include "Common/Fonts/IDsRdl.h"
@@ -468,9 +469,10 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
     SetOffset(-0.64f, 0.33f, -1.288f);
     SetPosition(&Placement.translation);
 
-    m_BaseFeeling = CNNDealer::GetBaseFactionFeeling();
     if (SinglePlayer())
         HUDMessageQueueRequestRankRefresh();
+    else
+        RequestPlayerReputations();
     RefreshRows();
 
     PushCancelHandler(0);
@@ -482,6 +484,8 @@ void CNNShipTrader::RefreshRows()
 {
     int const level = GetPlayerRankLevel();
     m_RankLevel = level;
+    m_ReputationRevision = GetPlayerReputationRevision();
+    float const baseFeeling = CNNDealer::GetBaseFactionFeeling();
     ClientMarket const* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
 
     for (ShipOffer& offer : m_Offers)
@@ -491,17 +495,9 @@ void CNNShipTrader::RefreshRows()
         float const minRep = ClientMarketGetMinRep(market, offer.GoodID);
         offer.RequiredLevel = (int)minLevel;
 
-        // A rank that is too low skips the test of the reputation, also when the rank does not lock
-        // the row.
-        if (g_DealerRankRequirement && level >= 0 && level < 999 &&
-            level < minLevel)
-        {
-            if (DealerRankRequirementApplies())
-                offer.Status = SHIP_OFFER_RANK_TOO_LOW;
-            continue;
-        }
-
-        if (minRep > m_BaseFeeling)
+        if (DealerRankRequirementApplies() && level >= 0 && level < 999 && level < minLevel)
+            offer.Status = SHIP_OFFER_RANK_TOO_LOW;
+        else if (minRep > baseFeeling)
             offer.Status = SHIP_OFFER_REPUTATION_TOO_LOW;
     }
 
@@ -548,7 +544,7 @@ void CNNShipTrader::ShowOffer(ShipRow& row, ShipOffer const& offer)
 void CNNShipTrader::Update()
 {
     CWin3D::Update();
-    if (GetPlayerRankLevel() != m_RankLevel)
+    if (GetPlayerRankLevel() != m_RankLevel || GetPlayerReputationRevision() != m_ReputationRevision)
         RefreshRows();
 }
 

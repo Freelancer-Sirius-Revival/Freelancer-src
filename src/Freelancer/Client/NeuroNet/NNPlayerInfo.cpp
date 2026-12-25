@@ -6,6 +6,7 @@
 #include "Common/EqObjArchetype.h"
 
 #include "Core/Player.h"
+#include "Core/PlayerReputation.h"
 #include "Core/GameOptions.h"
 #include "Core/FrameTimer.h"
 #include "Space/HUD/HUDTarget.h"
@@ -641,11 +642,8 @@ void CNNPlayerInfo::ShowFactionInfocard(int row)
 void NNPlayerInfoOnPlayerStats(PlayerStatsHeader const* stats, PlayerStatsShipKills const* shipKills,
                                Reputation::Relation const* reputations)
 {
+    StorePlayerReputations(reputations, stats->ReputationCount);
+    CNNDealer::RefreshBaseFeeling();
     if (g_NNPlayerInfo != nullptr)
-    {
         g_NNPlayerInfo->OnPlayerStats(stats, shipKills, reputations);
-        return;
-    }
-    // Without the window the reply is for the dealer.
-    CNNDealer::ApplyPlayerStatsFeeling(stats->ReputationCount, reputations);
 }

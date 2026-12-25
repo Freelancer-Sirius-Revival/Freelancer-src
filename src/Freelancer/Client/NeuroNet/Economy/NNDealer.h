@@ -144,9 +144,8 @@ public:
     // The reputation of the player with the faction of the base, 1.0 when it is unknown.
     static float GetBaseFactionFeeling();
 
-    // Takes the reputation with the faction of the base from the answer of the server. table has
-    // count entries.
-    static void ApplyPlayerStatsFeeling(int count, Reputation::Relation const* table);
+    // Reads the reputation again. Does nothing without an open dealer.
+    static void RefreshBaseFeeling();
 
     static constexpr int SOLD_OUT_CARD_REFRESHES = 2;
     // After the last unit is sold, two refreshes keep the info card, because the next good has

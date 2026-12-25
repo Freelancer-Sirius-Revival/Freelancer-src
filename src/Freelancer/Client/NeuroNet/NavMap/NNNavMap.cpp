@@ -7,6 +7,7 @@
 #include "NeuroNet/Missions/BestPath.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "Core/Player.h"
+#include "Core/PlayerReputation.h"
 #include "Common/Fonts/FontString.h"
 #include "GameFlow/GF.h"
 #include "Interface/EventHandler.h"
@@ -499,6 +500,7 @@ CNNNavMap::CNNNavMap()
     m_TradeLaneSegmentCount = 0;
     m_ShadeCacheZoneFilter = -1;
     m_ShadeCacheFilterMode = -1;
+    m_ShadeCacheReputation = 0;
     m_Briefing = false;
 
     if (!SinglePlayer())
@@ -611,6 +613,7 @@ void CNNNavMap::SetPosition(Vector const* newPosition)
 bool CNNNavMap::Create(CWin3D* newParent, void* data)
 {
     m_Briefing = IsMissionBriefingNavMapUp();
+    RequestPlayerReputations();
     SetMesh("Interface\\NeuroNet\\NavMap\\NewNavMap\\navmap_background.cmp", 0);
 
     // Without extents of its own the map is never hit, and a click on it would select an object in

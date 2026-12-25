@@ -3,6 +3,7 @@
 // Retail: freelancer.exe, Client\nn\Player.cpp.
 
 #include "Player.h"
+#include "PlayerReputation.h"
 #include "Common/GoodList.h"
 
 #include "Server/CharacterSet.h"
@@ -713,6 +714,7 @@ wchar_t* GetPlayerCharacterName()
 void NotifyCharacterSelectComplete(ServerCharSelectVerifiedInfo const& response)
 {
     SetPlayerRepVibe(response.VibeHandle);
+    ForgetPlayerReputations();
 
     if (!SinglePlayer())
     {
