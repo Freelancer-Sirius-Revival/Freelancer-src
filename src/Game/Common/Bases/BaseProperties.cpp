@@ -580,7 +580,7 @@ unsigned CCostumeHint::Serialize(unsigned char** outBuf)
 
 // size is at most sizeof(Costume).
 // Retail: 0x063113d0
-void CCostumeHint::UnSerialize(unsigned char* buf, unsigned size)
+void CCostumeHint::UnSerialize(unsigned char const* buf, unsigned size)
 {
     memcpy(&m_Cost, buf, size);
 }

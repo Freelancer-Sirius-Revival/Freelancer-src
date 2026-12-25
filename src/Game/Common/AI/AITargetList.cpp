@@ -69,8 +69,8 @@ void AITarget::GetCachedAttitudes(float* outAttitude, float* outReverseAttitude)
 {
     if (AttitudeValid == 0)
     {
-        IObjInspect* const refIface = AttitudeRefIface;
-        IObjInspect* const otherIface = Iface;
+        IObjInspect const* const refIface = AttitudeRefIface;
+        IObjInspect const* const otherIface = Iface;
 
         CachedAttitude = 0.0f;
         CachedReverseAttitude = 0.0f;
@@ -149,7 +149,7 @@ namespace
     }
 
     // The enlarged box of the ship. It stays zero without extents, and is used all the same.
-    void GetInflatedOwnerBox(IObjRW* owner, float (&outBox)[AABB_MAX_Z + 1])
+    void GetInflatedOwnerBox(IObjRW const* owner, float (&outBox)[AABB_MAX_Z + 1])
     {
         for (float& side : outBox)
             side = 0.0f;
@@ -248,12 +248,12 @@ std::vector<AITarget>& AITargetList::Build()
         return m_Targets;
     }
 
-    SystemManager* const sys = m_Owner;
+    SystemManager const* const sys = m_Owner;
     m_Built = true;
 
     ScanList const* list = nullptr;
 
-    IObjInspect* const ownerObj = RecoverObjInspect(sys->Watcher.Target());
+    IObjInspect const* const ownerObj = RecoverObjInspect(sys->Watcher.Target());
     if (ownerObj == nullptr)
     {
         return m_Targets;
@@ -268,7 +268,7 @@ std::vector<AITarget>& AITargetList::Build()
         return m_Targets;
     }
 
-    IObjInspect* const ownerObjAgain = RecoverObjInspect(sys->Watcher.Target());
+    IObjInspect const* const ownerObjAgain = RecoverObjInspect(sys->Watcher.Target());
     if (ownerObjAgain->GetScanlist(list, SCAN_TYPE_MASK, m_KeepCache) != 0)
     {
         return m_Targets;
@@ -302,12 +302,12 @@ std::vector<AITarget>& AITargetList::Build()
 }
 
 // Retail: 0x062e74e0
-bool AITargetList::GetOwnScanList(ScanList const*& outList, unsigned filterMask)
+bool AITargetList::GetOwnScanList(ScanList const*& outList, unsigned filterMask) const
 {
     CWatchable const* const listHandle = m_Owner->Watcher.Target();
     if (listHandle == nullptr)
         return false;
-    IObjRW* const providerBase = ObjRwFromWatchable(listHandle);
+    IObjRW const* const providerBase = ObjRwFromWatchable(listHandle);
     if (providerBase == nullptr)
         return false;
 
@@ -317,7 +317,7 @@ bool AITargetList::GetOwnScanList(ScanList const*& outList, unsigned filterMask)
     if ((scratch.Flags & EQUIP_STATUS_FLAG_DESTROYED) != 0)
         return false;
 
-    IObjRW* const providerBase2 = m_Owner->OwnerObject();
+    IObjRW const* const providerBase2 = m_Owner->OwnerObject();
 
     int const result = providerBase2->GetScanlist(outList, filterMask, m_KeepCache);
     return result == 0;
@@ -443,7 +443,7 @@ IObjInspect* AITargetList::FindClosestHostileTarget(float maxClearance)
     IObjInspect* bestIface = nullptr;
     float bestDistance = MAX_CONSIDERED_DISTANCE;
 
-    IObjInspect* const ownerObj = RecoverObjInspect(m_Owner->Watcher.Target());
+    IObjInspect const* const ownerObj = RecoverObjInspect(m_Owner->Watcher.Target());
     Vector ownerPosition;
     GetIfacePositionOrZero(&ownerPosition, ownerObj);
 
@@ -524,7 +524,7 @@ IObjInspect* AITargetList::FindClosestObstacleToAvoid(unsigned excludeID, unsign
     IObjRW* ownerFormationLeader = nullptr;
     sys->OwnerObject()->GetFormationLeader(ownerFormationLeader);
 
-    IObjRW* const scanner = sys->OwnerObject();
+    IObjRW const* const scanner = sys->OwnerObject();
     if (scanner == nullptr)
         return nullptr;
 
@@ -546,7 +546,7 @@ IObjInspect* AITargetList::FindClosestObstacleToAvoid(unsigned excludeID, unsign
 
     for (unsigned index = 0; index < (unsigned)list->GetCount(); ++index)
     {
-        IObjRW* const candidateObj =
+        IObjRW const* const candidateObj =
             WatchedObject(list->GetEntries()[index]);
         if (candidateObj == nullptr)
             continue;
@@ -701,7 +701,7 @@ bool AITargetList::HasHostileInMineCone(float maxAngle, float maxRange)
 // Retail: 0x062e8720
 void AITargetList::OnMissileLaunched(BehaviorMissileLaunchedEvent const& launch)
 {
-    IObjRW* const candidate = m_ObjectDB->FindByID(&launch.MissileID);
+    IObjRW const* const candidate = m_ObjectDB->FindByID(&launch.MissileID);
 
     BaseWatcher& missile = m_LaunchedMissiles.emplace_back();
     if (candidate != nullptr)
@@ -724,7 +724,7 @@ void AITargetList::UpdateIncomingMissile()
     for (BaseWatcher const& missile : m_LaunchedMissiles)
     {
         CWatchable const* const watched = missile.Target();
-        IObjRW* const candidate =
+        IObjRW const* const candidate =
             ObjRwFromWatchable(watched);
 
         SystemManager* const owner = m_Owner;

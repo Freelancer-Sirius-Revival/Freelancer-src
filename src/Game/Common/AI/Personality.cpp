@@ -327,7 +327,7 @@ float Personality::GetToughnessRatio(int toughness)
 
 // In metres.
 // Retail: 0x062a87e0
-float Personality::GetRangeThresholdValue()
+float Personality::GetRangeThresholdValue() const
 {
     double const base = DEFAULT_ATTACK_RANGE;
     if (JobParams.RangeThreshold == RANGE_THRESHOLD_TWO_THIRDS)

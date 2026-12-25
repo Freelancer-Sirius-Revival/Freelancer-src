@@ -142,7 +142,7 @@ namespace
     void __cdecl ParseRdlxEndElement(RdlxParseContext& ctx, wchar_t const* tagName,
                                      unsigned int tagNameLen);
 
-    void __cdecl ParseRdlxCharacters(RdlxParseContext& ctx, wchar_t const* text,
+    void __cdecl ParseRdlxCharacters(RdlxParseContext const& ctx, wchar_t const* text,
                                      unsigned int len);
 } // namespace
 
@@ -485,9 +485,9 @@ namespace
     }
 
     // Retail: 0x0632be60
-    void __cdecl ParseRdlxCharacters(RdlxParseContext& ctx, wchar_t const* text, unsigned int len)
+    void __cdecl ParseRdlxCharacters(RdlxParseContext const& ctx, wchar_t const* text, unsigned int len)
     {
-        RenderDisplayList* rdl = ctx.Rdl;
+        RenderDisplayList const* rdl = ctx.Rdl;
         if (rdl->GetCount() == 0 || !ctx.TextNodeOpen)
         {
             return;

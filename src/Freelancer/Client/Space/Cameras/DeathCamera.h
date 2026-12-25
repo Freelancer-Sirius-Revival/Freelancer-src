@@ -10,8 +10,8 @@
 
 struct CDeathCamera : CGameCamera
 {
-    void Attach(IObjRW* object) override;
-    bool IsFinished() override;
+    void Attach(IObjRW const* object) override;
+    bool IsFinished() const override;
     void Update(float deltaSeconds) override;
 
     // The start of the death sequence sets ShakeOrientation, DriftPosition and ShakeTimer.

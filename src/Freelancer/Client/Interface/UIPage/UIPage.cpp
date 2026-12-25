@@ -80,13 +80,13 @@ namespace UIPage
     }
 
     // Retail: 0x00415070
-    unsigned CPage::GetCount()
+    unsigned CPage::GetCount() const
     {
         return (unsigned)m_Widgets.size();
     }
 
     // Retail: 0x00591900
-    char const* CPage::GetWidgetName(unsigned index)
+    char const* CPage::GetWidgetName(unsigned index) const
     {
         if (index >= m_Widgets.size())
             return nullptr;
@@ -94,7 +94,7 @@ namespace UIPage
     }
 
     // Retail: 0x00591980
-    CWin3D* CPage::GetWidget(unsigned index)
+    CWin3D* CPage::GetWidget(unsigned index) const
     {
         if (index >= m_Widgets.size())
             return nullptr;
@@ -121,7 +121,7 @@ namespace UIPage
 
         for (UIWidgetEntry** cursor = entries; *cursor != nullptr; ++cursor)
         {
-            UIWidgetEntry* entry = *cursor;
+            UIWidgetEntry const* entry = *cursor;
 
             CWin3D* widget =
                 WinFactoryCreate(entry->InstanceName, entry->TypeName, parent, entry->Payload);
@@ -145,7 +145,7 @@ namespace UIPage
     }
 
     // Retail: 0x00594590
-    std::unique_ptr<CPage> CreatePage(UIPageData* data, Transform const* mat, CWin3D* parent)
+    std::unique_ptr<CPage> CreatePage(UIPageData const* data, Transform const* mat, CWin3D* parent)
     {
         std::unique_ptr<CPage> newPage = std::make_unique<CPage>();
         if (!newPage->Instantiate(data->Entries, parent, mat))
@@ -220,7 +220,7 @@ namespace UIPage
     }
 
     // Retail: 0x00591c60
-    unsigned CMasterWin::GetCount()
+    unsigned CMasterWin::GetCount() const
     {
         if (m_PageObject == nullptr)
             return 0;
@@ -228,7 +228,7 @@ namespace UIPage
     }
 
     // Retail: 0x00591c70
-    char const* CMasterWin::GetWidgetName(unsigned index)
+    char const* CMasterWin::GetWidgetName(unsigned index) const
     {
         if (m_PageObject == nullptr)
             return nullptr;
@@ -236,7 +236,7 @@ namespace UIPage
     }
 
     // Retail: 0x00591c90
-    CWin3D* CMasterWin::GetWidget(unsigned index)
+    CWin3D* CMasterWin::GetWidget(unsigned index) const
     {
         if (m_PageObject == nullptr)
             return nullptr;

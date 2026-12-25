@@ -32,19 +32,19 @@ CContentShipBase::CContentShipBase(ContentShipParams const* params)
 CContentShipBase::~CContentShipBase() = default;
 
 // Retail: 0x06ea1480
-bool CContentShipBase::IsNpcShip()
+bool CContentShipBase::IsNpcShip() const
 {
     return false;
 }
 
 // Retail: 0x06f33cf0
-bool CContentShipBase::IsInCombat()
+bool CContentShipBase::IsInCombat() const
 {
     return m_InCombat;
 }
 
 // Retail: 0x06f57c30
-CObjListDirective* CContentShipBase::GetActiveDirective()
+CObjListDirective* CContentShipBase::GetActiveDirective() const
 {
     return m_ActiveDirective;
 }
@@ -139,7 +139,7 @@ bool CContentShipBase::HasClassID(unsigned int classID) const
 // Retail: 0x06f575d0
 bool CContentShipBase::IsInShipClass(unsigned int shipClassID) const
 {
-    std::vector<unsigned int>* members = FindShipClass(shipClassID);
+    std::vector<unsigned int> const* members = FindShipClass(shipClassID);
     if (members == nullptr)
         return false;
     for (unsigned int member : *members)
@@ -246,7 +246,7 @@ void CContentShipBase::RestartDirectives()
 // A first Dock directive gets the docking target of this ship, also in the list of the leader,
 // which shares the object.
 // Retail: 0x06f579c0
-void CContentShipBase::FollowDirectivesOf(CContentShipBase* leader)
+void CContentShipBase::FollowDirectivesOf(CContentShipBase const* leader)
 {
     pub::AI::CDirectiveCancelOp op;
     pub::AI::SubmitDirective(SpaceObjID, &op);

@@ -37,7 +37,7 @@ public:
     virtual bool UpdatePlayerCountObjective(CMissionPlayer* player, bool* changed);
     virtual int DecrementPlayerCount();
     virtual int IncrementPlayerCount();
-    virtual int GetPlayerCount();
+    virtual int GetPlayerCount() const;
     // Leaving the group counts as an abort.
     virtual void FailMission(RmFailReason reason);
     virtual void RemoveMissionPlayer(unsigned int playerID, RmFailReason reason);
@@ -106,7 +106,7 @@ public:
 
     // The system of the first running machine, else the destination system.
     int GetTargetSystemID() override;
-    int GetJumpPreference() override;
+    int GetJumpPreference() const override;
     // A mission goes on when a player dies.
     bool FailOnPlayerDeath() override;
     void EndMission() override;
@@ -114,7 +114,7 @@ public:
     void FailMission(RmFailReason reason) override;
     void RemoveMissionPlayer(unsigned int playerID, RmFailReason reason) override;
     // 1 for an unknown reason.
-    virtual unsigned int GetReasonIDs(RmFailReason reason);
+    virtual unsigned int GetReasonIDs(RmFailReason reason) const;
 
 protected:
     bool OnStateEvent(CSMEventData const* event, int const& state) override;

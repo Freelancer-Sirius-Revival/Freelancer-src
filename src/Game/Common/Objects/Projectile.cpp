@@ -243,7 +243,7 @@ IObjRW* CGuided::GetTarget() const
 }
 
 // Retail: 0x062868c0
-void CGuided::SetTarget(IObjRW* target)
+void CGuided::SetTarget(IObjRW const* target)
 {
     if (!Munitionarch()->IsGuided())
         return;

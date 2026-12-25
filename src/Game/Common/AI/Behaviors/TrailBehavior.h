@@ -37,7 +37,7 @@ public:
 
 private:
     // True if the update ends with outResult.
-    bool UpdateNpcLagManoeuvre(IObjRW* leader, int& outResult);
+    bool UpdateNpcLagManoeuvre(IObjRW const* leader, int& outResult);
 
     CMatchThrottle2Idea m_MatchThrottle;
     CFaceIdea m_Face;

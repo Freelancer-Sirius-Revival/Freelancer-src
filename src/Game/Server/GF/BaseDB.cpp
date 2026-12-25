@@ -137,7 +137,7 @@ void RoomEntry::Enter(unsigned int sessionID)
     record->Props.Key = (unsigned int)handle;
     record->Props.SessionID = sessionID;
     record->Props.RoomID = RoomID;
-    PlayerData& slot = g_Players[sessionID];
+    PlayerData const& slot = g_Players[sessionID];
     MallocWstrcpy(&record->Props.NameWide, slot.GetCharacterName());
 
     record->Props.Cost.CopyFrom(&slot.BaseCostume);
@@ -404,10 +404,10 @@ RoomEntry* BaseDB::FindLocation(unsigned int id)
 // Retail: 0x06d14230
 void BaseDB::LoadBase(unsigned int id)
 {
-    BaseEntry* const base = FindBase(id);
+    BaseEntry const* const base = FindBase(id);
     if (base == nullptr)
         return;
-    for (RoomEntry& room : base->Rooms)
+    for (RoomEntry const& room : base->Rooms)
         room.Data->Load();
 }
 
@@ -520,7 +520,7 @@ void BaseDB::DestroyCharacter(unsigned int handle)
 // Retail: 0x06d14ac0
 void BaseDB::SetCharacterBehavior(unsigned int handle, unsigned long behavior)
 {
-    RoomEntry* const room = FindOwner(m_CharacterMap, handle, "npc character");
+    RoomEntry const* const room = FindOwner(m_CharacterMap, handle, "npc character");
     if (room == nullptr)
         return;
     // Without free handles several characters have the handle -1, and the room can be the wrong
@@ -582,7 +582,7 @@ void BaseDB::DestroyMissionVendor(unsigned long handle)
 // Retail: 0x06d15010
 int BaseDB::CountMissionVendors(unsigned int id, unsigned int sessionFilter)
 {
-    BaseEntry* const base = FindBase(id);
+    BaseEntry const* const base = FindBase(id);
     if (base == nullptr)
         return 0;
     int count = 0;

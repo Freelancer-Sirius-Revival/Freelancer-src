@@ -737,7 +737,7 @@ namespace
                 char delimiters[] = " ,\t\n";
                 AttackPreference* records = out->AttackPreferences;
                 int count = 0;
-                char* token = std::strtok(const_cast<char*>(reader->GetValueString()), delimiters);
+                char const* token = std::strtok(const_cast<char*>(reader->GetValueString()), delimiters);
                 while (token != nullptr)
                 {
                     // ANYTHING also stands in the table and gets two records. In the last free
@@ -1096,7 +1096,7 @@ void __cdecl ClearPilotPersonalities()
 
 // force_attack_formation stays as it is when the job does not have the key.
 // Retail: 0x06f3df10
-bool __cdecl ApplyPilotJob(IDString* jobID, pub::AI::Personality* outPersonality)
+bool __cdecl ApplyPilotJob(IDString const* jobID, pub::AI::Personality* outPersonality)
 {
     if (jobID->IsEmpty())
         return false;
@@ -1115,7 +1115,7 @@ bool __cdecl ApplyPilotJob(IDString* jobID, pub::AI::Personality* outPersonality
 // Blocks that are unknown leave the personality as it is. The job of the inherited pilot comes
 // before the pilot's own.
 // Retail: 0x06f3e020
-bool __cdecl GetPilotPersonality(unsigned int* pilotID, pub::AI::Personality* outPersonality)
+bool __cdecl GetPilotPersonality(unsigned int const* pilotID, pub::AI::Personality* outPersonality)
 {
     std::map<unsigned int, PilotRefs>::iterator pilot = s_Pilots.find(*pilotID);
     if (pilot == s_Pilots.end())
@@ -1241,7 +1241,7 @@ bool __cdecl GetPilotPersonality(unsigned int* pilotID, pub::AI::Personality* ou
 }
 
 // Retail: 0x06f3dfd0
-bool __cdecl GetPilotPersonalityWithJob(unsigned int* pilotID, IDString* jobID,
+bool __cdecl GetPilotPersonalityWithJob(unsigned int const* pilotID, IDString const* jobID,
                                         pub::AI::Personality* outPersonality)
 {
     if (!GetPilotPersonality(pilotID, outPersonality))

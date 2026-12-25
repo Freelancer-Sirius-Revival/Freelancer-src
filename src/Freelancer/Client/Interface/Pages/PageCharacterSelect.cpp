@@ -450,7 +450,7 @@ void CPageCharacterSelect::RebuildTable()
     {
         if (row >= rowCount)
             return;
-        CharacterSet::CharacterInfo* const character = characters[(size_t)index];
+        CharacterSet::CharacterInfo const* const character = characters[(size_t)index];
         if (character != nullptr)
         {
             FillRow(row, character);
@@ -462,7 +462,7 @@ void CPageCharacterSelect::RebuildTable()
     m_CharacterTable->ClearRowsFrom(row);
 }
 
-CPageCharacterSelect::CCharacterRowData const* CPageCharacterSelect::GetRowData(unsigned row)
+CPageCharacterSelect::CCharacterRowData const* CPageCharacterSelect::GetRowData(unsigned row) const
 {
     return static_cast<CCharacterRowData const*>(m_CharacterTable->GetRow(row)->Payload.get());
 }
@@ -599,14 +599,14 @@ void CPageCharacterSelect::SelectClickedRow()
         return;
     m_SelectedCharacter = clicked->ID;
 
-    CharacterSet::CharacterInfo* newCharacter = nullptr;
-    CharacterSet::CharacterInfo* oldCharacter = nullptr;
+    CharacterSet::CharacterInfo const* newCharacter = nullptr;
+    CharacterSet::CharacterInfo const* oldCharacter = nullptr;
     int const count = (int)g_LoginMgr.Characters.Count();
     for (int index = 0; index < count; ++index)
     {
         if (newCharacter != nullptr && oldCharacter != nullptr)
             break;
-        CharacterSet::CharacterInfo* const character = g_LoginMgr.CharacterAt(index);
+        CharacterSet::CharacterInfo const* const character = g_LoginMgr.CharacterAt(index);
         if (character->ID == m_SelectedCharacter)
             newCharacter = character;
         if (character->ID == oldSelection)

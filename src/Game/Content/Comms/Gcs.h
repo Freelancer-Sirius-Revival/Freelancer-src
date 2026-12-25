@@ -75,7 +75,7 @@ FixedString<0x40> __cdecl MakeFleeReasonName(pub::AI::CContentCallback::FleeReas
                                              unsigned int voiceID);
 // True for the formation leaders that give orders in combat, one in five by the id. The wingmen of
 // such a leader say nothing on their own.
-bool __cdecl GivesFormationOrders(CContentSpaceObj* leader);
+bool __cdecl GivesFormationOrders(CContentSpaceObj const* leader);
 // "To dock", "to moor" or "to land", by the terminal type. Empty for any other type.
 FixedString<0x40> __cdecl MakeDockApproachName(TerminalType dockType, char const* suffix);
 
@@ -122,14 +122,14 @@ class CGcsLine
 public:
     virtual ~CGcsLine();
     // False without a system, without a speaker in the system or without a text.
-    virtual bool CanPlay();
+    virtual bool CanPlay() const;
     // In multiplayer the conversation manager reports the end of the line, in single player the
     // client.
     virtual void Play();
     // True when the message reports the end of this line.
-    virtual bool IsDone(pub::Controller::CommCompleteMessage const* done);
+    virtual bool IsDone(pub::Controller::CommCompleteMessage const* done) const;
     // The seconds of all texts; 5 when one of them is unknown.
-    virtual float GetDuration();
+    virtual float GetDuration() const;
 
     void FetchSpeakerVoiceID() { pub::SpaceObj::GetVoiceID(Speaker, VoiceID); }
 
@@ -196,12 +196,12 @@ public:
     explicit CGcsPlayerListLine(CSystemInfo* system);
 
     // False when no listed player has a ship or when the speaker is dead.
-    bool CanPlay() override;
+    bool CanPlay() const override;
     // In multiplayer the end of the line is reported only when the last player of the list has
     // a ship.
     void Play() override;
     // The line ends for all when it ends for one player.
-    bool IsDone(pub::Controller::CommCompleteMessage const* done) override;
+    bool IsDone(pub::Controller::CommCompleteMessage const* done) const override;
     CGcsCloneableLine* Clone() override;
 
     void ClearPlayerIDs() { m_PlayerIDs.clear(); }
@@ -220,11 +220,11 @@ public:
     virtual ~CGcsConversation();
     virtual void Start();
     // False cancels the conversation before it starts.
-    virtual bool IsValid() = 0;
+    virtual bool IsValid() const = 0;
     // The line that has ended is deleted and the next one plays. The conversation is finished
     // when that one cannot play. False when the message belongs to no line.
     virtual bool OnMessage(pub::Controller::CommCompleteMessage const* done);
-    virtual bool IsFinished();
+    virtual bool IsFinished() const;
 
     // Takes ownership.
     void AppendLine(CGcsLine* line) { m_Lines.emplace_back(line); }

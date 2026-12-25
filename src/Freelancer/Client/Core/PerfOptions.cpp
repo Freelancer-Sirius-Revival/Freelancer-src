@@ -199,7 +199,7 @@ namespace
     // Retail: 0x004c70b0
     void ApplyTurnSensitivity(float value)
     {
-        CShip* const ship = HUDShipOfObjRw(GetPlayerObjRW());
+        CShip const* const ship = HUDShipOfObjRw(GetPlayerObjRW());
         if (ship == nullptr)
             return;
         IBehaviorManager* const behavior = ship->GetBehaviorInterface();

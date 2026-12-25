@@ -82,7 +82,7 @@ namespace Reputation
     COMMON_API bool __cdecl IsStoryFaction(unsigned groupID);
     // Replaces the relations of the faction.
     // retail: set
-    COMMON_API void __cdecl Set(FixedString<16> const& name, Relation* const rels, unsigned count);
+    COMMON_API void __cdecl Set(FixedString<16> const& name, Relation const* const rels, unsigned count);
 
     // The previous affiliation by client id, for the changes in multiplayer that nobody has handled
     // yet. Null if there are none. The caller empties the map.

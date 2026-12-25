@@ -267,7 +267,7 @@ bool CSpaceApp::LoadCockpitCameras(const char* cockpitINIPath)
 
 // Script mode activates the script camera again when it is already active.
 // Retail: 0x00549e70
-CGameCamera* CSpaceApp::SwitchCameraMode(SpaceCameraMode mode, IObjRW* attachTarget)
+CGameCamera* CSpaceApp::SwitchCameraMode(SpaceCameraMode mode, IObjRW const* attachTarget)
 {
     // The modes in which the player flies show the crosshair.
     bool crosshair = false;
@@ -423,7 +423,7 @@ bool CSpaceApp::IsDockingCameraCurrent()
 // The player's ship is invincible during a cutscene.
 void NotifyCinematicView(bool active)
 {
-    IObjRW* const ship = GetPlayerObjRW();
+    IObjRW const* const ship = GetPlayerObjRW();
     if (ship == nullptr)
         return;
 
@@ -459,7 +459,7 @@ void CSpaceApp::BeginDockingCameraSequence(float seconds)
 }
 
 // Retail: 0x0054bb10
-void CSpaceApp::SetupScriptCamera(IObjRW* object, const Transform* transform, const char* scriptName)
+void CSpaceApp::SetupScriptCamera(IObjRW const* object, const Transform* transform, const char* scriptName)
 {
     g_SpaceApp.m_Script.Setup(scriptName, object, transform);
 
@@ -502,51 +502,51 @@ unsigned long DACOM_API CSpaceCamera::Release()
 }
 
 // Retail: 0x0040f370
-const Vector* DACOM_API CSpaceCamera::GetPosition()
+const Vector* DACOM_API CSpaceCamera::GetPosition() const
 {
     return &this->WorldXform.translation;
 }
 
 // Retail: 0x0040f380
-const Matrix* DACOM_API CSpaceCamera::GetOrientation()
+const Matrix* DACOM_API CSpaceCamera::GetOrientation() const
 {
     return &this->WorldXform.rotation;
 }
 
 // Retail: 0x0040f470
-int const* DACOM_API CSpaceCamera::GetViewport()
+int const* DACOM_API CSpaceCamera::GetViewport() const
 {
     return Viewport;
 }
 
 // Retail: 0x0040f480
-float DACOM_API CSpaceCamera::GetHalfFovXDeg()
+float DACOM_API CSpaceCamera::GetHalfFovXDeg() const
 { return HalfFovXDeg; }
 
 // Retail: 0x0040f490
-float DACOM_API CSpaceCamera::GetFovYDeg()
+float DACOM_API CSpaceCamera::GetFovYDeg() const
 { return FovYDeg; }
 
 // Retail: 0x0040f4a0
-float DACOM_API CSpaceCamera::GetZNear()
+float DACOM_API CSpaceCamera::GetZNear() const
 { return ZNear; }
 
 // Retail: 0x0040f4b0
-float DACOM_API CSpaceCamera::GetZFar()
+float DACOM_API CSpaceCamera::GetZFar() const
 { return ZFar; }
 
 // Retail: 0x0040f4c0
-float DACOM_API CSpaceCamera::GetAspect()
+float DACOM_API CSpaceCamera::GetAspect() const
 { return Aspect; }
 
 // Retail: 0x0040f4d0
-double DACOM_API CSpaceCamera::GetXScaleOverNear()
+double DACOM_API CSpaceCamera::GetXScaleOverNear() const
 {
     return (double)XScale / ZNear;
 }
 
 // Retail: 0x0040f4e0
-double DACOM_API CSpaceCamera::GetYScaleOverNear()
+double DACOM_API CSpaceCamera::GetYScaleOverNear() const
 {
     return (double)YScale / ZNear;
 }

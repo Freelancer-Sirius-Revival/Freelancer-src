@@ -495,7 +495,7 @@ void Transport::RemoveClient(DPNID player)
     m_Server->DestroyClient(player, nullptr, 0, 0);
 }
 
-unsigned long Transport::GetSendQueueBytes(DPNID player)
+unsigned long Transport::GetSendQueueBytes(DPNID player) const
 {
     DWORD messages = 0;
     DWORD bytes = 0;

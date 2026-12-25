@@ -425,7 +425,7 @@ namespace ErrorHandler
 
     // Retail: 0x0630b680
     void __cdecl LogLastError(char const* source, int line, SeverityLevel severity,
-                                 char* format, unsigned long errorCode)
+                                 char const* format, unsigned long errorCode)
     {
         char* msgBuf = nullptr;
         FormatMessageA(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM |

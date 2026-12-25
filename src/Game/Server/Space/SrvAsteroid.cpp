@@ -118,7 +118,7 @@ struct SrvAsteroidField
 };
 
 // Retail: 0x06d03480
-void SrvAsteroid_UpdateSystem(IObjDB* db)
+void SrvAsteroid_UpdateSystem(IObjDB const* db)
 {
     Universe::ISystem const* info = db->GetZoneDB();
     unsigned int systemID = info->NicknameID;
@@ -590,7 +590,7 @@ bool CSrvMedMine::Update(float dt)
 // Retail: 0x06d04fb0
 void CSrvMedMine::Added(CObject* obj)
 {
-    CObject* const root = GetRoot(obj);
+    CObject const* const root = GetRoot(obj);
     if (root == nullptr)
         return;
     if (!IsObjectClass(root, CObject::CLASS_SHIP))
@@ -612,7 +612,7 @@ void CSrvMedMine::Added(CObject* obj)
 // Retail: 0x06d05070
 void CSrvMedMine::Deleted(CObject* obj)
 {
-    CObject* const root = GetRoot(obj);
+    CObject const* const root = GetRoot(obj);
     if (root == nullptr)
         return;
     if (!IsObjectClass(root, CObject::CLASS_SHIP))

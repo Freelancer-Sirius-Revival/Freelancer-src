@@ -311,7 +311,7 @@ void __cdecl CollectOpenConnectionSystems(unsigned int systemID, std::list<unsig
 
 // Of paths with the same length the first one wins.
 // Retail: 0x06f2a2e0
-int __cdecl CopyShortestPath(std::list<std::list<unsigned int>>* paths, std::list<unsigned int>* out)
+int __cdecl CopyShortestPath(std::list<std::list<unsigned int>> const* paths, std::list<unsigned int>* out)
 {
     int bestLength = -1;
     for (std::list<unsigned int> const& path : *paths)

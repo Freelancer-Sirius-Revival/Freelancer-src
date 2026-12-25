@@ -13,7 +13,7 @@
 // Helpers local to this file.
 namespace
 {
-    CWatchable const* LootWatchable(CLoot* target)
+    CWatchable const* LootWatchable(CLoot const* target)
     {
         if (target == nullptr)
             return nullptr;
@@ -43,7 +43,7 @@ CLoot* TractorArm::GetTarget() const
 }
 
 // Retail: 0x0629ded0
-void TractorArm::SetTarget(CLoot* target)
+void TractorArm::SetTarget(CLoot const* target)
 {
     TargetWatch.Set(LootWatchable(target));
     PullOffset = Vector{0.0f, 0.0f, 0.0f};
@@ -71,7 +71,7 @@ void TractorArm::Update(float dt)
     if (State == MODE_OFF)
         return;
 
-    CLoot* target = GetTarget();
+    CLoot const* target = GetTarget();
     TractorFailureCode const code = Owner->VerifyTarget(target);
     if (code != TRACTOR_OK)
     {
@@ -133,7 +133,7 @@ Vector TractorArm::GetTipPos() const
 
     if (State == MODE_HOLDING)
     {
-        CLoot* target = GetTarget();
+        CLoot const* target = GetTarget();
         if (target != nullptr)
             return target->GetPosition();
     }

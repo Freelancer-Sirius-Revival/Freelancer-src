@@ -49,7 +49,7 @@ bool CGcsConversation::OnMessage(pub::Controller::CommCompleteMessage const* don
 }
 
 // Retail: 0x06ed6da0
-bool CGcsConversation::IsFinished()
+bool CGcsConversation::IsFinished() const
 {
     return m_Finished;
 }
@@ -61,7 +61,7 @@ CGcsEventConversation::CGcsEventConversation(CSystemInfo* system)
 }
 
 // Retail: 0x06ee8870
-bool CGcsEventConversation::IsValid()
+bool CGcsEventConversation::IsValid() const
 {
     return !m_Cancelled;
 }
@@ -272,7 +272,7 @@ void CGcsCombatConversation::AddDamagedLines(unsigned int objectA, unsigned int 
 // killer.
 void CGcsCombatConversation::AddKilledLines(unsigned int objectA, unsigned int objectB)
 {
-    CContentShipBase* const shipA = m_System->FindShip(objectA);
+    CContentShipBase const* const shipA = m_System->FindShip(objectA);
     CContentShipBase* const shipB = m_System->FindShip(objectB);
     bool brag = false;
     if (shipB == nullptr)
@@ -309,7 +309,7 @@ void CGcsCombatConversation::AddKilledLines(unsigned int objectA, unsigned int o
     else
     {
         // The leader mourns its wingman; a leader that dies screams.
-        CContentShipBase* const leader = shipB->GetFormationLeader();
+        CContentShipBase const* const leader = shipB->GetFormationLeader();
         if (leader->SpaceObjID == objectB)
             line = new CGcsLineCombatScream(m_System, objectB, 0);
         else
@@ -320,8 +320,8 @@ void CGcsCombatConversation::AddKilledLines(unsigned int objectA, unsigned int o
 
 void CGcsCombatConversation::AddInSightsLines(unsigned int objectA, unsigned int objectB)
 {
-    CContentNpcShip* const objA = m_System->FindSpaceObj(objectA);
-    CContentNpcShip* const objB = m_System->FindSpaceObj(objectB);
+    CContentNpcShip const* const objA = m_System->FindSpaceObj(objectA);
+    CContentNpcShip const* const objB = m_System->FindSpaceObj(objectB);
     CGcsLine* line = nullptr;
     if (objA == nullptr)
         line = new CGcsLineCombatInSights(m_System, objectB, 0);
@@ -466,12 +466,12 @@ void CGcsCombatConversation::AddNoEngageLines(CGcsCombatNoEngageEvent const* eve
 void CGcsCombatConversation::AddHelpLines(unsigned int objectA, unsigned int objectB)
 {
     // A is no wingman.
-    CContentNpcShip* const objA = m_System->FindSpaceObj(objectA);
+    CContentNpcShip const* const objA = m_System->FindSpaceObj(objectA);
     if (objA == nullptr || !objA->IsNpcShip())
         return;
     if (objA->IsFormationWingman())
         return;
-    CContentNpcShip* const objB = m_System->FindSpaceObj(objectB);
+    CContentNpcShip const* const objB = m_System->FindSpaceObj(objectB);
     if (objB == nullptr || !objB->IsNpcShip())
         return;
     if (RandomIndex(2) != 0)
@@ -513,7 +513,7 @@ void CGcsCombatConversation::AddFleeLines(CGcsCombatFleeEvent const* event,
     AddFormationAcks(ship);
 }
 
-void CGcsCombatConversation::AddFormationAcks(CContentShipBase* ship)
+void CGcsCombatConversation::AddFormationAcks(CContentShipBase const* ship)
 {
     // The first member is the leader.
     std::vector<CContentShipBase*> members;
@@ -528,7 +528,7 @@ void CGcsCombatConversation::AddFormationAcks(CContentShipBase* ship)
 }
 
 // Either the leader reports the enemy or its first NPC wingman asks to attack.
-bool CGcsCombatConversation::AddEnemySightedLine(CContentShipBase* ship)
+bool CGcsCombatConversation::AddEnemySightedLine(CContentShipBase const* ship)
 {
     if (RandomIndex(2) == 0)
     {
@@ -536,7 +536,7 @@ bool CGcsCombatConversation::AddEnemySightedLine(CContentShipBase* ship)
     }
     std::vector<CContentShipBase*> members;
     CollectFormationMembers(&members, ship->GetFormationID());
-    CContentShipBase* asker = nullptr;
+    CContentShipBase const* asker = nullptr;
     for (std::size_t index = 1; index < members.size() && asker == nullptr; ++index)
     {
         if (FindContentPlayerStateByShip(members[index]->SpaceObjID) == nullptr)
@@ -615,7 +615,7 @@ namespace
         if (formationID == NO_FORMATION_ID)
             return;
 
-        std::map<unsigned int, CSystemInfo>* systems = GetSystemInfos();
+        std::map<unsigned int, CSystemInfo> const* systems = GetSystemInfos();
         for (auto const& [systemID, system] : *systems)
         {
             for (CContentNpcShip* member : system.GetSpaceObjs())
@@ -643,7 +643,7 @@ CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
     m_Lines.reserve(1);
 
     // A former wingman can have no guide; it then has nothing to talk about.
-    CContentGuide* const guide = GetShipGuide(m_Ship);
+    CContentGuide const* const guide = GetShipGuide(m_Ship);
     if (guide == nullptr)
     {
         Cancel();
@@ -880,7 +880,7 @@ CGcsDockHailConversation::CGcsDockHailConversation(CGcsObjectEvent const* event)
     // A station without a reputation says nothing.
     int shipRep = 0;
     pub::SpaceObj::GetRep(m_Listener, shipRep);
-    CContentSpaceObj* const station = m_System->FindShipOrSolar(m_Speaker);
+    CContentSpaceObj const* const station = m_System->FindShipOrSolar(m_Speaker);
     if (station->ReputationHandle == nullptr)
         return;
     int stationRep = station->ReputationHandle->GetReputation();
@@ -890,7 +890,7 @@ CGcsDockHailConversation::CGcsDockHailConversation(CGcsObjectEvent const* event)
     if (!AddLine(new CGcsLineDockHail(m_System, m_Speaker, m_Listener, attitude)))
         return;
 
-    CContentNpcShip* const ship = m_System->FindSpaceObj(m_Listener);
+    CContentNpcShip const* const ship = m_System->FindSpaceObj(m_Listener);
     if (!ship->IsSpacePopShip())
         return;
 
@@ -934,14 +934,14 @@ CGcsDockHailConversation::CGcsDockHailConversation(CGcsObjectEvent const* event)
 }
 
 // Retail: 0x06ee6e20
-bool CGcsDockHailConversation::IsValid()
+bool CGcsDockHailConversation::IsValid() const
 {
     return CGcsEventConversation::IsValid() && m_System->FindShip(m_Listener) != nullptr &&
            m_System->FindShipOrSolar(m_Speaker) != nullptr;
 }
 
 // Retail: 0x06ee6e20
-bool CGcsDockConversation::IsValid()
+bool CGcsDockConversation::IsValid() const
 {
     return CGcsEventConversation::IsValid() && m_System->FindShip(m_Listener) != nullptr &&
            m_System->FindShipOrSolar(m_Speaker) != nullptr;

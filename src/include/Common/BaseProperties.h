@@ -273,7 +273,7 @@ struct COMMON_API CBaseHint  // retail: BaseHint
     virtual ~CBaseHint();
 
     virtual unsigned Serialize(unsigned char** outBuf) = 0;
-    virtual void UnSerialize(unsigned char* buf, unsigned size) = 0;
+    virtual void UnSerialize(unsigned char const* buf, unsigned size) = 0;
     virtual void CleanUp(unsigned char* buf) = 0;
 
     unsigned GetKind() const { return m_Kind; }
@@ -292,7 +292,7 @@ struct COMMON_API CCostumeHint : public CBaseHint  // retail: CostumeHint
 
     // CleanUp releases the buffer.
     unsigned Serialize(unsigned char** outBuf) override;
-    void UnSerialize(unsigned char* buf, unsigned size) override;
+    void UnSerialize(unsigned char const* buf, unsigned size) override;
     void CleanUp(unsigned char* buf) override;
 
     Costume const& GetCost() const { return m_Cost; }

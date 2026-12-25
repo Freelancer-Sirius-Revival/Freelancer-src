@@ -50,7 +50,7 @@ public:
     bool Create(CWin3D* newParent, void* data) override;
     void Draw() override;
     // Digits and backspace change the quantity.
-    bool KeyEvent(unsigned key, unsigned char* modifiers) override;
+    bool KeyEvent(unsigned key, unsigned char const* modifiers) override;
     // Adds Offset. A missing hardpoint gives the identity without Offset.
     bool GetHardpointTransform(char const* name, Transform* outXform) override;
     // WIN_MSG_HIDE deletes this object.
@@ -144,8 +144,8 @@ private:
     EquipDesc* OfferItem();
     void AcceptQuantity();
     void ClickRow(CTradeEquipListLine* line, CWinControl const* control);
-    void OnClick(CWinControl* sender);
-    void OnScroll(CWinControl* sender, int value);
+    void OnClick(CWinControl const* sender);
+    void OnScroll(CWinControl const* sender, int value);
     // The frames of a row are highlighted together.
     void HighlightRowOf(CWinControl* sender, bool highlighted);
     // Clears the selection of the list whose card this is.

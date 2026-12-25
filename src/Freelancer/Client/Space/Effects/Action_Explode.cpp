@@ -90,7 +90,7 @@ void CAction_Explode::ApplyImpulseToKind(ClientGameobjKind kind)
 // When the explosion reaches the player's ship and another object explodes.
 void CAction_Explode::FlashDamageIndicator() const
 {
-    CClientGameobj* const player = PlayerGameobj();
+    CClientGameobj const* const player = PlayerGameobj();
     if (player == nullptr)
         return;
     unsigned const playerID = player->GetID();
@@ -240,7 +240,7 @@ void CAction_Explode::Shatter()
         }
 
         // From debris_type.
-        DebrisArch* const debrisArch = PickExplosionDebrisArch(&m_Arch->DebrisTypes);
+        DebrisArch const* const debrisArch = PickExplosionDebrisArch(&m_Arch->DebrisTypes);
         if (debrisArch == nullptr)
             continue;
 
@@ -323,7 +323,7 @@ void CAction_Explode::CollectChildPieces(long instance, int maxPieces,
     if (parent == INVALID_INSTANCE_INDEX)
         return;
     CObject* const owner = static_cast<CObject*>(engine->GetInstanceUserData(inst));
-    CObject* const parentOwner = static_cast<CObject*>(engine->GetInstanceUserData(parent));
+    CObject const* const parentOwner = static_cast<CObject*>(engine->GetInstanceUserData(parent));
     engine->DestroyJoint(parent, inst);
 
     if (owner == parentOwner)
@@ -371,7 +371,7 @@ void CAction_Explode::CollectChildPieces(long instance, int maxPieces,
 void CAction_Explode::SpawnInnardsDebris()
 {
     // innards_debris_radius is optional.
-    CObject* const simple = GetEffectObject(m_Gameobj);
+    CObject const* const simple = GetEffectObject(m_Gameobj);
     Vector radiusCenter;
     float spawnRadius = simple->GetPhysicalRadiusR(radiusCenter);
     if (m_Arch->InnardsDebrisRadius > 0.0f)
@@ -401,14 +401,14 @@ void CAction_Explode::SpawnInnardsDebris()
         objectName.ID = objects[pick];
         Archetype::CRootArchetype* const objectArch =
             Archetype::GetSimple(Archetype::GetSimpleID(objectName));
-        DebrisArch* const debrisArch = PickExplosionDebrisArch(&m_Arch->DebrisTypes);
+        DebrisArch const* const debrisArch = PickExplosionDebrisArch(&m_Arch->DebrisTypes);
         if (debrisArch != nullptr)
         {
             // Debris of one object does not collide with it.
-            CClientDebrisGameobj* const debris =
+            CClientDebrisGameobj const* const debris =
                 CreateDebrisGameobjFromArch(objectArch, debrisArch, &spawnPos);
             CObject* const debrisObject = GetEffectObject(debris);
-            CObject* const source = GetEffectObject(m_Gameobj);
+            CObject const* const source = GetEffectObject(m_Gameobj);
             PhySys::SetCollisionGroup(debrisObject, PhySys::GetCollisionGroup(source));
             Archetype::HookUpInstanceTreeMaterials(debrisObject->GetIndex());
 

@@ -17,7 +17,7 @@ public:
     virtual void RemoveItemColor(DWORD_PTR data) = 0;
     virtual COLORREF GetItemColor(DWORD_PTR data) = 0;
     virtual void SetItemItalic(DWORD_PTR data, bool italic) = 0;
-    virtual bool IsItemItalic(DWORD_PTR data) = 0;
+    virtual bool IsItemItalic(DWORD_PTR data) const = 0;
     virtual void SetItemBold(DWORD_PTR data, bool bold) = 0;
-    virtual bool IsItemBold(DWORD_PTR data) = 0;
+    virtual bool IsItemBold(DWORD_PTR data) const = 0;
 };

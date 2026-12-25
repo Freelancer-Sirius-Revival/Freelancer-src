@@ -76,7 +76,7 @@ public:
     // Declared so that the class has no move members, which would be exported too.
     IDPMsgHandler& operator=(IDPMsgHandler const&) = default;
 
-    virtual void OnReceive(unsigned char* data, unsigned long size)
+    virtual void OnReceive(unsigned char const* data, unsigned long size)
     {
         (void)data;
         (void)size;
@@ -88,7 +88,7 @@ public:
     virtual void OnDisconnect()
     {
     }
-    virtual void OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* response)
+    virtual void OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE const* response)
     {
         (void)response;
     }
@@ -119,11 +119,11 @@ public:
     CDPMessage() = default;
     virtual ~CDPMessage() = default;
 
-    unsigned char* const GetData()
+    unsigned char* const GetData() const
     {
         return Data;
     }
-    const unsigned long GetSize()
+    const unsigned long GetSize() const
     {
         return Size;
     }
@@ -173,7 +173,7 @@ public:
     CDPClient();
     virtual ~CDPClient();
 
-    IDirectPlay8Client* GetClient();
+    IDirectPlay8Client* GetClient() const;
 
     void Cleanup();
     // password: the session password, null or empty for none.
@@ -184,14 +184,14 @@ public:
     void CancelEnums();
     // Also true while DirectPlay still sends the message.
     bool Send(unsigned char* data, unsigned long size);
-    void SetGUID(GUID& applicationGUID);
+    void SetGUID(GUID const& applicationGUID);
     bool EnumerateHosts();
     // The last three go to IDirectPlay8Client::EnumHosts as dwEnumCount, dwRetryInterval and
     // dwTimeOut.
     bool EnumerateHost(const wchar_t* hostAddress, unsigned long port, unsigned long enumCount,
                        unsigned long retryInterval, unsigned long timeOut);
 
-    long GetConnectResult()
+    long GetConnectResult() const
     {
         return m_ConnectResult;
     }
@@ -255,15 +255,15 @@ public:
     // Sends the queued messages in blocks. False when the connection is closed.
     bool SendMsgs();
     // Queues a copy of the data and calls SendMsgs; always true.
-    bool Send(void* data, unsigned long size);
+    bool Send(void const* data, unsigned long size);
     bool Disconnect();
     bool GetConnectionStats(_DPN_CONNECTION_INFO* info);
-    double GetLinkSaturation();
+    double GetLinkSaturation() const;
     // Takes a sample of the bytes waiting here and in DirectPlay, at most once a second. The link
     // saturation is the mean of the last three samples times 0.0005.
     void UpdateQueueHistory();
-    unsigned int GetSendQSize();
-    unsigned int GetSendQBytes();
+    unsigned int GetSendQSize() const;
+    unsigned int GetSendQBytes() const;
     // Decomp-only. Writes the remote IP address without the port, or an empty text. capacity in
     // characters.
     void GetAddress(wchar_t* address, unsigned int capacity);
@@ -292,24 +292,24 @@ public:
     // A derived server returns its own CDPClientProxy class.
     virtual CDPClientProxy* CreateClientProxy();
 
-    void SetGUID(GUID& guid);
+    void SetGUID(GUID const& guid);
     void SetSessionName(const wchar_t* name);
     void SetMaxPlayers(int maxPlayers);
     void SetPassword(const wchar_t* password);
     // Copies the answer to host queries, at most 0x400 bytes. Null data removes it.
-    bool SetEnumResponse(void* data, unsigned long size);
+    bool SetEnumResponse(void const* data, unsigned long size);
 
     bool BeginHosting(unsigned int port);
     void StopHosting();
 
     bool SendTo(CDPClientProxy* proxy, void* data, unsigned long size);
     void DisconnectClient(unsigned long playerID);
-    bool GetConnectionStats(CDPClientProxy* proxy, _DPN_CONNECTION_INFO* info);
+    bool GetConnectionStats(CDPClientProxy const* proxy, _DPN_CONNECTION_INFO* info);
     bool GetConnectionStats(_DPN_CONNECTION_INFO* info);
-    unsigned int GetSendQSize(CDPClientProxy* proxy);
-    unsigned int GetSendQBytes(CDPClientProxy* proxy);
+    unsigned int GetSendQSize(CDPClientProxy const* proxy) const;
+    unsigned int GetSendQBytes(CDPClientProxy const* proxy) const;
     // Decomp-only. See CDPClientProxy::GetAddress.
-    void GetClientAddress(CDPClientProxy* proxy, wchar_t* address, unsigned int capacity);
+    void GetClientAddress(CDPClientProxy const* proxy, wchar_t* address, unsigned int capacity);
     // Appends one port for each host address; 0 when it has none.
     void GetPort(std::vector<unsigned long>& ports);
 
@@ -356,25 +356,25 @@ private:
 class DALIB_NET_API CGunWrapper : public Gun2::IGUNQueueRead
 {
 public:
-    CGunWrapper(const char* dllPath, GUID& guid, const char* serverName, unsigned long port,
-                wchar_t* cdKey);
-    virtual long __stdcall Read(Gun2::GUNQueueMessage* message) override;
+    CGunWrapper(const char* dllPath, GUID const& guid, const char* serverName, unsigned long port,
+                wchar_t const* cdKey);
+    virtual long __stdcall Read(Gun2::GUNQueueMessage const* message) override;
     virtual ~CGunWrapper();
 
-    IGunConnection::ConnectStatus GetStatus();
+    IGunConnection::ConnectStatus GetStatus() const;
     // Gets the host and browser interfaces once connected; connects again after a failure.
     void Update();
     static void Shutdown();
 
-    IGunConnection* GetConnection()
+    IGunConnection* GetConnection() const
     {
         return m_Connection;
     }
-    IGunHost* GetHost()
+    IGunHost* GetHost() const
     {
         return m_Host;
     }
-    IGunBrowser* GetBrowser()
+    IGunBrowser* GetBrowser() const
     {
         return m_Browser;
     }

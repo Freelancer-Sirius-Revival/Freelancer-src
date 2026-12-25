@@ -68,7 +68,7 @@ COMMON_API int __cdecl RemoveGoodItem(unsigned int goodID, int count, CGoodDescL
 
 // The last entry of the good, or null. outNode can be null.
 // retail: find_good_item
-COMMON_API GoodDesc* __cdecl FindGoodItem(CGoodDescList* list, unsigned int goodID,
+COMMON_API GoodDesc* __cdecl FindGoodItem(CGoodDescList const* list, unsigned int goodID,
                                             MetaNode<GoodDesc>** outNode);
 
 // The two sides of a trade, sent over the network. The Unused members are sent, but nothing reads

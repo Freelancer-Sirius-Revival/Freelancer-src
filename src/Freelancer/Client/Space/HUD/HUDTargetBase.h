@@ -120,7 +120,7 @@ CShip* HUDShipOfObjRw(IObjRW* objRw);
 
 // White, purple for a player who asks for a trade, pink for a member of the player's group, red
 // for a hostile and green for a friendly object.
-ColorRGBA8 HUDReputationColor(IObjRW* player, IObjRW* other);
+ColorRGBA8 HUDReputationColor(IObjRW const* player, IObjRW const* other);
 
 HUDReputationBandValue HUDReputationBand(float attitude);
 
@@ -178,7 +178,7 @@ public:
     CHUDTargetBase();
     ~CHUDTargetBase() override;
 
-    virtual void SetViewObject(IObjRW* target);
+    virtual void SetViewObject(IObjRW const* target);
     // Called for a click on m_ToggleButton.
     virtual void ToggleExpanded();
     // true hides the controls of the open panel, false shows them.

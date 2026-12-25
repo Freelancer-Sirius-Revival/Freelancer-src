@@ -298,7 +298,7 @@ void CFontStringChild::SetShadow(bool value)
 
 // A left trim moves the text to the left inside its box.
 // Retail: 0x00412e50
-void CFontStringChild::Paint(void* origin, float trimLeft, float trimRight)
+void CFontStringChild::Paint(void const* origin, float trimLeft, float trimRight)
 {
     FontStringDrawOrigin const* const org = static_cast<FontStringDrawOrigin const*>(origin);
 
@@ -336,7 +336,7 @@ void CFontStringChild::Paint(void* origin, float trimLeft, float trimRight)
     }
 
     ScreenQuadSetMaterialKey(FontAtlasMaterialKey());
-    FontAtlasPage* row = EnsurePages(true);
+    FontAtlasPage const* row = EnsurePages(true);
     if (row == nullptr)
         return;
 
@@ -344,7 +344,7 @@ void CFontStringChild::Paint(void* origin, float trimLeft, float trimRight)
     float const clipRightF = (float)clipRight;
     for (; row != nullptr; row = row->NextY)
     {
-        for (FontAtlasPage* col = row; col != nullptr; col = col->NextX)
+        for (FontAtlasPage const* col = row; col != nullptr; col = col->NextX)
         {
             float const x0 = col->SrcX + originX - HALF_PIXEL_OFFSET;
             float const y0 = col->SrcY + originY - HALF_PIXEL_OFFSET;
@@ -710,7 +710,7 @@ void NumberFaceCreateGlyph(NumberFace* face)
     }
 }
 
-void NumberFaceBuildTable(NumberFace* face, FontAtlasPage* page)
+void NumberFaceBuildTable(NumberFace* face, FontAtlasPage const* page)
 {
     face->FontKey->GetCharWidths(NUMBER_GLYPH_TEXT, NUMBER_GLYPH_COUNT, face->Advance);
 
@@ -748,7 +748,7 @@ void NumberFace::Rebuild()
         return;
     }
     LayoutGen = g_FontLayoutGeneration;
-    FontAtlasPage* const page = currentGlyph->EnsurePages(false);
+    FontAtlasPage const* const page = currentGlyph->EnsurePages(false);
     if (page == nullptr)
     {
         return;
@@ -963,7 +963,7 @@ void CNumberStringChild::Printf(char const* format, ...)
 
 // Only whole glyphs are drawn.
 // Retail: 0x004137a0
-void CNumberStringChild::Paint(void* origin, float, float)
+void CNumberStringChild::Paint(void const* origin, float, float)
 {
     if (m_Glyphs.empty())
     {
@@ -975,7 +975,7 @@ void CNumberStringChild::Paint(void* origin, float, float)
         return;
     }
     NumberFace* const face = m_FaceCache;
-    FontAtlasPage* const page = glyph->EnsurePages(false);
+    FontAtlasPage const* const page = glyph->EnsurePages(false);
     if (page == nullptr)
     {
         return;

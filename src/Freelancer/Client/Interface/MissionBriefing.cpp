@@ -32,7 +32,7 @@ namespace
 
     struct CMissionBriefing : public IEnvironment  // retail: MissionBriefing
     {
-        EnvironmentType GetEnvironmentType() override;
+        EnvironmentType GetEnvironmentType() const override;
         void PreInit() override;
         void Shutdown() override;
         void Resize(int width, int height) override;
@@ -71,7 +71,7 @@ namespace
     }
 
     // Retail: 0x0043d2e0
-    EnvironmentType CMissionBriefing::GetEnvironmentType()
+    EnvironmentType CMissionBriefing::GetEnvironmentType() const
     {
         return ENVIRONMENT_MISSION_BRIEFING;
     }

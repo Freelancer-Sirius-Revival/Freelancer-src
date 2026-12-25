@@ -807,7 +807,7 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x06243000
-    int DACOM_API CFXAnimatedSingle::GetKeyCount()
+    int DACOM_API CFXAnimatedSingle::GetKeyCount() const
     {
         if (m_Track == nullptr)
             return 0;
@@ -952,7 +952,7 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x06243260
-    Genresult DACOM_API CFXAnimatedSingle::ComputeSlopes(unsigned long mode)
+    Genresult DACOM_API CFXAnimatedSingle::ComputeSlopes(unsigned long mode) const
     {
         if (m_Track == nullptr)
             return GR_GENERIC;
@@ -1168,7 +1168,7 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x06243830
-    Genresult DACOM_API CFXAnimatedTransform::GetChild(unsigned long index, IDAComponent** out)
+    Genresult DACOM_API CFXAnimatedTransform::GetChild(unsigned long index, IDAComponent** out) const
     {
         *out = m_Children[index].Pointer;
         (*out)->AddRef();

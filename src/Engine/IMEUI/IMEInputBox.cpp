@@ -90,18 +90,18 @@ void IMEInputBox::UpdateAppearance()
 {
     if (HasFocus())
     {
-        IMEFocus* focus = IMEFocus::GetSingleton();
+        IMEFocus const* focus = IMEFocus::GetSingleton();
         if (focus) IMEUI_SetAppearance(focus->GetDefaultAppearance());
         IMEUI_SetFontAppearance(m_Font, 0, GetRect());
     }
 }
 
-HFONT IMEInputBox::GetHFont()
+HFONT IMEInputBox::GetHFont() const
 {
     return m_Font ? m_Font->GetHFont() : NULL;
 }
 
-const LOGFONTA* IMEInputBox::GetFont()
+const LOGFONTA* IMEInputBox::GetFont() const
 {
     return m_Font ? m_Font->GetLogFont() : NULL;
 }
@@ -111,7 +111,7 @@ bool IMEInputBox::IsIMEOn() const
     return HasFocus() && IMEUI_GetState() == IME_STATE_ON;
 }
 
-void IMEInputBox::SetFont(LOGFONTA* font)
+void IMEInputBox::SetFont(LOGFONTA const* font)
 {
     if (m_Font) m_Font->SetLogFont(font);
     UpdateAppearance();

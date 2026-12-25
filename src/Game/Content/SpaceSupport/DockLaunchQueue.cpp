@@ -105,18 +105,18 @@ namespace
         params->Directives.emplace_front(delay);
     }
 
-    CContentNpcShip* CreateLaunchedShip(ContentNpcShipParams* params)
+    CContentNpcShip* CreateLaunchedShip(ContentNpcShipParams const* params)
     {
         CContentNpcShip* ship = new CContentNpcShip(params);
         params->System->AddSpaceObj(ship);
         unsigned int const controller = 0;
-        CContentNpcShip* message = ship;
+        CContentNpcShip const* message = ship;
         pub::Controller::_SendMessage(controller, pub::Controller::Message::NPC_SHIP_CREATED, &message);
         return ship;
     }
 
     // The ship keeps the terminal until it has left it. *info gets the terminal.
-    void StartLaunch(CContentNpcShip* ship, CSystemInfo* system, unsigned int dockTargetID,
+    void StartLaunch(CContentNpcShip const* ship, CSystemInfo* system, unsigned int dockTargetID,
                      unsigned int targetType, int dockIndex, pub::SpaceObj::TerminalInfo* info)
     {
         unsigned int shipID = ship->SpaceObjID;

@@ -86,7 +86,7 @@ private:
     // The steps of HandleHostData. RegisterEntry returns the HR of HostDataRes.
     bool ReadHostDataLists(const XMLMessage& document, int data, HostDataLists* lists, const char** why) const;
     bool MergeHostData(const HostDataLists& lists, std::vector<HostProperty>* properties, bool* exists, const char** why) const;
-    void ChangeEntry(ClientConnection& connection, HostEntry& entry, const std::vector<HostProperty>& properties);
+    void ChangeEntry(ClientConnection const& connection, HostEntry& entry, const std::vector<HostProperty>& properties);
     HRESULT RegisterEntry(ClientConnection& connection, const std::vector<HostProperty>& properties);
     bool ReadSessionItem(const XMLMessage& document, int list, bool* found, std::vector<HostProperty>* properties, const char** why) const;
     void AppendRow(std::string* out, const HostEntry& entry) const;

@@ -44,10 +44,10 @@ public:
     virtual Vector GetVelocity() const;  // retail: get_velocity
 
     Archetype::CAsteroidArchetype const* Asteroidarch() const;  // retail: asteroidarch
-    unsigned long GetAsteroidID();  // retail: get_asteroid_id
-    bool IsMine();  // retail: is_mine
-    bool IsInstantKill();  // retail: is_instant_kill
-    CmnAsteroid::AsteroidField const* GetOwnerField();  // retail: get_owner_field
+    unsigned long GetAsteroidID() const;  // retail: get_asteroid_id
+    bool IsMine() const;  // retail: is_mine
+    bool IsInstantKill() const;  // retail: is_instant_kill
+    CmnAsteroid::AsteroidField const* GetOwnerField() const;  // retail: get_owner_field
     void SetSystem(unsigned int systemID);    // retail: set_system
 
 private:

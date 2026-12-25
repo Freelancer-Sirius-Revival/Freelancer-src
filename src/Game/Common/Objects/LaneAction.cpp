@@ -77,7 +77,7 @@ IObjRW* CLaneAction::TradelaneObj() const
 // The first two rings give the direction.
 // Retail: 0x062c1220
 CLaneAction::CLaneAction(IObjInspect const* entranceRing, IObjInspect const* secondRing,
-                         IObjRW* traveller, bool midLane)
+                         IObjRW const* traveller, bool midLane)
 {
     m_EntryPathPos = Vector{ 0.0f, 0.0f, 0.0f };
     memset(&m_EntryOrient, 0, sizeof(m_EntryOrient));
@@ -222,7 +222,7 @@ void CLaneAction::InitializeApproach(bool midLane)
         m_SpeedFraction = (float)approachFraction;
     }
 
-    IObjRW* const traveller = TradelaneObj();
+    IObjRW const* const traveller = TradelaneObj();
 
     CObject* const travellerObj = const_cast<CObject*>(traveller->Cobject());
     travellerObj->EnableCollisionsR(false);
@@ -323,12 +323,12 @@ void CLaneAction::AdvanceRingLeg(float& progress)
         return;
 
     unsigned nextRingID = 0;
-    IObjRW* const reachedRing = WatchedObject(m_LegEndRing);
+    IObjRW const* const reachedRing = WatchedObject(m_LegEndRing);
     if (reachedRing != nullptr)
         reachedRing->TraverseRings(nextRingID, m_Forward);
     m_LegStartXform = m_LegEndXform;
 
-    IObjRW* const nextRing = nextRingID != 0 ? objDB->FindByID(&nextRingID) : nullptr;
+    IObjRW const* const nextRing = nextRingID != 0 ? objDB->FindByID(&nextRingID) : nullptr;
     if (nextRing != nullptr)
     {
         SetLegEnd(nextRing);
@@ -395,7 +395,7 @@ void CLaneAction::ApplyFollowerLateralOffset(IObjRW*& outFormationLeader)
     m_LanePose.translation += rotated;
 }
 
-bool CLaneAction::ShouldExitAfterLeader(Transform const& snapshot, IObjRW* formationLeader) const
+bool CLaneAction::ShouldExitAfterLeader(Transform const& snapshot, IObjRW const* formationLeader) const
 {
     // In multiplayer the ship follows its leader out of the lane, once the leader is less than 500
     // m ahead along the heading.

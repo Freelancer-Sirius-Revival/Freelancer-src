@@ -10,7 +10,7 @@
 
 struct CRearViewCamera : CHUDCamera
 {
-    char const* GetName() override;
+    char const* GetName() const override;
     void Deactivate() override;
     void Update(float deltaSeconds) override;
     void DrawScene(unsigned layerFlags, unsigned unused) override;

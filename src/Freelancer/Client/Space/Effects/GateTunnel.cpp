@@ -72,7 +72,7 @@ namespace
     }
 
     // Three values from 0 to 255.
-    Vector ReadByteColor(INIReader& reader)
+    Vector ReadByteColor(INIReader const& reader)
     {
         return Vector{(float)reader.GetValueInt(0), (float)reader.GetValueInt(1),
                       (float)reader.GetValueInt(2)} * INV255;
@@ -538,7 +538,7 @@ void CGateTunnel::BuildFrame(Transform* out, float t) const
 
 // t0 and t1 are relative to the ship.
 // Retail: 0x004ffe50
-void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int layerIndex)
+void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer const* layer, int layerIndex)
 {
     if (layerIndex == 0)
         Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
@@ -748,7 +748,7 @@ void CGateTunnel::ReadLayerSection(INIReader& reader)
             layer->VScale = reader.GetValueFloat(0);
         else if (reader.IsValue("texture"))
         {
-            TexShape* const shape = g_EffectShapeDB.Find(reader.GetValueString());
+            TexShape const* const shape = g_EffectShapeDB.Find(reader.GetValueString());
             if (shape != nullptr)
                 layer->Texture.SetTexture(shape->Texture);
             else

@@ -51,7 +51,7 @@ namespace
 
     bool ChatGroupIsEmpty()
     {
-        CNNGroupControl* const group = g_ChatGroupControl;
+        CNNGroupControl const* const group = g_ChatGroupControl;
         return group == nullptr || group->GetGroupMembers().empty();
     }
 
@@ -465,7 +465,7 @@ void CChatTextInputDisplay::PrevTarget()
 void CChatTextInputDisplay::Update()
 {
     // A target that has left the table is replaced by the system channel.
-    ChatChannelTable* const current = m_Table;
+    ChatChannelTable const* const current = m_Table;
     if (current != nullptr && m_TableGeneration != current->Generation)
     {
         if (current->Names.find(m_Target.ID) == current->Names.end())

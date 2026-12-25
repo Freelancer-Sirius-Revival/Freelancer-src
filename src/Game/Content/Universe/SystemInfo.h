@@ -121,11 +121,11 @@ public:
     // Clears *out first.
     void FindPlayersNear(Vector const& point, float radius, std::vector<CContentPlayerState*>* out);
     // coneAngle is the full angle in degrees.
-    bool IsSeenByPlayerShip(Vector const& point, float maxDistance, float coneAngle);
+    bool IsSeenByPlayerShip(Vector const& point, float maxDistance, float coneAngle) const;
     // True near the ring where a player who travels in a trade lane will leave it.
-    bool IsNearPlayerTradeLaneEndRing(Vector const& point, float radius);
+    bool IsNearPlayerTradeLaneEndRing(Vector const& point, float radius) const;
     // True near the part of a trade lane that a player travels.
-    bool IsNearPlayerTradeLaneSegment(Vector const& point, float radius);
+    bool IsNearPlayerTradeLaneSegment(Vector const& point, float radius) const;
     // With a dock target the ship waits in the launch queue. *outShip can then be null or
     // another ship, and the result is not 0 while ships wait. outShip is optional.
     int CreateNpcShip(ContentNpcShipParams const* params, unsigned int dockTarget,
@@ -141,7 +141,7 @@ public:
     void SetNpcShipsCommEnabled(bool enabled);
     // Seconds of lifetime used per second; negative to give the ship its whole lifetime back.
 
-    double GetNpcShipLifeRate(CContentNpcShip* ship);
+    double GetNpcShipLifeRate(CContentNpcShip const* ship);
     void DestroyFlaggedObjectsAwayFromPlayers();
     // Destroys the NPC ships whose lifetime is over.
     void UpdateNpcShipLives(float deltaTime);
@@ -180,7 +180,7 @@ public:
     // A player enters the lane at ring entryIndex. By chance, at most every 180 s, NPCs hostile
     // to the owner of a ring ahead stop the lane there and attack. No attack in the destination
     // system of the player's mission, near another player or in a lane with a destroyed ring.
-    void SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int direction, int entryIndex,
+    void SpawnTradeLaneAttack(CContentPlayerShip const* playerShip, int direction, int entryIndex,
                               TradeLane* lane);
     // The ring must be known.
     void AddTradeLaneShip(unsigned int ringID, int direction, unsigned int shipID);
@@ -196,7 +196,7 @@ public:
     // Player stands for the ship of the player on the mission controllerID; in single player,
     // without such a player, for the ship of the first one. 0 when there is no object of this
     // name.
-    unsigned int FindObjectIDByName(FixedString<0x30> const& name, unsigned int controllerID);
+    unsigned int FindObjectIDByName(FixedString<0x30> const& name, unsigned int controllerID) const;
 
     // The objects within range of position where ships of classIDs can dock, except excludeID
     // and gates locked for NPCs. An object that is no jump object must have a base of the
@@ -219,18 +219,18 @@ public:
                                     unsigned int typeMask);
     // 1 when secondRing follows firstRing in its lane, else -1; 0 when an id is 0. firstRing
     // must be known.
-    int GetTradeLaneRingOrder(unsigned int firstRing, unsigned int secondRing);
+    int GetTradeLaneRingOrder(unsigned int firstRing, unsigned int secondRing) const;
     // The distance to the nearest ship that travels the lane in direction, negative when
     // position is behind it. False when there is none. The ring must be known.
     bool GetLaneShipDistance(int direction, unsigned int ringID,
                              Vector const& position, float* outDistance);
     // Seconds since a ship last left the lane in direction, -1 when none has. The ring must be
     // known.
-    double GetTimeSinceLaneLeave(int direction, unsigned int ringID);
+    double GetTimeSinceLaneLeave(int direction, unsigned int ringID) const;
 };
 
 int __cdecl SendSpaceComm(unsigned int senderID, unsigned int targetID,
-                          unsigned int* textIDs, int textCount, unsigned int voiceID,
+                          unsigned int const* textIDs, int textCount, unsigned int voiceID,
                           unsigned int captionIDs, Costume const* commCostume, unsigned int permutationIDs,
                           float duration, bool interrupt);
 

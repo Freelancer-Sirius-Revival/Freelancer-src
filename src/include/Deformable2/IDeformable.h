@@ -67,9 +67,9 @@ struct IDeformable : IDAComponent
 {
     // Writes the number of the loaded LODs and their fractions to parts. sinkContext is used for
     // each Play without one.
-    virtual Genresult DACOM_API Create(void** outInstance, DeformPartTable* parts, void* forwardSink,
+    virtual Genresult DACOM_API Create(void** outInstance, DeformPartTable const* parts, void* forwardSink,
                                        void* sinkContext, void* unused) = 0;
-    virtual Genresult DACOM_API CreateAlias(void** outInstance, DeformPartTable* parts,
+    virtual Genresult DACOM_API CreateAlias(void** outInstance, DeformPartTable const* parts,
                                             void* forwardSink, void* sinkContext,
                                             void* unused) = 0;
     virtual Genresult DACOM_API Destroy(void* instance) = 0;
@@ -90,7 +90,7 @@ struct IDeformable : IDAComponent
                                           float blendDuration) = 0;
     virtual Genresult DACOM_API StopAim(void* instance, void* node) = 0;
     // lodIDs has one number for each part. After a change all parts are skinned again.
-    virtual Genresult DACOM_API SetLOD(void* instance, float dt, int* lodIDs) = 0;
+    virtual Genresult DACOM_API SetLOD(void* instance, float dt, int const* lodIDs) = 0;
     virtual Genresult DACOM_API Draw(void* instance, ICamera* camera, void* lodIDs, void* renderArg,
                                        int* outLOD, unsigned int flags) = 0;
     virtual Genresult DACOM_API GetFirstBone(void* instance, int* out) = 0;

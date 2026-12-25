@@ -35,10 +35,10 @@ struct IObjDB
     // Null if there is no such object.
     virtual IObjRW* __thiscall FindByID(unsigned const* objectID) = 0;
 
-    virtual Universe::ISystem* __thiscall GetZoneDB() = 0;
+    virtual Universe::ISystem* __thiscall GetZoneDB() const = 0;
 
     // The spatial partition of the solars. Null for other types.
-    virtual ISpatialPartition* __thiscall GetBucket(unsigned typeMask)
+    virtual ISpatialPartition* __thiscall GetBucket(unsigned typeMask) const
     {
         (void)typeMask;
         return nullptr;

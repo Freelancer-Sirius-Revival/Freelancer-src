@@ -45,7 +45,7 @@ bool SustainedThresholdTimer::Update(float deltaTime, float level)
 
 void DamageTimers::ReadMaxHealth()
 {
-    IObjRW* const object = m_Owner->OwnerObject();
+    IObjRW const* const object = m_Owner->OwnerObject();
 
     float hitPts = 0.0f;
     float maxHitPts = 0.0f;

@@ -107,7 +107,7 @@ public:
     {
         if (!IsValidHandle(handle))
             return false;
-        CFVMeshPart* part = static_cast<CFVMeshPart*>(handle);
+        CFVMeshPart const* part = static_cast<CFVMeshPart*>(handle);
         if (part->GetData() == nullptr)
             return false;
         if (!QueryGeometryCanWrite(query, flags, outCount))

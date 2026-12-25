@@ -110,8 +110,8 @@ public:
     bool DACOM_API Draw(ICamera* camera, InstanceIndex inst, unsigned long flags, const Transform* xform,
                         IMaterial* override) override;
     bool DACOM_API Prepare(VBListing* listing, IBScratch* scratch) override;
-    VmeshRef* DACOM_API GetRef() override;
-    VmeshDataHeader* DACOM_API GetHeader() override;
+    VmeshRef* DACOM_API GetRef() const override;
+    VmeshDataHeader* DACOM_API GetHeader() const override;
 
     int Claim(IFileSystem* file);
     int HookUp();

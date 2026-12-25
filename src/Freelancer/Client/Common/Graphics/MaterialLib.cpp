@@ -302,7 +302,7 @@ namespace Archetype
     }
 
     // Retail: 0x0041afd0
-    int ForceRealizeMaterialEntry(CliMaterialEntry* entry)
+    int ForceRealizeMaterialEntry(CliMaterialEntry const* entry)
     {
         if (entry == nullptr)
             return NO_ENTRY;

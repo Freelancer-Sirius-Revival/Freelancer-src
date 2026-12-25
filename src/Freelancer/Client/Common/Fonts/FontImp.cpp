@@ -324,13 +324,13 @@ char const* CFontImp::GetID()
 }
 
 // Retail: 0x00416560
-char const* CFontImp::GetName()
+char const* CFontImp::GetName() const
 {
     return m_Name.Data;
 }
 
 // Retail: 0x00416ad0
-float CFontImp::GetFixedHeight()
+float CFontImp::GetFixedHeight() const
 {
     return m_FixedHeight;
 }
@@ -375,7 +375,7 @@ int CFontImp::GetLineHeight()
 }
 
 // Retail: 0x00416ae0
-int CFontImp::GetInitLineHeight()
+int CFontImp::GetInitLineHeight() const
 {
     return m_InitLineHeight;
 }

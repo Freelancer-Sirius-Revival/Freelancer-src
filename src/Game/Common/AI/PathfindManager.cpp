@@ -136,7 +136,7 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
 }
 
 // Retail: 0x062db7c0
-void PathfindManager::SetObjectDB(IObjDB* objectDB)
+void PathfindManager::SetObjectDB(IObjDB const* objectDB)
 {
     if (objectDB == nullptr)
     {
@@ -312,7 +312,7 @@ bool PathfindManager::SelectAvoidancePoint(Vector* outPoint, float* outScale, Av
         return false;
     }
 
-    IObjRW* const ship = m_Owner->OwnerObject();
+    IObjRW const* const ship = m_Owner->OwnerObject();
     Vector exitDirection;
     if (GetUserZoneApproachDirection(&exitDirection))
     {
@@ -327,7 +327,7 @@ bool PathfindManager::SelectAvoidancePoint(Vector* outPoint, float* outScale, Av
 
     if (m_Reaction.State != REACTION_IDLE)
     {
-        IObjRW* const self = m_Owner->OwnerObject();
+        IObjRW const* const self = m_Owner->OwnerObject();
         Transform const& xform = self->GetTransform();
         double const reachX = (double)m_Reaction.Heading.x * AVOID_POINT_REACH;
         double const reachY = (double)m_Reaction.Heading.y * AVOID_POINT_REACH;
@@ -497,7 +497,7 @@ bool PathfindManager::UserZoneContainsPoint(Vector const* probePoint)
         if (objectDB == nullptr)
             return false;
 
-        IObjRW* const found = objectDB->FindByID(&m_Zone.TargetKey);
+        IObjRW const* const found = objectDB->FindByID(&m_Zone.TargetKey);
         if (found == nullptr)
             return false;
 
@@ -541,7 +541,7 @@ bool PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
         if (objectDB == nullptr)
             return false;
 
-        IObjRW* const found = objectDB->FindByID(&m_Zone.TargetKey);
+        IObjRW const* const found = objectDB->FindByID(&m_Zone.TargetKey);
         if (found == nullptr)
             return false;
 
@@ -642,9 +642,9 @@ namespace
                                             OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_WEAPONS_PLATFORM |
                                             OBJ_DESTROYABLE_DEPOT | OBJ_NON_TARGETABLE | OBJ_MISSION_SATELLITE;
 
-    Transform const* ResolveShipTransform(IBehaviorManager* owner)
+    Transform const* ResolveShipTransform(IBehaviorManager const* owner)
     {
-        IObjRW* const providerBase = owner->OwnerObject();
+        IObjRW const* const providerBase = owner->OwnerObject();
         return &providerBase->GetTransform();
     }
 
@@ -769,7 +769,7 @@ namespace
 
     // A ball, or a capsule along the longest side of the box of the object.
     // Retail: 0x062dbbe0
-    Capsule CapsuleAround(IObjRW* object)
+    Capsule CapsuleAround(IObjRW const* object)
     {
         Capsule capsule;
         Transform const& objectXform = object->GetTransform();
@@ -879,7 +879,7 @@ namespace
     }
 
     // A planet also blocks the way through its atmosphere.
-    bool ObstaclePathBlocked(IObjRW* obstacle, bool celestial, Vector const& ship, Vector const& target)
+    bool ObstaclePathBlocked(IObjRW const* obstacle, bool celestial, Vector const& ship, Vector const& target)
     {
         if (celestial)
         {
@@ -895,7 +895,8 @@ namespace
             return RaySphereIntersect(ship, direction, center, sphereRadius, nullptr);
         }
 
-        CObject* const exclude = ObjectCast<CSimple>(const_cast<CObject*>(obstacle->Cobject()), CObject::CLASS_SIMPLE);
+        CObject const* const exclude =
+            ObjectCast<CSimple>(const_cast<CObject*>(obstacle->Cobject()), CObject::CLASS_SIMPLE);
         PhySys::RayHit hit[1];
         return PhySys::FindRayIntersect(exclude, ship, target, hit, 1) != 0;
     }
@@ -962,7 +963,7 @@ IObjRW* PathfindManager::FindDeflectionObstacle(Vector const& ship, Vector const
 }
 
 // The ship flies straight to a distant target. For a near one it first turns away from the body.
-bool PathfindManager::TryCelestialEscape(IObjRW* obstacle, Capsule const& capsule,
+bool PathfindManager::TryCelestialEscape(IObjRW const* obstacle, Capsule const& capsule,
                                          Vector const& ship, bool lookahead, Vector& destination)
 {
     Vector const& position = obstacle->GetPosition();
@@ -1026,7 +1027,7 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
     m_CachedObstacleID = 0;
     m_HasCachedObstacle = false;
 
-    IBehaviorManager* const owner = m_Owner;
+    IBehaviorManager const* const owner = m_Owner;
     Vector workingTarget = owner->GetPathfind()->CachedTargetPosition;
     m_TargetPosition = workingTarget;
 
@@ -1063,7 +1064,7 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
         return OBSTACLE_PHASE_NO_OBSTACLE;
 
     Capsule capsule;
-    IObjRW* const obstacle = FindDeflectionObstacle(shipXform->translation, workingTarget, useLookahead, capsule);
+    IObjRW const* const obstacle = FindDeflectionObstacle(shipXform->translation, workingTarget, useLookahead, capsule);
     if (obstacle == nullptr)
         return OBSTACLE_PHASE_NO_OBSTACLE;
 

@@ -202,7 +202,7 @@ int ShipViewEquipmentHPClass(unsigned archID, Archetype::CEquipmentArchetype con
 {
     *outWeapon = nullptr;
     *outShield = nullptr;
-    Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(archID);
+    Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(archID);
     if (equip == nullptr)
         return 0;
     int const hpType = (int)equip->GetHPType();
@@ -725,7 +725,7 @@ void CShipViewControl::LoadEquipment(EquipDescList const* list)
     m_Visuals->Populate(m_Instance);
 
     // Only items on a hardpoint of the ship are shown.
-    CHardpointSummary* const summary = m_Visuals->GetSummary();
+    CHardpointSummary const* const summary = m_Visuals->GetSummary();
     std::list<EquipDesc>::iterator it = m_Equipment.begin();
     while (it != m_Equipment.end())
     {
@@ -892,7 +892,7 @@ bool CShipViewControl::LoadShip(IDString const* newShipID, bool fixedDistance, b
 {
     LoadEquipment(nullptr);
     m_ShipID.ID = newShipID->ID;
-    Archetype::CShipArchetype* const ship = Archetype::GetShip(m_ShipID.ID);
+    Archetype::CShipArchetype const* const ship = Archetype::GetShip(m_ShipID.ID);
 
     // Keeps the material libraries loaded until the mesh has them.
     Archetype::CliMaterialEntry* entries[4];

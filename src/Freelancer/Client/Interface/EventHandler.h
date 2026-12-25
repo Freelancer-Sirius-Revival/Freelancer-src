@@ -257,7 +257,7 @@ bool HUDDispatchCommand(unsigned msgID, HUDDispatchMode mode);
 void HUDPushInputFocus(CEventHandler* handler);
 
 // Gives the focus back to the previous handler. handler need not have the focus.
-void HUDPopInputFocus(CEventHandler* handler);
+void HUDPopInputFocus(CEventHandler const* handler);
 
 // Null when all handlers get the commands.
 CEventHandler* HUDGetInputFocus();

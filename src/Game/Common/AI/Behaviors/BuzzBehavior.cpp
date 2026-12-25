@@ -214,7 +214,7 @@ int CBuzzBehavior::OnEvaluateReadiness(float elapsedTime)
     {
         if (!m_SysMgr->FormationLeaders.MustHoldFormation())
         {
-            IObjRW* const target = m_SysMgr->Targeting.GetTarget();
+            IObjRW const* const target = m_SysMgr->Targeting.GetTarget();
             if (target != nullptr && (GetObjectTypeOrZero(target) & s_BuzzTargetTypes) != 0)
                 mode = BEHAVIOR_READINESS_WEIGHTED;
         }
@@ -228,7 +228,7 @@ void CBuzzBehavior::AcquireLockEffects()
 {
     SystemManager* const sys = m_SysMgr;
 
-    IObjRW* const target = sys->Targeting.GetTarget();
+    IObjRW const* const target = sys->Targeting.GetTarget();
 
     m_Face.PublishTargetID(target->GetID());
     m_Face.SetTurnThrottle(m_HeadTowardTurnThrottle);
@@ -302,7 +302,7 @@ void CBuzzBehavior::NotifyFormationLeader(bool breakApart, float breakTime, bool
 // Retail: 0x062c62a0
 int CBuzzBehavior::OnUpdate()
 {
-    IObjRW* const handle = m_SysMgr->Targeting.GetTarget();
+    IObjRW const* const handle = m_SysMgr->Targeting.GetTarget();
 
     AITarget target;
     target.Init(m_OwnerContext, handle);
@@ -326,7 +326,7 @@ int CBuzzBehavior::OnUpdate()
 }
 
 // Flies in the direction of the target, with the afterburner once the ship is aligned.
-int CBuzzBehavior::FlyFastPath(AITarget& target)
+int CBuzzBehavior::FlyFastPath(AITarget const& target)
 {
     Matrix const& basis = FetchHandleBasis(target.Iface);
     m_Face.SetBasis(basis);
@@ -364,7 +364,7 @@ int CBuzzBehavior::FlyFastPath(AITarget& target)
 }
 
 // A stage that ends lets the next one run in the same update.
-int CBuzzBehavior::FlyStages(AITarget* self, AITarget& target, IObjRW* handle)
+int CBuzzBehavior::FlyStages(AITarget* self, AITarget& target, IObjRW const* handle)
 {
     int result = BEHAVIOR_UPDATE_RUNNING;
     if (m_BuzzState == BUZZ_STATE_HEAD_AWAY)
@@ -574,7 +574,7 @@ void CBuzzBehavior::AcquireLockAtFullThrottle()
 }
 
 // After m_PassByTime the maneuver starts again.
-int CBuzzBehavior::PassBy(AITarget& target, IObjRW* handle)
+int CBuzzBehavior::PassBy(AITarget const& target, IObjRW const* handle)
 {
     double const elapsed = (double)m_PassByElapsed + (double)m_DeltaTime;
     m_PassByElapsed = (float)elapsed;
@@ -590,7 +590,7 @@ int CBuzzBehavior::PassBy(AITarget& target, IObjRW* handle)
     return BEHAVIOR_UPDATE_FINISHED;
 }
 
-void CBuzzBehavior::RunPassByStyle(AITarget& target, IObjRW* handle)
+void CBuzzBehavior::RunPassByStyle(AITarget const& target, IObjRW const* handle)
 {
     switch (m_PassByStyle)
     {
@@ -632,7 +632,7 @@ Matrix const& CBuzzBehavior::FetchHandleBasis(IObjInspect const* handle)
     return handle->GetTransform().rotation;
 }
 
-Matrix const& CBuzzBehavior::GetOwnerBasis(SystemManager* sysMgr)
+Matrix const& CBuzzBehavior::GetOwnerBasis(SystemManager const* sysMgr)
 {
     return sysMgr->SelfTarget.Iface->GetTransform().rotation;
 }

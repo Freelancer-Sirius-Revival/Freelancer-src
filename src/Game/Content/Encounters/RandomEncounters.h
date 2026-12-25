@@ -69,7 +69,7 @@ public:
     CRandEncParams();
     ~CRandEncParams() override;
 
-    virtual RandEncParamsType GetType() = 0;
+    virtual RandEncParamsType GetType() const = 0;
     // Creates the ships around TargetObjectID. With forced a lane attack also uses the spawn
     // point of the base class.
     virtual void Spawn(bool forced);
@@ -117,7 +117,7 @@ class CRandEncTLParams : public CRandEncParams
 public:
     CRandEncTLParams() = default;
 
-    RandEncParamsType GetType() override;
+    RandEncParamsType GetType() const override;
     // Drains the shields of the ring first.
     void Spawn(bool forced) override;
     void Dump(FILE* file) override;
@@ -154,7 +154,7 @@ class CRandEncSPParams : public CRandEncParams
 public:
     CRandEncSPParams() = default;
 
-    RandEncParamsType GetType() override;
+    RandEncParamsType GetType() const override;
     void Dump(FILE* file) override;
 
     RandEncActivation ActivationType = RAND_ENC_ACTIVATION_TIME_CUMULATIVE;

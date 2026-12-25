@@ -81,7 +81,7 @@ CCargoBarControl::CCargoBarControl()
 }
 
 // Retail: 0x0055e9e0
-int CCargoBarControl::GetHitPriority()
+int CCargoBarControl::GetHitPriority() const
 {
     return 0x64;
 }

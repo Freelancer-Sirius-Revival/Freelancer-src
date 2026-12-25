@@ -90,7 +90,7 @@ public:
 
 protected:
     // retail: alloc_equip
-    virtual CEquip* AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetype* arch,
+    virtual CEquip* AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetype const* arch,
                                 bool missionFlag);
 
 public:
@@ -101,12 +101,12 @@ public:
     virtual void EnableControllers() override;  // retail: enable_controllers
     virtual void FlushAnimations();  // retail: flush_animations
     virtual void Connect(IObjDB* objDB);  // retail: connect
-    virtual void Disconnect(IObjDB* objDB);  // retail: disconnect
+    virtual void Disconnect(IObjDB const* objDB);  // retail: disconnect
     virtual void Connect(INotify* notifyParam);  // retail: connect
     virtual void Disconnect(INotify* notifyParam);  // retail: disconnect
     virtual void Notify(INotify::Event eventParam, void* context);  // retail: notify
     // Deletes the behavior manager if watcher is its object.
-    virtual void Disconnect(IObjRW* watcher);  // retail: disconnect
+    virtual void Disconnect(IObjRW const* watcher);  // retail: disconnect
     virtual void UnmakePhysical() override;  // retail: unmake_physical
     // retail: remake_physical
     virtual void RemakePhysical(PhySys::CreateParms const& parms, float radius) override;
@@ -159,7 +159,7 @@ public:
     // In the space of the object.
     // retail: get_explosion_dmg_bounding_sphere
     bool GetExplosionDmgBoundingSphere(float& outRadius, Vector& outCenter) const;
-    IBehaviorManager* GetBehaviorInterface();  // retail: get_behavior_interface
+    IBehaviorManager* GetBehaviorInterface() const;  // retail: get_behavior_interface
 
     void SetControlExclusion(unsigned int flags);  // retail: set_control_exclusion
     bool IsControlExcluded(unsigned int flags) const;  // retail: is_control_excluded

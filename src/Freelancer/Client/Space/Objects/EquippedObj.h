@@ -45,9 +45,9 @@ public:
     LodResult SubmitDraw(CSpaceCamera* camera, LodResult cached, Transform const* xform, void* extra) override;
     void ApplyDamageList(DamageList const& damage) override;
     void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                               CClientGameobj* other, void const* otherSubObjID) override;
+                               CClientGameobj const* other, void const* otherSubObjID) override;
     void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                       CClientGameobj* munition) override;
+                       CClientGameobj const* munition) override;
     void SetSubTarget(unsigned short subObj, unsigned targetID, unsigned short targetSubObj) override;
 
     // Aims the gun subObj (SUBOBJ_ID_NONE: the object itself) at the target stored in
@@ -63,7 +63,7 @@ public:
     // False when no such fuse burns.
     virtual bool UnLightFuse(IDString const* fuseID, unsigned short subObjID, float atT);
     // True while a fuse burns that kills the object at its end.
-    virtual bool IsDeathFuseBurning();
+    virtual bool IsDeathFuseBurning() const;
     virtual bool HandleEquipMsg(SpaceCommand const* command);
 
     // Turns a part that came off into debris. Its effects move to the debris, and the explosion
@@ -75,7 +75,7 @@ public:
                 int sourceClient) override;
     int TractorAll(unsigned short const* equipID, std::vector<IObjRW*> const& targets,
                 int sourceClient) override;
-    int TractorSingle(unsigned short const* equipID, IObjRW* target, int sourceClient) override;
+    int TractorSingle(unsigned short const* equipID, IObjRW const* target, int sourceClient) override;
     int SetGunTarget(unsigned short const* equipID, IObjRW* target, unsigned short subTarget,
                 int sourceClient) override;
     int ToggleItem(unsigned short const* equipID, bool activate, int sourceClient) override;
@@ -114,8 +114,8 @@ public:
     bool ShipHandleEquipUpdate(SpaceCommand const* command);
 
 protected:
-    static unsigned HostObjectID(CClientEquippedObj* host);
-    static unsigned TargetObjectID(IObjRW* target);
+    static unsigned HostObjectID(CClientEquippedObj const* host);
+    static unsigned TargetObjectID(IObjRW const* target);
     static void InvokeServerSetTarget(SetTargetInfo const& info);
 };
 

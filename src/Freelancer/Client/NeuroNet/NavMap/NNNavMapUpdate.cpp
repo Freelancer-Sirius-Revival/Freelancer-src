@@ -295,7 +295,7 @@ void CNNNavMap::PlayerMapPosition(Vector* outPos, float* outHeading, float syste
     {
         *outPos = {0.0f, 0.0f, 0.0f};
         *outHeading = 0.0f;
-        for (Universe::ISystem* system = Universe::GetFirstSystem(); system != nullptr;
+        for (Universe::ISystem const* system = Universe::GetFirstSystem(); system != nullptr;
              system = Universe::GetNextSystem())
         {
             if (system->GetID() != GetPlayerStarSystemID())
@@ -763,7 +763,7 @@ bool CNNNavMap::RefreshBestPathItems(bool& outPathChanged)
 
         NavMapItem* const item = m_BestPathItems[index];
         // A stop is numbered, has no number or is not listed.
-        BestPathWaypoint* const waypoint = BestPathGetWaypoint(index);
+        BestPathWaypoint const* const waypoint = BestPathGetWaypoint(index);
         unsigned const recordKind = waypoint->ObjectiveState & OBJECTIVE_STATE_MASK;
         if (recordKind == OBJECTIVE_STATE_NUMBERED)
             item->Variant = nextNumber++;
@@ -1012,7 +1012,7 @@ void CNNNavMap::OpenPendingSystem()
     }
     else if (m_ViewMode != NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_SYSTEM_ZOOMED)
     {
-        for (NavMapItem* const item : m_Items)
+        for (NavMapItem const* const item : m_Items)
         {
             if (item->System != pending)
                 continue;
@@ -1101,7 +1101,7 @@ void CNNNavMap::UpdateHoverTip()
     Vector mapPos;
     if (!MapPointUnderCursor(&mapPos))
         return;
-    NavMapItem* const item = ItemAt(&mapPos, false);
+    NavMapItem const* const item = ItemAt(&mapPos, false);
     if (item != nullptr)
     {
         ShowNameTip(item->StridName, item);

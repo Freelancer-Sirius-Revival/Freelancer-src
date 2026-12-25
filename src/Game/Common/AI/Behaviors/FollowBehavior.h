@@ -21,7 +21,7 @@ public:
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
     void UpdateFollowerSteering() override;
     // In the space of the world.
-    Vector GetRotatedOffset() override;
+    Vector GetRotatedOffset() const override;
 
 private:
     // Reports when the leader comes into range or leaves it.

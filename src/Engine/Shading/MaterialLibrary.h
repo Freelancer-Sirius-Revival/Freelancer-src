@@ -34,7 +34,7 @@ public:
     Genresult DACOM_API AllocateGroup(unsigned long* outID) override;
     Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem, void* groupIDOut) override;
     Genresult DACOM_API DeleteGroup(int groupID) override;
-    Genresult DACOM_API ApplyVerifyGroup(int groupID, void* context, float extra) override;
+    Genresult DACOM_API ApplyVerifyGroup(int groupID, void const* context, float extra) override;
     Genresult DACOM_API ResolveTexturesGroup(int groupID, float delta) override;
     Genresult DACOM_API SetGroupName(int groupID, const char* name) override;
     Genresult DACOM_API GetGroupName(int groupID, char* buffer, unsigned long size) override;

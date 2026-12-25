@@ -44,7 +44,7 @@ namespace CmnAiSteer
     }
 
     Vector CachedIfacePosition(SystemManager* sys);
-    Matrix const* IfaceOrientation(SystemManager* sys);
+    Matrix const* IfaceOrientation(SystemManager const* sys);
 
     void SteeringFrameFromRelativeDir(Matrix& out, Matrix const& reference, Vector const& relDir, Vector const& upHint);
 }
@@ -155,9 +155,9 @@ void GetNegatedIfaceDirection(Vector* outDir, IObjInspect const* iface);
 // 0 for null.
 double GetIfaceSpeed(IObjInspect const* iface);
 
-Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspect* target);
+Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget const* elem, IObjInspect const* target);
 
-double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
+double EstimateTurnCircleApproachCost(IObjInspect const* iface, Vector const& point,
                                       float angularSpeed, float linearSpeed);
 
 // 0 for null or after an error.

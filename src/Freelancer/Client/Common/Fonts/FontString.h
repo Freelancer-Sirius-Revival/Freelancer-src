@@ -59,7 +59,7 @@ public:
     virtual void SetColor(unsigned const* argb) = 0;
     virtual void SetShadow(bool value) = 0;
     // Cuts trimLeft and trimRight pixels from the sides. Numbers ignore the trims.
-    virtual void Paint(void* origin, float trimLeft, float trimRight) = 0;
+    virtual void Paint(void const* origin, float trimLeft, float trimRight) = 0;
 
 protected:
     CFontStringElement() = default;
@@ -124,7 +124,7 @@ public:
     int* GetSize(int* outWH) override;
     void SetColor(unsigned const* argb) override;
     void SetShadow(bool value) override;
-    void Paint(void* origin, float trimLeft, float trimRight) override;
+    void Paint(void const* origin, float trimLeft, float trimRight) override;
 
 private:
     void FreeGlyphList();
@@ -166,7 +166,7 @@ public:
     int* GetSize(int* outWH) override;
     void SetColor(unsigned const* argb) override;
     void SetShadow(bool value) override;
-    void Paint(void* origin, float trimLeft, float trimRight) override;
+    void Paint(void const* origin, float trimLeft, float trimRight) override;
     virtual void FormatFloat(float value, int decimals, char suffix);
     virtual void FormatInt(int value, char suffix);
     // Cut to 32 characters. Only "-.0123456789MK%/" can be shown.

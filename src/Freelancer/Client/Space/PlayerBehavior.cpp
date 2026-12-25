@@ -71,7 +71,7 @@ namespace
     CEqObj* GetPlayerShipEqObj()
     {
         IObjRW* const objRW = GetPlayerObjRW();
-        CBase* const base = static_cast<IObjInspectImpl*>(objRW);
+        CBase const* const base = static_cast<IObjInspectImpl*>(objRW);
         if (base == nullptr)
             return nullptr;
 
@@ -87,7 +87,7 @@ namespace
 
     CEEngine* GetPlayerEngineEquip()
     {
-        CEqObj* const ship = GetPlayerShipEqObj();
+        CEqObj const* const ship = GetPlayerShipEqObj();
         if (ship == nullptr)
             return nullptr;
 
@@ -232,7 +232,7 @@ void SetPlayerThrottle(float throttle)
 // Retail: 0x004c7a00
 float GetLastPlayerThrottle()
 {
-    IObjRW* const player = GetPlayerObjRW();
+    IObjRW const* const player = GetPlayerObjRW();
     if (player == nullptr)
         return 0.0f;
 
@@ -254,7 +254,7 @@ CShip* GetPlayerShipObject()
 // Retail: 0x004c7b90
 bool GetPlayerEngineCruiseActive()
 {
-    CEEngine* const engine = GetPlayerEngineEquip();
+    CEEngine const* const engine = GetPlayerEngineEquip();
     if (engine == nullptr)
         return false;
     return engine->IsCruiseEngaged();
@@ -263,7 +263,7 @@ bool GetPlayerEngineCruiseActive()
 // Retail: 0x004c7be0
 bool GetPlayerEngineIsActive()
 {
-    CEEngine* const engine = GetPlayerEngineEquip();
+    CEEngine const* const engine = GetPlayerEngineEquip();
     if (engine == nullptr)
         return false;
     return engine->IsActive();
@@ -328,7 +328,7 @@ namespace
 void UpdateMouseFlightDirection()
 {
     CEqObj* const shipEqObj = GetPlayerShipEqObj();
-    IBehaviorManager* const shipBehavior =
+    IBehaviorManager const* const shipBehavior =
         (shipEqObj != nullptr) ? shipEqObj->GetBehaviorInterface() : nullptr;
 
     bool suppressMouseFlight = false;

@@ -18,7 +18,7 @@ struct CClientIMEFocus : public IMEFocus
     ~CClientIMEFocus() override;
 
     void DrawRect(int x1, int y1, int x2, int y2, DWORD color) override;
-    void DrawTextW(const wchar_t* text, unsigned color, IMEToolbarVertex* layout,
+    void DrawTextW(const wchar_t* text, unsigned color, IMEToolbarVertex const* layout,
                    unsigned count) override;
 
 private:

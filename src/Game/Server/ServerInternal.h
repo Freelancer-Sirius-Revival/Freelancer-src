@@ -84,7 +84,7 @@ extern "C" int __cdecl Server_ControllerSetHeartbeat(unsigned int flid, float in
 extern "C" int __cdecl Server_ControllerSetTimer(unsigned int flid, unsigned int timerID,
                                                  unsigned int userData, float timeout);
 extern "C" bool __cdecl Server_ControllerExists(const unsigned int& flid);
-unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceName, void* parms,
+unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceName, void const* parms,
                                      pub::Controller::Priority priority);
 // The controller is destroyed in the next tick.
 void Server_ControllerDestroy(unsigned int flid);

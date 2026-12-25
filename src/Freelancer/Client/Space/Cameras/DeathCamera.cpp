@@ -46,7 +46,7 @@ CDeathCamera::CDeathCamera()
 
 // Capture the starting velocity for drift. The death sequence supplies the shake timer.
 // Retail: 0x00549470
-void CDeathCamera::Attach(IObjRW* object)
+void CDeathCamera::Attach(IObjRW const* object)
 {
     CWatchable const* const target =
         (object != nullptr) ? static_cast<CWatchable const*>(object) : nullptr;
@@ -70,7 +70,7 @@ void CDeathCamera::Attach(IObjRW* object)
         DriftDamping = DEATH_DRIFT_DAMPING;
     }
 
-    IObjInspect* const inspect = watchee;
+    IObjInspect const* const inspect = watchee;
     const Vector velocity = inspect->GetVelocity();
     DriftDirection = velocity;
 
@@ -81,7 +81,7 @@ void CDeathCamera::Attach(IObjRW* object)
 }
 
 // Retail: 0x00549450
-bool CDeathCamera::IsFinished()
+bool CDeathCamera::IsFinished() const
 {
     return ShakeTimer == 0.0f;
 }

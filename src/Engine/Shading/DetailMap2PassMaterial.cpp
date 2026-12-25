@@ -66,7 +66,7 @@ Genresult __thiscall CDetailMap2PassMaterial::StoreParameterValue(unsigned long 
 }
 
 // Retail: 0x06eb67c0
-unsigned long __thiscall CDetailMap2PassMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
+unsigned long __thiscall CDetailMap2PassMaterial::GetParameterTable(const ShadingPropertyRecord** outBase) const
 {
     return ReturnParameterTable(DETAIL_2PASS_PARAMETERS, outBase);
 }

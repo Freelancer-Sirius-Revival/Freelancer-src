@@ -504,7 +504,7 @@ void CMissionScript::RemoveRTC(FixedString<0x80> const& path)
     {
         if (strcmp(script.Path.Data, path.Data) != 0)
             continue;
-        CContentPlayerState* const player = GetPlayerState();
+        CContentPlayerState const* const player = GetPlayerState();
         if (player == nullptr)
             continue;
         // The script is finished even when its character is not found.
@@ -529,11 +529,11 @@ void CMissionScript::RemoveRTC(FixedString<0x80> const& path)
 // Retail: 0x06ebb540
 void CMissionScript::MovePlayer(Vector const& position, float radiusSq)
 {
-    CContentPlayerState* const player = GetPlayerState();
+    CContentPlayerState const* const player = GetPlayerState();
     if (player == nullptr)
         return;
-    CContentPlayerShip* const ship = player->GetShipObject();
-    CSystemInfo* const system = player->GetSystemRecord();
+    CContentPlayerShip const* const ship = player->GetShipObject();
+    CSystemInfo const* const system = player->GetSystemRecord();
     if (ship == nullptr || system == nullptr)
         return;
     Vector shipPosition;
@@ -604,7 +604,7 @@ void CMissionScript::ReleaseRTCScene(MissionRTC* rtc, CContentBase* base,
 void CMissionScript::ReleaseRTCScripts()
 {
     CContentBase* base = nullptr;
-    CContentPlayerState* const player = GetPlayerState();
+    CContentPlayerState const* const player = GetPlayerState();
     if (player != nullptr)
         base = player->GetBaseRecord();
     for (MissionRTC& script : m_RTCScripts)
@@ -619,7 +619,7 @@ void CMissionScript::ReleaseRTCScripts()
 void CMissionScript::StartRTCScript(MissionRTC* rtc)
 {
     std::unique_ptr<CharacterEncounter> script = std::make_unique<CharacterEncounter>();
-    CContentPlayerState* const player = GetPlayerState();
+    CContentPlayerState const* const player = GetPlayerState();
     if (player != nullptr)
     {
         CContentBase* base = player->GetBaseRecord();
@@ -639,7 +639,7 @@ void CMissionScript::StartRTCScript(MissionRTC* rtc)
 // Retail: 0x06eb8d10
 void CMissionScript::RevertStaticCam()
 {
-    CContentPlayerState* const player = GetPlayerState();
+    CContentPlayerState const* const player = GetPlayerState();
     if (player == nullptr)
         return;
     pub::SpaceObj::SetInvincible(player->GetShipID(), false, true, 0.0f);
@@ -817,7 +817,7 @@ void CMissionScript::LoadMission(INIReader* reader)
                 continue;
             FixedString<0x30> speaker;
             speaker = reader->GetValueString(0);
-            Costume* const speakerCostume = GetMissionCostume(speaker);
+            Costume const* const speakerCostume = GetMissionCostume(speaker);
             if (speakerCostume == nullptr)
                 continue;
             AddDialogCostume(speakerCostume);
@@ -1167,7 +1167,7 @@ void CMissionScript::OnCharacterSelect(pub::Controller::BarCharacterSelectMessag
     {
         if (script.Finished || script.Repeatable)
             continue;
-        CContentPlayerState* const player = GetPlayerState();
+        CContentPlayerState const* const player = GetPlayerState();
         if (player == nullptr)
             continue;
         if (script.Encounter == nullptr)
@@ -1195,7 +1195,7 @@ void CMissionScript::OnLocationExit(pub::Controller::LocationMessage const& loca
 {
     if (location.PlayerID != PlayerID)
         return;
-    CContentPlayerState* const player = GetPlayerState();
+    CContentPlayerState const* const player = GetPlayerState();
     if (player == nullptr)
         return;
     CContentBase* base = player->GetBaseRecord();
@@ -1317,7 +1317,7 @@ void CMissionScript::OnSystemEnter(pub::Controller::SystemEnterMessage const& sy
     if (systemEnter.PlayerID != PlayerID || GetPlayerState() == nullptr)
         return;
     DispatchTriggerEvent(Message::SYSTEM_ENTER, &systemEnter);
-    CContentPlayerShip* const ship = PlayerState->GetShipObject();
+    CContentPlayerShip const* const ship = PlayerState->GetShipObject();
     if (ship == nullptr)
         return;
     // The arrival object is set only after a change of system.
@@ -1345,7 +1345,7 @@ void CMissionScript::OnSystemEnterPopUp(pub::Controller::SystemEnterMessage cons
 // Retail: 0x06eb9cd0
 void CMissionScript::OnAbortMission(pub::Controller::AbortMissionMessage const& abort)
 {
-    CContentPlayerState* const player = GetPlayerState();
+    CContentPlayerState const* const player = GetPlayerState();
     if (player == nullptr)
         return;
     if (abort.PlayerID != PlayerID)
@@ -1364,10 +1364,10 @@ void CMissionScript::CheckFriendlyFire(pub::Controller::DamageReputationMessage 
 {
     if (!s_FailOnFriendlyFire)
         return;
-    CContentPlayerState* const player = GetPlayerState();
+    CContentPlayerState const* const player = GetPlayerState();
     if (player == nullptr)
         return;
-    CContentPlayerShip* const ship = player->GetShipObject();
+    CContentPlayerShip const* const ship = player->GetShipObject();
     if (ship == nullptr)
         return;
     if (reputation.AttackerID != ship->SpaceObjID || !reputation.Provoked)
@@ -1495,7 +1495,7 @@ void CMissionScript::SaveMissionState(FILE* file)
 namespace
 {
     // 0 keeps the text of the ini.
-    void LoadSavedMadLib(INIReader* reader, FmtStr* text)
+    void LoadSavedMadLib(INIReader const* reader, FmtStr* text)
     {
         unsigned int const madLibID = (unsigned int)reader->GetValueInt(0);
         if (madLibID == 0)
@@ -1697,7 +1697,7 @@ void CMissionScript::SubmitNpcPersonality(CContentNpcShip* npc, PilotFleeMode mo
         bool loaded = false;
         if (pilotID.IsEmpty())
         {
-            NpcShipArch* const arch = FindNpcShipArchByShip(npc->GetShipArchID(), &g_NpcShipArchs);
+            NpcShipArch const* const arch = FindNpcShipArchByShip(npc->GetShipArchID(), &g_NpcShipArchs);
             if (arch != nullptr)
                 loaded = GetPilotPersonality(&arch->Pilot.ID, &pilotPersonality);
         }

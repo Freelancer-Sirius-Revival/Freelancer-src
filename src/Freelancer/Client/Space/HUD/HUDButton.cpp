@@ -46,7 +46,7 @@ CWinButton::CWinButton()
 }
 
 // Retail: 0x0059f200
-bool WinButtonProjectedRect(CClientMeshHolder* holder, float* outRect4)
+bool WinButtonProjectedRect(CClientMeshHolder const* holder, float* outRect4)
 {
     if (!holder->HasInstance())
         return false;

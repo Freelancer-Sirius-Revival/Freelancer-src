@@ -219,7 +219,7 @@ void LightAnimationFreeAll()
 // Retail: 0x00538e80
 Light::CAnimationArch* GameLightFindAnimByName(char const* name)
 {
-    for (MetaNode<Light::CAnimationArch>* node = s_LightAnimations.GetHead(); node != nullptr;
+    for (MetaNode<Light::CAnimationArch> const* node = s_LightAnimations.GetHead(); node != nullptr;
          node = node->Next)
     {
         if (_stricmp(node->Data->Name, name) == 0)
@@ -247,7 +247,7 @@ void GameLightAnimSlot::BindAnimKeys(Light::CAnimationArch* anim, float newRange
     KeyCount = (int)Def->Count();
 
     int index = 0;
-    for (MetaNode<Light::AnimFrame>* node = Def->GetHead(); node != nullptr;
+    for (MetaNode<Light::AnimFrame> const* node = Def->GetHead(); node != nullptr;
          node = node->Next)
     {
         this->Keys[index] = *node->Data;
@@ -293,7 +293,7 @@ bool CGameLight::AttachAnim(Light::CAnimationArch* anim, float intensityScale, f
 // Retail: 0x005386d0
 void GameLightAnimSlot::TickAnim(float dt, CGameLight* light)
 {
-    Light::AnimFrame* const animKeys = this->Keys;
+    Light::AnimFrame const* const animKeys = this->Keys;
     if (animKeys == nullptr)
         return;
     if (CurrentIndex < 0)

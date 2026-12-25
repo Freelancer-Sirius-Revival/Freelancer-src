@@ -59,7 +59,7 @@ void CCliTradeLaneEquipFX::FindTlrHardpoints()
 {
     if (m_Equip == nullptr || DALib::g_Engine == nullptr)
         return;
-    CEqObj* owner = m_Equip->GetOwner();
+    CEqObj const* owner = m_Equip->GetOwner();
     if (owner == nullptr)
         return;
     InstanceIndex root = owner->GetIndex();
@@ -68,7 +68,7 @@ void CCliTradeLaneEquipFX::FindTlrHardpoints()
     while (child != 0 && child != INVALID_INSTANCE_INDEX)
     {
         NameKey nameOut = {};
-        NameKey* name = DALib::g_Engine->GetInstanceName(&nameOut, child);
+        NameKey const* name = DALib::g_Engine->GetInstanceName(&nameOut, child);
         char const* text = "";
         if (name != nullptr && name->Name != nullptr)
             text = name->Name;
@@ -97,7 +97,7 @@ void CCliTradeLaneEquipFX::AttachLaneEffects()
 {
     CClientGameobj* const host = m_Host;
     long const root = host->GetIndex();
-    Archetype::CCliTradeLaneArchetype* const comp =
+    Archetype::CCliTradeLaneArchetype const* const comp =
         static_cast<Archetype::CCliTradeLaneArchetype*>(m_Equip->EquipArch()->Companion);
 
     EffectArch* const laneFX = FindEffectArch(&comp->RingTube.ID);

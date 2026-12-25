@@ -47,7 +47,7 @@ static const unsigned long UV_MATRIX_W_SCALE = 15;
 // The index is a D3DRS_CULLMODE value.
 static const unsigned long CULL_FLIP[4] = {0, D3DCULL_NONE, D3DCULL_CCW, D3DCULL_CW};
 
-inline Genresult PipeGetTextureFormat(IRenderPipeline* pipeline, RpTextureHandle* handle,
+inline Genresult PipeGetTextureFormat(IRenderPipeline* pipeline, RpTextureHandle const* handle,
                                       int* outFormat)
 {
     if (pipeline == nullptr || outFormat == nullptr)

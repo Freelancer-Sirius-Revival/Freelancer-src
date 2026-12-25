@@ -194,7 +194,7 @@ void CSrvMine::Added(CObject* obj)
     if (arch->SeekDist > 0.0f)
     {
         // A seeking mine counts the objects inside.
-        CObject* const root = GetRoot(obj);
+        CObject const* const root = GetRoot(obj);
         if (root != nullptr && IsObjectClass(root, CObject::CLASS_SIMPLE))
             ++m_IntruderCount;
         return;
@@ -204,9 +204,9 @@ void CSrvMine::Added(CObject* obj)
     CObject* const root = GetRoot(obj);
     if (root == nullptr || !IsObjectClass(root, CObject::CLASS_SIMPLE))
         return;
-    CSimple* const toucher = static_cast<CSimple*>(root);
+    CSimple const* const toucher = static_cast<CSimple*>(root);
 
-    CMine* const cm = Cmine();
+    CMine const* const cm = Cmine();
     if (toucher->GetID() == cm->GetOwner() && cm->IsOwnerSafe())
         return;
 
@@ -221,7 +221,7 @@ void CSrvMine::Deleted(CObject* obj)
         static_cast<Archetype::CMineArchetype const*>(m_Object->GetArchetype());
     if (arch->SeekDist <= 0.0f)
         return;
-    CObject* const root = GetRoot(obj);
+    CObject const* const root = GetRoot(obj);
     if (root != nullptr && IsObjectClass(root, CObject::CLASS_SIMPLE))
         --m_IntruderCount;
 }
@@ -280,7 +280,7 @@ void CSrvMine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
     double const k = ((double)delta + (double)speed) * dragDt +
                      (double)delta;
 
-    IVP_Real_Object* const body = static_cast<IVP_Real_Object*>(m_Object->BodyPtr);
+    IVP_Real_Object const* const body = static_cast<IVP_Real_Object*>(m_Object->BodyPtr);
     Vector& coreSpeed = body->core->Speed;
     coreSpeed.x = (float)((double)dir.x * k + (double)coreSpeed.x);
     coreSpeed.y = (float)((double)dir.y * k + (double)coreSpeed.y);

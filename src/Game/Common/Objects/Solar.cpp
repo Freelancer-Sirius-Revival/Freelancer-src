@@ -511,7 +511,7 @@ bool CSolar::GetActivateState(std::vector<bool>& outStates)
 }
 
 // Retail: 0x062b7f00
-CEquip* CSolar::AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetype* arch, bool missionFlag)
+CEquip* CSolar::AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetype const* arch, bool missionFlag)
 {
     // A battleship with a dock uses the loadout of a ship. Only a ship needs the engine.
     auto const classType = arch->GetClassType();

@@ -130,8 +130,8 @@ public:
     long QueryBufferPan();
     unsigned char* PeekMapped(unsigned long offset, unsigned long size);
     bool MapFileView();
-    unsigned long GetPlayCursor();
-    unsigned long GetBufferedBytes();
+    unsigned long GetPlayCursor() const;
+    unsigned long GetBufferedBytes() const;
     unsigned long ComputeLockFree(unsigned long* lock1, unsigned long* lock2);
     bool LockBufferRegion(unsigned long want);
     unsigned long TrimEncoderDelay(unsigned char* dest, unsigned long count);
@@ -168,7 +168,7 @@ public:
     // A process has one streamer; a second one is refused with GR_GENERIC.
     Genresult InitializeFromDescriptor(const AggregatedComponentDesc* desc);
 
-    int DACOM_API InitializeDevice(StreamerInitDesc* desc) override;
+    int DACOM_API InitializeDevice(StreamerInitDesc const* desc) override;
     void* DACOM_API CreateStream(const char* path, IDAComponent* fileSystem,
                                  unsigned long flags) override;
     Genresult DACOM_API DestroyStream(void* handle) override;

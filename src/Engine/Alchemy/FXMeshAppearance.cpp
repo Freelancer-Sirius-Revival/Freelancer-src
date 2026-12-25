@@ -121,7 +121,7 @@ namespace AlchemyImpl
 
     // Retail: 0x06226cf0
     Genresult DACOM_API CFXMeshAppearancePropertySet::GetPropName(unsigned long hash,
-                                                                  const char** out)
+                                                                  const char** out) const
     {
         if (hash != MESH_NAME_HASH)
             return CFXNodePropertySet::GetPropName(hash, out);
@@ -141,7 +141,7 @@ namespace AlchemyImpl
 
     // Retail: 0x06226b40
     Genresult DACOM_API CFXMeshAppearancePropertySet::GetPropTransform(unsigned long hash,
-                                                                       IAnimatedTransform** out)
+                                                                       IAnimatedTransform** out) const
     {
         if (hash != MESH_PARTICLE_TRANSFORM_HASH)
             return CFXNodePropertySet::GetPropTransform(hash, out);
@@ -204,9 +204,9 @@ namespace AlchemyImpl
         Vector worldPosition = TransformPoint(*world, spawn->Pos);
 
         // The client's factory loads the mesh by its name (CB-176).
-        CFXMeshAppearancePropertySet* const set = MeshProps();
+        CFXMeshAppearancePropertySet const* const set = MeshProps();
         void* const meshIDArg = reinterpret_cast<void*>((std::uintptr_t)set->MeshID);
-        void* const meshNameArg = set->MeshName.Buffer;
+        void const* const meshNameArg = set->MeshName.Buffer;
         IFxMeshFactory* const factory = g_FXMeshFactory;
         // The factory also reports success when the mesh file does not load.
         if (factory->CreateMesh(meshIDArg, meshNameArg, &worldPosition, &mesh) != 0 ||

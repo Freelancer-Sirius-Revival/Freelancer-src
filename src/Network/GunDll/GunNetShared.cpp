@@ -109,7 +109,7 @@ double GunClockNow()
 
 // A null pointer in a field stays null.
 // Retail: 0x10033480
-void* __stdcall GunCopyDpnMessage(const void* message, unsigned long size, GunMessagePiece* pieces, int count,
+void* __stdcall GunCopyDpnMessage(const void* message, unsigned long size, GunMessagePiece const* pieces, int count,
                                   CGunAllocator* allocator)
 {
     void** const sources = static_cast<void**>(_alloca(count * sizeof(void*)));
@@ -240,11 +240,11 @@ HRESULT __stdcall GunAddEndpoint(CGunEndpoint** out, GunEndpointList* list, CGun
 // Retail: 0x10033750
 void __stdcall GunRemoveEndpoint(CGunEndpoint* endpoint, GunEndpointList* list)
 {
-    GunEndpointNode* const head = list->GetHead();
+    GunEndpointNode const* const head = list->GetHead();
     GunEndpointNode* node = head->Next;
     while (node != head)
     {
-        CGunEndpoint* const interfaceObject = node->Endpoint != nullptr ? static_cast<CGunEndpoint*>(node->Endpoint) : nullptr;
+        CGunEndpoint const* const interfaceObject = node->Endpoint != nullptr ? static_cast<CGunEndpoint*>(node->Endpoint) : nullptr;
         if (interfaceObject == endpoint)
             break;
         node = node->Next;

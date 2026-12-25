@@ -83,7 +83,7 @@ struct IMeshEdit : IMeshRead
     virtual int DACOM_API AddFaceGroup(unsigned int primitiveType) = 0;
     virtual int DACOM_API RemoveFaceGroup(int index) = 0;
     virtual int DACOM_API SetFaceGroupMaterial(IMaterial* material) = 0;
-    virtual int DACOM_API GetFaceGroupMaterialContext(void** out) = 0;
+    virtual int DACOM_API GetFaceGroupMaterialContext(void** out) const = 0;
     virtual int DACOM_API SetFaceGroupMaterialContext(void* context) = 0;
     virtual int DACOM_API SetFaceGroupData(MeshChannel channel, const MeshStreamView& source) = 0;
     virtual int DACOM_API SetFaceGroupIndices(MeshChannel channel, const unsigned short* indices, int count) = 0;
@@ -97,8 +97,8 @@ struct IMeshEdit : IMeshRead
 struct IVMeshWire : IDAComponent
 {
 
-    virtual void* DACOM_API GetWireData() = 0;
+    virtual void* DACOM_API GetWireData() const = 0;
     virtual int DACOM_API Draw() = 0;
-    virtual void* DACOM_API GetMeshData() = 0;
+    virtual void* DACOM_API GetMeshData() const = 0;
 };
 #endif

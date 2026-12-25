@@ -114,7 +114,7 @@ struct JumpShipEffect
     // A jump without a gate.
     explicit JumpShipEffect(CClientShipGameobj* ship);
     // A jump through a gate or jump hole.
-    JumpShipEffect(CClientShipGameobj* ship, CClientSolarGameobj* gateSolar);
+    JumpShipEffect(CClientShipGameobj* ship, CClientSolarGameobj const* gateSolar);
     ~JumpShipEffect();
 
     JumpShipEffect(JumpShipEffect const&) = delete;

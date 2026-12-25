@@ -269,7 +269,7 @@ IMEFocus::IMEFocus(const IMEFocus& other)
     dummy->Box = NULL;
     m_ListHead = dummy;
     m_NumBoxes = 0;
-    for (IMEBoxNode* source = other.m_ListHead->Next; source != other.m_ListHead; source = source->Next)
+    for (IMEBoxNode const* source = other.m_ListHead->Next; source != other.m_ListHead; source = source->Next)
     {
         IMEBoxNode* node = new IMEBoxNode{dummy, dummy->Prev, source->Box};
         dummy->Prev->Next = node;
@@ -308,7 +308,7 @@ IMEFocus& IMEFocus::operator=(const IMEFocus& other)
     if (this != &other)
     {
         IMEBoxNode* node = m_ListHead->Next;
-        IMEBoxNode* source = other.m_ListHead->Next;
+        IMEBoxNode const* source = other.m_ListHead->Next;
         while (node != m_ListHead && source != other.m_ListHead)
         {
             node->Box = source->Box;
@@ -422,7 +422,7 @@ void IMEFocus::Draw(void* context)
 {
     if (m_RevertLevel3Drawing)
         IMEUI_Render(true, false);
-    IMEBoxNode* node = m_ListHead->Next;
+    IMEBoxNode const* node = m_ListHead->Next;
     while (node != m_ListHead)
     {
         node->Box->Draw(context);
@@ -432,7 +432,7 @@ void IMEFocus::Draw(void* context)
 }
 
 // Retail: 0x067117d0
-const IMEUIAPPEARANCE* IMEFocus::GetDefaultAppearance()
+const IMEUIAPPEARANCE* IMEFocus::GetDefaultAppearance() const
 {
     if (s_DefaultAppearanceReady)
         return &s_DefaultAppearance;
@@ -471,7 +471,7 @@ IMEInputBox* IMEFocus::GetInputBox(int index) const
 {
     if (index < 0)
         return NULL;
-    IMEBoxNode* node = m_ListHead->Next;
+    IMEBoxNode const* node = m_ListHead->Next;
     while (node != m_ListHead)
     {
         if (--index < 0)
@@ -482,7 +482,7 @@ IMEInputBox* IMEFocus::GetInputBox(int index) const
 }
 
 // Retail: 0x06711430
-CImeUiFont_Base* IMEFocus::GetSymbolFont()
+CImeUiFont_Base* IMEFocus::GetSymbolFont() const
 {
     return &s_SymbolFont;
 }
@@ -536,7 +536,7 @@ IMEInputBox* IMEFocus::RemoveInputBox(int index)
 {
     if (index < 0)
         return NULL;
-    IMEBoxNode* head = m_ListHead;
+    IMEBoxNode const* head = m_ListHead;
     IMEBoxNode* node = head->Next;
     while (node != head)
     {
@@ -564,7 +564,7 @@ IMEInputBox* IMEFocus::RemoveInputBox(IMEInputBox* inputBox)
 {
     if (inputBox == NULL || m_ListHead == NULL)
         return NULL;
-    IMEBoxNode* head = m_ListHead;
+    IMEBoxNode const* head = m_ListHead;
     IMEBoxNode* node = head->Next;
     while (node != head)
     {

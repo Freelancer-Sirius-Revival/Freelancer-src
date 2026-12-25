@@ -45,12 +45,12 @@ namespace AlchemyImpl
     struct IFxNodePropertySet : IDAComponent
     {
         virtual Genresult DACOM_API SetInstanceName(const char* name) = 0;
-        virtual Genresult DACOM_API GetInstanceName(const char** out) = 0;
+        virtual Genresult DACOM_API GetInstanceName(const char** out) const = 0;
         virtual Genresult DACOM_API GetInstanceNameHash(unsigned long* out) = 0;
         // The getters of ramps and transforms return the set's own object with a reference; the
         // caller changes it in place.
         virtual Genresult DACOM_API GetPropTransform(unsigned long hash,
-                                                     IAnimatedTransform** out) = 0;
+                                                     IAnimatedTransform** out) const = 0;
         virtual Genresult DACOM_API GetPropBool(unsigned long hash, unsigned char* out) = 0;
         virtual Genresult DACOM_API SetPropBool(unsigned long hash, unsigned char value) = 0;
         virtual Genresult DACOM_API GetPropInt(unsigned long hash, unsigned long* out) = 0;
@@ -61,18 +61,18 @@ namespace AlchemyImpl
         virtual Genresult DACOM_API SetPropPair(unsigned long hash,
                                                 const unsigned long* in2) = 0;
         // No set has properties of these three kinds.
-        virtual Genresult DACOM_API GetPropColorRamp(unsigned long hash, IRampColor** out) = 0;
-        virtual Genresult DACOM_API GetPropSingleRamp(unsigned long hash, IRampSingle** out) = 0;
+        virtual Genresult DACOM_API GetPropColorRamp(unsigned long hash, IRampColor** out) const = 0;
+        virtual Genresult DACOM_API GetPropSingleRamp(unsigned long hash, IRampSingle** out) const = 0;
         virtual Genresult DACOM_API GetPropAnimatedSingle(unsigned long hash,
-                                                          IFxAnimatedSingle** out) = 0;
-        virtual Genresult DACOM_API GetPropName(unsigned long hash, const char** out) = 0;
+                                                          IFxAnimatedSingle** out) const = 0;
+        virtual Genresult DACOM_API GetPropName(unsigned long hash, const char** out) const = 0;
         virtual Genresult DACOM_API SetPropName(unsigned long hash, const char* name) = 0;
         virtual Genresult DACOM_API GetPropColorRampRamp(unsigned long hash,
-                                                         IRampColorRamp** out) = 0;
+                                                         IRampColorRamp** out) const = 0;
         virtual Genresult DACOM_API GetPropSingleRampRamp(unsigned long hash,
-                                                          INestedSingleRamp** out) = 0;
+                                                          INestedSingleRamp** out) const = 0;
         virtual Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
-                                                              INestedSingleRamp** out) = 0;
+                                                              INestedSingleRamp** out) const = 0;
         // The rows of the base class come first.
         virtual int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) = 0;
     };
@@ -120,9 +120,9 @@ namespace AlchemyImpl
         IDAComponent* FindInterface(const char* iid);
 
         Genresult DACOM_API SetInstanceName(const char* text) override;
-        Genresult DACOM_API GetInstanceName(const char** out) override;
+        Genresult DACOM_API GetInstanceName(const char** out) const override;
         Genresult DACOM_API GetInstanceNameHash(unsigned long* out) override;
-        Genresult DACOM_API GetPropTransform(unsigned long hash, IAnimatedTransform** out) override;
+        Genresult DACOM_API GetPropTransform(unsigned long hash, IAnimatedTransform** out) const override;
         Genresult DACOM_API GetPropBool(unsigned long hash, unsigned char* out) override;
         Genresult DACOM_API SetPropBool(unsigned long hash, unsigned char value) override;
         Genresult DACOM_API GetPropInt(unsigned long hash, unsigned long* out) override;
@@ -131,17 +131,17 @@ namespace AlchemyImpl
         Genresult DACOM_API SetPropFloat(unsigned long hash, float value) override;
         Genresult DACOM_API GetPropPair(unsigned long hash, unsigned long* out2) override;
         Genresult DACOM_API SetPropPair(unsigned long hash, const unsigned long* in2) override;
-        Genresult DACOM_API GetPropColorRamp(unsigned long hash, IRampColor** out) override;
-        Genresult DACOM_API GetPropSingleRamp(unsigned long hash, IRampSingle** out) override;
+        Genresult DACOM_API GetPropColorRamp(unsigned long hash, IRampColor** out) const override;
+        Genresult DACOM_API GetPropSingleRamp(unsigned long hash, IRampSingle** out) const override;
         Genresult DACOM_API GetPropAnimatedSingle(unsigned long hash,
-                                                  IFxAnimatedSingle** out) override;
-        Genresult DACOM_API GetPropName(unsigned long hash, const char** out) override;
+                                                  IFxAnimatedSingle** out) const override;
+        Genresult DACOM_API GetPropName(unsigned long hash, const char** out) const override;
         Genresult DACOM_API SetPropName(unsigned long hash, const char* text) override;
-        Genresult DACOM_API GetPropColorRampRamp(unsigned long hash, IRampColorRamp** out) override;
+        Genresult DACOM_API GetPropColorRampRamp(unsigned long hash, IRampColorRamp** out) const override;
         Genresult DACOM_API GetPropSingleRampRamp(unsigned long hash,
-                                                  INestedSingleRamp** out) override;
+                                                  INestedSingleRamp** out) const override;
         Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
-                                                      INestedSingleRamp** out) override;
+                                                      INestedSingleRamp** out) const override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
 
         // <windows.h> defines GetClassName as a macro.
@@ -184,7 +184,7 @@ namespace AlchemyImpl
         CFXAppearancePropertySet();
 
         Genresult DACOM_API GetPropSingleRampRamp(unsigned long hash,
-                                                  INestedSingleRamp** out) override;
+                                                  INestedSingleRamp** out) const override;
 
         ComReference<INestedSingleRamp> EffectScaleRamp; // Appearance_LODCurve
     };

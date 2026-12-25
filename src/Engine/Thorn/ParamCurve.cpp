@@ -348,25 +348,25 @@ namespace
         }
 
         // Retail: 0x06f2f7b0
-        unsigned int DACOM_API GetKeyCount() override
+        unsigned int DACOM_API GetKeyCount() const override
         {
             return (unsigned int)m_Keys.size();
         }
 
         // Index counts the keys in time order.
-        int DACOM_API GetKeyID(int index) override
+        int DACOM_API GetKeyID(int index) const override
         {
             if ((unsigned int)index >= (unsigned int)m_SortedKeys.size())
                 return -1;
             return m_SortedKeys[(unsigned int)index].ID;
         }
 
-        const char* DACOM_API GetClassID() override
+        const char* DACOM_API GetClassID() const override
         {
             return m_Spec != nullptr ? m_Spec->FactoryName : "";
         }
 
-        const char* DACOM_API GetDisplayName() override
+        const char* DACOM_API GetDisplayName() const override
         {
             return m_Spec != nullptr ? m_Spec->DisplayName : "";
         }

@@ -15,7 +15,7 @@ struct PipelineDisplayMode;
 // The style of the framed window ([Display] window_frame of decomp_extended.ini).
 extern int g_GameWindowedStyle;
 
-HWND CreateGameWindow(const char* className, DisplaySettings* display, const char* title);
+HWND CreateGameWindow(const char* className, DisplaySettings const* display, const char* title);
 void ApplyGameWindowLayout(HWND hwnd, bool fullscreen, unsigned width, unsigned height);
 
 extern HWND g_RenderMgrWindow;

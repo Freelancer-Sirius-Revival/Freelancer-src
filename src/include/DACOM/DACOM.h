@@ -91,7 +91,7 @@ struct ICOManager : IDAComponent
     // Higher priorities are tried first, among equal ones the newest factory.
     virtual Genresult DACOM_API RegisterComponent(IDAComponent* factory, const char* name,
                                                   unsigned long priority) = 0;
-    virtual Genresult DACOM_API UnregisterComponent(IDAComponent* factory, const char* name) = 0;
+    virtual Genresult DACOM_API UnregisterComponent(IDAComponent const* factory, const char* name) = 0;
     // A null name means every factory.
     virtual Genresult DACOM_API EnumerateComponents(const char* name, ComponentEnumCallback callback,
                                                     void* context) = 0;
@@ -120,9 +120,9 @@ struct IRegExp : IDAComponent
     // characters are copied, and a terminator after them.
     virtual char* DACOM_API CopyCapture(int index, char* buffer, int size, int skip, int nullOnFail) = 0;
     // The start of a capture in characters from the start of the match; -1 without one.
-    virtual int DACOM_API GetCaptureOffsetFromMatch(int index) = 0;
+    virtual int DACOM_API GetCaptureOffsetFromMatch(int index) const = 0;
     // The same from the start of the subject.
-    virtual int DACOM_API GetCaptureOffsetFromSubject(int index) = 0;
+    virtual int DACOM_API GetCaptureOffsetFromSubject(int index) const = 0;
 };
 
 namespace DACOM_CRC

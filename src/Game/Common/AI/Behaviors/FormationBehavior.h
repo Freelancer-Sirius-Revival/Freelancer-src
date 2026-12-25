@@ -22,7 +22,7 @@ public:
 
     void UpdateFollowerSteering() override;
     // In the space of the world.
-    Vector GetRotatedOffset() override;
+    Vector GetRotatedOffset() const override;
 
 private:
     // In metres. How far the ship looks ahead of its place, without and with the cruise engine.

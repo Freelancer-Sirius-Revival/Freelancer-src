@@ -45,7 +45,7 @@ inline Gun2::GUNQueueMessage GunQueueItem(unsigned long flags, unsigned long kin
 class CGunQueueHandler
 {
 public:
-    virtual HRESULT __stdcall OnQueueItem(Gun2::GUNQueueMessage* item) = 0;
+    virtual HRESULT __stdcall OnQueueItem(Gun2::GUNQueueMessage const* item) = 0;
 };
 
 class CGunEventQueue
@@ -62,7 +62,7 @@ public:
     // Whether the event is set while items wait.
     virtual HRESULT __stdcall SetSignalMode(bool signal) = 0;
     // A manual-reset event.
-    virtual HANDLE __stdcall GetEvent() = 0;
+    virtual HANDLE __stdcall GetEvent() const = 0;
     // stats[0] is the number of items, stats[1] the sum of their sizes.
     virtual HRESULT __stdcall GetStats(unsigned long* stats) = 0;
 };
@@ -91,7 +91,7 @@ public:
     HRESULT __stdcall Post(const Gun2::GUNQueueMessage* item) override;
     HRESULT __stdcall Pop(CGunQueueHandler* handler) override;
     HRESULT __stdcall SetSignalMode(bool signal) override;
-    HANDLE __stdcall GetEvent() override;
+    HANDLE __stdcall GetEvent() const override;
     HRESULT __stdcall GetStats(unsigned long* stats) override;
 
     // null without memory.

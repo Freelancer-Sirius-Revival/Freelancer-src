@@ -68,7 +68,7 @@ namespace
 
     // A sector is a prefix with row and column, another zone its own name. An override of 0 or more
     // selects another form of the name.
-    void AppendZoneName(wchar_t** cursor, wchar_t* end, unsigned int zone, int override)
+    void AppendZoneName(wchar_t** cursor, wchar_t const* end, unsigned int zone, int override)
     {
         if (zone >= SECTOR_ZONE_LIMIT)
         {
@@ -91,7 +91,7 @@ namespace
 int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool includeMission)
 {
     // The string is a template; its escape codes are replaced by the values of fmt.
-    wchar_t* const end = dest + destChars;
+    wchar_t const* const end = dest + destChars;
     *dest = L'\0';
     if (fmt->GetMadLibID() == 0)
         return 0;
@@ -225,7 +225,7 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
 
 // When the buffer is full, the cursor stays at end so that the caller notices it.
 // Retail: 0x004bb140
-void AppendIDsStringOrWarn(wchar_t** outCursor, wchar_t* end, unsigned int ids)
+void AppendIDsStringOrWarn(wchar_t** outCursor, wchar_t const* end, unsigned int ids)
 {
     wchar_t* cursor = *outCursor;
     unsigned int remainingChars = (unsigned int)(end - cursor);

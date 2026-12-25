@@ -32,8 +32,8 @@ namespace Archetype
     {
         // The loaded wav in ISoundManager, or NO_SM_ARCH_ID.
         virtual int GetSmArchID() = 0;
-        virtual char const* GetFileName() = 0;
-        virtual SoundSourceType GetSourceType() = 0;
+        virtual char const* GetFileName() const = 0;
+        virtual SoundSourceType GetSourceType() const = 0;
         // Count a use and load the wav for the first one. False when the wav cannot be loaded; the
         // use counts nevertheless.
         virtual bool Acquire() = 0;
@@ -41,20 +41,20 @@ namespace Archetype
         virtual int Release() = 0;
         virtual int GetUseCount() = 0;
         // In dB.
-        virtual int GetAttenuation() = 0;
+        virtual int GetAttenuation() const = 0;
         // The distances between which the sound becomes quieter, or SOUND_NO_RANGE.
-        virtual float GetRangeMin() = 0;
-        virtual float GetRangeMax() = 0;
+        virtual float GetRangeMin() const = 0;
+        virtual float GetRangeMax() const = 0;
         // Whether the sound is played through IStreamer2.
-        virtual bool IsStreamer() = 0;
+        virtual bool IsStreamer() const = 0;
         // Whether it has no position.
-        virtual bool Is2d() = 0;
+        virtual bool Is2d() const = 0;
         // In percent, a new value for each call.
         virtual float GetRandomPitch() = 0;
         // The archetype that plays in place of this one, null for silence.
         virtual ISound* GetLinked() = 0;
-        virtual bool IsPitchBendable() = 0;
-        virtual int GetPriority() = 0;
+        virtual bool IsPitchBendable() const = 0;
+        virtual int GetPriority() const = 0;
         // Two archetypes with the same id are the same sound.
         virtual unsigned GetID() = 0;
     };

@@ -181,7 +181,7 @@ int CDockBehavior::OnUpdate()
     // Warns the player once per disruption.
     if (owner->IsPlayer() && (m_TargetType & OBJ_TRADELANE_RING) != 0)
     {
-        IObjRW* const target = WatchedObject(m_TargetWatcher);
+        IObjRW const* const target = WatchedObject(m_TargetWatcher);
         float health = 1.0f;
         target->GetStatus(health);
         if (health > 0.0f)
@@ -196,7 +196,7 @@ int CDockBehavior::OnUpdate()
     }
 
     {
-        IObjRW* const target = WatchedObject(m_TargetWatcher);
+        IObjRW const* const target = WatchedObject(m_TargetWatcher);
         Vector const velocity = target->GetVelocity();
         double const speedSq = ((double)velocity.x * velocity.x +
                                 (double)velocity.y * velocity.y) +
@@ -429,7 +429,7 @@ void CDockBehavior::OnDisengage()
     }
     else
     {
-        SystemManager* const sys = m_SysMgr;
+        SystemManager const* const sys = m_SysMgr;
         int const stopStyle = (sys->SelfTarget.Iface->IsPlayer() && m_DockState == DOCK_STATE_GOTO)
             ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT;
         m_Move.SetStopStyle(stopStyle);
@@ -603,7 +603,7 @@ void CDockBehavior::OnEvent(BehaviorManagerEvent const* event)
     if (payload == nullptr)
         return;
     BehaviorLeftSystemEvent const* const left = static_cast<BehaviorLeftSystemEvent const*>(payload);
-    SystemManager* const sys = m_SysMgr;
+    SystemManager const* const sys = m_SysMgr;
     if (left->ShipID != sys->SelfTarget.Iface->GetID())
         return;
     EnterState(DOCK_STATE_DONE);
@@ -620,7 +620,7 @@ void CDockBehavior::ComputeDirectionalIntercept()
     delta.z = (float)((double)ownPos.z - m_MiddlePoint.translation.z);
 
     // Aims beside the ring, on the side that is nearer to the ship.
-    IObjRW* const watched = WatchedObject(m_TargetWatcher);
+    IObjRW const* const watched = WatchedObject(m_TargetWatcher);
     Matrix const& rot0 = watched->GetTransform().rotation;
     float const col0X = rot0.e[0][0];
     float const col0Y = rot0.e[1][0];
@@ -1052,7 +1052,7 @@ void CDockBehavior::UpdateDockPointState()
         m_Face.Commit();
         (void)ObjAffectOf(m_OwnerContext)->SetTarget(nullptr, SUBOBJ_ID_NONE, NO_SOURCE_CLIENT);
 
-        IObjRW* entranceRing = WatchedObject(m_TargetWatcher);
+        IObjRW const* entranceRing = WatchedObject(m_TargetWatcher);
         if (ObjAffectOf(m_OwnerContext)->GoTradelane(entranceRing, m_LaneNextRing, false, 0.0f) != 0)
         {
             EnterState(DOCK_STATE_FAILED);
@@ -1113,7 +1113,7 @@ bool CDockBehavior::CheckCanProceed()
         return true;
     }
 
-    IObjRW* const watched = WatchedObject(m_TargetWatcher);
+    IObjRW const* const watched = WatchedObject(m_TargetWatcher);
     float const range = (float)((double)s_DockApproachRange * DOCK_APPROACH_RANGE_MARGIN);
     return IsWithinInterceptRangeOfIface(&sys->SelfTarget, watched, range);
 }
@@ -1200,9 +1200,9 @@ bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_DockOp = *static_cast<pub::AI::CDirectiveDockOp const*>(directiveOp);
     m_DockState = DOCK_STATE_IDLE;
     m_TargetType = 0;
-    IObjRW* const dock = m_SysMgr->TargetList.FindVerifiedObject(m_DockOp.DockObjectID);
+    IObjRW const* const dock = m_SysMgr->TargetList.FindVerifiedObject(m_DockOp.DockObjectID);
     m_TargetWatcher.Set(dock);
-    IObjRW* const watched = WatchedObject(m_TargetWatcher);
+    IObjRW const* const watched = WatchedObject(m_TargetWatcher);
     if (watched == nullptr)
     {
         m_DirectiveAccepted = false;
@@ -1211,7 +1211,7 @@ bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     }
 
     // The object that ships dock with at this base replaces it.
-    IObjRW* const docking = m_SysMgr->TargetList.FindObjectDockingAtBase(watched);
+    IObjRW const* const docking = m_SysMgr->TargetList.FindObjectDockingAtBase(watched);
     if (docking != nullptr)
         m_TargetWatcher.Set(docking);
 
@@ -1230,7 +1230,7 @@ bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         m_TerminalType = TERM_NONE;
     }
 
-    IObjRW* const prox = m_SysMgr->TargetList.FindVerifiedObject((unsigned)m_DockOp.TetherObjectID);
+    IObjRW const* const prox = m_SysMgr->TargetList.FindVerifiedObject((unsigned)m_DockOp.TetherObjectID);
     m_ProxWatcher.Init(m_SysMgr, prox, m_DockOp.TetherNearRange, m_DockOp.TetherFarRange,
                        m_DockOp.TetherCruiseRatio);
     m_DisengageRequested = false;
@@ -1241,10 +1241,10 @@ bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 // Retail: 0x062c2f60
 void CDockBehavior::OnObjectLeftSystem(unsigned int leftID)
 {
-    IObjRW* const watched = WatchedObject(m_TargetWatcher);
+    IObjRW const* const watched = WatchedObject(m_TargetWatcher);
     if (watched != nullptr && watched->GetID() == leftID)
         m_TargetWatcher.Set(nullptr);
-    IObjRW* const prox = WatchedObject(m_ProxWatcher.TargetWatcher);
+    IObjRW const* const prox = WatchedObject(m_ProxWatcher.TargetWatcher);
     if (prox != nullptr && prox->GetID() == leftID)
         m_ProxWatcher.TargetWatcher.Set(nullptr);
 }

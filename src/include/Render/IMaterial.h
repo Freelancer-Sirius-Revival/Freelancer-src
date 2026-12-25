@@ -116,11 +116,11 @@ struct IMaterial : IDAComponent
     virtual Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem) = 0;
     virtual Genresult DACOM_API SaveProperties(IFileSystem* fileSystem) = 0;
     // Binds the material and asks the device whether it can draw it.
-    virtual Genresult DACOM_API ApplyVerify(void* context, float extra) = 0;
+    virtual Genresult DACOM_API ApplyVerify(void const* context, float extra) = 0;
     // Animated materials also advance by delta.
     virtual Genresult DACOM_API ResolveTextures(float delta) = 0;
-    virtual Genresult DACOM_API Bind(MaterialSubmitContext* context) = 0;
-    virtual Genresult DACOM_API Teardown(MaterialSubmitContext* context) = 0;
+    virtual Genresult DACOM_API Bind(MaterialSubmitContext const* context) = 0;
+    virtual Genresult DACOM_API Teardown(MaterialSubmitContext const* context) = 0;
     virtual Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType,
                                        unsigned long start, unsigned long count,
                                        unsigned long ibStart, unsigned long indexSpan,
@@ -149,7 +149,7 @@ struct IMaterial : IDAComponent
                                                      const ShadingPropertyRecord* entry,
                                                      const ShadingPropertyValue* value) = 0;
     // Returns the number of entries. The table belongs to the class of the material.
-    virtual unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) = 0;
+    virtual unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) const = 0;
     // Empty when the material does not store the parameter.
     virtual MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) = 0;
     virtual Genresult DACOM_API InnerQueryInterface(const char* iid, void** out) = 0;

@@ -65,7 +65,7 @@ void ThrustManager::Init(SystemManager* owner)
     AutoLevel = 1;
     AutoAvoidance = 1;
 
-    IObjRW* const target =
+    IObjRW const* const target =
         owner->OwnerObject();
     if (target != nullptr && target->IsPlayer())
     {

@@ -53,9 +53,9 @@ struct CThornSound : CThornComponent
     Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
 
     void SetSpawnTable(CThornComponent** table, int count) override;
-    InstanceIndex GetEngineInstance() override;
+    InstanceIndex GetEngineInstance() const override;
     void RefreshSound() override;
-    bool IsBackgroundSound() override;
+    bool IsBackgroundSound() const override;
 
     Archetype::ISound* GetArch() const { return m_Arch; }
     void SetUseScriptFade(bool value) { m_UseScriptFade = value; }
@@ -85,7 +85,7 @@ private:
     Csys m_Local;
 
     // Finds the voice line for the character actor with the voice voiceID.
-    void ResolveVoice(void* voiceID, CCharacterObject* actor);
+    void ResolveVoice(void const* voiceID, CCharacterObject const* actor);
 };
 
 struct CThornPlayerEngineSound : CThornComponent
@@ -101,7 +101,7 @@ struct CThornPlayerEngineSound : CThornComponent
     Genresult DACOM_API GetAudioProps(ThornAudio8* props, int mask) override;
 
     void Stop() override;
-    InstanceIndex GetEngineInstance() override;
+    InstanceIndex GetEngineInstance() const override;
 
 private:
     float m_Attenuation;

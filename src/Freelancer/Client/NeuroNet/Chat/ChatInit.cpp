@@ -425,7 +425,7 @@ void ChatMessageStore::RebuildRecent()
     std::list<ChatMessageEntry*>::reverse_iterator it = Active.rbegin();
     for (; it != Active.rend(); ++it)
     {
-        ChatMessageEntry* const entry = *it;
+        ChatMessageEntry const* const entry = *it;
         unsigned const age = (unsigned)(nowMs - entry->TimestampMs);
         if ((unsigned)MaxAgeMs < age || MaxCount < kept)
             break;
@@ -593,7 +593,7 @@ void ChatPlayerLeft(unsigned playerID, bool notify)
     ChatChannelTable::NameMap::iterator const it = table.Names.find(key.ID);
     if (it == table.Names.end())
         return;
-    RenderDisplayList* const name = it->second.get();
+    RenderDisplayList const* const name = it->second.get();
 
     if (notify && s_ShowDepartingPlayerMessages)
     {
@@ -838,7 +838,7 @@ RenderDisplayList* ChatGetShipArchName(unsigned shipArchID)
     RenderDisplayList* const cached = CacheFindName(g_Chat->ShipArchNames, shipArchID);
     if (cached != nullptr)
         return cached;
-    Archetype::CShipArchetype* const ship = Archetype::GetShip(shipArchID);
+    Archetype::CShipArchetype const* const ship = Archetype::GetShip(shipArchID);
     return CacheNewName(g_Chat->ShipArchNames, shipArchID, ship != nullptr,
                         ship != nullptr ? (unsigned)ship->IDsName : 0);
 }
@@ -849,7 +849,7 @@ RenderDisplayList* ChatGetBaseName(unsigned baseID)
     RenderDisplayList* const cached = CacheFindName(g_Chat->BaseNames, baseID);
     if (cached != nullptr)
         return cached;
-    Universe::IBase* const base = Universe::GetBase(baseID);
+    Universe::IBase const* const base = Universe::GetBase(baseID);
     return CacheNewName(g_Chat->BaseNames, baseID, base != nullptr,
                         base != nullptr ? (unsigned)base->StridName : 0);
 }

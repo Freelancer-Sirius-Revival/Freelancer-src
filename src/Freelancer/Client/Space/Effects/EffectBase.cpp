@@ -106,7 +106,7 @@ int CEffectBase::Release()
 
 // A type that the effect has already stays.
 // Retail: 0x004f7ab0
-bool CEffectBase::Start(EffectArch* arch)
+bool CEffectBase::Start(EffectArch const* arch)
 {
     if (arch == nullptr)
         return true;
@@ -131,7 +131,7 @@ void CEffectBase::SetIntensity(float /*Intensity*/)
 
 // The speed of an earlier attachment is removed.
 // Retail: 0x004f7d20
-void CEffectBase::Attach(IObjRW* owner, int engineIndex, Transform const* localXform)
+void CEffectBase::Attach(IObjRW const* owner, int engineIndex, Transform const* localXform)
 {
     CWatchable const* const watchablePtr = owner;
     if (watchablePtr != Watcher.Target())
@@ -152,7 +152,7 @@ void CEffectBase::BakeInstance()
     const InstanceIndex instance = EngineIndex;
 
     Vector* const velocity = &FrozenVelocity;
-    CObject* const object = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(instance));
+    CObject const* const object = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(instance));
     if (object != nullptr)
     {
         Vector const v = object->GetVelocity();
@@ -225,7 +225,7 @@ void CEffectBase::Kill()
     EffectFlags = (unsigned char)(EffectFlags | EFFECT_FLAG_DEACTIVATED);
 }
 
-bool CEffectBase::IsBehindCamera(ICamera* camera, Vector const& viewPos, float radius)
+bool CEffectBase::IsBehindCamera(ICamera const* camera, Vector const& viewPos, float radius)
 {
     return camera->GetZNear() >= -viewPos.z + radius;
 }
@@ -239,7 +239,7 @@ bool CEffectBase::IsTooFar(Vector const& viewPos, float radius, float perf) cons
     return -viewPos.z - radius >= limit;
 }
 
-bool CEffectBase::IsBesideView(CSpaceCamera* cam, Vector const& viewPos, float radius)
+bool CEffectBase::IsBesideView(CSpaceCamera const* cam, Vector const& viewPos, float radius)
 {
     float const distX = fabsf(viewPos.x) * cam->PlaneX.x + viewPos.z * cam->PlaneX.z;
     float const distY = fabsf(viewPos.y) * cam->PlaneY.y + viewPos.z * cam->PlaneY.z;

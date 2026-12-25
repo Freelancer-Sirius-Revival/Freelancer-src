@@ -300,7 +300,7 @@ void CDeadReckonedVector::Doit(double dt)
 }
 
 // Retail: 0x062917b0
-Vector const& CDeadReckonedVector::GetProjectedPosition()
+Vector const& CDeadReckonedVector::GetProjectedPosition() const
 {
     return m_ProjectedPosition;
 }

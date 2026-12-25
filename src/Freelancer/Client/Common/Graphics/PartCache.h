@@ -39,7 +39,7 @@ private:
     bool m_Hidden;
     bool m_Active;
 
-    void BuildFromWire(IVMeshWire* wire, Transform const* xform);
+    void BuildFromWire(IVMeshWire const* wire, Transform const* xform);
     void BuildFromMesh(IMeshRead* mesh, Transform const* xform);
     void AddVertex(Vector const& source, Transform const& xform);
 

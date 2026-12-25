@@ -113,13 +113,13 @@ public:
     virtual CGunEndpoint* __stdcall GetServerEndpoint() = 0;
     virtual HRESULT __stdcall AddEndpoint(CGunEndpoint** endpoint) = 0;
     virtual void __stdcall RemoveEndpoint(CGunEndpoint* endpoint) = 0;
-    virtual void* __stdcall GetGlue() = 0;
+    virtual void* __stdcall GetGlue() const = 0;
     // Always 2.
-    virtual unsigned long __stdcall GetKind() = 0;
-    virtual unsigned long __stdcall GetLocalPlayerID() = 0;
+    virtual unsigned long __stdcall GetKind() const = 0;
+    virtual unsigned long __stdcall GetLocalPlayerID() const = 0;
     virtual HRESULT __stdcall Close(unsigned long unused) = 0;
     virtual HRESULT __stdcall GetSendQueueInfo(DWORD* messages, DWORD* bytes, unsigned long priority) = 0;
-    virtual HRESULT __stdcall HandleEvent(Gun2::GUNQueueMessage* item, unsigned long context) = 0;
+    virtual HRESULT __stdcall HandleEvent(Gun2::GUNQueueMessage const* item, unsigned long context) = 0;
     virtual HRESULT __stdcall CancelEnum(DWORD handle) = 0;
     virtual HRESULT __stdcall Connect(const char* host, GunHostPort hostPort, const GUID* application,
                                       const GUID* instance, DWORD* handleOut) = 0;
@@ -159,12 +159,12 @@ public:
     // Closes DirectPlay too.
     ~CGunDP8Client();
 
-    HRESULT DoConnect(GunConnectRequest* request);
+    HRESULT DoConnect(GunConnectRequest const* request);
     void OnLatencyProbe(unsigned long value);
     // Stores the id of the local player.
     void OnCreatePlayer(const void* message);
     void OnClockRecord(const GunClockRecord* record);
-    CGunQueue* GetQueue();
+    CGunQueue* GetQueue() const;
 
     // Called on DirectPlay's threads.
     static HRESULT WINAPI MessageHandler(void* context, DWORD messageID, void* message);
@@ -172,12 +172,12 @@ public:
     CGunEndpoint* __stdcall GetServerEndpoint() override;
     HRESULT __stdcall AddEndpoint(CGunEndpoint** endpoint) override;
     void __stdcall RemoveEndpoint(CGunEndpoint* endpoint) override;
-    void* __stdcall GetGlue() override;
-    unsigned long __stdcall GetKind() override;
-    unsigned long __stdcall GetLocalPlayerID() override;
+    void* __stdcall GetGlue() const override;
+    unsigned long __stdcall GetKind() const override;
+    unsigned long __stdcall GetLocalPlayerID() const override;
     HRESULT __stdcall Close(unsigned long unused) override;
     HRESULT __stdcall GetSendQueueInfo(DWORD* messages, DWORD* bytes, unsigned long priority) override;
-    HRESULT __stdcall HandleEvent(Gun2::GUNQueueMessage* item, unsigned long context) override;
+    HRESULT __stdcall HandleEvent(Gun2::GUNQueueMessage const* item, unsigned long context) override;
     HRESULT __stdcall CancelEnum(DWORD handle) override;
     HRESULT __stdcall Connect(const char* host, GunHostPort hostPort, const GUID* application, const GUID* instance,
                               DWORD* handleOut) override;

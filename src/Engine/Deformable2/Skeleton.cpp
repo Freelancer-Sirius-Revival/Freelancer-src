@@ -167,7 +167,7 @@ CBoneRuntime* FLODHolder::BindOneBoneRuntime(int index, InstanceIndex boneInst)
 // Retail: 0x065f14f0
 bool FLODHolder::LinkBoneByArchetype(InstanceIndex boneInst, int archetype)
 {
-    Skeleton* skel = m_Skeleton;
+    Skeleton const* skel = m_Skeleton;
     int cursor = m_BindCursor;
     if (cursor >= skel->BoneCount)
         return false;
@@ -180,7 +180,7 @@ bool FLODHolder::LinkBoneByArchetype(InstanceIndex boneInst, int archetype)
     }
 
     m_BindCursor = cursor;
-    CBoneRuntime* slot = BindOneBoneRuntime(cursor, boneInst);
+    CBoneRuntime const* slot = BindOneBoneRuntime(cursor, boneInst);
     ++m_BindCursor;
     return slot != nullptr;
 }

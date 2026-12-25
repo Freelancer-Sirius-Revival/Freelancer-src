@@ -173,7 +173,7 @@ namespace
         explicit CFZItem(float distSq) : DistSq(distSq) {}
         virtual ~CFZItem() = default;
         virtual void Draw(CSpaceCamera* cam) = 0;
-        virtual DrawCategory GetCategory() = 0;
+        virtual DrawCategory GetCategory() const = 0;
         float DistSq;           // squared distance
     };
 
@@ -182,7 +182,7 @@ namespace
         CFZItemNebula(float distSq, CNebulaEffect* nebula) : CFZItem(distSq), Nebula(nebula) {}
         void Draw(CSpaceCamera* cam) override;
         // Retail: 0x00517320
-        DrawCategory GetCategory() override { return DRAW_CATEGORY_OTHER; }
+        DrawCategory GetCategory() const override { return DRAW_CATEGORY_OTHER; }
         CNebulaEffect* Nebula;
     };
 
@@ -193,7 +193,7 @@ namespace
         {
         }
         void Draw(CSpaceCamera* cam) override;
-        DrawCategory GetCategory() override;
+        DrawCategory GetCategory() const override;
         CClientGameobj* Gameobj;
         LodResult LOD;
     };
@@ -206,7 +206,7 @@ namespace
         }
         void Draw(CSpaceCamera* cam) override;
         // Retail: 0x00517320
-        DrawCategory GetCategory() override { return DRAW_CATEGORY_OTHER; }
+        DrawCategory GetCategory() const override { return DRAW_CATEGORY_OTHER; }
         CliAsteroid* Field;
         unsigned Piece;
     };
@@ -219,7 +219,7 @@ namespace
         }
         void Draw(CSpaceCamera* cam) override;
         // Retail: 0x00517320
-        DrawCategory GetCategory() override { return DRAW_CATEGORY_OTHER; }
+        DrawCategory GetCategory() const override { return DRAW_CATEGORY_OTHER; }
         CPlanetRing* Ring;
         unsigned Piece;
     };
@@ -244,7 +244,7 @@ namespace
 
     bool CameraHasWatchedObject(CSpaceCamera* cam)
     {
-        CGameCamera* gc = static_cast<CGameCamera*>(cam);
+        CGameCamera const* gc = static_cast<CGameCamera*>(cam);
         return IsWatcherLive(gc->GetWatched());
     }
 
@@ -289,7 +289,7 @@ void CGameCamera::SelectFieldControllers()
     if (GetGameOption(GAME_OPT_NEBULA) == 0)
         return;
 
-    ICamera* const camera = AsCamera(this);
+    ICamera const* const camera = AsCamera(this);
 
     for (CNebulaEffect* const field : StarSysNebulaList())
     {
@@ -604,7 +604,7 @@ namespace
     // Retail: 0x0051f2c0
     void EnqueueObject(CClientGameobj* go, CSpaceCamera* cam)
     {
-        ICamera* const camera = AsCamera(cam);
+        ICamera const* const camera = AsCamera(cam);
 
         Vector const offset = go->GetPosition() - *camera->GetPosition();
         float distSq = Dot(offset, offset);
@@ -617,8 +617,8 @@ namespace
         // Measured from the surface.
         if (go->GetManagerKind() == ClientGameobjKind::SOLAR)
         {
-            CObject* const obj = go->GetObject();
-            CSolar* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
+            CObject const* const obj = go->GetObject();
+            CSolar const* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
             if (((unsigned char)solar->GetType() & CELESTIAL_BODY_TYPES) != 0 &&
                 static_cast<CClientSolarGameobj*>(go)->StarSphere == 0)
             {
@@ -633,7 +633,7 @@ namespace
         if (s_FieldController != nullptr)
         {
             float enclose = 0.0f;
-            CNebulaEffect* const nebula = go->GetNebula(&enclose);
+            CNebulaEffect const* const nebula = go->GetNebula(&enclose);
 
             float controllerFogFactor;
             if (nebula != s_FieldController)
@@ -673,7 +673,7 @@ namespace
         if (distSq < NEAR_BUCKET_DIST_SQ)
             bucket = (s_FieldEnclosure != FIELD_ENCLOSURE_NONE) ? DRAW_BUCKET_IN_FIELD : DRAW_BUCKET_NEAR;
 
-        CObject* const obj = go->GetObject();
+        CObject const* const obj = go->GetObject();
         if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
         {
             Archetype::CEqObjArchetype const* const arch =
@@ -705,7 +705,7 @@ namespace
     }
 
     // Retail: 0x00422910
-    void CameraApplyPerspective(CSpaceCamera* cam)
+    void CameraApplyPerspective(CSpaceCamera const* cam)
     {
         float const zFar = cam->GetZFar();
         float const zNear = cam->GetZNear();
@@ -718,10 +718,10 @@ namespace
     // Retail: 0x004f7810
     void EffectTypeBucketWalk(CSpaceCamera* cam, float dt, int typeIndex)
     {
-        EffectTypeLink* node = g_EffectTypeBuckets[typeIndex].Head;
+        EffectTypeLink const* node = g_EffectTypeBuckets[typeIndex].Head;
         while (node != nullptr)
         {
-            EffectTypeLink* const next = node->Next;
+            EffectTypeLink const* const next = node->Next;
             CEffectBase* const effect = node->Owner;
             node = next;
 
@@ -860,7 +860,7 @@ namespace
     }
 
     // Retail: 0x0051f780
-    DrawCategory CFZItemGameObject::GetCategory()
+    DrawCategory CFZItemGameObject::GetCategory() const
     {
         ClientGameobjKind const managerKind =
             Gameobj->GetManagerKind();
@@ -928,7 +928,7 @@ namespace
     // Retail: 0x0051f950
     void DrainMeshAndAsteroids(CSpaceCamera* cam)
     {
-        ICamera* const camera = AsCamera(cam);
+        ICamera const* const camera = AsCamera(cam);
         IRenderPipeline* const pipe = DALib::g_Pipeline;
 
         cam->SetNearFar(camera->GetZNear(), s_DrawCtxZFar);
@@ -1007,7 +1007,7 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
 
     for (CliAsteroid* const field : GetAsteroidFields())
     {
-        Universe::IZone* const zone = field->Zone;
+        Universe::IZone const* const zone = field->Zone;
 
         int const pieces = field->PieceCount();
         if (pieces == 1)
@@ -1143,7 +1143,7 @@ void CClientGameobj::UpdateDrawLighting(CSpaceCamera* camera)
 namespace
 {
     // Retail: 0x00504890
-    void JumpShipEffectDrawTunnel(JumpShipEffect* jumpFX, CSpaceCamera* cam)
+    void JumpShipEffectDrawTunnel(JumpShipEffect const* jumpFX, CSpaceCamera* cam)
     {
         CGateTunnel* const tunnel = jumpFX->Tunnel;
         if (tunnel != nullptr)
@@ -1151,7 +1151,7 @@ namespace
     }
 
     // Retail: 0x00504880
-    unsigned char const* JumpShipEffectColor(JumpShipEffect* jumpFX)
+    unsigned char const* JumpShipEffectColor(JumpShipEffect const* jumpFX)
     {
         return jumpFX->Color;
     }
@@ -1199,8 +1199,8 @@ namespace
         {
             if (GetGameOption(GAME_OPT_PLANETS) == 0)
             {
-                CObject* const obj = go->GetObject();
-                CSolar* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
+                CObject const* const obj = go->GetObject();
+                CSolar const* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
                 if (((unsigned char)solar->GetType() & CELESTIAL_BODY_TYPES) != 0)
                     continue;
             }
@@ -1255,7 +1255,7 @@ namespace
 
 void CGameCamera::DrawJumpTunnel(CClientShipGameobj* ship)
 {
-    ICamera* const camera = AsCamera(this);
+    ICamera const* const camera = AsCamera(this);
     s_FieldController = nullptr;
     SetNearFar(camera->GetZNear(), s_SpaceDrawFar);
 
@@ -1301,7 +1301,7 @@ void CGameCamera::UpdateClearColor()
 void CGameCamera::DrawScene(unsigned layerFlags, unsigned /*unused*/)
 {
     CSpaceCamera* cam = this;
-    ICamera* const camera = AsCamera(cam);
+    ICamera const* const camera = AsCamera(cam);
     IRenderPipeline* const pipe = DALib::g_Pipeline;
 
     IObjRW* const playerRW = GetPlayerObjRW();

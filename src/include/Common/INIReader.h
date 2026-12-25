@@ -192,20 +192,20 @@ public:
     COMMON_API bool ReadHeader();  // retail: read_header
     COMMON_API bool ReadValue();  // retail: read_value
     COMMON_API bool FindHeader(char const* name);  // retail: find_header
-    COMMON_API bool IsHeader(char const* name);  // retail: is_header
-    COMMON_API bool IsValue(char const* name);  // retail: is_value
+    COMMON_API bool IsHeader(char const* name) const;  // retail: is_header
+    COMMON_API bool IsValue(char const* name) const;  // retail: is_value
     COMMON_API bool IsEnd() const;  // retail: is_end
 
-    COMMON_API char const* GetHeaderPtr();  // retail: get_header_ptr
-    COMMON_API char const* GetNamePtr();  // retail: get_name_ptr
+    COMMON_API char const* GetHeaderPtr() const;  // retail: get_header_ptr
+    COMMON_API char const* GetNamePtr() const;  // retail: get_name_ptr
     COMMON_API char const* GetFileName() const;  // retail: get_file_name
     COMMON_API char const* GetName() const;  // retail: get_name
     COMMON_API char const* GetLinePtr();  // retail: get_line_ptr
 
     COMMON_API unsigned int GetNumParameters() const;  // retail: get_num_parameters
-    COMMON_API bool IsValueEmpty(unsigned int index);  // retail: is_value_empty
-    COMMON_API bool GetValueBool(unsigned int index);  // retail: get_value_bool
-    COMMON_API int GetValueInt(unsigned int index);  // retail: get_value_int
+    COMMON_API bool IsValueEmpty(unsigned int index) const;  // retail: is_value_empty
+    COMMON_API bool GetValueBool(unsigned int index) const;  // retail: get_value_bool
+    COMMON_API int GetValueInt(unsigned int index) const;  // retail: get_value_int
     COMMON_API double GetValueFloat(unsigned int index);  // retail: get_value_float
     COMMON_API char const* GetValueString(unsigned int index);  // retail: get_value_string
     // All parameters as one text, separated by ", " in a BINI file.
@@ -213,7 +213,7 @@ public:
     COMMON_API wchar_t const* GetValueWstring();  // retail: get_value_wstring
     COMMON_API char const* GetValuePtr();  // retail: get_value_ptr
     COMMON_API char const* GetIndexedValue(unsigned int index);  // retail: get_indexed_value
-    COMMON_API bool GetBool(unsigned int index);  // retail: get_bool
+    COMMON_API bool GetBool(unsigned int index) const;  // retail: get_bool
     COMMON_API double ValueNum(unsigned int index);  // retail: value_num
     // Three values in a row, starting with the one at first.
     COMMON_API Vector GetVector(unsigned int first = 0);  // retail: get_vector

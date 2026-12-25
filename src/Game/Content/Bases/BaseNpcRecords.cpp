@@ -86,7 +86,7 @@ bool BaseNpcKnow::IsOffered(CContentPlayerState const* player, float feeling) co
 }
 
 // Retail: 0x06ed3fd0
-bool BaseNpcKnow::Parse(INIReader* reader)
+bool BaseNpcKnow::Parse(INIReader const* reader)
 {
     OfferIDs = reader->GetValueInt(0);
     InfoIDs = reader->GetValueInt(1);

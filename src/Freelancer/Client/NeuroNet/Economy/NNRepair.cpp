@@ -476,7 +476,7 @@ void CNNRepair::AddCollisionGroupItems(Archetype::CShipArchetype const* ship, fl
 void CNNRepair::AddEquipmentItems()
 {
     EquipDescList const equipment(GetPlayerEquipDescList());
-    ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
+    ClientMarket const* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
     for (EquipDesc const& desc : equipment)
     {
         // Items without a hardpoint type need no repair.

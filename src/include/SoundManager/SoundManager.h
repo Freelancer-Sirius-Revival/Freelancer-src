@@ -60,15 +60,15 @@ struct ISoundArchetype : IDAComponent
 {
     // Writes four 16-bit words: channels, bytes per sample, samples per second, bytes per frame.
     virtual Genresult DACOM_API GetFormat(void* out) = 0;
-    virtual Genresult DACOM_API GetSamples(void* out) = 0;         // not supported
-    virtual unsigned long DACOM_API GetNumFrames() = 0;
-    virtual float DACOM_API GetGain() = 0;
-    virtual unsigned long DACOM_API GetChannelCount() = 0;
+    virtual Genresult DACOM_API GetSamples(void* out) const = 0;         // not supported
+    virtual unsigned long DACOM_API GetNumFrames() const = 0;
+    virtual float DACOM_API GetGain() const = 0;
+    virtual unsigned long DACOM_API GetChannelCount() const = 0;
     virtual unsigned long DACOM_API GetDurationMs() = 0;
     // Not supported.
     virtual Genresult DACOM_API SetSamples(void* unusedA, void* unusedB) = 0;
     virtual Genresult DACOM_API SetGain(float gain) = 0;
-    virtual bool DACOM_API IsReady() = 0;
+    virtual bool DACOM_API IsReady() const = 0;
     // Returns *end.
     virtual Genresult DACOM_API GetLoopRange(unsigned long* start,
                                              unsigned long* end) = 0;
@@ -86,11 +86,11 @@ struct ISoundSource : IDAComponent
     // Calls MarkStarted when the start tick is not stored yet.
     virtual unsigned long DACOM_API GetStartTick() = 0;
     // True while the source is in the list of playing sounds.
-    virtual bool DACOM_API IsActive() = 0;
-    virtual bool DACOM_API Is3d() = 0;
-    virtual bool DACOM_API IsLooping() = 0;
+    virtual bool DACOM_API IsActive() const = 0;
+    virtual bool DACOM_API Is3d() const = 0;
+    virtual bool DACOM_API IsLooping() const = 0;
     // The ID of the archetype in the sound manager.
-    virtual int DACOM_API GetArchID() = 0;
+    virtual int DACOM_API GetArchID() const = 0;
     // In dB.
     virtual Genresult DACOM_API GetAttenuation(float* out) = 0;
     virtual Genresult DACOM_API GetPitch(float* out) = 0;
@@ -109,11 +109,11 @@ struct ISoundSource : IDAComponent
     virtual Genresult DACOM_API GetConeOutsideVolume(float* out) = 0;
     virtual Genresult DACOM_API GetVelocity(Vector* out) = 0;
     // An environment number of EAX 2.0.
-    virtual Genresult DACOM_API GetEaxEnvironment(unsigned long* out) = 0;
+    virtual Genresult DACOM_API GetEaxEnvironment(unsigned long* out) const = 0;
     // 0 = normal, 1 = relative to the listener.
-    virtual Genresult DACOM_API GetSoundMode(unsigned long* out) = 0;
+    virtual Genresult DACOM_API GetSoundMode(unsigned long* out) const = 0;
     // 0 = the 3D settings are applied together once per tick, 1 = at once.
-    virtual Genresult DACOM_API GetApplyMode(unsigned long* out) = 0;
+    virtual Genresult DACOM_API GetApplyMode(unsigned long* out) const = 0;
     // extra is an offset in milliseconds. The list of playing sounds holds a reference until Stop.
     virtual bool __thiscall Start(void* arch, int extra) = 0;
     // For streamed sounds, which start here.
@@ -126,7 +126,7 @@ struct ISoundSource : IDAComponent
     // Moves the start tick by the length of the pause.
     virtual void __thiscall Resume() = 0;
     // A pause that began at tick 0 is reported as false.
-    virtual bool __thiscall IsPaused() = 0;
+    virtual bool __thiscall IsPaused() const = 0;
     // A looping sound finishes only when it is streamed and has faded out or lost its stream.
     virtual bool __thiscall IsFinished() = 0;
     virtual unsigned long __thiscall GetDurationMs() = 0;
@@ -138,17 +138,17 @@ struct ISoundSource : IDAComponent
     virtual void __thiscall SetPan(float pan) = 0;
     virtual void __thiscall SetLooping(bool looping) = 0;
     // Does nothing for sounds without a position.
-    virtual unsigned long __thiscall SetPosition(void* position) = 0;
+    virtual unsigned long __thiscall SetPosition(void const* position) = 0;
 
     virtual void __thiscall SetVelocity(const Vector* velocity) = 0;
     // attachHandle is the engine instance that the sound follows, or -1.
     virtual void __thiscall SetPose(int attachHandle, const Transform* pose) = 0;
     // Limited to -100 to 100.
     virtual void __thiscall SetPitch(float pitch) = 0;
-    virtual int __thiscall GetAttachHandle() = 0;
+    virtual int __thiscall GetAttachHandle() const = 0;
 
     // True for a streamed sound that has faded out.
-    virtual bool __thiscall IsFadedOut() = 0;
+    virtual bool __thiscall IsFadedOut() const = 0;
     virtual ~ISoundSource() {}
     // Moves the source with the object it follows, continues a fade and sets the score. False when
     // the sound has ended.
@@ -172,24 +172,24 @@ struct ISoundManager : IDAComponent
 {
     // Four 16-bit words: channels, bytes per sample, samples per second, bytes per frame.
     // SetPcmFormat ignores the second.
-    virtual Genresult DACOM_API SetPcmFormat(unsigned short* fmt) = 0;
+    virtual Genresult DACOM_API SetPcmFormat(unsigned short const* fmt) = 0;
     virtual Genresult DACOM_API GetPcmFormat(unsigned short* fmt) = 0;
     virtual Genresult DACOM_API SetMasterGain(float gain) = 0;
     virtual Genresult DACOM_API SetMaxChannels(unsigned long count) = 0;
     virtual Genresult DACOM_API SetSpeakerConfig(unsigned long index) = 0;
-    virtual float DACOM_API GetMasterGain() = 0;
-    virtual unsigned long DACOM_API GetMaxChannels() = 0;
-    virtual unsigned long DACOM_API GetSpeakerConfig() = 0;
+    virtual float DACOM_API GetMasterGain() const = 0;
+    virtual unsigned long DACOM_API GetMaxChannels() const = 0;
+    virtual unsigned long DACOM_API GetSpeakerConfig() const = 0;
     virtual Genresult DACOM_API SetEaxPreview(int env, float vol, float decay,
                                               float damp) = 0;
     // Returns the bits of the damping value, not a result code.
     virtual Genresult DACOM_API GetEaxPreview(unsigned int* env, float* vol, float* decay,
                                               float* damp) = 0;
-    virtual Genresult DACOM_API SetOrientation(Vector* front, Vector* up) = 0;
+    virtual Genresult DACOM_API SetOrientation(Vector const* front, Vector const* up) = 0;
     // Uses columns 2 (front) and 1 (up).
     virtual Genresult DACOM_API SetOrientationFromMatrix(const Matrix* orient) = 0;
-    virtual Genresult DACOM_API SetListenerPosition(Vector* pos) = 0;
-    virtual Genresult DACOM_API SetListenerVelocity(Vector* vel) = 0;
+    virtual Genresult DACOM_API SetListenerPosition(Vector const* pos) = 0;
+    virtual Genresult DACOM_API SetListenerVelocity(Vector const* vel) = 0;
     virtual Genresult DACOM_API SetDistanceFactor(float value) = 0;
     virtual Genresult DACOM_API SetDopplerFactor(float value) = 0;
     virtual Genresult DACOM_API SetRolloffFactor(float value) = 0;
@@ -199,23 +199,23 @@ struct ISoundManager : IDAComponent
     virtual Genresult DACOM_API GetOrientationMatrix(Matrix* out9) = 0;
     virtual Genresult DACOM_API GetListenerPosition(Vector* out) = 0;
     virtual Genresult DACOM_API GetListenerVelocity(Vector* out) = 0;
-    virtual float DACOM_API GetDistanceFactor() = 0;
-    virtual float DACOM_API GetDopplerFactor() = 0;
-    virtual float DACOM_API GetRolloffFactor() = 0;
-    virtual Genresult DACOM_API EaxGetInstance(void* id, GUID* set, unsigned long prop,
+    virtual float DACOM_API GetDistanceFactor() const = 0;
+    virtual float DACOM_API GetDopplerFactor() const = 0;
+    virtual float DACOM_API GetRolloffFactor() const = 0;
+    virtual Genresult DACOM_API EaxGetInstance(void const* id, GUID const* set, unsigned long prop,
                                                void* buf, unsigned long cb,
                                                unsigned long* pcb) = 0;
-    virtual Genresult DACOM_API EaxSetInstance(void* id, GUID* set, unsigned long prop,
+    virtual Genresult DACOM_API EaxSetInstance(void const* id, GUID const* set, unsigned long prop,
                                                void* data, unsigned long cb) = 0;
-    virtual Genresult DACOM_API EaxGetPrimary(GUID* set, unsigned long prop, void* buf,
+    virtual Genresult DACOM_API EaxGetPrimary(GUID const* set, unsigned long prop, void* buf,
                                               unsigned long cb, unsigned long* pcb) = 0;
-    virtual Genresult DACOM_API EaxSetPrimary(GUID* set, unsigned long prop, void* data,
+    virtual Genresult DACOM_API EaxSetPrimary(GUID const* set, unsigned long prop, void* data,
                                               unsigned long cb) = 0;
     virtual int DACOM_API CreateArchetypePcm(void* fmt, unsigned long byteCount, unsigned long loopStart,
-                                             unsigned long loopEnd, void* samples,
+                                             unsigned long loopEnd, void const* samples,
                                              unsigned long archFlags) = 0;
     // source is a SoundPcmSource.
-    virtual int DACOM_API CreateArchetypeFromSource(void* source, unsigned long archFlags) = 0;
+    virtual int DACOM_API CreateArchetypeFromSource(void const* source, unsigned long archFlags) = 0;
     // fileSystem is the open WAV file.
     virtual int DACOM_API CreateArchetypeFromWav(IDAComponent* fileSystem,
                                                  unsigned long archFlags) = 0;
@@ -230,19 +230,19 @@ struct ISoundManager : IDAComponent
     // A count of 0 removes all. A null key ends the call with an error; the keys before it stay
     // attached.
     virtual Genresult DACOM_API ReplaceAttachedList(void** keys, unsigned long count) = 0;
-    virtual unsigned long DACOM_API GetAttachedCount() = 0;
-    virtual unsigned long DACOM_API GetPlayingCount() = 0;
+    virtual unsigned long DACOM_API GetAttachedCount() const = 0;
+    virtual unsigned long DACOM_API GetPlayingCount() const = 0;
     virtual Genresult DACOM_API StartupDevice(HWND hwnd, unsigned long flags) = 0;
     virtual Genresult DACOM_API ShutdownDevice() = 0;
     // The caller gets a reference.
-    virtual Genresult DACOM_API GetDirectSound(IDirectSound** out) = 0;
-    virtual unsigned long DACOM_API GetTickCountSlot() = 0;
+    virtual Genresult DACOM_API GetDirectSound(IDirectSound** out) const = 0;
+    virtual unsigned long DACOM_API GetTickCountSlot() const = 0;
     // Writes the number of free hardware buffers. The first word of the record is not written.
     virtual Genresult GetDeviceSnapshot(void* out) = 0;
     // Gives the channels to the sources in the order of the list. listener may be null.
     virtual Genresult DACOM_API MixerTick(ISoundListenerPose* listener) = 0;
-    virtual Genresult DACOM_API StopInstanceBuffer(ISoundSource* playKey) = 0;
-    virtual Genresult DACOM_API PlayInstanceBuffer(ISoundSource* playKey) = 0;
+    virtual Genresult DACOM_API StopInstanceBuffer(ISoundSource const* playKey) = 0;
+    virtual Genresult DACOM_API PlayInstanceBuffer(ISoundSource const* playKey) = 0;
     // Returns the reference count of the archetype, not a result code.
     virtual Genresult DACOM_API GetArchetypeFormat(int id, void* out) = 0;
     virtual Genresult DACOM_API GetArchetypeSamples(int id, void* out) = 0;

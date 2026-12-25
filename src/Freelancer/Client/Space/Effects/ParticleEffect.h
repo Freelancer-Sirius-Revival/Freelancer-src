@@ -32,11 +32,11 @@ struct CParticleEffect : CEffectBase
 {
     // 0: Start takes the effect type of the archetype.
     explicit CParticleEffect(unsigned typeID);
-    bool Start(EffectArch* effectArch) override;
+    bool Start(EffectArch const* effectArch) override;
     void Kill() override;
     float GetWorldPos(Vector* out) override;
     void SetIntensity(float intensity) override;
-    bool IsAlive() override { return true; }
+    bool IsAlive() const override { return true; }
     bool UpdateVisibility(float dt, CSpaceCamera* cam) override;
     bool TickDraw(float dt, CSpaceCamera* cam) override;
     bool BuildGeometry(CSpaceCamera* cam) override;
@@ -52,7 +52,7 @@ private:
     IDAComponent* m_FXNode;
 
     // A step of UpdateVisibility.
-    bool HiddenWithWatchedObject(ICamera* camera) const;
+    bool HiddenWithWatchedObject(ICamera const* camera) const;
 
 protected:
     float m_Radius;              // metres
@@ -108,9 +108,9 @@ struct CSpaceCamera;
 struct CCameraParticles : CEffectBase
 {
     CCameraParticles();
-    bool Start(EffectArch* arch) override;
+    bool Start(EffectArch const* arch) override;
     float GetWorldPos(Vector* out) override;
-    bool IsAlive() override { return true; }
+    bool IsAlive() const override { return true; }
     bool UpdateVisibility(float dt, CSpaceCamera* cam) override { return true; }
     bool TickDraw(float dt, CSpaceCamera* cam) override;
     bool BuildGeometry(CSpaceCamera* cam) override { return true; }

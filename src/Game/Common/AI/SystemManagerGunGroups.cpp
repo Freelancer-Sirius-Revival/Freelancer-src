@@ -302,7 +302,7 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
 
     for (unsigned slotIndex = 0; slotIndex < (unsigned)m_GunCount; ++slotIndex)
     {
-        GunGroupSlot& slot = m_Guns[slotIndex];
+        GunGroupSlot const& slot = m_Guns[slotIndex];
 
         if (slot.AutoTurret == 0)
             continue;
@@ -317,8 +317,8 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
                 continue;
 
             CObject const* const ownerCObj = m_Owner->OwnerObject()->Cobject();
-            CEqObj* const ownerEq = ObjectCast<CEqObj>(const_cast<CObject*>(ownerCObj), CObject::CLASS_EQ_OBJ);
-            CELauncher* const launcher = CELauncher::Cast(ownerEq->GetEquipManager().FindByID(slot.HardpointID));
+            CEqObj const* const ownerEq = ObjectCast<CEqObj>(const_cast<CObject*>(ownerCObj), CObject::CLASS_EQ_OBJ);
+            CELauncher const* const launcher = CELauncher::Cast(ownerEq->GetEquipManager().FindByID(slot.HardpointID));
             if (launcher == nullptr)
                 continue;
 
@@ -333,7 +333,7 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
             CObject const* const elemCObj = target.Iface->Cobject();
             if (elemCObj != nullptr && IsObjectClass(elemCObj, CObject::CLASS_SHIP))
             {
-                IBehaviorManager* const elemMgr = ((CEqObj*)elemCObj)->GetBehaviorInterface();
+                IBehaviorManager const* const elemMgr = ((CEqObj*)elemCObj)->GetBehaviorInterface();
                 if (elemMgr != nullptr && elemMgr->GetContentCbCreationType() == pub::AI::CContentCallback::CREATION_MISSION && !selfMayEngage)
                     continue;
             }

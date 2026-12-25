@@ -17,7 +17,7 @@ struct LaneRingTransform
 class CLaneAction : public PhySys::CController, public IAction  // retail: LaneAction
 {
 public:
-    CLaneAction(IObjInspect const* entranceRing, IObjInspect const* secondRing, IObjRW* traveller,
+    CLaneAction(IObjInspect const* entranceRing, IObjInspect const* secondRing, IObjRW const* traveller,
                 bool midLane);
     virtual ~CLaneAction();
 
@@ -45,7 +45,7 @@ private:
     bool StepLeaving(float dt);
     void AdvanceRingLeg(float& progress);
     void ApplyFollowerLateralOffset(IObjRW*& outFormationLeader);
-    bool ShouldExitAfterLeader(Transform const& snapshot, IObjRW* formationLeader) const;
+    bool ShouldExitAfterLeader(Transform const& snapshot, IObjRW const* formationLeader) const;
     void ApplyEntryAlignmentBlend();
 
     BaseWatcher m_TradelaneObjWatcher;

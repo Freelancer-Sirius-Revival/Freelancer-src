@@ -41,11 +41,11 @@ void SetpointProperties::ExtractFromName(char const* fullName)
     for (char& character : work)
         character = (char)tolower((unsigned char)character);
 
-    char* prefixToken = strtok(work.data(), "/");
-    char* charTypeToken = strtok(nullptr, "/");
-    char* segmentToken = strtok(nullptr, "/");
-    char* zoneToken = strtok(nullptr, "/");
-    char* nameToken = strtok(nullptr, "/");
+    char const* prefixToken = strtok(work.data(), "/");
+    char const* charTypeToken = strtok(nullptr, "/");
+    char const* segmentToken = strtok(nullptr, "/");
+    char const* zoneToken = strtok(nullptr, "/");
+    char const* nameToken = strtok(nullptr, "/");
     char const* postureToken = strtok(nullptr, "/");
 
     // An empty name has no prefix.

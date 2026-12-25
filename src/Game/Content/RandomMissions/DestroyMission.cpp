@@ -97,7 +97,7 @@ int CDestroyMission::GetTargetSystemID()
 }
 
 // Retail: 0x06eef730
-int CDestroyMission::GetJumpPreference()
+int CDestroyMission::GetJumpPreference() const
 {
     return m_Data->JumpPref;
 }
@@ -153,7 +153,7 @@ void CDestroyMission::RemoveMissionPlayer(unsigned int playerID, RmFailReason re
 }
 
 // Retail: 0x06ef01d0
-unsigned int CDestroyMission::GetReasonIDs(RmFailReason reason)
+unsigned int CDestroyMission::GetReasonIDs(RmFailReason reason) const
 {
     switch (reason)
     {
@@ -286,7 +286,7 @@ void CDestroyMission::OnPlayerSave(pub::Controller::PlayerSaveMessage const& sav
 {
     if (!pub::SinglePlayer() || save.PlayerID != PlayerState->GetPlayerID())
         return;
-    CRmRuntimeMachine* const first =
+    CRmRuntimeMachine const* const first =
         m_RunningMachines.empty() ? nullptr : DmLookupMachine(m_RunningMachines[0]);
     if (first != nullptr && !first->CanSave())
         return;

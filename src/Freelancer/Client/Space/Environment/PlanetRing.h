@@ -29,14 +29,14 @@ struct CPlanetRing final : Universe::IZoneImmersion
     double GetImmersion(Vector const& point) const override;
     void Load(char const* iniPath, char const* nickname);
     void Clear();
-    void Update(ICamera* camera, float dt);
+    void Update(ICamera const* camera, float dt);
     void DrawPiece(ICamera* camera, int pieceIndex);
-    void DrawClouds(CSpaceCamera* camera);
-    int GetPieceCount();
-    Vector const* GetPieceCenter(int index);
-    float GetPieceRadius(int index);
-    float GetVisibility();
-    Universe::IZone const* GetZone();
+    void DrawClouds(CSpaceCamera const* camera);
+    int GetPieceCount() const;
+    Vector const* GetPieceCenter(int index) const;
+    float GetPieceRadius(int index) const;
+    float GetVisibility() const;
+    Universe::IZone const* GetZone() const;
     double GetZonePos(float* out3);
     void ApplyDetail(float detail);
     ~CPlanetRing();
@@ -76,9 +76,9 @@ void PlanetRingsDestroyAll();
 // In the order of their creation.
 std::list<CPlanetRing*> const& PlanetRingList();
 
-void PlanetRingsUpdateAll(ICamera* camera, float dt);
+void PlanetRingsUpdateAll(ICamera const* camera, float dt);
 
 // 0 to 1.
 void PlanetRingsApplyDetailAll(float detail);
 
-void PlanetRingsDrawClouds(CSpaceCamera* camera);
+void PlanetRingsDrawClouds(CSpaceCamera const* camera);

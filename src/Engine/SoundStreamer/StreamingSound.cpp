@@ -202,7 +202,7 @@ void StreamingSound::OpenNestedWavFile()
 }
 
 // Retail: 0x06ef1040
-unsigned long StreamingSound::GetPlayCursor()
+unsigned long StreamingSound::GetPlayCursor() const
 {
     if (m_State != STREAM_PRIMING && m_State != STREAM_PLAYING && m_State != STREAM_DRAINING)
         return 0;
@@ -216,7 +216,7 @@ unsigned long StreamingSound::GetPlayCursor()
 }
 
 // Retail: 0x06ef1080
-unsigned long StreamingSound::GetBufferedBytes()
+unsigned long StreamingSound::GetBufferedBytes() const
 {
     const unsigned long play = GetPlayCursor();
     const unsigned long write = m_WriteCursor;
@@ -378,7 +378,7 @@ bool StreamingSound::AcmConvertBlock(void* dest, unsigned long destBytes)
     PrepareAcmSource(srcWant);
     if (m_AcmHeader.pbSrc == nullptr || m_AcmHeader.cbSrcLength == 0)
         return false;
-    WAVEFORMATEX* fmt = m_FmtBlob;
+    WAVEFORMATEX const* fmt = m_FmtBlob;
     if (fmt->wFormatTag == WAVE_FORMAT_MPEGLAYER3 &&
         m_AcmHeader.pbSrc == m_DataPtr && m_EncoderDelayBytes == ENCODER_DELAY_UNSET)
         m_EncoderDelayBytes = (long)(PcmFrameBytes() * m_TrimSamples);
@@ -524,7 +524,7 @@ unsigned long StreamingSound::FillPcmLocked(unsigned long want)
             return copied;
         if (!LockBufferRegion(take))
             return copied;
-        unsigned char* src = m_DataPtr + m_DataCursor;
+        unsigned char const* src = m_DataPtr + m_DataCursor;
         CopyBytes(m_LockPtr1, src, m_LockBytes1);
         if (m_LockBytes2 != 0)
             CopyBytes(m_LockPtr2, src + m_LockBytes1, m_LockBytes2);

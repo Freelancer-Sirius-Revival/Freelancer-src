@@ -128,7 +128,7 @@ char const* __cdecl BehaviorTypes::GetBehaviorName(int id)
         return "BEHAVIOR_ID_NONE";
     if (id < 0 || id >= BEHAVIOR_REGISTRY_SIZE)
         return nullptr;
-    CBehaviorTypeDesc* desc = s_BehaviorRegistry[id];
+    CBehaviorTypeDesc const* desc = s_BehaviorRegistry[id];
     if (desc == nullptr)
         return nullptr;
     return desc->GetName();

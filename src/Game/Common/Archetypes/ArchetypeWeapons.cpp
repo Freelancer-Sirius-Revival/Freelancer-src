@@ -723,7 +723,7 @@ namespace Archetype
             return CachedMunitionRange;
         }
 
-        CMunitionArchetype* muni = static_cast<CMunitionArchetype*>(found);
+        CMunitionArchetype const* muni = static_cast<CMunitionArchetype*>(found);
         if (muni->Motor.IsEmpty())
         {
             CachedMunitionRange = muni->Lifetime * MuzzleVelocity;

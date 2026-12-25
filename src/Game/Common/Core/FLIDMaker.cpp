@@ -116,7 +116,7 @@ namespace
         }
     }
 
-    unsigned int FinalizeStaticID(FlidCRCState* state)
+    unsigned int FinalizeStaticID(FlidCRCState const* state)
     {
         unsigned int width32 = state->RegisterWidth;
         unsigned int crcWidth = state->CRCWidth;

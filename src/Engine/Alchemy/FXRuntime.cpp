@@ -35,7 +35,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
     // Retail: 0x0623b6b0
-    Genresult DACOM_API CFXRuntime::GetAlchemy(void** out)
+    Genresult DACOM_API CFXRuntime::GetAlchemy(void** out) const
     {
         if (g_RuntimeAlchemy == nullptr)
             return GR_GENERIC;
@@ -44,7 +44,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
     // Retail: 0x0623b6e0
-    Genresult DACOM_API CFXRuntime::GetUnknown(void** out)
+    Genresult DACOM_API CFXRuntime::GetUnknown(void** out) const
     {
         if (g_RuntimeUnknown == nullptr)
             return GR_GENERIC;
@@ -53,7 +53,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
     // Retail: 0x0623b710
-    Genresult DACOM_API CFXRuntime::GetEffectLibrary(void** out)
+    Genresult DACOM_API CFXRuntime::GetEffectLibrary(void** out) const
     {
         if (g_RuntimeEffectLibrary == nullptr)
             return GR_GENERIC;
@@ -68,7 +68,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
     // Retail: 0x0623b740
-    Genresult DACOM_API CFXRuntime::GetMeshFactory(void** out)
+    Genresult DACOM_API CFXRuntime::GetMeshFactory(void** out) const
     {
         if (g_FXMeshFactory == nullptr)
             return GR_GENERIC;

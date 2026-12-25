@@ -220,7 +220,7 @@ namespace
     }
 
     // Meters.
-    float TargetArrivalRange(IObjRW* target)
+    float TargetArrivalRange(IObjRW const* target)
     {
         float radius = 0.0f;
         Vector center;
@@ -413,10 +413,10 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
         return true;
     }
 
-    CShip* const ship = PlayerShip(GetPlayerObjRW());
+    CShip const* const ship = PlayerShip(GetPlayerObjRW());
     if (ship == nullptr)
         return false;
-    IBehaviorManager* const behavior = ship->GetBehaviorInterface();
+    IBehaviorManager const* const behavior = ship->GetBehaviorInterface();
     if (behavior == nullptr)
         return false;
     int const current = behavior->GetCurrentBehaviorIndex();
@@ -518,7 +518,7 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
     case USER_MANEUVER_STRAFE:
     case USER_MANEUVER_FREE_FLIGHT:
     {
-        HUDManeuver* const first = m_Maneuvers.data();
+        HUDManeuver const* const first = m_Maneuvers.data();
         for (int i = 0; i < MANEUVER_BUTTON_COUNT; ++i)
         {
             if (first[i].CommandID == (int)msgID)
@@ -547,7 +547,7 @@ bool CHUD_Maneuvers::CancelManeuver()
         HUDPostCommand(USER_AUTO_TURRET, false);
         return true;
     }
-    CShip* const ship = PlayerShip(GetPlayerObjRW());
+    CShip const* const ship = PlayerShip(GetPlayerObjRW());
     if (ship == nullptr || ship->IsLaunching())
         return true;
     bool cancelled = false;
@@ -670,7 +670,7 @@ intptr_t CHUD_Maneuvers::OnControlNotify(WinControlNotify event, CWinControl* se
 {
     if (event != WIN_NOTIFY_CLICK)
         return 0;
-    IObjRW* const player = GetPlayerObjRW();
+    IObjRW const* const player = GetPlayerObjRW();
     if (player == nullptr)
         return 0;
 
@@ -689,7 +689,7 @@ intptr_t CHUD_Maneuvers::OnControlNotify(WinControlNotify event, CWinControl* se
 // Retail: 0x004d88f0
 void CHUD_Maneuvers::UpdateButtons()
 {
-    CShip* const ship = PlayerShip(GetPlayerObjRW());
+    CShip const* const ship = PlayerShip(GetPlayerObjRW());
     if (ship == nullptr)
         return;
     IBehaviorManager* const behavior = ship->GetBehaviorInterface();
@@ -701,7 +701,7 @@ void CHUD_Maneuvers::UpdateButtons()
     for (int i = 0; i < MANEUVER_BUTTON_COUNT; ++i)
     {
         int const index = order[i];
-        HUDManeuver* const maneuver = &m_Maneuvers.data()[index];
+        HUDManeuver const* const maneuver = &m_Maneuvers.data()[index];
         int const id = maneuver->BehaviorID;
 
         // The active maneuver stays available. Dock also stays available at a disrupted trade
@@ -787,7 +787,7 @@ void CHUD_Maneuvers::UpdateTabAndCruise(int behaviorID)
     m_Tab->Show();
 
     // The tab sits at the button of the maneuver.
-    CWinControl* anchor = m_Buttons[0];
+    CWinControl const* anchor = m_Buttons[0];
     if (behaviorID == BEHAVIOR_GOTO)
         anchor = m_Buttons[1];
     else if (behaviorID == BEHAVIOR_DOCK)
@@ -814,7 +814,7 @@ void CHUD_Maneuvers::UpdateTabAndCruise(int behaviorID)
 // Retail: 0x004d8e20
 bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
 {
-    CShip* const ship = PlayerShip(GetPlayerObjRW());
+    CShip const* const ship = PlayerShip(GetPlayerObjRW());
     if (ship == nullptr)
         return false;
     IBehaviorManager* const behavior = ship->GetBehaviorInterface();
@@ -836,7 +836,7 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
     case BEHAVIOR_TRAIL:
     {
         pub::AI::CDirectiveTrailOp op;
-        IObjRW* const target = ship->GetTarget();
+        IObjRW const* const target = ship->GetTarget();
         if (target == nullptr)
             return false;
         op.TargetID = target->GetID();
@@ -848,7 +848,7 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
     case BEHAVIOR_STRAFE:
     {
         pub::AI::CDirectiveStrafeOp op;
-        IObjRW* const target = ship->GetTarget();
+        IObjRW const* const target = ship->GetTarget();
         if (target == nullptr)
             return false;
         op.TargetID = target->GetID();
@@ -859,7 +859,7 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
     case BEHAVIOR_FACE:
     {
         pub::AI::CDirectiveFaceOp op;
-        IObjRW* const target = ship->GetTarget();
+        IObjRW const* const target = ship->GetTarget();
         if (target != nullptr)
         {
             op.TargetID = target->GetID();
@@ -883,7 +883,7 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
     {
         pub::AI::CDirectiveGotoOp op;
         op.FlyThrough = 0;
-        IObjRW* const target = ship->GetTarget();
+        IObjRW const* const target = ship->GetTarget();
         if (target != nullptr)
         {
             op.GotoKind = GOTO_KIND_OBJECT;
@@ -922,7 +922,7 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
     case BEHAVIOR_DOCK:
     {
         pub::AI::CDirectiveDockOp op;
-        IObjRW* const target = ship->GetTarget();
+        IObjRW const* const target = ship->GetTarget();
         if (target == nullptr)
             return false;
         op.DockObjectID = target->GetID();
@@ -940,7 +940,7 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
         break;
     }
 
-    IObjRW* const target = ship->GetTarget();
+    IObjRW const* const target = ship->GetTarget();
     if (target == nullptr)
         return result;
 
@@ -954,9 +954,9 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
 
 // Asks the formation leader of the target, or the target itself. Nothing happens without a
 // target.
-void CHUD_Maneuvers::RequestFormation(CShip* ship, IBehaviorManager* behavior)
+void CHUD_Maneuvers::RequestFormation(CShip const* ship, IBehaviorManager* behavior)
 {
-    IObjRW* const target = ship->GetTarget();
+    IObjRW const* const target = ship->GetTarget();
     m_FormationTarget.Set(target != nullptr ? static_cast<CWatchable const*>(target) : nullptr);
     if (m_FormationTarget.Target() == nullptr || WatchedObject(m_FormationTarget) == nullptr)
         return;
@@ -978,9 +978,9 @@ void CHUD_Maneuvers::RequestFormation(CShip* ship, IBehaviorManager* behavior)
 
 // From a button or a key. The voice is silent when the maneuver is active already.
 // Retail: 0x004d9470
-void CHUD_Maneuvers::ActivateManeuver(HUDManeuver* maneuver)
+void CHUD_Maneuvers::ActivateManeuver(HUDManeuver const* maneuver)
 {
-    CShip* const ship = PlayerShip(GetPlayerObjRW());
+    CShip const* const ship = PlayerShip(GetPlayerObjRW());
     if (ship == nullptr)
         return;
     if (HUDIsMousePickBlocked())
@@ -1046,10 +1046,10 @@ bool CHUD_Maneuvers::IsTargetTradeLaneDisrupted()
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
         return false;
-    CShip* const ship = PlayerShip(player);
+    CShip const* const ship = PlayerShip(player);
     if (ship == nullptr)
         return false;
-    IObjRW* const target = ship->GetTarget();
+    IObjRW const* const target = ship->GetTarget();
     if (target == nullptr)
         return false;
     unsigned type = 0;

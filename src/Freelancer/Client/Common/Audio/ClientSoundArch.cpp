@@ -66,21 +66,21 @@ namespace
     struct CClientSoundArch : Archetype::ISound
     {
         int GetSmArchID() override;
-        char const* GetFileName() override;
-        SoundSourceType GetSourceType() override;
+        char const* GetFileName() const override;
+        SoundSourceType GetSourceType() const override;
         bool Acquire() override;
         int Release() override;
         int GetUseCount() override;
-        int GetAttenuation() override;
-        float GetRangeMin() override;
-        float GetRangeMax() override;
-        bool IsStreamer() override;
-        bool Is2d() override;
+        int GetAttenuation() const override;
+        float GetRangeMin() const override;
+        float GetRangeMax() const override;
+        bool IsStreamer() const override;
+        bool Is2d() const override;
         float GetRandomPitch() override;
         Archetype::ISound* GetLinked() override;
-        bool IsPitchBendable() override;
+        bool IsPitchBendable() const override;
         // Retail: 0x004b5010
-        int GetPriority() override { return 0; }
+        int GetPriority() const override { return 0; }
         unsigned GetID() override { return m_NicknameID; }
 
         void ResolveLOD(int lod);
@@ -137,10 +137,10 @@ namespace
 
         unsigned long DACOM_API MarkStarted() override;
         unsigned long DACOM_API GetStartTick() override;
-        bool DACOM_API IsActive() override;
-        bool DACOM_API Is3d() override;
-        bool DACOM_API IsLooping() override;
-        int DACOM_API GetArchID() override;
+        bool DACOM_API IsActive() const override;
+        bool DACOM_API Is3d() const override;
+        bool DACOM_API IsLooping() const override;
+        int DACOM_API GetArchID() const override;
         Genresult DACOM_API GetAttenuation(float* out) override;
         Genresult DACOM_API GetPitch(float* out) override;
         Genresult DACOM_API GetPan(long* out) override;
@@ -153,9 +153,9 @@ namespace
         Genresult DACOM_API GetConeOrientation(Vector* out) override;
         Genresult DACOM_API GetConeOutsideVolume(float* out) override;
         Genresult DACOM_API GetVelocity(Vector* out) override;
-        Genresult DACOM_API GetEaxEnvironment(unsigned long* out) override;
-        Genresult DACOM_API GetSoundMode(unsigned long* out) override;
-        Genresult DACOM_API GetApplyMode(unsigned long* out) override;
+        Genresult DACOM_API GetEaxEnvironment(unsigned long* out) const override;
+        Genresult DACOM_API GetSoundMode(unsigned long* out) const override;
+        Genresult DACOM_API GetApplyMode(unsigned long* out) const override;
 
         bool __thiscall Start(void* arch, int extra) override;
         bool __thiscall AltStart(void* arch) override;
@@ -164,7 +164,7 @@ namespace
 
         void __thiscall Pause() override;
         void __thiscall Resume() override;
-        bool __thiscall IsPaused() override { return m_PauseTick != 0; }
+        bool __thiscall IsPaused() const override { return m_PauseTick != 0; }
         bool __thiscall IsFinished() override;
         unsigned long __thiscall GetDurationMs() override;
         void __thiscall ComputeMixerScore(const Vector* listener) override;
@@ -172,15 +172,15 @@ namespace
         void __thiscall SetPan(float newPan) override;
         void __thiscall SetLooping(bool looping) override { Looping = looping; }
         // Only a source with a position uses these.
-        unsigned long __thiscall SetPosition(void* /*position*/) override { return 0; }
+        unsigned long __thiscall SetPosition(void const* /*position*/) override { return 0; }
         void __thiscall SetVelocity(const Vector* /*Velocity*/) override {}
         void __thiscall SetPose(int /*AttachHandle*/, const Transform* /*Transform*/) override {}
         void __thiscall SetPitch(float newPitch) override;
         // Retail: 0x00450870
-        int __thiscall GetAttachHandle() override { return INVALID_INSTANCE_INDEX; }
+        int __thiscall GetAttachHandle() const override { return INVALID_INSTANCE_INDEX; }
 
         // Retail: 0x0044fd00
-        bool __thiscall IsFadedOut() override { return false; }
+        bool __thiscall IsFadedOut() const override { return false; }
         ~CSoundSource() override;
         // False when the sound has finished.
         // Retail: 0x00429690
@@ -239,7 +239,7 @@ namespace
     // Its velocity is the listener's velocity.
     ICamera* s_SoundListenerObject = nullptr;
 
-    bool IsStreamHandle(void* handle)
+    bool IsStreamHandle(void const* handle)
     {
         return handle != nullptr && handle != reinterpret_cast<void*>(STREAM_HANDLE_NOT_FOUND);
     }
@@ -259,7 +259,7 @@ namespace
         void __thiscall SetAttenuation(float attenuation) override;
         void __thiscall SetPan(float newPan) override;
         void __thiscall SetLooping(bool looping) override;
-        bool __thiscall IsFadedOut() override;
+        bool __thiscall IsFadedOut() const override;
         bool __thiscall Update(const Vector* listener, float deltaSeconds) override;
 
         void ApplyVolume();
@@ -298,7 +298,7 @@ namespace
     {
         CSpatialSource();
 
-        bool DACOM_API Is3d() override { return true; }
+        bool DACOM_API Is3d() const override { return true; }
 
         Genresult DACOM_API GetPosition(Vector* out) override;
         Genresult DACOM_API GetConeAngles(unsigned long* inside,
@@ -307,11 +307,11 @@ namespace
         Genresult DACOM_API GetConeOutsideVolume(float* out) override;
         Genresult DACOM_API GetVelocity(Vector* out) override;
         // In world space, also when attached.
-        unsigned long __thiscall SetPosition(void* position) override;
+        unsigned long __thiscall SetPosition(void const* position) override;
         void __thiscall SetVelocity(const Vector* velocity) override;
         void __thiscall SetPose(int attachHandle, const Transform* pose) override;
         // Retail: 0x00428810
-        int __thiscall GetAttachHandle() override { return m_Source3DID; }
+        int __thiscall GetAttachHandle() const override { return m_Source3DID; }
 
         // An attached source also moves by its own velocity.
         // Retail: 0x0042a020
@@ -396,13 +396,13 @@ namespace
 
     // Null without a file.
     // Retail: 0x0042adc0
-    char const* CClientSoundArch::GetFileName()
+    char const* CClientSoundArch::GetFileName() const
     {
         return m_File.empty() ? nullptr : m_File.c_str();
     }
 
     // Retail: 0x0042add0
-    SoundSourceType CClientSoundArch::GetSourceType()
+    SoundSourceType CClientSoundArch::GetSourceType() const
     {
         return m_Type;
     }
@@ -418,31 +418,31 @@ namespace
     }
 
     // Retail: 0x0042ade0
-    int CClientSoundArch::GetAttenuation()
+    int CClientSoundArch::GetAttenuation() const
     {
         return m_Attenuation;
     }
 
     // Retail: 0x0042adf0
-    float CClientSoundArch::GetRangeMin()
+    float CClientSoundArch::GetRangeMin() const
     {
         return m_RangeMin;
     }
 
     // Retail: 0x0042ae00
-    float CClientSoundArch::GetRangeMax()
+    float CClientSoundArch::GetRangeMax() const
     {
         return m_RangeMax;
     }
 
     // Retail: 0x0042ae10
-    bool CClientSoundArch::IsStreamer()
+    bool CClientSoundArch::IsStreamer() const
     {
         return m_Streamer;
     }
 
     // Retail: 0x0042ae20
-    bool CClientSoundArch::Is2d()
+    bool CClientSoundArch::Is2d() const
     {
         return m_Is2d;
     }
@@ -463,7 +463,7 @@ namespace
     }
 
     // Retail: 0x0042ae30
-    bool CClientSoundArch::IsPitchBendable()
+    bool CClientSoundArch::IsPitchBendable() const
     {
         return m_PitchBendable;
     }
@@ -558,24 +558,24 @@ namespace
     }
 
     // Retail: 0x00429910
-    bool DACOM_API CSoundSource::IsActive()
+    bool DACOM_API CSoundSource::IsActive() const
     {
         return m_Playing;
     }
 
     // Retail: 0x0053f330
-    bool DACOM_API CSoundSource::Is3d()
+    bool DACOM_API CSoundSource::Is3d() const
     {
         return false;
     }
 
-    bool DACOM_API CSoundSource::IsLooping()
+    bool DACOM_API CSoundSource::IsLooping() const
     {
         return Looping;
     }
 
     // Retail: 0x00429940
-    int DACOM_API CSoundSource::GetArchID()
+    int DACOM_API CSoundSource::GetArchID() const
     {
         return m_Arch->GetSmArchID();
     }
@@ -668,7 +668,7 @@ namespace
     }
 
     // Retail: 0x00429ca0
-    unsigned long __thiscall CSpatialSource::SetPosition(void* position)
+    unsigned long __thiscall CSpatialSource::SetPosition(void const* position)
     {
         Vector const* const worldPos = static_cast<Vector const*>(position);
         if (m_Source3DID != INVALID_INSTANCE_INDEX)
@@ -750,19 +750,19 @@ namespace
     }
 
     // Retail: 0x00454190
-    Genresult DACOM_API CSoundSource::GetEaxEnvironment(unsigned long* /*Out*/)
+    Genresult DACOM_API CSoundSource::GetEaxEnvironment(unsigned long* /*Out*/) const
     {
         return GR_NO_VALUE;
     }
 
     // Retail: 0x00454190
-    Genresult DACOM_API CSoundSource::GetSoundMode(unsigned long* /*Out*/)
+    Genresult DACOM_API CSoundSource::GetSoundMode(unsigned long* /*Out*/) const
     {
         return GR_NO_VALUE;
     }
 
     // Retail: 0x00454190
-    Genresult DACOM_API CSoundSource::GetApplyMode(unsigned long* /*Out*/)
+    Genresult DACOM_API CSoundSource::GetApplyMode(unsigned long* /*Out*/) const
     {
         return GR_NO_VALUE;
     }
@@ -1175,7 +1175,7 @@ namespace
     // Retail: 0x0042a210
     bool __thiscall CStreamedSource::AltStart(void* archArg)
     {
-        Archetype::ISound* const soundArch = static_cast<Archetype::ISound*>(archArg);
+        Archetype::ISound const* const soundArch = static_cast<Archetype::ISound*>(archArg);
         if (DALib::g_Streamer == nullptr)
             return true;
         unsigned long const mode = IsLooping() ? STREAM_CREATE_LOOP : 0u;
@@ -1288,7 +1288,7 @@ namespace
     }
 
     // Retail: 0x0042a0a0
-    bool __thiscall CStreamedSource::IsFadedOut()
+    bool __thiscall CStreamedSource::IsFadedOut() const
     {
         if (!m_FadeOut)
             return false;
@@ -1556,7 +1556,7 @@ namespace
         {
             if (!id.IsEmpty())
             {
-                Archetype::ISound* const current = LookupClientSoundArch(&id);
+                Archetype::ISound const* const current = LookupClientSoundArch(&id);
                 if ((*slot)->GetArch() == current)
                     return true;
             }
@@ -1611,7 +1611,7 @@ namespace
     struct CThrusterSoundSource : CSoundSource
     {
         // Retail: 0x0052f3d0
-        bool DACOM_API Is3d() override { return m_Exterior; }
+        bool DACOM_API Is3d() const override { return m_Exterior; }
         // Retail: 0x0052f3e0
         Genresult DACOM_API GetPosition(Vector* out) override
         {
@@ -1714,7 +1714,7 @@ ISoundSource* CThrusterSoundSource::Create(CClientEquippedObj* ship)
         self->m_ExteriorArch->Acquire();
 
     // An object that is not a CSimple counts as this client's.
-    CObject* const obj = ship->GetObject();
+    CObject const* const obj = ship->GetObject();
     unsigned const owner =
         (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SIMPLE))
             ? static_cast<CSimple const*>(obj)->GetOwnerPlayer()
@@ -1745,14 +1745,14 @@ void CThrusterSoundSource::Tick()
     Vector positionSum = {0.0f, 0.0f, 0.0f};
     float sumThrust = 0.0f;
     int count = 0;
-    for (CClientEquip* const wrapper : m_Ship->EquipFX)
+    for (CClientEquip const* const wrapper : m_Ship->EquipFX)
     {
         CEquip* const equip = wrapper->GetEquip();
         if (equip->GetType() != EQUIP_TYPE_THRUSTER)
             continue;
         if (!equip->IsFunctioning())
             continue;
-        CEThruster* const thruster = static_cast<CEThruster*>(equip);
+        CEThruster const* const thruster = static_cast<CEThruster*>(equip);
         if (!thruster->CouldThrust())
             continue;
         Vector where;
@@ -2048,16 +2048,16 @@ namespace
 } // namespace
 
 // Retail: 0x004285c0
-void StopClientSoundArch(Archetype::ISound* arch)
+void StopClientSoundArch(Archetype::ISound const* arch)
 {
     StopSourcesIf([arch](CSoundSource const* source) { return source->GetArch() == arch; });
 }
 
 // Retail: 0x00428000
-int CountClientSoundArchSources(Archetype::ISound* arch)
+int CountClientSoundArchSources(Archetype::ISound const* arch)
 {
     int count = 0;
-    for (CSoundSource* const source : s_PlayingSources)
+    for (CSoundSource const* const source : s_PlayingSources)
     {
         if (source->GetArch() == arch)
             ++count;
@@ -2173,7 +2173,7 @@ void PopClientSoundDucking()
 }
 
 // Retail: 0x00428430
-void StopAllClientSoundsExceptArch(Archetype::ISound* keepArch)
+void StopAllClientSoundsExceptArch(Archetype::ISound const* keepArch)
 {
     StopBackgroundSource(s_BackgroundMusic);
     StopBackgroundSource(s_BackgroundAmbient);
@@ -2221,7 +2221,7 @@ namespace
 
     // Without a camera the listener stays where it is. The velocity comes from
     // s_SoundListenerObject.
-    void UpdateMixerListener(ICamera* camera)
+    void UpdateMixerListener(ICamera const* camera)
     {
         ISoundManager* const sound = DALib::g_Sound;
         if (camera != nullptr)
@@ -2291,7 +2291,7 @@ namespace
 } // namespace
 
 // Retail: 0x00428040
-void TickClientSoundMixer(ICamera* camera, float deltaSeconds)
+void TickClientSoundMixer(ICamera const* camera, float deltaSeconds)
 {
     UpdateDuckingFade(deltaSeconds);
     UpdateMixerListener(camera);
@@ -2301,7 +2301,7 @@ void TickClientSoundMixer(ICamera* camera, float deltaSeconds)
 }
 
 // Retail: 0x0042b5e0
-int CreateSoundArchWav(Archetype::ISound* arch, IFileSystem* parentFs)
+int CreateSoundArchWav(Archetype::ISound const* arch, IFileSystem* parentFs)
 {
     if (DALib::g_Sound == nullptr || DALib::g_DataFileSystem == nullptr)
         return NO_SM_ARCH_ID;

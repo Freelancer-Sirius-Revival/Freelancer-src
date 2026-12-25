@@ -32,9 +32,9 @@ public:
 private:
     void SteerTo(Vector const& goal, float arrivalRange);
     void ScanForAvoidance(bool canChangeGoal);
-    void ChooseAvoidanceGoal(SystemManager* sys, std::vector<AITarget>& list, Vector const& selfPos,
+    void ChooseAvoidanceGoal(SystemManager const* sys, std::vector<AITarget>& list, Vector const& selfPos,
                              Vector const& hostileCentre);
-    bool CheckAvoidancePath(SystemManager* sys, std::vector<AITarget>& list, Vector const& selfPos);
+    bool CheckAvoidancePath(SystemManager const* sys, std::vector<AITarget>& list, Vector const& selfPos);
 
     CMoveIdea m_Move;
     CFaceIdea m_Face;

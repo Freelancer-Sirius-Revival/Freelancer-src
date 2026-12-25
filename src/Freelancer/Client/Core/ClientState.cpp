@@ -221,7 +221,7 @@ IEnvironment* EnterClientState(ClientState stateID, IEnvironment* previousState)
 // Retail: 0x005b0880
 bool IsClientIntroEnvironment()
 {
-    IEnvironment* const current = g_ClientGlobals.CurrentState;
+    IEnvironment const* const current = g_ClientGlobals.CurrentState;
     if (current == nullptr)
         return false;
     return current->GetEnvironmentType() == ENVIRONMENT_INTRO;

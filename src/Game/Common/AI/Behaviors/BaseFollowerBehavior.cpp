@@ -52,7 +52,7 @@ CBaseFollowerBehavior::CBaseFollowerBehavior()
 {
 }
 
-bool CBaseFollowerBehavior::MayLead(IObjInspect const* follower, IObjRW* candidate)
+bool CBaseFollowerBehavior::MayLead(IObjInspect const* follower, IObjRW const* candidate)
 {
     // In multiplayer two players must be in the same group.
     if (!SinglePlayer())
@@ -81,7 +81,7 @@ bool CBaseFollowerBehavior::MayLead(IObjInspect const* follower, IObjRW* candida
 
     // The follow leader comes before the formation leader. The chain must not lead back to the
     // follower.
-    IObjRW* node = candidate;
+    IObjRW const* node = candidate;
     IObjRW* leader = nullptr;
     while (node != nullptr)
     {
@@ -98,7 +98,7 @@ bool CBaseFollowerBehavior::MayLead(IObjInspect const* follower, IObjRW* candida
     return true;
 }
 
-bool CBaseFollowerBehavior::UpdatePlayerCatchUp(IObjRW* watched, int& outResult)
+bool CBaseFollowerBehavior::UpdatePlayerCatchUp(IObjRW const* watched, int& outResult)
 {
     SystemManager* const sys = m_SysMgr;
 
@@ -155,7 +155,7 @@ bool CBaseFollowerBehavior::UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiv
     // The ship enters the lane at once if it is inside the ring, or if the leader joins between two
     // rings.
     IObjInspect const* const entranceRing = sys->TargetList.FindVerifiedObject(order.EntranceRingID);
-    IObjRW* const nextRing = sys->TargetList.FindVerifiedObject(order.NextRingID);
+    IObjRW const* const nextRing = sys->TargetList.FindVerifiedObject(order.NextRingID);
     // The IDs can come from a packet. An order with an unknown ring has no effect.
     if (entranceRing == nullptr || nextRing == nullptr)
         return false;
@@ -221,7 +221,7 @@ int CBaseFollowerBehavior::OnUpdate()
 
     m_LeadWatcher.Set(rec->GetCurrentLeader());
 
-    IObjRW* const lead = WatchedObject(m_LeadWatcher);
+    IObjRW const* const lead = WatchedObject(m_LeadWatcher);
     if (sys->SelfTarget.Iface->IsPlayer() && (lead == nullptr || !MayLead(owner, lead)))
         return BEHAVIOR_UPDATE_ABORTED;
 
@@ -235,7 +235,7 @@ int CBaseFollowerBehavior::OnUpdate()
         }
     }
 
-    IObjRW* const watched = WatchedObject(m_LeadWatcher);
+    IObjRW const* const watched = WatchedObject(m_LeadWatcher);
     if (watched == nullptr)
         return BEHAVIOR_UPDATE_FINISHED;
 
@@ -300,7 +300,7 @@ void CBaseFollowerBehavior::UpdateFormationExit(float delta)
         // falls through into FORMATION_EXIT_BREAK_AWAY_FROM_CENTER
     case FORMATION_EXIT_BREAK_AWAY_FROM_CENTER:
     {
-        IObjRW* const leader = WatchedObject(m_LeadWatcher);
+        IObjRW const* const leader = WatchedObject(m_LeadWatcher);
         Vector leaderPos{ 0.0f, 0.0f, 0.0f };
         GetIfacePositionOrZero(&leaderPos, leader);
         Vector const& ownPos = sys->SelfTarget.Position();
@@ -417,7 +417,7 @@ void CBaseFollowerBehavior::SlideStrafeBurst(StrafeDir dir)
 // Retail: 0x062cf300
 void CBaseFollowerBehavior::OnObjectLeftSystem(unsigned int leftID)
 {
-    IObjRW* const lead = WatchedObject(m_LeadWatcher);
+    IObjRW const* const lead = WatchedObject(m_LeadWatcher);
     if (lead == nullptr)
         return;
     if (lead->GetID() == leftID)
@@ -434,7 +434,7 @@ void CBaseFollowerBehavior::OnEvent(BehaviorManagerEvent const* event)
         return;
     BehaviorTradelaneEvent const* const lane =
         static_cast<BehaviorTradelaneEvent const*>(event->Data);
-    IObjRW* const watched = m_SysMgr->FormationLeaders.GetCurrentLeader();
+    IObjRW const* const watched = m_SysMgr->FormationLeaders.GetCurrentLeader();
     unsigned int watchedID = 0;
     if (watched != nullptr)
         watchedID = watched->GetID();

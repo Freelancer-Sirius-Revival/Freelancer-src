@@ -25,7 +25,7 @@ namespace AntiCheat
 {
 // For a login and the selection of a character.
 void ResetSession(unsigned int sessionID);
-void OnLaunch(unsigned int sessionID, CSrvGameObject* ship);
+void OnLaunch(unsigned int sessionID, CSrvGameObject const* ship);
 // Forgets the ship packages bought on the last base.
 void OnBaseEnter(unsigned int sessionID);
 // A sale that is not paid yet is dropped. The ship packages stay known for the save that follows.
@@ -35,20 +35,20 @@ void OnTradeLane(unsigned int sessionID, bool isInLane);
 void OnAdminTeleport(unsigned int sessionID, Vector const& target);
 
 // Only for objects of the sender, with a damage that is finite and not negative.
-bool AcceptObjCollision(SPObjCollisionInfo const& info, CSrvGameObject* target, unsigned int sessionID);
+bool AcceptObjCollision(SPObjCollisionInfo const& info, CSrvGameObject const* target, unsigned int sessionID);
 // Only for objects of the sender.
-bool AcceptBadLandsCollision(SPBadLandsObjCollisionInfo const& info, CSrvGameObject* target,
+bool AcceptBadLandsCollision(SPBadLandsObjCollisionInfo const& info, CSrvGameObject const* target,
                              unsigned int sessionID);
 // Only for hits of the sender's ship with a munition that it can fire, or on objects of the
 // sender. Measures the rate and the range.
-bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject* victim,
+bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject const* victim,
                              unsigned int sessionID);
 // Only for a player in space near the position, with loot and an amount that a zone there gives.
 // Measures the rate.
 bool AcceptMineAsteroid(unsigned int systemID, Vector const& position, unsigned int lootID,
                         unsigned int secondaryLoot, unsigned int quantity, unsigned int sessionID);
 // Only for the sender's ship and finite values. Measures the speed and jumps of the position.
-bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject* obj, unsigned int sessionID);
+bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject const* obj, unsigned int sessionID);
 // The base where the ship may land: the ship must be in the dock queue and inside the docking
 // sphere. 0 otherwise, which is logged.
 unsigned int QueuedDockBase(unsigned int baseID, unsigned int sessionID);
@@ -61,7 +61,7 @@ void ObserveCompletion(char const* check, unsigned int objectID);
 void ObserveCommComplete(unsigned int speakerID, unsigned int listenerID);
 // Logged when the hull is repaired without a cash request.
 void ObserveHullStatus(unsigned int sessionID, float oldHealth, float newHealth);
-void MeasureTradeDistance(unsigned int sessionID, CSrvGameObject* ownShip, CSrvGameObject* partnerShip);
+void MeasureTradeDistance(unsigned int sessionID, CSrvGameObject const* ownShip, CSrvGameObject const* partnerShip);
 // Adds a line to the report of PlayerData::CheckForCheats: the surplus and what the player has
 // more of than at the landing.
 void ReportDetector(PlayerData const& player, char const* reason, long long surplus);

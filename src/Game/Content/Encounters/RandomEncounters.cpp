@@ -174,7 +174,7 @@ void CRandEncParams::Spawn(bool forced)
         around.translation = {0.0f, 0.0f, 0.0f};
         PlaceFacingAnchor(target, SpawnAngle, SpawnDistance, &around);
 
-        CSystemInfo* const spawnSystem = Player->GetSystemRecord();
+        CSystemInfo const* const spawnSystem = Player->GetSystemRecord();
         if (spawnSystem != nullptr && EmptyPosRadius > 0)
         {
             unsigned int const systemID = spawnSystem->GetSystemID();
@@ -248,8 +248,8 @@ bool CRandEncParams::SpawnFormation(Transform const& placement, int count,
         EncounterShip classLine;
         classLine.ShipClasses.push_back(classID.ID);
 
-        NpcShipArch* arch = PickFactionShipLineArch((unsigned int)AttackerRep,
-                                                     &classLine, -1);
+        NpcShipArch const* arch = PickFactionShipLineArch((unsigned int)AttackerRep,
+                                                          &classLine, -1);
         if (arch == nullptr)
             arch = PickFactionShipLineArch((unsigned int)AttackerRep, &memberLine, -1);
         if (arch == nullptr)
@@ -318,7 +318,7 @@ bool __cdecl CreateRandEncPopulator(char const* name, CRandEncPopulator** out)
 namespace
 {
     // nameAsNumber writes the id of the formation instead of its text.
-    void DumpRandEncFormations(FILE* file, CRandEncParams* params, char const* header,
+    void DumpRandEncFormations(FILE* file, CRandEncParams const* params, char const* header,
                                bool nameAsNumber)
     {
         for (RandEncFormation const& formation : params->Formations)
@@ -495,7 +495,7 @@ namespace
                 RandEncPickWeighted(&lane->Formations, &RandEncFormation::Weight);
             if (formation == lane->Formations.end())
                 continue;
-            for (RandEncShipChoice& choice : formation->ShipChoices)
+            for (RandEncShipChoice const& choice : formation->ShipChoices)
             {
                 std::vector<unsigned int> factions;
                 GetNpcClassFactions(choice.ShipClasses, &factions);
@@ -525,13 +525,13 @@ namespace
 
     // The attacker is a faction of the zone that is hostile to the target and has ships for a
     // formation.
-    bool PickSpaceAttacker(CRandEncSPParams* space, CContentPlayerState* player,
+    bool PickSpaceAttacker(CRandEncSPParams* space, CContentPlayerState const* player,
                            WeightedVector<unsigned int> const* population)
     {
         std::vector<unsigned int> classFactions;
-        for (RandEncFormation& formation : space->Formations)
+        for (RandEncFormation const& formation : space->Formations)
         {
-            for (RandEncShipChoice& choice : formation.ShipChoices)
+            for (RandEncShipChoice const& choice : formation.ShipChoices)
             {
                 std::vector<unsigned int> factions;
                 GetNpcClassFactions(choice.ShipClasses, &factions);
@@ -586,7 +586,7 @@ namespace
     // The guide of the leader is a patrol along the path. wanderZone must stay valid as long as
     // the guide.
     void GivePatrolGuide(ContentNpcShipParams* leader, SpawnPlan const* plan,
-                         unsigned int* wanderZone)
+                         unsigned int const* wanderZone)
     {
         CGuideDesc* const desc = new CGuideDesc(GUIDE_TYPE_PATROL_PATH, nullptr);
         desc->Plan = *plan;
@@ -620,7 +620,7 @@ namespace
                 className = reader->GetValueString(index);
                 classID = CreateID(className.Data);
             }
-            std::vector<unsigned int>* const members = FindShipClass(classID);
+            std::vector<unsigned int> const* const members = FindShipClass(classID);
             if (members == nullptr || members->empty())
                 continue;
             if (laneRules && reader->IsValueEmpty(index + 1))
@@ -647,7 +647,7 @@ namespace
 } // namespace
 
 // Retail: 0x06f5e540
-RandEncParamsType CRandEncTLParams::GetType()
+RandEncParamsType CRandEncTLParams::GetType() const
 {
     return RAND_ENC_PARAMS_TL;
 }
@@ -770,7 +770,7 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const& placement, int count,
         EncounterShip line;
         line.ShipClasses = GetShipClasses(formation, choices, index);
 
-        NpcShipArch* const arch =
+        NpcShipArch const* const arch =
             PickFactionShipLineArch((unsigned int)AttackerRep, &line, -1);
         if (arch == nullptr)
             continue;
@@ -831,7 +831,7 @@ void CRandEncTLParams::Dump(FILE* file)
 }
 
 // Retail: 0x06ee9660
-RandEncParamsType CRandEncSPParams::GetType()
+RandEncParamsType CRandEncSPParams::GetType() const
 {
     return RAND_ENC_PARAMS_SP;
 }
@@ -889,7 +889,7 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
             static_cast<pub::Controller::TradelaneMessage const*>(messageParms);
         std::vector<TradeLaneRing> rings;
 
-        CContentPlayerShip* const ship = lane->Player->GetShipObject();
+        CContentPlayerShip const* const ship = lane->Player->GetShipObject();
         if (ship == nullptr || entered->ShipID != ship->SpaceObjID)
             return trigger;
 
@@ -952,7 +952,7 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
     if (messageID == pub::Controller::Message::HEARTBEAT)
     {
         // A player without a ship in space is not attacked.
-        CContentPlayerShip* const playerShip = lane->Player->GetShipObject();
+        CContentPlayerShip const* const playerShip = lane->Player->GetShipObject();
 
         if (m_AttackArmed && playerShip != nullptr)
         {
@@ -1112,11 +1112,11 @@ bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
         return trigger;
     }
 
-    CContentPlayerState* const player = space->Player;
+    CContentPlayerState const* const player = space->Player;
     if (player == nullptr)
         return trigger;
-    CContentPlayerShip* const ship = player->GetShipObject();
-    CSystemInfo* const playerSystem = player->GetSystemRecord();
+    CContentPlayerShip const* const ship = player->GetShipObject();
+    CSystemInfo const* const playerSystem = player->GetSystemRecord();
     if (player->GetShipObject() == nullptr || playerSystem == nullptr || ship == nullptr)
         return trigger;
     if (ship->IsInTradeLane())

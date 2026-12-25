@@ -66,7 +66,7 @@ std::list<DockQueueEntry>::iterator __cdecl FindDockQueueEntry(std::list<DockQue
                                                                 unsigned int shipID);
 
 // Cancels the docking of the ship when the leader is about to jump or to enter an airlock.
-void __cdecl CancelDockingBehindLeader(CContentShipBase* ship, unsigned int formationID);
+void __cdecl CancelDockingBehindLeader(CContentShipBase const* ship, unsigned int formationID);
 
 // False when the ship is not docking.
 bool __cdecl GetShipDockingTarget(unsigned int shipID, unsigned int* dockTargetID,
@@ -122,7 +122,7 @@ void __cdecl DockFormationFollowers(unsigned int systemID, unsigned int shipID,
 void __cdecl MarkDockTerminal(unsigned int dockTargetID, int dockIndex, bool occupied);
 
 // A wingman follows a leader who is about to jump or to enter an airlock.
-void __cdecl FollowLeaderIntoDock(CContentShipBase* ship);
+void __cdecl FollowLeaderIntoDock(CContentShipBase const* ship);
 
 // Also true for a player's ship without a formation.
 bool __cdecl IsPlayerInShipFormation(CSystemInfo* system, unsigned int shipID);

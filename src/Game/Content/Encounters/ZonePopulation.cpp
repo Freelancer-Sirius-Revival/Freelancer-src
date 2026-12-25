@@ -64,7 +64,7 @@ namespace
 
 // Takes the faction lines that follow an encounter line, too.
 // Retail: 0x06ef9000
-bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* system, SystemZone* zone)
+bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* system, SystemZone const* zone)
 {
     System = system;
     if (reader->IsValue("encounter"))

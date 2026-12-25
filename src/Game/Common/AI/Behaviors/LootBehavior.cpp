@@ -32,7 +32,7 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    bool OwnHoldHasRoom(SystemManager* sys)
+    bool OwnHoldHasRoom(SystemManager const* sys)
     {
         CShip const* const ship = ObjectCast<CShip>(sys->OwnerObject()->Cobject(), CObject::CLASS_SHIP);
         // A mission script can give a solar a behavior manager. It has no hold.
@@ -60,14 +60,14 @@ namespace
     }
 
     // Retail: 0x062ecd90
-    bool TractorActivate(SystemManager* sys, IObjRW* target)
+    bool TractorActivate(SystemManager* sys, IObjRW const* target)
     {
         if (target == nullptr)
             return false;
         unsigned short const* const id = &sys->TractorEquipID;
         if (*id == SUBOBJ_ID_NONE)
             return false;
-        IObjRW* const current = WatchedObject(sys->TractorTargetWatcher);
+        IObjRW const* const current = WatchedObject(sys->TractorTargetWatcher);
         if (current != nullptr && current->GetID() == target->GetID())
             return false;
         sys->TractorTargetWatcher.Set(target);
@@ -111,7 +111,7 @@ namespace
     DecompExtended::Registration s_LootKeysRegistration(LOOT_KEYS);
 
     // The loot preference and the scan_for_cargo list of the personality decide.
-    bool IsWantedLoot(IObjRW* candidate, CLoot const* loot,
+    bool IsWantedLoot(IObjRW const* candidate, CLoot const* loot,
                       pub::AI::Personality::JobStruct const& job)
     {
         if (loot->CanAITractor() == 0)
@@ -143,7 +143,7 @@ namespace
     }
 
     // The tractor beam refuses a crate with the same test (CETractor::VerifyTarget).
-    bool FitsIntoHold(CLoot const* loot, SystemManager* sys)
+    bool FitsIntoHold(CLoot const* loot, SystemManager const* sys)
     {
         CShip const* const ship = ObjectCast<CShip>(sys->OwnerObject()->Cobject(), CObject::CLASS_SHIP);
         return ship->GetCargoHoldRemaining() >= loot->ContentsArch()->Volume;
@@ -178,7 +178,7 @@ bool CLootBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
     EquipmentVal tractor;
     tractor.Value = 0.0f;
     tractor.EquipID = SUBOBJ_ID_NONE;
-    IObjRW* const ship = m_SysMgr->OwnerObject();
+    IObjRW const* const ship = m_SysMgr->OwnerObject();
     if (ship->FindEquipment(&tractor.EquipID, 1, EQUIP_TYPE_TRACTOR) == 0)
     {
         m_HasTractor = true;
@@ -219,7 +219,7 @@ int CLootBehavior::OnEvaluateReadiness(float elapsedTime)
 }
 
 // Retail: 0x062ce740
-bool CLootBehavior::IsLootUnclaimed(IObjRW* loot)
+bool CLootBehavior::IsLootUnclaimed(IObjRW const* loot) const
 {
     // loot must be a CLoot. Several NPCs can fly to loot with more than one unit.
     CLoot const* const lootObj = ObjectCast<CLoot>(loot->Cobject(), CObject::CLASS_LOOT);
@@ -233,7 +233,7 @@ bool CLootBehavior::IsLootUnclaimed(IObjRW* loot)
 
     for (int index = 0; (unsigned)index < (unsigned)list->GetCount(); ++index)
     {
-        IObjRW* const other = WatchedObject(list->GetEntries()[index]);
+        IObjRW const* const other = WatchedObject(list->GetEntries()[index]);
         if (other == m_SysMgr->OwnerObject())
             continue;
         unsigned otherType = 0;
@@ -243,7 +243,7 @@ bool CLootBehavior::IsLootUnclaimed(IObjRW* loot)
         CShip const* const otherShip = ObjectCast<CShip>(other->Cobject(), CObject::CLASS_SHIP);
         if (otherShip == nullptr)
             continue;
-        IBehaviorManager* const manager =
+        IBehaviorManager const* const manager =
             const_cast<CShip*>(otherShip)->GetBehaviorInterface();
         if (manager == nullptr)
             continue;
@@ -260,7 +260,7 @@ bool CLootBehavior::IsLootUnclaimed(IObjRW* loot)
 // Retail: 0x062ce870
 bool CLootBehavior::AcquireLootTarget()
 {
-    SystemManager* const sys = m_SysMgr;
+    SystemManager const* const sys = m_SysMgr;
     pub::AI::Personality::JobStruct const& job = sys->PersonalityData.JobParams;
     if (job.LootPreferenceMask == 0)
         return false;
@@ -269,7 +269,7 @@ bool CLootBehavior::AcquireLootTarget()
 
     Vector const& ownPos = sys->SelfTarget.Iface->GetTransform().translation;
 
-    IObjRW* best = nullptr;
+    IObjRW const* best = nullptr;
     float bestDistance = FLT_MAX;
     ScanList const* list = nullptr;
     (void)sys->TargetList.GetOwnScanList(list, OBJ_LOOT);
@@ -279,7 +279,7 @@ bool CLootBehavior::AcquireLootTarget()
     bool const skipUnwanted = s_FixNpcLootScanSkipsUnwanted;
     for (int index = 0; (unsigned)index < (unsigned)list->GetCount(); ++index)
     {
-        IObjRW* const candidate = WatchedObject(list->GetEntries()[index]);
+        IObjRW const* const candidate = WatchedObject(list->GetEntries()[index]);
         unsigned candidateType = 0;
         candidate->GetType(candidateType);
         if ((candidateType & OBJ_LOOT) == 0)
@@ -317,7 +317,7 @@ int CLootBehavior::OnUpdate()
 {
     if (m_OwnerContext == nullptr)
         return BEHAVIOR_UPDATE_ABORTED;
-    IObjRW* const loot = WatchedObject(m_TargetWatcher);
+    IObjRW const* const loot = WatchedObject(m_TargetWatcher);
     if (loot == nullptr)
         return BEHAVIOR_UPDATE_FINISHED;
 
@@ -331,7 +331,7 @@ int CLootBehavior::OnUpdate()
     // This condition is never true.
     if ((((sys->SelfTarget.GetFlags() & OBJ_FIGHTER) | OBJ_FREIGHTER)) == 0)
     {
-        IObjRW* const ship = sys->OwnerObject();
+        IObjRW const* const ship = sys->OwnerObject();
         double const distance = FastDistance(ship->GetPosition(), loot->GetPosition());
         if (distance < m_TractorReach)
         {
@@ -366,7 +366,7 @@ int CLootBehavior::OnUpdate()
 bool CLootBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     pub::AI::CDirectiveTractorBeamOp const* const op = static_cast<pub::AI::CDirectiveTractorBeamOp const*>(directiveOp);
-    IObjRW* const found = m_SysMgr->TargetList.FindVerifiedObject(op->TargetID);
+    IObjRW const* const found = m_SysMgr->TargetList.FindVerifiedObject(op->TargetID);
     m_TargetWatcher.Set(found);
     if (WatchedObject(m_TargetWatcher) != nullptr)
     {

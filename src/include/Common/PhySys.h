@@ -314,7 +314,7 @@ namespace PhySys
     COMMON_API int __cdecl FindRayCollisions(unsigned systemID, Vector const& from, Vector const& to,
                                    RayHit* hits, int maxHits);
     // Only the body of this object. The normals in hits stay as they are.
-    COMMON_API int __cdecl FindRayIntersect(CObject* object, Vector const& from, Vector const& to,
+    COMMON_API int __cdecl FindRayIntersect(CObject const* object, Vector const& from, Vector const& to,
                                   RayHit* hits, int maxHits);
     COMMON_API int __cdecl FindSphereCollisions(unsigned systemID, Vector const& center, float radius,
                                       CObject** outObjects, int maxObjects);

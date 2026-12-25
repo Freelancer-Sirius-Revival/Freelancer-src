@@ -75,7 +75,7 @@ void CChoosePlayerDlg::OnOK()
         CaseInsensitiveWString characterName;
         m_PlayerList.GetItemText(selection, characterName);
         LockServer();
-        CAccount* account = g_Players.FindAccountFromCharacterName(characterName);
+        CAccount const* account = g_Players.FindAccountFromCharacterName(characterName);
         if (account != nullptr)
         {
             CChatAccountDlg* chat = CChatAccountDlg::FindByName(account->Name);

@@ -20,7 +20,7 @@ public:
 
     bool Create(CWin3D* newParent, void* data) override;
     void Draw() override;
-    bool KeyEvent(unsigned key, unsigned char* modifiers) override;
+    bool KeyEvent(unsigned key, unsigned char const* modifiers) override;
     intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
     bool OnEvent(unsigned msgID) override;

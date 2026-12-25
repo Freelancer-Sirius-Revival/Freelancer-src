@@ -49,7 +49,7 @@ public:
 
     void OnObjectLeftSystem(unsigned int leftID) override;
 
-    IObjRW const* GetTarget() override;
+    IObjRW const* GetTarget() const override;
 
     // A DodgeStyle, at random by the weights of the personality.
     int PickDodgeStyle();

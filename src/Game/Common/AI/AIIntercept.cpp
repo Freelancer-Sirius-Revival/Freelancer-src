@@ -353,7 +353,7 @@ double GetIfaceSpeed(IObjInspect const* iface)
 // The direction away from target, across the way of the ship. For a flat or tall obstacle it leads
 // over the short side. In world space.
 // Retail: 0x062e55b0
-Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspect* target)
+Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget const* elem, IObjInspect const* target)
 {
     Vector direction{ 0.0f, 0.0f, 0.0f };
 
@@ -430,7 +430,7 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspec
 
 // 0 to 1. Below 1 only for a near point inside a circle in which the ship turns.
 // Retail: 0x062e5c00
-double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
+double EstimateTurnCircleApproachCost(IObjInspect const* iface, Vector const& point,
                                       float angularSpeed, float linearSpeed)
 {
     float const defaultResult = 1.0f;

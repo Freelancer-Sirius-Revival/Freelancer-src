@@ -27,7 +27,7 @@ extern float g_PatrolScanMaxAttitude;
 // A ship of this class does not lead its target to a lane entry.
 extern unsigned int g_GuideLargeShipsClass;
 
-Vector GetShipPosition(CContentNpcShip* ship);
+Vector GetShipPosition(CContentNpcShip const* ship);
 
 // A guide that goes back and forth between two objects.
 class CTargetGuide : public CContentGuide
@@ -99,8 +99,8 @@ class CGuideRoute
 {
 public:
     virtual CGuideRoute* Clone() = 0;
-    virtual GuideRouteType GetType() = 0;
-    virtual GuideRouteStatus GetStatus() = 0;
+    virtual GuideRouteType GetType() const = 0;
+    virtual GuideRouteStatus GetStatus() const = 0;
     // Only the cargo scanner uses the message.
     virtual GuideRouteStatus HandleEvent(pub::Controller::Message msgID, void const* parms);
     // Appends the next directives to *out.
@@ -135,8 +135,8 @@ public:
     ~CTradeRoute() = default;
 
     CGuideRoute* Clone() override;
-    GuideRouteType GetType() override;
-    GuideRouteStatus GetStatus() override;
+    GuideRouteType GetType() const override;
+    GuideRouteStatus GetStatus() const override;
     GuideRouteStatus Update(MissionDirectiveList* out) override;
 
     // Adds a delay of one second while another ship of the formation is in a trade lane.
@@ -180,8 +180,8 @@ public:
                                 float& outFloat) override;
     void SwapTargets() override;
 
-    virtual unsigned int GetTradeGood();
-    virtual unsigned int GetReturnGood();
+    virtual unsigned int GetTradeGood() const;
+    virtual unsigned int GetReturnGood() const;
 
 private:
     TradeGuideState m_State = TRADE_GUIDE_ROUTE;
@@ -208,8 +208,8 @@ public:
     ~CPatrolRoute() = default;
 
     CGuideRoute* Clone() override;
-    GuideRouteType GetType() override;
-    GuideRouteStatus GetStatus() override;
+    GuideRouteType GetType() const override;
+    GuideRouteStatus GetStatus() const override;
     GuideRouteStatus Update(MissionDirectiveList* out) override;
     virtual bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
                                         Vector& outPosition, unsigned int& outParam,
@@ -261,8 +261,8 @@ public:
     virtual ~CCargoScanRoute();
 
     CGuideRoute* Clone() override;
-    GuideRouteType GetType() override;
-    GuideRouteStatus GetStatus() override;
+    GuideRouteType GetType() const override;
+    GuideRouteStatus GetStatus() const override;
     GuideRouteStatus HandleEvent(pub::Controller::Message msgID, void const* parms) override;
     // Replaces the directives in out by the scanner's own.
     GuideRouteStatus Update(MissionDirectiveList* out) override;
@@ -352,7 +352,7 @@ public:
                                 Vector& outPosition, unsigned int& outParam,
                                 float& outFloat) override;
 
-    virtual int GetPathPointsToGo();
+    virtual int GetPathPointsToGo() const;
 
 private:
     bool m_Undocked = true;                       // false from docking to the launch

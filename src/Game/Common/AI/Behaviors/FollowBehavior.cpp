@@ -83,7 +83,7 @@ void CFollowBehavior::OnDisengage()
 int CFollowBehavior::OnEvaluateReadiness(float elapsedTime)
 {
     (void)elapsedTime;
-    IObjRW* const lead = WatchedObject(m_LeadWatcher);
+    IObjRW const* const lead = WatchedObject(m_LeadWatcher);
     if (!m_DirectiveAccepted || lead == nullptr)
     {
         return BEHAVIOR_READINESS_NOT_READY;
@@ -117,7 +117,7 @@ bool CFollowBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     {
         pub::AI::CDirectiveFollowOp const* const op = static_cast<pub::AI::CDirectiveFollowOp const*>(directiveOp);
 
-        IObjRW* const candidate = m_SysMgr->TargetList.FindVerifiedObject(op->TargetID);
+        IObjRW const* const candidate = m_SysMgr->TargetList.FindVerifiedObject(op->TargetID);
         m_LeadWatcher.Set(candidate);
 
         if (WatchedObject(m_LeadWatcher) != nullptr)
@@ -164,7 +164,7 @@ void CFollowBehavior::UpdateInterceptEngageState()
         if (m_LeaderInRange)
             return;
         m_LeaderInRange = true;
-        IObjRW* const leader = WatchedObject(m_LeadWatcher);
+        IObjRW const* const leader = WatchedObject(m_LeadWatcher);
         unsigned const ownID = m_SysMgr->SelfTarget.Iface->GetID();
         float const range = m_FollowRangeBias + m_FollowDistance;
         unsigned const leaderID = leader->GetID();
@@ -176,7 +176,7 @@ void CFollowBehavior::UpdateInterceptEngageState()
     if (!m_LeaderInRange)
         return;
     m_LeaderInRange = false;
-    IObjRW* const leader = WatchedObject(m_LeadWatcher);
+    IObjRW const* const leader = WatchedObject(m_LeadWatcher);
     unsigned const ownID = m_SysMgr->SelfTarget.Iface->GetID();
     unsigned const leaderID = leader->GetID();
     (void)m_BehaviorMgr->NotifyFollowEvent(ownID, leaderID,
@@ -292,7 +292,7 @@ void CFollowBehavior::UpdateFollowerSteering()
 }
 
 // Retail: 0x062cd4c0
-Vector CFollowBehavior::GetRotatedOffset()
+Vector CFollowBehavior::GetRotatedOffset() const
 {
 
     Transform const* const leaderXform = Behavior_GetTransform(WatchedObject(m_LeadWatcher));

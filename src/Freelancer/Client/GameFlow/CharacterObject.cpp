@@ -136,7 +136,7 @@ namespace
     }
 
     // Retail: 0x00437020
-    MetaNode<ScriptBehavior>* FindBehaviorNode(MirrorPropertyBucket<ScriptBehavior>* bucket,
+    MetaNode<ScriptBehavior>* FindBehaviorNode(MirrorPropertyBucket<ScriptBehavior> const* bucket,
                                                 unsigned key)
     {
         MetaNode<ScriptBehavior>* cursor = nullptr;
@@ -310,7 +310,7 @@ CCharacterHotspot::~CCharacterHotspot()
 }
 
 // Retail: 0x00555f60
-void CCharacterHotspot::UpdateScreenRect(ICamera* camera)
+void CCharacterHotspot::UpdateScreenRect(ICamera const* camera)
 {
     const Vector* const where = DALib::g_Engine->GetInstancePosition(m_Character->GetEngineInstance());
     Vector center = *where;
@@ -526,7 +526,7 @@ void CCharacterObject::Load(CharacterDesc const& desc)
 }
 
 // Retail: 0x00444970
-InstanceIndex CCharacterObject::GetEngineInstance()
+InstanceIndex CCharacterObject::GetEngineInstance() const
 {
     int bone = -1;
     DALib::g_Deform->GetFirstBone(m_LOD.Instance, &bone);
@@ -594,7 +594,7 @@ void CCharacterObject::Update(double deltaSeconds)
     info.IDs = (int)reinterpret_cast<intptr_t>(this);
 
     // Direction from the camera to that corner.
-    CSpaceCamera* const cam = Win3DGetCamera();
+    CSpaceCamera const* const cam = Win3DGetCamera();
     Vector local;
     cam->ScreenToNearPlane(local, (float)m_Hotspot->ScreenRect.Left,
                            (float)(m_Hotspot->ScreenRect.Top - TOOLTIP_RAISE_PIXELS));
@@ -613,7 +613,7 @@ void CCharacterObject::Update(double deltaSeconds)
 }
 
 // Retail: 0x00444f90
-void CCharacterObject::PickLods(ICamera* camera)
+void CCharacterObject::PickLods(ICamera const* camera)
 {
     float distance = 1.0f;
     const InstanceIndex instance = GetEngineInstance();
@@ -827,7 +827,7 @@ void CCharacterObject::OnHotspotEnter(unsigned long /*cookie*/, int const* /*poi
     unsigned const behaviorID = m_Props.BehaviorID;
     if (behaviorID != NO_BASE_DB_HANDLE)
     {
-        MetaNode<ScriptBehavior>* const node =
+        MetaNode<ScriptBehavior> const* const node =
             FindBehaviorNode(GetClientLocationRoomScriptBehaviors(Owner->GetRoomID()),
                              behaviorID);
         if (node != nullptr && node->Data != nullptr)
@@ -965,14 +965,14 @@ void CCharacterObject::RemoveMotionHandle(int handle)
 }
 
 // Retail: 0x00445700
-void CCharacterObject::AddAimHandle(void* handle)
+void CCharacterObject::AddAimHandle(void const* handle)
 {
     if (reinterpret_cast<intptr_t>(handle) != -1)
         ++m_ActiveAims;
 }
 
 // Retail: 0x00445710
-void CCharacterObject::RemoveAimHandle(void* handle)
+void CCharacterObject::RemoveAimHandle(void const* handle)
 {
     if (reinterpret_cast<intptr_t>(handle) != -1)
         --m_ActiveAims;
@@ -1099,7 +1099,7 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
 {
     unsigned const roomID = (room != nullptr) ? room->GetRoomID() : 0;
     char const* const placementName = (placement != nullptr) ? placement->Name.c_str() : nullptr;
-    MetaNode<ScriptBehavior>* const node =
+    MetaNode<ScriptBehavior> const* const node =
         FindBehaviorNode(GetClientLocationRoomScriptBehaviors(roomID), behaviorKey);
     if (node == nullptr)
         return;
@@ -1166,7 +1166,7 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
 void PlacePlayerAtSetpoint(char const* setpointName)
 {
     CRoomRuntime* const runtime = GetClientCurrentLocationRuntime();
-    RoomData* const room = LookupClientLocationRoom(GetClientLocationCurrentRoom());
+    RoomData const* const room = LookupClientLocationRoom(GetClientLocationCurrentRoom());
 
     SetpointInfo const* found = nullptr;
     for (SetpointInfo const* const setpoint : room->Setpoints)

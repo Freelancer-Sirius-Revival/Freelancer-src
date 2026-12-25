@@ -59,4 +59,4 @@ void __cdecl CollectOpenConnectionSystems(unsigned int systemID, std::list<unsig
                                           ConnectionType type);
 
 // *out stays as it is, and the result is -1, when there is no path.
-int __cdecl CopyShortestPath(std::list<std::list<unsigned int>>* paths, std::list<unsigned int>* out);
+int __cdecl CopyShortestPath(std::list<std::list<unsigned int>> const* paths, std::list<unsigned int>* out);

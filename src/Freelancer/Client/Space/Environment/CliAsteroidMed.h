@@ -22,11 +22,11 @@ public:
     bool Find(unsigned const& id) override;
     // An asteroid that explodes on contact does so when a ship touches it.
     void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                               CClientGameobj* other, void const* otherSubObjID) override;
+                               CClientGameobj const* other, void const* otherSubObjID) override;
     // An asteroid that explodes on contact is reported with SPBadLandsObjCollision, in multiplayer
     // only for objects of the local player.
     void ReportCollisionToServer(ClientCollisionRecord const* contact, void const* subObjID,
-                                 CClientGameobj* other, void const* otherSubObjID) override;
+                                 CClientGameobj const* other, void const* otherSubObjID) override;
     // Once. The process of the explosion archetype must be PROCESS_NONE.
     void Explode(Vector const* pos) override;
 };

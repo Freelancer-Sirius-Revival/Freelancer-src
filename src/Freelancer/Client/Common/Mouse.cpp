@@ -738,7 +738,7 @@ namespace
             return;
         if (s_CurrentCursor == nullptr)
             return;
-        TexShape* const shape = s_CurrentCursor->m_Shape;
+        TexShape const* const shape = s_CurrentCursor->m_Shape;
         if (shape == nullptr)
             return;
 
@@ -991,7 +991,7 @@ bool MouseConfinedInWindow()
     if (s_ConfineCursor)
         return true;
 
-    IEnvironment* const state = g_ClientGlobals.CurrentState;
+    IEnvironment const* const state = g_ClientGlobals.CurrentState;
     return state != nullptr && state->GetEnvironmentType() == ENVIRONMENT_SPACE &&
            MouseFlightUsesCursor();
 }

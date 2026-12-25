@@ -63,7 +63,7 @@ public:
     virtual void UpdatedText(const wchar_t* text);
 
     Caret* GetCaret();
-    const RECT* GetRect();
+    const RECT* GetRect() const;
     DWORD GetMarginX() const;
     DWORD GetMarginY() const;
     wchar_t* GetTitle();
@@ -129,10 +129,10 @@ public:
     // Draws text of the IME font.
     virtual void DrawString(int x, int y, unsigned color, const wchar_t* text) = 0;
 
-    HFONT GetHFont();
-    const LOGFONTA* GetFont();
+    HFONT GetHFont() const;
+    const LOGFONTA* GetFont() const;
     bool IsIMEOn() const;  // retail: IsImeOn
-    void SetFont(LOGFONTA* logFont);
+    void SetFont(LOGFONTA const* logFont);
 
 protected:
     // retail: ImeShowToolbar
@@ -218,7 +218,7 @@ public:
 
     virtual void DrawRect(int x1, int y1, int x2, int y2, DWORD color) = 0;
     // Reads x, y and Color of layout. A count above 1 draws underlines.
-    virtual void DrawTextW(const wchar_t* text, unsigned color, IMEToolbarVertex* layout, unsigned count) = 0;
+    virtual void DrawTextW(const wchar_t* text, unsigned color, IMEToolbarVertex const* layout, unsigned count) = 0;
 
     virtual void OnSize(HWND wnd, UINT uMsg, LPARAM lParam);
     virtual void OnSetFocus();
@@ -232,10 +232,10 @@ public:
     virtual void SetFocus(IMEInputBox* inputBox, bool force = false);
 
     void Draw(void* context);
-    const IMEUIAPPEARANCE* GetDefaultAppearance();
+    const IMEUIAPPEARANCE* GetDefaultAppearance() const;
     IMEInputBox* GetFocus() const;
     IMEInputBox* GetInputBox(int index) const;
-    CImeUiFont_Base* GetSymbolFont();
+    CImeUiFont_Base* GetSymbolFont() const;
     bool HasRevertedLevel3Drawing() const;
     bool IgnoreHotKey(const MSG* msg) const;
     bool IsIMEAvailable() const;  // retail: IsImeAvailable

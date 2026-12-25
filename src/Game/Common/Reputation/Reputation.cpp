@@ -385,7 +385,7 @@ bool __cdecl Reputation::IsStoryFaction(unsigned groupID)
 }
 
 // Retail: 0x0631f260
-void __cdecl Reputation::Set(FixedString<16> const& name, Relation* const rels, unsigned count)
+void __cdecl Reputation::Set(FixedString<16> const& name, Relation const* const rels, unsigned count)
 {
     unsigned const id = MakeID(name.Data);
     std::map<unsigned, Group>::iterator it = s_Groups.find(id);

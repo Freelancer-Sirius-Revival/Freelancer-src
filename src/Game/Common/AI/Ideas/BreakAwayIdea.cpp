@@ -157,7 +157,7 @@ int CBreakAwayIdea::UpdateReverseBreak(float deltaTime)
     return IDEA_RESULT_RUNNING;
 }
 
-int CBreakAwayIdea::UpdateSidewaysBreak(IBehaviorManager* manager, float deltaTime)
+int CBreakAwayIdea::UpdateSidewaysBreak(IBehaviorManager const* manager, float deltaTime)
 {
     m_SysMgr->Thrust.SetThrottle(m_Throttle, THROTTLE_MODE_ENGINE);
 
@@ -167,7 +167,7 @@ int CBreakAwayIdea::UpdateSidewaysBreak(IBehaviorManager* manager, float deltaTi
         aim = -col2;
     }
 
-    IObjRW* const watched = WatchedObject(m_Picker.Watcher);
+    IObjRW const* const watched = WatchedObject(m_Picker.Watcher);
     if (watched != nullptr)
     {
         Vector const col2 = MatrixColumn2(ObjInspectOf(watched)->GetTransform().rotation);
@@ -217,7 +217,7 @@ int CBreakAwayIdea::UpdateSidewaysBreak(IBehaviorManager* manager, float deltaTi
     if (elapsed >= m_AfterburnerDelay)
         m_SysMgr->Thrust.SetThrustersActive(true);
 
-    IObjRW* const rangeTarget = WatchedObject(m_Picker.Watcher);
+    IObjRW const* const rangeTarget = WatchedObject(m_Picker.Watcher);
     if (IsWithinInterceptRangeOfIface(&m_SysMgr->SelfTarget, rangeTarget, m_BreakAwayRange))
         return IDEA_RESULT_RUNNING;
     return IDEA_RESULT_DONE;
@@ -235,7 +235,7 @@ int CBreakAwayIdea::UpdateOutrunBreak(float deltaTime)
     if (elapsed >= m_AfterburnerDelay)
         m_SysMgr->Thrust.SetThrustersActive(true);
 
-    IObjRW* const rangeTarget = WatchedObject(m_Picker.Watcher);
+    IObjRW const* const rangeTarget = WatchedObject(m_Picker.Watcher);
     if (rangeTarget == nullptr)
         return IDEA_RESULT_RUNNING;
     if (IsWithinInterceptRangeOfIface(&m_SysMgr->SelfTarget, rangeTarget, m_BreakAwayRange))
@@ -250,7 +250,7 @@ int CBreakAwayIdea::Update(float deltaTime)
     if (m_Object == nullptr)
         return IDEA_RESULT_NO_TARGET;
 
-    IBehaviorManager* const manager = m_BehaviorMgr;
+    IBehaviorManager const* const manager = m_BehaviorMgr;
 
     if (SteerOutOfZone())
         return IDEA_RESULT_RUNNING;
@@ -272,7 +272,7 @@ int CBreakAwayIdea::Update(float deltaTime)
 // Retail: 0x062d9220
 int CBreakAwayIdea::EvaluateBreakAwayClearance()
 {
-    IObjRW* const watched = WatchedObject(m_Picker.Watcher);
+    IObjRW const* const watched = WatchedObject(m_Picker.Watcher);
     if (watched == nullptr)
     {
         return REVERSE_NOT_READY;
@@ -309,7 +309,7 @@ int CBreakAwayIdea::EvaluateBreakAwayClearance()
     m_Reversing = true;
     m_SysMgr->Thrust.SetThrottle(-1.0f, THROTTLE_MODE_ENGINE);
 
-    IObjRW* const target = WatchedObject(m_Picker.Watcher);
+    IObjRW const* const target = WatchedObject(m_Picker.Watcher);
     if (target == nullptr)
     {
         return REVERSE_IN_PROGRESS;

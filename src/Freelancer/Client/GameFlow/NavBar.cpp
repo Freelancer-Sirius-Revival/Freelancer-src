@@ -255,7 +255,7 @@ namespace
         {
             if (!it->IsEquipped())
                 continue;
-            Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(it->GetArchID());
+            Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(it->GetArchID());
             if (arch == nullptr)
                 continue;
             Archetype::AClassType const aClassType = arch->GetClassType();
@@ -476,8 +476,8 @@ void CNavBar::Refresh()
 // Retail: 0x0043e210
 void CNavBar::LayoutTabs(bool animate)
 {
-    NavBarButton* selected = nullptr;
-    NavBarButton* lastRoom = nullptr;
+    NavBarButton const* selected = nullptr;
+    NavBarButton const* lastRoom = nullptr;
     float shift = 0.0f;
     for (NavBarButton& button : Buttons)
     {
@@ -517,7 +517,7 @@ void CNavBar::LayoutTabs(bool animate)
     m_LayoutDelay = LAYOUT_DELAY;
 
     NavBarButton* deskTab = nullptr;
-    NavBarButton* dealerTab = nullptr;
+    NavBarButton const* dealerTab = nullptr;
     for (NavBarButton& button : Buttons)
     {
         if (button.RoomSwitch)
@@ -668,7 +668,7 @@ void CNavBar::UpdateButtonVisibility(bool barUp)
     SetPickableWithChildren(m_ManeuverFrame, barUp);
     m_ManeuverTab->SetVisible(CountEnabledTabs() != 0);
     SetPickableWithChildren(m_ManeuverTab, barUp);
-    for (NavBarButton& button : Buttons)
+    for (NavBarButton const& button : Buttons)
     {
         button.Control->Show();
         SetPickableWithChildren(button.Control, barUp);
@@ -796,7 +796,7 @@ intptr_t CNavBar::OnControlNotify(WinControlNotify event, CWinControl* sender,
     // Clicks are ignored during an animation or a camera movement.
     if (IsAnimating())
         return 1;
-    CRoomRuntime* const room = CurrentRoomRuntime();
+    CRoomRuntime const* const room = CurrentRoomRuntime();
     if (room != nullptr && room->IsCameraMoving())
         return 1;
 
@@ -876,7 +876,7 @@ bool CNavBar::IsHotspotShown(RoomButtonInfo const* hotspot) const
     // Without news there is no news tab.
     if (hotspot->Behavior == HOTSPOT_NEWS_VENDOR)
     {
-        MirrorPropertyBucket<NewsBroadcastProperties>* const news =
+        MirrorPropertyBucket<NewsBroadcastProperties> const* const news =
             GetClientLocationBaseNews(CurrentRoomRuntime()->GetBaseID());
         int newsCount = 0;
         MetaNode<NewsBroadcastProperties>* node = nullptr;
@@ -918,7 +918,7 @@ void CNavBar::Rebuild()
         m_ButtonControlNames.push_back(std::string(controlName));
     }
 
-    RoomData* const data = CurrentRoomRuntime()->GetRoom();
+    RoomData const* const data = CurrentRoomRuntime()->GetRoom();
     for (RoomButtonInfo const* const hotspot : data->Hotspots)
     {
         if (!IsHotspotShown(hotspot))
@@ -1074,7 +1074,7 @@ void CNavBar::SelectRoomButton(NavBarButton* button)
 void CNavBar::CameraToDesk()
 {
     // Without a selected button the camera goes to the default position of the room.
-    NavBarButton* const button = Current;
+    NavBarButton const* const button = Current;
     CRoomRuntime* const room = CurrentRoomRuntime();
     RoomButtonInfo const* const hotspot = button != nullptr ? button->Hotspot : nullptr;
     bool defaultCamera = true;
@@ -1216,7 +1216,7 @@ void CNavBar::OnScaleFinished()
         return;
     }
 
-    NavBarButton* const button = FindOpenTab();
+    NavBarButton const* const button = FindOpenTab();
     if (button == nullptr)
         return;
     switch (button->Type)
@@ -1442,7 +1442,7 @@ void CNavBar::OnButtonClicked(NavBarButton* button)
 }
 
 // Retail: 0x00441700
-void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
+void CNavBar::ActivateButton(NavBarButton const* from, NavBarButton* to)
 {
     NNToolTipHideGlobal();
     Current = to;
@@ -1830,7 +1830,7 @@ bool CNavBar::HasServiceWindow()
 // Retail: 0x00442790
 bool CNavBar::IsBarAnimating()
 {
-    CNavBar* const bar = FindNavBar();
+    CNavBar const* const bar = FindNavBar();
     return bar != nullptr && bar->IsAnimating();
 }
 

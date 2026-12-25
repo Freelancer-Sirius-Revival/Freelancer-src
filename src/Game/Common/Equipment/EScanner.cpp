@@ -57,7 +57,7 @@ namespace
 
     DecompExtended::Registration s_ScannerKeysRegistration(SCANNER_KEYS);
 
-    CWatchable const* ScannerWatchableOf(IObjRW* obj)
+    CWatchable const* ScannerWatchableOf(IObjRW const* obj)
     {
         return obj;
     }
@@ -79,7 +79,7 @@ void ScanList::Reset()
 }
 
 // Retail: 0x062c2680
-bool ScanList::Add(IObjRW* obj)
+bool ScanList::Add(IObjRW const* obj)
 {
     if (m_Count >= m_Capacity)
         return false;
@@ -90,13 +90,13 @@ bool ScanList::Add(IObjRW* obj)
 }
 
 // Retail: 0x062c26c0
-void ScanList::Remove(IObjRW* obj)
+void ScanList::Remove(IObjRW const* obj)
 {
     int writeIndex = 0;
     for (int readIndex = 0; readIndex < m_Count; ++readIndex)
     {
         CWatchable const* watched = m_Entries[readIndex].Target();
-        IObjRW* watchedOwner = (watched != nullptr)
+        IObjRW const* watchedOwner = (watched != nullptr)
             ? const_cast<IObjRW*>(static_cast<IObjRW const*>(watched))
             : nullptr;
         if (watchedOwner != obj)
@@ -133,7 +133,7 @@ int ScanList::AddInRange(Vector const& pos, float range, IObjDB* db, unsigned ty
                 {
                     if (m_Count >= m_Capacity)
                         break;
-                    IObjRW* candidate = static_cast<IObjRW*>(query.Items[index]);
+                    IObjRW const* candidate = static_cast<IObjRW*>(query.Items[index]);
                     if (!filt->AddObj(candidate))
                         continue;
                     Add(candidate);
@@ -145,7 +145,7 @@ int ScanList::AddInRange(Vector const& pos, float range, IObjDB* db, unsigned ty
 
     ObjDBCursor iterState(typeMask & ~OBJ_SOLAR_NO_WAYPOINT_MASK);
 
-    IObjRW* candidate = db->GetNext(&iterState);
+    IObjRW const* candidate = db->GetNext(&iterState);
     while (candidate != nullptr)
     {
         Vector const* candPos = &candidate->GetPosition();
@@ -237,7 +237,7 @@ bool CEScanner::Update(float dt, unsigned flags)
 
 // The range of the owner has been tested already. Interference at the object can make it shorter.
 // Retail: 0x0629f7c0
-bool CEScanner::AddObj(IObjRW* obj)
+bool CEScanner::AddObj(IObjRW const* obj)
 {
     if (obj->GetID() == m_Owner->GetID())
         return false;
@@ -275,7 +275,7 @@ float CEScanner::GetCargoScanRange() const
 }
 
 // Retail: 0x0629f8c0
-CEScanner::ScanResult CEScanner::ScanCargo(CEqObj* target)
+CEScanner::ScanResult CEScanner::ScanCargo(CEqObj const* target)
 {
     ScannedCargo.Clear();
     if (target == nullptr)
@@ -304,7 +304,7 @@ CEScanner::ScanResult CEScanner::ScanCargo(CEqObj* target)
     m_Owner->SetPower((float)((double)(m_Owner->GetPower()) - threshold));
 
     EquipTraverser walk((int)ALL_EQUIP_TYPES);
-    while (CEquip* equip = target->GetEquipManager().Traverse(walk))
+    while (CEquip const* equip = target->GetEquipManager().Traverse(walk))
     {
         EquipDesc desc;
         if (equip->GetEquipDesc(desc))

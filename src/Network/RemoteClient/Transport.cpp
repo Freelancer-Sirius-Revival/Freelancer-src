@@ -168,7 +168,7 @@ namespace
     {
     public:
         ~CRemoteClientProxy() override;
-        void OnReceive(unsigned char* data, unsigned long size) override;
+        void OnReceive(unsigned char const* data, unsigned long size) override;
         void OnConnect(long result) override;
         void OnDisconnect() override;
 
@@ -228,21 +228,21 @@ namespace
     };
 } // namespace
 
-double CClientImpl::GetLinkSaturation(unsigned int clientID)
+double CClientImpl::GetLinkSaturation(unsigned int clientID) const
 {
-    CDPClientProxy* proxy = FindProxy(clientID);
+    CDPClientProxy const* proxy = FindProxy(clientID);
     return proxy != nullptr ? proxy->GetLinkSaturation() : 0.0;
 }
 
-unsigned int CClientImpl::GetSendQBytes(unsigned int clientID)
+unsigned int CClientImpl::GetSendQBytes(unsigned int clientID) const
 {
-    CDPClientProxy* proxy = FindProxy(clientID);
+    CDPClientProxy const* proxy = FindProxy(clientID);
     return proxy != nullptr ? proxy->GetSendQBytes() : 0;
 }
 
-unsigned int CClientImpl::GetSendQSize(unsigned int clientID)
+unsigned int CClientImpl::GetSendQSize(unsigned int clientID) const
 {
-    CDPClientProxy* proxy = FindProxy(clientID);
+    CDPClientProxy const* proxy = FindProxy(clientID);
     return proxy != nullptr ? proxy->GetSendQSize() : 0;
 }
 
@@ -579,7 +579,7 @@ bool CRemoteClientProxy::CountMessage()
 }
 
 // Retail: 0x06b392a0
-void CRemoteClientProxy::OnReceive(unsigned char* data, unsigned long size)
+void CRemoteClientProxy::OnReceive(unsigned char const* data, unsigned long size)
 {
     int remaining = (int)size;
     if (data == nullptr || remaining <= 0)
@@ -597,7 +597,7 @@ void CRemoteClientProxy::OnReceive(unsigned char* data, unsigned long size)
     }
 
     StringCacheSourceScope const stringSource(m_ClientID);
-    unsigned char* cursor = data;
+    unsigned char const* cursor = data;
     do
     {
         // One byte is left: disconnect the client.

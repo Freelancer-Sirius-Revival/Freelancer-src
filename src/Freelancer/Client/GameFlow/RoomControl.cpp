@@ -141,7 +141,7 @@ CRoomObject::~CRoomObject()
 }
 
 // Retail: 0x00444050
-bool CRoomObject::UsesRoomAmbient()
+bool CRoomObject::UsesRoomAmbient() const
 {
     return LitAmbient;
 }
@@ -153,13 +153,13 @@ void CRoomObject::SetFloorHeight(float value)
 }
 
 // Retail: 0x00443860
-float CRoomObject::GetFloorHeight()
+float CRoomObject::GetFloorHeight() const
 {
     return FloorHeight;
 }
 
 // Retail: 0x00450870
-InstanceIndex CRoomObject::GetEngineInstance()
+InstanceIndex CRoomObject::GetEngineInstance() const
 {
     return ROOM_OBJECT_NO_INSTANCE;
 }
@@ -407,7 +407,7 @@ void CRoomRuntime::AddProp(CObjectProp* prop)
 }
 
 // Retail: 0x0044c4a0
-bool CRoomRuntime::IsCameraMoving()
+bool CRoomRuntime::IsCameraMoving() const
 {
     return m_CameraMoving;
 }
@@ -431,7 +431,7 @@ void CRoomRuntime::NotifyControllers(int buttonType)
     }
 }
 
-RoomCameraInfo const* CRoomRuntime::FindRoomDataCamera(char const* cameraName)
+RoomCameraInfo const* CRoomRuntime::FindRoomDataCamera(char const* cameraName) const
 {
     std::vector<RoomCameraInfo*> const& cameras = m_Room->Cameras;
     int const count = (int)cameras.size();
@@ -473,7 +473,7 @@ namespace
 } // namespace
 
 // Retail: 0x0044bd50
-bool CRoomRuntime::IsCameraAt(char const* cameraName)
+bool CRoomRuntime::IsCameraAt(char const* cameraName) const
 {
     RoomCameraInfo const* const info = FindRoomDataCamera(cameraName);
     if (info == nullptr)
@@ -687,7 +687,7 @@ CCharacterObject* CRoomRuntime::FindCharacterByName(char const* name)
 // Retail: 0x00449e10
 void CRoomRuntime::DeleteCharacter(int slot)
 {
-    CCharacterObject* const character = m_Characters[slot];
+    CCharacterObject const* const character = m_Characters[slot];
     if (character == nullptr)
         return;
     if (character->GetPlacementIndex() != -1)
@@ -707,7 +707,7 @@ void CRoomRuntime::UpdateCharacter(CharacterProperties const& props)
     int slot = 0;
     for (slot = 0; slot < CHARACTER_SLOTS; ++slot)
     {
-        CCharacterObject* const character = m_Characters[slot];
+        CCharacterObject const* const character = m_Characters[slot];
         if (character != nullptr && character->GetProps().GetKey() == props.GetKey())
             break;
     }
@@ -791,9 +791,9 @@ bool CRoomRuntime::FindStartScript(int* outCharacterKey, int* outBehaviorKey)
     *outCharacterKey = 0;
     *outBehaviorKey = -1;
     bool found = false;
-    MirrorPropertyBucket<CharacterProperties>* const characters =
+    MirrorPropertyBucket<CharacterProperties> const* const characters =
         GetClientLocationRoomCharacters(m_RoomID);
-    MirrorPropertyBucket<ScriptBehavior>* const behaviors =
+    MirrorPropertyBucket<ScriptBehavior> const* const behaviors =
         GetClientLocationRoomScriptBehaviors(m_RoomID);
 
     MetaNode<CharacterProperties>* characterNode = nullptr;
@@ -876,7 +876,7 @@ void CRoomRuntime::AddSceneScript(int type, char const* path, bool soundsUseFade
 // Retail: 0x0044a540
 void CRoomRuntime::StartScenes()
 {
-    RoomData* const room = this->m_Room;
+    RoomData const* const room = this->m_Room;
     for (int recordIndex = 0; recordIndex < (int)room->AmbientScripts.size();
          ++recordIndex)
     {
@@ -885,7 +885,7 @@ void CRoomRuntime::StartScenes()
             AddSceneScript(record.Type, record.Path.c_str(), true);
     }
 
-    MirrorPropertyBucket<AmbientScriptProperties>* const scripts =
+    MirrorPropertyBucket<AmbientScriptProperties> const* const scripts =
         GetClientLocationRoomAmbientScripts(m_RoomID);
     MetaNode<AmbientScriptProperties>* cursor = nullptr;
     while (scripts->List.Traverse(cursor, true))
@@ -1066,7 +1066,7 @@ RoomShipPadTable::~RoomShipPadTable()
 }
 
 // Retail: 0x00448a60
-void RoomShipPadTable::Build(CRoomRuntime* runtime, ClientMarket* market)
+void RoomShipPadTable::Build(CRoomRuntime* runtime, ClientMarket const* market)
 {
     std::vector<ShipPlaceInfo*> const& placements = runtime->GetRoom()->ShipPlacements;
     Count = (int)placements.size();
@@ -1146,7 +1146,7 @@ bool RoomShipPadTable::PlayLanding()
 }
 
 // Retail: 0x0044ab60
-bool CRoomRuntime::HasLandingScript()
+bool CRoomRuntime::HasLandingScript() const
 {
     return m_ShipPads.HasLandingScript();
 }
@@ -1161,7 +1161,7 @@ void ClearRoomObjectList()
 // Retail: 0x004498b0
 void CRoomRuntime::StartAnimations()
 {
-    RoomData* room = this->m_Room;
+    RoomData const* room = this->m_Room;
     for (int index = 0; index < (int)room->Animations.size(); ++index)
     {
         char const* const name = room->Animations[index].Name.c_str();
@@ -1187,7 +1187,7 @@ void CRoomRuntime::LoadFlashlights()
     for (int setIndex = 0; setIndex < (int)m_Room->FlashLightSets.size();
          ++setIndex)
     {
-        FlashLightSetInfo* set = m_Room->FlashLightSets[setIndex];
+        FlashLightSetInfo const* set = m_Room->FlashLightSets[setIndex];
         int const count = (int)set->GetCursor();
         if (count <= 0)
             continue;
@@ -1226,7 +1226,7 @@ CRoomRuntime* CRoomRuntime::Create(RoomData* room)
         runtime->m_Scripts.Load(runtime->m_MainScript);
     runtime->StartAnimations();
 
-    for (RoomLightInfo* const light : room->Lights)
+    for (RoomLightInfo const* const light : room->Lights)
     {
         runtime->m_RoomLights.push_back(
             GFLightWrapperCreate(&light->Frame, &light->D3d, &light->Direction, light->Type));
@@ -1261,12 +1261,12 @@ void DestroyRoomRuntime(CRoomRuntime* runtime)
     delete runtime;
 }
 
-ICamera* GetRoomRuntimeCamera(CRoomRuntime* runtime)
+ICamera* GetRoomRuntimeCamera(CRoomRuntime const* runtime)
 {
     return runtime != nullptr ? runtime->GetCamera() : nullptr;
 }
 
-CRoomCamera* GetRoomRuntimeRoomCamera(CRoomRuntime* runtime)
+CRoomCamera* GetRoomRuntimeRoomCamera(CRoomRuntime const* runtime)
 {
     return runtime != nullptr ? runtime->GetCamera() : nullptr;
 }
@@ -1358,7 +1358,7 @@ namespace
     }
 
     // Returns the material for drawing with an environment map, or null.
-    void* ApplyEnvironmentMap(CRoomObject* object)
+    void* ApplyEnvironmentMap(CRoomObject const* object)
     {
         if (!object->EnvMap || GetPerfOptionSlot(PERF_SLOT_USE_ENVIRONMENT_MAPS) <= 0.0f)
             return nullptr;
@@ -1374,7 +1374,7 @@ namespace
 } // namespace
 
 // Retail: 0x0044af60
-void CRoomRuntime::DrawObject(CRoomObject* object)
+void CRoomRuntime::DrawObject(CRoomObject const* object)
 {
     const InstanceIndex instance = object->GetEngineInstance();
     if (instance == ROOM_OBJECT_NO_INSTANCE)
@@ -1435,7 +1435,7 @@ void CRoomRuntime::DrawShadow(unsigned long instance, float height, bool fixedSh
 }
 
 // Retail: 0x0044ae80
-void CRoomRuntime::LightObject(CRoomObject* object)
+void CRoomRuntime::LightObject(CRoomObject const* object)
 {
     int const fog = (GFFogIsActive() && object->Fog) ? 1 : 0;
     DALib::g_Pipeline->SetRenderState(D3DRS_FOGENABLE, fog);
@@ -1487,7 +1487,7 @@ void CRoomRuntime::Draw()
 
     // Negative layers come first: the background.
     std::set<signed char> layers;
-    for (CRoomObject* const object : s_RoomObjects)
+    for (CRoomObject const* const object : s_RoomObjects)
     {
         if (object->Owner == this)
             layers.insert((signed char)object->Layer);

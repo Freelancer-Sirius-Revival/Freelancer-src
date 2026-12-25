@@ -110,7 +110,7 @@ void CHUD_CruiseProgress::Draw()
     {
         return;
     }
-    IObjRW* const player = GetPlayerObjRW();
+    IObjRW const* const player = GetPlayerObjRW();
     if (player == nullptr)
     {
         return;
@@ -132,8 +132,8 @@ void CHUD_CruiseProgress::Draw()
     {
         return;
     }
-    CEqObj* const ship = static_cast<CEqObj*>(object);
-    CEEngine* const engine = CEEngine::Cast(ship->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE));
+    CEqObj const* const ship = static_cast<CEqObj*>(object);
+    CEEngine const* const engine = CEEngine::Cast(ship->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE));
     if (engine == nullptr)
     {
         return;

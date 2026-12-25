@@ -49,9 +49,9 @@ namespace
         return WatchedObject(watcher) != nullptr;
     }
 
-    bool WatchedOutsideCone(BaseWatcher const& watcher, IObjRW* owner, float cos)
+    bool WatchedOutsideCone(BaseWatcher const& watcher, IObjRW const* owner, float cos)
     {
-        IObjRW* const watched = WatchedObject(watcher);
+        IObjRW const* const watched = WatchedObject(watcher);
         return IsPointOutsideHeadingCone(watched->GetPosition(),
                                          owner,
                                          cos);
@@ -269,7 +269,7 @@ int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
             int const count = m_OwnerContext->GetFormationFollowers(followers, FOLLOWER_CAPACITY);
             for (int index = 0; index < count; ++index)
             {
-                IObjRW* const follower = followers[index];
+                IObjRW const* const follower = followers[index];
                 if (follower == nullptr)
                     continue;
                 if (!IsPointOutsideHeadingCone(WatchedObject(m_EvadedWatcher)->GetPosition(), follower, m_EvadeConeCos))
@@ -289,7 +289,7 @@ int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
 // Retail: 0x062c7d00
 void CEvadeBehavior::PostUpdate()
 {
-    SystemManager* const sys = m_SysMgr;
+    SystemManager const* const sys = m_SysMgr;
     // The ship breaks away without a dodge.
     if (sys->PersonalityData.JobParams.ForceAttackFormation != 0 && sys->DamageReactions.IsActive(DAMAGE_EVADE_BREAK))
         m_Elapsed = m_DodgeTime;
@@ -413,7 +413,7 @@ int CEvadeBehavior::OnUpdate()
 
     case EVADE_MODE_MISSILE:
     {
-        IObjRW* const missile = sys->TargetList.GetIncomingMissile();
+        IObjRW const* const missile = sys->TargetList.GetIncomingMissile();
         DodgeMissileMode mode;
         if (sys->TargetList.IsMissileWithinEvadeBreakTime())
             mode = DODGE_MISSILE_BREAK;
@@ -439,7 +439,7 @@ int CEvadeBehavior::OnUpdate()
 bool CEvadeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     SystemManager* const sys = m_SysMgr;
-    IObjRW* target;
+    IObjRW const* target;
     if (directiveOp != nullptr)
     {
         target = sys->TargetList.FindVerifiedObject(static_cast<pub::AI::CDirectiveEvadeOp const*>(directiveOp)->ThreatID);
@@ -465,7 +465,7 @@ void CEvadeBehavior::OnObjectLeftSystem(unsigned int leftID)
 }
 
 // Retail: 0x062c78c0
-IObjRW const* CEvadeBehavior::GetTarget()
+IObjRW const* CEvadeBehavior::GetTarget() const
 {
     return WatchedObject(m_EvadedWatcher);
 }

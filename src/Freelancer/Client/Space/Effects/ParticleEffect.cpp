@@ -183,7 +183,7 @@ bool CParticleEffect::CreateAlchemyNodes()
 
 // The particles are created at the first tick that needs them.
 // Retail: 0x004f8160
-bool CParticleEffect::Start(EffectArch* effectArch)
+bool CParticleEffect::Start(EffectArch const* effectArch)
 {
     // A failed Start ends the effect.
     EffectFlags |= EFFECT_FLAG_DEACTIVATED;
@@ -277,7 +277,7 @@ void CParticleEffect::SetIntensity(float intensity)
 }
 
 // The ship or solar of the effect is cloaked, or fog lies between it and the camera.
-bool CParticleEffect::HiddenWithWatchedObject(ICamera* camera) const
+bool CParticleEffect::HiddenWithWatchedObject(ICamera const* camera) const
 {
     CClientGameobj* const watched = static_cast<CClientGameobj*>(WatchedObject());
     if (watched == nullptr || (watched->GetManagerKind() != ClientGameobjKind::SHIP &&
@@ -289,11 +289,11 @@ bool CParticleEffect::HiddenWithWatchedObject(ICamera* camera) const
         static_cast<CEqObj const*>(obj)->GetCloakPercentage() >= 1.0f)
         return true;
 
-    CNebulaEffect* const field = GetSpaceFieldController();
+    CNebulaEffect const* const field = GetSpaceFieldController();
     if (field == nullptr)
         return false;
     float fogFactor = 0.0f;
-    CNebulaEffect* const nebula = watched->GetNebula(&fogFactor);
+    CNebulaEffect const* const nebula = watched->GetNebula(&fogFactor);
     if (nebula == nullptr)
     {
         // The object is outside of all nebulae and the camera inside of one.
@@ -503,7 +503,7 @@ namespace
 
 // Without a camera in space the flash has its full length.
 // Retail: 0x004f8e10
-bool CCameraParticles::Start(EffectArch* arch)
+bool CCameraParticles::Start(EffectArch const* arch)
 {
     Transform world;
     GetWorldTransform(&world);
@@ -589,7 +589,7 @@ CTunnelCliEffectFactory const CLI_EFFECT_FACTORY_TUNNEL;
 namespace
 {
     // A part that does not start is released and set to null.
-    void StartParts(EffectArch* effectArch, CEffectBase*& particle, ISoundSource*& sound,
+    void StartParts(EffectArch const* effectArch, CEffectBase*& particle, ISoundSource*& sound,
                     CGameLight*& light)
     {
         if (particle != nullptr)

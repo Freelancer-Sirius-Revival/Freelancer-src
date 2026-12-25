@@ -598,7 +598,7 @@ public:
         m_Flags &= ~SPHERE_REBUILD_REQUESTED;
     }
 
-    FaceView ViewOf(ICamera* camera, const Transform* world) const
+    FaceView ViewOf(ICamera const* camera, const Transform* world) const
     {
         FaceView view;
         const Matrix worldRotation = world->rotation;
@@ -877,7 +877,7 @@ public:
 
     // The caller releases the material. An empty place gives null and is no error.
     // Retail: 0x06c2c3e0
-    int DACOM_API GetMaterial(int index, IMaterial** out) override
+    int DACOM_API GetMaterial(int index, IMaterial** out) const override
     {
         *out = nullptr;
         if (index < 0 || (size_t)index >= m_Materials.size())
@@ -958,7 +958,7 @@ public:
     {
         if (!IsValidHandle(handle))
             return false;
-        CSphereHandle* sphere = static_cast<CSphereHandle*>(handle);
+        CSphereHandle const* sphere = static_cast<CSphereHandle*>(handle);
         float* box = out;
         if (sphere->Radius() >= 0.0f)
         {

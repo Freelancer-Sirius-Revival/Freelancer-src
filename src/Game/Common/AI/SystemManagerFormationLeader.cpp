@@ -111,7 +111,7 @@ FormationLeaderState::FormationLeaderState()
 // Retail: 0x062ebcb0
 void FormationLeaderState::Update(float dt)
 {
-    SystemManager* const sys = m_Owner;
+    SystemManager const* const sys = m_Owner;
     pub::AI::Personality::FormationUseStruct const& formation = sys->PersonalityData.FormationParams;
 
     // The order ends when the leader has left the trade lane.
@@ -123,7 +123,7 @@ void FormationLeaderState::Update(float dt)
 
         if (watched != nullptr)
         {
-            IObjRW* const leader = ObjRwFromWatchable(watched);
+            IObjRW const* const leader = ObjRwFromWatchable(watched);
             if (leader != nullptr)
             {
                 bool usingTradeLane = false;
@@ -238,7 +238,7 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
 
     for (unsigned index = 0; index < count; ++index)
     {
-        IObjRW* const follower = followers[index];
+        IObjRW const* const follower = followers[index];
         if (follower == nullptr)
             continue;
 
@@ -373,11 +373,11 @@ void FormationLeaderState::ClearLeaderStateBytes()
     m_BreakApartNotified = 0;
 }
 
-void FormationLeaderState::ForgetOldLeader(BaseWatcher const& leaderWatcher, IObjRW* newLeader)
+void FormationLeaderState::ForgetOldLeader(BaseWatcher const& leaderWatcher, IObjRW const* newLeader)
 {
     if (newLeader != nullptr)
     {
-        IObjRW* const oldLeader = WatchedObject(leaderWatcher);
+        IObjRW const* const oldLeader = WatchedObject(leaderWatcher);
         if (oldLeader != nullptr && oldLeader->GetID() == newLeader->GetID())
             return;
         ClearLeaderStateBytes();
@@ -386,7 +386,7 @@ void FormationLeaderState::ForgetOldLeader(BaseWatcher const& leaderWatcher, IOb
 }
 
 // Retail: 0x062ec870
-void FormationLeaderState::SetFormationLeader(IObjRW* target)
+void FormationLeaderState::SetFormationLeader(IObjRW const* target)
 {
     if (target != nullptr && target->GetID() == m_Owner->SelfTarget.Iface->GetID())
         return;
@@ -397,7 +397,7 @@ void FormationLeaderState::SetFormationLeader(IObjRW* target)
 
 // A ship that is told to follow itself stops following.
 // Retail: 0x062ec970
-void FormationLeaderState::SetFollowLeader(IObjRW* target)
+void FormationLeaderState::SetFollowLeader(IObjRW const* target)
 {
     if (target != nullptr && target->GetID() == m_Owner->SelfTarget.Iface->GetID())
     {
@@ -420,7 +420,7 @@ void FormationLeaderState::SyncFormationLeader()
 {
     if (m_Owner != nullptr && IsWatcherLive(m_Owner->Watcher))
     {
-        IObjRW* const ownerObj = m_Owner->OwnerObject();
+        IObjRW const* const ownerObj = m_Owner->OwnerObject();
 
         IObjRW* formationLeader = nullptr;
         ownerObj->GetFormationLeader(formationLeader);
@@ -436,9 +436,10 @@ void FormationLeaderState::SyncFormationLeader()
                 m_LeaderHasForcedOrder = 0;
 
                 CObject const* const leaderObj = formationLeader->Cobject();
-                CEqObj* const leaderEq = ObjectCast<CEqObj>(const_cast<CObject*>(leaderObj), CObject::CLASS_EQ_OBJ);
+                CEqObj const* const leaderEq = ObjectCast<CEqObj>(const_cast<CObject*>(leaderObj),
+                                                                  CObject::CLASS_EQ_OBJ);
 
-                IBehaviorManager* const leaderMgr = leaderEq->GetBehaviorInterface();
+                IBehaviorManager const* const leaderMgr = leaderEq->GetBehaviorInterface();
                 if (leaderMgr == nullptr)
                 {
                     m_ReleaseRequested = 0;
@@ -535,7 +536,7 @@ bool FormationLeaderState::TryGetLeaderExitGateID(unsigned int* out) const
 // Retail: 0x062ecc00
 bool FormationLeaderState::IsWithinFormationExitTime() const
 {
-    SystemManager* const sys = m_Owner;
+    SystemManager const* const sys = m_Owner;
     if (sys->SelfTarget.Iface->IsPlayer())
         return false;
     if (m_BreakingFormation == 0)
@@ -548,7 +549,7 @@ bool FormationLeaderState::IsWithinFormationExitTime() const
 // Retail: 0x062ecb20
 bool FormationLeaderState::MustHoldFormation() const
 {
-    SystemManager* const sys = m_Owner;
+    SystemManager const* const sys = m_Owner;
     if (sys->SelfTarget.Iface->IsPlayer())
         return false;
     if (sys->PersonalityData.JobParams.ForceAttackFormation == 0)
@@ -561,7 +562,7 @@ bool FormationLeaderState::MustHoldFormation() const
 
     if (m_BreakingFormation == 0 && m_ForceAttackFormation != 0)
     {
-        IBehaviorManager* const mgr = GetBehaviorManager(watched);
+        IBehaviorManager const* const mgr = GetBehaviorManager(watched);
         if (mgr != nullptr && mgr->GetCurrentBehaviorIndex() == BEHAVIOR_FACE)
             return false;
         return m_ForceAttackCycleTimer <= sys->PersonalityData.FormationParams.ForceAttackFormationActiveTime;
@@ -573,9 +574,9 @@ bool FormationLeaderState::MustHoldFormation() const
 // Helpers local to this file.
 namespace
 {
-    IObjRW* FormationLeaderOfRecordOwner(SystemManager* sys)
+    IObjRW* FormationLeaderOfRecordOwner(SystemManager const* sys)
     {
-        IObjRW* const self = sys->OwnerObject();
+        IObjRW const* const self = sys->OwnerObject();
         IObjRW* leader = nullptr;
         self->GetFormationLeader(leader);
         return leader;
@@ -585,7 +586,7 @@ namespace
 // Retail: 0x062ecc60
 void FormationLeaderState::NotifyLeaderBreakApart(float delay)
 {
-    IObjRW* const leader = FormationLeaderOfRecordOwner(m_Owner);
+    IObjRW const* const leader = FormationLeaderOfRecordOwner(m_Owner);
     if (leader == nullptr)
         return;
     m_Owner->Owner->QueueNotification(leader, FORMATION_NOTIFY_CLEAR_ATTACK, 0.0f);
@@ -596,7 +597,7 @@ void FormationLeaderState::NotifyLeaderBreakApart(float delay)
 // Retail: 0x062ecce0
 void FormationLeaderState::NotifyLeaderRegroup()
 {
-    IObjRW* const leader = FormationLeaderOfRecordOwner(m_Owner);
+    IObjRW const* const leader = FormationLeaderOfRecordOwner(m_Owner);
     if (leader == nullptr)
         return;
     m_Owner->Owner->QueueNotification(leader, FORMATION_NOTIFY_SET_ATTACK, 0.0f);
@@ -620,7 +621,7 @@ IObjRW* FormationLeaderState::GetFollowLeader() const
 // Retail: 0x062ecd30
 int FormationLeaderState::RequestRelease()
 {
-    SystemManager* const sys = m_Owner;
+    SystemManager const* const sys = m_Owner;
     m_ReleaseRequested = 1;
     unsigned int const id = sys->SelfTarget.Iface->GetID();
     IObjRW* const self = sys->OwnerObject();
@@ -640,7 +641,7 @@ IObjRW* FormationLeaderState::GetFormationLeader() const
 // Retail: 0x062ec520
 bool FormationLeaderState::IsIDAmongOwnerFormationFollowers(unsigned wantedID)
 {
-    IObjRW* const ownerObj = m_Owner->OwnerObject();
+    IObjRW const* const ownerObj = m_Owner->OwnerObject();
     if (ownerObj == nullptr)
         return false;
 

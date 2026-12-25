@@ -24,7 +24,7 @@ void CFreeFlightBehavior::OnEngage()
     m_ArrivalRange = 0.0f;
     m_Move.SetArrivalRange(0.0f);
     m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
-    SystemManager* const sys = m_SysMgr;
+    SystemManager const* const sys = m_SysMgr;
     SetAvoidanceAllowed(sys->Thrust.AutoAvoidance != 0);
     m_GotoKind = GOTO_KIND_POINT;
     m_SteerAxisSet = true;

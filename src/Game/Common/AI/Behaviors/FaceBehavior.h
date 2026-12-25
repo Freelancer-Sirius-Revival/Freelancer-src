@@ -52,7 +52,7 @@ public:
 
     void OnObjectLeftSystem(unsigned int leftID) override;
 
-    IObjRW const* GetTarget() override;
+    IObjRW const* GetTarget() const override;
 
     IObjRW* GetWatchedTarget() const;
 

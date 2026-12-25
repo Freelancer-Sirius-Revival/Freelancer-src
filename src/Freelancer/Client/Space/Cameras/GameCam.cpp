@@ -236,7 +236,7 @@ void CGameCamera::GetVelocity(Vector* outVelocity)
 }
 
 // Retail: 0x005172f0
-bool CHUDCamera::IsFinished()
+bool CHUDCamera::IsFinished() const
 {
     return WatchedObject(m_Watched) == nullptr;
 }
@@ -255,7 +255,7 @@ IObjRW* GameCameraGetTarget(const CGameCamera* cam)
 
 CEqObj* GameCameraShipOf(IObjRW* object)
 {
-    CBase* const base = static_cast<IObjInspectImpl*>(object);
+    CBase const* const base = static_cast<IObjInspectImpl*>(object);
     return base != nullptr ? ObjectCast<CEqObj>(base->Cobject(), CObject::CLASS_SHIP) : nullptr;
 }
 
@@ -284,7 +284,7 @@ void CGameCamera::ApplyViewport(int const* viewRect4)
 }
 
 // Retail: 0x0051cbb0
-void CHUDCamera::Attach(IObjRW* object)
+void CHUDCamera::Attach(IObjRW const* object)
 {
     BaseWatcher& watched = this->m_Watched;
     CWatchable const* const target =
@@ -523,7 +523,7 @@ namespace
 
         for (unsigned index = 0; index < result.Count; ++index)
         {
-            CClientGameobj* const entry = static_cast<CClientGameobj*>(result.Items[index]);
+            CClientGameobj const* const entry = static_cast<CClientGameobj*>(result.Items[index]);
             CObject const* const obj = entry->Cobject();
             CSolar const* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
             const unsigned char visit = solar->GetVisitValue();
@@ -599,7 +599,7 @@ namespace
             if (static_cast<void*>(go) == static_cast<void*>(player))
                 continue;
 
-            CEqObj* const ship = GameCameraShipOf(go);
+            CEqObj const* const ship = GameCameraShipOf(go);
             if (ship->GetCloakPercentage() >= 1.0f)
                 continue;
 
@@ -652,7 +652,7 @@ namespace
 
     // A cutscene that takes the controls of the ship hides the cursor and shows the bars, unless
     // the local server is paused.
-    void UpdateCinematicView(CEqObj* ship)
+    void UpdateCinematicView(CEqObj const* ship)
     {
         if (ship->IsControlExcluded(CONTROL_EXCLUSION_CINEMATIC))
         {
@@ -683,7 +683,7 @@ namespace
     // One frame of a held fire key. The first frame after the key went down fires without a list of
     // hardpoints; the others name every active gun without a guided munition, and the launchers
     // with s_HeldFireLaunchesMissiles.
-    void FireHeldWeapons(CEqObj* ship, CClientEquippedObj* firing, Vector const& aim)
+    void FireHeldWeapons(CEqObj const* ship, CClientEquippedObj* firing, Vector const& aim)
     {
         if (s_HUDFireChanged)
         {
@@ -704,7 +704,7 @@ namespace
         std::unique_ptr<unsigned short[]> hardpointIDs(new unsigned short[gunCount]);
         unsigned count = 0;
         EquipTraverser walk(EQUIP_TYPE_GUN);
-        while (CEGun* gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk)))
+        while (CEGun const* gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk)))
         {
             if ((s_HeldFireLaunchesMissiles || gun->MunitionArch()->Seeker == 0) &&
                 gun->IsActive())
@@ -721,7 +721,7 @@ namespace
     // With a target, the steering gets weaker the closer the nose of object points at it
     // (SHIFT_STEER_GAIN). The order of the sums decides the last bit of the steering, which moves
     // the ship.
-    void ScaleSteerTowardsTarget(IObjRW* object, Vector& steer)
+    void ScaleSteerTowardsTarget(IObjRW const* object, Vector& steer)
     {
         IObjRW* target = nullptr;
         object->GetTarget(target);
@@ -758,7 +758,7 @@ namespace
 
     // Sums the held steering keys, scales them by the ramp, or by the angle to the target with
     // Shift held, and sends the result when it has changed. object is the ship.
-    void UpdateKeySteering(IObjRW* object, float deltaSeconds)
+    void UpdateKeySteering(IObjRW const* object, float deltaSeconds)
     {
         static Vector s_PreviousSteer = {0.0f, 0.0f, 0.0f};
         static Vector s_LastSentSteer = {0.0f, 0.0f, 0.0f};
@@ -999,14 +999,14 @@ bool CGameCamera::SetProperty(char const* key, char const* value)
     return true;
 }
 
-char const* CGameCamera::GetName()
+char const* CGameCamera::GetName() const
 {
     return GameCameraGetName();
 }
 
 // Null detaches the camera.
 // Retail: 0x0051b3c0
-void CGameCamera::Attach(IObjRW* object)
+void CGameCamera::Attach(IObjRW const* object)
 {
     CWatchable const* const target =
         (object != nullptr) ? static_cast<CWatchable const*>(object) : nullptr;
@@ -1017,7 +1017,7 @@ void CGameCamera::Attach(IObjRW* object)
     m_Watched.Set(target);
 }
 
-bool CGameCamera::IsFinished()
+bool CGameCamera::IsFinished() const
 {
     return false;
 }
@@ -1045,12 +1045,12 @@ void CGameCamera::ScaleEnvironmentEffects()
 }
 
 // Retail: 0x0051ca40
-ClientAudioMode CGameCamera::GetSoundMode()
+ClientAudioMode CGameCamera::GetSoundMode() const
 {
     return CLIENT_AUDIO_MODE_SPACE;
 }
 
-char const* CHUDCamera::GetName()
+char const* CHUDCamera::GetName() const
 {
     return HUDCameraGetName();
 }
@@ -1069,7 +1069,7 @@ bool CHUDCamera::HandleCommand(SpaceCommand* command)
 }
 
 // Retail: 0x00517320
-ClientAudioMode CHUDCamera::GetSoundMode()
+ClientAudioMode CHUDCamera::GetSoundMode() const
 {
     return CLIENT_AUDIO_MODE_HUD;
 }

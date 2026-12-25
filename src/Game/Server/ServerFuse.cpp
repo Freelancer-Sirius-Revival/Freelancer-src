@@ -22,14 +22,14 @@ namespace
 
 // sourceID causes the damage; if it is a ship of a player in the same system, that player gets
 // the credit.
-void InitFuseDamageList(DamageList& damage, CSrvEqObj* owner, unsigned sourceID)
+void InitFuseDamageList(DamageList& damage, CSrvEqObj const* owner, unsigned sourceID)
 {
     unsigned int inflictorOwner = 0;
     damage.Cause = DamageCause::FUSE;
     damage.InflictorID = sourceID;
     if (owner != nullptr && owner->GetOwnerSystem() != nullptr)
     {
-        CSrvGameObject* source = owner->GetOwnerSystem()->FindObject(sourceID, OBJ_SHIP_MASK);
+        CSrvGameObject const* source = owner->GetOwnerSystem()->FindObject(sourceID, OBJ_SHIP_MASK);
         if (source != nullptr)
             inflictorOwner = source->Csimple()->GetOwnerPlayer();
     }
@@ -325,7 +325,7 @@ bool CDestroyGroupAction::Read(INIReader& reader)
 
 void CDestroyGroupAction::PickLivingGroup()
 {
-    ArchGroupManager& groups = GetOwner()->Ceqobj()->GetArchGroups();
+    ArchGroupManager const& groups = GetOwner()->Ceqobj()->GetArchGroups();
     int const living = groups.NumLiving();
     if (living <= 0)
     {
@@ -336,7 +336,7 @@ void CDestroyGroupAction::PickLivingGroup()
     int const target = (rand() * living) / (RAND_MAX + 1);
     int index = 0;
     ArchGrpTraverser walk;
-    while (ArchGroup* group = groups.Traverse(walk))
+    while (ArchGroup const* group = groups.Traverse(walk))
     {
         if (!group->IsDead())
         {
@@ -727,12 +727,12 @@ void CTumbleAction::TumbleShip()
     if (GetOwner()->Csimple()->GetOwnerPlayer() != 0)
         return;
 
-    CObject* object = GetOwner()->Cobj();
+    CObject const* object = GetOwner()->Cobj();
     if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SHIP))
         return;
 
     // ships with an AI
-    CEqObj* equippedObject = GetOwner()->Ceqobj();
+    CEqObj const* equippedObject = GetOwner()->Ceqobj();
     if (equippedObject->GetBehaviorInterface() != nullptr)
         return;
 
@@ -755,7 +755,7 @@ void CTumbleAction::TumbleShip()
 
     if (m_EngineKill)
     {
-        CEquip* const engine = equippedObject->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE);
+        CEquip const* const engine = equippedObject->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE);
         if (engine == nullptr)
         {
             g_Fdump(FDUMP_ERROR,

@@ -76,7 +76,7 @@ struct CThornCamera : CThornComponent
     Genresult DACOM_API GetFar(float* outFar) override;
 
     void Stop() override;
-    InstanceIndex GetEngineInstance() override;
+    InstanceIndex GetEngineInstance() const override;
 
 private:
     int m_PoolSlot; // NO_SLOT until Register, and when the pool was full
@@ -103,6 +103,6 @@ struct CThornCameraReference : CThornReference
     Genresult DACOM_API GetNear(float* outNear) override;
     Genresult DACOM_API GetFar(float* outFar) override;
 
-    InstanceIndex GetEngineInstance() override;
+    InstanceIndex GetEngineInstance() const override;
 
 };

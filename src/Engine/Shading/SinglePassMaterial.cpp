@@ -40,7 +40,7 @@ CSinglePassMaterial::~CSinglePassMaterial() noexcept(false)
 }
 
 // Retail: 0x06ebd810
-Genresult DACOM_API CSinglePassMaterial::ApplyVerify(void* /*context*/, float /*extra*/)
+Genresult DACOM_API CSinglePassMaterial::ApplyVerify(void const* /*context*/, float /*extra*/)
 {
     IMatAnimLibrary* animationLibrary = nullptr;
     const Genresult queryResult = m_Pipeline->QueryInterface(IID_IMatAnimLibrary, (void**)&animationLibrary);
@@ -64,7 +64,7 @@ Genresult DACOM_API CSinglePassMaterial::ApplyVerify(void* /*context*/, float /*
 }
 
 // Retail: 0x06ebd8b0
-Genresult DACOM_API CSinglePassMaterial::Bind(MaterialSubmitContext* context)
+Genresult DACOM_API CSinglePassMaterial::Bind(MaterialSubmitContext const* context)
 {
     BindMaterialAndContext(m_Pipeline, &m_Material, context);
     BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
@@ -85,7 +85,7 @@ Genresult DACOM_API CSinglePassMaterial::Bind(MaterialSubmitContext* context)
 }
 
 // Retail: 0x06ebda30
-Genresult DACOM_API CSinglePassMaterial::Teardown(MaterialSubmitContext* context)
+Genresult DACOM_API CSinglePassMaterial::Teardown(MaterialSubmitContext const* context)
 {
     if (m_MatAnim != nullptr)
         m_Pipeline->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
@@ -109,7 +109,7 @@ Genresult DACOM_API CSinglePassMaterial::Submit(MaterialSubmitContext* context, 
 const char* __thiscall CSinglePassMaterial::ClassName() { return "SinglePassMaterial"; }
 
 // Retail: 0x06ebd410
-unsigned long __thiscall CSinglePassMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
+unsigned long __thiscall CSinglePassMaterial::GetParameterTable(const ShadingPropertyRecord** outBase) const
 {
     return ReturnParameterTable(SINGLE_PASS_PARAMETERS, outBase);
 }

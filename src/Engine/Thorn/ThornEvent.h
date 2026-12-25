@@ -285,7 +285,7 @@ public:
 
 private:
     // The pose of the end effector and the position of the secondary.
-    void BuildIkPose(CThornCompoundEntity* primary, CThornEntity* secondary, Vector* pos,
+    void BuildIkPose(CThornCompoundEntity const* primary, CThornEntity* secondary, Vector* pos,
                      Matrix* orient);
 
     ThornStartIkDesc m_Desc;
@@ -421,7 +421,7 @@ public:
     void Stop(ThornScene& scene) override;
 
 private:
-    void DispatchSubtitleControl(ThornScene& scene, bool show);
+    void DispatchSubtitleControl(ThornScene const& scene, bool show);
 
     ThornSubtitleEventDesc m_Desc;
 };

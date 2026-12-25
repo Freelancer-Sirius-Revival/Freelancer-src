@@ -145,7 +145,7 @@ SERVER_API int __cdecl GetFullHealth(const unsigned int& objID, unsigned int& ou
 {
     if (!IsSetID(objID))
         return PUB_RESULT_INVALID_ARGUMENT;
-    Archetype::CShipArchetype* shipArch = Archetype::GetShip(objID);
+    Archetype::CShipArchetype const* shipArch = Archetype::GetShip(objID);
     if (shipArch == nullptr)
         return PUB_RESULT_NOT_FOUND;
     outHealth = (unsigned int)(long long)shipArch->HitPts;
@@ -157,7 +157,7 @@ SERVER_API int __cdecl GetShipArchSTRID(const unsigned int& objID, unsigned int&
 {
     if (!IsSetID(objID))
         return PUB_RESULT_INVALID_ARGUMENT;
-    Archetype::CShipArchetype* shipArch = Archetype::GetShip(objID);
+    Archetype::CShipArchetype const* shipArch = Archetype::GetShip(objID);
     unsigned int stridValue = (unsigned int)shipArch->IDsName;
     outStrid = stridValue;
     return IsSetID(stridValue) ? 0 : PUB_RESULT_NOT_FOUND;
@@ -168,7 +168,7 @@ SERVER_API int __cdecl GetShipArchSTRID(const unsigned int& objID, unsigned int&
 SERVER_API int __cdecl FindHardpoint(char const* name, unsigned int shipArchID,
                                      Vector& outPos, Matrix& outRot)
 {
-    Archetype::CShipArchetype* shipArch = Archetype::GetShip(shipArchID);
+    Archetype::CShipArchetype const* shipArch = Archetype::GetShip(shipArchID);
     char const* daPath = shipArch->DAArchetype.Value;
     long engineIndex = (long)shipArchID;
     bool loaded = Archetype::LoadMesh(daPath, &engineIndex, nullptr);
@@ -202,7 +202,7 @@ SERVER_API int __cdecl GetType(const unsigned int& objID, unsigned int& outType)
 {
     if (!IsSetID(objID))
         return PUB_RESULT_INVALID_ARGUMENT;
-    Archetype::CShipArchetype* shipArch = Archetype::GetShip(objID);
+    Archetype::CShipArchetype const* shipArch = Archetype::GetShip(objID);
     if (shipArch == nullptr)
         return PUB_RESULT_NOT_FOUND;
     outType = shipArch->ObjectType;
@@ -215,7 +215,7 @@ SERVER_API int __cdecl GetSolarType(const unsigned int& objID, unsigned int& out
 {
     if (!IsSetID(objID))
         return PUB_RESULT_INVALID_ARGUMENT;
-    Archetype::CSolarArchetype* solarArch = Archetype::GetSolar(objID);
+    Archetype::CSolarArchetype const* solarArch = Archetype::GetSolar(objID);
     if (solarArch == nullptr)
         return PUB_RESULT_NOT_FOUND;
     outType = solarArch->ObjectType;
@@ -228,7 +228,7 @@ SERVER_API int __cdecl GetMaxHitPoints(const unsigned int& objID, int& outHP)
 {
     if (!IsSetID(objID))
         return PUB_RESULT_INVALID_ARGUMENT;
-    Archetype::CSolarArchetype* solarArch = Archetype::GetSolar(objID);
+    Archetype::CSolarArchetype const* solarArch = Archetype::GetSolar(objID);
     if (solarArch == nullptr)
         return PUB_RESULT_NOT_FOUND;
     outHP = (int)(long long)solarArch->HitPts;
@@ -241,7 +241,7 @@ SERVER_API int __cdecl GetGoodProperties(const unsigned int& goodID, float& outV
     if (!IsSetID(goodID))
         return PUB_RESULT_INVALID_ARGUMENT;
     unsigned int archID = Good2Arch(goodID);
-    Archetype::CEquipmentArchetype* equip = Archetype::GetEquipment(archID);
+    Archetype::CEquipmentArchetype const* equip = Archetype::GetEquipment(archID);
     if (equip == nullptr)
         return PUB_RESULT_NOT_FOUND;
     outVolume = equip->Volume;
@@ -266,7 +266,7 @@ SERVER_API int __cdecl GetCargoHoldSize(const unsigned int& shipArchID, unsigned
     outSize = 0;
     if (!IsSetID(shipArchID))
         return PUB_RESULT_INVALID_ARGUMENT;
-    Archetype::CShipArchetype* shipArch = Archetype::GetShip(shipArchID);
+    Archetype::CShipArchetype const* shipArch = Archetype::GetShip(shipArchID);
     if (shipArch == nullptr)
         return PUB_RESULT_NOT_FOUND;
     outSize = (unsigned int)(long long)shipArch->HoldSize;
@@ -581,7 +581,7 @@ SERVER_API int __cdecl GetLocations(const unsigned int& baseID, unsigned int* co
 // Retail: 0x06d5ed10
 SERVER_API unsigned int __cdecl GetLocationNickname(char* outBuffer, unsigned int maxLen, const unsigned int& roomID)
 {
-    RoomData* room = BaseDataListGet()->GetRoomData(roomID);
+    RoomData const* room = BaseDataListGet()->GetRoomData(roomID);
     unsigned int needed = (unsigned int)room->Nickname.size() + 1;
     if (needed > maxLen)
         return needed;

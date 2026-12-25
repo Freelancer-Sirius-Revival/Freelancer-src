@@ -138,7 +138,7 @@ void CUIListBoxBase::Update()
     HoverIndex = FirstVisible + row;
 }
 
-void CUIListBoxBase::DrawRow(int index, float* origin, int boxWidth)
+void CUIListBoxBase::DrawRow(int index, float const* origin, int boxWidth)
 {
     ColorRGBA8 color = {0, 0, 0, 0};
     if (SelectedIndex == index)
@@ -300,7 +300,7 @@ bool CUIListBoxBase::SetItemText(int index, wchar_t const* text)
 }
 
 // Retail: 0x005a1f20
-int CUIListBoxBase::GetItemData(int index)
+int CUIListBoxBase::GetItemData(int index) const
 {
     if (index == NO_ITEM)
         return 0;

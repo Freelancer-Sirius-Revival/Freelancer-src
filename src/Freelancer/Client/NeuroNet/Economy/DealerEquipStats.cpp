@@ -131,7 +131,7 @@ namespace
         outEnergy = 0.0f;
         if (explosionName.IsEmpty())
             return;
-        Archetype::Explosion* explosion = Archetype::GetExplosion(explosionName);
+        Archetype::Explosion const* explosion = Archetype::GetExplosion(explosionName);
         if (explosion == nullptr)
             return;
         outHull = explosion->HullDamage;
@@ -143,7 +143,7 @@ namespace
         return hull * ShieldEquipConsts::g_HullDamageFactor + energy;
     }
 
-    void BuildShieldGenerator(StatWriter& writer, Archetype::CShieldGeneratorArchetype* gen)
+    void BuildShieldGenerator(StatWriter& writer, Archetype::CShieldGeneratorArchetype const* gen)
     {
         WriteMountClass(writer, gen->GetHPType());
 
@@ -157,14 +157,14 @@ namespace
         writer.Line(IDS_REGEN_POWER_DRAIN, WholeText(gen->RebuildPowerDraw));
     }
 
-    void BuildThruster(StatWriter& writer, Archetype::CThrusterArchetype* thruster)
+    void BuildThruster(StatWriter& writer, Archetype::CThrusterArchetype const* thruster)
     {
         writer.Line(IDS_THRUSTER_DRAIN, WholeText(thruster->PowerUsage));
         const float speed = (thruster->MaxThrust + THRUSTER_SPEED_BIAS) * THRUSTER_SPEED_SCALE;
         writer.Line(IDS_THRUSTER_TOP_SPEED, DecimalText(speed));
     }
 
-    HPAttachmentType MaxGunHPType(Archetype::CGunArchetype* gun)
+    HPAttachmentType MaxGunHPType(Archetype::CGunArchetype const* gun)
     {
         HPAttachmentType best = HP_TYPE_NONE;
         const int count = gun->GetNumberOfHPTypes();
@@ -177,7 +177,7 @@ namespace
         return best;
     }
 
-    void BuildGun(StatWriter& writer, Archetype::CGunArchetype* gun)
+    void BuildGun(StatWriter& writer, Archetype::CGunArchetype const* gun)
     {
         WriteMountClass(writer, MaxGunHPType(gun));
 
@@ -189,7 +189,7 @@ namespace
         if (projEquip->GetClassType() != Archetype::A_CLASS_MUNITION)
             return;
 
-        Archetype::CMunitionArchetype* mun = static_cast<Archetype::CMunitionArchetype*>(projEquip);
+        Archetype::CMunitionArchetype const* mun = static_cast<Archetype::CMunitionArchetype*>(projEquip);
 
         float explHull = 0.0f;
         float explEnergy = 0.0f;
@@ -236,7 +236,7 @@ namespace
             writer.Line(IDS_TURN_RATE, DecimalText(mun->MaxAngularVelocity));
     }
 
-    void BuildMineDropper(StatWriter& writer, Archetype::CMineDropperArchetype* dropper)
+    void BuildMineDropper(StatWriter& writer, Archetype::CMineDropperArchetype const* dropper)
     {
         if (dropper->ProjectileArchetype.IsEmpty())
             return;
@@ -246,7 +246,7 @@ namespace
         if (projEquip->GetClassType() != Archetype::A_CLASS_MINE)
             return;
 
-        Archetype::CMineArchetype* mine = static_cast<Archetype::CMineArchetype*>(projEquip);
+        Archetype::CMineArchetype const* mine = static_cast<Archetype::CMineArchetype*>(projEquip);
 
         float explHull = 0.0f;
         float explEnergy = 0.0f;
@@ -257,13 +257,13 @@ namespace
         writer.Line(IDS_TOP_SPEED, WholeText(mine->TopSpeed) + IDsText(IDS_UNIT_METERS_PER_SECOND));
     }
 
-    void BuildCounterMeasureStats(StatWriter& writer, Archetype::CCounterMeasureArchetype* cm)
+    void BuildCounterMeasureStats(StatWriter& writer, Archetype::CCounterMeasureArchetype const* cm)
     {
         writer.Line(IDS_DECOY_RANGE, WholeText(cm->Range) + IDsText(IDS_UNIT_METERS));
         writer.Line(IDS_DECOY_EFFECTIVENESS, std::to_wstring(cm->DiversionPctg) + L"%");
     }
 
-    void BuildCmDropper(StatWriter& writer, Archetype::CCounterMeasureDropperArchetype* dropper)
+    void BuildCmDropper(StatWriter& writer, Archetype::CCounterMeasureDropperArchetype const* dropper)
     {
         Archetype::CEquipmentArchetype* projEquip = Archetype::GetEquipmentByName(dropper->ProjectileArchetype);
         if (projEquip == nullptr)
@@ -274,11 +274,11 @@ namespace
     }
 
     // Only the damage of the explosion is shown.
-    void BuildExplosionProjectile(StatWriter& writer, Archetype::CEquipmentArchetype* equip)
+    void BuildExplosionProjectile(StatWriter& writer, Archetype::CEquipmentArchetype const* equip)
     {
         if (equip->ExplosionArch.IsEmpty())
             return;
-        Archetype::Explosion* explosion = Archetype::GetExplosion(equip->ExplosionArch);
+        Archetype::Explosion const* explosion = Archetype::GetExplosion(equip->ExplosionArch);
         if (explosion == nullptr)
             return;
 

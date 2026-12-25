@@ -36,7 +36,7 @@ public:
     explicit CSolarNpc(CSolarNpcDesc const* desc);
     ~CSolarNpc() override = default;
 
-    virtual bool IsInCombat();
+    virtual bool IsInCombat() const;
 
     void CombatStateNotification(CSNType type, Uint objectID, Uint targetID) override;
 

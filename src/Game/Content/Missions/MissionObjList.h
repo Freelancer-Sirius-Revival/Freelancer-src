@@ -26,7 +26,7 @@ class CObjListAvoidance : public CObjListDirective
 public:
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
-    ObjListDirectiveType GetType() override;
+    ObjListDirectiveType GetType() const override;
     void SetAvoidance(bool avoid);
 
 private:
@@ -39,7 +39,7 @@ class CObjListDelay : public CObjListDirective
 public:
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
-    ObjListDirectiveType GetType() override;
+    ObjListDirectiveType GetType() const override;
     void SetDelay(float seconds);
 
     pub::AI::CDirectiveDelayOp Op;
@@ -50,7 +50,7 @@ class CObjListIdle : public CObjListDirective
 {
 public:
     bool Execute(CContentShipBase* ship) override;
-    ObjListDirectiveType GetType() override;
+    ObjListDirectiveType GetType() const override;
 
 private:
     pub::AI::CDirectiveIdleOp m_Op;
@@ -63,7 +63,7 @@ public:
     CObjListGotoShip();
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
-    ObjListDirectiveType GetType() override;
+    ObjListDirectiveType GetType() const override;
     // Goes to the object targetID without flying through it.
     void SetTarget(unsigned int targetID, float range, float maxSpeed);
 
@@ -85,7 +85,7 @@ public:
     CObjListGotoSpline();
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
-    ObjListDirectiveType GetType() override;
+    ObjListDirectiveType GetType() const override;
 
     int GetFailTextID() const override { return m_FailTextID; }
 
@@ -102,7 +102,7 @@ public:
     CObjListGotoVec();
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
-    ObjListDirectiveType GetType() override;
+    ObjListDirectiveType GetType() const override;
     // Goes to the point without flying through it. The object becomes the tether object when
     // the id is set.
     void SetDestination(Vector const& destination, float range, float maxSpeed,
@@ -123,7 +123,7 @@ public:
     CObjListTrail();
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
-    ObjListDirectiveType GetType() override;
+    ObjListDirectiveType GetType() const override;
     void SetTarget(unsigned int targetID, float distance);
 
     void SetOpPriority(uint32_t priority) { m_Op.Priority = priority; }
@@ -140,7 +140,7 @@ public:
     CObjListFollow();
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
-    ObjListDirectiveType GetType() override;
+    ObjListDirectiveType GetType() const override;
 
     int GetFailTextID() const override { return m_FailTextID; }
 
@@ -157,7 +157,7 @@ public:
     CObjListGuide();
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
-    ObjListDirectiveType GetType() override;
+    ObjListDirectiveType GetType() const override;
     void SetGuide(unsigned int targetID, Vector const& followOffset,
                   Vector const& destination, float range, bool noCruise, bool cruise,
                   bool startFollowing, bool flyThrough);
@@ -178,7 +178,7 @@ public:
     CObjListGuideShip();
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
-    ObjListDirectiveType GetType() override;
+    ObjListDirectiveType GetType() const override;
 
     int GetFailTextID() const override { return m_FailTextID; }
 
@@ -196,7 +196,7 @@ public:
     CObjListFace();
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
-    ObjListDirectiveType GetType() override;
+    ObjListDirectiveType GetType() const override;
 
 private:
     pub::AI::CDirectiveFaceOp m_Op;
@@ -209,7 +209,7 @@ class CObjListSetLifeTime : public CObjListDirective
 public:
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
-    ObjListDirectiveType GetType() override;
+    ObjListDirectiveType GetType() const override;
 
 private:
     int m_LifeTime = 0;
@@ -221,7 +221,7 @@ class CObjListSetPriority : public CObjListDirective
 public:
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
-    ObjListDirectiveType GetType() override;
+    ObjListDirectiveType GetType() const override;
 
 private:
     ScriptPriority m_Priority = SCRIPT_PRIORITY_ALWAYS_EXECUTE;
@@ -235,7 +235,7 @@ public:
     CObjListStayInRange();
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
-    ObjListDirectiveType GetType() override;
+    ObjListDirectiveType GetType() const override;
     // The ship stays inside the sphere.
     void SetSphere(Vector const& center, float radius);
 
@@ -250,7 +250,7 @@ public:
     CObjListStayOutOfRange();
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
-    ObjListDirectiveType GetType() override;
+    ObjListDirectiveType GetType() const override;
 
 private:
     pub::AI::CSetZoneBehaviorParams m_Op;
@@ -263,7 +263,7 @@ class CObjListMakeNewFormation : public CObjListDirective
 public:
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
-    ObjListDirectiveType GetType() override;
+    ObjListDirectiveType GetType() const override;
 
 private:
     Formation* m_Formation = nullptr;
@@ -277,7 +277,7 @@ class CObjListFollowPlayer : public CObjListDirective
 public:
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
-    ObjListDirectiveType GetType() override;
+    ObjListDirectiveType GetType() const override;
 
 private:
     Formation* m_Formation = nullptr;
@@ -289,7 +289,7 @@ class CObjListBreakFormation : public CObjListDirective
 {
 public:
     bool Execute(CContentShipBase* ship) override;
-    ObjListDirectiveType GetType() override;
+    ObjListDirectiveType GetType() const override;
 };
 
 // "CancelObjective": cancels the ship's directives, or takes it out of its formation.
@@ -297,7 +297,7 @@ class CObjListCancelObjective : public CObjListDirective
 {
 public:
     bool Execute(CContentShipBase* ship) override;
-    ObjListDirectiveType GetType() override;
+    ObjListDirectiveType GetType() const override;
 };
 
 // "Dock": the ship docks with an object.
@@ -307,7 +307,7 @@ public:
     CObjListDock();
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
-    ObjListDirectiveType GetType() override;
+    ObjListDirectiveType GetType() const override;
     void SetTarget(unsigned int dockObjectID, unsigned int nextRingID);
 
     pub::AI::CDirectiveDockOp Op;
@@ -322,7 +322,7 @@ public:
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
     // Returns OBJLIST_DOCK.
-    ObjListDirectiveType GetType() override;
+    ObjListDirectiveType GetType() const override;
     void SetLane(unsigned int tradeLaneID, float offset, unsigned int nextRingID);
 
 
@@ -335,7 +335,7 @@ class CObjListLaunch : public CObjListDirective
 public:
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
-    ObjListDirectiveType GetType() override;
+    ObjListDirectiveType GetType() const override;
     void SetLaunch(unsigned int launchObjectID, int dockIndex, TerminalType terminalType);
 
     void SetOpPriority(uint32_t priority) { m_Op.Priority = priority; }
@@ -351,7 +351,7 @@ public:
     CObjListWaitForPlayerManeuver();
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
-    ObjListDirectiveType GetType() override;
+    ObjListDirectiveType GetType() const override;
 
 private:
     pub::AI::CDirectiveWaitForPlayerManeuverOp m_Op;
@@ -363,7 +363,7 @@ class CObjListTractorBeam : public CObjListDirective
 {
 public:
     bool Execute(CContentShipBase* ship) override;
-    ObjListDirectiveType GetType() override;
+    ObjListDirectiveType GetType() const override;
     void SetTarget(unsigned int targetID);
 
     void SetOpPriority(uint32_t priority) { m_Op.Priority = priority; }

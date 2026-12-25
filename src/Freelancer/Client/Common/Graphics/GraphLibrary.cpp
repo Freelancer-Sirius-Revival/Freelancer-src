@@ -108,7 +108,7 @@ namespace
     // False when the name is in use.
     bool AddGraph(char const* name, GraphDesc const& desc)
     {
-        for (CGraphData& graph : s_GraphLibrary)
+        for (CGraphData const& graph : s_GraphLibrary)
         {
             if (_stricmp(graph.GetName(), name) == 0)
                 return false;
@@ -153,19 +153,19 @@ CGraphData::CGraphData()
 }
 
 // Retail: 0x004191d0
-char const* CGraphData::GetName()
+char const* CGraphData::GetName() const
 {
     return m_Name.c_str();
 }
 
 // Retail: 0x00415070
-int CGraphData::GetElemType()
+int CGraphData::GetElemType() const
 {
     return m_ElemType;
 }
 
 // Retail: 0x004191e0
-unsigned CGraphData::GetCount()
+unsigned CGraphData::GetCount() const
 {
     return (unsigned)m_Keys.size();
 }

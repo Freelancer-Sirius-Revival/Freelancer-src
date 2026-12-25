@@ -52,7 +52,7 @@ CContentSpaceObj* MissionDialog::FindParticipant(FixedString<0x30> const& name,
     unsigned int const objectID = System->FindObjectIDByName(name, ControllerID);
     if (name == "Player")
     {
-        CContentPlayerState* player = FindContentPlayerStateByShip(objectID);
+        CContentPlayerState const* player = FindContentPlayerStateByShip(objectID);
         if (player == nullptr)
             player = FindContentPlayerState(playerID);
         return player != nullptr ? player->GetShipObject() : nullptr;
@@ -66,17 +66,17 @@ CContentSpaceObj* MissionDialog::FindParticipant(FixedString<0x30> const& name,
 bool MissionDialog::Start(unsigned int playerID)
 {
     bool result = true;
-    CContentPlayerState* playerState = FindContentPlayerState(playerID);
+    CContentPlayerState const* playerState = FindContentPlayerState(playerID);
     if (playerState != nullptr)
     {
-        CSystemInfo* playerSystem = playerState->GetSystemRecord();
+        CSystemInfo const* playerSystem = playerState->GetSystemRecord();
         if (playerSystem != nullptr && System != nullptr && playerSystem->GetSystemID() != System->GetSystemID())
             return false;
     }
     if (System == nullptr)
         return result;
 
-    CContentSpaceObj* speaker = nullptr;
+    CContentSpaceObj const* speaker = nullptr;
     unsigned int targetID = 0;
     unsigned int textID = 0;
     for (auto& [speakerName, lines] : Speakers)
@@ -115,7 +115,7 @@ bool MissionDialog::Start(unsigned int playerID)
     if (speaker == nullptr)
         return result;
     float duration = 0.5f;
-    std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& players = GetContentPlayerStates();
+    std::map<unsigned int, std::unique_ptr<CContentPlayerState>> const& players = GetContentPlayerStates();
     for (auto const& [otherPlayerID, otherPlayer] : players)
     {
         if (targetID == otherPlayer->GetShipID())

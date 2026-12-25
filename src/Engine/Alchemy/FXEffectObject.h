@@ -30,14 +30,14 @@ namespace AlchemyImpl
         Genresult DACOM_API SetTransform(unsigned long slot, const Transform* xform) override;
         // The transform of the transform node, else of the first node. GR_GENERIC when the effect
         // has no nodes.
-        Genresult DACOM_API GetTransform(unsigned long slot, Transform** out) override;
+        Genresult DACOM_API GetTransform(unsigned long slot, Transform** out) const override;
         Genresult DACOM_API SetAge(float age) override;
         Genresult DACOM_API SetOuterTime(float outerTime) override;
         Genresult DACOM_API ComposeTransforms(float dt) override;
         Genresult DACOM_API Update(float dt) override;
         Genresult DACOM_API Draw(ICamera* camera) override;
         // *out is null and the result GR_GENERIC when no node has the ID.
-        Genresult DACOM_API FindNodeByID(void* idRaw, void** out) override;
+        Genresult DACOM_API FindNodeByID(void const* idRaw, void** out) override;
         Genresult DACOM_API IsFinished(unsigned long nodeClasses) override;
         // Calls callback(NodeIDPair*, context) for every node until it returns something else than
         // 0.
@@ -89,13 +89,13 @@ namespace AlchemyImpl
 
         Genresult InstantiateNodesFromArchetype(IFxEffectArchetype* initialArchetype,
                                                const FXEffectCreateDesc* desc);
-        void BindTransformNode(IFxEffectArchetype* initialArchetype, unsigned long overrideID);
+        void BindTransformNode(IFxEffectArchetype const* initialArchetype, unsigned long overrideID);
         void SetGroupDurations();
         IGenericFx* FindNodeByID(unsigned long id) const;
 
         // Attaches the root nodes to the parent in desc and every other node to its parent node.
         // archetype gives the name for the log.
-        void AttachAlchemyTree(const FXEffectCreateDesc* desc, IFxEffectArchetype* archetype);
+        void AttachAlchemyTree(const FXEffectCreateDesc* desc, IFxEffectArchetype const* archetype);
 
         // Associates emitters with appearances and appearances with fields, by the pairs of the
         // archetype.

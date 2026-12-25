@@ -30,7 +30,7 @@ PhySys::CPhyCollisionStateManager::CPhyCollisionStateManager(CObject* object)
 // Retail: 0x062814f0
 PhySys::CPhyCollisionStateManager::~CPhyCollisionStateManager()
 {
-    IVP_Real_Object* const body = m_OwnerObject->BodyPtr;
+    IVP_Real_Object const* const body = m_OwnerObject->BodyPtr;
     if (body == nullptr)
         return;
     IVP_Controller_Phantom* const phantom = body->controller_phantom;
@@ -86,7 +86,7 @@ void PhySys::CPhyCollisionStateManager::EnableCollisions(bool enable, bool immed
         IVP_Template_Phantom phantomTemplate;
         phantomTemplate.client_data = (void*)RESOLVE_COMPOUND_MINDISTS;
         m_OwnerObject->BodyPtr->convert_to_phantom(&phantomTemplate);
-        IVP_Real_Object* const converted = m_OwnerObject->BodyPtr;
+        IVP_Real_Object const* const converted = m_OwnerObject->BodyPtr;
         converted->controller_phantom->add_listener_phantom(this);
     }
 
@@ -184,7 +184,7 @@ void PhySys::CPhyCollisionStateManager::mindist_entered_volume(IVP_Controller_Ph
 {
     IVP_Real_Object* pair[2];
     PhySys_GetMindistObjects(mindistBase, pair);
-    IVP_Real_Object* const other = PhySys_SelectOther(pair, m_OwnerObject);
+    IVP_Real_Object const* const other = PhySys_SelectOther(pair, m_OwnerObject);
     if (PhySys_CountsAsIntruder(m_OwnerObject, other))
         ++m_IntruderCount;
 }
@@ -194,7 +194,7 @@ void PhySys::CPhyCollisionStateManager::mindist_left_volume(IVP_Controller_Phant
 {
     IVP_Real_Object* pair[2];
     PhySys_GetMindistObjects(mindistBase, pair);
-    IVP_Real_Object* const other = PhySys_SelectOther(pair, m_OwnerObject);
+    IVP_Real_Object const* const other = PhySys_SelectOther(pair, m_OwnerObject);
     if (!PhySys_CountsAsIntruder(m_OwnerObject, other))
         return;
     --m_IntruderCount;
@@ -230,10 +230,10 @@ CObject* PhySys::CPhyCollisionStateManager::MindistToCobject(IVP_Mindist_Base* m
 // Retail: 0x062817c0
 int PhySys::CPhyCollisionStateManager::GetIntrudingCobjs(bool root, CheapSet<CObject*, std::less<CObject*>>& out)
 {
-    IVP_Real_Object* const body = m_OwnerObject->BodyPtr;
+    IVP_Real_Object const* const body = m_OwnerObject->BodyPtr;
     if (body != nullptr)
     {
-        IVP_Controller_Phantom* const phantom = body->controller_phantom;
+        IVP_Controller_Phantom const* const phantom = body->controller_phantom;
         if (phantom != nullptr)
         {
             for (int slot = 0; slot < phantom->mindist_set.SizeMm + 1; ++slot)

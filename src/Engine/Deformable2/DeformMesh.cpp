@@ -106,13 +106,13 @@ int CDeformMesh::Release()
 }
 
 // Retail: 0x065f8ca0
-int CDeformMesh::GetIndexCount()
+int CDeformMesh::GetIndexCount() const
 {
     return 0;
 }
 
 // Retail: 0x065f8ca0
-int CDeformMesh::GetVertexCapacity()
+int CDeformMesh::GetVertexCapacity() const
 {
     return 0;
 }

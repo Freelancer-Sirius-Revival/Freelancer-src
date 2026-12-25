@@ -394,7 +394,7 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* ship)
 
 // The times come from the gate. Only the player's ship flies through the tunnel.
 // Retail: 0x00503440
-JumpShipEffect::JumpShipEffect(CClientShipGameobj* ship, CClientSolarGameobj* gateSolar)
+JumpShipEffect::JumpShipEffect(CClientShipGameobj* ship, CClientSolarGameobj const* gateSolar)
 {
     TunnelEffect.Clear();
     TransformSetIdentity(GateHardpointFrame);
@@ -523,7 +523,7 @@ namespace
     }
 
     // The effect moves with the ship from now on.
-    void AttachCompanionToShip(OwnedEffectCompanion& fx, CClientShipGameobj* ship, int index,
+    void AttachCompanionToShip(OwnedEffectCompanion& fx, CClientShipGameobj const* ship, int index,
                                Transform const& xform)
     {
         if (fx.Effect != nullptr)

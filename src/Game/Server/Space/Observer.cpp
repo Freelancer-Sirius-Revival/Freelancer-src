@@ -68,9 +68,9 @@ CObserver::~CObserver()
 namespace
 {
     // The client also needs the targets of the ship and of its guns.
-    void SendShipTargets(unsigned int playerID, CShip* ship)
+    void SendShipTargets(unsigned int playerID, CShip const* ship)
     {
-        IObjRW* const target = ship->GetTarget();
+        IObjRW const* const target = ship->GetTarget();
         unsigned short const subTarget = ship->GetSubTarget();
         if (target != nullptr)
         {
@@ -84,7 +84,7 @@ namespace
 
         // the traversal returns only guns
         EquipTraverser walk(EQUIP_TYPE_GUN);
-        while (CEGun* const gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk)))
+        while (CEGun const* const gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk)))
         {
             CSimple* gunTarget = nullptr;
             unsigned short gunSub = SUBOBJ_ID_NONE;
@@ -103,7 +103,7 @@ namespace
 } // namespace
 
 // Sends the packet that creates the object, and its targets.
-void CObserver::SendObjectCreation(unsigned int playerID, CSrvGameObject* obj)
+void CObserver::SendObjectCreation(unsigned int playerID, CSrvGameObject const* obj)
 {
     CObject* const raw = obj != nullptr ? obj->Cobj() : nullptr;
     if (raw == nullptr)
@@ -157,7 +157,7 @@ void CObserver::SendObjectCreation(unsigned int playerID, CSrvGameObject* obj)
 
         g_ClientInterface->SendServerCreateGuided(m_PlayerID, info);
 
-        IObjRW* const target = static_cast<IObjRW*>(guided->GetTarget());
+        IObjRW const* const target = static_cast<IObjRW*>(guided->GetTarget());
         if (target != nullptr)
         {
             SetTargetInfo msg;
@@ -174,7 +174,7 @@ void CObserver::SendObjectCreation(unsigned int playerID, CSrvGameObject* obj)
 // removed from the client instead.
 void CObserver::QueuePositionUpdate(unsigned int playerID, SystemTrackedObject* record, TrackedList& pending)
 {
-    CSrvGameObject* const obj = record->Object;
+    CSrvGameObject const* const obj = record->Object;
     if (!ShouldBeVisible(obj))
     {
         ServerDestroyObjectInfo msg;
@@ -207,7 +207,7 @@ void CObserver::QueuePositionUpdate(unsigned int playerID, SystemTrackedObject* 
 // The prediction goes on from the same position.
 void CObserver::SendPositionUpdate(unsigned int playerID, SystemTrackedObject* record)
 {
-    CSrvGameObject* const obj = record->Object;
+    CSrvGameObject const* const obj = record->Object;
 
     Vector const& position = obj->GetPosition();
     Quaternion const orient = MatrixToQuaternion(obj->GetOrientation());
@@ -220,8 +220,8 @@ void CObserver::SendPositionUpdate(unsigned int playerID, SystemTrackedObject* r
     msg.Timestamp = (float)m_ElapsedTime;
     msg.State = (unsigned char)BEHAVIOR_NONE;
 
-    CObject* const raw = obj->Cobj();
-    CShip* const ship = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
+    CObject const* const raw = obj->Cobj();
+    CShip const* const ship = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
     if (ship != nullptr)
     {
         msg.Throttle = ship->GetThrottle();
@@ -243,7 +243,7 @@ void CObserver::RetryPendingDamage(unsigned int playerID)
             retry.push_back(obj);
     }
 
-    for (CSrvGameObject* obj : retry)
+    for (CSrvGameObject const* obj : retry)
     {
         if (!HasBandwidth(playerID))
             return;
@@ -269,7 +269,7 @@ void CObserver::Update(double dt)
 
     unsigned int const playerID = m_PlayerID;
     m_ElapsedTime += dt;
-    CSrvGameObject* const self = Server_LookupGameObject(g_Players[playerID].ShipObjectID);
+    CSrvGameObject const* const self = Server_LookupGameObject(g_Players[playerID].ShipObjectID);
     if (self != nullptr)
         m_Position = self->GetPosition();
 
@@ -292,7 +292,7 @@ void CObserver::Update(double dt)
         return;
     for (SystemTrackedObject* record : uncreated)
     {
-        CSrvGameObject* const obj = record->Object;
+        CSrvGameObject const* const obj = record->Object;
         if (!ShouldBeVisible(obj))
             continue;
         if (!HasBandwidth(playerID))
@@ -347,7 +347,7 @@ void CObserver::SendObjectUpdate(CommonUpdateObjectInfo const* rec)
 // Helpers local to this file.
 namespace
 {
-    bool IsDeadBeforeCreation(CSrvGameObject* obj, char const* kind)
+    bool IsDeadBeforeCreation(CSrvGameObject const* obj, char const* kind)
     {
         if (!obj->IsDestroyed())
             return false;
@@ -387,7 +387,7 @@ void CObserver::CreateShipForPlayer(CShipCreateInfo* info, CSrvGameObject* obj)
 
 // Solars are not tracked. A dynamic solar is sent at any distance.
 // Retail: 0x06cf66f0
-void CObserver::CreateSolarForPlayer(CSolarCreateInfo* info, CSrvGameObject* obj)
+void CObserver::CreateSolarForPlayer(CSolarCreateInfo const* info, CSrvGameObject const* obj)
 {
     if (m_ShipGone)
         return;
@@ -398,7 +398,7 @@ void CObserver::CreateSolarForPlayer(CSolarCreateInfo* info, CSrvGameObject* obj
 
 // Only when the client knows the object.
 // Retail: 0x06cf6730
-void CObserver::SendRemoteCargoUpdate(CSrvGameObject* obj)
+void CObserver::SendRemoteCargoUpdate(CSrvGameObject const* obj)
 {
     std::list<SystemTrackedObject*>::iterator const node = FindByPointer(obj);
     if (node == m_Tracked.end())
@@ -423,7 +423,7 @@ namespace
 
 // Whether the object was tracked.
 // Retail: 0x06cf6820
-bool CObserver::OnObjectDestroyed(CSrvGameObject* obj, DestroyType kind)
+bool CObserver::OnObjectDestroyed(CSrvGameObject const* obj, DestroyType kind)
 {
     ServerDestroyObjectInfo wire;
     wire.ObjectID = obj->GetID();
@@ -462,14 +462,14 @@ bool CObserver::OnObjectDestroyed(CSrvGameObject* obj, DestroyType kind)
 // Damage of a solar out of sight is sent later, when the player sees it. Damage of other objects
 // out of sight is dropped.
 // Retail: 0x06cf6950
-void CObserver::DamageObject(unsigned int objID, DamageList* primaryRecord,
-                             DamageList* deferredRecord)
+void CObserver::DamageObject(unsigned int objID, DamageList const* primaryRecord,
+                             DamageList const* deferredRecord)
 {
-    CSrvGameObject* const obj = Server_LookupGameObject(objID);
+    CSrvGameObject const* const obj = Server_LookupGameObject(objID);
     if (obj == nullptr)
         return;
 
-    CSimple* const solar = ObjectCast<CSimple>(obj->Cobj(), CObject::CLASS_SOLAR);
+    CSimple const* const solar = ObjectCast<CSimple>(obj->Cobj(), CObject::CLASS_SOLAR);
 
     // The state of a trade lane ring matters at any distance.
     if (IsObjectVisible(obj) || (solar != nullptr && (solar->GetType() & OBJ_TRADELANE_RING) != 0))
@@ -489,7 +489,7 @@ void CObserver::DamageObject(unsigned int objID, DamageList* primaryRecord,
 // In multiplayer the player must see both ships.
 // Retail: 0x06cf6ac0
 void CObserver::SendComm(unsigned int senderID, unsigned int receiverID, unsigned int voiceID,
-                         Costume const& cost, unsigned int captionIDs, unsigned int* textIDs,
+                         Costume const& cost, unsigned int captionIDs, unsigned int const* textIDs,
                          int textCount, unsigned int permutationIDs, float duration)
 {
     if (!SinglePlayer())
@@ -518,7 +518,7 @@ void CObserver::CreateCounterForPlayer(ServerCreateProjectileInfo const* payload
 
 // For all loot in [first, last). In multiplayer Update creates it later.
 // Retail: 0x06cf6c50
-void CObserver::CreateLootForPlayer(ServerCreateLootRequest* payload, CSrvGameObject* const* first,
+void CObserver::CreateLootForPlayer(ServerCreateLootRequest const* payload, CSrvGameObject* const* first,
                                       CSrvGameObject* const* last)
 {
     if (m_ShipGone)
@@ -572,12 +572,12 @@ void CObserver::CreateMineForPlayer(ServerCreateProjectileInfo const* payload, C
 }
 
 // Retail: 0x06cf6df0
-void CObserver::SendMineExplosion(MineExplosion* rec)
+void CObserver::SendMineExplosion(MineExplosion const* rec)
 {
     unsigned int const mineID = rec->MineID;
     if (!SinglePlayer())
     {
-        CSrvGameObject* const obj = Server_LookupGameObject(mineID);
+        CSrvGameObject const* const obj = Server_LookupGameObject(mineID);
         if (!IsObjectVisible(obj))
             return;
     }
@@ -630,7 +630,7 @@ void CObserver::OnObjectLanded(unsigned int const* objID, unsigned int const* do
 // Retail: 0x06cf70c0
 void CObserver::SendGroupChange(unsigned int objID)
 {
-    CSrvGameObject* const obj = Server_LookupGameObject(objID);
+    CSrvGameObject const* const obj = Server_LookupGameObject(objID);
     if (obj == nullptr)
         return;
     if (!IsObjectVisible(obj))
@@ -727,7 +727,7 @@ namespace
 
 // By distance only. Always true for the own ship, for null and in single player.
 // Retail: 0x06cf7260
-bool CObserver::ShouldBeVisible(CSrvGameObject* obj)
+bool CObserver::ShouldBeVisible(CSrvGameObject const* obj) const
 {
     if (obj == nullptr)
         return true;
@@ -765,7 +765,7 @@ bool CObserver::IsObjectIDVisible(unsigned int objID)
 {
     if (SinglePlayer())
         return true;
-    CSrvGameObject* const obj = Server_LookupGameObject(objID);
+    CSrvGameObject const* const obj = Server_LookupGameObject(objID);
     return IsObjectVisible(obj);
 }
 
@@ -780,7 +780,7 @@ std::list<SystemTrackedObject*>::iterator CObserver::FindByID(unsigned int objID
     return m_Tracked.end();
 }
 
-std::list<SystemTrackedObject*>::iterator CObserver::FindByPointer(CSrvGameObject* obj)
+std::list<SystemTrackedObject*>::iterator CObserver::FindByPointer(CSrvGameObject const* obj)
 {
     for (std::list<SystemTrackedObject*>::iterator node = m_Tracked.begin();
          node != m_Tracked.end(); ++node)
@@ -793,7 +793,7 @@ std::list<SystemTrackedObject*>::iterator CObserver::FindByPointer(CSrvGameObjec
 
 // Whether the client knows the object. For an object that is not tracked the distance decides.
 // Retail: 0x06cf73d0
-bool CObserver::IsObjectVisible(CSrvGameObject* obj)
+bool CObserver::IsObjectVisible(CSrvGameObject const* obj)
 {
     if (obj == nullptr)
         return true;
@@ -813,9 +813,9 @@ bool CObserver::IsObjectVisible(CSrvGameObject* obj)
 // Retail: 0x06cf7440
 void CObserver::CollectCreatedOwners(std::set<unsigned int>* owners)
 {
-    for (SystemTrackedObject* const record : m_Tracked)
+    for (SystemTrackedObject const* const record : m_Tracked)
     {
-        CSrvGameObject* const obj = record->Object;
+        CSrvGameObject const* const obj = record->Object;
         if (obj == nullptr)
             continue;
         unsigned int const owner = obj->Csimple()->GetOwnerPlayer();

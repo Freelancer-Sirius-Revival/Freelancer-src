@@ -678,13 +678,13 @@ int CNNDealer::CapToConsumableLimit(int maxCount, unsigned archID,
 // nothing fits.
 int CNNDealer::CapToPartnerShip(int maxCount, BuyLimitReason* outReason)
 {
-    EquipDesc* const item = GetSelectedItem();
+    EquipDesc const* const item = GetSelectedItem();
     if (item == nullptr || Inventory == nullptr)
         return maxCount;
 
     if (item->ArchID != 0)
     {
-        Archetype::CEquipmentArchetype* const equipment = Archetype::GetEquipment(item->ArchID);
+        Archetype::CEquipmentArchetype const* const equipment = Archetype::GetEquipment(item->ArchID);
         if (equipment != nullptr)
         {
             float const volume = equipment->Volume;
@@ -839,7 +839,7 @@ BuyLimitReason CNNDealer::FindMarketRefusal(unsigned goodID, int maxCount, float
                                             float* outFeelingRequired)
 {
     unsigned const baseID = GetClientLocationCurrentBase();
-    ClientMarket* const market = baseID != 0 ? GetClientLocationBaseMarket(baseID) : nullptr;
+    ClientMarket const* const market = baseID != 0 ? GetClientLocationBaseMarket(baseID) : nullptr;
     if (market == nullptr)
         return BUY_REASON_NONE;
 
@@ -860,7 +860,7 @@ BuyLimitReason CNNDealer::FindMarketRefusal(unsigned goodID, int maxCount, float
     NNItemFilter const filter = Inventory->GetMode();
     if (filter == NN_FILTER_WEAPONS || filter == NN_FILTER_EQUIPMENT)
     {
-        CShipViewControl* const view = Inventory->GetShip().ShipView;
+        CShipViewControl const* const view = Inventory->GetShip().ShipView;
         if (s_RequireCapableHardpoint && view->FindHardpointForGood(goodID, true) == nullptr)
             return BUY_REASON_NO_HARDPOINT;
         if (s_RequireFreeHardpoint && refusal == BUY_REASON_NONE && maxCount > 0 &&
@@ -920,7 +920,7 @@ int CNNDealer::UpdateBuyPanel()
         m_QuantityEdit->StopEditing();
         m_QuantityPrompt->Hide();
     }
-    Archetype::CEquipmentArchetype* const shown = Archetype::GetEquipment(m_TransferItemArchID);
+    Archetype::CEquipmentArchetype const* const shown = Archetype::GetEquipment(m_TransferItemArchID);
     if (shown != nullptr &&
         DealerRefusesClass(s_UntransferableClasses, (int)shown->GetClassType()) &&
         TradeMode == TRADE_MODE_SHIP)
@@ -933,11 +933,11 @@ void CNNDealer::UpdateSellPanel()
     m_QuantitySlider->SetScrollRange(1, m_TransferItemMaxCount);
     if ((TradeMode == TRADE_MODE_COMMODITY || TradeMode == TRADE_MODE_EQUIPMENT) && Inventory != nullptr)
     {
-        EquipDesc* const partnerItem = Inventory->GetSelectedItem();
+        EquipDesc const* const partnerItem = Inventory->GetSelectedItem();
         if (partnerItem != nullptr && partnerItem->Mission)
             ShowErrorText(IDS_ERR_MISSION_CARGO_NOT_SELLABLE, 0);
     }
-    Archetype::CEquipmentArchetype* const shown = Archetype::GetEquipment(m_TransferItemArchID);
+    Archetype::CEquipmentArchetype const* const shown = Archetype::GetEquipment(m_TransferItemArchID);
     bool const shipDealer = TradeMode == TRADE_MODE_SHIP;
     unsigned int const refusedClasses =
         shipDealer ? s_UntransferableClasses : s_UnsellableClasses;
@@ -989,7 +989,7 @@ void CNNDealer::Update()
     else if (TradeMode == TRADE_MODE_SHIP)
     {
         RefreshItemList(false);
-        EquipDesc* const item = GetSelectedItem();
+        EquipDesc const* const item = GetSelectedItem();
         if (item != nullptr)
             ShowInfoCard(item->ArchID, 0);
     }
@@ -1016,7 +1016,7 @@ void CNNDealer::Update()
     if (m_TransferPanelHidden != hideTransfer)
     {
         m_TransferPanelHidden = hideTransfer;
-        EquipDesc* const partnerItem = Inventory->GetSelectedItem();
+        EquipDesc const* const partnerItem = Inventory->GetSelectedItem();
         SetQuantity(partnerItem != nullptr ? partnerItem->Count : 1);
     }
 
@@ -1302,7 +1302,7 @@ void CNNDealer::SelectDealerRow(int row)
     SetQuantity(1);
 
     bool const flag = TradeMode == TRADE_MODE_SHIP || TradeMode == TRADE_MODE_EQUIPMENT;
-    EquipDesc* const item = GetSelectedItem();
+    EquipDesc const* const item = GetSelectedItem();
     m_Ship.ShowItem(item, flag, item != nullptr ? NNItemFilterMode(item->ArchID) : NN_FILTER_NONE);
 
     if (Inventory != nullptr && TradeMode == TRADE_MODE_COMMODITY && Inventory->GetMode() != NN_FILTER_COMMODITY)
@@ -1375,7 +1375,7 @@ NNItemFilter CNNDealer::MarketGoodFilter(unsigned archID) const
     unsigned const baseID = GetClientLocationCurrentBase();
     if (baseID == 0)
         return NN_FILTER_COMMODITY;
-    ClientMarket* const market = GetClientLocationBaseMarket(baseID);
+    ClientMarket const* const market = GetClientLocationBaseMarket(baseID);
     if (market != nullptr && ClientMarketGetPrice(market, Arch2Good(archID)) == 0.0f)
         return NN_FILTER_NONE;
     return NN_FILTER_COMMODITY;
@@ -1387,7 +1387,7 @@ void CNNDealer::RefreshMarketList()
 {
     ++m_MarketRefreshDepth;
 
-    ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
+    ClientMarket const* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
 
     unsigned category = GOOD_CATEGORY_COMMODITY;
     if (TradeMode == TRADE_MODE_COMMODITY)
@@ -1457,7 +1457,7 @@ void CNNDealer::RefreshMarketList()
 
 // Credits and free hardpoints are tested in Update.
 // Retail: 0x00482e00
-bool CNNDealer::CanBuyGood(unsigned goodID)
+bool CNNDealer::CanBuyGood(unsigned goodID) const
 {
     if (TradeMode != TRADE_MODE_EQUIPMENT)
         return true;
@@ -1465,7 +1465,7 @@ bool CNNDealer::CanBuyGood(unsigned goodID)
     unsigned const baseID = GetClientLocationCurrentBase();
     if (baseID == 0)
         return false;
-    ClientMarket* const market = GetClientLocationBaseMarket(baseID);
+    ClientMarket const* const market = GetClientLocationBaseMarket(baseID);
     if (market == nullptr)
         return false;
 
@@ -1783,7 +1783,7 @@ void CNNDealer::ShowShipPackage(unsigned goodID)
     addons.Assign(package->AddonLow.begin(), package->AddonLow.end());
     m_Ship.LoadShip(&addons, false);
 
-    ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
+    ClientMarket const* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
     if (market != nullptr)
         m_ShipHullPrice = (int)ClientMarketGetPrice(market, hull->ID);
 }
@@ -1800,7 +1800,7 @@ unsigned CNNDealer::GetSelectedMarketGood()
     if (GetClientLocationCurrentRoom() == 0)
         return 0;
 
-    ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
+    ClientMarket const* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
     std::list<ClientMarketGood const*> goods;
     ClientMarketCollectCategory(market, &goods, TradeMode == TRADE_MODE_EQUIPMENT
                                                    ? GOOD_CATEGORY_EQUIPMENT : GOOD_CATEGORY_COMMODITY);

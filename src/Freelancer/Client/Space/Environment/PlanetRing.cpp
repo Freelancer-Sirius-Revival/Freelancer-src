@@ -173,7 +173,7 @@ bool CPlanetRing::SetupPipeline()
 
 namespace
 {
-    void CameraReadPos(ICamera* camera, Vector* out3)
+    void CameraReadPos(ICamera const* camera, Vector* out3)
     {
         const Vector* const pos = camera->GetPosition();
         *out3 = *pos;
@@ -225,7 +225,7 @@ CPlanetRing* PlanetRingCreate()
     return ring;
 }
 
-void PlanetRingsUpdateAll(ICamera* camera, float dt)
+void PlanetRingsUpdateAll(ICamera const* camera, float dt)
 {
     for (CPlanetRing* const ring : s_PlanetRings)
         ring->Update(camera, dt);
@@ -241,7 +241,7 @@ void PlanetRingsApplyDetailAll(float detail)
 }
 
 // Retail: 0x00509f30
-void PlanetRingsDrawClouds(CSpaceCamera* camera)
+void PlanetRingsDrawClouds(CSpaceCamera const* camera)
 {
     for (CPlanetRing* const ring : s_PlanetRings)
         ring->DrawClouds(camera);
@@ -261,17 +261,17 @@ void PlanetRingsDestroyAll()
     s_PlanetRings.clear();
 }
 
-Universe::IZone const* CPlanetRing::GetZone()
+Universe::IZone const* CPlanetRing::GetZone() const
 {
     return m_Zone;
 }
 
-float CPlanetRing::GetVisibility()
+float CPlanetRing::GetVisibility() const
 {
     return m_Visibility;
 }
 
-int CPlanetRing::GetPieceCount()
+int CPlanetRing::GetPieceCount() const
 {
     return (int)m_Pieces.size();
 }
@@ -284,7 +284,7 @@ namespace
 } // namespace
 
 // In the world.
-Vector const* CPlanetRing::GetPieceCenter(int index)
+Vector const* CPlanetRing::GetPieceCenter(int index) const
 {
     // A negative index is not tested.
     if (index < (int)m_Pieces.size())
@@ -294,7 +294,7 @@ Vector const* CPlanetRing::GetPieceCenter(int index)
 }
 
 // Metres.
-float CPlanetRing::GetPieceRadius(int index)
+float CPlanetRing::GetPieceRadius(int index) const
 {
     if (index < (int)m_Pieces.size())
         return m_Pieces[index].Radius;
@@ -358,7 +358,7 @@ double CPlanetRing::GetImmersion(Vector const& point) const
 
 // The immersion of the camera decides how visible the clouds are.
 // Retail: 0x0050b210
-void CPlanetRing::Update(ICamera* camera, float dt)
+void CPlanetRing::Update(ICamera const* camera, float dt)
 {
     // Its zone is missing (see Load).
     if (m_Zone == nullptr)
@@ -468,7 +468,7 @@ void CPlanetRing::DrawPiece(ICamera* camera, int pieceIndex)
 
 // Seen from inside the ring.
 // Retail: 0x0050bc90
-void CPlanetRing::DrawClouds(CSpaceCamera* camera)
+void CPlanetRing::DrawClouds(CSpaceCamera const* camera)
 {
     if (!m_Loaded)
         return;

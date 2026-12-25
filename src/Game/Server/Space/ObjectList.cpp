@@ -9,7 +9,7 @@
 unsigned int CObjectList::CountType(unsigned int mask) const
 {
     unsigned int count = 0;
-    for (CSrvGameObject* const obj : *this)
+    for (CSrvGameObject const* const obj : *this)
     {
         if ((mask & obj->GetTypeBits()) != 0)
             ++count;
@@ -25,7 +25,7 @@ unsigned int CObjectList::CollectInSphere(unsigned int* outIDs, unsigned int max
 {
     float const radiusSq = (float)((double)radius * (double)radius);
     unsigned int count = 0;
-    for (CSrvGameObject* const wrapper : *this)
+    for (CSrvGameObject const* const wrapper : *this)
     {
         if (count >= maxCount)
             break;
@@ -34,7 +34,7 @@ unsigned int CObjectList::CollectInSphere(unsigned int* outIDs, unsigned int max
         CObject* const raw = wrapper->GetCObject();
         if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_SIMPLE))
             continue;
-        CSimple* const simple = static_cast<CSimple*>(raw);
+        CSimple const* const simple = static_cast<CSimple*>(raw);
         if ((simple->GetType() & typeMask) == 0)
             continue;
         if ((typeMask & OBJ_SHIP_MASK) != 0 && wrapper->IsDestroyed())
@@ -67,7 +67,7 @@ CSrvGameObject* CObjectList::FindByID(unsigned int id) const
     return nullptr;
 }
 
-bool CObjectList::Remove(CSrvGameObject* obj)
+bool CObjectList::Remove(CSrvGameObject const* obj)
 {
     MetaNode<CSrvGameObject>* node = nullptr;
     while (Traverse(node, true))

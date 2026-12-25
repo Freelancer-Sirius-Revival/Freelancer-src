@@ -128,10 +128,10 @@ public:
     virtual int Update() = 0;
     virtual void DisconnectClient(unsigned int clientID) = 0;
     // 0 in rpclocal and for a clientID outside 1..0x80.
-    virtual unsigned int GetSendQSize(unsigned int clientID) = 0;
-    virtual unsigned int GetSendQBytes(unsigned int clientID) = 0;
+    virtual unsigned int GetSendQSize(unsigned int clientID) const = 0;
+    virtual unsigned int GetSendQBytes(unsigned int clientID) const = 0;
     // 0.0 in rpclocal.
-    virtual double GetLinkSaturation(unsigned int clientID) = 0;
+    virtual double GetLinkSaturation(unsigned int clientID) const = 0;
 
     // Player state.
 

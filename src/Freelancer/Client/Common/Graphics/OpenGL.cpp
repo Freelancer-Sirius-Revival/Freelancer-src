@@ -542,7 +542,7 @@ void Win3DSetDepthWrite(bool enabled)
 }
 
 // Retail: 0x00422610
-void Win3DSetViewport(ICamera* cam, const char*, int)
+void Win3DSetViewport(ICamera const* cam, const char*, int)
 {
     IRenderPipeline* const pipe = GetPipeline();
 
@@ -727,7 +727,7 @@ void Win3DSetPerspective(float fovDeg, float aspect, float nearPlane, float farP
 }
 
 // Retail: 0x00422910
-void Win3DApplyCameraPerspective(ICamera* camera)
+void Win3DApplyCameraPerspective(ICamera const* camera)
 {
     const float farPlane = camera->GetZFar();
     const float nearPlane = camera->GetZNear();

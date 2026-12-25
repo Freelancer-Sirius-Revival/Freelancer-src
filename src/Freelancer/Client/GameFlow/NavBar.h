@@ -82,7 +82,7 @@ public:
     void MakeServiceBackground(unsigned type, float scale);
     void OnButtonClicked(NavBarButton* button);
     // Plays the script that leads from one hotspot to the other, or moves the camera.
-    void ActivateButton(NavBarButton* from, NavBarButton* to);
+    void ActivateButton(NavBarButton const* from, NavBarButton* to);
     // A click. A hotspot with state_read first plays its transition from the current button.
     void PressButton(NavBarButton* button);
     // Shows either the desk tab or the dealer tab.

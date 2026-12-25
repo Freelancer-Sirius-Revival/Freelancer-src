@@ -190,25 +190,25 @@ namespace AlchemyImpl
         return GR_ALE_CREATE_FAIL;
     }
 
-    Genresult DACOM_API CFXNodePropertySet::GetPropColorRamp(unsigned long /*Hash*/, IRampColor** /*Out*/)
+    Genresult DACOM_API CFXNodePropertySet::GetPropColorRamp(unsigned long /*Hash*/, IRampColor** /*Out*/) const
     {
         return GR_ALE_CREATE_FAIL;
     }
 
     Genresult DACOM_API CFXNodePropertySet::GetPropSingleRamp(unsigned long /*Hash*/,
-                                                      IRampSingle** /*Out*/)
+                                                      IRampSingle** /*Out*/) const
     {
         return GR_ALE_CREATE_FAIL;
     }
 
     Genresult DACOM_API CFXNodePropertySet::GetPropAnimatedSingle(unsigned long /*Hash*/,
-                                                          IFxAnimatedSingle** /*Out*/)
+                                                          IFxAnimatedSingle** /*Out*/) const
     {
         return GR_ALE_CREATE_FAIL;
     }
 
     // Retail: 0x0623f9a0
-    Genresult DACOM_API CFXNodePropertySet::GetPropName(unsigned long hash, const char** out)
+    Genresult DACOM_API CFXNodePropertySet::GetPropName(unsigned long hash, const char** out) const
     {
         if (hash == NODE_NAME_HASH)
         {
@@ -241,25 +241,25 @@ namespace AlchemyImpl
     }
 
     Genresult DACOM_API CFXNodePropertySet::GetPropColorRampRamp(unsigned long /*Hash*/,
-                                                         IRampColorRamp** /*Out*/)
+                                                         IRampColorRamp** /*Out*/) const
     {
         return GR_ALE_CREATE_FAIL;
     }
 
     Genresult DACOM_API CFXNodePropertySet::GetPropSingleRampRamp(unsigned long /*Hash*/,
-                                                          INestedSingleRamp** /*Out*/)
+                                                          INestedSingleRamp** /*Out*/) const
     {
         return GR_ALE_CREATE_FAIL;
     }
 
     Genresult DACOM_API CFXNodePropertySet::GetPropAnimatedSingleRamp(unsigned long /*Hash*/,
-                                                              INestedSingleRamp** /*Out*/)
+                                                              INestedSingleRamp** /*Out*/) const
     {
         return GR_ALE_CREATE_FAIL;
     }
 
     // Retail: 0x0623fb50
-    Genresult DACOM_API CFXNodePropertySet::GetPropTransform(unsigned long hash, IAnimatedTransform** out)
+    Genresult DACOM_API CFXNodePropertySet::GetPropTransform(unsigned long hash, IAnimatedTransform** out) const
     {
         if (hash != NODE_TRANSFORM_HASH)
             return GR_ALE_CREATE_FAIL;
@@ -279,7 +279,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    Genresult DACOM_API CFXNodePropertySet::GetInstanceName(const char** out)
+    Genresult DACOM_API CFXNodePropertySet::GetInstanceName(const char** out) const
     {
         *out = m_Name.Buffer;
         return GR_OK;
@@ -308,7 +308,7 @@ namespace AlchemyImpl
 
     // Retail: 0x06244330
     Genresult DACOM_API CFXAppearancePropertySet::GetPropSingleRampRamp(unsigned long hash,
-                                                                        INestedSingleRamp** out)
+                                                                        INestedSingleRamp** out) const
     {
         if (hash != APPEARANCE_LOD_CURVE_HASH)
             return GR_ALE_CREATE_FAIL;

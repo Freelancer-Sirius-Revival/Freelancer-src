@@ -33,7 +33,7 @@ public:
     void RouteMessage(CStateMachineMessage* msg, float delay, unsigned int target,
                       unsigned int sender, int scope) override;
     unsigned int RegisterHandler(CMessageHandler* handler) override;
-    void UnregisterHandler(CMessageHandler* handler) override;
+    void UnregisterHandler(CMessageHandler const* handler) override;
     CMessageHandler* LookupHandlerByID(unsigned int id) override;
     virtual ~CContentMessageRouter();
     // SpaceSupport passes its timer messages on to this function.

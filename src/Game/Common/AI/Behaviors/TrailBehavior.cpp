@@ -38,12 +38,12 @@ namespace
         return &sys->SelfTarget;
     }
 
-    pub::AI::Personality::TrailUseStruct const& TrailParamsOf(SystemManager* sys)
+    pub::AI::Personality::TrailUseStruct const& TrailParamsOf(SystemManager const* sys)
     {
         return sys->PersonalityData.TrailParams;
     }
 
-    bool OwnShipIsPlayer(SystemManager* sys)
+    bool OwnShipIsPlayer(SystemManager const* sys)
     {
         return sys->SelfTarget.Iface->IsPlayer();
     }
@@ -105,7 +105,7 @@ void CTrailBehavior::OnEngage()
     CBehavior::OnEngage();
     SetAvoidanceAllowed(true);
 
-    IObjRW* leader = m_SysMgr->Targeting.GetTarget();
+    IObjRW const* leader = m_SysMgr->Targeting.GetTarget();
     if (leader == nullptr)
         leader = WatchedObject(m_DirectiveTarget);
 
@@ -167,7 +167,7 @@ int CTrailBehavior::OnEvaluateReadiness(float elapsedTime)
 
     if (!sys->FormationLeaders.MustHoldFormation())
     {
-        IObjRW* const leader = sys->Targeting.GetTarget();
+        IObjRW const* const leader = sys->Targeting.GetTarget();
         if (leader != nullptr)
         {
             if (GetIfaceSpeed(sys->Targeting.GetTarget()) >= MIN_TRAIL_TARGET_SPEED)
@@ -201,7 +201,7 @@ EvaluateResult CTrailBehavior::Evaluate(unsigned int context)
     if (!g_PlayerTrailAvailable)
         return EVAL_UNAVAILABLE;
 
-    IObjRW* const owner = m_OwnerContext;
+    IObjRW const* const owner = m_OwnerContext;
     IObjRW* target = nullptr;
     owner->GetTarget(target);
     if (target == nullptr)
@@ -237,7 +237,7 @@ void CTrailBehavior::PostUpdate()
         m_MatchThrottle.SyncCruise(m_DeltaTime);
 }
 
-bool CTrailBehavior::UpdateNpcLagManoeuvre(IObjRW* leader, int& outResult)
+bool CTrailBehavior::UpdateNpcLagManoeuvre(IObjRW const* leader, int& outResult)
 {
     SystemManager* const sys = m_SysMgr;
     AITarget* const nav = NavOf(sys);
@@ -341,7 +341,7 @@ int CTrailBehavior::OnUpdate()
         return BEHAVIOR_UPDATE_FINISHED;
 
     bool trailTarget = false;
-    IObjRW* leader = nullptr;
+    IObjRW const* leader = nullptr;
     if (m_HasDirectiveTarget && WatchedObject(m_DirectiveTarget) != nullptr)
     {
         leader = WatchedObject(m_DirectiveTarget);
@@ -429,7 +429,7 @@ bool CTrailBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     {
         pub::AI::CDirectiveTrailOp const* const op = static_cast<pub::AI::CDirectiveTrailOp const*>(directiveOp);
         m_TrailDistance = op->TrailDistance;
-        IObjRW* const target = m_SysMgr->TargetList.FindVerifiedObject(op->TargetID);
+        IObjRW const* const target = m_SysMgr->TargetList.FindVerifiedObject(op->TargetID);
         if (target != nullptr)
         {
             m_DirectiveTarget.Set(target);

@@ -222,7 +222,7 @@ namespace
             return;
         if (GetFadeLevel() != 0.0f)
             return;
-        CRoomRuntime* const runtime = GetClientCurrentLocationRuntime();
+        CRoomRuntime const* const runtime = GetClientCurrentLocationRuntime();
         if (runtime == nullptr)
             return;
         if (runtime->IsCameraMoving())
@@ -284,7 +284,7 @@ namespace
 
     struct CGF : public IEnvironment
     {
-        EnvironmentType GetEnvironmentType() override;
+        EnvironmentType GetEnvironmentType() const override;
         void PreInit() override;
         void Shutdown() override;
         void Resize(int width, int height) override;
@@ -299,7 +299,7 @@ namespace
     };
 
     // Retail: 0x0051ca40
-    EnvironmentType CGF::GetEnvironmentType()
+    EnvironmentType CGF::GetEnvironmentType() const
     {
         return ENVIRONMENT_GAMEFLOW;
     }
@@ -468,7 +468,7 @@ bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
 
     // No text on arrival when the start script of the room has run. Without a landing script the
     // text appears at once.
-    CRoomRuntime* const runtime = GetClientCurrentLocationRuntime();
+    CRoomRuntime const* const runtime = GetClientCurrentLocationRuntime();
     bool const showCaption = !fromIntro;
     if ((runtime == nullptr || !runtime->HasStartScriptRan()) && showCaption)
     {
@@ -572,7 +572,7 @@ void ClearHoveredHotspot()
 }
 
 // Retail: 0x00558de0
-void ClearHoveredHotspotIf(CHotspot* hotspot)
+void ClearHoveredHotspotIf(CHotspot const* hotspot)
 {
     if (hotspot == s_HoveredHotspot)
         s_HoveredHotspot = nullptr;

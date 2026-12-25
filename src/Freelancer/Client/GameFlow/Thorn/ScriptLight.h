@@ -81,13 +81,13 @@ struct CThornLight : CThornComponent
 
     Genresult DACOM_API SetOn(int on) override;
     Genresult DACOM_API SetLight(D3DLight8 const* d3DLight8) override;
-    Genresult DACOM_API SetDirection(Vector* dir) override;
+    Genresult DACOM_API SetDirection(Vector const* dir) override;
     Genresult DACOM_API GetOn(int* outOn) override;
     Genresult DACOM_API GetLight(D3DLight8* outD3DLight8) override;
     Genresult DACOM_API GetDirection(Vector* outDir) override;
 
     void Stop() override;
-    InstanceIndex GetEngineInstance() override;
+    InstanceIndex GetEngineInstance() const override;
 
 private:
     // Turns the engine light to m_Direction in m_Orient.
@@ -106,7 +106,7 @@ struct CThornLightReference : CThornReference
 
     Genresult DACOM_API SetOn(int on) override;
     Genresult DACOM_API SetLight(D3DLight8 const* d3DLight8) override;
-    Genresult DACOM_API SetDirection(Vector* dir) override;
+    Genresult DACOM_API SetDirection(Vector const* dir) override;
     Genresult DACOM_API GetOn(int* outOn) override;
     Genresult DACOM_API GetLight(D3DLight8* outD3DLight8) override;
     Genresult DACOM_API GetDirection(Vector* outDir) override;

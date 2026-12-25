@@ -133,7 +133,7 @@ bool CSrvGuided::Update(float dt)
     if (arch->Seeker != Archetype::CMunitionArchetype::SEEKER_LOCK)
         return !IsDestroyed();
 
-    IObjRW* const posTarget = Cguided()->GetTarget();
+    IObjRW const* const posTarget = Cguided()->GetTarget();
     if (posTarget == nullptr)
         return !IsDestroyed();
 
@@ -158,7 +158,7 @@ bool CSrvGuided::Update(float dt)
     if (Cguided()->SeekerCanSee(targetPos))
     {
         Vector targetVel = {0.0f, 0.0f, 0.0f};
-        IObjRW* const velTarget = Cguided()->GetTarget();
+        IObjRW const* const velTarget = Cguided()->GetTarget();
         if (velTarget != nullptr)
         {
             bool haveVel = false;
@@ -371,7 +371,7 @@ void CSrvGuided::OnCollision(CollisionEvent const& hit)
     if (hit.Other->GetID() == 0)
         return;
 
-    CGuided* const cg = Cguided();
+    CGuided const* const cg = Cguided();
 
     if (hit.Other->Csimple()->GetOwnerPlayer() != 0)
         return;
@@ -394,7 +394,7 @@ void CSrvGuided::Added(CObject* obj)
         id = static_cast<CSimple*>(root)->GetID();
 
     // The missile must first get away from its own ship.
-    CGuided* const cg = Cguided();
+    CGuided const* const cg = Cguided();
     if (id != 0 && id == cg->GetOwner() && cg->IsOwnerSafe())
         return;
 
@@ -415,7 +415,7 @@ void CSrvGuided::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<
     (void)coreList;
 
     // From Delay to Delay + Lifetime.
-    CGuided* const cg = Cguided();
+    CGuided const* const cg = Cguided();
     Archetype::MotorData const* const motor = cg->GetMotorArch();
     if (motor == nullptr)
         return;
@@ -538,7 +538,7 @@ void CSrvBullet::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& dam
 // Retail: 0x06cf4e40
 void CSrvBullet::OnCollision(CollisionEvent const& hit)
 {
-    CBeam* const cb = Cbeam();
+    CBeam const* const cb = Cbeam();
     SPMunitionCollisionInfo info = {};
     info.ProjectileArchID = m_Object->GetArchetype()->Nickname.ID;
     info.AttackerID = cb->GetOwner();

@@ -969,7 +969,7 @@ void RoomData::UnsetupCamera()
 RoomCameraInfo const* RoomData::FindCamera(char const* name, char const* scriptName) const
 {
     RoomCameraInfo const* found = nullptr;
-    for (RoomCameraInfo* camera : Cameras)
+    for (RoomCameraInfo const* camera : Cameras)
     {
         if (CallDacomStricmp(name, camera->Name.c_str()) == 0)
             found = camera;
@@ -989,7 +989,7 @@ RoomCameraInfo const* RoomData::FindCameraGeneric(char const* pattern, char cons
     MakeSetpointNameGeneric(pattern, generic);
 
     RoomCameraInfo const* found = nullptr;
-    for (RoomCameraInfo* camera : Cameras)
+    for (RoomCameraInfo const* camera : Cameras)
     {
         char candidate[0x400];
         MakeSetpointNameGeneric(camera->Name.c_str(), candidate);
@@ -1008,7 +1008,7 @@ RoomCameraInfo const* RoomData::FindCameraGeneric(char const* pattern, char cons
 SetpointInfo const* RoomData::FindSetpoint(char const* name, char const* scriptName) const
 {
     SetpointInfo const* found = nullptr;
-    for (SetpointInfo* setpoint : Setpoints)
+    for (SetpointInfo const* setpoint : Setpoints)
     {
         if (CallDacomStricmp(name, setpoint->Name.c_str()) == 0)
             found = setpoint;
@@ -1028,7 +1028,7 @@ SetpointInfo const* RoomData::FindSetpointGeneric(char const* pattern, char cons
     MakeSetpointNameGeneric(pattern, generic);
 
     SetpointInfo const* found = nullptr;
-    for (SetpointInfo* setpoint : Setpoints)
+    for (SetpointInfo const* setpoint : Setpoints)
     {
         char candidate[0x400];
         MakeSetpointNameGeneric(setpoint->Name.c_str(), candidate);

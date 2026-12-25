@@ -121,7 +121,7 @@ public:
 
     // Tests rank, reputation and hardpoint or launcher for the equipment dealer; the other dealers
     // accept all. False without a market.
-    bool CanBuyGood(unsigned goodID);
+    bool CanBuyGood(unsigned goodID) const;
 
     // What the player can buy comes first. Also updates CanBuy of the entries.
     void SortMarketGoodsByName(std::list<ClientMarketGood const*>* goods);

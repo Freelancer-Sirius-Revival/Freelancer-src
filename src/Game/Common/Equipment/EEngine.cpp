@@ -51,7 +51,7 @@ CEEngine::CEEngine(CShip* ownerObj, unsigned short equipID, Archetype::CEngineAr
     CacheString hpName;
     long hpHandle = INVALID_INSTANCE_INDEX;
     HardpointInfo info;
-    Archetype::CShipArchetype* shipArch = static_cast<Archetype::CShipArchetype*>(ownerObj->GetArchetype());
+    Archetype::CShipArchetype const* shipArch = static_cast<Archetype::CShipArchetype*>(ownerObj->GetArchetype());
     int const numNozzles = shipArch->NumExhaustNozzles;
     for (int index = 1; index <= numNozzles; ++index)
     {
@@ -114,7 +114,7 @@ bool CEEngine::IsFunctioning() const
     }
     else
     {
-        Archetype::CEngineArchetype* engineArch = static_cast<Archetype::CEngineArchetype*>(m_Arch);
+        Archetype::CEngineArchetype const* engineArch = static_cast<Archetype::CEngineArchetype*>(m_Arch);
         hasNozzleOrIndestructible = engineArch->Indestructible;
     }
     return IsActive() && !IsDisabled() && !IsDestroyed() && IsControllerEnabled() &&
@@ -306,7 +306,7 @@ void CEEngine::NotifyArchGroupDestroyed(unsigned short subObjID)
 float CEEngine::GetLinearDrag() const
 {
     Archetype::CEquipmentArchetype* equipmentArch = m_Arch;
-    Archetype::CEngineArchetype* engineArch = static_cast<Archetype::CEngineArchetype*>(equipmentArch);
+    Archetype::CEngineArchetype const* engineArch = static_cast<Archetype::CEngineArchetype*>(equipmentArch);
     return engineArch->LinearDrag;
 }
 
@@ -335,7 +335,7 @@ float CEEngine::GetPowerDraw(float throttle) const
         return 0.0f;
 
     Archetype::CEquipmentArchetype* equipmentArch = m_Arch;
-    Archetype::CEngineArchetype* engineArch = static_cast<Archetype::CEngineArchetype*>(equipmentArch);
+    Archetype::CEngineArchetype const* engineArch = static_cast<Archetype::CEngineArchetype*>(equipmentArch);
     float absThrottle = throttle;
     if (absThrottle < 0.0f)
         absThrottle = -absThrottle;
@@ -353,7 +353,7 @@ float CEEngine::GetCruiseThrust(float throttle) const
 float CEEngine::GetCruisePowerDraw() const
 {
     Archetype::CEquipmentArchetype* equipmentArch = m_Arch;
-    Archetype::CEngineArchetype* engineArch = static_cast<Archetype::CEngineArchetype*>(equipmentArch);
+    Archetype::CEngineArchetype const* engineArch = static_cast<Archetype::CEngineArchetype*>(equipmentArch);
     return engineArch->CruisePowerUsage;
 }
 
@@ -379,7 +379,7 @@ float CEEngine::GetCruiseChargeTimeElapsed() const
 float CEEngine::GetCruiseChargeTime() const
 {
     Archetype::CEquipmentArchetype* equipmentArch = m_Arch;
-    Archetype::CEngineArchetype* engineArch = static_cast<Archetype::CEngineArchetype*>(equipmentArch);
+    Archetype::CEngineArchetype const* engineArch = static_cast<Archetype::CEngineArchetype*>(equipmentArch);
     return engineArch->CruiseChargeTime;
 }
 

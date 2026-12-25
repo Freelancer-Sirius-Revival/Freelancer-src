@@ -52,11 +52,13 @@ public:
 
 private:
     void DrawNextManeuver(SystemManager* sys, PathfindManager* pathfind);
-    void DrawWaggleFrame(SystemManager* sys);
+    void DrawWaggleFrame(SystemManager const* sys);
     void DrawRandomWaggleFrame(SystemManager* sys);
     float ComputeDodgeThrottle(SystemManager* sys);
-    void ApplyBankedStyleSteering(SystemManager* sys, IBehaviorManager* manager, Matrix& frame, bool scaleTurnThrottle);
-    void ApplySlideSteering(SystemManager* sys, IBehaviorManager* manager, PathfindManager* pathfind, float deltaTime);
+    void ApplyBankedStyleSteering(SystemManager* sys, IBehaviorManager const* manager, Matrix& frame,
+                                  bool scaleTurnThrottle);
+    void ApplySlideSteering(SystemManager* sys, IBehaviorManager const* manager, PathfindManager const* pathfind,
+                            float deltaTime);
 
     DirectionPicker m_Picker;
     float m_IntervalTime;                // in seconds

@@ -132,7 +132,7 @@ bool CTypedChannel::BindMap(const ChannelBinding* binding, long mixerKey)
     const unsigned long bytes = ChannelFrameBytes(flags);
     if (BindOut.Kind == BIND_KIND_JOINT && g_AnimEngine != nullptr)
     {
-        EngineJointBlock* relative = g_AnimEngine->GetInstanceRelative(BindOut.Instance);
+        EngineJointBlock const* relative = g_AnimEngine->GetInstanceRelative(BindOut.Instance);
         unsigned long count = 0;
         if (relative != nullptr)
             count = JointStateOf(relative->Type).Count;
@@ -150,7 +150,7 @@ bool CScalarTypedChannel::BindMap(const ChannelBinding* binding, long mixerKey)
     const bool bound = CTypedChannel::BindMap(binding, mixerKey);
     if (bound)
     {
-        EngineJointBlock* relative = g_AnimEngine->GetInstanceRelative(binding->Instance);
+        EngineJointBlock const* relative = g_AnimEngine->GetInstanceRelative(binding->Instance);
         if (relative != nullptr)
             m_JointType = relative->Type;
     }
@@ -474,7 +474,7 @@ void CTypedChannel::WrapLoop(float dt, float duration, float frac, unsigned long
             (const float*)frameData,
             (double)dt);
         // Only position and orientation channels can be bound to an object.
-        CPosQuatTypedChannel* pose = static_cast<CPosQuatTypedChannel*>(this);
+        CPosQuatTypedChannel const* pose = static_cast<CPosQuatTypedChannel*>(this);
         frame.translation = pose->GetAppliedPos();
         rebuilt = QuaternionToMatrix(pose->GetAppliedQuat());
         frame.rotation = rebuilt;

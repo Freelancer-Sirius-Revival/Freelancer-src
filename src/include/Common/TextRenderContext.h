@@ -70,8 +70,8 @@ public:
 
     CTextRenderContext();
 
-    const TextRenderAttributes& GetCurrentAttributes();  // retail: get_current_attributes
-    const TextRenderAttributes& GetDefaultAttributes();  // retail: get_default_attributes
+    const TextRenderAttributes& GetCurrentAttributes() const;  // retail: get_current_attributes
+    const TextRenderAttributes& GetDefaultAttributes() const;  // retail: get_default_attributes
     void SetCurrentAttributes(const TextRenderAttributes& attrs);  // retail: set_current_attributes
     void SetDefaultAttributes(const TextRenderAttributes& attrs);  // retail: set_default_attributes
     void PushDefaultAttributes();  // retail: push_default_attributes
@@ -80,10 +80,10 @@ public:
 
     void SetPos(int h, int v);  // retail: set_pos
     void SetOrigin(int h, int v);  // retail: set_origin
-    int GetPosH();  // retail: get_pos_h
-    int GetPosV();  // retail: get_pos_v
-    int GetOriginH();  // retail: get_origin_h
-    int GetOriginV();  // retail: get_origin_v
+    int GetPosH() const;  // retail: get_pos_h
+    int GetPosV() const;  // retail: get_pos_v
+    int GetOriginH() const;  // retail: get_origin_h
+    int GetOriginV() const;  // retail: get_origin_v
     void SetPosH(int h);  // retail: set_pos_h
     void SetPosV(int v);  // retail: set_pos_v
     void SetOriginH(int h);  // retail: set_origin_h

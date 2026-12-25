@@ -54,7 +54,7 @@ namespace
         { "CounterMeasure", Archetype::A_CLASS_COUNTER_MEASURE },
     };
 
-    EquipmentKind const* MatchEquipmentKind(INIReader& reader)
+    EquipmentKind const* MatchEquipmentKind(INIReader const& reader)
     {
         unsigned count = sizeof(EQUIPMENT_KINDS) / sizeof(EQUIPMENT_KINDS[0]);
         for (unsigned index = 0; index < count; ++index)
@@ -119,7 +119,7 @@ namespace
             record->Companion->Bind(record);
     }
 
-    void LogSectionWithoutNickname(INIReader& reader, char const* sectionName)
+    void LogSectionWithoutNickname(INIReader const& reader, char const* sectionName)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s: [%s] has no nickname; the section is left out\n",
               __FILE__, __LINE__, reader.GetFileName(), sectionName);
@@ -283,7 +283,7 @@ namespace
     }
 
     // A [LOD] section belongs to the archetype before it.
-    void ApplyLODHeader(INIReader& reader, Archetype::CRootArchetype* current)
+    void ApplyLODHeader(INIReader& reader, Archetype::CRootArchetype const* current)
     {
         if (current == nullptr || current->Companion == nullptr)
             return;
@@ -358,7 +358,7 @@ int __cdecl Archetype::LoadEquipment(char const* path, bool reload, ICliObjFacto
     INIReader reader;
     if (reader.Open(path, false))
     {
-        CRootArchetype* current = nullptr;
+        CRootArchetype const* current = nullptr;
         while (reader.ReadHeader())
         {
             if (reader.IsHeader("Motor"))

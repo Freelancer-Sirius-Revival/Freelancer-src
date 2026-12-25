@@ -54,7 +54,7 @@ struct BaseNpcKnow
     unsigned int RepLevel;
 
     // False for an unknown level.
-    bool Parse(INIReader* reader);
+    bool Parse(INIReader const* reader);
     // The feeling is high enough and the player has not heard InfoIDs yet.
     bool IsOffered(CContentPlayerState const* player, float feeling) const;
 };
@@ -104,7 +104,7 @@ struct BaseNpc
 
     // Picks what the character offers the player. out->Kind is BAR_OFFER_NONE when there is
     // nothing.
-    void ChooseOffer(BarOffer* out, CContentPlayerState* player) const;
+    void ChooseOffer(BarOffer* out, CContentPlayerState const* player) const;
 };
 
 // Reads the rest of the [GF_NPC] section. False when the nickname or a needed value of the

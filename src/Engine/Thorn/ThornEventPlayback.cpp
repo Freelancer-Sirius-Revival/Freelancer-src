@@ -99,7 +99,7 @@ namespace
             result.FarPlane = (target.FarPlane - captured.FarPlane) * u + captured.FarPlane;
     }
 
-    ISubtitleControl* SubtitleOf(CThornEntity* entity)
+    ISubtitleControl* SubtitleOf(CThornEntity const* entity)
     {
         if (entity == nullptr)
             return nullptr;
@@ -184,7 +184,7 @@ float CThornPropertyAnimEvent::EvaluateProgress(int timeMs, bool noPeriodWrap)
 bool CThornUserEvent::Start(ThornScene& scene, int timeMs)
 {
     ApplyEndTime();
-    CThornEntity* primary = scene.EntityAt(m_PrimaryIndex);
+    CThornEntity const* primary = scene.EntityAt(m_PrimaryIndex);
     if (primary == nullptr || primary->GetUserEventControl() == nullptr)
         return false;
     IUserEventControl* control = primary->GetUserEventControl();
@@ -633,7 +633,7 @@ void CThornMotionEvent::Stop(ThornScene& scene)
         control->StopMotion(&m_Desc);
 }
 
-void CThornIKEvent::BuildIkPose(CThornCompoundEntity* primary, CThornEntity* secondary,
+void CThornIKEvent::BuildIkPose(CThornCompoundEntity const* primary, CThornEntity* secondary,
                                 Vector* pos, Matrix* orient)
 {
     if (primary->GetCompoundControl() != nullptr)
@@ -1014,7 +1014,7 @@ void CThornFloorHeightEvent::Update(int timeMs, ThornScene& scene)
     }
 }
 
-void CThornSubtitleEvent::DispatchSubtitleControl(ThornScene& scene, bool show)
+void CThornSubtitleEvent::DispatchSubtitleControl(ThornScene const& scene, bool show)
 {
     ISubtitleControl* control = SubtitleOf(scene.EntityAt(m_PrimaryIndex));
     if (control == nullptr)

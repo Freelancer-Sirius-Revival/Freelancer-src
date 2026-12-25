@@ -76,7 +76,7 @@
 #include <windows.h>
 
 // Retail: 0x00539bc0
-void CClientGameobj::CreateOfClass(CObject::Class objectClass, Archetype::CRootArchetype* arch)
+void CClientGameobj::CreateOfClass(CObject::Class objectClass, Archetype::CRootArchetype const* arch)
 {
     m_Object = CObject::Alloc(objectClass);
     arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
@@ -119,7 +119,7 @@ namespace
                       HIT_EFFECT_SLOT_COUNT,
                   "m_HitEffects must match HIT_EFFECT_SLOT_COUNT");
 
-    Archetype::ICliObj* CompanionOfObjectArchetype(CObject* obj)
+    Archetype::ICliObj* CompanionOfObjectArchetype(CObject const* obj)
     {
         if (obj == nullptr || obj->GetArchetype() == nullptr)
             return nullptr;
@@ -128,7 +128,7 @@ namespace
 
     // Places a hit effect so that it points along direction. Both vectors are in the space of the
     // object.
-    void BuildHitEffectTransform(Transform* out, CObject* obj, Vector const& direction,
+    void BuildHitEffectTransform(Transform* out, CObject const* obj, Vector const& direction,
                                  Vector const& localPos)
     {
         Transform basis;
@@ -203,7 +203,7 @@ CClientGameobj::~CClientGameobj()
 // Retail: 0x00524e70
 unsigned int const CClientGameobj::GetID() const
 {
-    CObject* const obj = ObjectCast<CObject>(m_Object, CObject::CLASS_SIMPLE);
+    CObject const* const obj = ObjectCast<CObject>(m_Object, CObject::CLASS_SIMPLE);
     if (obj == nullptr)
         return 0;
     return static_cast<CSimple const*>(obj)->GetID();
@@ -459,14 +459,14 @@ void CClientGameobj::Destroy(DestroyType destroyType)
 // The damage only selects the effect and its sound.
 // Retail: 0x00539cd0
 void CClientGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
-                                           void const*, CClientGameobj* other,
+                                           void const*, CClientGameobj const* other,
                                            void const*)
 {
     float const speed = Length(contact->RelativeVelocity);
     float const otherMass = other->GetMass();
     float const myMass = GetMass();
     float const damage = Collision::CalcCollisionDamage(speed, myMass, otherMass);
-    EffectArch* const effect =
+    EffectArch const* const effect =
         Archetype::CliObjPickDistanceRecord(CompanionOfObjectArchetype(m_Object), damage);
     SpawnSurfaceHitEffect(other->GetID(), effect, &contact->Point, &contact->SurfaceNormal);
 }
@@ -475,12 +475,12 @@ void CClientGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
 // munition.
 // Retail: 0x00539d80
 void CClientGameobj::OnMunitionHit(ClientCollisionRecord const* contact, void const*,
-                                   CClientGameobj* munition)
+                                   CClientGameobj const* munition)
 {
     Vector const* const hit = &contact->Point;
     Archetype::CMunitionArchetype const* const munArch =
         static_cast<Archetype::CMunitionArchetype const*>(ObjectCast<CObject>(munition->m_Object, CObject::CLASS_PROJECTILE)->GetArchetype());
-    EffectArch* const hullEffect =
+    EffectArch const* const hullEffect =
         Archetype::CliObjPickDistanceRecord(CompanionOfObjectArchetype(m_Object), munArch->HullDamage);
     CProjectile const* const shot = ObjectCast<CProjectile>(munition->m_Object, CObject::CLASS_MUNITION);
     SpawnSurfaceHitEffect(shot->GetOwner(), hullEffect, hit, &contact->SurfaceNormal);
@@ -499,14 +499,14 @@ void CClientGameobj::SetSubTarget(unsigned short, unsigned, unsigned short)
 // target reports it.
 // Retail: 0x00539e70
 void CClientGameobj::ReportCollisionToServer(ClientCollisionRecord const*,
-                                             void const* subObjID, CClientGameobj* other,
+                                             void const* subObjID, CClientGameobj const* other,
                                              void const* otherSubObjID)
 {
     if (other->GetID() == 0)
         return;
     if (!SinglePlayer())
     {
-        CObject* const otherObj = ObjectCast<CObject>(other->m_Object, CObject::CLASS_SIMPLE);
+        CObject const* const otherObj = ObjectCast<CObject>(other->m_Object, CObject::CLASS_SIMPLE);
         unsigned const owner = (otherObj != nullptr)
                                    ? static_cast<CSimple const*>(otherObj)->GetOwnerPlayer()
                                    : GetPlayerConnectionID();
@@ -607,7 +607,7 @@ void CClientGameobj::PlayHitSound(unsigned sourceID, Archetype::ISound* soundArc
 
 // The sound also plays when the particle does not start.
 // Retail: 0x00539f90
-void CClientGameobj::SpawnSurfaceHitEffect(unsigned sourceID, EffectArch* effectArch,
+void CClientGameobj::SpawnSurfaceHitEffect(unsigned sourceID, EffectArch const* effectArch,
                                            Vector const* pos, Vector const* normal)
 {
     if (static_cast<IObjRW*>(this) == GetPlayerObjRW() &&
@@ -630,7 +630,7 @@ void CClientGameobj::SpawnSurfaceHitEffect(unsigned sourceID, EffectArch* effect
             float best = HIT_EFFECT_REPLACE_CEILING;
             for (int index = 0; index < HIT_EFFECT_SLOT_COUNT; ++index)
             {
-                CParticleEffect* const slot = m_HitEffects[index];
+                CParticleEffect const* const slot = m_HitEffects[index];
                 if (slot == nullptr || (slot->EffectFlags & EFFECT_FLAG_DEACTIVATED) != 0)
                 {
                     chosen = index;
@@ -712,7 +712,7 @@ AttitudeClass CClientGameobj::GetCachedAttitude()
         return m_CachedAttitude;
     }
     m_AttitudeCountdown = (countdown >= 0) ? ATTITUDE_REUSE_CALLS : ATTITUDE_FIRST_REUSE_CALLS;
-    IObjRW* const player = GetPlayerObjRW();
+    IObjRW const* const player = GetPlayerObjRW();
     if (player == nullptr)
     {
         m_CachedAttitude = ATTITUDE_NEUTRAL;
@@ -750,15 +750,15 @@ int CClientGameobj::SetNudgeVec(Vector const&) { return OBJ_RESULT_NOT_SUPPORTED
 // Retail: 0x0053a950
 int CClientGameobj::SetStrafeDir(StrafeDir) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a900
-FormationRtype CClientGameobj::SetFormationLeader(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
+FormationRtype CClientGameobj::SetFormationLeader(IObjRW const*) { return FORMATION_RTYPE_REFUSED; }
 // Retail: 0x0053a900
 FormationRtype CClientGameobj::SetFormationOffset(Vector const&) { return FORMATION_RTYPE_REFUSED; }
 // Retail: 0x0053a900
 FormationRtype CClientGameobj::AddFormationFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 // Retail: 0x0053a900
-FormationRtype CClientGameobj::RemoveFormationFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
+FormationRtype CClientGameobj::RemoveFormationFollower(IObjRW const*) { return FORMATION_RTYPE_REFUSED; }
 // Retail: 0x004b5010
-int CClientGameobj::GetFormationFollowerCount() { return 0; }
+int CClientGameobj::GetFormationFollowerCount() const { return 0; }
 // Retail: 0x0053a900
 FormationRtype CClientGameobj::SetFollowLeader(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 // Retail: 0x0053a900
@@ -766,7 +766,7 @@ FormationRtype CClientGameobj::SetFollowOffset(Vector const&) { return FORMATION
 // Retail: 0x0053a900
 FormationRtype CClientGameobj::AddFollowFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 // Retail: 0x0053a900
-FormationRtype CClientGameobj::RemoveFollowFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
+FormationRtype CClientGameobj::RemoveFollowFollower(IObjRW const*) { return FORMATION_RTYPE_REFUSED; }
 // Retail: 0x0053a920
 int CClientGameobj::FireWeapons(unsigned short const*, unsigned, Vector const*, int)
 {
@@ -780,7 +780,7 @@ int CClientGameobj::TractorAll(unsigned short const*, std::vector<IObjRW*> const
     return OBJ_RESULT_NOT_SUPPORTED;
 }
 // Retail: 0x0053a910
-int CClientGameobj::TractorSingle(unsigned short const*, IObjRW*, int)
+int CClientGameobj::TractorSingle(unsigned short const*, IObjRW const*, int)
 {
     return OBJ_RESULT_NOT_SUPPORTED;
 }
@@ -890,7 +890,7 @@ namespace
 } // namespace
 
 // Retail: 0x0045a890
-void GameobjWatchListAdd(IObjRW* obj)
+void GameobjWatchListAdd(IObjRW const* obj)
 {
     if (FindWatchedGameobj(obj) != s_GameobjWatchList.end())
         return;
@@ -903,7 +903,7 @@ void GameobjWatchListAdd(IObjRW* obj)
 
 // With null the first watcher goes whose object no longer exists.
 // Retail: 0x0045a990
-void GameobjWatchListRemove(IObjRW* obj)
+void GameobjWatchListRemove(IObjRW const* obj)
 {
     std::list<BaseWatcher>::iterator const it = FindWatchedGameobj(obj);
     if (it == s_GameobjWatchList.end())

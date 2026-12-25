@@ -115,8 +115,8 @@ public:
     void RequestTrade(unsigned int sessionID, unsigned int targetSessionID) override;
     void StopTradeRequest(unsigned int sessionID) override;
     void ReqDifficultyScale(float scale, unsigned int sessionID) override;
-    unsigned int GetServerID() override;
-    const char* GetServerSig() override;
+    unsigned int GetServerID() const override;
+    const char* GetServerSig() const override;
     void DumpPacketStats(const char* name) override;
     void Dock(const unsigned int& baseID, const unsigned int& sessionID) override;
 

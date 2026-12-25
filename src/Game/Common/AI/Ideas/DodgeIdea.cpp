@@ -121,7 +121,7 @@ namespace
     }
 } // namespace
 
-void CDodgeIdea::DrawWaggleFrame(SystemManager* sys)
+void CDodgeIdea::DrawWaggleFrame(SystemManager const* sys)
 {
     float const coneAngle = (float)(
         (1.0 - ((double)rand() * m_ConeAngleVariancePercent) * (1.0 / 32768.0)) * m_ConeAngle);
@@ -192,7 +192,7 @@ void CDodgeIdea::DrawRandomWaggleFrame(SystemManager* sys)
     {
         Matrix const& current = *IfaceOrientation(sys);
         Vector forward{ -current.e[0][2], -current.e[1][2], -current.e[2][2] };
-        IObjRW* const watched = WatchedObject(m_Picker.Watcher);
+        IObjRW const* const watched = WatchedObject(m_Picker.Watcher);
         if (watched != nullptr)
         {
             Vector direction;
@@ -275,7 +275,7 @@ void CDodgeIdea::DrawNextManeuver(SystemManager* sys, PathfindManager* pathfind)
 float CDodgeIdea::ComputeDodgeThrottle(SystemManager* sys)
 {
     float throttleCommand = m_Throttle;
-    IObjRW* const target = WatchedObject(m_Picker.Watcher);
+    IObjRW const* const target = WatchedObject(m_Picker.Watcher);
     if (target != nullptr && !sys->SelfTarget.Iface->IsPlayer())
     {
         float const clearance = (float)GetInterceptClearanceOfIface(&sys->SelfTarget, target);
@@ -313,7 +313,7 @@ float CDodgeIdea::ComputeDodgeThrottle(SystemManager* sys)
     return throttleCommand;
 }
 
-void CDodgeIdea::ApplyBankedStyleSteering(SystemManager* sys, IBehaviorManager* manager, Matrix& frame, bool scaleTurnThrottle)
+void CDodgeIdea::ApplyBankedStyleSteering(SystemManager* sys, IBehaviorManager const* manager, Matrix& frame, bool scaleTurnThrottle)
 {
     float turnAngle = 0.0f;
     Vector axisThrottle = TurnHelper::GetAngularThrottle(*IfaceOrientation(sys), frame, &turnAngle);
@@ -325,7 +325,7 @@ void CDodgeIdea::ApplyBankedStyleSteering(SystemManager* sys, IBehaviorManager* 
     Vector const up = manager->GetShipUpDirection();
     ComputeBankedSteeringFrame(&sys->SelfTarget, up, frame, axisThrottle, BANK_VECTOR_WORLD);
 
-    IObjRW* const turnObject = sys->OwnerObject();
+    IObjRW const* const turnObject = sys->OwnerObject();
     Vector limited;
     LimitAxisThrottleForTurn(limited, ObjInspectOf(turnObject), axisThrottle, &frame,
                              0.0f, DODGE_REFERENCE_ANGLE, true);
@@ -337,7 +337,7 @@ void CDodgeIdea::ApplyBankedStyleSteering(SystemManager* sys, IBehaviorManager* 
     sys->Thrust.SetAxisThrottle(axisThrottle);
 }
 
-void CDodgeIdea::ApplySlideSteering(SystemManager* sys, IBehaviorManager* manager, PathfindManager* pathfind, float deltaTime)
+void CDodgeIdea::ApplySlideSteering(SystemManager* sys, IBehaviorManager const* manager, PathfindManager const* pathfind, float deltaTime)
 {
     if (pathfind->GetAvoid().Kind != AVOID_RECORD_NONE)
         return;
@@ -384,7 +384,7 @@ int CDodgeIdea::Update(float deltaTime)
         return IDEA_RESULT_NO_TARGET;
 
     SystemManager* const sys = m_SysMgr;
-    IBehaviorManager* const manager = m_BehaviorMgr;
+    IBehaviorManager const* const manager = m_BehaviorMgr;
 
     double const timerLeft = (double)m_IntervalTimeLeft - (double)deltaTime;
     PathfindManager* const pathfind = manager->GetPathfind();

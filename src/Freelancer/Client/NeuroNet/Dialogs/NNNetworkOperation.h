@@ -19,7 +19,7 @@ public:
 
     bool Create(CWin3D* newParent, void* data) override;
     void Draw() override;
-    bool KeyEvent(unsigned key, unsigned char* modifiers) override;
+    bool KeyEvent(unsigned key, unsigned char const* modifiers) override;
 
     bool OnEvent(unsigned msgID) override;
 

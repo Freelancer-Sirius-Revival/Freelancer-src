@@ -51,7 +51,7 @@ struct PrefOption
     bool Header;           // caption only
 
     // seed also sets the value of the option.
-    void ParseLine(INIReader& reader, bool seed);
+    void ParseLine(INIReader const& reader, bool seed);
 };
 
 enum KeyBindingKind : int
@@ -127,7 +127,7 @@ public:
     void Update() override;
     void Draw() override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
-    bool KeyEvent(unsigned key, unsigned char* modifiers) override;
+    bool KeyEvent(unsigned key, unsigned char const* modifiers) override;
     bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
     intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
@@ -216,21 +216,21 @@ private:
     void EndKeyCapture();
     void ClearDirty();
     void FinishPageConfirmation();
-    void ShowControlTip(CWin3D* source);
-    bool HandlePageConfirmation(CWin3D* source);
-    bool HandleVideoConfirmation(CWin3D* source);
-    bool HandleKeyConfirmation(CWin3D* source);
+    void ShowControlTip(CWin3D const* source);
+    bool HandlePageConfirmation(CWin3D const* source);
+    bool HandleVideoConfirmation(CWin3D const* source);
+    bool HandleKeyConfirmation(CWin3D const* source);
 
     // Null when the current page shows no options.
     std::vector<PrefOption> const* CurrentOptions() const;
     int ResolutionRow() const;
     void SelectDefaultResolution();
-    void HandleSliderChange(CWin3D* source, int value);
+    void HandleSliderChange(CWin3D const* source, int value);
     // The test sound of a volume slider plays while the slider moves.
     void StopTestSound(CWin3D const* slider);
-    void OnClick(CWin3D* source);
-    void HandleKeyMapClick(CWin3D* source);
-    void HandleOptionClick(CWin3D* source, std::vector<PrefOption> const& options);
+    void OnClick(CWin3D const* source);
+    void HandleKeyMapClick(CWin3D const* source);
+    void HandleOptionClick(CWin3D const* source, std::vector<PrefOption> const& options);
     void RequestPage(PrefPage page);
 
     void CreatePageColumn();

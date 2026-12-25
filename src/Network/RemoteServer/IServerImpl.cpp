@@ -636,12 +636,12 @@ void IServerImpl::ReqDifficultyScale(float scale, unsigned int sessionID)
     SendToServer<CRequestDifficultyScalePacket>(this, scale);
 }
 
-unsigned int IServerImpl::GetServerID()
+unsigned int IServerImpl::GetServerID() const
 {
     return 0;
 }
 
-const char* IServerImpl::GetServerSig()
+const char* IServerImpl::GetServerSig() const
 {
     return "";
 }
@@ -649,7 +649,7 @@ const char* IServerImpl::GetServerSig()
 void IServerImpl::DumpPacketStats(const char* name)
 {
     // Null when it could not be allocated.
-    CPacketFactory* const factory = RPCGetRemotePacketFactory();
+    CPacketFactory const* const factory = RPCGetRemotePacketFactory();
     if (factory == nullptr)
         return;
     factory->DumpStats(name);

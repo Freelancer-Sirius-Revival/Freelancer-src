@@ -703,20 +703,20 @@ bool INIReader::FindHeader(char const* name)
 }
 
 // Retail: 0x063103c0
-bool INIReader::IsHeader(char const* name)
+bool INIReader::IsHeader(char const* name) const
 {
     return CallDacomStricmp(GetHeaderPtr(), name) == 0;
 }
 
 // Retail: 0x06310410
-bool INIReader::IsValue(char const* name)
+bool INIReader::IsValue(char const* name) const
 {
     return CallDacomStricmp(GetNamePtr(), name) == 0;
 }
 
 // Empty when there is no current section.
 // Retail: 0x063104c0
-char const* INIReader::GetHeaderPtr()
+char const* INIReader::GetHeaderPtr() const
 {
     if (m_BiniFlag)
         return m_Bini.m_Block != nullptr ? m_Bini.String(m_Bini.m_Block->NameOffset) : EMPTY_C;
@@ -725,7 +725,7 @@ char const* INIReader::GetHeaderPtr()
 
 // Empty when a BINI file has no current value.
 // Retail: 0x063104e0
-char const* INIReader::GetNamePtr()
+char const* INIReader::GetNamePtr() const
 {
     if (m_BiniFlag)
         return m_Bini.m_Value != nullptr ? m_Bini.String(m_Bini.m_Value->NameOffset) : EMPTY_C;
@@ -789,7 +789,7 @@ unsigned int INIReader::GetNumParameters() const
 }
 
 // Retail: 0x06310560
-bool INIReader::IsValueEmpty(unsigned int index)
+bool INIReader::IsValueEmpty(unsigned int index) const
 {
     if (m_BiniFlag)
     {
@@ -801,7 +801,7 @@ bool INIReader::IsValueEmpty(unsigned int index)
 }
 
 // Retail: 0x063105b0
-bool INIReader::GetValueBool(unsigned int index)
+bool INIReader::GetValueBool(unsigned int index) const
 {
     if (m_BiniFlag)
     {
@@ -851,7 +851,7 @@ bool INIReader::GetValueBool(unsigned int index)
 }
 
 // Retail: 0x063107c0
-int INIReader::GetValueInt(unsigned int index)
+int INIReader::GetValueInt(unsigned int index) const
 {
     if (m_BiniFlag)
     {
@@ -958,7 +958,7 @@ char const* INIReader::GetIndexedValue(unsigned int index)
 }
 
 // Retail: 0x062634e0
-bool INIReader::GetBool(unsigned int index)
+bool INIReader::GetBool(unsigned int index) const
 {
     return GetValueBool(index);
 }

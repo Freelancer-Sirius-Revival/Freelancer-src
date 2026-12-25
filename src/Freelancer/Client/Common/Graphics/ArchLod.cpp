@@ -296,7 +296,7 @@ namespace Archetype
     // Free the list and leave the slot empty. A list that is also the source is kept, because it
     // belongs to the source.
     // Retail: 0x00402500
-    void ResetLODChain(LODNode** slot, LODNode* source)
+    void ResetLODChain(LODNode** slot, LODNode const* source)
     {
         if (*slot != source)
             FreeLODList(*slot);

@@ -41,7 +41,7 @@ CPotionHelper::CPotionHelper()
 
 // 1 after an error.
 // Retail: 0x062e6410
-float CHullHelper::GetRatio(IObjRW const* object)
+float CHullHelper::GetRatio(IObjRW const* object) const
 {
     float health = 1.0f;
     (void)static_cast<IObjInspect const*>(object)->GetStatus(health);
@@ -50,7 +50,7 @@ float CHullHelper::GetRatio(IObjRW const* object)
 
 // 1 after an error.
 // Retail: 0x062e6440
-float CShieldHelper::GetRatio(IObjRW const* object)
+float CShieldHelper::GetRatio(IObjRW const* object) const
 {
     bool active = false;
     float health = 1.0f;
@@ -146,7 +146,7 @@ bool CRepairManager::RefreshFromPersonality()
     if (owner == nullptr)
         return true;
 
-    SystemManager* source = owner;
+    SystemManager const* source = owner;
 
     if (!owner->SelfTarget.Iface->IsPlayer()
         && owner->PersonalityData.FormationParams.LeaderMakesMeTougher != 0
@@ -155,12 +155,12 @@ bool CRepairManager::RefreshFromPersonality()
         CWatchable const* const node = owner->FormationLeaders.GetFormationLeaderWatcher().Target();
         if (IsLiveWatchable(node))
         {
-            IObjRW* const handle = ObjRwFromWatchable(node);
+            IObjRW const* const handle = ObjRwFromWatchable(node);
             CObject const* const obj = handle->Cobject();
 
             if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
             {
-                IBehaviorManager* const iface =
+                IBehaviorManager const* const iface =
                     const_cast<CEqObj*>(static_cast<CEqObj const*>(obj))->GetBehaviorInterface();
                 if (iface != nullptr)
                 {

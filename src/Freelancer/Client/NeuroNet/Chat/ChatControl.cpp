@@ -118,8 +118,8 @@ namespace
     {
         ChatControlEntry const* const ea = static_cast<ChatControlEntry const*>(a);
         ChatControlEntry const* const eb = static_cast<ChatControlEntry const*>(b);
-        RenderDisplayList* const nameB = ChatGetSystemName(eb->Info->SystemID);
-        RenderDisplayList* const nameA = ChatGetSystemName(ea->Info->SystemID);
+        RenderDisplayList const* const nameB = ChatGetSystemName(eb->Info->SystemID);
+        RenderDisplayList const* const nameA = ChatGetSystemName(ea->Info->SystemID);
         return LexCompare(*nameA, *nameB, false);
     }
 
@@ -152,8 +152,8 @@ namespace
     {
         ChatControlEntry const* const ea = static_cast<ChatControlEntry const*>(a);
         ChatControlEntry const* const eb = static_cast<ChatControlEntry const*>(b);
-        RenderDisplayList* const nameB = ChatGetSystemName(eb->Info->SystemID);
-        RenderDisplayList* const nameA = ChatGetSystemName(ea->Info->SystemID);
+        RenderDisplayList const* const nameB = ChatGetSystemName(eb->Info->SystemID);
+        RenderDisplayList const* const nameA = ChatGetSystemName(ea->Info->SystemID);
         return -LexCompare(*nameA, *nameB, false);
     }
 
@@ -202,7 +202,7 @@ namespace
         text.Append(gap);
     }
 
-    void AppendImage(RenderDisplayList& text, CTextRenderContext::CTextImage* textImage)
+    void AppendImage(RenderDisplayList& text, CTextRenderContext::CTextImage const* textImage)
     {
         CImageNode image(textImage);
         text.Append(image);

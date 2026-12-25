@@ -84,7 +84,7 @@ namespace
         reward.Sprintf(buffer, TEXT_BUFFER_CHARS);
     }
 
-    int CountOffers(MirrorPropertyBucket<MissionVendorProperties>* bucket)
+    int CountOffers(MirrorPropertyBucket<MissionVendorProperties> const* bucket)
     {
         int count = 0;
         MetaNode<MissionVendorProperties>* node = nullptr;
@@ -197,7 +197,7 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
                           IDS_JOB_BOARD, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
 
-    MirrorPropertyBucket<MissionVendorProperties>* const bucket =
+    MirrorPropertyBucket<MissionVendorProperties> const* const bucket =
         GetClientLocationBaseMissionOffers(GetClientLocationCurrentBase());
     if (CountOffers(bucket) == 0)
     {
@@ -363,7 +363,7 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
 // Retail: 0x0048c770
 void CNNMissionVendor::LoadOffers()
 {
-    MirrorPropertyBucket<MissionVendorProperties>* const bucket =
+    MirrorPropertyBucket<MissionVendorProperties> const* const bucket =
         GetClientLocationBaseMissionOffers(GetClientLocationCurrentBase());
     m_Offers.clear();
     MetaNode<MissionVendorProperties>* node = nullptr;

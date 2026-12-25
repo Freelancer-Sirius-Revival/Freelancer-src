@@ -107,11 +107,11 @@ public:
     void SetAttributes(const TextRenderAttributes& attrs, unsigned int mask);
 
     // retail: get_attributes
-    const TextRenderAttributes& GetAttributes();
-    unsigned int GetMask();                      // retail: get_mask
+    const TextRenderAttributes& GetAttributes() const;
+    unsigned int GetMask() const;                      // retail: get_mask
     void SetMask(unsigned int mask);             // retail: set_mask
     // retail: get_default_mask
-    unsigned int GetDefaultMask();
+    unsigned int GetDefaultMask() const;
     // retail: set_default_mask
     void SetDefaultMask(unsigned int mask);
 
@@ -194,7 +194,7 @@ public:
     CAttribStackNode();
     explicit CAttribStackNode(Op op);
 
-    Op GetOperation();  // retail: get_operation
+    Op GetOperation() const;  // retail: get_operation
     void SetOperation(Op op);  // retail: set_operation
 
     virtual CRDLNode* Clone() const override;
@@ -215,7 +215,7 @@ public:
     virtual ~CImageNode();
 
     // retail: get_image
-    CTextRenderContext::CTextImage const* GetImage();
+    CTextRenderContext::CTextImage const* GetImage() const;
     // retail: set_image
     void SetImage(CTextRenderContext::CTextImage const* img);
 
@@ -237,12 +237,12 @@ public:
     CPositionNode();
 
     void SetPos(float h, float v);  // retail: set_pos
-    float GetPosH();              // retail: get_pos_h
-    float GetPosV();              // retail: get_pos_v
+    float GetPosH() const;              // retail: get_pos_h
+    float GetPosV() const;              // retail: get_pos_v
     void SetPosH(float h);        // retail: set_pos_h
     void SetPosV(float v);        // retail: set_pos_v
-    bool IsRelH();                // retail: is_rel_h
-    bool IsRelV();                // retail: is_rel_v
+    bool IsRelH() const;                // retail: is_rel_h
+    bool IsRelV() const;                // retail: is_rel_v
     void SetRelH(bool rel);  // retail: set_rel_h
     void SetRelV(bool rel);  // retail: set_rel_v
 
@@ -279,7 +279,7 @@ class COMMON_API CJustifyNode : public CRDLNode  // retail: JustifyNode
 public:
     explicit CJustifyNode(TextJustify mode = TEXT_JUSTIFY_LEFT);
 
-    TextJustify GetJustify();  // retail: get_justify
+    TextJustify GetJustify() const;  // retail: get_justify
     void SetJustify(TextJustify mode);  // retail: set_justify
 
     virtual CRDLNode* Clone() const override;
@@ -298,7 +298,7 @@ public:
     explicit CClipNode(tagRECT const& rect);
 
     void SetRect(tagRECT const& rect);  // retail: set_rect
-    const tagRECT& GetRect();  // retail: get_rect
+    const tagRECT& GetRect() const;  // retail: get_rect
 
     virtual CRDLNode* Clone() const override;
     virtual void Execute(CTextRenderContext& ctx, bool draw) override;
@@ -316,7 +316,7 @@ public:
     CStyleNode();
     explicit CStyleNode(unsigned short id);
 
-    unsigned short GetStyleID();  // retail: get_style_id
+    unsigned short GetStyleID() const;  // retail: get_style_id
     void SetStyleID(unsigned short id);  // retail: set_style_id
 
     virtual CRDLNode* Clone() const override;

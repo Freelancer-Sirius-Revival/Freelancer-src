@@ -30,7 +30,7 @@ namespace
     {
         if (equip == nullptr)
             return nullptr;
-        Archetype::CShieldGeneratorArchetype* const gen = static_cast<CEShield*>(equip)->GetDominantGenArch();
+        Archetype::CShieldGeneratorArchetype const* const gen = static_cast<CEShield*>(equip)->GetDominantGenArch();
         if (gen == nullptr)
             return nullptr;
         return gen->Companion;
@@ -45,9 +45,9 @@ namespace
         PlayClientSoundArch(sound, &key, nullptr, false);
     }
 
-    Transform const* CliShieldWorldFrame(CEquip* equip)
+    Transform const* CliShieldWorldFrame(CEquip const* equip)
     {
-        CEShield* const shield = CEShield::Cast(equip);
+        CEShield const* const shield = CEShield::Cast(equip);
         long const root = shield->GetRootIndex();
         return DALib::g_Engine->GetInstanceTransform(
             root);
@@ -88,7 +88,7 @@ CCliShieldEquipFX::~CCliShieldEquipFX()
 
 void CCliShieldEquipFX::LoadSounds()
 {
-    Archetype::ICliObj* const comp = CliShieldGenCompanion(m_Equip);
+    Archetype::ICliObj const* const comp = CliShieldGenCompanion(m_Equip);
     if (comp == nullptr)
         return;
     Archetype::CCliShieldGeneratorArchetype const* const gen =
@@ -139,7 +139,7 @@ void CCliShieldEquipFX::Notify(Event code, void* param)
         CClientGameobj* const owner = m_Host;
         if (static_cast<IObjRW*>(owner) != GetPlayerObjRW())
             break;
-        CShip* const ship = (owner != nullptr)
+        CShip const* const ship = (owner != nullptr)
                                 ? ObjectCast<CShip>(owner->GetObject(), CObject::CLASS_SHIP)
                                 : nullptr;
         if (!ship->IsLaunching())
@@ -168,7 +168,7 @@ void CCliShieldEquipFX::Notify(Event code, void* param)
             NNVoiceEnqueue(SHIELD_FAILED_ID, false);
         Transform const* const frame = CliShieldWorldFrame(m_Equip);
         // The effect keeps the speed of the owner.
-        Archetype::ICliObj* const comp = CliShieldGenCompanion(m_Equip);
+        Archetype::ICliObj const* const comp = CliShieldGenCompanion(m_Equip);
         if (comp != nullptr)
         {
             IDString const* const particle =
@@ -192,7 +192,7 @@ void CCliShieldEquipFX::Notify(Event code, void* param)
 
 // The effect depends on the closing speed and the mass of the other object.
 // Retail: 0x0052e760
-void CCliShieldEquipFX::OnCollisionHit(ClientCollisionRecord const* hitInfo, CClientGameobj* other,
+void CCliShieldEquipFX::OnCollisionHit(ClientCollisionRecord const* hitInfo, CClientGameobj const* other,
                                        void const* /*otherSubObjID*/)
 {
     Archetype::ICliObj* const comp = CliShieldGenCompanion(m_Equip);
@@ -202,30 +202,30 @@ void CCliShieldEquipFX::OnCollisionHit(ClientCollisionRecord const* hitInfo, CCl
     Vector const otherVelocity = other->GetVelocity();
     float const speed = Length(otherVelocity - hostVelocity);
     float const damage = other->GetMass() * g_CollisionDamageFactor * speed;
-    EffectArch* const hitArch = Archetype::CliShieldGeneratorPickHitEffect(comp, damage);
+    EffectArch const* const hitArch = Archetype::CliShieldGeneratorPickHitEffect(comp, damage);
     m_Host->SpawnSurfaceHitEffect(other->GetID(), hitArch, &hitInfo->Point, &hitInfo->SurfaceNormal);
 }
 
 // The hit counts for the owner of the shot.
 // Retail: 0x0052e8c0
-void CCliShieldEquipFX::OnMunitionHit(ClientCollisionRecord const* hitInfo, CClientGameobj* munition)
+void CCliShieldEquipFX::OnMunitionHit(ClientCollisionRecord const* hitInfo, CClientGameobj const* munition)
 {
     Archetype::ICliObj* const comp = CliShieldGenCompanion(m_Equip);
     if (comp == nullptr)
         return;
-    CObject* const munObject = munition->GetObject();
-    CObject* const projectile = ObjectCast<CObject>(munObject, CObject::CLASS_PROJECTILE);
+    CObject const* const munObject = munition->GetObject();
+    CObject const* const projectile = ObjectCast<CObject>(munObject, CObject::CLASS_PROJECTILE);
     Archetype::CMunitionArchetype const* const munArch =
         static_cast<Archetype::CMunitionArchetype const*>(projectile->GetArchetype());
     float const damage =
         munArch->HullDamage * ShieldEquipConsts::g_HullDamageFactor + munArch->EnergyDamage;
-    EffectArch* const hitArch = Archetype::CliShieldGeneratorPickHitEffect(comp, damage);
+    EffectArch const* const hitArch = Archetype::CliShieldGeneratorPickHitEffect(comp, damage);
     CProjectile const* const shot = ObjectCast<CProjectile>(munObject, CObject::CLASS_MUNITION);
     m_Host->SpawnSurfaceHitEffect(shot->GetOwner(), hitArch, &hitInfo->Point, &hitInfo->SurfaceNormal);
     // One of the effects of the shot at random.
     EffectArch* const liveEffect =
         Archetype::CliMunitionPickLiveEffect(projectile->GetArchetype()->Companion);
-    CObject* const object = ObjectCast<CObject>(munObject, CObject::CLASS_OBJECT);
+    CObject const* const object = ObjectCast<CObject>(munObject, CObject::CLASS_OBJECT);
     Vector const velocity = object->GetVelocity();
     m_Host->SpawnSplashHitEffect(liveEffect, &hitInfo->Point, &hitInfo->SurfaceNormal, &velocity, nullptr);
 }

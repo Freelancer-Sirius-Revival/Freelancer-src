@@ -84,7 +84,7 @@ CCliEngineEquipFX::CCliEngineEquipFX(CEquip* equip, CClientGameobj* host)
     , m_SoundEmitters{}
     , m_CruiseDisruptEffect(nullptr)
 {
-    CShip* const ship =
+    CShip const* const ship =
         (m_Host != nullptr)
             ? ObjectCast<CShip>(m_Host->GetObject(), CObject::CLASS_SHIP)
             : nullptr;
@@ -92,7 +92,7 @@ CCliEngineEquipFX::CCliEngineEquipFX(CEquip* equip, CClientGameobj* host)
     // [AUDIO] at 2: relative to the speed with thrusters.
     if (GetGameOption(GAME_OPT_AUDIO_GROUP) == 2)
     {
-        CShip* const thrusterShip =
+        CShip const* const thrusterShip =
             (m_Host != nullptr)
                 ? ObjectCast<CShip>(m_Host->GetObject(), CObject::CLASS_SHIP)
                 : nullptr;
@@ -239,9 +239,9 @@ void CCliEngineEquipFX::AttachExhaustEffects()
 {
     Archetype::CCliEngineArchetype const* const comp = static_cast<Archetype::CCliEngineArchetype const*>(
         m_Equip != nullptr ? m_Equip->EquipArch()->Companion : nullptr);
-    EffectArch* flameArch = nullptr;
-    EffectArch* npcTrailArch = nullptr;
-    EffectArch* playerTrailArch = nullptr;
+    EffectArch const* flameArch = nullptr;
+    EffectArch const* npcTrailArch = nullptr;
+    EffectArch const* playerTrailArch = nullptr;
     IDString const* const flameID = &comp->GetFlameEffect();
     if (!flameID->IsEmpty())
         flameArch = FindEffectArch(&flameID->ID);
@@ -285,7 +285,7 @@ void CCliEngineEquipFX::AttachExhaustEffects()
                 effect->Release();
         }
         // The trail of the other ships follows the cruise engine.
-        EffectArch* trailArch = nullptr;
+        EffectArch const* trailArch = nullptr;
         CParticleEffect* trail = nullptr;
         if (npcTrailArch != nullptr)
         {

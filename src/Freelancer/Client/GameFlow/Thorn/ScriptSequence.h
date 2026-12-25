@@ -146,7 +146,7 @@ public:
     GFScriptSequence* CreateSequence(CRoomRuntime* room, GFScriptSettings const& settings);
     // Advances the sequences, deletes those that have ended and applies the audio fade.
     void Update(int ms);
-    void DrawEffects(CRoomRuntime* room, ICamera* camera);
+    void DrawEffects(CRoomRuntime const* room, ICamera* camera);
     // Looks in the current scripts of the findable sequences. Ignores references. Null when there
     // is none.
     CThornComponent* FindCreatedEntity(ThornEntityType type, char const* entityName);

@@ -349,19 +349,19 @@ public:
     int DACOM_API OpenNode(const char* name) override;
 
     int DACOM_API GetPathAttributes(const char* relPath) override;
-    int DACOM_API GetFileSystemError() override
+    int DACOM_API GetFileSystemError() const override
     {
         return (int)m_LastError;
     }
-    int DACOM_API OpenByDesc(FileSystemDesc* desc) override;
+    int DACOM_API OpenByDesc(FileSystemDesc const* desc) override;
     int DACOM_API GetFilePosition(unsigned long handle, unsigned long* highOut) override;
 
     void DACOM_API GetFileSysPath(char* out, unsigned long maxChars) override;
-    int DACOM_API GetAccessFlags() override
+    int DACOM_API GetAccessFlags() const override
     {
         return (int)m_AccessFlags;
     }
-    int DACOM_API GetParentFileSystem(IFileSystem** out) override;
+    int DACOM_API GetParentFileSystem(IFileSystem** out) const override;
     int DACOM_API InvokeLockedCallback(unsigned long firstArgument, unsigned long callback,
                                        unsigned long secondArgument) override;
     int DACOM_API ResolvePath(char* dest, const char* src, unsigned long destChars) override;
@@ -433,7 +433,7 @@ public:
 private:
     void AdoptDirectoryRoot(const char* path);
 
-    Genresult CreateOnSingleton(FileSystemDesc* fsDesc, void** created);
+    Genresult CreateOnSingleton(FileSystemDesc const* fsDesc, void** created);
 
     Genresult CreateRelative(FileSystemDesc* fsDesc, void** created);
 public:
@@ -461,12 +461,12 @@ public:
 private:
     void SetOwnPath(const char* path, UTFHandle* handle);
 
-    static Genresult OpenArchiveFromDesc(FileSystemDesc* desc, const char* openPath,
+    static Genresult OpenArchiveFromDesc(FileSystemDesc const* desc, const char* openPath,
                                          IDataBuffer* dataBuffer, void** created);
 
-    static Genresult OpenArchive(FileSystemDesc* desc, UTFArchiveMap* map, void** out);
+    static Genresult OpenArchive(FileSystemDesc const* desc, UTFArchiveMap* map, void** out);
 
-    Genresult CloneAtNode(FileSystemDesc* desc, void** created);
+    Genresult CloneAtNode(FileSystemDesc const* desc, void** created);
 
 public:
     int DACOM_API GetCurrentPath(unsigned long maxChars, char* out) override;
@@ -501,9 +501,9 @@ public:
 
     int DACOM_API UnmapFileView(const void*) override;
 
-    int DACOM_API OpenByDesc(FileSystemDesc* desc) override;
+    int DACOM_API OpenByDesc(FileSystemDesc const* desc) override;
 
-    int DACOM_API GetParentFileSystem(IFileSystem** out) override;
+    int DACOM_API GetParentFileSystem(IFileSystem** out) const override;
     // Only for a file inside an archive; an archive has no parent.
     int DACOM_API InvokeLockedCallback(unsigned long firstArgument, unsigned long callback,
                                        unsigned long secondArgument) override
@@ -564,7 +564,7 @@ public:
     IDAComponent* FindInterface(const char* iid) override;
 
     Genresult DACOM_API CreateInstance(ComponentDesc*, void** instance) override;
-    int DACOM_API GetAccessFlags() override
+    int DACOM_API GetAccessFlags() const override
     {
         return (int)m_Access;
     }
@@ -582,9 +582,9 @@ public:
     int DACOM_API CreateNode(const char*, unsigned long) override { return 0; }
 
     int DACOM_API GetCurrentPath(unsigned long, char*) override { return 0; }
-    int DACOM_API GetFileSystemError() override { return 0; }
+    int DACOM_API GetFileSystemError() const override { return 0; }
 
-    int DACOM_API OpenByDesc(FileSystemDesc*) override { return -1; }
+    int DACOM_API OpenByDesc(FileSystemDesc const*) override { return -1; }
     int DACOM_API InvokeLockedCallback(unsigned long firstArgument, unsigned long callback,
                                        unsigned long secondArgument) override
     {
@@ -593,7 +593,7 @@ public:
     int DACOM_API ResolvePath(char* destArg, const char* srcArg,
                          unsigned long destCharsArg) override;
 
-    int DACOM_API GetParentFileSystem(IFileSystem** out) override;
+    int DACOM_API GetParentFileSystem(IFileSystem** out) const override;
     int DACOM_API GetFilePosition(unsigned long handle, unsigned long* highOut) override;
 
     // A fixed buffer can take less than size and still return 1: check bytesWritten.

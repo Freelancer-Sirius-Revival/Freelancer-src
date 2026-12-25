@@ -72,7 +72,7 @@ public:
     Genresult DACOM_API AddRule(BatchRuleKind kind, const char* pattern) override;
     Genresult DACOM_API RemoveRule(BatchRuleKind kind, const char* pattern) override;
     Genresult DACOM_API SelectBin(unsigned long index) override;
-    Genresult DACOM_API SetBinSortKind(unsigned long index, void* value) override;
+    Genresult DACOM_API SetBinSortKind(unsigned long index, void const* value) override;
     Genresult DACOM_API SetBinOrder(unsigned long index, long key) override;
     Genresult DACOM_API FlushBin(unsigned long index, bool clear) override;
     Genresult DACOM_API FlushAll(bool clear) override;
@@ -82,11 +82,11 @@ public:
                                float sortDepth, unsigned long flags) override;
     Genresult DACOM_API ClearBins() override;
     Genresult DACOM_API SetEvents(IMaterialBatcherEvents* events) override;
-    Genresult DACOM_API GetEvents(IMaterialBatcherEvents** out) override;
+    Genresult DACOM_API GetEvents(IMaterialBatcherEvents** out) const override;
     Genresult DACOM_API SetRecordTag(void* value) override;
-    Genresult DACOM_API GetRecordTag(void** out) override;
+    Genresult DACOM_API GetRecordTag(void** out) const override;
     Genresult DACOM_API SetRecordTagContext(void* value) override;
-    Genresult DACOM_API GetRecordTagContext(void** out) override;
+    Genresult DACOM_API GetRecordTagContext(void** out) const override;
 
     const std::vector<BatchRule>& GetRuleList() const { return m_RuleList; }
 

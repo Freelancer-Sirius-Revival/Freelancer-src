@@ -288,7 +288,7 @@ public:
     void BuildLaneSegments();
     void BuildMapZones();
     // Whether an object other than a lane ring or sun, or a zone of the map, has been visited.
-    bool HasVisitedContent();
+    bool HasVisitedContent() const;
     bool IsSkippedSystem(Universe::ISystem const* system) const;
     // The place of the player on the current view and the heading in degrees. A docked player is at
     // the object of the base. systemScale is the scale of the player's system; the universe view
@@ -329,7 +329,7 @@ public:
     // Creates the label, or changes its text when LabelCrowded has changed.
     void EnsureItemLabel(IFont* font, NavMapItem* item);
     // When the label does not fit, the labels it overlaps are marked as crowded.
-    void DrawItemLabel(IFont* font, NavMapItem* item);
+    void DrawItemLabel(IFont const* font, NavMapItem* item);
     // Looks for a free place within 14 pixels in eight directions and records it in m_LabelRects.
     bool PlaceLabel(float* x, float* y, float w, float h, NavMapItem* item);
     // Whether the label is inside the frame and clear of the recorded ones.
@@ -658,7 +658,7 @@ private:
     // Selects the vertex buffer. When the vertices were rebuilt, or the buffer was lost, it is
     // created again from desc. False on failure.
     bool UploadVertices(MapBuffer buffer, bool rebuilt, unsigned fvf, int count,
-                        RpVertexSrcDesc* desc, unsigned* outOffset);
+                        RpVertexSrcDesc const* desc, unsigned* outOffset);
     // Copies the indices to the scratch buffer and selects it. False on failure.
     bool SelectIndices(std::vector<unsigned short> const& indices, unsigned vertexOffset,
                        unsigned* outIndexOffset);

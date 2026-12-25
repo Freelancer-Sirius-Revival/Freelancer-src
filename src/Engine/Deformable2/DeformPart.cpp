@@ -105,7 +105,7 @@ bool DeformPart::BoundSphere(float* outRadius, Vector* outCenter)
 // Retail: 0x065f6930
 bool DeformPart::SelectLOD(int lodIndex)
 {
-    CDeformMesh* const old = Current;
+    CDeformMesh const* const old = Current;
     LODIndex = lodIndex;
     Current = lodIndex >= 0 && lodIndex < MeshCount ? Meshes[lodIndex] : nullptr;
     if (Current != nullptr && Current != old)

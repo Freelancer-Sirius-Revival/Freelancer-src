@@ -56,12 +56,12 @@ public:
     ULONG __stdcall Release() override;
 
     // IGunConnection (GunDll.h).
-    long __stdcall Initialize(GUID* appGUIDIn, const wchar_t* gameVersionIn, unsigned long localeIn,
+    long __stdcall Initialize(GUID const* appGUIDIn, const wchar_t* gameVersionIn, unsigned long localeIn,
                               const wchar_t* keyNameIn) override;
     long __stdcall Connect(const char* host, unsigned short port) override;
     long __stdcall Disconnect() override;
     long __stdcall GetStatus(ConnectStatus* statusOut) override;
-    long __stdcall GetLastError() override;
+    long __stdcall GetLastError() const override;
     long __stdcall DispatchQueue(Gun2::IGUNQueueRead* readerIn) override;
 
     // IGunHost (GunHost.cpp).
@@ -73,7 +73,7 @@ public:
                                unsigned long cx) override;
 
     // Handles one item of the event queue. DispatchQueue stops when the result is a failure.
-    HRESULT __stdcall OnQueueItem(Gun2::GUNQueueMessage* item) override;
+    HRESULT __stdcall OnQueueItem(Gun2::GUNQueueMessage const* item) override;
 
     // On a failure the members keep their values.
     HRESULT __stdcall CreateQueue();
@@ -81,7 +81,7 @@ public:
     HRESULT __stdcall InitCom();
     // ConnectRes and ConInfoRes are handled here, HostDataRes is dropped, every other message
     // goes to the reader. The message is deleted afterwards.
-    HRESULT __stdcall OnMessage(Gun2::GUNQueueMessage* item);
+    HRESULT __stdcall OnMessage(Gun2::GUNQueueMessage const* item);
     HRESULT __stdcall OnHostDataFlush();
     void FreeLastSentHostData();
     // Sends what has changed since the last HostData. While not connected it only forgets what
@@ -105,10 +105,10 @@ public:
     HRESULT __stdcall OnTransportEvent(const GunTransportEvent* event);
     // A negative HR sets STATUS_FAILED. Otherwise exchanges the keys and answers with ConInfo; a
     // failing step leaves the status as it is.
-    HRESULT __stdcall OnConnectRes(CGunConnectResMsg* message);
+    HRESULT __stdcall OnConnectRes(CGunConnectResMsg const* message);
     // A negative HR sets STATUS_FAILED. Otherwise sets STATUS_CONNECTED, posts a ConnectEv and
     // sends the host data of an existing session.
-    HRESULT __stdcall OnConInfoRes(CGunConInfoResMsg* message);
+    HRESULT __stdcall OnConInfoRes(CGunConInfoResMsg const* message);
 
 private:
     // Deletes sink if it is the current one.

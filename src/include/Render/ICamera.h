@@ -20,17 +20,17 @@ enum SphereClass
 // GetViewport and SetProperty; the room camera must not be asked for these.
 struct ICamera : IDAComponent
 {
-    virtual const Vector* DACOM_API GetPosition() = 0;
-    virtual const Matrix* DACOM_API GetOrientation() = 0;
+    virtual const Vector* DACOM_API GetPosition() const = 0;
+    virtual const Matrix* DACOM_API GetOrientation() const = 0;
     // Left, top, right and bottom, all inclusive.
-    virtual int const* DACOM_API GetViewport() = 0;
-    virtual float DACOM_API GetHalfFovXDeg() = 0;
-    virtual float DACOM_API GetFovYDeg() = 0;
-    virtual float DACOM_API GetZNear() = 0;
-    virtual float DACOM_API GetZFar() = 0;
-    virtual float DACOM_API GetAspect() = 0;
-    virtual double DACOM_API GetXScaleOverNear() = 0;
-    virtual double DACOM_API GetYScaleOverNear() = 0;
+    virtual int const* DACOM_API GetViewport() const = 0;
+    virtual float DACOM_API GetHalfFovXDeg() const = 0;
+    virtual float DACOM_API GetFovYDeg() const = 0;
+    virtual float DACOM_API GetZNear() const = 0;
+    virtual float DACOM_API GetZFar() const = 0;
+    virtual float DACOM_API GetAspect() const = 0;
+    virtual double DACOM_API GetXScaleOverNear() const = 0;
+    virtual double DACOM_API GetYScaleOverNear() const = 0;
     // False, without writing the outputs, for a point in front of the near plane.
     virtual bool DACOM_API Project(float* outX, float* outY, float* outZ,
                                    const Vector* world) = 0;
@@ -45,7 +45,7 @@ struct ICamera : IDAComponent
     // Keys: fovx, fovy, znear, zfar. False for another key.
     virtual bool SetProperty(char const* key, char const* value) = 0;
 
-    Transform GetTransform()
+    Transform GetTransform() const
     {
         Transform transform;
         transform.rotation = *GetOrientation();

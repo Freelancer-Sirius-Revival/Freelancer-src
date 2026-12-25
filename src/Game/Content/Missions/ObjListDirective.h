@@ -78,7 +78,7 @@ public:
         (void)reader;
     }
 
-    virtual ObjListDirectiveType GetType() = 0;
+    virtual ObjListDirectiveType GetType() const = 0;
 
     virtual void Save(FILE* file)
     {

@@ -145,6 +145,6 @@ void StoryStarAddHistory(FmtStr const* text);
 // data is the log that the server packed: a MissionLogDataHeader and the texts.
 void StoryStarLoadHistory(unsigned char* data, int size);
 // Replaces the ids of objects, such as bases and factions, by the ids of their names.
-void StoryStarResolveIDs(FmtStr* text);
+void StoryStarResolveIDs(FmtStr const* text);
 // Opens the banner when an objective or a new rank waits and no other window is open.
 void StoryStarTick();

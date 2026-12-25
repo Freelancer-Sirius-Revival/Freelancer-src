@@ -32,7 +32,7 @@ namespace
 } // namespace
 
 // Retail: 0x06f041c0
-bool __cdecl CreateBarMissionOffer(BaseNpcMission const* mission, CContentPlayerState* player,
+bool __cdecl CreateBarMissionOffer(BaseNpcMission const* mission, CContentPlayerState const* player,
                                    unsigned int baseID, unsigned int group,
                                    BarMissionOfferData* out)
 {
@@ -70,7 +70,7 @@ namespace
 
     // The factions with a mission_type that are not hostile to the player.
     // Retail: 0x06f042d0
-    void __cdecl CollectVendorFactions(CContentBase* base, CContentPlayerState* state,
+    void __cdecl CollectVendorFactions(CContentBase const* base, CContentPlayerState const* state,
                                        WeightedVector<unsigned int>* factions)
     {
         std::vector<VendorFaction>& items = factions->Items;
@@ -113,7 +113,7 @@ namespace
     }
 
     // False when no mission is created; a failure can then change *reason.
-    bool CreateVendorMission(CContentPlayerState* state, CContentBase const& base,
+    bool CreateVendorMission(CContentPlayerState const* state, CContentBase const& base,
                              unsigned int group, BaseMissionType const& type,
                              BarMissionOfferData* offer, MVEmptyReason* reason)
     {
@@ -147,7 +147,7 @@ namespace
     // MV_EMPTY_REASON_NONE when nothing was tried.
     // Retail: 0x06f04450
     MVEmptyReason __cdecl GenerateVendorMissions(std::vector<BarMissionOfferData>* out,
-                                       CContentPlayerState* state, CContentBase* base,
+                                       CContentPlayerState const* state, CContentBase* base,
                                        WeightedVector<unsigned int> const* factionList,
                                        int count)
     {

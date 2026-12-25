@@ -236,7 +236,7 @@ void CMissionObject::LoadMissionHeaderValues(INIReader* reader)
 namespace
 {
     // The keys of a single ship. After a formation or ship line there is no single ship.
-    bool IsSingleShipKey(INIReader* reader)
+    bool IsSingleShipKey(INIReader const* reader)
     {
         constexpr char const* KEYS[] = {"npc", "random_name", "label", "init_objectives",
                                         "init_metabehavior", "jumper", "cargo", "hit_points",

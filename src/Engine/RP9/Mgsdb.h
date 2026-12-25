@@ -74,7 +74,7 @@ public:
     bool Load(const char* path, const Rp9Identifier8* ident, const Rp9Caps8* caps,
               unsigned long ram, unsigned long videoRam, unsigned long cpuSpeed);
     void Destroy();
-    MgsdbRecordSet* GetRecords();
+    MgsdbRecordSet* GetRecords() const;
     // Null when there is no such set.
     MgsdbRecordSet* FindPropertySet(const char* name);
     // Empty until Load has found the adapter.

@@ -124,13 +124,13 @@ void CHUDTargetableObjects::CollectLeadMarkers()
     {
         if (gameobj->IsDead())
             continue;
-        CObject* const object = CObjectOfObjRW(gameobj);
+        CObject const* const object = CObjectOfObjRW(gameobj);
         CObject const* const engine = ObjectCast<CObject>(object, CObject::CLASS_OBJECT);
         if (!PhySys::GetCollisionState(engine))
             continue;
 
         // Only marks inside of the screen.
-        IObjRW* const objRW = gameobj;
+        IObjRW const* const objRW = gameobj;
         Vector screen = {0.0f, 0.0f, 0.0f};
         if (!camera->ProjectVec(&screen, &objRW->GetPosition()))
             continue;
@@ -158,7 +158,7 @@ void CHUDTargetableObjects::CollectLeadMarkers()
         if (clamped)
             continue;
 
-        CShip* const playerShip = HUDShipOfObjRw(player);
+        CShip const* const playerShip = HUDShipOfObjRw(player);
         Vector lead;
         if (!playerShip->GetTgtLeadFirePos(objRW, lead))
             continue;
@@ -177,7 +177,7 @@ void CHUDTargetableObjects::CollectLeadMarkers()
 // Retail: 0x004f2070
 void CHUDTargetableObjects::DrawLeadMarkers()
 {
-    IObjRW* const player = GetPlayerObjRW();
+    IObjRW const* const player = GetPlayerObjRW();
     IObjRW* playerTarget = nullptr;
     player->GetTarget(playerTarget);
 
@@ -189,7 +189,7 @@ void CHUDTargetableObjects::DrawLeadMarkers()
     // Other objects than these have no mark.
     for (HUDLeadMarker const& marker : m_LeadMarkers)
     {
-        IObjRW* const object = WatchedObject(marker.Target);
+        IObjRW const* const object = WatchedObject(marker.Target);
         if (object == nullptr)
             continue;
         unsigned type = 0;
@@ -257,7 +257,7 @@ void CHUDTargetableObjects::UpdateAimPoint()
     HUDLeadMarker const* best = nullptr;
     for (HUDLeadMarker const& marker : m_LeadMarkers)
     {
-        IObjRW* const object = WatchedObject(marker.Target);
+        IObjRW const* const object = WatchedObject(marker.Target);
         float const screenLimitSq = (object->GetID() == playerTargetID) ? TARGET_LEAD_MARK_PICK_SQ
                                                                            : LEAD_MARK_PICK_SQ;
         double const dx = cursorFracX - ((double)marker.LeadScreen.x - halfWidth) / width;
@@ -305,7 +305,7 @@ void CHUDTargetableObjects::UpdateAimPoint()
     // mouse.
     Vector const direction = CursorRayDirection(camera, cursorX, cursorY);
     float gunRange = 0.0f;
-    CShip* const playerShip = HUDShipOfObjRw(player);
+    CShip const* const playerShip = HUDShipOfObjRw(player);
     if (!playerShip->GetFarthestActiveGunRange(gunRange))
         gunRange = NO_GUN_RANGE;
 
@@ -315,9 +315,9 @@ void CHUDTargetableObjects::UpdateAimPoint()
     m_AimPoint = direction * reach + *camera->GetPosition();
 }
 
-bool CHUDTargetableObjects::LatchRayTargetAttitude(IObjRW* player)
+bool CHUDTargetableObjects::LatchRayTargetAttitude(IObjRW const* player)
 {
-    CObject* const rayTarget = m_RayHit.Object;
+    CObject const* const rayTarget = m_RayHit.Object;
     if (rayTarget == nullptr || !IsObjectClass(rayTarget, CObject::CLASS_SIMPLE))
         return false;
     double const speedSq = LengthSquaredX87(rayTarget->GetVelocity());
@@ -327,7 +327,7 @@ bool CHUDTargetableObjects::LatchRayTargetAttitude(IObjRW* player)
     {
         return false;
     }
-    CClientGameobj* const gameobj = ClientObjDB_FindObject(simple->GetID(), ANY_GAMEOBJ_KIND);
+    CClientGameobj const* const gameobj = ClientObjDB_FindObject(simple->GetID(), ANY_GAMEOBJ_KIND);
     if (gameobj != nullptr)
     {
         m_FireAttitude = GetAttitudeClass(player, gameobj);
@@ -355,12 +355,12 @@ void CHUDTargetableObjects::UpdateMissileAlert()
     // Only missiles that follow the player.
     float nearestSq = NO_MISSILE_DISTANCE_SQ;
     bool any = false;
-    IObjRW* const player = GetPlayerObjRW();
+    IObjRW const* const player = GetPlayerObjRW();
     if (player != nullptr)
     {
         for (int index = 0; index < m_ScanEntries->GetCount(); ++index)
         {
-            IObjRW* const missile =
+            IObjRW const* const missile =
                 WatchedObject(m_ScanEntries->GetEntries()[index]);
             if (missile == nullptr)
                 continue;
@@ -424,10 +424,10 @@ void CHUDTargetableObjects::UpdateTrailAlert()
     }
 
     bool show = false;
-    CEqObj* const playerShip = HUDShipOfObjRw(GetPlayerObjRW());
+    CEqObj const* const playerShip = HUDShipOfObjRw(GetPlayerObjRW());
     if (playerShip != nullptr)
     {
-        IBehaviorManager* const behavior = playerShip->GetBehaviorInterface();
+        IBehaviorManager const* const behavior = playerShip->GetBehaviorInterface();
         if (behavior != nullptr && behavior->GetClosestTrailingShip() < TRAIL_ALERT_RANGE &&
             !m_TrailBlinkOn)
         {

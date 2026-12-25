@@ -87,7 +87,7 @@ HRESULT CGunEndpointBuffer::GrowBuffer(unsigned long size, unsigned char** newDa
 }
 
 // Retail: 0x10033ad0
-unsigned char* CGunEndpointBuffer::GetBuffer()
+unsigned char* CGunEndpointBuffer::GetBuffer() const
 {
     return m_Data;
 }
@@ -143,7 +143,7 @@ HRESULT CGunEndpointBuffer::AppendBytes(unsigned char** written, const void* byt
 }
 
 // Retail: 0x10033ca0
-unsigned short CGunEndpointBuffer::GetCapacity()
+unsigned short CGunEndpointBuffer::GetCapacity() const
 {
     if (m_Data == nullptr)
         return GUN_BUFFER_MINIMUM;
@@ -151,7 +151,7 @@ unsigned short CGunEndpointBuffer::GetCapacity()
 }
 
 // Retail: 0x10033cc0
-unsigned short CGunEndpointBuffer::GetUsed()
+unsigned short CGunEndpointBuffer::GetUsed() const
 {
     if (m_Data == nullptr)
         return 0;
@@ -159,7 +159,7 @@ unsigned short CGunEndpointBuffer::GetUsed()
 }
 
 // Retail: 0x10033ce0
-unsigned long CGunEndpointBuffer::GetFree()
+unsigned long CGunEndpointBuffer::GetFree() const
 {
     const unsigned long used = GetUsed();
     return (unsigned long)GetCapacity() - used;
@@ -236,25 +236,25 @@ HRESULT __stdcall CGunClientEndpoint::Append(void* out, const void* bytes, unsig
 }
 
 // Retail: 0x10033d50
-unsigned long __stdcall CGunClientEndpoint::GetOwner()
+unsigned long __stdcall CGunClientEndpoint::GetOwner() const
 {
     return m_Owner;
 }
 
 // Retail: 0x10033d60
-unsigned long __stdcall CGunClientEndpoint::GetCapacity()
+unsigned long __stdcall CGunClientEndpoint::GetCapacity() const
 {
     return CGunEndpointBuffer::GetCapacity();
 }
 
 // Retail: 0x10033d70
-unsigned long __stdcall CGunClientEndpoint::GetUsed()
+unsigned long __stdcall CGunClientEndpoint::GetUsed() const
 {
     return CGunEndpointBuffer::GetUsed();
 }
 
 // Retail: 0x10033d80
-unsigned long __stdcall CGunClientEndpoint::GetFree()
+unsigned long __stdcall CGunClientEndpoint::GetFree() const
 {
     return CGunEndpointBuffer::GetFree();
 }
@@ -266,7 +266,7 @@ void __stdcall CGunClientEndpoint::SetPriority(unsigned long value)
 }
 
 // Retail: 0x10033d90
-unsigned long __stdcall CGunClientEndpoint::GetPriority()
+unsigned long __stdcall CGunClientEndpoint::GetPriority() const
 {
     return m_Priority;
 }
@@ -278,7 +278,7 @@ void __stdcall CGunClientEndpoint::SetNoGuarantee(unsigned long value)
 }
 
 // Retail: 0x10033da0
-unsigned long __stdcall CGunClientEndpoint::GetNoGuarantee()
+unsigned long __stdcall CGunClientEndpoint::GetNoGuarantee() const
 {
     return m_NoGuarantee;
 }
@@ -290,7 +290,7 @@ void __stdcall CGunClientEndpoint::SetTimeout(unsigned long value)
 }
 
 // Retail: 0x10033db0
-unsigned long __stdcall CGunClientEndpoint::GetTimeout()
+unsigned long __stdcall CGunClientEndpoint::GetTimeout() const
 {
     return m_Timeout;
 }
@@ -302,7 +302,7 @@ void __stdcall CGunClientEndpoint::SetHeaderWord(unsigned long value)
 }
 
 // Retail: 0x10033dd0
-unsigned long __stdcall CGunClientEndpoint::GetHeaderWord()
+unsigned long __stdcall CGunClientEndpoint::GetHeaderWord() const
 {
     return m_HeaderWord;
 }
@@ -329,7 +329,7 @@ void __stdcall CGunClientEndpoint::SetAutoFlush(unsigned long value)
 }
 
 // Retail: 0x10033fc0
-unsigned long __stdcall CGunClientEndpoint::GetAutoFlush()
+unsigned long __stdcall CGunClientEndpoint::GetAutoFlush() const
 {
     return m_AutoFlush;
 }
@@ -341,7 +341,7 @@ void __stdcall CGunClientEndpoint::SetCompletionFlag(unsigned char value)
 }
 
 // Retail: 0x10033df0
-unsigned char __stdcall CGunClientEndpoint::GetCompletionFlag()
+unsigned char __stdcall CGunClientEndpoint::GetCompletionFlag() const
 {
     return m_CompletionFlag;
 }

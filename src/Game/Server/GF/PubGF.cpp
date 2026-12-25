@@ -174,9 +174,9 @@ SERVER_API int __cdecl GetCostumeSkeletonGender(Costume const& desc, CostumeGend
 // Retail: 0x06d180e0
 SERVER_API int __cdecl GetNumCharacterPlacements(unsigned int locationID)
 {
-    RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
+    RoomEntry const* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return 0;
-    RoomData* room = entry->Data;
+    RoomData const* room = entry->Data;
     return (int)room->CharacterPlacements.size();
 }
 
@@ -185,12 +185,12 @@ SERVER_API int __cdecl GetNumCharacterPlacements(unsigned int locationID)
 // Retail: 0x06d18100
 SERVER_API int __cdecl GetCharacterPlacementByName(unsigned int locationID, const char* name, int& outIndex)
 {
-    RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
+    RoomEntry const* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return PUB_RESULT_NOT_FOUND;
-    RoomData* room = entry->Data;
+    RoomData const* room = entry->Data;
     for (unsigned int i = 0; i < room->CharacterPlacements.size(); i++)
     {
-        CharPlaceInfo* placement = room->CharacterPlacements[i];
+        CharPlaceInfo const* placement = room->CharacterPlacements[i];
         if (_stricmp(placement->Name.c_str(), name) == 0)
         {
             outIndex = (int)i;
@@ -205,9 +205,9 @@ SERVER_API int __cdecl GetCharacterPlacementByName(unsigned int locationID, cons
 // Retail: 0x06d18140
 SERVER_API const char* __cdecl GetCharacterPlacementName(unsigned int locationID, int index)
 {
-    RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
+    RoomEntry const* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return "";
-    RoomData* room = entry->Data;
+    RoomData const* room = entry->Data;
     return room->CharacterPlacements[index]->Name.c_str();
 }
 
@@ -215,9 +215,9 @@ SERVER_API const char* __cdecl GetCharacterPlacementName(unsigned int locationID
 // Retail: 0x06d18170
 SERVER_API SetpointCharType __cdecl GetCharacterPlacementOccupancy(unsigned int locationID, int index)
 {
-    RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
+    RoomEntry const* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return SETPOINT_CHAR_NPC;
-    RoomData* room = entry->Data;
+    RoomData const* room = entry->Data;
     return (SetpointCharType)room->CharacterPlacements[index]->CharType;
 }
 
@@ -225,9 +225,9 @@ SERVER_API SetpointCharType __cdecl GetCharacterPlacementOccupancy(unsigned int 
 // Retail: 0x06d181a0
 SERVER_API int __cdecl GetCharacterPlacementPosture(unsigned int locationID, int index, SetpointPosture& outPosture)
 {
-    RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
+    RoomEntry const* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return PUB_RESULT_NOT_FOUND;
-    RoomData* room = entry->Data;
+    RoomData const* room = entry->Data;
     outPosture = (SetpointPosture)room->CharacterPlacements[index]->Posture;
     return 0;
 }
@@ -236,9 +236,9 @@ SERVER_API int __cdecl GetCharacterPlacementPosture(unsigned int locationID, int
 // Retail: 0x06d181e0
 SERVER_API bool __cdecl IsCharacterPlacementNormal(unsigned int locationID, int index)
 {
-    RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
+    RoomEntry const* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return true;
-    RoomData* room = entry->Data;
+    RoomData const* room = entry->Data;
     return room->CharacterPlacements[index]->ZoneScript == PLACEMENT_ZONE_GROUP;
 }
 
@@ -246,9 +246,9 @@ SERVER_API bool __cdecl IsCharacterPlacementNormal(unsigned int locationID, int 
 // Retail: 0x06d18210
 SERVER_API bool __cdecl IsCharacterPlacementSpecial(unsigned int locationID, int index)
 {
-    RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
+    RoomEntry const* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return false;
-    RoomData* room = entry->Data;
+    RoomData const* room = entry->Data;
     return room->CharacterPlacements[index]->ZoneScript == PLACEMENT_ZONE_SCRIPT;
 }
 
@@ -257,9 +257,9 @@ SERVER_API bool __cdecl IsCharacterPlacementSpecial(unsigned int locationID, int
 SERVER_API void __cdecl EnumerateCharacterPlacementINI(unsigned int locationID,
     void (__cdecl *callback)(int, INIReader*, void*), void* context)
 {
-    RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
+    RoomEntry const* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return;
-    RoomData* room = entry->Data;
+    RoomData const* room = entry->Data;
     room->EnumerateCharacterPlacementINI(callback, context);
 }
 
@@ -267,7 +267,7 @@ SERVER_API void __cdecl EnumerateCharacterPlacementINI(unsigned int locationID,
 // Retail: 0x06d18280
 SERVER_API unsigned int __cdecl GetCharacterOnPlacement(unsigned int locationID, unsigned int filterID, int placementIndex)
 {
-    RoomEntry* room = GetBaseDB()->FindLocation(locationID);
+    RoomEntry const* room = GetBaseDB()->FindLocation(locationID);
     if (!room) return 0;
     return room->GetCharacterOnPlacement(filterID, placementIndex);
 }
@@ -276,10 +276,10 @@ SERVER_API unsigned int __cdecl GetCharacterOnPlacement(unsigned int locationID,
 // Retail: 0x06d182b0
 SERVER_API bool __cdecl GetCharacterPlacementProperties(unsigned int locationID, int index, SetpointProperties* outProps)
 {
-    RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
+    RoomEntry const* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return false;
-    RoomData* room = entry->Data;
-    CharPlaceInfo* placement = room->CharacterPlacements[index];
+    RoomData const* room = entry->Data;
+    CharPlaceInfo const* placement = room->CharacterPlacements[index];
     outProps->ExtractFromName(placement->Name.c_str());
     return outProps->Valid;
 }

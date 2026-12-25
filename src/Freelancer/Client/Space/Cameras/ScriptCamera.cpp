@@ -146,7 +146,7 @@ Genresult DACOM_API CScriptCamObjectTransform::SetOrientation(const Matrix* /*Or
 // Retail: 0x0051e250
 Genresult DACOM_API CScriptCamObjectTransform::GetPosition(Vector* outPosition3)
 {
-    IObjRW* const object = WatchedObject(m_Watched);
+    IObjRW const* const object = WatchedObject(m_Watched);
     if (object != nullptr)
     {
         const Vector& world = object->GetPosition();
@@ -162,7 +162,7 @@ Genresult DACOM_API CScriptCamObjectTransform::GetPosition(Vector* outPosition3)
 // Retail: 0x0051e2e0
 Genresult DACOM_API CScriptCamObjectTransform::GetOrientation(Matrix* outOrientation9)
 {
-    IObjRW* const object = WatchedObject(m_Watched);
+    IObjRW const* const object = WatchedObject(m_Watched);
     if (object != nullptr)
     {
         const Transform& world = object->GetTransform();
@@ -191,7 +191,7 @@ CScriptCamera::~CScriptCamera()
 
 // Replace the script and target while retaining the starting transform if none is supplied.
 // Retail: 0x0051e3b0
-void CScriptCamera::Setup(const char* scriptName, IObjRW* object, const Transform* transform)
+void CScriptCamera::Setup(const char* scriptName, IObjRW const* object, const Transform* transform)
 {
     TearDownScript();
 
@@ -227,7 +227,7 @@ const char* ScriptCameraName()
 }
 
 // Retail: 0x0051e810
-bool CScriptCamera::IsFinished()
+bool CScriptCamera::IsFinished() const
 {
     if (m_Script == nullptr)
         return true;
@@ -341,7 +341,7 @@ void CScriptCamera::Update(float deltaSeconds)
 }
 
 // Retail: 0x0051e070
-char const* CScriptCamera::GetName()
+char const* CScriptCamera::GetName() const
 {
     return ScriptCameraName();
 }

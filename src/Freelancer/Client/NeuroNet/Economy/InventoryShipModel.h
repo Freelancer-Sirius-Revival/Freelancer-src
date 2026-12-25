@@ -57,7 +57,7 @@ constexpr int FULL_HEALTH_PERCENT = 100;
 // What the base pays for the items of list, with owner only for those that it owns. 0 when the
 // player is not at a base with a market. saved decides which items count as used.
 int NNLoadoutResaleValue(EquipDescList const* list, InventoryShipModel const* owner,
-                         EquipDescList* saved);
+                         EquipDescList const* saved);
 // In whole credits. applyCondition includes the damage of the player's ship and
 // Resale::g_ShipFraction. 0 without a ship, a base or a good for the hull.
 int NNShipResaleValue(unsigned shipArchID, bool applyCondition);

@@ -159,7 +159,7 @@ void CETractor::RemoveTarget(unsigned targetID)
     {
         if (arm.GetMode() == TractorArm::MODE_OFF)
             continue;
-        CLoot* target = arm.GetTarget();
+        CLoot const* target = arm.GetTarget();
         if (target == nullptr || target->GetID() != targetID)
         {
             ++remainingActive;
@@ -191,7 +191,7 @@ TractorFailureCode CETractor::VerifyTarget(CLoot const* target) const
             return TRACTOR_OUT_OF_RANGE;
     }
 
-    CShip* const shipOwner = ObjectCast<CShip>(m_Owner, CObject::CLASS_SHIP);
+    CShip const* const shipOwner = ObjectCast<CShip>(m_Owner, CObject::CLASS_SHIP);
 
     Archetype::CEquipmentArchetype const* contentsArch = target->ContentsArch();
     float const volume = contentsArch->Volume;
@@ -245,7 +245,7 @@ TractorArm const* CETractor::GetTractorArm(unsigned targetID) const
 {
     for (TractorArm const& arm : m_Arms)
     {
-        CLoot* target = arm.GetTarget();
+        CLoot const* target = arm.GetTarget();
         if (target != nullptr && target->GetID() == targetID)
             return &arm;
     }

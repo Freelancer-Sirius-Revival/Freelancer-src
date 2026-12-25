@@ -49,7 +49,7 @@ public:
 private:
     void DrawBreakFrame();
     int UpdateReverseBreak(float deltaTime);
-    int UpdateSidewaysBreak(IBehaviorManager* manager, float deltaTime);
+    int UpdateSidewaysBreak(IBehaviorManager const* manager, float deltaTime);
     int UpdateOutrunBreak(float deltaTime);
 
     enum ReverseStatus

@@ -38,7 +38,7 @@ CDetailMapMaterial::CDetailMapMaterial()
 }
 
 // Retail: 0x06eb80d0
-Genresult DACOM_API CDetailMapMaterial::ApplyVerify(void* /*context*/, float /*extra*/)
+Genresult DACOM_API CDetailMapMaterial::ApplyVerify(void const* /*context*/, float /*extra*/)
 {
     m_DetailMultiPassEnabled = GetMaterialGlobalRecordValue(MATERIAL_RECORD_DETAIL_TEXTURES) >= 1;
     Setup();
@@ -64,7 +64,7 @@ Genresult DACOM_API CDetailMapMaterial::ApplyVerify(void* /*context*/, float /*e
 }
 
 // Retail: 0x06eb81e0
-Genresult DACOM_API CDetailMapMaterial::Bind(MaterialSubmitContext* context)
+Genresult DACOM_API CDetailMapMaterial::Bind(MaterialSubmitContext const* context)
 {
     BindMaterialAndContext(m_Pipeline, &m_Material, context);
     BindBaseAndDetail(m_Pipeline, m_TexBlocks[0], m_DetailSecondStageVerified ? &m_TexBlocks[1] : nullptr,
@@ -73,7 +73,7 @@ Genresult DACOM_API CDetailMapMaterial::Bind(MaterialSubmitContext* context)
 }
 
 // Retail: 0x06eb8170
-Genresult DACOM_API CDetailMapMaterial::Teardown(MaterialSubmitContext* /*context*/)
+Genresult DACOM_API CDetailMapMaterial::Teardown(MaterialSubmitContext const* /*context*/)
 {
     ResetDetailStages(m_Pipeline);
     return GR_OK;
@@ -96,7 +96,7 @@ Genresult __thiscall CDetailMapMaterial::StoreParameterValue(unsigned long index
 }
 
 // Retail: 0x06eb7ce0
-unsigned long __thiscall CDetailMapMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
+unsigned long __thiscall CDetailMapMaterial::GetParameterTable(const ShadingPropertyRecord** outBase) const
 {
     return ReturnParameterTable(DETAIL_MAP_PARAMETERS, outBase);
 }

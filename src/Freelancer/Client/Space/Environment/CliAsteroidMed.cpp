@@ -32,7 +32,7 @@ bool CCliMedAsteroidGameobj::Find(unsigned const& id)
 
 // Retail: 0x00524f20
 void CCliMedAsteroidGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
-                                                   void const* subObjID, CClientGameobj* other,
+                                                   void const* subObjID, CClientGameobj const* other,
                                                    void const* otherSubObjID)
 {
     if (m_WatchListed != 0 && other != nullptr && other->GetObject() != nullptr &&
@@ -46,7 +46,7 @@ void CCliMedAsteroidGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* 
 
 // Retail: 0x00524f80
 void CCliMedAsteroidGameobj::ReportCollisionToServer(ClientCollisionRecord const* contact,
-                                                     void const* subObjID, CClientGameobj* other,
+                                                     void const* subObjID, CClientGameobj const* other,
                                                      void const* otherSubObjID)
 {
     if (m_WatchListed == 0)
@@ -62,7 +62,7 @@ void CCliMedAsteroidGameobj::ReportCollisionToServer(ClientCollisionRecord const
     // the player.
     if (!SinglePlayer())
     {
-        CObject* const otherObj = other->GetObject();
+        CObject const* const otherObj = other->GetObject();
         unsigned owner = 0;
         if (otherObj != nullptr && IsObjectClass(otherObj, CObject::CLASS_SIMPLE))
             owner = static_cast<CSimple const*>(otherObj)->GetOwnerPlayer();

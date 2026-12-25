@@ -54,9 +54,9 @@ enum GraphElemType
 class IGraph
 {
 public:
-    virtual char const* GetName() = 0;
-    virtual int GetElemType() = 0;
-    virtual unsigned GetCount() = 0;
+    virtual char const* GetName() const = 0;
+    virtual int GetElemType() const = 0;
+    virtual unsigned GetCount() const = 0;
     virtual GraphRange* GetRange() = 0;
     virtual GraphDesc* GetDesc(GraphDesc* out) = 0;
     virtual void SetData(GraphDesc const* desc) = 0;
@@ -75,9 +75,9 @@ public:
     CGraphData(CGraphData const&) = delete;
     CGraphData& operator=(CGraphData const&) = delete;
 
-    char const* GetName() override;
-    int GetElemType() override;
-    unsigned GetCount() override;
+    char const* GetName() const override;
+    int GetElemType() const override;
+    unsigned GetCount() const override;
     GraphRange* GetRange() override;
     GraphDesc* GetDesc(GraphDesc* out) override;
     void SetData(GraphDesc const* desc) override;

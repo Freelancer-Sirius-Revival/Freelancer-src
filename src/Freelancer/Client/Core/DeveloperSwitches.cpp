@@ -33,7 +33,7 @@ namespace
         return found;
     }
 
-    bool ReadSwitch(INIReader& reader)
+    bool ReadSwitch(INIReader const& reader)
     {
         return reader.GetValueBool(0);
     }

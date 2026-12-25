@@ -16,4 +16,4 @@ void SpaceDustSetSystemDust(CacheString const* dust);
 // When the system is left.
 void SpaceDustShutdown();
 
-void SpaceDustUpdate(Universe::ISystem const* system, ICamera* camera);
+void SpaceDustUpdate(Universe::ISystem const* system, ICamera const* camera);

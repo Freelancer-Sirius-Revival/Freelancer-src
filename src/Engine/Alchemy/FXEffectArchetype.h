@@ -26,7 +26,7 @@ namespace AlchemyImpl
 
         Genresult DACOM_API ResetRecords() override;
         Genresult DACOM_API SetName(const char* name) override;
-        const char* DACOM_API GetName() override { return m_Name.c_str(); }
+        const char* DACOM_API GetName() const override { return m_Name.c_str(); }
 
         Genresult DACOM_API AddRec16(const ALERec16* rec, unsigned long* outID,
                                      unsigned long requestedID) override;
@@ -35,8 +35,8 @@ namespace AlchemyImpl
         Genresult DACOM_API AddRec8(const ALERec8* rec) override;
         Genresult DACOM_API RemoveRec8(const ALERec8* rec) override;
 
-        unsigned long DACOM_API GetRec16Count() override { return (unsigned long)m_Nodes.size(); }
-        unsigned long DACOM_API GetRec8Count() override { return (unsigned long)m_Pairs.size(); }
+        unsigned long DACOM_API GetRec16Count() const override { return (unsigned long)m_Nodes.size(); }
+        unsigned long DACOM_API GetRec8Count() const override { return (unsigned long)m_Pairs.size(); }
 
         Genresult DACOM_API GetRec16(unsigned long index, ALERec16* out) override;
         Genresult DACOM_API GetRec8(unsigned long index, ALERec8* out) override;

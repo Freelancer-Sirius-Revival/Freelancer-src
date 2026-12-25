@@ -82,7 +82,7 @@ namespace
 } // namespace
 
 // Retail: 0x004d4b50
-void HUDSampleShieldHitPoints(CEqObj* object, float* outMax, float* outCur, bool* outAnyActive)
+void HUDSampleShieldHitPoints(CEqObj const* object, float* outMax, float* outCur, bool* outAnyActive)
 {
     *outMax = 0.0f;
     *outCur = 0.0f;
@@ -92,9 +92,9 @@ void HUDSampleShieldHitPoints(CEqObj* object, float* outMax, float* outCur, bool
     }
 
     EquipTraverser walk(EQUIP_TYPE_SHIELD);
-    while (CEquip* item = object->GetEquipManager().Traverse(walk))
+    while (CEquip const* item = object->GetEquipManager().Traverse(walk))
     {
-        CEShield* const shield = CEShield::Cast(item);
+        CEShield const* const shield = CEShield::Cast(item);
         if (shield != nullptr)
         {
             float const cap = shield->GetMaxHitPoints();
@@ -171,7 +171,7 @@ namespace
     unsigned long s_HUDCoreListKey = 0xffffffff;
 
     // At most 1. 0 without a shield.
-    float ShieldRatio(CBase* base)
+    float ShieldRatio(CBase const* base)
     {
         float shieldMax = 0.0f;
         float shieldCur = 0.0f;
@@ -190,7 +190,7 @@ namespace
 
     // Speed along the forward axis of the ship, or in the trade lane. A speed between 0 and 1 is
     // shown as 1.
-    int DisplayedSpeed(CShip* ship)
+    int DisplayedSpeed(CShip const* ship)
     {
         float speed = 0.0f;
         if (ship->IsUsingTradelane())
@@ -429,7 +429,7 @@ void CHUD_Core::Draw()
     {
         return;
     }
-    CShip* const ship = static_cast<CShip*>(object);
+    CShip const* const ship = static_cast<CShip*>(object);
 
     float powerRatio = 0.0f;
     if (ship->GetMaxPower() > 0.0f)
@@ -438,7 +438,7 @@ void CHUD_Core::Draw()
     }
     DrawBars(POWER_GAUGE_DESIGN_Y, s_PowerBarColour, powerRatio);
 
-    CBase* const base = static_cast<CBase*>(static_cast<IObjInspectImpl*>(player));
+    CBase const* const base = static_cast<CBase*>(static_cast<IObjInspectImpl*>(player));
     DrawBars(SHIELD_GAUGE_DESIGN_Y, s_ShieldBarColour, ShieldRatio(base));
 
     if (base == nullptr)

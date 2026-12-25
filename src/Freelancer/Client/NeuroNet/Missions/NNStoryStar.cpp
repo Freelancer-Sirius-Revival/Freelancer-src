@@ -295,7 +295,7 @@ void StoryStarPushPending(FmtStr const* text)
 
     s_StoryStar.Pending.push_back(*text);
     KnowledgeMapRevealFmtStr(text);
-    FmtStr* const added = &s_StoryStar.Pending.back();
+    FmtStr const* const added = &s_StoryStar.Pending.back();
     StoryStarResolveIDs(added);
 
     // The same text twice in a row is shown once.
@@ -359,7 +359,7 @@ void StoryStarAddHistory(FmtStr const* text)
     FmtStr const* newest = nullptr;
     if (s_StoryStar.History.size() != 0)
     {
-        for (FmtStr& entry : s_StoryStar.History)
+        for (FmtStr const& entry : s_StoryStar.History)
         {
             FormatFmtStrMadLib(&entry, g_NNTextScratchA, g_NNTextScratchCapacity, true);
             if (g_NNTextScratchA[0] != LOG_LINE_MARKER)
@@ -371,7 +371,7 @@ void StoryStarAddHistory(FmtStr const* text)
     }
 
     s_StoryStar.History.push_front(*text);
-    FmtStr* const added = &s_StoryStar.History.front();
+    FmtStr const* const added = &s_StoryStar.History.front();
     StoryStarResolveIDs(added);
 
     if (newest != nullptr)
@@ -432,7 +432,7 @@ void StoryStarLoadHistory(unsigned char* data, int size)
 }
 
 // Retail: 0x004ba5a0
-void StoryStarResolveIDs(FmtStr* text)
+void StoryStarResolveIDs(FmtStr const* text)
 {
     for (FmtStr::Val* node = text->GetHead(); node != nullptr; node = node->Next)
     {
@@ -450,7 +450,7 @@ void StoryStarResolveIDs(FmtStr* text)
         }
         case FmtStr::TAG_BASE:
         {
-            Universe::IBase* const base = Universe::GetBase(id);
+            Universe::IBase const* const base = Universe::GetBase(id);
             node->Value = base == nullptr ? 0 : (unsigned)base->StridName;
             break;
         }
@@ -1020,7 +1020,7 @@ namespace
         int const waypointCount = BestPathGetWaypointCount();
         for (int index = 0; index < waypointCount; ++index)
         {
-            BestPathWaypoint* const waypoint = BestPathGetWaypoint(index);
+            BestPathWaypoint const* const waypoint = BestPathGetWaypoint(index);
             if (waypoint == nullptr)
                 continue;
             // Each text gets one half of the buffer.
@@ -1054,7 +1054,7 @@ void CNNStoryStar::RebuildHistoryText()
     {
         bool anyShown = false;
         bool currentFound = false;
-        for (FmtStr& entry : s_StoryStar.History)
+        for (FmtStr const& entry : s_StoryStar.History)
         {
             FormatFmtStrMadLib(&entry, g_NNTextScratchB, g_NNTextScratchCapacity, true);
             wchar_t const* text = g_NNTextScratchB;
@@ -1140,7 +1140,7 @@ void CNNStoryStar::LoadAutosave()
             ++count;
         for (int index = 0; index < count; ++index)
         {
-            CharacterSet::CharacterInfo* const info = g_LoginMgr.CharacterAt(index);
+            CharacterSet::CharacterInfo const* const info = g_LoginMgr.CharacterAt(index);
             if (info->IsAutoSave)
             {
                 charID = info->ID;

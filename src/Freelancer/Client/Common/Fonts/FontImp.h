@@ -39,13 +39,13 @@ public:
     bool Init(FontDesc const& desc);
 
     char const* GetID() override;
-    char const* GetName() override;
-    float GetFixedHeight() override;
+    char const* GetName() const override;
+    float GetFixedHeight() const override;
     HFONT__* GetHFont() override;
     LOGFONTA const* GetLogFont() override;
     float GetGlyphAdvance(wchar_t ch) override;
     int GetLineHeight() override;
-    int GetInitLineHeight() override;
+    int GetInitLineHeight() const override;
     void MeasureString(int* outWH, wchar_t const* text, int len) override;
     int ProbeString(int maxWidth, wchar_t const* text, int len) override;
     int GetCharWidths(wchar_t const* text, int len, int* outWidths) override;

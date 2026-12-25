@@ -105,7 +105,7 @@ namespace
     // False when the value is missing, not REG_SZ, its size is -1 or too large for the decoded
     // text, or the second read does not return exactly the size the first one reported.
     // Retail: 0x005b6640
-    bool ReadRegHexString(RegKeyStack& keys, std::wstring& out, char const* name)
+    bool ReadRegHexString(RegKeyStack const& keys, std::wstring& out, char const* name)
     {
         DWORD size = 0;
         DWORD type = 0;
@@ -537,9 +537,9 @@ CLoginMgr::~CLoginMgr()
 // yet, and copied into m_PendingDirectServers when its ServerSig is non-empty and the matching
 // m_Servers entry has Lan clear. Every path returns 0.
 // Retail: 0x005ab590
-long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* message)
+long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage const* message)
 {
-    Gun2::GUNPageRes* body = static_cast<Gun2::GUNPageRes*>(message->Body);
+    Gun2::GUNPageRes const* body = static_cast<Gun2::GUNPageRes*>(message->Body);
     unsigned long const type = body->Type;
     if ((type & GUN_TYPE_DIRECTION_MASK) != GUN_TYPE_DIRECTION_RESPONSE ||
         (type & GUN_TYPE_SERVICE_MASK) != GUN_TYPE_SERVICE_HOST_BROWSE || type != GUN_TYPE_PAGE_RES)
@@ -567,7 +567,7 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* message)
 
     for (unsigned long index = 0; index < entryCount; ++index)
     {
-        Gun2::GUNServerRow* entry = entries[index];
+        Gun2::GUNServerRow const* entry = entries[index];
 
         // A row that the list server sent with fewer than six columns is skipped.
         if (entry == nullptr || entry->ColumnCount < MIN_SERVER_ROW_COLUMNS || entry->Name == nullptr ||
@@ -604,7 +604,7 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* message)
             continue;
 
         // The entry with the same ID and ServerSig, appended when there is none.
-        ServerInfo* match = FindServerByKey(m_Servers, info);
+        ServerInfo const* match = FindServerByKey(m_Servers, info);
         if (match == nullptr)
         {
             m_Servers.push_back(info);
@@ -622,7 +622,7 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* message)
 
 // A reply whose data is incomplete or whose ID is -1 is dropped.
 // Retail: 0x005accd0
-void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* response)
+void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE const* response)
 {
     DPN_APPLICATION_DESC const* desc = response->pApplicationDescription;
 
@@ -966,7 +966,7 @@ bool CLoginMgr::AddDirectServer(char const* hostPort)
 }
 
 // Retail: 0x005abc40
-IGunConnection::ConnectStatus CLoginMgr::GetGunStatus()
+IGunConnection::ConnectStatus CLoginMgr::GetGunStatus() const
 {
     if (m_Gun == nullptr)
     {
@@ -1353,7 +1353,7 @@ std::vector<NewCharFaction>& CLoginMgr::GetFactions()
 // Retail: 0x005ab0f0
 bool CLoginMgr::SelectAutoCharacter()
 {
-    MetaNode<CharacterSet::CharacterInfo>* found = nullptr;
+    MetaNode<CharacterSet::CharacterInfo> const* found = nullptr;
     MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
     while (Characters.Traverse(node, true))
     {
@@ -1460,7 +1460,7 @@ void CLoginMgr::SetListServerPort(unsigned int port)
 
 // Forwards to CDPClient::SetGUID.
 // Retail: 0x005ac2a0
-void CLoginMgr::SetAppGUID(GUID& guid)
+void CLoginMgr::SetAppGUID(GUID const& guid)
 {
     SetGUID(guid);
 }

@@ -357,7 +357,7 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
     IVP_U_Matrix localBase;
     if (referenceBodyOrNull != nullptr)
     {
-        IVP_NarrowPhaseCacheSlot* const slot = referenceBodyOrNull->get_cache_object_no_lock();
+        IVP_NarrowPhaseCacheSlot const* const slot = referenceBodyOrNull->get_cache_object_no_lock();
         localBase = slot->WorldTransform;
     }
     else
@@ -373,8 +373,8 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
     localBase.mmult4(&worldFromObject, &combined);
 
     // The pose of the core at this moment.
-    IVP_Core* const core = object->core;
-    IVP_Environment* const env = object->environment;
+    IVP_Core const* const core = object->core;
+    IVP_Environment const* const env = object->environment;
 
     float const alpha = (float)(
         (((double)env->current_time.time_base - core->TimeOfLastPsi.time_base)
@@ -419,7 +419,7 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
         // An empty pool has no listener to call.
         if (hull.Pool.PoolLiveIndex == 0xffff)
             break;
-        IVP_Hull_Manager::Entry& e = hull.Pool.PoolEntries[hull.Pool.PoolLiveIndex];
+        IVP_Hull_Manager::Entry const& e = hull.Pool.PoolEntries[hull.Pool.PoolLiveIndex];
         static_cast<IVP_Listener_Hull*>(e.Payload)->hull_limit_exceeded_event(&hull, excess);
 
         int const guardBeforeDecrement = guard;
@@ -485,6 +485,6 @@ void __cdecl PhySys::AttachGolemController(CObject* object, CreateParms const& p
 
     object->PhysicsControlMode = PhySys::ANIM_TECHNIQUE_MERGED;
 
-    CObject* const root = GetRoot(object);
+    CObject const* const root = GetRoot(object);
     IVP_Merge_Object_Into_Core(root->BodyPtr, object->BodyPtr, MERGE_MEASURE_DISTANCE);
 }

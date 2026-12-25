@@ -82,7 +82,7 @@ namespace
     }
 
     // Moves the cursor of FindNext on if it points to the object.
-    void RemoveFromClassList(CObject* object)
+    void RemoveFromClassList(CObject const* object)
     {
         if (object == nullptr)
             return;
@@ -107,7 +107,7 @@ namespace
 namespace CmnCobject
 {
 
-    unsigned GetObjectDBSystemID(IObjDB* db)
+    unsigned GetObjectDBSystemID(IObjDB const* db)
     {
         Universe::ISystem const* const system = db->GetZoneDB();
         return system->GetID();
@@ -295,7 +295,7 @@ CObject* __cdecl CObject::Alloc(Class objectClass)
 // Retail: 0x062ae7e0
 int __cdecl CObject::Count(Class objectClass)
 {
-    std::list<CObject*>* const list = ListForClass(objectClass);
+    std::list<CObject*> const* const list = ListForClass(objectClass);
     if (list == nullptr)
         return -1;
     return (int)list->size();
@@ -306,7 +306,7 @@ CObject* __cdecl CObject::Find(long engineInstanceID, Class objectClass)
 {
     if (engineInstanceID == INVALID_INSTANCE_INDEX)
         return nullptr;
-    std::list<CObject*>* const list = ListForClass(objectClass);
+    std::list<CObject*> const* const list = ListForClass(objectClass);
     if (list == nullptr)
         return nullptr;
     for (CObject* obj : *list)
@@ -324,14 +324,14 @@ CObject* __cdecl CObject::Find(long engineInstanceID, Class objectClass)
 CObject* __cdecl CObject::Find(unsigned const& id, Class objectClass)
 {
     // Objects of three classes have no id.
-    std::list<CObject*>* list = ListForClass(objectClass);
+    std::list<CObject*> const* list = ListForClass(objectClass);
     if (list == nullptr)
         return nullptr;
     for (CObject* obj : *list)
     {
         if (!ClassHasSimpleID(obj->ObjectClass))
             continue;
-        CSimple* const simple = static_cast<CSimple*>(obj);
+        CSimple const* const simple = static_cast<CSimple*>(obj);
         if (simple->GetID() == id)
         {
             obj->AddRef();
@@ -425,7 +425,7 @@ namespace
     // A child with the user data parent is a part of the same object, any other child is an
     // attached object.
     // Retail: 0x062ad6f0
-    void CollectHierarchyObjects(CObject* parent, long inst, CheapSet<CObject*, std::less<CObject*>>& set)
+    void CollectHierarchyObjects(CObject const* parent, long inst, CheapSet<CObject*, std::less<CObject*>>& set)
     {
         for (long child = NextChildInstance(inst); child != INVALID_INSTANCE_INDEX; child = NextChildInstance(inst, child))
         {
@@ -449,7 +449,7 @@ void CObject::GetIntruderSetR(CheapSet<CObject*, std::less<CObject*>>& out)
     CheapSet<CObject*, std::less<CObject*>> hierarchy;
     hierarchy.Insert(this);
     CollectHierarchyObjects(this, m_EngineInstanceID, hierarchy);
-    for (CObject* obj : hierarchy.Items)
+    for (CObject const* obj : hierarchy.Items)
     {
         if (PhySys::GetCollisionState(obj))
             obj->CollisionStateMgr->GetIntrudingCobjs(true, out);

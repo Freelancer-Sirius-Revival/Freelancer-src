@@ -503,12 +503,13 @@ void IClientImpl::SendCommonPlayerTradeTerminateTrade(unsigned int /*clientID*/,
     {
         if (reason == TRADE_END_COMPLETED)
         {
-            CClientGameobj* const found = ClientObjDB_FindObject(GetPlayerCharacterID(), ClientGameobjKind::SHIP);
+            CClientGameobj const* const found = ClientObjDB_FindObject(GetPlayerCharacterID(), ClientGameobjKind::SHIP);
             if (found != nullptr)
             {
                 // The player's id names no ship when the packet comes while the player has none
                 // (a server can send it at any time); the cargo is not synchronised then.
-                CClientGameobj* const ship = (found->GetManagerKind() == ClientGameobjKind::SHIP) ? found : nullptr;
+                CClientGameobj const* const ship =
+                    found->GetManagerKind() == ClientGameobjKind::SHIP ? found : nullptr;
                 CObject* const obj = ship != nullptr ? ship->GetObject() : nullptr;
                 CEqObj* const eq = ObjectCast<CEqObj>(obj, CObject::CLASS_SHIP);
                 if (eq != nullptr)

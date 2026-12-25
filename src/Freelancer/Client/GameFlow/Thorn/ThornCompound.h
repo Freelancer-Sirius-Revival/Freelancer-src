@@ -32,7 +32,7 @@ struct CThornCompound : CThornComponent
     Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
 
     void Stop() override;
-    InstanceIndex GetEngineInstance() override;
+    InstanceIndex GetEngineInstance() const override;
     void SetScene(CThornScene* scene) override;
     void SetFlags(bool litAmbient, bool litDynamic, bool fog,
                   bool runningLights) override;

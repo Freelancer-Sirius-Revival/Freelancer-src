@@ -16,7 +16,7 @@ const ShadingPropertyRecord TEXTURE_PARAMETERS[TEXTURE_PARAMETER_COUNT] = {
 };
 
 // Retail: 0x06ebc600
-Genresult DACOM_API CNebulaMaterial::Bind(MaterialSubmitContext* context)
+Genresult DACOM_API CNebulaMaterial::Bind(MaterialSubmitContext const* context)
 {
     BindMaterialAndContext(m_Pipeline, &m_Material, context);
     BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
@@ -36,7 +36,7 @@ Genresult DACOM_API CNebulaMaterial::GetRenderFlags(unsigned long* out)
 const char* __thiscall CNebulaMaterial::ClassName() { return "Nebula"; }
 
 // Retail: 0x06ebc3f0
-unsigned long __thiscall CNebulaMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
+unsigned long __thiscall CNebulaMaterial::GetParameterTable(const ShadingPropertyRecord** outBase) const
 {
     return ReturnParameterTable(TEXTURE_PARAMETERS, outBase);
 }

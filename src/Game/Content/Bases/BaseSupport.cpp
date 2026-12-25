@@ -93,13 +93,13 @@ namespace
             }
             else if (reader->IsValue("logo"))
             {
-                char* logo = StringAlloc(reader->GetValueString(), false);
+                char const* logo = StringAlloc(reader->GetValueString(), false);
                 item->Logo.Value = logo;
                 item->Desc.LogoTexture = logo;
             }
             else if (reader->IsValue("audio"))
             {
-                char* audio = StringAlloc(reader->GetValueString(), false);
+                char const* audio = StringAlloc(reader->GetValueString(), false);
                 item->Audio.Value = audio;
                 item->Desc.AudioName = audio;
             }
@@ -184,7 +184,7 @@ namespace
     }
 
     // Restarts the scripts of every character in the player's room.
-    void StartRoomCharacterScripts(CContentPlayerState* state)
+    void StartRoomCharacterScripts(CContentPlayerState const* state)
     {
         CContentBase* base = state->GetBaseRecord();
         if (base == nullptr)
@@ -199,7 +199,7 @@ namespace
 
     // The other characters of the room that offer the same rumor lose their offer.
     // Retail: 0x06eb4a00
-    void __cdecl OnRumorTold(CContentPlayerState* state, BarCharacterList::iterator teller)
+    void __cdecl OnRumorTold(CContentPlayerState const* state, BarCharacterList::iterator teller)
     {
         CContentBase* base = state->GetBaseRecord();
         BaseRoomState* room = base->FindRoomState(state->GetLocationID());
@@ -403,7 +403,7 @@ namespace
             // Both messages start with the player id.
             unsigned int const playerID =
                 static_cast<pub::Controller::LocationMessage const*>(parms)->PlayerID;
-            CContentPlayerState* state = FindContentPlayerState(playerID);
+            CContentPlayerState const* state = FindContentPlayerState(playerID);
             if (state != nullptr)
                 StartRoomCharacterScripts(state);
             break;

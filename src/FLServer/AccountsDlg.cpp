@@ -67,7 +67,7 @@ void CAccountsDlg::OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo)
 }
 
 // Retail: 0x00412d20
-void CAccountsDlg::UpdateAccountStyle(CAccount* account)
+void CAccountsDlg::UpdateAccountStyle(CAccount const* account)
 {
     bool bold;
     if (!account->NotBanned)
@@ -102,7 +102,7 @@ void CAccountsDlg::RefreshAccountList()
     std::map<CaseInsensitiveWString, CAccount*>::const_iterator it = g_Players.GetAccountNameMap().begin();
     while (it != g_Players.GetAccountNameMap().end())
     {
-        CAccount* account = it->second;
+        CAccount const* account = it->second;
         m_AccountList.AddItem(account->Name.c_str(), (DWORD_PTR)account);
         DWORD_PTR row = 1;
         std::list<CaseInsensitiveWString>::const_iterator character = account->Characters.begin();
@@ -123,7 +123,7 @@ void CAccountsDlg::RefreshAccountList()
 }
 
 // The data of a character row is its distance from the row of its account.
-CAccount* CAccountsDlg::GetAccountOfRow(int row)
+CAccount* CAccountsDlg::GetAccountOfRow(int row) const
 {
     const HWND list = m_AccountList.m_hWnd;
     const DWORD_PTR data = (DWORD_PTR)::SendMessageA(list, LB_GETITEMDATA, row, 0);
@@ -215,7 +215,7 @@ void CAccountsDlg::OnDeleteCharacter()
     characterName.assign(name, wcslen(name));
 
     LockServer();
-    CAccount* account = g_Players.FindAccountFromCharacterName(characterName);
+    CAccount const* account = g_Players.FindAccountFromCharacterName(characterName);
     // null when the player has deleted the character after the list was filled
     if (account != nullptr)
     {
@@ -245,7 +245,8 @@ void CAccountsDlg::OnDeleteAccount()
         return;
     }
     LockServer();
-    CAccount* account = reinterpret_cast<CAccount*>(::SendMessageA(m_AccountList.m_hWnd, LB_GETITEMDATA, selection, 0));
+    CAccount const* account = reinterpret_cast<CAccount*>(::SendMessageA(m_AccountList.m_hWnd, LB_GETITEMDATA,
+                                                                         selection, 0));
     g_Players.DeleteAccount(account->Name);
     UnlockServer();
     RefreshAccountList();

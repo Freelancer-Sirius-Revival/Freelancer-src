@@ -20,7 +20,7 @@ public:
     // Starts the const_effect at the end of its delay.
     void Update(float dt) override;
     void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                               CClientGameobj* other, void const* otherSubObjID) override;
+                               CClientGameobj const* other, void const* otherSubObjID) override;
     void Explode(Vector const* pos) override;
     // Where the const_effect is attached, in the space of the object.
     virtual void GetConstEffectTransform(Transform* out);
@@ -66,10 +66,10 @@ public:
     void OnCollision(ClientCollisionRecord const* contact, void const* subObjID,
                      CClientGameobj* other, void const* otherSubObjID) override;
     void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                       CClientGameobj* munition) override;
+                       CClientGameobj const* munition) override;
     // In multiplayer only for the player's own shots.
     void ReportCollisionToServer(ClientCollisionRecord const* contact, void const* subObjID,
-                                 CClientGameobj* other, void const* otherSubObjID) override;
+                                 CClientGameobj const* other, void const* otherSubObjID) override;
     unsigned GetTypeBits() const override;
 
 private:
@@ -95,7 +95,7 @@ public:
     // The mines of this client get the full update. In multiplayer the others follow the server.
     void Update(float dt) override;
     void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                       CClientGameobj* munition) override;
+                       CClientGameobj const* munition) override;
     void UpdateNebula(float dt) override;
 };
 
@@ -109,7 +109,7 @@ public:
     bool Find(unsigned const& id) override;
     void Update(float dt) override;
     void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                       CClientGameobj* munition) override;
+                       CClientGameobj const* munition) override;
     void UpdateNebula(float dt) override;
 };
 
@@ -123,10 +123,10 @@ public:
     bool Find(unsigned const& id) override;
     void Update(float dt) override;
     void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                       CClientGameobj* munition) override;
+                       CClientGameobj const* munition) override;
     // In multiplayer only for objects of this client.
     void ReportCollisionToServer(ClientCollisionRecord const* contact, void const* subObjID,
-                                 CClientGameobj* other, void const* otherSubObjID) override;
+                                 CClientGameobj const* other, void const* otherSubObjID) override;
     // The trail stays in space.
     void Explode(Vector const* pos) override;
     void UpdateNebula(float dt) override;

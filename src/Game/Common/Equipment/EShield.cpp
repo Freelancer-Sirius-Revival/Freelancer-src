@@ -306,7 +306,7 @@ bool CEShield::Connect(char const* hpName)
     }
 
     long const root = GetAttachment()->GetRootIndex();
-    CObject* radiusOwner = GetAttachment()->GetPhysicsOwner();
+    CObject const* radiusOwner = GetAttachment()->GetPhysicsOwner();
     Vector worldCenter;
     float const radius = radiusOwner->GetPhysicalRadiusR(worldCenter);
     Transform const* instXform = DALib::g_Engine->GetInstanceTransform(root);
@@ -360,7 +360,7 @@ void CEShieldIntruderChecker::Deleted(CObject* obj)
 }
 
 // Retail: 0x0629cb70
-void CEShieldIntruderChecker::Attach(CEShield* shield)
+void CEShieldIntruderChecker::Attach(CEShield const* shield)
 {
     if (m_Phantom != nullptr)
     {
@@ -442,9 +442,9 @@ void CEShield::AddGen(CEShieldGenerator* gen)
 
 // Everything is calculated again from the generators that are left.
 // Retail: 0x0629c820
-void CEShield::RemGen(CEShieldGenerator* gen)
+void CEShield::RemGen(CEShieldGenerator const* gen)
 {
-    Archetype::CShieldGeneratorArchetype* oldDominantGenArch = m_DominantGenArch;
+    Archetype::CShieldGeneratorArchetype const* oldDominantGenArch = m_DominantGenArch;
 
     m_DominantGenArch = nullptr;
     m_OfflineThreshold = 0.0f;

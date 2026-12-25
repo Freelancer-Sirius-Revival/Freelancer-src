@@ -186,7 +186,7 @@ float GetPlayerShipHoldSize()
 {
     if (GetPlayerShipArchetypeID() == 0)
         return 0.0f;
-    Archetype::CShipArchetype* const shipArch = Archetype::GetShip(GetPlayerShipArchetypeID());
+    Archetype::CShipArchetype const* const shipArch = Archetype::GetShip(GetPlayerShipArchetypeID());
     return shipArch->HoldSize;
 }
 

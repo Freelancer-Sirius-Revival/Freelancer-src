@@ -13,12 +13,12 @@ public:
     CPlayerTradeOffer();
     virtual ~CPlayerTradeOffer();
 
-    unsigned int GetTargetPlayerID();
+    unsigned int GetTargetPlayerID() const;
     unsigned long GetMoneyOffered();
 
     void SetMoneyOffered(unsigned long money);
 
-    bool GetAccepted();
+    bool GetAccepted() const;
 
     void SetAccepted(bool accepted);
 
@@ -29,8 +29,8 @@ public:
     void SetTargetOffer(CPlayerTradeOffer* offer);
 
     EquipDescList& GetList();
-    unsigned int GetSourcePlayerID();
-    CPlayerTradeOffer* GetTargetOffer();
+    unsigned int GetSourcePlayerID() const;
+    CPlayerTradeOffer* GetTargetOffer() const;
 
 private:
     unsigned int m_SourcePlayerID;

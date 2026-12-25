@@ -195,7 +195,7 @@ namespace
 
         // For a closed path this includes the closing point.
         // Retail: 0x06f34930
-        unsigned long DACOM_API GetPointCount() override
+        unsigned long DACOM_API GetPointCount() const override
         {
             if (!m_InnerAllocated)
                 return 0;
@@ -228,7 +228,7 @@ namespace
         }
 
         // Retail: 0x06f347c0
-        bool DACOM_API IsClosed() override
+        bool DACOM_API IsClosed() const override
         {
             return m_Closed;
         }

@@ -36,7 +36,7 @@ CUIWinDeform::CUIWinDeform()
     , PoseHeight(-1.0f)
 {
 
-    CSpaceCamera* const scene = Win3DGetCamera();
+    CSpaceCamera const* const scene = Win3DGetCamera();
     Camera.SetViewport(scene->Viewport);
     Camera.SetNearFar(scene->ZNear, scene->ZFar);
     Camera.SetHalfFovX(scene->HalfFovXDeg);

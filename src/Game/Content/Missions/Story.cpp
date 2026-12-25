@@ -238,7 +238,7 @@ namespace
     // Retail: 0x06ea5f90
     void CStory::AdvanceMission()
     {
-        CContentPlayerState* playerState = FindContentPlayerState(m_PlayerID);
+        CContentPlayerState const* playerState = FindContentPlayerState(m_PlayerID);
         if (playerState == nullptr)
             return;
 

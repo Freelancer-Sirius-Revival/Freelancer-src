@@ -85,7 +85,7 @@ bool SystemManagerGunGroupManager::FireAutoTurrets()
 {
     if (m_Enabled == 0)
         return false;
-    SystemManager* const sys = m_Owner;
+    SystemManager const* const sys = m_Owner;
     if (sys->Targeting.GetAttackState() != TargetManager::ATTACK_STATE_ENGAGED)
         return false;
 
@@ -113,7 +113,7 @@ bool SystemManagerGunGroupManager::FireAutoTurrets()
         if (!IsSetID(targetID))
             continue;
 
-        IObjRW* const target = sys->ObjectDB->FindByID(&targetID);
+        IObjRW const* const target = sys->ObjectDB->FindByID(&targetID);
         if (target == nullptr)
             continue;
 
@@ -138,7 +138,7 @@ bool SystemManagerGunGroupManager::FireAutoTurrets()
 }
 
 // Retail: 0x062ea770
-bool SystemManagerGunGroupManager::CanFireLauncherAtTarget(unsigned short hardpointID, IObjRW* target,
+bool SystemManagerGunGroupManager::CanFireLauncherAtTarget(unsigned short hardpointID, IObjRW const* target,
                                                            float rangeThreshold)
 {
     if (target == nullptr || !IsWatcherLive(m_Owner->Watcher))
@@ -158,8 +158,8 @@ bool SystemManagerGunGroupManager::CanFireLauncherAtTarget(unsigned short hardpo
     CObject* obj = (CObject*)m_Owner->OwnerObject()->Cobject();
     if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
         obj = nullptr;
-    CEqObj* const eqObj = static_cast<CEqObj*>(obj);
-    CELauncher* const launcher = CELauncher::Cast(eqObj->GetEquipManager().FindByID(hardpointID));
+    CEqObj const* const eqObj = static_cast<CEqObj*>(obj);
+    CELauncher const* const launcher = CELauncher::Cast(eqObj->GetEquipManager().FindByID(hardpointID));
     if (launcher == nullptr)
         return false;
 
@@ -173,9 +173,9 @@ bool SystemManagerGunGroupManager::CanFireLauncherAtTarget(unsigned short hardpo
 
 // A new pair of target and gun counts as clear until the next query.
 // Retail: 0x062ea450
-bool SystemManagerGunGroupManager::IsLineOfFireBlocked(IObjRW* target, unsigned short hardpointID)
+bool SystemManagerGunGroupManager::IsLineOfFireBlocked(IObjRW const* target, unsigned short hardpointID)
 {
-    SystemManager* const sys = m_Owner;
+    SystemManager const* const sys = m_Owner;
 
     unsigned const targetID = target->GetID();
 
@@ -224,7 +224,8 @@ bool SystemManagerGunGroupManager::IsLineOfFireBlocked(IObjRW* target, unsigned 
     CObject* own = (CObject*)m_Owner->OwnerObject()->Cobject();
     if (own == nullptr || !IsObjectClass(own, CObject::CLASS_EQ_OBJ))
         own = nullptr;
-    CELauncher* const launcher = CELauncher::Cast(static_cast<CEqObj*>(own)->GetEquipManager().FindByID(hardpointID));
+    CELauncher const* const launcher =
+        CELauncher::Cast(static_cast<CEqObj*>(own)->GetEquipManager().FindByID(hardpointID));
     if (launcher == nullptr)
         return slot.Blocked != 0;
 
@@ -257,7 +258,7 @@ bool SystemManagerGunGroupManager::IsLineOfFireBlocked(IObjRW* target, unsigned 
     for (int i = 0; i < hitCount; ++i)
     {
         // Only ships and solars block, and not the target itself.
-        CObject* const hitObj = hits[i].Object;
+        CObject const* const hitObj = hits[i].Object;
         if (hitObj == nullptr)
             continue;
         unsigned const hitClass = (unsigned)hitObj->ObjectClass;
@@ -287,7 +288,7 @@ bool SystemManagerGunGroupManager::IsLineOfFireBlocked(IObjRW* target, unsigned 
 
 // Adds a random error to the aim point, except for a slow player.
 // Retail: 0x062ea960
-void SystemManagerGunGroupManager::ComputeLeadFirePosition(Vector* outPos, IObjRW* target,
+void SystemManagerGunGroupManager::ComputeLeadFirePosition(Vector* outPos, IObjRW const* target,
                                                            unsigned char useDirectAim, float spreadAngle,
                                                            unsigned short subtargetID)
 {
@@ -376,7 +377,7 @@ void SystemManagerGunGroupManager::ComputeLeadFirePosition(Vector* outPos, IObjR
 // Retail: 0x062eac70
 void SystemManagerGunGroupManager::FireGuns()
 {
-    SystemManager* const sys = m_Owner;
+    SystemManager const* const sys = m_Owner;
 
     if ((sys->Targeting.GetAttackWeaponFlags() & JobStruct::ATTACK_WEAPON_GUNS) == 0)
         return;
@@ -389,7 +390,7 @@ void SystemManagerGunGroupManager::FireGuns()
     int count = 0;
     bool const forceAll = sys->DamageReactions.IsActive(DAMAGE_FIRE_GUNS);
 
-    IObjRW* const target = CurrentTarget();
+    IObjRW const* const target = CurrentTarget();
     Transform targetXform = target->GetTransform();
 
     if (m_AimRefreshTimer <= 0.0f)
@@ -403,7 +404,7 @@ void SystemManagerGunGroupManager::FireGuns()
     unsigned short fireIDs[GUN_GROUP_CAPACITY];
     for (unsigned index = 0; index < (unsigned)m_GunCount; ++index)
     {
-        GunGroupSlot& slot = m_Guns[index];
+        GunGroupSlot const& slot = m_Guns[index];
 
         bool const ready = (slot.Phase >= 0.0f || !s_GunBurstPauses) && slot.FireTick != 0;
         if (!ready && !forceAll)
@@ -436,7 +437,7 @@ void SystemManagerGunGroupManager::FireGuns()
     targetXform = CurrentTarget()->GetTransform();
 
     // Without a solution the guns aim at the target itself.
-    IObjRW* const positionSource = CurrentTarget();
+    IObjRW const* const positionSource = CurrentTarget();
     Vector targetPos;
     CObject const* const obj = m_Owner->OwnerObject()->Cobject();
     bool got = false;
@@ -641,17 +642,17 @@ bool SystemManagerGunGroupManager::RefreshFromPersonality()
     if (sys == nullptr)
         return false;
 
-    SystemManager* src = sys;
+    SystemManager const* src = sys;
 
     if (!sys->SelfTarget.Iface->IsPlayer() && sys->PersonalityData.FormationParams.LeaderMakesMeTougher != 0)
     {
-        IObjRW* const leader = sys->FormationLeaders.GetFormationLeader();
+        IObjRW const* const leader = sys->FormationLeaders.GetFormationLeader();
         if (leader != nullptr)
         {
             CObject const* const obj = leader->Cobject();
             if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
             {
-                IBehaviorManager* const iface = ((CEqObj*)obj)->GetBehaviorInterface();
+                IBehaviorManager const* const iface = ((CEqObj*)obj)->GetBehaviorInterface();
                 if (iface != nullptr)
                 {
                     src = iface->GetSys();
@@ -724,7 +725,7 @@ bool SystemManagerGunGroupManager::RefreshFromPersonality()
 }
 
 // Retail: 0x062eb910
-bool SystemManagerGunGroupManager::HasReadyWeaponSlot()
+bool SystemManagerGunGroupManager::HasReadyWeaponSlot() const
 {
     if (m_GunCount == 0)
         return false;
@@ -775,10 +776,10 @@ void CmDropperWatcher::SetActive(unsigned char newState)
 
     EquipStatus status{};
 
-    unsigned short* id = IDs;
+    unsigned short const* id = IDs;
     for (int index = 0; index < Count; ++index, ++id)
     {
-        IObjRW* const obj = Owner->OwnerObject();
+        IObjRW const* const obj = Owner->OwnerObject();
         if (obj->GetEquipmentStatus(status, *id) != 0)
             continue;
 
@@ -811,7 +812,7 @@ bool CmDropperWatcher::Bind(SystemManager* newOwner)
 
     // The first eight droppers are used. Freelancer 1.1 writes past the array if a ship has more.
     int const MAX_IDS = (int)(sizeof(IDs) / sizeof(IDs[0]));
-    IObjRW* const obj = Owner->OwnerObject();
+    IObjRW const* const obj = Owner->OwnerObject();
     int const result = obj->FindEquipment(IDs, (unsigned)MAX_IDS, EQUIP_TYPE_CM_DROPPER);
 
     if (result == 0)
@@ -839,7 +840,7 @@ void CmDropperWatcher::Update(float dt)
     if (Owner->SelfTarget.Iface->IsPlayer())
         return;
 
-    SystemManager* const sys = Owner;
+    SystemManager const* const sys = Owner;
     pub::AI::Personality::CountermeasureUseStruct const& cmParams = sys->PersonalityData.CMParams;
 
     double const sum = (double)dt + (double)Timer;
@@ -856,7 +857,7 @@ void CmDropperWatcher::Update(float dt)
     if (Timer >= cmParams.CountermeasureUnactiveTime)
         return;
 
-    IObjRW* const obj = sys->OwnerObject();
+    IObjRW const* const obj = sys->OwnerObject();
     if (!obj->IsPlayer())
         SetActive(0);
 }

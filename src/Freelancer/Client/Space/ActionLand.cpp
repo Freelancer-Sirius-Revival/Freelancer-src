@@ -28,7 +28,7 @@ namespace
 
 // Until the end of the landing the ship has no collisions and no other control.
 // Retail: 0x00542b70
-CAction_Land::CAction_Land(CClientShipGameobj* shipGameobj, CEqObj* dock)
+CAction_Land::CAction_Land(CClientShipGameobj* shipGameobj, CEqObj const* dock)
 {
     m_Elapsed = 0.0f;
     m_Gameobj = shipGameobj;
@@ -153,7 +153,7 @@ CAction_JumpOut::CAction_JumpOut(CClientShipGameobj* ship, float duration, unsig
     Transform const& shipXform = m_Ship->GetTransform();
     startXform = shipXform;
     endXform = shipXform;
-    JumpShipEffect* const effect = m_Ship->GetJumpEffect();
+    JumpShipEffect const* const effect = m_Ship->GetJumpEffect();
     if (effect != nullptr)
         endXform = effect->GateHardpointFrame;
 

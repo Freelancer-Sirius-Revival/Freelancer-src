@@ -221,7 +221,7 @@ namespace
         wchar_t Name[64];
     };
 
-    void AppendShipsForSale(RenderDisplayList& card, ClientMarket& market)
+    void AppendShipsForSale(RenderDisplayList& card, ClientMarket const& market)
     {
         AppendSectionTitle(card, IDS_SHIPS_FOR_SALE);
         std::list<ClientMarketGood const*> goods;
@@ -251,7 +251,7 @@ namespace
     }
 
     // Commodities in stock that cost at most their good_buy price.
-    void AppendCommoditiesSelling(RenderDisplayList& card, ClientMarket& market)
+    void AppendCommoditiesSelling(RenderDisplayList& card, ClientMarket const& market)
     {
         AppendSectionTitle(card, IDS_COMMODITIES_SELLING);
         std::list<ClientMarketGood const*> commodities;
@@ -276,7 +276,7 @@ namespace
     }
 
     // Goods that the base buys for at least their good_sell price.
-    void AppendCommoditiesBuying(RenderDisplayList& card, ClientMarket& market)
+    void AppendCommoditiesBuying(RenderDisplayList& card, ClientMarket const& market)
     {
         AppendSectionTitle(card, IDS_COMMODITIES_BUYING);
         std::list<CGoodInfo*> const* const allGoods = GoodListGet()->GetList();
@@ -299,7 +299,7 @@ namespace
     }
 
     // Without ammunition.
-    void AppendEquipmentForSale(RenderDisplayList& card, ClientMarket& market)
+    void AppendEquipmentForSale(RenderDisplayList& card, ClientMarket const& market)
     {
         AppendSectionTitle(card, IDS_EQUIPMENT_FOR_SALE);
         std::list<ClientMarketGood const*> goods;
@@ -327,13 +327,13 @@ namespace
         CClientGameobj* const player = static_cast<CClientGameobj*>(GetPlayerObjRW());
         if (player == nullptr)
             return;
-        CBase* const playerBase = static_cast<IObjInspectImpl*>(player);
+        CBase const* const playerBase = static_cast<IObjInspectImpl*>(player);
         if (playerBase == nullptr)
             return;
         CObject* const playerObject = playerBase->Cobject();
         if (playerObject == nullptr || !IsObjectClass(playerObject, CObject::CLASS_SHIP))
             return;
-        IObjRW* const target = static_cast<CShip*>(playerObject)->GetTarget();
+        IObjRW const* const target = static_cast<CShip*>(playerObject)->GetTarget();
         if (target == nullptr)
             return;
         s_NNHelpPendingTargetID = target->GetID();
@@ -417,7 +417,7 @@ namespace
     void AppendPlayerLocation(RenderDisplayList& card, Universe::ISystem const* system,
                               int systemName)
     {
-        IObjRW* const player = GetPlayerObjRW();
+        IObjRW const* const player = GetPlayerObjRW();
         if (player == nullptr)
             return;
 
@@ -448,7 +448,7 @@ namespace
         wcscat(g_NNTextScratchB, g_NNTextScratchA);
     }
 
-    void AddAttitudeLine(IObjRW* player, IObjRW* object)
+    void AddAttitudeLine(IObjRW const* player, IObjRW const* object)
     {
         AttitudeClass const attitude = GetAttitudeClass(player, object);
         AddLineText(IDS_ATTITUDE);
@@ -523,7 +523,7 @@ namespace
             wcscat(g_NNTextScratchB, g_NNTextScratchA);
             return;
         }
-        BestPathWaypoint* const waypoint = MissionWaypointStop(waypointIndex);
+        BestPathWaypoint const* const waypoint = MissionWaypointStop(waypointIndex);
         if (waypoint == nullptr)
             return;
         waypoint->Marker.Sprintf(g_NNTextScratchA, g_NNTextScratchCapacity);
@@ -594,7 +594,7 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, bool commod
         return;
 
     // A base without a file in universe.ini has no data.
-    BaseData* const base = BaseDataListGet()->GetBaseData(baseID);
+    BaseData const* const base = BaseDataListGet()->GetBaseData(baseID);
     if (base == nullptr)
         return;
 
@@ -646,7 +646,7 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
 
     if (s_NNHelpPendingTarget)
     {
-        CClientGameobj* const found = ClientObjDB_FindObject(s_NNHelpPendingTargetID, ANY_GAMEOBJ_KIND);
+        CClientGameobj const* const found = ClientObjDB_FindObject(s_NNHelpPendingTargetID, ANY_GAMEOBJ_KIND);
         if (found != nullptr)
             ShowObjectInfo(found);
         s_NNHelpPendingTargetID = 0;
@@ -713,7 +713,7 @@ intptr_t CNNHelp::OnControlNotify(WinControlNotify event, CWinControl* sender,
 
 // The visit flags decide how much is shown.
 // Retail: 0x004754a0
-void CNNHelp::ShowObjectInfo(IObjRW* object)
+void CNNHelp::ShowObjectInfo(IObjRW const* object)
 {
     if (object == nullptr)
         return;
@@ -751,7 +751,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
         m_Title->SetText(g_NNTextScratchB);
         g_NNTextScratchB[0] = L'\0';
 
-        IObjRW* const player = GetPlayerObjRW();
+        IObjRW const* const player = GetPlayerObjRW();
         HUDWideText pilot = {nullptr, 0};
         GetShipPilotNameWhole(target, &pilot);
         if (pilot.Text != nullptr && pilot.Text[0] != L'\0')

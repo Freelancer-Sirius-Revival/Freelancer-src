@@ -93,7 +93,7 @@ public:
 
     void SetTradeMode(NNTradeMode mode) { SetProperty(INV_PROP_SET_TRADE_MODE, (uintptr_t)mode, 0); }
     // resultFn is called once with resultArg when the window closes.
-    void OpenWindow(void* resultArg, NNInventoryResultFn resultFn)
+    void OpenWindow(void const* resultArg, NNInventoryResultFn resultFn)
     {
         SetProperty(INV_PROP_OPEN, reinterpret_cast<uintptr_t>(resultArg),
                     reinterpret_cast<uintptr_t>(resultFn));
@@ -102,7 +102,7 @@ public:
     void LocationLeft() { SetProperty(INV_PROP_LOCATION_LEFT, 0, 0); }
 
     virtual void CreateControls();
-    virtual bool IsScanner();
+    virtual bool IsScanner() const;
     virtual bool IsShipDealer() const { return false; }
 
     void ResetFields();
@@ -329,7 +329,7 @@ private:
     int UpdateCargoVolumeChange();
     void DrawCargoBar();
     void ShowCargoBarToolTip();
-    bool ShowItemToolTip(CWinControl* control);
+    bool ShowItemToolTip(CWinControl const* control);
     void SetItemEquipped(EquipDesc* item, bool equipped);
     void ToggleInternalItem(EquipDesc* item, bool state);
     void ClearPartnerShownInfo();
@@ -364,9 +364,9 @@ NNItemFilter NNItemFilterMode(unsigned archID);
 bool NNListHasLauncherFor(EquipDescList const* list, unsigned ammoArchID);
 
 // Opens the inventory with a dealer next to it. Does nothing while a dealer is open.
-void NNInventoryOpenDealer(NNTradeMode tradeMode, NNInventoryResultFn resultFn, void* resultArg,
+void NNInventoryOpenDealer(NNTradeMode tradeMode, NNInventoryResultFn resultFn, void const* resultArg,
                            unsigned shipPackage);
 
 // index counts the ships that the base sells; an invalid one opens the first ship. Does nothing
 // when the base sells none.
-void NNInventoryOpenShipDealer(int index, NNInventoryResultFn resultFn, void* resultArg);
+void NNInventoryOpenShipDealer(int index, NNInventoryResultFn resultFn, void const* resultArg);

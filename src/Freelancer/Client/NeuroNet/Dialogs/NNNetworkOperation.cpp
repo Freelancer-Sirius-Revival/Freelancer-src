@@ -83,7 +83,7 @@ void CNNNetworkOperation::Draw()
 }
 
 // Retail: 0x00472450
-bool CNNNetworkOperation::KeyEvent(unsigned key, unsigned char* modifiers)
+bool CNNNetworkOperation::KeyEvent(unsigned key, unsigned char const* modifiers)
 {
     // Escape closes the notice when the key is released.
     if ((*modifiers & WIN3D_KEY_PRESSED) != 0)

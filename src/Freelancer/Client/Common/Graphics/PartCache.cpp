@@ -101,7 +101,7 @@ void PartCacheEntry::AddVertex(Vector const& source, Transform const& xform)
 
 // The entry stays empty without mesh or wire data, or when the wire does not fit the mesh.
 // Retail: 0x00405fb0
-void PartCacheEntry::BuildFromWire(IVMeshWire* wire, Transform const* xform)
+void PartCacheEntry::BuildFromWire(IVMeshWire const* wire, Transform const* xform)
 {
     unsigned char* headerBytes = static_cast<unsigned char*>(wire->GetMeshData());
     unsigned char* partBytes = static_cast<unsigned char*>(wire->GetWireData());

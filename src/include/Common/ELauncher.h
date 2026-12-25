@@ -157,7 +157,7 @@ public:
     // A change makes the ship calculate its gun statistics again.
     virtual bool Activate(bool on) override;
     bool IsGuided() const;  // retail: is_guided
-    bool SetTarget(CSimple* target, unsigned short subID);
+    bool SetTarget(CSimple const* target, unsigned short subID);
     void GetTarget(CSimple*& outTarget, unsigned short& outSubID) const;
     void SetTargetPoint(Vector const& point);
     bool ComputeTgtLeadPosition(Vector& out) const;

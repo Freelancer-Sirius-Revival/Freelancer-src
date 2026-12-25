@@ -16,7 +16,7 @@ enum EnvironmentType : int
 
 struct IEnvironment
 {
-    virtual EnvironmentType GetEnvironmentType() = 0;
+    virtual EnvironmentType GetEnvironmentType() const = 0;
     // Once, when the engine starts.
     virtual void PreInit() = 0;
     // Once, when the program ends.

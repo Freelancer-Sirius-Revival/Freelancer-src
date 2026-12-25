@@ -63,7 +63,7 @@ namespace AlchemyImpl
         node->Next = *head;
         if (*head != nullptr)
             (*head)->Prev = node;
-        PooledParticle* oldTail = *tail;
+        PooledParticle const* oldTail = *tail;
         *head = node;
         if (oldTail == nullptr)
             *tail = node;
@@ -114,7 +114,7 @@ namespace AlchemyImpl
         return nullptr;
     }
 
-    PooledParticle* ParticleFromUsedLink(AppearancePool* pool, PoolLink* link)
+    PooledParticle* ParticleFromUsedLink(AppearancePool const* pool, PoolLink const* link)
     {
         if (pool == nullptr || link == nullptr || pool->Items == nullptr ||
             pool->FreeNodes == nullptr || pool->Stride < sizeof(PooledParticle))

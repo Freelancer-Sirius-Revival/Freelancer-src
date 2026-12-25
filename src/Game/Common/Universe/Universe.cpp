@@ -229,7 +229,7 @@ namespace
     }
 
     // The first system with an id is kept.
-    void InsertSystem(CSystem& record)
+    void InsertSystem(CSystem const& record)
     {
         if (!IsSetID(record.NicknameID))
         {
@@ -684,7 +684,7 @@ namespace
             IDString archName;
             archName.ID = archetypeID;
             unsigned gateType = Universe::SOLAR_GATE_NONE;
-            Archetype::CSolarArchetype* solarArch = Archetype::GetSolarByName(archName);
+            Archetype::CSolarArchetype const* solarArch = Archetype::GetSolarByName(archName);
             if (solarArch != nullptr)
                 gateType = SolarGateTypeFromObjectType(solarArch->ObjectType);
 
@@ -739,7 +739,7 @@ namespace
                 CZone stack;
                 stack.SystemID = system.NicknameID;
                 stack.ReadZoneValues(reader);
-                Universe::IZone* const inserted = InsertZone(stack);
+                Universe::IZone const* const inserted = InsertZone(stack);
                 if (inserted != nullptr)
                 {
                     entry.Zone = inserted;

@@ -21,11 +21,11 @@ namespace AlchemyImpl
         Genresult DACOM_API BindAlchemy(IAlchemy* alchemy) override;
         Genresult DACOM_API BindUnknown(void* value) override;
         Genresult DACOM_API BindEffectLibrary(IFxEffectLibrary* library) override;
-        Genresult DACOM_API GetAlchemy(void** out) override;
-        Genresult DACOM_API GetUnknown(void** out) override;
-        Genresult DACOM_API GetEffectLibrary(void** out) override;
+        Genresult DACOM_API GetAlchemy(void** out) const override;
+        Genresult DACOM_API GetUnknown(void** out) const override;
+        Genresult DACOM_API GetEffectLibrary(void** out) const override;
         Genresult DACOM_API BindMeshFactory(IFxMeshFactory* factory) override;
-        Genresult DACOM_API GetMeshFactory(void** out) override;
+        Genresult DACOM_API GetMeshFactory(void** out) const override;
     };
 
 } // namespace AlchemyImpl

@@ -580,7 +580,7 @@ void CNNPreferences::FinishPageConfirmation()
         GotoRequestedPage();
 }
 
-void CNNPreferences::ShowControlTip(CWin3D* source)
+void CNNPreferences::ShowControlTip(CWin3D const* source)
 {
     if (m_CurPage == PREF_PAGE_KEY_MAP)
     {
@@ -617,7 +617,7 @@ void CNNPreferences::ShowControlTip(CWin3D* source)
     }
 }
 
-bool CNNPreferences::HandlePageConfirmation(CWin3D* source)
+bool CNNPreferences::HandlePageConfirmation(CWin3D const* source)
 {
     if (source == m_OverwriteButton)
     {
@@ -649,7 +649,7 @@ bool CNNPreferences::HandlePageConfirmation(CWin3D* source)
     return false;
 }
 
-bool CNNPreferences::HandleVideoConfirmation(CWin3D* source)
+bool CNNPreferences::HandleVideoConfirmation(CWin3D const* source)
 {
     if (source == m_OverwriteButton)
     {
@@ -673,7 +673,7 @@ bool CNNPreferences::HandleVideoConfirmation(CWin3D* source)
     return true;
 }
 
-bool CNNPreferences::HandleKeyConfirmation(CWin3D* source)
+bool CNNPreferences::HandleKeyConfirmation(CWin3D const* source)
 {
     if (source == m_OverwriteButton)
     {
@@ -777,7 +777,7 @@ void CNNPreferences::SelectDefaultResolution()
     }
 }
 
-void CNNPreferences::HandleSliderChange(CWin3D* source, int value)
+void CNNPreferences::HandleSliderChange(CWin3D const* source, int value)
 {
     if (m_CurPage == PREF_PAGE_KEY_MAP && source == m_KeyScroll)
         FillKeyRows(value);
@@ -794,7 +794,7 @@ void CNNPreferences::HandleSliderChange(CWin3D* source, int value)
         SetSliderOption(IDS_RESOLUTION, value, ResolutionRow());
 }
 
-void CNNPreferences::HandleKeyMapClick(CWin3D* source)
+void CNNPreferences::HandleKeyMapClick(CWin3D const* source)
 {
     for (int index = 0; index < KEY_GROUP_COUNT; ++index)
     {
@@ -828,7 +828,7 @@ void CNNPreferences::HandleKeyMapClick(CWin3D* source)
     }
 }
 
-void CNNPreferences::HandleOptionClick(CWin3D* source, std::vector<PrefOption> const& options)
+void CNNPreferences::HandleOptionClick(CWin3D const* source, std::vector<PrefOption> const& options)
 {
     if (source == m_CancelButton)
     {
@@ -838,7 +838,7 @@ void CNNPreferences::HandleOptionClick(CWin3D* source, std::vector<PrefOption> c
     else if (source == m_DefaultsButton)
     {
         ApplyDefaults(options, true);
-        PerfOption* const graphics = FindPerfOption("default_graphics");
+        PerfOption const* const graphics = FindPerfOption("default_graphics");
         SetSliderOption(IDS_DETAIL, (int)(graphics->Applied * PERCENT_PER_UNIT), NO_ROW);
         if (m_CurPage == PREF_PAGE_INTERFACE)
             SelectDefaultResolution();
@@ -921,7 +921,7 @@ void CNNPreferences::StopTestSound(CWin3D const* slider)
     }
 }
 
-void CNNPreferences::OnClick(CWin3D* source)
+void CNNPreferences::OnClick(CWin3D const* source)
 {
     // An open question gets the click alone.
     if (m_ConfirmMode)
@@ -1049,7 +1049,7 @@ bool CNNPreferences::MouseEvent(Win3DMouseEvent const* event)
 
 // Only one modifier is used: Shift before Ctrl before Alt. Escape ends the capture.
 // Retail: 0x004adac0
-bool CNNPreferences::KeyEvent(unsigned key, unsigned char* modifiers)
+bool CNNPreferences::KeyEvent(unsigned key, unsigned char const* modifiers)
 {
     char text[0x100];
     sprintf(text, "OnKey = %d\n", key);
@@ -1443,7 +1443,7 @@ void CNNPreferences::LoadKeyList(char const* path)
                 }
                 else
                 {
-                    KeyCmd* const cmd = FindKeyCmdByNickname(nickname);
+                    KeyCmd const* const cmd = FindKeyCmdByNickname(nickname);
                     if (cmd != nullptr)
                         commandID = (int)cmd->NicknameID;
                 }
@@ -1607,7 +1607,7 @@ void CNNPreferences::BeginKeyCapture(int row, bool alt)
 // With seed, default * 0.01 becomes the value of the option. This is a percentage only for sliders;
 // ApplyPercent sets the other options again before their value is used.
 // Retail: 0x004afd80
-void PrefOption::ParseLine(INIReader& reader, bool seed)
+void PrefOption::ParseLine(INIReader const& reader, bool seed)
 {
     unsigned const count = reader.GetNumParameters();
     ID = reader.GetValueInt(0);
@@ -1715,7 +1715,7 @@ void CNNPreferences::TakeSnapshot()
         }
         else if (row.Slider)
         {
-            CUIScroll* const scroll =
+            CUIScroll const* const scroll =
                 row.ID == IDS_RESOLUTION ? m_VideoModeCycle : m_OptionRows[index].Slider;
             m_Snapshot[index] = (float)(int)scroll->GetValue();
         }
@@ -2346,7 +2346,7 @@ void CNNPreferences::ShowDetailPresetRow(OptionRowControls& controls)
     SetPosition3(controls.Slider, -0.11f, 0.0f, 0.0f);
     if (!m_ApplyingPreset)
     {
-        PerfOption* const general = FindPerfOption("general_graphics");
+        PerfOption const* const general = FindPerfOption("general_graphics");
         controls.Slider->SetScrollValue((int)(general->Applied * PERCENT_PER_UNIT));
     }
     controls.Slider->ShowAndActivate();
@@ -2404,7 +2404,7 @@ void CNNPreferences::RefreshRows(int id)
         GetIDsStringWWithRawFallback((unsigned)rowID, text, (int)_countof(text));
         controls.Caption->SetText(text);
 
-        PerfOption* const option = FindPerfOptionByIDs(rowID);
+        PerfOption const* const option = FindPerfOptionByIDs(rowID);
         if (option != nullptr)
         {
             if (row.Slider)

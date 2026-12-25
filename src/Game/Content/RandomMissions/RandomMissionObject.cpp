@@ -252,7 +252,7 @@ int CRandomMissionObject::IncrementPlayerCount()
 }
 
 // Retail: 0x06f4bd20
-int CRandomMissionObject::GetPlayerCount()
+int CRandomMissionObject::GetPlayerCount() const
 {
     return m_PlayerCount;
 }
@@ -345,12 +345,12 @@ void CRandomMissionObject::RefreshObjectives(unsigned int playerID)
 bool CRandomMissionObject::UpdateDockedObjective(CMissionPlayer* player, bool* changed)
 {
     *changed = false;
-    CMissionObjective* front = player->GetObjectives().GetFront();
+    CMissionObjective const* front = player->GetObjectives().GetFront();
     if (player->PlayerState->GetShipObject() == nullptr)
     {
         if (front != nullptr && front->IDs == IDS_OBJECTIVE_LAUNCH_TO_SPACE)
             return *changed;
-        CContentPlayerState* state = FindContentPlayerState(player->GetPlayerID());
+        CContentPlayerState const* state = FindContentPlayerState(player->GetPlayerID());
         if (state == nullptr)
             return false;
         Vector position;
@@ -388,7 +388,7 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
         *changed = false;
         return false;
     }
-    CContentPlayerState* state = FindContentPlayerState(player->GetPlayerID());
+    CContentPlayerState const* state = FindContentPlayerState(player->GetPlayerID());
     if (state == nullptr)
         return false;
     Vector position;
@@ -402,7 +402,7 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
         *changed = false;
         return false;
     }
-    CContentPlayerShip* ship = state->GetShipObject();
+    CContentPlayerShip const* ship = state->GetShipObject();
     if (ship != nullptr && ship->IsInTradeLane())
     {
         if (player->IsTradelanePathChecked())
@@ -410,7 +410,7 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
         player->MarkTradelanePathChecked();
         if (list->IsEmpty())
             return *changed;
-        CMissionObjective* front = list->GetFront();
+        CMissionObjective const* front = list->GetFront();
         if (front->GetType() != NNOBJ_PATH)
             return *changed;
         Vector now;

@@ -42,7 +42,7 @@ public:
     virtual unsigned GetName() const;  // retail: get_name
     virtual bool IsTargetable() const;  // retail: is_targetable
     virtual void Connect(IObjDB* objDB);  // retail: connect
-    virtual void Disconnect(IObjDB* objDB);  // retail: disconnect
+    virtual void Disconnect(IObjDB const* objDB);  // retail: disconnect
     virtual void Open(Archetype::CRootArchetype* arch);  // retail: open
     virtual float GetPhysicalRadiusR(Vector& outCenter) const;  // retail: get_physical_radius_r
     float GetMaxHitPts() const;  // retail: get_max_hit_pts

@@ -135,7 +135,7 @@ IAction* ActionDB::Find(char const* name) const
 int ActionDB::GetActionCount() const
 {
     int count = 0;
-    for (IAction* curr = m_Head; curr != nullptr; curr = curr->Next)
+    for (IAction const* curr = m_Head; curr != nullptr; curr = curr->Next)
     {
         ++count;
     }

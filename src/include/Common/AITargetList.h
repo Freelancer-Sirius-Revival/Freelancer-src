@@ -76,7 +76,7 @@ public:
     std::vector<AITarget>& Build();
 
     // False without a working scanner.
-    bool GetOwnScanList(ScanList const*& outList, unsigned filterMask);
+    bool GetOwnScanList(ScanList const*& outList, unsigned filterMask) const;
 
     // Null for none.
     IObjRW* FindVerifiedObject(unsigned id) const;

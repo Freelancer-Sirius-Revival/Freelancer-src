@@ -18,7 +18,7 @@ namespace
 } // namespace
 
 // Retail: 0x062c29f0
-void ProximityWatcher::Init(SystemManager* sysMgr, IObjRW* target, float nearValue, float farValue,
+void ProximityWatcher::Init(SystemManager const* sysMgr, IObjRW const* target, float nearValue, float farValue,
                             float cruiseRatio)
 {
     NearDistance = nearValue;
@@ -26,7 +26,7 @@ void ProximityWatcher::Init(SystemManager* sysMgr, IObjRW* target, float nearVal
     TargetWatcher.Set(target);
     ZoneFlags = 0;
     PrevZoneFlags = 0;
-    IObjRW* const watched = WatchedObject(TargetWatcher);
+    IObjRW const* const watched = WatchedObject(TargetWatcher);
     if (watched == nullptr)
         return;
     if (cruiseRatio > 0.0)
@@ -35,7 +35,7 @@ void ProximityWatcher::Init(SystemManager* sysMgr, IObjRW* target, float nearVal
     }
     else
     {
-        IObjRW* const self = sysMgr->OwnerObject();
+        IObjRW const* const self = sysMgr->OwnerObject();
         float const ownSpeed = Behavior_GetSpeed(
             self, 1.0f, IObject::THRUST_EQUIP_CRUISE);
         double const watchedSpeed = Behavior_GetSpeed(
@@ -49,7 +49,7 @@ void ProximityWatcher::Init(SystemManager* sysMgr, IObjRW* target, float nearVal
 // Retail: 0x062c2af0
 void ProximityWatcher::RecomputeZoneFlags(SystemManager* sysMgr, Vector const& refPoint)
 {
-    IObjRW* const obj = WatchedObject(TargetWatcher);
+    IObjRW const* const obj = WatchedObject(TargetWatcher);
     if (obj == nullptr)
         return;
 
@@ -69,10 +69,10 @@ void ProximityWatcher::RecomputeZoneFlags(SystemManager* sysMgr, Vector const& r
     if (radialClearance > distance)
         ZoneFlags = PROX_ZONE_OVERLAP;
 
-    IObjRW* const clearanceObj = WatchedObject(TargetWatcher);
+    IObjRW const* const clearanceObj = WatchedObject(TargetWatcher);
     float const interceptClearance = (float)GetInterceptClearanceOfIface(steerElem, clearanceObj);
 
-    IObjRW* const cruiseObj = WatchedObject(TargetWatcher);
+    IObjRW const* const cruiseObj = WatchedObject(TargetWatcher);
     bool cruiseActive = false;
     cruiseObj->IsCruiseActive(cruiseActive);
 
@@ -105,10 +105,10 @@ void ProximityWatcher::RecomputeZoneFlags(SystemManager* sysMgr, Vector const& r
 
 // Between the two limits the speed goes down with the square of the distance that is left.
 // Retail: 0x062c2c70
-double ProximityWatcher::ComputeSpeedCap(IObjRW* ownerContext, SystemManager* sysMgr, int selector,
+double ProximityWatcher::ComputeSpeedCap(IObjRW const* ownerContext, SystemManager* sysMgr, int selector,
                                          float throttle)
 {
-    IObjRW* const obj = WatchedObject(TargetWatcher);
+    IObjRW const* const obj = WatchedObject(TargetWatcher);
     if (obj == nullptr)
         return 0.0f;
 
@@ -152,10 +152,10 @@ double ProximityWatcher::ComputeSpeedCap(IObjRW* ownerContext, SystemManager* sy
 
 // A change from outside to the near zone in one tick reports TETHER_ENTER_FAR.
 // Retail: 0x062c2d90
-void ProximityWatcher::NotifyZoneChange(SystemManager* sysMgr, IBehaviorManager* behaviorMgr,
+void ProximityWatcher::NotifyZoneChange(SystemManager const* sysMgr, IBehaviorManager* behaviorMgr,
                                         Vector const& refPoint)
 {
-    IObjRW* const obj = WatchedObject(TargetWatcher);
+    IObjRW const* const obj = WatchedObject(TargetWatcher);
     if (obj == nullptr)
         return;
 

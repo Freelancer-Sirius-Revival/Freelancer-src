@@ -598,7 +598,7 @@ void CClientImpulseAction::PushNearbyDebris() const
     if (!(m_Radius > IMPULSE_MINIMUM && m_Force > IMPULSE_MINIMUM))
         return;
 
-    CClientGameobj* go = ClientObjDB_GetKindHead(ClientGameobjKind::DEBRIS);
+    CClientGameobj const* go = ClientObjDB_GetKindHead(ClientGameobjKind::DEBRIS);
     while (go != nullptr)
     {
         CObject* const obj = GetEffectObject(go);
@@ -662,7 +662,7 @@ int CClientIgniteFuseAction::Load()
     if (!m_FuseLoaded)
     {
         m_FuseLoaded = true;
-        CClientFuse* target = ClientFuseDB::Find(m_FuseID.ID);
+        CClientFuse const* target = ClientFuseDB::Find(m_FuseID.ID);
         if (target != nullptr)
             target->Load();
     }
@@ -675,7 +675,7 @@ int CClientIgniteFuseAction::UnLoad()
     if (m_FuseLoaded)
     {
         m_FuseLoaded = false;
-        CClientFuse* target = ClientFuseDB::Find(m_FuseID.ID);
+        CClientFuse const* target = ClientFuseDB::Find(m_FuseID.ID);
         if (target != nullptr)
             target->UnLoad();
     }

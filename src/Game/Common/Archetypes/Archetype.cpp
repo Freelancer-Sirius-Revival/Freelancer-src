@@ -826,7 +826,7 @@ namespace Archetype
     int __cdecl GetArchMaxHitPts(unsigned largeID)
     {
         // Only the last lookup logs a miss.
-        CRootArchetype* record = g_ShipDB.Find(largeID);
+        CRootArchetype const* record = g_ShipDB.Find(largeID);
         if (record == nullptr)
             record = g_SolarDB.Find(largeID);
         if (record == nullptr)

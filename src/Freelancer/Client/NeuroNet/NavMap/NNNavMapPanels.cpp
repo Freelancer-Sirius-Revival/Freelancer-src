@@ -165,7 +165,7 @@ Universe::ISystem const* CNNNavMap::BestPathWaypointSystem(int index)
         {
             // The system with an object that docks with the base.
             unsigned const baseID = token->Value;
-            for (Universe::ISystem* system = Universe::GetFirstSystem(); system != nullptr;
+            for (Universe::ISystem const* system = Universe::GetFirstSystem(); system != nullptr;
                  system = Universe::GetNextSystem())
             {
                 Vector position;
@@ -196,7 +196,7 @@ bool CNNNavMap::CanAbortMission()
 // Retail: 0x0049a580
 void CNNNavMap::RefreshMissionInfo()
 {
-    BestPath* const path = g_BestPaths.empty() ? nullptr : &g_BestPaths.begin()->second;
+    BestPath const* const path = g_BestPaths.empty() ? nullptr : &g_BestPaths.begin()->second;
     if (path == nullptr)
     {
         m_AbortMissionButton->Hide();
@@ -295,7 +295,7 @@ void CNNNavMap::RefreshObjectives()
     int stopNumber = 1;
     for (int index = 0; index < total; ++index)
     {
-        BestPathWaypoint* const waypoint = BestPathGetWaypoint(index);
+        BestPathWaypoint const* const waypoint = BestPathGetWaypoint(index);
         if (waypoint == nullptr)
             continue;
         unsigned const kind = waypoint->ObjectiveState & OBJECTIVE_STATE_MASK;

@@ -42,8 +42,8 @@ namespace
         for (CClientGameobj* go = ClientObjDB_GetKindHead(ClientGameobjKind::SOLAR); go != nullptr;
              go = go->GetListNext())
         {
-            CObject* const obj = go->GetObject();
-            CEqObj* const solar = ObjectCast<CEqObj>(obj, CObject::CLASS_SOLAR);
+            CObject const* const obj = go->GetObject();
+            CEqObj const* const solar = ObjectCast<CEqObj>(obj, CObject::CLASS_SOLAR);
             if (solar->GetBase() == s_BestPathBaseID)
             {
                 s_BestPathBaseWatcher.Set(static_cast<CWatchable const*>(static_cast<IObjRW*>(go)));
@@ -61,7 +61,7 @@ namespace
             s_BestPathBaseSystem = 0;
             s_BestPathBaseWatcher.Set(nullptr);
             s_BestPathBaseSearched = false;
-            Universe::IBase* const base = Universe::GetBase(baseID);
+            Universe::IBase const* const base = Universe::GetBase(baseID);
             if (base != nullptr)
             {
                 s_BestPathBaseSystem = base->SystemID;
@@ -158,7 +158,7 @@ bool BestPathHasText()
 // Retail: 0x004c5530
 unsigned BestPathWaypointHash(int index)
 {
-    BestPathWaypoint* const waypoint = BestPathGetWaypoint(index);
+    BestPathWaypoint const* const waypoint = BestPathGetWaypoint(index);
     if (waypoint == nullptr)
         return 0;
     unsigned hash = waypoint->Marker.GetMadLibID();
@@ -187,7 +187,7 @@ bool BestPathWaypoint::ResolvePosition(Vector* outPos, unsigned* outSystem) cons
     FmtStr::Val const* const objectToken = FindObjectToken(this);
     if (objectToken != nullptr)
     {
-        IObjRW* const object = ResolveObjectToken(objectToken);
+        IObjRW const* const object = ResolveObjectToken(objectToken);
         if (object != nullptr)
         {
             *outSystem = GetPlayerStarSystemID();

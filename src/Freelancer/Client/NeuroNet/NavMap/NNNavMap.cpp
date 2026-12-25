@@ -1201,7 +1201,7 @@ void CNNNavMap::BuildUniverseItems()
     m_MapExtentX = settings.UniverseExtent;
     m_MapExtentZ = settings.UniverseExtent;
 
-    for (Universe::ISystem* system = Universe::GetFirstSystem(); system != nullptr;
+    for (Universe::ISystem const* system = Universe::GetFirstSystem(); system != nullptr;
          system = Universe::GetNextSystem())
     {
         int const random = rand() * settings.StarSizeRange / (RAND_MAX + 1) + settings.StarSizeMin;
@@ -1308,7 +1308,7 @@ void NavMapRequestFocus(unsigned id, bool zoneFlag)
 {
     if (zoneFlag)
     {
-        for (Universe::ISystem* system = Universe::GetFirstSystem(); system != nullptr;
+        for (Universe::ISystem const* system = Universe::GetFirstSystem(); system != nullptr;
              system = Universe::GetNextSystem())
         {
             std::list<Universe::SystemZone> const* const zones = system->GetZones();
@@ -1324,7 +1324,7 @@ void NavMapRequestFocus(unsigned id, bool zoneFlag)
         return;
     }
 
-    for (Universe::ISystem* system = Universe::GetFirstSystem(); system != nullptr;
+    for (Universe::ISystem const* system = Universe::GetFirstSystem(); system != nullptr;
          system = Universe::GetNextSystem())
     {
         if (system->GetID() == id)

@@ -473,7 +473,7 @@ unsigned int CContentBase::FindDockObject(Vector* outPosition) const
 
     // A base outside every system has no dock object.
     unsigned int systemID;
-    CSystemInfo* system = nullptr;
+    CSystemInfo const* system = nullptr;
     if (pub::GetSystem(systemID, BaseID) == 0)
         system = FindSystemInfo(systemID);
     if (system == nullptr)
@@ -558,7 +558,7 @@ namespace
 // Retail: 0x06eaa3e0
 void CContentBase::OnPlayerEnter(unsigned int playerID)
 {
-    for (BaseRoom& room : Rooms)
+    for (BaseRoom const& room : Rooms)
     {
         for (RefHandle<CBaseFixture> const& fixture : room.Fixtures)
         {

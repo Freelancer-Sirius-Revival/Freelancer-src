@@ -181,7 +181,7 @@ void MgsdbDatabase::Destroy()
 }
 
 // Retail: 0x06d27ff0
-MgsdbRecordSet* MgsdbDatabase::GetRecords()
+MgsdbRecordSet* MgsdbDatabase::GetRecords() const
 {
     return m_Records;
 }

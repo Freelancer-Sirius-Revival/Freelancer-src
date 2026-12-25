@@ -80,7 +80,7 @@ namespace
 
     DecompExtended::Registration s_SectorKeysRegistration(SECTOR_KEYS);
 
-    void AppendSectorCell(wchar_t** cursor, wchar_t* end, unsigned zoneID)
+    void AppendSectorCell(wchar_t** cursor, wchar_t const* end, unsigned zoneID)
     {
         unsigned const digitIDs = (zoneID & GRID_CELL_AXIS_MASK) + IDS_ZERO;
         unsigned const letterIDs =
@@ -90,7 +90,7 @@ namespace
     }
 
     // A variant below 0 stands for the plain name.
-    void AppendZoneName(wchar_t** cursor, wchar_t* end, unsigned zoneID, int variant)
+    void AppendZoneName(wchar_t** cursor, wchar_t const* end, unsigned zoneID, int variant)
     {
         Universe::IZone const* zone = Universe::GetZone(zoneID);
         if (zone != nullptr)
@@ -206,7 +206,7 @@ int MiscUtilLoadMaterialLibrary(char const* file)
 }
 
 // Retail: 0x0041d5b0
-void MiscUtilAppendIDs(wchar_t** cursor, wchar_t* end, unsigned ids)
+void MiscUtilAppendIDs(wchar_t** cursor, wchar_t const* end, unsigned ids)
 {
     int const copied = (int)(
         GetIDsStringWWithRawFallback(ids, *cursor, (int)(end - *cursor)));

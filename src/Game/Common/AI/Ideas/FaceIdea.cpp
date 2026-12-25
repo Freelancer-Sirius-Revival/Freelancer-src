@@ -164,7 +164,7 @@ void CFaceIdea::ApplyTurnThrottleLimit(Vector& steerVector, Matrix const& thrott
     SystemManager* const sys = m_SysMgr;
 
     IObjInspect const* const boundObject = m_Object;
-    IObjRW* const leadTarget = WatchedObject(m_Watcher);
+    IObjRW const* const leadTarget = WatchedObject(m_Watcher);
 
     Vector limitedSteer{ 0.0f, 0.0f, 0.0f };
     if (leadTarget != nullptr && GetIfaceSpeed(leadTarget) > LEAD_MIN_TARGET_SPEED)
@@ -227,7 +227,7 @@ int CFaceIdea::Update(float /*deltaTime*/)
 
     SystemManager* const sys = m_SysMgr;
     IBehaviorManager* const manager = m_BehaviorMgr;
-    PathfindManager* const pathfind = manager->GetPathfind();
+    PathfindManager const* const pathfind = manager->GetPathfind();
 
     Matrix workingFrame;
     Vector steerVector{ 0.0f, 0.0f, 0.0f };

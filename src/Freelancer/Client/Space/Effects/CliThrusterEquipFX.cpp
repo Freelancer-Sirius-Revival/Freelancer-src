@@ -68,7 +68,7 @@ void CCliThrusterEquipFX::Notify(Event code, void* param)
     case NOT_ENOUGH_POWER:
     {
         // An object that is not a CSimple counts as the player's.
-        CObject* const obj = m_Host->GetObject();
+        CObject const* const obj = m_Host->GetObject();
         unsigned const owner =
             (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SIMPLE))
                 ? static_cast<CSimple const*>(obj)->GetOwnerPlayer()

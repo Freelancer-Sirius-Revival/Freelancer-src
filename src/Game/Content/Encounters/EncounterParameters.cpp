@@ -523,7 +523,7 @@ bool EncounterParameters::BuildFormationFactions(EncounterFormation* formation)
     std::vector<unsigned int> npcArchs;
     std::vector<unsigned int> allowed;
     bool haveClassLine = false;
-    for (EncounterShip& ship : formation->Ships)
+    for (EncounterShip const& ship : formation->Ships)
     {
         if (ship.NpcArch.ID != 0)
         {
@@ -715,7 +715,7 @@ int EncounterParameters::CreateFormationShips(SpawnRequest const* request,
     return (int)blocks.size();
 }
 
-bool EncounterParameters::IsFactionWelcome(CContentPlayerShip* playerShip, unsigned int faction)
+bool EncounterParameters::IsFactionWelcome(CContentPlayerShip const* playerShip, unsigned int faction) const
 {
     float standing;
     pub::Reputation::GetReputation(playerShip->ReputationHandle->GetReputation(), faction, standing);
@@ -835,11 +835,11 @@ bool EncounterParameters::CheckDensityRestrictions(SpaceObjPlacement const* plac
 // No ships are left in blocks when the formation cannot be placed.
 // Retail: 0x06ef4eb0
 void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan* plan,
-                                          EncounterFormation* formation,
+                                          EncounterFormation const* formation,
                                           std::list<ContentNpcShipParams>* blocks)
 {
     CSystemInfo* system = FindSystemInfo(m_SystemID);
-    SystemZone* zone = system->FindZone(m_ZoneID);
+    SystemZone const* zone = system->FindZone(m_ZoneID);
     BuildFormationBlocks(formation, blocks, zone, request->ControllerID);
     // The first ship leads the formation and has the guide. When the first ship line gives no
     // ship, nothing is spawned.
@@ -880,7 +880,7 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
 
     NameFormationBlocks(blocks, formation);
     SetLeaderGuideTargets(system, plan, &blocks->front());
-    ContentNpcShipParams& leader = blocks->front();
+    ContentNpcShipParams const& leader = blocks->front();
     // BuildFormationBlocks gives the leader a CGuideDesc.
     CGuideDesc* desc = static_cast<CGuideDesc*>(leader.GuideDesc.Get());
     if (desc != nullptr)
@@ -925,7 +925,7 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
         PlaceFormationBlocks(blocks, layout, placement);
     }
 
-    for (ContentNpcShipParams& block : *blocks)
+    for (ContentNpcShipParams const& block : *blocks)
         SpacePopClampBlockAttitudes(request->PlayerShip, &block);
 }
 
@@ -933,7 +933,7 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
 // Retail: 0x06ef4780
 void EncounterParameters::BuildFormationBlocks(EncounterFormation const* formation,
                                                std::list<ContentNpcShipParams>* blocks,
-                                               SystemZone* zone, unsigned int controllerID)
+                                               SystemZone const* zone, unsigned int controllerID)
 {
     int lineIndex = 0;
     for (std::vector<EncounterShip>::const_iterator line = formation->Ships.begin();
@@ -943,7 +943,7 @@ void EncounterParameters::BuildFormationBlocks(EncounterFormation const* formati
         params.ControllerID = controllerID;
         CGuideDesc* desc = new CGuideDesc();
         params.GuideDesc.Adopt(desc);
-        NpcShipArch* arch = line->Arch;
+        NpcShipArch const* arch = line->Arch;
         params.Level = arch->Level;
         if (lineIndex == 0)
         {

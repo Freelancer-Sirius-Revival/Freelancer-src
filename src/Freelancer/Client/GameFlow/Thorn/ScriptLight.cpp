@@ -155,7 +155,7 @@ void GFLightsSelectNearest(GFLightWrapper* const* list, int count, float const* 
 
     for (int index = 0; index < count; ++index)
     {
-        GFLightWrapper* wrapper = list[index];
+        GFLightWrapper const* wrapper = list[index];
         if (wrapper == nullptr)
             continue;
         CEngineLight* light = wrapper->Light;
@@ -165,7 +165,7 @@ void GFLightsSelectNearest(GFLightWrapper* const* list, int count, float const* 
             continue;
 
         Vector dir;
-        Vector* dirOut = light->ComputeDirection(&dir, nullptr, nullptr);
+        Vector const* dirOut = light->ComputeDirection(&dir, nullptr, nullptr);
         float score = 0.0f;
         if (!GFLightScore(&light->GetD3d(), &light->GetPosition(), dirOut, pos3, radius, &score))
             continue;
@@ -207,7 +207,7 @@ void GFLightsApplyNearest(GFLightWrapper* const* list, int count, InstanceIndex 
 
 namespace
 {
-    CEngineLight* EngineLightOf(GFLightWrapper* wrapper)
+    CEngineLight* EngineLightOf(GFLightWrapper const* wrapper)
     {
         return wrapper->Light;
     }
@@ -259,7 +259,7 @@ Genresult DACOM_API CThornLight::SetTransform(const Transform* transform12)
 // Retail: 0x004532d0
 Genresult DACOM_API CThornLight::GetTransform(Transform* outTransform12)
 {
-    CEngineLight* const light = EngineLightOf(m_Wrapper);
+    CEngineLight const* const light = EngineLightOf(m_Wrapper);
     if (light != nullptr)
     {
         outTransform12->translation = light->GetPosition();
@@ -288,7 +288,7 @@ Genresult DACOM_API CThornLight::SetOrientation(const Matrix* orient9)
 // Retail: 0x00453280
 Genresult DACOM_API CThornLight::GetPosition(Vector* outPosition)
 {
-    CEngineLight* const light = EngineLightOf(m_Wrapper);
+    CEngineLight const* const light = EngineLightOf(m_Wrapper);
     if (light != nullptr)
     {
         *outPosition = light->GetPosition();
@@ -321,7 +321,7 @@ Genresult DACOM_API CThornLight::SetLight(D3DLight8 const* d3DLight8)
 }
 
 // Retail: 0x00453330
-Genresult DACOM_API CThornLight::SetDirection(Vector* dir)
+Genresult DACOM_API CThornLight::SetDirection(Vector const* dir)
 {
     m_Direction = *dir;
     PushLightOrientation();
@@ -340,7 +340,7 @@ Genresult DACOM_API CThornLight::GetOn(int* outOn)
 // Retail: 0x00453450
 Genresult DACOM_API CThornLight::GetLight(D3DLight8* outD3DLight8)
 {
-    CEngineLight* const light = EngineLightOf(m_Wrapper);
+    CEngineLight const* const light = EngineLightOf(m_Wrapper);
     if (light != nullptr)
         *outD3DLight8 = light->GetD3d();
     return GR_OK;
@@ -363,7 +363,7 @@ void CThornLight::Stop()
 }
 
 // Retail: 0x00450870
-InstanceIndex CThornLight::GetEngineInstance()
+InstanceIndex CThornLight::GetEngineInstance() const
 {
     return INVALID_INSTANCE_INDEX;
 }
@@ -396,7 +396,7 @@ Genresult DACOM_API CThornLightReference::SetLight(D3DLight8 const* d3DLight8)
 }
 
 // Retail: 0x004535c0
-Genresult DACOM_API CThornLightReference::SetDirection(Vector* dir)
+Genresult DACOM_API CThornLightReference::SetDirection(Vector const* dir)
 {
     if (GetTarget() == nullptr)
         return THORN_REFERENCE_MISSING;

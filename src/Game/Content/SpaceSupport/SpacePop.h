@@ -93,7 +93,7 @@ void __cdecl SpacePopClearExclusionSpheres();
 // Raises the attitudes between a new ship and the ships of the other side, SpacePop or not, to
 // just above hostile. When g_SpacePopAttackClamp is off, only for a player with
 // PLAYER_FLAG_MISSION_AREA.
-void __cdecl SpacePopClampBlockAttitudes(CContentPlayerShip* playerShip,
+void __cdecl SpacePopClampBlockAttitudes(CContentPlayerShip const* playerShip,
                                          ContentNpcShipParams const* params);
 // outAtShip: the zones at the position that have a patrol path, and the smallest zone without
 // one at a random place of the list. outNear and outAhead: the population_additive zones near

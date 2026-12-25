@@ -150,7 +150,7 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, Vector const& halfE
     bodyTemplate.FlagsHi = parms.PhysicalUnmoveable;
 
     // The system must exist, see PhySys_FindSystem.
-    CPhysicalSystem& system = PhySys_FindSystem(parms.SystemID);
+    CPhysicalSystem const& system = PhySys_FindSystem(parms.SystemID);
 
     CPhantom* const newPhantom = new CPhantom();
     newPhantom->SystemID = parms.SystemID;
@@ -241,7 +241,7 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, PhyArch::Part const
     bodyTemplate.FlagsHi = parms.PhysicalUnmoveable;
 
     // The system must exist, see PhySys_FindSystem.
-    CPhysicalSystem& system = PhySys_FindSystem(parms.SystemID);
+    CPhysicalSystem const& system = PhySys_FindSystem(parms.SystemID);
 
     newPhantom->SurfaceManager = new IVP_SurfaceManager_Polygon(part.Surface);
 
@@ -318,7 +318,7 @@ int __cdecl PhySys::DetachPhantom(void* handle)
 {
     if (handle == nullptr)
         return 1;
-    CPhantom* const detachedPhantom = static_cast<CPhantom*>(handle);
+    CPhantom const* const detachedPhantom = static_cast<CPhantom*>(handle);
 
     IVP_RealObjectConstructionTemplate bodyTemplate;
     bodyTemplate.set_short_name(detachedPhantom->Owner->BodyPtr->name);
@@ -342,7 +342,7 @@ bool __cdecl PhySys::GetCollisionStatePhantom(void* const handle)
 {
     if (handle == nullptr)
         return false;
-    IVP_Real_Object* const body = static_cast<CPhantom*>(handle)->Body;
+    IVP_Real_Object const* const body = static_cast<CPhantom*>(handle)->Body;
     if (body == nullptr)
         return false;
     return (body->flags & IVP_Real_Object::COLLISION_DETECTION_MASK) != 0;
@@ -593,7 +593,7 @@ namespace
         case PHY_SYS_SYNAPSE_BALL:
         {
             // The point on the ball that faces the query point.
-            IVP_Core* const core = object->core;
+            IVP_Core const* const core = object->core;
             Vector center;
             center.x = core->MWorldFCore.vv.k[0];
             center.y = core->MWorldFCore.vv.k[1];
@@ -630,7 +630,7 @@ bool __cdecl PhySys::GetClosestPhantomIntruderPos(void* handle, unsigned typeMas
     // Without a result outObject and outPos stay as they are.
     if (handle == nullptr)
         return false;
-    IVP_Real_Object* const body = static_cast<CPhantom*>(handle)->Body;
+    IVP_Real_Object const* const body = static_cast<CPhantom*>(handle)->Body;
     if (body->object_type != IVP_BALL)
         return false;
 
@@ -641,11 +641,12 @@ bool __cdecl PhySys::GetClosestPhantomIntruderPos(void* handle, unsigned typeMas
     queryPos.y = queryPoint.y;
     queryPos.z = queryPoint.z;
 
-    IVP_Controller_Phantom* const controller = body->controller_phantom;
+    IVP_Controller_Phantom const* const controller = body->controller_phantom;
     float bestDistSq = FLT_MAX;
     for (int slot = controller->mindist_set.SizeMm; slot >= 0; --slot)
     {
-        IVP_Mindist_Base* const mindist = static_cast<IVP_Mindist_Base*>(controller->mindist_set.Elems[slot].Elem);
+        IVP_Mindist_Base const* const mindist =
+            static_cast<IVP_Mindist_Base*>(controller->mindist_set.Elems[slot].Elem);
         if (mindist == nullptr)
             continue;
 
@@ -653,7 +654,7 @@ bool __cdecl PhySys::GetClosestPhantomIntruderPos(void* handle, unsigned typeMas
         if (synapse->l_obj == body)
             synapse = &mindist->synapse[1];
 
-        IVP_Real_Object* const intruder = synapse->l_obj;
+        IVP_Real_Object const* const intruder = synapse->l_obj;
         if (intruder->controller_phantom != nullptr)
             continue;
 

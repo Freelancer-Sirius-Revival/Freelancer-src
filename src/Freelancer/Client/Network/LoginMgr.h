@@ -122,13 +122,13 @@ public:
 
     // The list server's reply GUN_TYPE_PAGE_RES into m_Servers / m_PendingDirectServers, the next page
     // requested through the browser. Reached through the CGunWrapper m_Gun (CreateGun).
-    virtual long __stdcall Read(Gun2::GUNQueueMessage* message) override;
+    virtual long __stdcall Read(Gun2::GUNQueueMessage const* message) override;
 
     // One DirectPlay enum-hosts reply. Builds a ServerInfo from the session desc, the sender's
     // "hostname" / "port" components and the reply data "AllowPvp:AllowNewPlayers:Version:ID:
     // ServerSig:" followed by a wide Description; refreshes the m_Servers entry with the same
     // ServerSig and ID, or appends a new one.
-    void OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* response) override;
+    void OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE const* response) override;
 
     ServerWaitResult Connect(bool disconnectFirst);
     void OnConnectResponse(unsigned int clientID);  // called by IClientImpl::OnConnect
@@ -164,7 +164,7 @@ public:
     // ntohl(inet_addr(host)) and one port atoi(port) is appended to m_DirectServers; true
     // otherwise.
     bool AddDirectServer(char const* hostPort);
-    IGunConnection::ConnectStatus GetGunStatus();
+    IGunConnection::ConnectStatus GetGunStatus() const;
     void DestroyGun();
     ServerInfo* FindServer(unsigned int id);
     // False unless server.AddressValid and server.SessionValid are set; otherwise
@@ -221,7 +221,7 @@ public:
     void OnCharacterSelectResponse(ServerCharSelectVerifiedInfo const& response);
     void SetListServerHost(char const* host);
     void SetListServerPort(unsigned int port);
-    void SetAppGUID(GUID& guid);
+    void SetAppGUID(GUID const& guid);
     void LoadConfig(char const* iniPath);
 
     // m_CurrentServer itself (GetCurrentServer hands out a copy).
@@ -304,4 +304,4 @@ extern bool g_InternetServerList;  // set at the start
 constexpr float SERVER_WAIT_DIALOG_SECONDS = 5.0f;
 constexpr float SERVER_WAIT_LIMIT_SECONDS = 60.0f;
 
-ServerWaitResult WaitForServerResponse(bool* response, float mpTimeout, float spTimeout);
+ServerWaitResult WaitForServerResponse(bool const* response, float mpTimeout, float spTimeout);

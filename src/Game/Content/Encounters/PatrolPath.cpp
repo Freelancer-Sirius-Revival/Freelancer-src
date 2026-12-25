@@ -90,7 +90,7 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
     MissionEligible = (*first)->MissionEligible;
 
     int indexCount = 0;
-    for (ZonePathLabel* it = *first; it != *last; ++it)
+    for (ZonePathLabel const* it = *first; it != *last; ++it)
         indexCount += (int)it->Indices.size();
 
     // The labels ordered by their path index. A label with several indices is used for each of

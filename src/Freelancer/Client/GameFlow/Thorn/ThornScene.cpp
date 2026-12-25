@@ -260,7 +260,7 @@ Genresult DACOM_API CThornScene::GetReverb(unsigned int* outEnvironment, float* 
 }
 
 // Retail: 0x00450870
-InstanceIndex CThornScene::GetEngineInstance()
+InstanceIndex CThornScene::GetEngineInstance() const
 {
     return INVALID_INSTANCE_INDEX;
 }

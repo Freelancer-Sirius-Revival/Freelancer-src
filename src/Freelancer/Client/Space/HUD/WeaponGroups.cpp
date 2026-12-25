@@ -87,7 +87,7 @@ CObject* WeaponGroups::GetShipObject() const
 }
 
 // Retail: 0x004f5520
-void WeaponGroups::SetShip(IObjRW* newShip)
+void WeaponGroups::SetShip(IObjRW const* newShip)
 {
     m_Ship.Set(newShip);
 }
@@ -241,8 +241,8 @@ void WeaponGroups::Activate(int id)
         {
             SpaceSendActivateItem(equip->GetID(), ACTIVATE_SUB_OP_TOGGLE);
 
-            CObject* const watched = GetShipObject();
-            CShip* const shipObject = ObjectCast<CShip>(watched, CObject::CLASS_SHIP);
+            CObject const* const watched = GetShipObject();
+            CShip const* const shipObject = ObjectCast<CShip>(watched, CObject::CLASS_SHIP);
             if (equip->IsActive() && CEGun::Cast(equip) != nullptr && m_Ship.Target() != nullptr)
             {
                 IObjRW* const rw = WatchedObject(m_Ship);

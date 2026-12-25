@@ -127,7 +127,7 @@ GunHashTable<ValueType, KeyType>::~GunHashTable()
 {
     for (unsigned short index = 0; index < m_BucketCount; ++index)
     {
-        Node* const head = &m_Buckets[index];
+        Node const* const head = &m_Buckets[index];
         Node* node = head->Next;
         while (node != head)
         {
@@ -147,7 +147,7 @@ bool GunHashTable<ValueType, KeyType>::ForEach(VisitFn visit, void* context)
     ++m_IterationDepth;
     for (unsigned short index = 0; index < m_BucketCount; ++index)
     {
-        Node* const head = &m_Buckets[index];
+        Node const* const head = &m_Buckets[index];
         for (Node* node = head->Next; node != head; node = node->Next)
         {
             if ((node->Bucket & REMOVED_BIT) != 0)
@@ -168,7 +168,7 @@ void GunHashTable<ValueType, KeyType>::RemoveAll(DisposeFn dispose, void* contex
 {
     for (unsigned short index = 0; index < m_BucketCount; ++index)
     {
-        Node* const head = &m_Buckets[index];
+        Node const* const head = &m_Buckets[index];
         Node* node = head->Next;
         while (node != head)
         {
@@ -197,7 +197,7 @@ void GunHashTable<ValueType, KeyType>::MarkRemoved(Node* node, DisposeFn dispose
 template <class ValueType, class KeyType>
 ValueType* GunHashTable<ValueType, KeyType>::Remove(KeyType key)
 {
-    Node* const head = &m_Buckets[m_Hash(key) & m_Mask];
+    Node const* const head = &m_Buckets[m_Hash(key) & m_Mask];
     Node* node = head->Next;
     if (node == head)
         return nullptr;

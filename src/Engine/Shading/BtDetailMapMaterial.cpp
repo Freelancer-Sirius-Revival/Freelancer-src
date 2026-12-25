@@ -37,7 +37,7 @@ CBtDetailMapMaterial::CBtDetailMapMaterial()
 }
 
 // Retail: 0x06eb52b0
-Genresult DACOM_API CBtDetailMapMaterial::ApplyVerify(void* /*context*/, float /*extra*/)
+Genresult DACOM_API CBtDetailMapMaterial::ApplyVerify(void const* /*context*/, float /*extra*/)
 {
     m_SecondaryTextureEnabled = GetMaterialGlobalRecordValue(MATERIAL_RECORD_DETAIL_TEXTURES) >= 1;
     Setup();
@@ -63,7 +63,7 @@ Genresult DACOM_API CBtDetailMapMaterial::ApplyVerify(void* /*context*/, float /
 }
 
 // Retail: 0x06eb5100
-Genresult DACOM_API CBtDetailMapMaterial::Bind(MaterialSubmitContext* context)
+Genresult DACOM_API CBtDetailMapMaterial::Bind(MaterialSubmitContext const* context)
 {
     BindMaterialAndContext(m_Pipeline, &m_Material, context);
     PipelineApplyRsTable(m_Pipeline, RS_LIT_OPAQUE);
@@ -81,7 +81,7 @@ Genresult DACOM_API CBtDetailMapMaterial::Bind(MaterialSubmitContext* context)
 }
 
 // Retail: 0x06eb50a0
-Genresult DACOM_API CBtDetailMapMaterial::Teardown(MaterialSubmitContext* context)
+Genresult DACOM_API CBtDetailMapMaterial::Teardown(MaterialSubmitContext const* context)
 {
     PipelineApplyTssTable(m_Pipeline, 1, TSS_DISABLE);
     return CMaterial::Teardown(context);
@@ -97,7 +97,7 @@ Genresult DACOM_API CBtDetailMapMaterial::GetRenderFlags(unsigned long* out)
 const char* __thiscall CBtDetailMapMaterial::ClassName() { return "BtDetailMapMaterial"; }
 
 // Retail: 0x06eb4990
-unsigned long __thiscall CBtDetailMapMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
+unsigned long __thiscall CBtDetailMapMaterial::GetParameterTable(const ShadingPropertyRecord** outBase) const
 {
     return ReturnParameterTable(BT_DETAIL_PARAMETERS, outBase);
 }

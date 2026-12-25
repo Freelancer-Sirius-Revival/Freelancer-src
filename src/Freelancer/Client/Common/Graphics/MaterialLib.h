@@ -39,7 +39,7 @@ namespace Archetype
                                  CliMaterialEntry** out, int maximum);
 
     // Find the textures of the materials again. -1 for a null entry, otherwise 0.
-    int ForceRealizeMaterialEntry(CliMaterialEntry* entry);
+    int ForceRealizeMaterialEntry(CliMaterialEntry const* entry);
 
     // Release a reference and set the slot to null; the last reference unloads the file.
     int ReleaseMaterialEntrySlot(CliMaterialEntry** slot);

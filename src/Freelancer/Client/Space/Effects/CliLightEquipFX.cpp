@@ -54,7 +54,7 @@ namespace
 
     // Whether host is the player's ship, checked by id (CB-175): while the ship is created,
     // which is when its lights are activated, GetPlayerObjRW does not answer it yet.
-    bool IsPlayerShipHost(IObjRW* host)
+    bool IsPlayerShipHost(IObjRW const* host)
     {
         unsigned const hostID = host->GetID();
         return hostID != 0 && hostID == GetPlayerCharacterID();
@@ -106,7 +106,7 @@ bool CCliEquipLight::Init(Archetype::ICliObj* companion)
     m_BlinkPhase = (float)rand() * RAND_UNIT;
 
     // Without the shape there is no flare.
-    TexShape* const shine = g_EffectShapeDB.Find("shine");
+    TexShape const* const shine = g_EffectShapeDB.Find("shine");
     m_HasShine = shine != nullptr;
     if (m_HasShine)
         DALib::g_TextureLib->GetTextureFrame(shine->Texture, 0, &m_TexFrame);
@@ -206,7 +206,7 @@ float CCliEquipLight::GetWorldPos(Vector* out)
 }
 
 // Retail: 0x004fd990
-bool CCliEquipLight::IsAlive()
+bool CCliEquipLight::IsAlive() const
 {
     return (EffectFlags & EFFECT_FLAG_LIVE) != 0;
 }

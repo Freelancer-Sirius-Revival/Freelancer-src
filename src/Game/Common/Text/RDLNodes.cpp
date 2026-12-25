@@ -138,13 +138,13 @@ void CTRANode::SetAttributes(const TextRenderAttributes& attrs, unsigned int mas
 }
 
 // Retail: 0x0632e7a0
-const TextRenderAttributes& CTRANode::GetAttributes() { return m_Attrs; }
+const TextRenderAttributes& CTRANode::GetAttributes() const { return m_Attrs; }
 // Retail: 0x0629fb90
-unsigned int CTRANode::GetMask() { return m_Mask; }
+unsigned int CTRANode::GetMask() const { return m_Mask; }
 // Retail: 0x06332f40
 void CTRANode::SetMask(unsigned int mask) { m_Mask = mask; }
 // Retail: 0x06263a70
-unsigned int CTRANode::GetDefaultMask() { return m_DefaultMask; }
+unsigned int CTRANode::GetDefaultMask() const { return m_DefaultMask; }
 // Retail: 0x06332f50
 void CTRANode::SetDefaultMask(unsigned int mask) { m_DefaultMask = mask; }
 
@@ -420,7 +420,7 @@ CAttribStackNode::CAttribStackNode() : CRDLNode() { m_Operation = OP_NONE; }
 CAttribStackNode::CAttribStackNode(Op op) : CRDLNode() { m_Operation = op; }
 
 // Retail: 0x062d1ad0
-CAttribStackNode::Op CAttribStackNode::GetOperation()
+CAttribStackNode::Op CAttribStackNode::GetOperation() const
 {
     return m_Operation;
 }
@@ -472,7 +472,7 @@ void CImageNode::Execute(CTextRenderContext& ctx, bool draw)
 }
 
 // Retail: 0x062d1ad0
-CTextRenderContext::CTextImage const* CImageNode::GetImage() { return m_Img; }
+CTextRenderContext::CTextImage const* CImageNode::GetImage() const { return m_Img; }
 // Retail: 0x06309b30
 void CImageNode::SetImage(CTextRenderContext::CTextImage const* img) { m_Img = img; }
 
@@ -515,13 +515,13 @@ void CPositionNode::SetPos(float h, float v)
 }
 
 // Retail: 0x06329740
-bool CPositionNode::IsRelH() { return m_RelH; }
+bool CPositionNode::IsRelH() const { return m_RelH; }
 // Retail: 0x06329750
-bool CPositionNode::IsRelV() { return m_RelV; }
+bool CPositionNode::IsRelV() const { return m_RelV; }
 // Retail: 0x06261db0
-float CPositionNode::GetPosH() { return m_PosH; }
+float CPositionNode::GetPosH() const { return m_PosH; }
 // Retail: 0x06261da0
-float CPositionNode::GetPosV() { return m_PosV; }
+float CPositionNode::GetPosV() const { return m_PosV; }
 // Retail: 0x06332f40
 void CPositionNode::SetPosH(float h) { m_PosH = h; }
 // Retail: 0x0631d940
@@ -594,7 +594,7 @@ CJustifyNode::CJustifyNode(TextJustify mode) : CRDLNode()
     m_JustifyMode = mode;
 }
 // Retail: 0x062d1ad0
-TextJustify CJustifyNode::GetJustify()
+TextJustify CJustifyNode::GetJustify() const
 {
     return m_JustifyMode;
 }
@@ -637,7 +637,7 @@ void CClipNode::SetRect(tagRECT const& rect)
 }
 
 // Retail: 0x0632e7a0
-const tagRECT& CClipNode::GetRect()
+const tagRECT& CClipNode::GetRect() const
 {
     return m_ClipRect;
 }
@@ -660,7 +660,7 @@ CStyleNode::CStyleNode(unsigned short id) : CRDLNode()
     m_StyleID = id;
 }
 // Retail: 0x06329a30
-unsigned short CStyleNode::GetStyleID() { return m_StyleID; }
+unsigned short CStyleNode::GetStyleID() const { return m_StyleID; }
 // Retail: 0x06329a40
 void CStyleNode::SetStyleID(unsigned short id) { m_StyleID = id; }
 

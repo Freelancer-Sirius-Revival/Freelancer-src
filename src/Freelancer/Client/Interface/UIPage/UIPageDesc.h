@@ -108,15 +108,15 @@ private:
                              float right, float bottom);
     // type is the first word of the line. Null for an unknown type or a wrong number of fields.
     // command keeps its value when the line has none.
-    UIWidgetEntry* ParseLine(char const* line, char* type, float& command);
+    UIWidgetEntry* ParseLine(char const* line, char const* type, float const& command);
     // Null for a wrong number of fields, and for a table without columns.
-    UIWidgetEntry* ParseTextLine(char const* line, char* type, char* name);
-    UIWidgetEntry* ParseTextMsgButtonLine(char const* line, char* type, char* name,
-                                          float& command);
-    UIWidgetEntry* ParseWinObjectLine(char const* line, char* type, char* name);
-    UIWidgetEntry* ParseBoundsLine(char const* line, char* type, char* name);
-    UIWidgetEntry* ParseTableLine(char const* line, char* type, char* name);
-    UIWidgetEntry* ParseScrollCycleLine(char const* line, char* type, char* name);
+    UIWidgetEntry* ParseTextLine(char const* line, char const* type, char const* name);
+    UIWidgetEntry* ParseTextMsgButtonLine(char const* line, char const* type, char const* name,
+                                          float const& command);
+    UIWidgetEntry* ParseWinObjectLine(char const* line, char const* type, char const* name);
+    UIWidgetEntry* ParseBoundsLine(char const* line, char const* type, char const* name);
+    UIWidgetEntry* ParseTableLine(char const* line, char const* type, char const* name);
+    UIWidgetEntry* ParseScrollCycleLine(char const* line, char const* type, char const* name);
     // Fills m_Data.
     void PublishEntries();
 

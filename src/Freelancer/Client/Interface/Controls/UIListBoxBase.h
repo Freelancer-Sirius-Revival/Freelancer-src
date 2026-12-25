@@ -26,7 +26,7 @@ public:
     // False when the row does not exist. index must not be negative.
     bool SetItemText(int index, wchar_t const* text);
     // 0 for NO_ITEM and past the last row.
-    int GetItemData(int index);
+    int GetItemData(int index) const;
     // Returns the index, or NO_ITEM when the list is full.
     int AddItem(wchar_t const* text, int data);
 
@@ -55,7 +55,7 @@ public:
 private:
     void SetRowText(int index, wchar_t const* text);
     // Cuts the text at boxWidth pixels.
-    void DrawRow(int index, float* origin, int boxWidth);
+    void DrawRow(int index, float const* origin, int boxWidth);
 
     CUIListBoxBase(CUIListBoxBase const&) = delete;
     CUIListBoxBase& operator=(CUIListBoxBase const&) = delete;

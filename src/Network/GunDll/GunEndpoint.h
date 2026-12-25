@@ -33,29 +33,29 @@ public:
     // Appends data; a full buffer is sent or made larger first. out may be null; it gets the
     // address of the bytes in the buffer.
     virtual HRESULT __stdcall Append(void* out, const void* data, unsigned long length) = 0;
-    virtual unsigned long __stdcall GetOwner() = 0;
-    virtual unsigned long __stdcall GetCapacity() = 0;
-    virtual unsigned long __stdcall GetUsed() = 0;
-    virtual unsigned long __stdcall GetFree() = 0;
+    virtual unsigned long __stdcall GetOwner() const = 0;
+    virtual unsigned long __stdcall GetCapacity() const = 0;
+    virtual unsigned long __stdcall GetUsed() const = 0;
+    virtual unsigned long __stdcall GetFree() const = 0;
     // The options of the next send. A nonzero NoGuarantee sends without DPNSEND_GUARANTEED.
     virtual void __stdcall SetPriority(unsigned long value) = 0;
-    virtual unsigned long __stdcall GetPriority() = 0;
+    virtual unsigned long __stdcall GetPriority() const = 0;
     virtual void __stdcall SetNoGuarantee(unsigned long value) = 0;
-    virtual unsigned long __stdcall GetNoGuarantee() = 0;
+    virtual unsigned long __stdcall GetNoGuarantee() const = 0;
     virtual void __stdcall SetTimeout(unsigned long value) = 0;
-    virtual unsigned long __stdcall GetTimeout() = 0;
+    virtual unsigned long __stdcall GetTimeout() const = 0;
     virtual void __stdcall SetHeaderWord(unsigned long value) = 0;
-    virtual unsigned long __stdcall GetHeaderWord() = 0;
+    virtual unsigned long __stdcall GetHeaderWord() const = 0;
     // Sends the buffer. S_OK when it is empty.
     virtual HRESULT __stdcall Flush() = 0;
     // Frees the buffer without sending it.
     virtual HRESULT __stdcall Discard() = 0;
     // Nonzero: Append sends a full buffer instead of making it larger.
     virtual void __stdcall SetAutoFlush(unsigned long value) = 0;
-    virtual unsigned long __stdcall GetAutoFlush() = 0;
+    virtual unsigned long __stdcall GetAutoFlush() const = 0;
     // Nonzero: the end of the send is queued for the glue; otherwise the buffer is freed at once.
     virtual void __stdcall SetCompletionFlag(unsigned char value) = 0;
-    virtual unsigned char __stdcall GetCompletionFlag() = 0;
+    virtual unsigned char __stdcall GetCompletionFlag() const = 0;
 };
 
 class CGunEndpointBuffer
@@ -71,7 +71,7 @@ public:
     HRESULT AllocBuffer(unsigned long size, unsigned char** data);
     // Moves the content to a larger buffer. Limits as for AllocBuffer.
     HRESULT GrowBuffer(unsigned long size, unsigned char** data);
-    unsigned char* GetBuffer();
+    unsigned char* GetBuffer() const;
     // Forgets the buffer without freeing it.
     void ResetBuffer();
     void FreeBuffer();
@@ -79,9 +79,9 @@ public:
     // writePosition may be null.
     HRESULT AppendBytes(unsigned char** writePosition, const void* data, unsigned long length);
     // 0x578 without a buffer.
-    unsigned short GetCapacity();
-    unsigned short GetUsed();
-    unsigned long GetFree();
+    unsigned short GetCapacity() const;
+    unsigned short GetUsed() const;
+    unsigned long GetFree() const;
 
 protected:
     unsigned long m_Owner;               // 0 for the client
@@ -106,24 +106,24 @@ public:
 
 
     HRESULT __stdcall Append(void* out, const void* bytes, unsigned long length) override;
-    unsigned long __stdcall GetOwner() override;
-    unsigned long __stdcall GetCapacity() override;
-    unsigned long __stdcall GetUsed() override;
-    unsigned long __stdcall GetFree() override;
+    unsigned long __stdcall GetOwner() const override;
+    unsigned long __stdcall GetCapacity() const override;
+    unsigned long __stdcall GetUsed() const override;
+    unsigned long __stdcall GetFree() const override;
     void __stdcall SetPriority(unsigned long value) override;
-    unsigned long __stdcall GetPriority() override;
+    unsigned long __stdcall GetPriority() const override;
     void __stdcall SetNoGuarantee(unsigned long value) override;
-    unsigned long __stdcall GetNoGuarantee() override;
+    unsigned long __stdcall GetNoGuarantee() const override;
     void __stdcall SetTimeout(unsigned long value) override;
-    unsigned long __stdcall GetTimeout() override;
+    unsigned long __stdcall GetTimeout() const override;
     void __stdcall SetHeaderWord(unsigned long value) override;
-    unsigned long __stdcall GetHeaderWord() override;
+    unsigned long __stdcall GetHeaderWord() const override;
     HRESULT __stdcall Flush() override;
     HRESULT __stdcall Discard() override;
     void __stdcall SetAutoFlush(unsigned long value) override;
-    unsigned long __stdcall GetAutoFlush() override;
+    unsigned long __stdcall GetAutoFlush() const override;
     void __stdcall SetCompletionFlag(unsigned char value) override;
-    unsigned char __stdcall GetCompletionFlag() override;
+    unsigned char __stdcall GetCompletionFlag() const override;
 
 private:
     CGunDP8Sender* m_Sender;

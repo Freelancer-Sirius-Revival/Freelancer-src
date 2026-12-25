@@ -35,7 +35,7 @@ namespace
     float const JITTER_BASE = 0.9f;
 
     // A square that faces the camera.
-    void EmitFlareQuad(ICamera* camera, Vector const& center, float halfSize)
+    void EmitFlareQuad(ICamera const* camera, Vector const& center, float halfSize)
     {
         Matrix const& view = *camera->GetOrientation();
         Vector const right = GetMatrixColumn(view, 0) * halfSize;
@@ -53,7 +53,7 @@ namespace
 } // namespace
 
 // Retail: 0x00557700
-FlashLight::FlashLight(Archetype::ICliObj* companion)
+FlashLight::FlashLight(Archetype::ICliObj const* companion)
 {
     MatrixSetIdentity(m_Orient);
     m_Pos = {0.0f, 0.0f, 0.0f};
@@ -141,7 +141,7 @@ void FlashLight::Update(float delta)
 }
 
 // Retail: 0x005579b0
-void FlashLight::DrawShine(ICamera* camera)
+void FlashLight::DrawShine(ICamera const* camera)
 {
     if (m_GlowColor.x == 0.0f && m_GlowColor.y == 0.0f && m_GlowColor.z == 0.0f)
         return;
@@ -162,7 +162,7 @@ void FlashLight::DrawShine(ICamera* camera)
 }
 
 // Retail: 0x00557d70
-void FlashLight::DrawBulb(ICamera* camera)
+void FlashLight::DrawBulb(ICamera const* camera)
 {
     if (m_BlendColor.x == 0.0f && m_BlendColor.y == 0.0f && m_BlendColor.z == 0.0f)
         return;
@@ -172,7 +172,7 @@ void FlashLight::DrawBulb(ICamera* camera)
 }
 
 // Retail: 0x00558310
-void FlashLightSet::Add(Archetype::ICliObj* companion, int hardpointIndex)
+void FlashLightSet::Add(Archetype::ICliObj const* companion, int hardpointIndex)
 {
     m_Lights.push_back({FlashLight(companion), hardpointIndex});
 }

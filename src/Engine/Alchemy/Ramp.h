@@ -235,7 +235,7 @@ namespace AlchemyImpl
 
         Genresult DACOM_API Reset() override;
         Genresult DACOM_API CopyFrom(IFxAnimatedSingle* other) override;
-        int DACOM_API GetKeyCount() override;
+        int DACOM_API GetKeyCount() const override;
         Genresult DACOM_API SetWeight(float weight) override;
         Genresult DACOM_API GetWeight(float* out) override;
         int DACOM_API AddKey(float time, const float* value) override;
@@ -247,7 +247,7 @@ namespace AlchemyImpl
         Genresult DACOM_API SetKeyValue(int index, const float* value) override;
         Genresult DACOM_API SetLoopType(unsigned long loopType) override;
         Genresult DACOM_API GetLoopType(unsigned long* out) override;
-        Genresult DACOM_API ComputeSlopes(unsigned long mode) override;
+        Genresult DACOM_API ComputeSlopes(unsigned long mode) const override;
         Genresult DACOM_API Initialize(ComponentDesc* desc) override;
 
     private:
@@ -381,7 +381,7 @@ namespace AlchemyImpl
 
         Genresult DACOM_API CopyFrom(IAnimatedTransform* other) override;
 
-        Genresult DACOM_API GetChild(unsigned long index, IDAComponent** out) override;
+        Genresult DACOM_API GetChild(unsigned long index, IDAComponent** out) const override;
 
         Genresult DACOM_API UpdateChannelFlags() override;
 
@@ -391,7 +391,7 @@ namespace AlchemyImpl
             return GR_OK;
         }
 
-        unsigned char DACOM_API IsIdentity() override
+        unsigned char DACOM_API IsIdentity() const override
         {
             return m_ChannelFlags == CHANNEL_ALL_IDENTITY ? 1 : 0;
         }

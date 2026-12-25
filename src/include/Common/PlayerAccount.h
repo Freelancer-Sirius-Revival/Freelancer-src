@@ -30,11 +30,11 @@ public:
     static bool GetTextKey(char* outKey);
     static bool SetTextKey(char* key);
 
-    const char* GetAccountNameChar();
-    const char* GetAccountNameSigChar();
+    const char* GetAccountNameChar() const;
+    const char* GetAccountNameSigChar() const;
 
-    std::wstring GetAccountName();
-    std::wstring GetAccountNameSig();
+    std::wstring GetAccountName() const;
+    std::wstring GetAccountNameSig() const;
     std::wstring GetServerSignature(const char* text);
 
 protected:

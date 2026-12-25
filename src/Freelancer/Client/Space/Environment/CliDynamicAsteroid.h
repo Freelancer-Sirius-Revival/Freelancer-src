@@ -75,7 +75,7 @@ public:
     void ParseINI(INIReader& reader);
 
     // From the colours of the field.
-    void ApplyParentTints(CliAsteroid* parent);
+    void ApplyParentTints(CliAsteroid const* parent);
 
     // The object database deletes the rocks later.
     void ReleaseSlots();

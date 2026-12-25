@@ -155,9 +155,9 @@ namespace
                                std::vector<SystemZone*> const& nearObject)
     {
         unsigned int maxDensity = 0;
-        for (SystemZone* zone : atShip)
+        for (SystemZone const* zone : atShip)
             maxDensity = (std::max)(maxDensity, zone->Population.GetDensity());
-        for (SystemZone* zone : nearObject)
+        for (SystemZone const* zone : nearObject)
             maxDensity = (std::max)(maxDensity, GetDensityPart(zone, NEAR_ZONE_DENSITY_FACTOR));
         return maxDensity;
     }
@@ -176,14 +176,14 @@ namespace
             return;
 
         float repopSum = 0.0f;
-        for (SystemZone* zone : zones)
+        for (SystemZone const* zone : zones)
             repopSum = zone->Population.RepopTime + repopSum;
         float const average = (float)((double)repopSum / (double)zones.size());
 
         std::vector<float> weights;
         float weightSum = 0.0f;
         float const maxDensity = (float)(double)GetMaxDensity(atShip, nearObject);
-        for (SystemZone* zone : zones)
+        for (SystemZone const* zone : zones)
         {
             float const weight = (float)((double)maxDensity /
                 (double)zone->Population.RepopTime * (double)average);
@@ -205,18 +205,18 @@ namespace
         // Fills the zones around an arriving ship.
         void PopulateAround(CSystemInfo* system, CContentPlayerShip* ship, Vector const& position);
         // Fills the zones beyond the end ring ringIndex of the lane.
-        void PopulateAtLaneEnd(CSystemInfo* system, TradeLane* lane, int ringIndex,
+        void PopulateAtLaneEnd(CSystemInfo* system, TradeLane const* lane, int ringIndex,
                                CContentPlayerShip* ship);
         // Creates traffic around every player's ship.
         void PopulatePlayers();
         // Creates at most one encounter.
-        void PopulateZones(CSystemInfo* system, CContentPlayerShip* ship,
+        void PopulateZones(CSystemInfo const* system, CContentPlayerShip* ship,
                            SpaceObjPlacement const* placement, Vector const& velocity,
                            std::vector<SystemZone*> const& atShip,
                            std::vector<SystemZone*> const& nearObject,
                            std::vector<SystemZone*> const& ahead);
         // Fills the zones up to their share.
-        void PopulateArrival(CSystemInfo* system, CContentPlayerShip* ship,
+        void PopulateArrival(CSystemInfo const* system, CContentPlayerShip* ship,
                              SpaceObjPlacement const* placement,
                              std::vector<SystemZone*> const& atShip,
                              std::vector<SystemZone*> const& nearObject);
@@ -253,7 +253,7 @@ namespace
     }
 
     // Retail: 0x06f5aee0
-    void CSpacePop::PopulateAtLaneEnd(CSystemInfo* system, TradeLane* lane, int ringIndex,
+    void CSpacePop::PopulateAtLaneEnd(CSystemInfo* system, TradeLane const* lane, int ringIndex,
                                       CContentPlayerShip* ship)
     {
         Vector ringPosition;
@@ -287,10 +287,10 @@ namespace
     // Retail: 0x06f5b4e0
     void CSpacePop::PopulatePlayers()
     {
-        std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& states = GetContentPlayerStates();
+        std::map<unsigned int, std::unique_ptr<CContentPlayerState>> const& states = GetContentPlayerStates();
         for (auto const& [playerID, player] : states)
         {
-            CContentPlayerState* state = player.get();
+            CContentPlayerState const* state = player.get();
             CContentPlayerShip* ship = state->GetShipObject();
             if (ship == nullptr || ship->IsInTradeLane())
                 continue;
@@ -314,7 +314,7 @@ namespace
     }
 
     // Retail: 0x06f5b690
-    void CSpacePop::PopulateZones(CSystemInfo* system, CContentPlayerShip* ship,
+    void CSpacePop::PopulateZones(CSystemInfo const* system, CContentPlayerShip* ship,
                                   SpaceObjPlacement const* placement, Vector const& velocity,
                                   std::vector<SystemZone*> const& atShip,
                                   std::vector<SystemZone*> const& nearObject,
@@ -393,7 +393,7 @@ namespace
     }
 
     // Retail: 0x06f5beb0
-    void CSpacePop::PopulateArrival(CSystemInfo* system, CContentPlayerShip* ship,
+    void CSpacePop::PopulateArrival(CSystemInfo const* system, CContentPlayerShip* ship,
                                     SpaceObjPlacement const* placement,
                                     std::vector<SystemZone*> const& atShip,
                                     std::vector<SystemZone*> const& nearObject)
@@ -433,7 +433,7 @@ namespace
         system->FindTradeLaneByRing(entered->EntranceRingID, &lane);
         if (lane == nullptr)
             return;
-        CContentPlayerState* state = FindContentPlayerStateByShip(entered->ShipID);
+        CContentPlayerState const* state = FindContentPlayerStateByShip(entered->ShipID);
         if (state == nullptr)
             return;
         CContentPlayerShip* ship = state->GetShipObject();
@@ -463,7 +463,7 @@ namespace
                 break;
             pub::Controller::SystemEnterMessage const* const event =
                 static_cast<pub::Controller::SystemEnterMessage const*>(parms);
-            CContentPlayerState* state = FindContentPlayerState(event->PlayerID);
+            CContentPlayerState const* state = FindContentPlayerState(event->PlayerID);
             CContentPlayerShip* ship = state->GetShipObject();
             if (ship == nullptr || event->OtherSystemID == 0)
                 break;
@@ -474,7 +474,7 @@ namespace
         {
             if (!s_SpacePopPopulationEnabled)
                 break;
-            CContentPlayerState* state =
+            CContentPlayerState const* state =
                 FindContentPlayerState(static_cast<pub::Controller::SpaceEnterMessage const*>(parms)->PlayerID);
             Vector position;
             state->GetShipObject()->GetPosition(&position);
@@ -492,12 +492,12 @@ namespace
 
 // Without the attack clamp it does this only for a player in a mission area.
 // Retail: 0x06f5a5d0
-void __cdecl SpacePopClampBlockAttitudes(CContentPlayerShip* playerShip,
+void __cdecl SpacePopClampBlockAttitudes(CContentPlayerShip const* playerShip,
                                          ContentNpcShipParams const* params)
 {
     if (!g_SpacePopAttackClamp)
     {
-        CContentPlayerState* state = FindContentPlayerStateByShip(playerShip->SpaceObjID);
+        CContentPlayerState const* state = FindContentPlayerStateByShip(playerShip->SpaceObjID);
         if ((state->GetFlags() & PLAYER_FLAG_MISSION_AREA) == 0)
             return;
     }

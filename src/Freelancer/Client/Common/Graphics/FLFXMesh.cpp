@@ -68,7 +68,7 @@ namespace
         ~CFLFXMesh() override;
 
         Genresult DACOM_API SetTransform(const Transform* xform) override;
-        const Transform* DACOM_API GetTransform() override;
+        const Transform* DACOM_API GetTransform() const override;
         Genresult DACOM_API Update(float dt) override;
         Genresult DACOM_API Render(ICamera* camera) override;
         Genresult DACOM_API Destroy() override;
@@ -133,7 +133,7 @@ namespace
     }
 
     // Retail: 0x004f6930
-    const Transform* DACOM_API CFLFXMesh::GetTransform()
+    const Transform* DACOM_API CFLFXMesh::GetTransform() const
     {
         return CMeshHolder::GetTransform();
     }
@@ -174,7 +174,7 @@ namespace
         // Retail: 0x004f6bf0
         virtual ~CFLFXMeshFactory() {}
 
-        Genresult DACOM_API CreateMesh(void* meshID, void* meshName, Vector const* position,
+        Genresult DACOM_API CreateMesh(void* meshID, void const* meshName, Vector const* position,
                                   IFxMesh** out) override;
     };
 
@@ -225,7 +225,7 @@ namespace
 
     // Returns GR_OK in every case; *out stays unchanged when the mesh cannot be loaded.
     // Retail: 0x004f6810
-    Genresult DACOM_API CFLFXMeshFactory::CreateMesh(void* /*meshID*/, void* meshName,
+    Genresult DACOM_API CFLFXMeshFactory::CreateMesh(void* /*meshID*/, void const* meshName,
                                                Vector const* position, IFxMesh** out)
     {
         // meshName is the text of the appearance's MeshApp_MeshName (CB-176).

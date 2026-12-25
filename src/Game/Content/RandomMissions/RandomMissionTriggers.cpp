@@ -165,7 +165,7 @@ bool CRmProximityTrigger::OnArmed(CSMEventData const* event, int const& state)
     if (state != RM_TRIGGER_ARMED ||
         !IsRmControllerEvent(event, pub::Controller::Message::HEARTBEAT))
         return false;
-    for (CContentPlayerState* player : *m_Players)
+    for (CContentPlayerState const* player : *m_Players)
     {
         if (player->GetShipObject() == nullptr || player->GetSystemRecord()->GetSystemID() != m_SystemID)
             continue;
@@ -225,8 +225,8 @@ bool CRmProximityLeaveTrigger::OnArmed(CSMEventData const* event, int const& sta
         !IsRmControllerEvent(event, pub::Controller::Message::HEARTBEAT))
         return false;
     constexpr double ACTIVATOR_RANGE_SQ = 1.0e10;
-    CContentPlayerState* last = nullptr;
-    for (CContentPlayerState* player : *m_Players)
+    CContentPlayerState const* last = nullptr;
+    for (CContentPlayerState const* player : *m_Players)
     {
         if (player->GetShipObject() == nullptr || player->GetSystemRecord()->GetSystemID() != m_SystemID)
             continue;

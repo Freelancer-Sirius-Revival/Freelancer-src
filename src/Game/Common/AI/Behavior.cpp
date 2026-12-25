@@ -253,7 +253,7 @@ bool CBehavior::BindContext(IObjRW* owner, IBehaviorManager* manager, SystemMana
 }
 
 // Retail: 0x06263a70
-int CBehavior::GetStatus()
+int CBehavior::GetStatus() const
 {
     return m_UpdateResult;
 }
@@ -268,7 +268,7 @@ void CBehavior::SetAvoidanceAllowed(bool allowed)
 // Retail: 0x062d2110
 void CBehavior::SetAfterburner(bool on)
 {
-    CWatchable* const head = const_cast<CWatchable*>(m_SysMgr->Watcher.Target());
+    CWatchable const* const head = const_cast<CWatchable*>(m_SysMgr->Watcher.Target());
     bool cruise = false;
     bool tradeLane = false;
     (void)ObjRwFromWatchable(head)->IsCruiseActive(cruise, tradeLane);

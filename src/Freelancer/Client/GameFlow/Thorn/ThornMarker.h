@@ -22,7 +22,7 @@ struct CThornMarker : CThornComponent
     Genresult DACOM_API GetPosition(Vector* outPosition) override;
     Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
 
-    InstanceIndex GetEngineInstance() override;
+    InstanceIndex GetEngineInstance() const override;
 
 private:
     Csys m_World; // in world space

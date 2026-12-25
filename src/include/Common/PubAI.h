@@ -111,7 +111,7 @@ struct CContentCallback  // retail: ContentCallback
     // retail: combat_drift_event
     SHARED_INLINE_API virtual void CombatDriftEvent() {}
     // retail: get_creation_type
-    SHARED_INLINE_API virtual CreationType GetCreationType() { return CREATION_NONE; }
+    SHARED_INLINE_API virtual CreationType GetCreationType() const { return CREATION_NONE; }
 };
 
 // How a directive has ended.

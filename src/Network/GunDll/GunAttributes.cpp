@@ -119,8 +119,8 @@ GunAttributeTable* GunAttributeTable::Create(unsigned long itemID)
 
 GunAttribute* GunAttributeTable::Find(const char* name)
 {
-    Node* const head = &m_Buckets[m_Hash(name) & m_Mask];
-    for (Node* node = head->Next; node != head; node = node->Next)
+    Node const* const head = &m_Buckets[m_Hash(name) & m_Mask];
+    for (Node const* node = head->Next; node != head; node = node->Next)
     {
         if ((node->Bucket & REMOVED_BIT) != 0)
             continue;
@@ -165,7 +165,7 @@ HRESULT GunAttributeTable::GetAttributePointer(const char* name, const wchar_t**
 {
     if (name == nullptr || value == nullptr)
         return E_POINTER;
-    GunAttribute* const attribute = Find(name);
+    GunAttribute const* const attribute = Find(name);
     if (attribute == nullptr)
         return GUN_E_ATTRIBUTENOTFOUND;
     *value = attribute->Value;
@@ -177,7 +177,7 @@ HRESULT GunAttributeTable::GetAttribute(const char* name, wchar_t* buffer, unsig
 {
     if (name == nullptr || buffer == nullptr)
         return E_POINTER;
-    GunAttribute* const attribute = Find(name);
+    GunAttribute const* const attribute = Find(name);
     if (attribute == nullptr)
         return GUN_E_ATTRIBUTENOTFOUND;
     return attribute->GetValue(buffer, size);
@@ -199,7 +199,7 @@ HRESULT GunAttributeTable::RemoveAttribute(const char* name)
 {
     if (name == nullptr)
         return E_POINTER;
-    Node* const head = &m_Buckets[m_Hash(name) & m_Mask];
+    Node const* const head = &m_Buckets[m_Hash(name) & m_Mask];
     Node* node = head->Next;
     while (node != head)
     {
@@ -252,7 +252,7 @@ bool __stdcall GunAttributeTable::CopyAttribute(GunAttribute* attribute, Node* n
     if (copy == nullptr)
         return false;
 
-    Node* const head = &destination->m_Buckets[destination->m_Hash(attribute->Name) & destination->m_Mask];
+    Node const* const head = &destination->m_Buckets[destination->m_Hash(attribute->Name) & destination->m_Mask];
     Node* current = head->Next;
     while (current != head)
     {
@@ -340,8 +340,8 @@ GunItemList* GunItemList::Create()
 
 GunAttributeTable* GunItemList::Find(unsigned long itemID)
 {
-    Node* const head = &m_Buckets[m_Hash(itemID) & m_Mask];
-    for (Node* node = head->Next; node != head; node = node->Next)
+    Node const* const head = &m_Buckets[m_Hash(itemID) & m_Mask];
+    for (Node const* node = head->Next; node != head; node = node->Next)
     {
         if ((node->Bucket & REMOVED_BIT) != 0)
             continue;

@@ -186,7 +186,7 @@ void EffectVertexBatch::DrawPrimitive()
 // Retail: 0x004f9de0
 void EffectVertexBatch::Flush(ICamera* cam)
 {
-    EffectVertexBatch* const batch = &g_EffectVertexBatch;
+    EffectVertexBatch const* const batch = &g_EffectVertexBatch;
 
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
     ApplyTssTable(DALib::g_Pipeline, 0, TSS_STAGE0);

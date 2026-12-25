@@ -82,13 +82,13 @@ namespace
         if (b == nullptr)
             return IVP_TRUE;
 
-        CObject* clientA = static_cast<CObject*>(a->client_data);
+        CObject const* clientA = static_cast<CObject*>(a->client_data);
         if (clientA == nullptr && a->controller_phantom != nullptr)
             return IVP_TRUE;
         if (b->client_data == nullptr && b->controller_phantom != nullptr)
             return IVP_TRUE;
 
-        CObject* clientB = static_cast<CObject*>(b->client_data);
+        CObject const* clientB = static_cast<CObject*>(b->client_data);
 
         if (clientA != nullptr && !IsObjectClass(clientA, CObject::CLASS_MUNITION))
             clientA = nullptr;
@@ -110,13 +110,13 @@ CStarSystem::CStarSystem()
 }
 
 // Retail: 0x06ce10f0
-Universe::ISystem* __thiscall CStarSystem::GetZoneDB()
+Universe::ISystem* __thiscall CStarSystem::GetZoneDB() const
 {
     return m_SystemInfo;
 }
 
 // Retail: 0x06d06e90
-ISpatialPartition* __thiscall CStarSystem::GetBucket(unsigned typeMask)
+ISpatialPartition* __thiscall CStarSystem::GetBucket(unsigned typeMask) const
 {
     (void)typeMask;
     return m_Spatial;
@@ -274,7 +274,7 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
 
     if (m_Solars.CountType(ALL_OBJECT_TYPES) != 0)
     {
-        for (CSrvGameObject* const obj : m_Solars)
+        for (CSrvGameObject const* const obj : m_Solars)
         {
             CObject* raw = const_cast<CObject*>(obj->Cobject());
             CSolar* solar = ObjectCast<CSolar>(raw, CObject::CLASS_SOLAR);
@@ -468,7 +468,7 @@ void CStarSystem::PlayerSwitchedOut(unsigned int sessionID, unsigned int destSys
 // Retail: 0x06d0bbc0
 void CStarSystem::SPObjUpdate(SPObjUpdateInfo const& info, unsigned int sessionID)
 {
-    CSrvGameObject* const ship = m_Ships.FindByID(info.ObjectID);
+    CSrvGameObject const* const ship = m_Ships.FindByID(info.ObjectID);
     if (ship == nullptr)
         return;
 
@@ -538,7 +538,7 @@ unsigned int CStarSystem::ScanObjects(unsigned int* outIDs, unsigned int maxCoun
     {
         if (count >= maxCount)
             return count;
-        IObjRW* const hit = static_cast<IObjRW*>(found.Items[index]);
+        IObjRW const* const hit = static_cast<IObjRW*>(found.Items[index]);
         unsigned int hitType;
         if (hit->GetType(hitType) != 0)
             continue;
@@ -563,7 +563,7 @@ void CStarSystem::SendChangedAffiliations()
     for (; it != changed->end(); ++it)
     {
         unsigned int const client = it->first;
-        PlayerData& slot = g_Players[client];
+        PlayerData const& slot = g_Players[client];
         unsigned int const ship = slot.ShipObjectID;
         int const vibe = slot.RepVibe;
         unsigned int affiliation = NO_AFFILIATION;
@@ -571,7 +571,7 @@ void CStarSystem::SendChangedAffiliations()
 
         if (ship != 0)
         {
-            CSrvGameObject* const obj = Server_LookupGameObject(ship);
+            CSrvGameObject const* const obj = Server_LookupGameObject(ship);
             for (CObserver& view : m_Players)
             {
                 if (view.IsObjectVisible(obj))
@@ -596,10 +596,10 @@ void CStarSystem::UpdateNearShips(float step)
 
     SpatialQueryResult scan;
 
-    for (CObserver& view : m_Players)
+    for (CObserver const& view : m_Players)
     {
         unsigned int const shipID = g_Players[view.GetPlayerID()].ShipObjectID;
-        CSrvGameObject* const ship = Server_LookupGameObject(shipID);
+        CSrvGameObject const* const ship = Server_LookupGameObject(shipID);
         if (ship == nullptr)
             continue;
         Geometry::Sphere sphere;
@@ -691,10 +691,10 @@ void CStarSystem::ProcessDockQueue()
 {
     std::list<unsigned int> landed;
 
-    for (SystemDockEntry& entry : m_DockQueue)
+    for (SystemDockEntry const& entry : m_DockQueue)
     {
         CSrvGameObject* const obj = SystemDockEntry::WatchedObject(entry.Object);
-        CSrvGameObject* const dockTarget = SystemDockEntry::WatchedObject(entry.Target);
+        CSrvGameObject const* const dockTarget = SystemDockEntry::WatchedObject(entry.Target);
 
         // destroyed in the same step
         if (obj == nullptr)
@@ -710,8 +710,8 @@ void CStarSystem::ProcessDockQueue()
         unsigned int targetID = 0;
         if (dockTarget != nullptr)
         {
-            CObject* const targetObject = dockTarget->GetCObject();
-            CEqObj* targetEq = ObjectCast<CEqObj>(targetObject, CObject::CLASS_EQ_OBJ);
+            CObject const* const targetObject = dockTarget->GetCObject();
+            CEqObj const* targetEq = ObjectCast<CEqObj>(targetObject, CObject::CLASS_EQ_OBJ);
             if (targetEq->GetBase() == 0)
                 targetID = dockTarget->GetID();
         }
@@ -755,7 +755,7 @@ void CStarSystem::ProcessDockQueue()
 
 void CStarSystem::StepPhysics(float curStep)
 {
-    for (CSrvGameObject* const beamWrapper : m_Beams)
+    for (CSrvGameObject const* const beamWrapper : m_Beams)
     {
         CObject* const beamObject =
             (beamWrapper != nullptr) ? beamWrapper->GetCObject() : nullptr;
@@ -807,7 +807,7 @@ CSrvGameObject* CStarSystem::FindObject(unsigned int id, unsigned int typeMask)
     if (typeMask == ALL_OBJECT_TYPES)
         return FindObject(id);
 
-    CObjectList* list = nullptr;
+    CObjectList const* list = nullptr;
     if ((typeMask & OBJ_SHIP_MASK) != 0)
         list = &m_Ships;
     else if ((typeMask & OBJ_LOOT) != 0)
@@ -868,7 +868,7 @@ void CStarSystem::Unload()
 void SysDB_Initialize()
 {
 
-    Universe::ISystem* sys = Universe::GetFirstSystem();
+    Universe::ISystem const* sys = Universe::GetFirstSystem();
     while (sys != nullptr)
     {
         unsigned int const sysID = sys->NicknameID;

@@ -37,7 +37,7 @@ constexpr float LAG_CHECK_SECONDS = 1.0f;
 CClientGameobj* ParentSolarObject(CSolar const* solar);
 
 // Only such ships are marked.
-bool IsShipWithAffiliation(IObjRW* object);
+bool IsShipWithAffiliation(IObjRW const* object);
 
 bool NotBelow(double value, float limit);
 

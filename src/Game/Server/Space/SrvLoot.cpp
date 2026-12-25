@@ -93,7 +93,7 @@ bool CSrvLoot::Update(float dt)
         {
             float const radiusSq = g_LootUnseenRadius * g_LootUnseenRadius;
             ObjDBCursor cursor(OBJ_SHIP_MASK);
-            IObjRW* other = GetOwnerSystem()->GetNext(&cursor);
+            IObjRW const* other = GetOwnerSystem()->GetNext(&cursor);
             while (other != nullptr)
             {
                 if (other->IsPlayer())
@@ -261,7 +261,7 @@ void CSrvLoot::SplitStack()
         record.ContentsArch = Cloot()->ContentsArch();
         record.ContentsHitPts = Cloot()->GetContentsHitPts();
         record.Count = (int)((remaining > perContainer) ? perContainer : remaining);
-        Archetype::CEquipmentArchetype* const appearance =
+        Archetype::CEquipmentArchetype const* const appearance =
             const_cast<Archetype::CEquipmentArchetype*>(record.ContentsArch)->GetLootAppearance();
         record.Arch = appearance;
         record.HitPts = appearance->HitPts;

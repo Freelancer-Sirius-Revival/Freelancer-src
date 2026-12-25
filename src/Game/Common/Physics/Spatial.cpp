@@ -546,8 +546,8 @@ private:
     SpatialPlane SplitEntries(std::vector<SpatialEntry> const& entries, std::vector<SpatialEntry>& touching,
                                std::vector<SpatialEntry>& beyond, std::vector<SpatialEntry>& behind);
     void Build(SpatialNode* node, std::vector<SpatialEntry> const& entries);
-    void QueryRayNode(SpatialNode* node, SpatialRay const* ray, SpatialQueryResult* result);
-    void QuerySphereNode(SpatialNode* node, Geometry::Sphere const* sphere, SpatialQueryResult* result);
+    void QueryRayNode(SpatialNode const* node, SpatialRay const* ray, SpatialQueryResult* result);
+    void QuerySphereNode(SpatialNode const* node, Geometry::Sphere const* sphere, SpatialQueryResult* result);
 };
 
 // Retail: 0x063311c0
@@ -960,7 +960,7 @@ void CBspPartition::AddArray(SpatialEntry const* entries, unsigned count)
     std::vector<SpatialEntry> beyond;
     std::vector<SpatialEntry> behind;
     m_Root->Plane = SplitEntries(all, touching, beyond, behind);
-    for (SpatialEntry& entry : touching)
+    for (SpatialEntry const& entry : touching)
     {
         InsertWalk(m_Root.get(), &entry);
     }
@@ -1102,7 +1102,7 @@ int CBspPartition::QueryFrustum(Geometry::Frustum const* frustum, SpatialQueryRe
 // Retail: 0x063315b0
 int CBspPartition::QuerySphere(Geometry::Sphere const* sphere, SpatialQueryResult* result)
 {
-    SpatialNode* node = m_Root.get();
+    SpatialNode const* node = m_Root.get();
     while (node != nullptr)
     {
         if (!node->IsSplit())
@@ -1145,7 +1145,7 @@ int CBspPartition::QuerySphere(Geometry::Sphere const* sphere, SpatialQueryResul
 }
 
 // Retail: 0x06331730
-void CBspPartition::QuerySphereNode(SpatialNode* node, Geometry::Sphere const* sphere, SpatialQueryResult* result)
+void CBspPartition::QuerySphereNode(SpatialNode const* node, Geometry::Sphere const* sphere, SpatialQueryResult* result)
 {
     while (node != nullptr)
     {
@@ -1195,7 +1195,7 @@ void CBspPartition::QuerySphereNode(SpatialNode* node, Geometry::Sphere const* s
 // Retail: 0x06330e70
 int CBspPartition::QueryRay(SpatialRay const* ray, SpatialQueryResult* result)
 {
-    SpatialNode* const node = m_Root.get();
+    SpatialNode const* const node = m_Root.get();
     if (node == nullptr)
     {
         return (int)result->Count;
@@ -1261,7 +1261,7 @@ int CBspPartition::QueryRay(SpatialRay const* ray, SpatialQueryResult* result)
 
 // As in QueryRay.
 // Retail: 0x063311e0
-void CBspPartition::QueryRayNode(SpatialNode* node, SpatialRay const* ray, SpatialQueryResult* result)
+void CBspPartition::QueryRayNode(SpatialNode const* node, SpatialRay const* ray, SpatialQueryResult* result)
 {
     while (node != nullptr)
     {
@@ -1323,7 +1323,7 @@ void CBspPartition::QueryRayNode(SpatialNode* node, SpatialRay const* ray, Spati
 
         Vector const hit = ray->Origin + (ray->Direction * t);
         int const other = side ^ BSP_OPPOSITE_SIDE_MASK;
-        SpatialNode* const nearChild = node->Children[side].get();
+        SpatialNode const* const nearChild = node->Children[side].get();
         if (nearChild != nullptr)
         {
             double const dx = (double)hit.x - ray->Origin.x;
@@ -1335,7 +1335,7 @@ void CBspPartition::QueryRayNode(SpatialNode* node, SpatialRay const* ray, Spati
             nearRay.Length = (float)(std::sqrt((dz * dz + dx * dx) + dy * dy));
             QueryRayNode(nearChild, &nearRay, result);
         }
-        SpatialNode* const farChild = node->Children[other].get();
+        SpatialNode const* const farChild = node->Children[other].get();
         if (farChild == nullptr)
         {
             return;

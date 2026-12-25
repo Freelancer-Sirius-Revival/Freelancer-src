@@ -130,8 +130,8 @@ private:
 
 public:
     explicit CDeformMesh(const char* name);
-    virtual int GetIndexCount();
-    virtual int GetVertexCapacity();
+    virtual int GetIndexCount() const;
+    virtual int GetVertexCapacity() const;
     virtual bool FillIndexBuffer(DeformIBDesc* ib);
     // force also skins the bones that did not move.
     virtual bool Skin(FLODHolder* holder, DeformVBDesc* vb, bool force);
@@ -151,8 +151,8 @@ struct CMeshArchetype : CDeformMesh
 {
     explicit CMeshArchetype(const char* name);
     ~CMeshArchetype() override;
-    int GetIndexCount() override;
-    int GetVertexCapacity() override;
+    int GetIndexCount() const override;
+    int GetVertexCapacity() const override;
     bool FillIndexBuffer(DeformIBDesc* ib) override;
     bool Skin(FLODHolder* holder, DeformVBDesc* vb, bool force) override;
     bool GetBoundSphere(float* outRadius, Vector* outCenter) override;
@@ -245,9 +245,10 @@ struct CDeformable final : CAggregatedComponent<CDeformable, IDeformable, IEngin
 
     Genresult InitializeFromDescriptor(EngineComponentDesc* desc);
 
-    Genresult DACOM_API Create(void** outInstance, DeformPartTable* parts, void* forwardSink, void* sinkContext,
+    Genresult DACOM_API Create(void** outInstance, DeformPartTable const* parts, void* forwardSink, void* sinkContext,
                                 void* unused) override;
-    Genresult DACOM_API CreateAlias(void** outInstance, DeformPartTable* parts, void* forwardSink, void* sinkContext,
+    Genresult DACOM_API CreateAlias(void** outInstance, DeformPartTable const* parts, void* forwardSink,
+                                    void* sinkContext,
                                       void* unused) override;
     Genresult DACOM_API Destroy(void* instance) override;
     Genresult DACOM_API Play(void* instance, int* out, void* animScript, const char* animName,
@@ -261,7 +262,7 @@ struct CDeformable final : CAggregatedComponent<CDeformable, IDeformable, IEngin
     Genresult DACOM_API StartAim(void* instance, void** out, const DeformAimDesc* aimDesc,
                                   float blendDuration) override;
     Genresult DACOM_API StopAim(void* instance, void* node) override;
-    Genresult DACOM_API SetLOD(void* instance, float dt, int* lodIDs) override;
+    Genresult DACOM_API SetLOD(void* instance, float dt, int const* lodIDs) override;
     Genresult DACOM_API Draw(void* instance, ICamera* camera, void* lodIDs, void* renderArg,
                               int* outLOD, unsigned int flags) override;
     Genresult DACOM_API GetFirstBone(void* instance, int* out) override;
@@ -531,11 +532,11 @@ struct DeformPart
 class CDeformInstance : public IChannelSink
 {
 public:
-    void DACOM_API OnKeys(unsigned long channelKey, void* context,
-                          ChannelKeyBatch* batch) override;
-    void DACOM_API OnOpaqueNotification(void* argumentA, void* argumentB) override;
+    void DACOM_API OnKeys(unsigned long channelKey, void const* context,
+                          ChannelKeyBatch const* batch) override;
+    void DACOM_API OnOpaqueNotification(void const* argumentA, void const* argumentB) override;
     void DACOM_API OnLoop(unsigned long channelKey, Transform* xform,
-                          void* context) override;
+                          void const* context) override;
 
     void DestroyAllList();
 
@@ -549,7 +550,7 @@ public:
 
     CDeformInstance();
 
-    bool ConnectParts(DeformPartTable* parts, void* forwardSink, void* sinkContext);
+    bool ConnectParts(DeformPartTable const* parts, void* forwardSink, void* sinkContext);
 
     void Teardown();
 

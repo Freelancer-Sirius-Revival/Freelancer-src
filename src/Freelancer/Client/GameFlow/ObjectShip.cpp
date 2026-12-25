@@ -112,13 +112,13 @@ void ObjectShipEngineFX::Start(unsigned archID, float lifetime, InstanceIndex in
     Stopping = false;
     Lifetime = 0.0f;
 
-    Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(archID);
+    Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(archID);
     if (equip->GetClassType() == Archetype::A_CLASS_ENGINE)
     {
         IDString const* const flame = Archetype::CliEngineFlameEffect(equip->Companion);
         if (!flame->IsEmpty())
         {
-            EffectArch* const arch = FindEffectArch(&flame->ID);
+            EffectArch const* const arch = FindEffectArch(&flame->ID);
             if (arch != nullptr)
             {
                 if (Particles.Create(arch->VisEffect))
@@ -229,7 +229,7 @@ CObjectShip::~CObjectShip()
 }
 
 // Retail: 0x0044fd00
-bool CObjectShip::UsesRoomAmbient()
+bool CObjectShip::UsesRoomAmbient() const
 {
     return false;
 }
@@ -345,7 +345,7 @@ void CObjectShip::Update(double deltaSeconds)
 }
 
 // Retail: 0x00451360
-InstanceIndex CObjectShip::GetEngineInstance()
+InstanceIndex CObjectShip::GetEngineInstance() const
 {
     return m_Instance;
 }
@@ -406,7 +406,7 @@ void CObjectShip::StartEngineEffects()
     std::list<EquipDesc>::iterator it = list.begin();
     for (; it != list.end(); ++it)
     {
-        Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(it->GetArchID());
+        Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(it->GetArchID());
         if (equip != nullptr && equip->GetClassType() == Archetype::A_CLASS_ENGINE)
             break;
     }
@@ -457,10 +457,10 @@ void CObjectShip::SetEngineSparam(float sparam)
 void CObjectShip::StartEngineSound()
 {
     // All engines are used; a later one replaces the source of an earlier one.
-    EquipDescList& list = GetPlayerEquipDescList();
-    for (EquipDesc& item : list)
+    EquipDescList const& list = GetPlayerEquipDescList();
+    for (EquipDesc const& item : list)
     {
-        Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(item.GetArchID());
+        Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(item.GetArchID());
         if (equip == nullptr)
             continue;
         if (equip->GetClassType() != Archetype::A_CLASS_ENGINE)
@@ -664,7 +664,7 @@ CDealerShipObject::~CDealerShipObject()
 }
 
 // Retail: 0x0044fd00
-bool CDealerShipObject::UsesRoomAmbient()
+bool CDealerShipObject::UsesRoomAmbient() const
 {
     return false;
 }
@@ -704,7 +704,7 @@ void CDealerShipObject::Update(double deltaSeconds)
 }
 
 // Retail: 0x00443870
-InstanceIndex CDealerShipObject::GetEngineInstance()
+InstanceIndex CDealerShipObject::GetEngineInstance() const
 {
     return m_Instance;
 }
@@ -724,8 +724,8 @@ void CDealerShipObject::DrawOpaque(ICamera* /*Camera*/)
 void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
 {
     long const instance = instancePtr;
-    Archetype::CShipArchetype* const ship = Archetype::GetShip(GetPlayerShipArchetypeID());
-    std::list<CollisionGroupDesc>& groups = GetPlayerCollisionGroupList();
+    Archetype::CShipArchetype const* const ship = Archetype::GetShip(GetPlayerShipArchetypeID());
+    std::list<CollisionGroupDesc> const& groups = GetPlayerCollisionGroupList();
     std::vector<long> parts = CompoundInstanceList(instance);
 
     // Removes each part whose name is the obj value of a destroyed group.
@@ -762,7 +762,7 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
         for (Archetype::DamageObjInfo const& damageObj : group->DmgObjs.Items)
         {
             char const* const hpName = damageObj.Hardpoint.Value;
-            Archetype::CRootArchetype* const arch = Archetype::GetSimple(damageObj.Arch.ID);
+            Archetype::CRootArchetype const* const arch = Archetype::GetSimple(damageObj.Arch.ID);
             if (arch == nullptr)
             {
                 g_Fdump(FDUMP_ERROR,

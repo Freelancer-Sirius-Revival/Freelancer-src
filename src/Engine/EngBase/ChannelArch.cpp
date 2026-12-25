@@ -494,7 +494,7 @@ Genresult DACOM_API CChannelArchetypeObject::Sample(float time, const unsigned c
 }
 
 // Retail: 0x0661e2e0
-Genresult DACOM_API CChannelArchetypeObject::GetFrame(bool last, const unsigned char** out)
+Genresult DACOM_API CChannelArchetypeObject::GetFrame(bool last, const unsigned char** out) const
 {
     long index = 0;
     if (last)

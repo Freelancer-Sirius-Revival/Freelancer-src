@@ -99,7 +99,7 @@ namespace AlchemyImpl
         }
 
         // hash is the name of the property that the ramp belongs to.
-        void ReportRampWithoutTracks(IFxNodePropertySet* set, unsigned long hash)
+        void ReportRampWithoutTracks(IFxNodePropertySet const* set, unsigned long hash)
         {
             const char* className = nullptr;
             const char* nodeName = nullptr;
@@ -220,7 +220,7 @@ namespace AlchemyImpl
         IGenericFx* const parentNode = AsFXNode(parent);
         IGenericFx* const childNode = AsFXNode(child);
         childNode->SetParent(parent);
-        IDAComponent* const first = parentNode->GetFirstChild();
+        IDAComponent const* const first = parentNode->GetFirstChild();
         if (first == nullptr)
         {
             parentNode->SetFirstChild(child);
@@ -519,7 +519,7 @@ namespace AlchemyImpl
         {
             if (row->Hash == NODE_CLASS_NAME_HASH)
                 return 0;
-            NodeWriteContext* const context = static_cast<NodeWriteContext*>(contextRaw);
+            NodeWriteContext const* const context = static_cast<NodeWriteContext*>(contextRaw);
             ALEChunk* const chunk = context->Chunk;
             IFxNodePropertySet* const set = context->Set;
             const unsigned long hash = row->Hash;

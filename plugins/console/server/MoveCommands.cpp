@@ -882,7 +882,7 @@ namespace ConsoleServer
             unsigned int skip = Console::TakeMatchIndex(text);
             if (text[0] != L'\0')
             {
-                for (Universe::ISystem* candidate = Universe::GetFirstSystem(); candidate != nullptr;
+                for (Universe::ISystem const* candidate = Universe::GetFirstSystem(); candidate != nullptr;
                      candidate = Universe::GetNextSystem())
                 {
                     wchar_t name[128];

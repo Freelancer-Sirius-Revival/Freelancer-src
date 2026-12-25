@@ -259,7 +259,7 @@ ObstacleAvoidance::ProbeResult ObstacleAvoidance::ScanProbeHits(
     for (int hitIndex = 0; hitIndex < hitCount; ++hitIndex)
     {
         PhySys::RayHit const& hit = hits[hitIndex];
-        CObject* const hitObject = hit.Object;
+        CObject const* const hitObject = hit.Object;
         if (hitObject == nullptr)
         {
             continue;
@@ -472,7 +472,7 @@ void ObstacleAvoidance::SteerAlongEscape(ProbeFrame const& frame, Vector const& 
 // Retail: 0x062de490
 void ObstacleAvoidance::Update(float dt)
 {
-    IObjRW* const ship = Owner->OwnerObject();
+    IObjRW const* const ship = Owner->OwnerObject();
 
     AgeTimers(dt);
 

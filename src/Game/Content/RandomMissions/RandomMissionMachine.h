@@ -244,7 +244,7 @@ public:
                         int threshold);
 
     bool OnArmed(CSMEventData const* event, int const& state) override;
-    virtual int CountAlive();
+    virtual int CountAlive() const;
 
 private:
     CRmRecordList* m_Records;                         // of the ship machine
@@ -290,12 +290,12 @@ public:
     virtual void Shutdown();
     // The system of the first active objective that has one, else the system of the offer.
     virtual unsigned int GetSystemID();
-    virtual CRmSpawnRecord* FindSolarByName(FixedString<0x30> name);
-    virtual CRmSpawnRecord* FindShipByName(FixedString<0x30> name);
+    virtual CRmSpawnRecord* FindSolarByName(FixedString<0x30> name) const;
+    virtual CRmSpawnRecord* FindShipByName(FixedString<0x30> name) const;
     // Sets the speaker of the line, or its listeners.
-    virtual bool ResolveLine(bool speaker, CRmLine* line, CContentPlayerState* player);
+    virtual bool ResolveLine(bool speaker, CRmLine* line, CContentPlayerState const* player);
     // A mission that has ended is not saved.
-    virtual bool CanSave();
+    virtual bool CanSave() const;
     virtual bool OnIdle(CSMEventData const* event, int const& state);
     virtual bool OnWaitStart(CSMEventData const* event, int const& state);
     virtual bool OnStarted(CSMEventData const* event, int const& state);
@@ -306,9 +306,9 @@ public:
     // The path to the first objective.
     virtual bool UpdatePathObjectives(CMissionPlayer* player, bool* changed);
     virtual void OnPlayerJoined(unsigned int playerID);
-    virtual void SetPlayerAttitudes(CContentPlayerState* player);
-    virtual void SpawnSolars(std::list<RmSolarSpawn>* solars);
-    virtual bool SpawnSolar(RmSolarSpawn* solar);
+    virtual void SetPlayerAttitudes(CContentPlayerState const* player);
+    virtual void SpawnSolars(std::list<RmSolarSpawn> const* solars);
+    virtual bool SpawnSolar(RmSolarSpawn const* solar);
     // notFirst: the group is not the first of its component.
     virtual bool SpawnShipGroup(RmShipGroup* group, bool notFirst);
     virtual bool SpawnLoot(RmLootSpawn* loot);
@@ -316,8 +316,8 @@ public:
     virtual void SpawnRecordLoot(CRmSpawnRecord* record);
     virtual void OnSucceeded() = 0;
 
-    std::vector<CContentPlayerState*>* GetMissionPlayers();
-    std::map<unsigned int, CContentPlayerState*>* GetMissionPlayerMap();
+    std::vector<CContentPlayerState*>* GetMissionPlayers() const;
+    std::map<unsigned int, CContentPlayerState*>* GetMissionPlayerMap() const;
 
 protected:
     bool OnStateEvent(CSMEventData const* event, int const& state) override;
@@ -438,8 +438,8 @@ private:
     bool HasLootObjective();
     void SendSystemConversations(unsigned int playerID, unsigned int systemID);
     // Adds or extends the kill objective for the targets of a spawned group.
-    void MarkGroupTargets(CRmRecordList* members, CRmObjectiveMap* map);
-    bool IsMissionPlayer(unsigned int playerID);
+    void MarkGroupTargets(CRmRecordList const* members, CRmObjectiveMap* map);
+    bool IsMissionPlayer(unsigned int playerID) const;
     // Removes the countdown when nothing else is active. False while another objective is.
     bool DropLoneCountdown();
     // Removes the countdown, which belongs to no objective map, and deletes it.
@@ -452,7 +452,7 @@ private:
     // Until the state changes, watches for the players leaving the combat area around center.
     void WatchLeave(unsigned int cookie, Vector const& center);
     // The holder drops the loot.
-    void SendDropLoot(CRmLootRecord* record);
+    void SendDropLoot(CRmLootRecord const* record);
 
     void OnCriticalLootSpawned(unsigned int lootID);
     void OnPlayerShipDestroyed(ObjectDestroyedMessage const* destroyed);

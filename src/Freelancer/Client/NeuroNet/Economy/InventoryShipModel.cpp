@@ -60,7 +60,7 @@ void InventoryShipModel::LoadShip(EquipDescList const* source, bool newDPConnect
         ShipView->Reset();
     if (ShipArchID == 0)
         return;
-    Archetype::CShipArchetype* const shipArch = Archetype::GetShip(ShipArchID);
+    Archetype::CShipArchetype const* const shipArch = Archetype::GetShip(ShipArchID);
     if (shipArch == nullptr)
         return;
 
@@ -146,7 +146,7 @@ bool InventoryShipModel::HasRoomFor(EquipDesc const& desc, int count) const
     float volume = 0.0f;
     if (desc.ArchID != 0)
     {
-        Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc.ArchID);
+        Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(desc.ArchID);
         if (arch != nullptr)
             volume = arch->Volume;
     }
@@ -248,7 +248,7 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
 // Retail: 0x004c6860
 void InventoryShipModel::PlayMountSound(unsigned archID)
 {
-    Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(archID);
+    Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(archID);
     if (arch == nullptr)
         return;
     switch (arch->GetClassType())
@@ -431,7 +431,7 @@ void InventoryShipModel::RefreshView()
 // With a saved loadout, only items that are also in it get the price of used equipment.
 // Retail: 0x004c6f70
 int NNLoadoutResaleValue(EquipDescList const* list, InventoryShipModel const* owner,
-                         EquipDescList* saved)
+                         EquipDescList const* saved)
 {
     unsigned const baseID = GetClientLocationCurrentBase();
     if (baseID == 0)

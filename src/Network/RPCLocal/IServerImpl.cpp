@@ -610,13 +610,13 @@ void IServerImpl::ReqDifficultyScale(float scale, unsigned int sessionID)
 }
 // Always 0.
 // Retail: 0x06d8cda0
-unsigned int IServerImpl::GetServerID()
+unsigned int IServerImpl::GetServerID() const
 {
     return 0;
 }
 // The local server has an empty signature.
 // Retail: 0x06d8cdb0
-const char* IServerImpl::GetServerSig()
+const char* IServerImpl::GetServerSig() const
 {
     static const char emptySig[8] = {0};
     return emptySig;
@@ -665,7 +665,7 @@ void IServerImpl::HandlePacket(CDAPacket* packet)
 
 // A packet without a codec is dropped.
 
-void RPCHandleIncomingPacket(CDAPacket* packet)
+void RPCHandleIncomingPacket(CDAPacket const* packet)
 {
     const RPCDeliverFn deliver = RPCFindClientBoundDeliver(packet->GetChannel(), packet->GetOpcode());
     if (deliver == nullptr)

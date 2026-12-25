@@ -937,7 +937,7 @@ namespace
     }
 
     // AddEvent copies the record and takes its own reference to the curve.
-    void AddParsedEvent(ThornEventDesc* desc, const ThornEventDesc& common)
+    void AddParsedEvent(ThornEventDesc const* desc, const ThornEventDesc& common)
     {
         int resultID;
         s_Load.Engine->AddEvent(desc, &resultID);
@@ -1373,11 +1373,11 @@ namespace
         }
 
         // Retail: 0x06f2d4d0
-        unsigned int DACOM_API GetEntityCount() override { return m_EntityCount; }
+        unsigned int DACOM_API GetEntityCount() const override { return m_EntityCount; }
         // Retail: 0x06f2d4e0
-        unsigned int DACOM_API GetEventCount() override { return m_EventCount; }
+        unsigned int DACOM_API GetEventCount() const override { return m_EventCount; }
         // Retail: 0x06f2d4f0
-        unsigned int DACOM_API GetDuration() override { return m_DurationMs; }
+        unsigned int DACOM_API GetDuration() const override { return m_DurationMs; }
         Genresult DACOM_API Load(IFileSystem* fileSystem) override;
         Genresult DACOM_API Build(IFileSystem* fileSystem, IScriptEngine* engine,
                                   IThornComContext* comContext) override;

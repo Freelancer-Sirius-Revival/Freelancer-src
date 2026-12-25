@@ -38,7 +38,7 @@ struct ICameraControl : IDAComponent
     virtual Genresult DACOM_API SetNear(const float* nearObject) = 0;
     virtual Genresult DACOM_API SetFar(const float* farObject) = 0;
     virtual Genresult DACOM_API GetFov(float* outFov) = 0;
-    virtual Genresult DACOM_API GetAspect(float* outAspect) = 0;
+    virtual Genresult DACOM_API GetAspect(float* outAspect) const = 0;
     virtual Genresult DACOM_API GetNear(float* outNear) = 0;
     virtual Genresult DACOM_API GetFar(float* outFar) = 0;
 };
@@ -50,7 +50,7 @@ struct IScriptControl : IDAComponent
     virtual Genresult DACOM_API Start(int dtMs) = 0;
     virtual Genresult DACOM_API Tick(int dtMs) = 0;
     virtual Genresult DACOM_API Stop() = 0;
-    virtual int DACOM_API GetDuration() = 0;
+    virtual int DACOM_API GetDuration() const = 0;
 };
 
 // Compound and deformable entities: motions, hardpoints and floor height.
@@ -75,8 +75,8 @@ struct IIKControl : IDAComponent
 {
     // StartIk begins an aim, UpdateIk moves its target and StopIk ends it. The Key of the
     // descriptor identifies the aim.
-    virtual Genresult DACOM_API StartIk(ThornStartIkDesc const* desc, Vector* position,
-                                        Matrix* orientation) = 0;
+    virtual Genresult DACOM_API StartIk(ThornStartIkDesc const* desc, Vector const* position,
+                                        Matrix const* orientation) = 0;
     virtual Genresult DACOM_API StopIk(ThornStartIkDesc const* desc) = 0;
     virtual Genresult DACOM_API UpdateIk(ThornStartIkDesc const* desc, Vector* position,
                                          Matrix* orientation) = 0;
@@ -106,7 +106,7 @@ struct ID3DLightControl : IDAComponent
 {
     virtual Genresult DACOM_API SetOn(int on) = 0;
     virtual Genresult DACOM_API SetLight(D3DLight8 const* d3DLight8) = 0;
-    virtual Genresult DACOM_API SetDirection(Vector* dir) = 0;
+    virtual Genresult DACOM_API SetDirection(Vector const* dir) = 0;
     virtual Genresult DACOM_API GetOn(int* outOn) = 0;
     virtual Genresult DACOM_API GetLight(D3DLight8* outD3DLight8) = 0;
     virtual Genresult DACOM_API GetDirection(Vector* outDir) = 0;

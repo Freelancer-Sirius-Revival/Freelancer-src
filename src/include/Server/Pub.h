@@ -424,7 +424,7 @@ namespace SrvAsteroid
 
         friend void SrvAsteroid_LoadSystem(unsigned int systemID, const char* path);
         friend void SrvAsteroid_UnloadSystem(unsigned int systemID);
-        friend void SrvAsteroid_UpdateSystem(IObjDB* db);
+        friend void SrvAsteroid_UpdateSystem(IObjDB const* db);
         friend void SrvAsteroid_MapSystem(unsigned int systemID);
     };
 
@@ -436,7 +436,7 @@ namespace SrvAsteroid
     // Releases a reference; the last one removes the system.
     void SrvAsteroid_UnloadSystem(unsigned int systemID);
 
-    void SrvAsteroid_UpdateSystem(IObjDB* db);
+    void SrvAsteroid_UpdateSystem(IObjDB const* db);
 
     // Single player: uses the fields that the client has loaded.
     void SrvAsteroid_MapSystem(unsigned int systemID);
@@ -465,30 +465,30 @@ public:
     bool DelMember(unsigned int playerID);
     // DelMember for a player who leaves. A group without members deletes itself.
     void RemoveMember(unsigned int playerID);
-    bool IsMember(unsigned int playerID);
+    bool IsMember(unsigned int playerID) const;
     bool AddInvite(unsigned int playerID);
     bool DelInvite(unsigned int playerID);
-    bool IsInvited(unsigned int playerID);
-    unsigned int GetMemberCount();
+    bool IsInvited(unsigned int playerID) const;
+    unsigned int GetMemberCount() const;
     // Members in the order of their ids. 0 for an invalid index.
     unsigned int GetMember(int index) const;
-    unsigned int GetInviteCount();
+    unsigned int GetInviteCount() const;
     unsigned int GetID();
-    bool IsFull();
+    bool IsFull() const;
     // Removes the player and the invitation. A group without members deletes itself.
     void HandleClientLogout(unsigned int playerID);
     void SendGroup(BaseGroupMessage::Type msgType, unsigned int param);
     void SendChat(int style, const wchar_t* msg, ...);
     void DeliverChat(unsigned long msgType, const void* msgData);
-    void SetMissionObjectives(MissionObjectives& objs);
-    void SetMissionMessage(SetMissionMessageInfo& msg);
+    void SetMissionObjectives(MissionObjectives const& objs);
+    void SetMissionMessage(SetMissionMessageInfo const& msg);
     // Adds the ids to outMembers.
     void StoreMemberList(std::vector<unsigned int>& outMembers);
     // Each member gets the full amount.
     void RewardMembers(int amount);
     // The first value that is not 0 among the members.
-    unsigned int GetMissionID();
-    unsigned int GetMissionSetBy();
+    unsigned int GetMissionID() const;
+    unsigned int GetMissionSetBy() const;
     void SetMissionID(unsigned int missionID, unsigned int setBy);
 protected:
     unsigned int m_GroupID;
@@ -686,8 +686,8 @@ namespace Player
     SERVER_API int __cdecl MarkObj(unsigned int playerID, unsigned int objectID, MarkObjMode markType);
     SERVER_API int __cdecl SetMoneyNeededToNextRank(unsigned int playerID, int money);
     SERVER_API int __cdecl GetMoneyNeededToNextRank(const unsigned int& playerID, int& outMoney);
-    SERVER_API int __cdecl ReturnPlayerStats(unsigned int playerID, unsigned char* data, int dataLen);
-    SERVER_API int __cdecl ReturnBestPath(unsigned int playerID, unsigned char* data, int dataLen);
+    SERVER_API int __cdecl ReturnPlayerStats(unsigned int playerID, unsigned char const* data, int dataLen);
+    SERVER_API int __cdecl ReturnBestPath(unsigned int playerID, unsigned char const* data, int dataLen);
     // Replaces the list. A player without a group is the only member.
     SERVER_API int __cdecl GetGroupMembers(unsigned int playerID, std::vector<unsigned int>& outMembers);
     // 1 without a group.
@@ -785,7 +785,7 @@ namespace SpaceObj
 
     SERVER_API int __cdecl SendComm(unsigned int senderID, unsigned int targetID,
                                      unsigned int voiceID, const Costume* commCostume,
-                                     unsigned int captionIDs, unsigned int* textIDs,
+                                     unsigned int captionIDs, unsigned int const* textIDs,
                                      int textCount, unsigned int permutationIDs, float duration,
                                      bool interrupt);
 

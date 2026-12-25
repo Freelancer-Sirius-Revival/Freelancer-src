@@ -67,7 +67,7 @@ public:
     ~CCharacterHotspot() override;
 
     // The rectangle is empty when the character is not in view.
-    void UpdateScreenRect(ICamera* camera);
+    void UpdateScreenRect(ICamera const* camera);
 
     void SetCharacter(CCharacterObject* character) { m_Character = character; }
 
@@ -99,7 +99,7 @@ struct CCharacterObject : CRoomObject
 
     void SetFloorHeight(float value) override;
     void Update(double deltaSeconds) override;
-    InstanceIndex GetEngineInstance() override;
+    InstanceIndex GetEngineInstance() const override;
     void DrawOpaque(ICamera* camera) override;
     void OnHotspotEnter(unsigned long cookie, int const* point) override;
     void OnHotspotLeave(unsigned long cookie, int const* point) override;
@@ -126,8 +126,8 @@ struct CCharacterObject : CRoomObject
     // ignored.
     void AddMotionHandle(int handle);
     void RemoveMotionHandle(int handle);
-    void AddAimHandle(void* handle);
-    void RemoveAimHandle(void* handle);
+    void AddAimHandle(void const* handle);
+    void RemoveAimHandle(void const* handle);
     // Turns a $BGCS_* name into the name of a voice message in voices.ini, by gender, base and
     // faction. The result is in a static buffer and valid until the next call.
     char const* ResolveBgcsContextToken(char const* templateName) const;
@@ -185,7 +185,7 @@ private:
     void LoadAccessory(int index, Accessory const& accessory);
     void ConnectAccessory(int index, Accessory const& accessory);
     // Chooses the LODs by the distance to camera.
-    void PickLods(ICamera* camera);
+    void PickLods(ICamera const* camera);
 
     CCharacterObject(CCharacterObject const&) = delete;
     CCharacterObject& operator=(CCharacterObject const&) = delete;

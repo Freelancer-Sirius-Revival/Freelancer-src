@@ -70,7 +70,7 @@ namespace
 // Retail: 0x0052dde0
 void CCliLauncherFX::FireProjectiles(Vector const* target)
 {
-    CELauncher* const launch = LaunchEquip();
+    CELauncher const* const launch = LaunchEquip();
     std::vector<ProjLaunchInfo> infos;
     launch->ComputeLaunchInfo(infos, *target);
     unsigned const barrelCount = (unsigned)infos.size();
@@ -132,7 +132,7 @@ bool CCliLauncherFX::TryFire(Vector const* target)
                 launch->ProjectileArch();
             if (munition->RequiresAmmo)
             {
-                EquipDesc* const item = FindPlayerNonMissionEquip(munition->GetID());
+                EquipDesc const* const item = FindPlayerNonMissionEquip(munition->GetID());
                 if (item != nullptr)
                 {
                     int const perFire = (int)launch->GetProjectilesPerFire();
@@ -215,7 +215,7 @@ void CCliGunFX::FireDirect(Vector const* target)
 // Retail: 0x0052d280
 bool CCliLauncherFX::FireBarrelAim()
 {
-    CELauncher* const launch = LaunchEquip();
+    CELauncher const* const launch = LaunchEquip();
     Vector const pos = launch->GetAvgBarrelPosWS();
     Vector dir = launch->GetAvgBarrelDirWS();
     double const length = std::sqrt(((double)dir.y * dir.y +
@@ -282,7 +282,7 @@ namespace
     CObject* ResolvePlayerShipObject()
     {
         IObjRW* const playerRw = GetPlayerObjRW();
-        CBase* const base = static_cast<IObjInspectImpl*>(playerRw);
+        CBase const* const base = static_cast<IObjInspectImpl*>(playerRw);
         if (base == nullptr)
             return nullptr;
         CObject* nested = base->Cobject();
@@ -292,19 +292,19 @@ namespace
         return nested;
     }
 
-    Archetype::CCliLauncherArchetype* GunCompanionFX(CELauncher* launch)
+    Archetype::CCliLauncherArchetype* GunCompanionFX(CELauncher const* launch)
     {
         if (launch == nullptr || launch->EquipArch() == nullptr)
             return nullptr;
-        Archetype::CRootArchetype* root = launch->GetArch();
+        Archetype::CRootArchetype const* root = launch->GetArch();
         if (root->Companion == nullptr)
             return nullptr;
         return static_cast<Archetype::CCliLauncherArchetype*>(root->Companion);
     }
 
     // A white light that moves with the ship. Nothing without light_anim.
-    void PlayMuzzleLight(Archetype::CCliLauncherArchetype* companion, CELauncher* launch,
-                         Vector const& barrelWs, CClientGameobj* host)
+    void PlayMuzzleLight(Archetype::CCliLauncherArchetype const* companion, CELauncher const* launch,
+                         Vector const& barrelWs, CClientGameobj const* host)
     {
         if (companion->LightAnim.Length == 0)
             return;
@@ -343,9 +343,9 @@ namespace
 // Retail: 0x0052cfd0
 void CCliLauncherFX::PlayMuzzleFX()
 {
-    CELauncher* const launch = LaunchEquip();
+    CELauncher const* const launch = LaunchEquip();
 
-    Archetype::CCliLauncherArchetype* const companion = GunCompanionFX(launch);
+    Archetype::CCliLauncherArchetype const* const companion = GunCompanionFX(launch);
 
     Vector const barrelWs = launch->GetBarrelPosWS(0);
     if (launch == nullptr || launch->IsDestroyed() || companion == nullptr)
@@ -391,7 +391,7 @@ void CCliLauncherFX::PlayMuzzleFX()
     if (barrel == nullptr || barrel->EngineIndex == INVALID_INSTANCE_INDEX)
         return;
 
-    EffectArch* const effectArch = FindEffectArch(&companion->FlashParticle.ID);
+    EffectArch const* const effectArch = FindEffectArch(&companion->FlashParticle.ID);
     CParticleEffect* const effect = new CParticleEffect(0);
     m_MuzzleEffect = effect;
 
@@ -436,7 +436,7 @@ namespace
             return false;
         if (host->IsDead())
             return false;
-        CSimple* simple = nullptr;
+        CSimple const* simple = nullptr;
         if (host != nullptr && host->GetObject() != nullptr &&
             IsObjectClass(host->GetObject(), CObject::CLASS_EQ_OBJ))
         {
@@ -514,9 +514,9 @@ void CCliLauncherFX::DropOnDestroying()
     m_MuzzleEffect = nullptr;
 }
 
-void CCliLauncherFX::PlayBarrelFlashes(Archetype::CCliLauncherArchetype* companion)
+void CCliLauncherFX::PlayBarrelFlashes(Archetype::CCliLauncherArchetype const* companion)
 {
-    CELauncher* const launch = LaunchEquip();
+    CELauncher const* const launch = LaunchEquip();
     unsigned const barrels = launch->GetProjectilesPerFire();
     if (barrels > 1 && m_BarrelFlashes.size() < barrels - 1)
         m_BarrelFlashes.resize(barrels - 1, nullptr);
@@ -536,7 +536,7 @@ void CCliLauncherFX::PlayBarrelFlashes(Archetype::CCliLauncherArchetype* compani
         if (barrel == nullptr || barrel->EngineIndex == INVALID_INSTANCE_INDEX)
             continue;
 
-        EffectArch* const effectArch = FindEffectArch(&companion->FlashParticle.ID);
+        EffectArch const* const effectArch = FindEffectArch(&companion->FlashParticle.ID);
         CParticleEffect* const effect = new CParticleEffect(0);
         Transform barrelXform;
         barrelXform.rotation = barrel->Orient;
@@ -745,7 +745,7 @@ CCliLauncherFX::CCliLauncherFX(CEquip* equip, CClientGameobj* host)
 {
     // use_animation. A name with a leading underscore is an animation of the ship or station, for guns
     // that are a part of its model.
-    CELauncher* const launch = LaunchEquip();
+    CELauncher const* const launch = LaunchEquip();
     Archetype::CLauncherArchetype const* const launchArch =
         static_cast<Archetype::CLauncherArchetype const*>(launch->EquipArch());
     char const* const useAnimation = launchArch->UseAnimation.Value;
@@ -778,7 +778,7 @@ CCliLauncherFX::CCliLauncherFX(CEquip* equip, CClientGameobj* host)
     }
 
     // one_shot_sound of the projectile
-    Archetype::CEquipmentArchetype* const munition = launch->GetProjectile();
+    Archetype::CEquipmentArchetype const* const munition = launch->GetProjectile();
     Archetype::CCliProjArchetype const* const munitionComp =
         static_cast<Archetype::CCliProjArchetype const*>(munition->Companion);
     IDString const* const oneShotSound = &munitionComp->GetOneShotSound();

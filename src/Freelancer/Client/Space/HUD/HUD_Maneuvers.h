@@ -75,7 +75,7 @@ public:
     // Starts a maneuver and tells the server. formationAccepted is true when the leader has
     // agreed to the formation. False when the ship cannot do it.
     bool RequestManeuver(int behaviorID, bool formationAccepted);
-    void ActivateManeuver(HUDManeuver* maneuver);
+    void ActivateManeuver(HUDManeuver const* maneuver);
     void UpdateButtons();
     void UpdateTabAndCruise(int behaviorID);
     void SetFrameButtonCount(int count);
@@ -84,7 +84,7 @@ public:
 
 private:
     bool CancelManeuver();
-    void RequestFormation(CShip* ship, IBehaviorManager* behavior);
+    void RequestFormation(CShip const* ship, IBehaviorManager* behavior);
 
     CWinControl* m_Buttons[MANEUVER_BUTTON_COUNT];
     std::vector<HUDManeuver> m_Maneuvers;

@@ -616,7 +616,7 @@ namespace
         if (!IsObjectClass(obj, CObject::CLASS_SHIP))
             return false;
 
-        CEScanner* const scanner =
+        CEScanner const* const scanner =
             static_cast<CEScanner*>(static_cast<CEqObj*>(obj)->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
         if (scanner == nullptr)
             return false;
@@ -977,7 +977,7 @@ unsigned SystemMusic::SpaceTrack() const
     if (m_Override.Tracks.Space != 0)
         return m_Override.Tracks.Space;
 
-    IObjRW* const player = PlayerObjRW();
+    IObjRW const* const player = PlayerObjRW();
     if (s_System != nullptr && player != nullptr)
     {
         Universe::IZone const* const zone =
@@ -1015,7 +1015,7 @@ void SystemMusic::Update(float dt)
 
     bool playerJumping = false;
     {
-        IObjRW* const player = GetPlayerObjRW();
+        IObjRW const* const player = GetPlayerObjRW();
         // The player's object is a ship.
         if (player != nullptr)
             playerJumping = static_cast<CClientShipGameobj const*>(player)->GetJumpState() != JUMP_STATE_NONE;
@@ -1167,9 +1167,9 @@ void StarSysClearMusicOverride()
 
 // A hit between the player and a hostile object starts the battle music.
 // Retail: 0x00553250
-void StarSysNoteDamage(IObjRW* victim, DamageList const* damage)
+void StarSysNoteDamage(IObjRW const* victim, DamageList const* damage)
 {
-    IObjRW* const player = PlayerObjRW();
+    IObjRW const* const player = PlayerObjRW();
     if (player == nullptr)
         return;
     unsigned const playerID = player->GetID();
@@ -1197,7 +1197,7 @@ void StarSysNoteDamage(IObjRW* victim, DamageList const* damage)
 // Retail: 0x005532d0
 void StarSysNoteTargetChange(unsigned shipID)
 {
-    IObjRW* const player = PlayerObjRW();
+    IObjRW const* const player = PlayerObjRW();
     if (player == nullptr)
         return;
     if (shipID != player->GetID())
@@ -1210,7 +1210,7 @@ void StarSysNoteTargetChange(unsigned shipID)
         return;
     if (!IsObjectClass(obj, CObject::CLASS_SHIP))
         return;
-    IObjRW* const target = static_cast<CShip*>(obj)->GetTarget();
+    IObjRW const* const target = static_cast<CShip*>(obj)->GetTarget();
     if (target == nullptr)
         return;
     if (GetAttitudeClass(PlayerObjRW(), target) == ATTITUDE_HOSTILE)

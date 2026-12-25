@@ -223,13 +223,13 @@ bool CBinaryRDLWriter::WriteBuffer(const RenderDisplayList& rdl, char* dest, uns
         char* rec = dest + written;
         RdlRecordHeader* const header = reinterpret_cast<RdlRecordHeader*>(rec);
 
-        CTRANode* asTra = node->operator CTRANode*();
-        CPositionNode* asPos = node->operator CPositionNode*();
-        CTextNode* asText = node->operator CTextNode*();
-        CRDLRefNode* asRef = node->operator CRDLRefNode*();
-        CParagraphNode* asPara = node->operator CParagraphNode*();
-        CStyleNode* asStyle = node->operator CStyleNode*();
-        CTextPtrNode* asTextPtr = node->operator CTextPtrNode*();
+        CTRANode const* asTra = node->operator CTRANode*();
+        CPositionNode const* asPos = node->operator CPositionNode*();
+        CTextNode const* asText = node->operator CTextNode*();
+        CRDLRefNode const* asRef = node->operator CRDLRefNode*();
+        CParagraphNode const* asPara = node->operator CParagraphNode*();
+        CStyleNode const* asStyle = node->operator CStyleNode*();
+        CTextPtrNode const* asTextPtr = node->operator CTextPtrNode*();
 
         if (asTra != nullptr)
         {

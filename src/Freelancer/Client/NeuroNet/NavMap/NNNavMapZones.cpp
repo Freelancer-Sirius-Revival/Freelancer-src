@@ -442,7 +442,7 @@ NavMapBuiltView CNNNavMap::CurrentView() const
 }
 
 bool CNNNavMap::UploadVertices(MapBuffer buffer, bool rebuilt, unsigned fvf, int count,
-                               RpVertexSrcDesc* desc, unsigned* outOffset)
+                               RpVertexSrcDesc const* desc, unsigned* outOffset)
 {
     void*& handle = m_BufferHandles[buffer];
     if (!rebuilt && m_VertexBuffer->SelectVB(handle) == 0)
@@ -822,7 +822,7 @@ void CNNNavMap::DrawTradeLanes()
     }
 
     // NavMapTextures.ini can leave the shape out.
-    TexShape* const shape = m_TradeLaneShapes[m_TradeLaneFrame];
+    TexShape const* const shape = m_TradeLaneShapes[m_TradeLaneFrame];
     if (shape == nullptr)
         return;
 

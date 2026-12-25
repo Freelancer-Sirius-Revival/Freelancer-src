@@ -91,7 +91,7 @@ void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* contac
 
     if (!m_Active)
         return;
-    CObject* const otherObj = other->GetObject();
+    CObject const* const otherObj = other->GetObject();
     if (otherObj == nullptr || !IsObjectClass(otherObj, CObject::CLASS_PROJECTILE))
         return;
 
@@ -99,7 +99,7 @@ void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* contac
 
     if (static_cast<CProjectile const*>(otherObj)->GetOwner() != GetPlayerCharacterID())
         return;
-    CliDynamicAsteroid* const owner = GetOwner();
+    CliDynamicAsteroid const* const owner = GetOwner();
     if (owner == nullptr)
         return;
 

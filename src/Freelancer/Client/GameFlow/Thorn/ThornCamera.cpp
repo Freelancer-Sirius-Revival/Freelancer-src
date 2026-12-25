@@ -104,7 +104,7 @@ void GFCameraPool::Free(int slot)
     if (best == NO_SLOT)
         return;
 
-    GFCameraSlot& next = Slots[best];
+    GFCameraSlot const& next = Slots[best];
     RoomCameraSetPosition(next.Camera, &next.Pos);
     RoomCameraSetOrientation(next.Camera, &next.Orient);
     RoomCameraSetHalfFovX(next.Camera, next.HalfFovXDeg);
@@ -301,7 +301,7 @@ void CThornCamera::Stop()
 }
 
 // Retail: 0x00450870
-InstanceIndex CThornCamera::GetEngineInstance()
+InstanceIndex CThornCamera::GetEngineInstance() const
 {
     return INVALID_INSTANCE_INDEX;
 }
@@ -412,7 +412,7 @@ Genresult DACOM_API CThornCameraReference::GetFar(float* outFar)
 }
 
 // Retail: 0x00450ce0
-InstanceIndex CThornCameraReference::GetEngineInstance()
+InstanceIndex CThornCameraReference::GetEngineInstance() const
 {
     if (GetTarget() == nullptr)
     {

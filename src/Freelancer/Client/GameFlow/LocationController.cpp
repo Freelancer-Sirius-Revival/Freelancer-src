@@ -131,10 +131,10 @@ namespace
     void ApplyLocationAudio(unsigned locationID)
     {
         // Modded data can name a room that does not exist.
-        LocationRoomEntry* const entry = FindLocationRoomEntry(locationID);
+        LocationRoomEntry const* const entry = FindLocationRoomEntry(locationID);
         if (entry == nullptr)
             return;
-        RoomData* const room = entry->Room;
+        RoomData const* const room = entry->Room;
 
         unsigned musicID = room->Music.ID;
         unsigned ambientID = room->Ambient.ID;
@@ -179,7 +179,7 @@ void SetClientLocationKeepAudio()
 void BuildClientLocationMaps()
 {
     BaseDataList* const baseList = BaseDataListGet();
-    std::list<BaseData*>* const baseDataItems = baseList->GetBaseDataList();
+    std::list<BaseData*> const* const baseDataItems = baseList->GetBaseDataList();
     for (BaseData* const base : *baseDataItems)
     {
         s_LocationBases.push_back(LocationBaseEntry());
@@ -214,9 +214,9 @@ void BuildClientLocationMaps()
 // Retail: 0x00439260
 void ClearClientLocationMaps()
 {
-    for (LocationBaseEntry& base : s_LocationBases)
+    for (LocationBaseEntry const& base : s_LocationBases)
     {
-        for (LocationRoomEntry& room : base.Rooms)
+        for (LocationRoomEntry const& room : base.Rooms)
         {
             unsigned const locationID = room.Room->RoomID;
             LocationRoomEntry* const roomEntry = FindLocationRoomEntry(locationID);
@@ -365,7 +365,7 @@ namespace
         entry->Runtime = new LocationBaseRuntime();
         entry->Runtime->StartLocationID = 0;
 
-        for (LocationRoomEntry& room : entry->Rooms)
+        for (LocationRoomEntry const& room : entry->Rooms)
         {
             room.Room->Load();
         }
@@ -462,34 +462,34 @@ namespace
 // Retail: 0x0043a8d0
 void* GetClientLocationBaseRuntime(unsigned baseID)
 {
-    LocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
+    LocationBaseEntry const* const entry = FindLocationBaseEntry(baseID);
     return static_cast<void*>(entry->Runtime);
 }
 
 MirrorPropertyBucket<MissionVendorProperties>* GetClientLocationBaseMissionOffers(unsigned baseID)
 {
-    LocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
+    LocationBaseEntry const* const entry = FindLocationBaseEntry(baseID);
     return &entry->Runtime->MissionOffers;
 }
 
 // Retail: 0x0043a630
 MirrorPropertyBucket<NewsBroadcastProperties>* GetClientLocationBaseNews(unsigned baseID)
 {
-    LocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
+    LocationBaseEntry const* const entry = FindLocationBaseEntry(baseID);
     return &entry->Runtime->News;
 }
 
 // Retail: 0x0043a510
 ClientMarket* GetClientLocationBaseMarket(unsigned baseID)
 {
-    LocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
+    LocationBaseEntry const* const entry = FindLocationBaseEntry(baseID);
     return &entry->Runtime->Market;
 }
 
 // Retail: 0x0043b630
 BaseData* GetClientCurrentLocationBaseData()
 {
-    LocationBaseEntry* const entry = FindLocationBaseEntry(s_LocationCurrentBase);
+    LocationBaseEntry const* const entry = FindLocationBaseEntry(s_LocationCurrentBase);
     return entry->Base;
 }
 
@@ -520,7 +520,7 @@ void SetClientLocationBaseMissionListComplete(unsigned baseID)
 // Retail: 0x0043a960
 void UpsertClientLocationBaseMissionOffer(MissionVendorProperties const& offer)
 {
-    LocationBaseEntry* const entry = FindLocationBaseEntry(offer.BaseID);
+    LocationBaseEntry const* const entry = FindLocationBaseEntry(offer.BaseID);
     if (entry != nullptr && entry->Runtime != nullptr)
         entry->Runtime->MissionOffers.Upsert(offer);
 }
@@ -528,7 +528,7 @@ void UpsertClientLocationBaseMissionOffer(MissionVendorProperties const& offer)
 // Retail: 0x0043a9f0
 void EraseClientLocationBaseMissionOffer(unsigned baseID, unsigned long key)
 {
-    LocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
+    LocationBaseEntry const* const entry = FindLocationBaseEntry(baseID);
     if (entry != nullptr && entry->Runtime != nullptr)
         entry->Runtime->MissionOffers.Erase(key);
 }
@@ -536,7 +536,7 @@ void EraseClientLocationBaseMissionOffer(unsigned baseID, unsigned long key)
 // Retail: 0x0043a6c0
 void UpsertClientLocationBaseNews(NewsBroadcastProperties const& news)
 {
-    LocationBaseEntry* const entry = FindLocationBaseEntry(news.BaseID);
+    LocationBaseEntry const* const entry = FindLocationBaseEntry(news.BaseID);
     if (entry != nullptr && entry->Runtime != nullptr)
         entry->Runtime->News.Upsert(news);
 }
@@ -544,7 +544,7 @@ void UpsertClientLocationBaseNews(NewsBroadcastProperties const& news)
 // Retail: 0x0043a750
 void EraseClientLocationBaseNews(unsigned baseID, unsigned long key)
 {
-    LocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
+    LocationBaseEntry const* const entry = FindLocationBaseEntry(baseID);
     if (entry != nullptr && entry->Runtime != nullptr)
         entry->Runtime->News.Erase(key);
 }
@@ -560,7 +560,7 @@ void SetClientLocationBaseNewsListComplete(unsigned baseID)
 // Retail: 0x0043ab60
 void* GetClientLocationRoomState(unsigned locationID)
 {
-    LocationRoomEntry* const entry = FindLocationRoomEntry(locationID);
+    LocationRoomEntry const* const entry = FindLocationRoomEntry(locationID);
     return static_cast<void*>(entry->State);
 }
 
@@ -569,7 +569,7 @@ namespace
     // Null for an unknown room.
     LocationRoomState* FindClientLocationRoomState(unsigned locationID)
     {
-        LocationRoomEntry* const entry = FindLocationRoomEntry(locationID);
+        LocationRoomEntry const* const entry = FindLocationRoomEntry(locationID);
         return (entry != nullptr) ? entry->State : nullptr;
     }
 } // namespace
@@ -669,7 +669,7 @@ MirrorPropertyBucket<AmbientScriptProperties>* GetClientLocationRoomAmbientScrip
 bool IsClientLocationRoomLoaded(unsigned locationID)
 {
     // The room change that follows logs the error for an unknown room.
-    LocationRoomEntry* const entry = FindLocationRoomEntry(locationID);
+    LocationRoomEntry const* const entry = FindLocationRoomEntry(locationID);
     if (entry == nullptr)
         return false;
     return entry->Room->Loaded;
@@ -680,7 +680,7 @@ CRoomRuntime* GetClientCurrentLocationRuntime()
 {
     if (!IsSetID(s_LocationCurrentRoom))
         return nullptr;
-    LocationRoomEntry* const entry = FindLocationRoomEntry(s_LocationCurrentRoom);
+    LocationRoomEntry const* const entry = FindLocationRoomEntry(s_LocationCurrentRoom);
     if (entry == nullptr)
         return nullptr;
     return entry->Runtime;
@@ -706,7 +706,7 @@ ICamera* GetClientRoomCamera()
 {
     if (!IsSetID(s_LocationCurrentRoom))
         return nullptr;
-    LocationRoomEntry* const entry = FindLocationRoomEntry(s_LocationCurrentRoom);
+    LocationRoomEntry const* const entry = FindLocationRoomEntry(s_LocationCurrentRoom);
     if (entry == nullptr || entry->Runtime == nullptr)
         return nullptr;
     return GetRoomRuntimeCamera(entry->Runtime);
@@ -763,14 +763,14 @@ namespace
     {
         if (location == 0)
             return 0;
-        RoomData* const room = BaseDataListGet()->GetUnloadedRoomData(location);
+        RoomData const* const room = BaseDataListGet()->GetUnloadedRoomData(location);
         if (room == nullptr)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find location %d\n",
                   __FILE__, __LINE__, location);
             return 0;
         }
-        LocationBaseEntry* const entry = FindLocationBaseEntry(room->BaseID);
+        LocationBaseEntry const* const entry = FindLocationBaseEntry(room->BaseID);
         if (entry == nullptr)
             return 0;
         return entry->Base->BaseID;
@@ -949,10 +949,10 @@ unsigned GetClientLocationBaseSolarID()
 int GetClientCurrentBaseStridName()
 {
     // No base is entered.
-    LocationBaseEntry* const entry = FindLocationBaseEntry(s_LocationCurrentBase);
+    LocationBaseEntry const* const entry = FindLocationBaseEntry(s_LocationCurrentBase);
     if (entry == nullptr)
         return 0;
-    BaseData* const base = entry->Base;
+    BaseData const* const base = entry->Base;
     if (base == nullptr)
         return 0;
     Universe::IBase const* const record = Universe::GetBase(base->GetBaseID());

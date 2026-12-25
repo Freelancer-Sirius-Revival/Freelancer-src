@@ -25,7 +25,7 @@ public:
     void AddSample(Vector const& pos, double timestamp);
 
     // The distance to the tracked position.
-    double CalcError(Vector const& pos)
+    double CalcError(Vector const& pos) const
     {
         double const dx = (double)pos.x - m_TrackedPosition.x;
         double const dy = (double)pos.y - m_TrackedPosition.y;
@@ -36,10 +36,10 @@ public:
     double ConvergeTime();
     // Moves on by dt seconds.
     void Doit(double dt);
-    Vector const& GetProjectedPosition();
+    Vector const& GetProjectedPosition() const;
 
     // 0 is the newest sample, 2 the oldest.
-    Vector const& GetSample(int index)
+    Vector const& GetSample(int index) const
     {
         return m_Samples[index];
     }

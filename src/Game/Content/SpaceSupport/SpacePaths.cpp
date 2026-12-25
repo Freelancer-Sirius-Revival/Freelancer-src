@@ -87,7 +87,7 @@ namespace
     // Retail: 0x06f62750
     void GetLaneRingsOf(CSystemInfo* system, unsigned int ringID, std::vector<TradeLaneRing>* out)
     {
-        std::vector<TradeLane>* lanes = system->GetTradeLanes();
+        std::vector<TradeLane> const* lanes = system->GetTradeLanes();
         for (TradeLane const& lane : *lanes)
         {
             std::vector<TradeLaneRing> rings(lane.Rings);
@@ -126,7 +126,7 @@ namespace
         bestRing.InitEmpty();
         float best = -1.0f;
 
-        std::vector<TradeLane>* lanes = system->GetTradeLanes();
+        std::vector<TradeLane> const* lanes = system->GetTradeLanes();
         for (TradeLane const& lane : *lanes)
         {
             TradeLaneRing const& first = lane.Rings.front();
@@ -164,7 +164,7 @@ namespace
         bestRing.InitEmpty();
         float best = -1.0f;
 
-        std::vector<TradeLane>* lanes = system->GetTradeLanes();
+        std::vector<TradeLane> const* lanes = system->GetTradeLanes();
         for (TradeLane const& lane : *lanes)
         {
             TradeLaneRing ring;
@@ -446,7 +446,7 @@ void __cdecl RegisterGuidedShip(CContentNpcShip* ship)
 
 // Sets the entry to null, because the list may be in use.
 // Retail: 0x06f60da0
-void __cdecl UnregisterGuidedShip(CContentNpcShip* ship)
+void __cdecl UnregisterGuidedShip(CContentNpcShip const* ship)
 {
     for (CContentNpcShip*& guidedShip : g_SpaceSupportGuidedShips)
     {
@@ -460,7 +460,7 @@ void __cdecl UnregisterGuidedShip(CContentNpcShip* ship)
 
 // Moons and planets need 600 m of clearance.
 // Retail: 0x06f60e10
-bool __cdecl IsSegmentClear(Vector const& from, Vector const& to, CSystemInfo* system)
+bool __cdecl IsSegmentClear(Vector const& from, Vector const& to, CSystemInfo const* system)
 {
     // A segment shorter than twice the first value is scanned with the second.
     constexpr double SHORT_SEGMENT_HALF_LENGTH = 1000.0;
@@ -699,7 +699,7 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const& from, Vector const& 
     planner.Start = from;
     planner.End = to;
 
-    std::vector<TradeLane>* lanes = system->GetTradeLanes();
+    std::vector<TradeLane> const* lanes = system->GetTradeLanes();
     for (TradeLane const& lane : *lanes)
     {
         NNPathLeg leg = MakeFreeLeg(lane.StartPosition, lane.EndPosition);
@@ -785,9 +785,9 @@ void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const& from, Vector
 }
 
 // Retail: 0x06f68270
-bool __cdecl IsSameShipOrFormation(CContentShipBase* ship, unsigned int otherID)
+bool __cdecl IsSameShipOrFormation(CContentShipBase const* ship, unsigned int otherID)
 {
-    CContentShipBase* other = ship->GetSystem()->FindShip(otherID);
+    CContentShipBase const* other = ship->GetSystem()->FindShip(otherID);
     if (other == nullptr)
         return false;
     if (other->GetFormationID() != NO_FORMATION_ID && other->GetFormationID() == ship->GetFormationID())
@@ -798,7 +798,7 @@ bool __cdecl IsSameShipOrFormation(CContentShipBase* ship, unsigned int otherID)
 // Helpers local to this file.
 namespace
 {
-    int GetShipReputation(CContentShipBase* ship)
+    int GetShipReputation(CContentShipBase const* ship)
     {
         if (ship->IsNpcShip())
             return ship->ReputationHandle->GetReputation();
@@ -821,7 +821,7 @@ namespace
 
     // The attitude of a player's ship is not set. With mutual the attitude towards ship is set
     // too.
-    void SetShipAttitude(CContentShipBase* ship, CContentShipBase* other, bool mutual,
+    void SetShipAttitude(CContentShipBase const* ship, CContentShipBase const* other, bool mutual,
                          float attitude)
     {
         int const shipRep = GetShipReputation(ship);
@@ -865,7 +865,7 @@ void __cdecl SetFormationAttitudes(CSystemInfo* system, unsigned int shipID, uns
         int otherRep;
         if (pub::SpaceObj::GetRep(otherID, otherRep) != 0)
             return;
-        for (CContentShipBase* member : shipMembers)
+        for (CContentShipBase const* member : shipMembers)
         {
             int const memberRep = GetShipReputation(member);
             if (member->IsNpcShip())
@@ -878,9 +878,9 @@ void __cdecl SetFormationAttitudes(CSystemInfo* system, unsigned int shipID, uns
 
     std::vector<CContentShipBase*> otherMembers;
     CollectAttitudeMembers(&otherMembers, system->FindShip(otherID));
-    for (CContentShipBase* member : shipMembers)
+    for (CContentShipBase const* member : shipMembers)
     {
-        for (CContentShipBase* target : otherMembers)
+        for (CContentShipBase const* target : otherMembers)
             SetShipAttitude(member, target, mutual, attitude);
     }
 }

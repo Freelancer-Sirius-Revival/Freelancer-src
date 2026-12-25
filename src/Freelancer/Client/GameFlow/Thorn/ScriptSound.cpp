@@ -129,7 +129,7 @@ bool CThornSound::IsHoldingScript() const
 // of bases and factions, and "$BGCS_Trent_<name>_<n>" picks a random line from 0 to n - 1. m_Arch
 // does not change when the line, the voice or the needed character is missing.
 // Retail: 0x004570a0
-void CThornSound::ResolveVoice(void* voiceID, CCharacterObject* actor)
+void CThornSound::ResolveVoice(void const* voiceID, CCharacterObject const* actor)
 {
     if (!m_Voice || m_Template == nullptr || m_Template[0] == '\0')
         return;
@@ -219,7 +219,7 @@ Genresult DACOM_API CThornSound::StartSound(ThornSoundEventDesc const* event, in
 
     if (m_Arch != nullptr)
     {
-        Archetype::ISound* const soundArch = m_Arch;
+        Archetype::ISound const* const soundArch = m_Arch;
         if (soundArch->IsStreamer())
         {
             m_Handle = GetOwner()->PlayStreamedSoundEvent(event->UniqueID, offset);
@@ -374,7 +374,7 @@ void CThornSound::SetSpawnTable(CThornComponent** table, int count)
     bool found = false;
     for (int index = 0; index < count; ++index)
     {
-        CThornComponent* const entity = table[index];
+        CThornComponent const* const entity = table[index];
         if (entity != nullptr && entity->FindActor(m_Speaker, &voiceID, &actor))
         {
             found = true;
@@ -392,7 +392,7 @@ void CThornSound::SetSpawnTable(CThornComponent** table, int count)
 }
 
 // Retail: 0x00450870
-InstanceIndex CThornSound::GetEngineInstance()
+InstanceIndex CThornSound::GetEngineInstance() const
 {
     return INVALID_INSTANCE_INDEX;
 }
@@ -411,7 +411,7 @@ void CThornSound::RefreshSound()
 }
 
 // Retail: 0x00456ea0
-bool CThornSound::IsBackgroundSound()
+bool CThornSound::IsBackgroundSound() const
 {
     return m_Music || m_Ambient;
 }
@@ -489,7 +489,7 @@ void CThornPlayerEngineSound::Stop()
 }
 
 // Retail: 0x00450870
-InstanceIndex CThornPlayerEngineSound::GetEngineInstance()
+InstanceIndex CThornPlayerEngineSound::GetEngineInstance() const
 {
     return INVALID_INSTANCE_INDEX;
 }

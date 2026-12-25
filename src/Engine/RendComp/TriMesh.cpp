@@ -266,7 +266,7 @@ public:
         context.VertexListing = &lock.Listing;
         for (size_t index = 0; index < arch->GetGroups().size(); ++index)
         {
-            TriMeshGroup* group = arch->GetGroups()[index];
+            TriMeshGroup const* group = arch->GetGroups()[index];
             if (group->Vertices != group->SharedVertices)
                 context.VertexListing = nullptr;
             context.SourceVertices = group->Vertices;
@@ -386,7 +386,7 @@ public:
     {
         return m_MeshLive->SetFaceGroupMaterial(material);
     }
-    int DACOM_API GetFaceGroupMaterialContext(void** out) override
+    int DACOM_API GetFaceGroupMaterialContext(void** out) const override
     {
         return m_MeshLive->GetFaceGroupMaterialContext(out);
     }

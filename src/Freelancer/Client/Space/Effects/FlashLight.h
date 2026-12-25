@@ -17,7 +17,7 @@ namespace Archetype
 // A light with a glow (texture "shine") and a bulb (texture "bulb").
 struct FlashLight
 {
-    explicit FlashLight(Archetype::ICliObj* companion);
+    explicit FlashLight(Archetype::ICliObj const* companion);
 
     // A light without a flare cone. The period is in seconds, phase is 0 to 1.
     FlashLight(Vector const* color, Vector const* minColor, float period, float phase,
@@ -29,9 +29,9 @@ struct FlashLight
     void Update(float delta);
 
     // The glow. It gets weaker outside the flare cone.
-    void DrawShine(ICamera* camera);
+    void DrawShine(ICamera const* camera);
     // The bulb.
-    void DrawBulb(ICamera* camera);
+    void DrawBulb(ICamera const* camera);
 
 private:
     Vector m_Color;
@@ -57,7 +57,7 @@ public:
 struct FlashLightSet
 {
     void Clear() { m_Lights.clear(); }
-    void Add(Archetype::ICliObj* companion, int hardpointIndex);
+    void Add(Archetype::ICliObj const* companion, int hardpointIndex);
     // Moves the lights to their hardpoints. delta is in seconds.
     void Update(CHardpointSummary const* hardpoints, float delta);
     // Draws at most FLASHLIGHT_DRAW_MAX lights.

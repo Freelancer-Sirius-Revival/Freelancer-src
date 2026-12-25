@@ -93,7 +93,7 @@ public:
     // The work of one update. Callers use Run.
     virtual int OnUpdate() = 0;
     virtual void PostUpdate() {}
-    virtual int GetStatus();
+    virtual int GetStatus() const;
     // The type behind directiveOp depends on the behavior. False if the behavior refuses it.
     virtual bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) { (void)directiveOp; return true; }
     virtual bool AllowUserSteering() { return false; }
@@ -110,8 +110,8 @@ public:
     virtual void OnEvent(BehaviorManagerEvent const* event) { (void)event; }
     // The behavior no longer carries out a directive.
     virtual void CancelNotify();
-    virtual IObjRW const* GetTarget() { return nullptr; }
-    virtual IObjRW* GetDockTarget() { return nullptr; }
+    virtual IObjRW const* GetTarget() const { return nullptr; }
+    virtual IObjRW* GetDockTarget() const { return nullptr; }
 
     CBehavior();
 

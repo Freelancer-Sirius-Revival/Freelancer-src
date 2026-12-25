@@ -415,7 +415,7 @@ namespace
             return true;
         }
 
-        CContentPlayerState* state = FindContentPlayerState(character->PlayerID);
+        CContentPlayerState const* state = FindContentPlayerState(character->PlayerID);
         VnpcMissionState missionState = VNPC_MISSION_NONE;
         if (!state->FindVnpcMissionState(state->GetBaseRecord()->BaseID, character->Nickname.ID,
                                          &missionState))
@@ -641,7 +641,7 @@ namespace
         pub::GF::GetCharacterPlacementPosture(character->RoomID, character->Placement, posture);
         CBarScripts scripts = {&behavior, character, posture};
 
-        CContentPlayerState* state = FindContentPlayerState(character->PlayerID);
+        CContentPlayerState const* state = FindContentPlayerState(character->PlayerID);
         unsigned int const vnpcTalkCount =
             state->GetVnpcTalkCount(state->GetBaseRecord()->BaseID, character->Nickname.ID);
         bool const firstTalk = vnpcTalkCount == 0;

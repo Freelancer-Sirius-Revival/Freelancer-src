@@ -60,7 +60,7 @@ CDetailPassMaterial::CDetailPassMaterial()
 }
 
 // Retail: 0x06eb6ef0 (CDetailMap2PassMaterial), 0x06ebb680 (CMasked2DetailMapMaterial)
-Genresult DACOM_API CDetailPassMaterial::ApplyVerify(void* /*context*/, float /*extra*/)
+Genresult DACOM_API CDetailPassMaterial::ApplyVerify(void const* /*context*/, float /*extra*/)
 {
     m_DetailPassCount = 2;
     m_DetailMultiPassEnabled = GetMaterialGlobalRecordValue(MATERIAL_RECORD_DETAIL_TEXTURES) >= 1;
@@ -91,7 +91,7 @@ Genresult DACOM_API CDetailPassMaterial::ApplyVerify(void* /*context*/, float /*
 
 // Retail: 0x06eb6e80 (CDetailMap2PassMaterial), 0x06eb98b0 (CIllumDetailMapMaterial),
 // 0x06ebb610 (CMasked2DetailMapMaterial)
-Genresult DACOM_API CDetailPassMaterial::Teardown(MaterialSubmitContext* /*context*/)
+Genresult DACOM_API CDetailPassMaterial::Teardown(MaterialSubmitContext const* /*context*/)
 {
     ResetDetailStages(m_Pipeline);
     return GR_OK;

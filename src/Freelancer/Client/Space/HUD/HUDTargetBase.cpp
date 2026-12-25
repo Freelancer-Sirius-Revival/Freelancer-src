@@ -504,7 +504,7 @@ namespace
 bool HUDIsUnvisitedSolar(CSimple const* object)
 {
     // A marked object is known.
-    CClientGameobj* const gameobj = ClientObjDB_FindObject(object->GetID(), ANY_GAMEOBJ_KIND);
+    CClientGameobj const* const gameobj = ClientObjDB_FindObject(object->GetID(), ANY_GAMEOBJ_KIND);
     if (gameobj != nullptr)
     {
         unsigned type = 0;
@@ -694,7 +694,7 @@ namespace
         {
             return s_CaptionOwnerIDsName;
         }
-        for (CClientGameobj* scan = ClientObjDB_GetKindHead(ClientGameobjKind::SOLAR); scan != nullptr;
+        for (CClientGameobj const* scan = ClientObjDB_GetKindHead(ClientGameobjKind::SOLAR); scan != nullptr;
              scan = scan->GetListNext())
         {
             unsigned base = 0;
@@ -867,7 +867,7 @@ namespace
             unsigned const nextID = forward ? ring->GetNextTradeRing() : ring->GetPrevTradeRing();
             if (nextID == 0)
                 return ring;
-            CObject* const next = CObjectOfObjRW(ClientObjDB_FindObject(nextID, ANY_GAMEOBJ_KIND));
+            CObject const* const next = CObjectOfObjRW(ClientObjDB_FindObject(nextID, ANY_GAMEOBJ_KIND));
             if (next == nullptr || !IsObjectClass(next, CObject::CLASS_SOLAR))
                 return nullptr;
             ring = static_cast<CSolar const*>(next);
@@ -881,7 +881,7 @@ namespace
 bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity)
 {
     CSolar const* const ring = ObjectCast<CSolar>(object, CObject::CLASS_SOLAR);
-    IObjRW* const player = GetPlayerObjRW();
+    IObjRW const* const player = GetPlayerObjRW();
     if (player == nullptr || ring == nullptr)
     {
         return false;
@@ -942,7 +942,7 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, HUDCaptionMo
     unsigned const name = HUDWaypointNameIDs(object, GetObjectIDsName(object));
     line[0] = 0;
     bool watched = false;
-    CClientGameobj* const gameobj = ClientObjDB_FindObject(object->GetID(), ANY_GAMEOBJ_KIND);
+    CClientGameobj const* const gameobj = ClientObjDB_FindObject(object->GetID(), ANY_GAMEOBJ_KIND);
     if (gameobj != nullptr && (typeBits & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
     {
         watched = gameobj->GetWatchListed();
@@ -1113,7 +1113,7 @@ namespace
     // False for a ship without a group.
     bool IsInPlayerGroup(CClientGameobj* gameobj)
     {
-        CObject* const object = CObjectOfObjRW(gameobj);
+        CObject const* const object = CObjectOfObjRW(gameobj);
         if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SHIP) ||
             HUDShipGroupID(object) == 0)
         {
@@ -1125,7 +1125,7 @@ namespace
             return false;
         }
         // The player in space is always a ship.
-        CObject* playerShip = CObjectOfObjRW(playerRw);
+        CObject const* playerShip = CObjectOfObjRW(playerRw);
         if (playerShip != nullptr && !IsObjectClass(playerShip, CObject::CLASS_SHIP))
         {
             playerShip = nullptr;
@@ -1136,7 +1136,7 @@ namespace
 
 // A trade request comes first, then the group, then the attitude to the player.
 // Retail: 0x0045a4e0
-ColorRGBA8 HUDReputationColor(IObjRW* player, IObjRW* other)
+ColorRGBA8 HUDReputationColor(IObjRW const* player, IObjRW const* other)
 {
     if (other == nullptr || player == nullptr)
         return g_NNPaletteWhite;
@@ -1194,7 +1194,7 @@ CHUDTargetBase::~CHUDTargetBase()
 
 // OnViewObjectChanged runs before the wireframe is built and can change the object.
 // Retail: 0x004e6270
-void CHUDTargetBase::SetViewObject(IObjRW* target)
+void CHUDTargetBase::SetViewObject(IObjRW const* target)
 {
     IObjRW* found = nullptr;
     if (target != nullptr)
@@ -1211,7 +1211,7 @@ void CHUDTargetBase::SetViewObject(IObjRW* target)
         }
     }
 
-    IObjRW* const current = WatchedObject(m_ViewObject);
+    IObjRW const* const current = WatchedObject(m_ViewObject);
     if (current == found)
     {
         return;
@@ -1220,7 +1220,7 @@ void CHUDTargetBase::SetViewObject(IObjRW* target)
     m_ViewObject.Set(newWatched);
     OnViewObjectChanged();
 
-    IObjRW* const viewed = WatchedObject(m_ViewObject);
+    IObjRW const* const viewed = WatchedObject(m_ViewObject);
     if (viewed == nullptr)
     {
         m_PartCache.Clear();
@@ -1300,7 +1300,7 @@ void CHUDTargetBase::HideGroupAndEquipParts()
     CEqObj* const eqObj = static_cast<CEqObj*>(object);
 
     ArchGrpTraverser groupWalk;
-    while (ArchGroup* group = eqObj->GetArchGroups().Traverse(groupWalk))
+    while (ArchGroup const* group = eqObj->GetArchGroups().Traverse(groupWalk))
     {
         m_PartCache.MarkHidden(group->GetRootIndex(), false);
     }
@@ -1337,7 +1337,7 @@ void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
     static float const invTanHalfFov = 1.0f / tanf(VIEW_HALF_FOV_X * HUD_DEGREES_TO_RADIANS);
     m_ViewCamera.SetHalfFovX(VIEW_HALF_FOV_X);
 
-    IObjRW* const viewed = WatchedObject(m_ViewObject);
+    IObjRW const* const viewed = WatchedObject(m_ViewObject);
     Transform const& viewedXform = viewed->GetTransform();
 
     float distance = invTanHalfFov * m_ViewRadius * VIEW_DISTANCE_MARGIN;
@@ -1347,7 +1347,7 @@ void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
     {
         rotation = GetDirectionMatrix(ship->GetTransform(), viewed->GetPosition());
 
-        CObject* const viewedObject = GetViewCObject();
+        CObject const* const viewedObject = GetViewCObject();
         if (viewedObject != nullptr &&
             IsObjectClass(viewedObject, CObject::CLASS_LOOT))
         {
@@ -1420,10 +1420,10 @@ void CHUDTargetBase::ColourGroupParts()
     {
         return;
     }
-    CEqObj* const eqObj = static_cast<CEqObj*>(object);
+    CEqObj const* const eqObj = static_cast<CEqObj*>(object);
 
     ArchGrpTraverser groupWalk;
-    while (ArchGroup* group = eqObj->GetArchGroups().Traverse(groupWalk))
+    while (ArchGroup const* group = eqObj->GetArchGroups().Traverse(groupWalk))
     {
         ColorRGBA8 colour = g_HUDChromeColorRGBA;
         float const damage = (float)(1.0f - group->GetRelativeHealth());
@@ -1489,7 +1489,7 @@ void CHUDTargetBase::ColourEquipParts()
         // show damage.
         if (!fixedColour && CELauncher::Cast(equip) != nullptr)
         {
-            CEGun* const gun = CEGun::Cast(equip);
+            CEGun const* const gun = CEGun::Cast(equip);
             if (gun != nullptr)
             {
                 Archetype::CGunArchetype const* const arch = gun->GunArch();
@@ -1612,19 +1612,19 @@ unsigned CHUDTargetBase::PickSubTarget(int x, int y, unsigned short* outSubID, i
     EquipTraverser equipWalk(ATTACHED_NO_SHIELD_MASK);
     while (CEquip* equip = eqObj->GetEquipManager().Traverse(equipWalk))
     {
-        CAttachedEquip* const attached = static_cast<CAttachedEquip*>(equip);
+        CAttachedEquip const* const attached = static_cast<CAttachedEquip*>(equip);
         if (attached->IsConnected() &&
             pick.Test(attached->GetRootIndex(), SUB_TARGET_PICK_SLACK))
         {
             *outSubID = equip->GetID();
             result = (unsigned)equip->EquipArch()->IDsName;
-            CELauncher* const launcher = CELauncher::Cast(equip);
+            CELauncher const* const launcher = CELauncher::Cast(equip);
             *outCount = (launcher != nullptr) ? launcher->GetAmmoCount() : 1;
         }
     }
 
     ArchGrpTraverser groupWalk;
-    while (ArchGroup* group = eqObj->GetArchGroups().Traverse(groupWalk))
+    while (ArchGroup const* group = eqObj->GetArchGroups().Traverse(groupWalk))
     {
         if (group->GetRootIndex() != INVALID_INSTANCE_INDEX &&
             pick.Test(group->GetRootIndex(), SUB_TARGET_PICK_SLACK))
@@ -1706,7 +1706,7 @@ void CHUDTargetBase::Draw()
             {
                 continue;
             }
-            CWinControl* const asControl = child->AsWinControl();
+            CWinControl const* const asControl = child->AsWinControl();
             child->Draw();
             if (asControl == m_ViewPanel)
             {

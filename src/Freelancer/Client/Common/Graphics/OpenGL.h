@@ -104,7 +104,7 @@ void Win3DSetDepthWrite(bool enabled);
 
 // Without a camera the viewport is the whole surface. The file and line are not used.
 struct ICamera;
-void Win3DSetViewport(ICamera* cam, const char* sourceFile, int sourceLine);
+void Win3DSetViewport(ICamera const* cam, const char* sourceFile, int sourceLine);
 
 enum Win3DQuery
 {
@@ -131,7 +131,7 @@ void Win3DSetOrtho2D();
 // fovDeg in degrees. Does not change the modelview.
 void Win3DSetPerspective(float fovDeg, float aspect, float nearPlane, float farPlane);
 
-void Win3DApplyCameraPerspective(ICamera* camera);
+void Win3DApplyCameraPerspective(ICamera const* camera);
 
 // Sets the camera's projection and its view.
 void Win3DApplyCamera(ICamera* camera);

@@ -100,16 +100,16 @@ bool PlayClientSoundArchIfIdle(Archetype::ISound* arch, SoundPlayKey const* play
 // Set a source that plays arch back to its start, or start a new one.
 void PlayOrRewindClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* playKey, ISoundSource** outHandle);
 // Stop every source that plays arch.
-void StopClientSoundArch(Archetype::ISound* arch);
+void StopClientSoundArch(Archetype::ISound const* arch);
 // Stop the background music and ambience and every source that does not play keepArch, and end the
 // ducking.
-void StopAllClientSoundsExceptArch(Archetype::ISound* keepArch);
+void StopAllClientSoundsExceptArch(Archetype::ISound const* keepArch);
 // The same for all sources, with a warning when a source is still alive. Also shrinks the memory
 // pools.
 void StopAllClientSounds();
 void PauseAllClientSounds();
 void ResumePausedClientSounds();
-int CountClientSoundArchSources(Archetype::ISound* arch);
+int CountClientSoundArchSources(Archetype::ISound const* arch);
 
 // The background source with a reference for the caller; false when there is none.
 bool BindClientBackgroundMusic(ISoundSource** outSource);
@@ -128,7 +128,7 @@ void FadeClientBackgroundAmbient(float targetDB, float rate);
 
 // Update the fades and the listener, and give the loudest sources to ISoundManager. Without a
 // camera the listener stays where it is.
-void TickClientSoundMixer(ICamera* camera, float deltaSeconds);
+void TickClientSoundMixer(ICamera const* camera, float deltaSeconds);
 
 // The camera whose velocity is the listener's velocity.
 ICamera* GetClientSoundListenerObject();
@@ -167,5 +167,5 @@ unsigned GetClientSoundArchID(Archetype::ISound* arch);
 
 // Create the wav of arch from the file GetFileName names. parentFs is the .utf of a voice profile
 // that contains it, or null for the DATA folder. Returns NO_SM_ARCH_ID when it fails.
-int CreateSoundArchWav(Archetype::ISound* arch, IFileSystem* parentFs);
+int CreateSoundArchWav(Archetype::ISound const* arch, IFileSystem* parentFs);
 void DestroyClientSoundWav(int smArchID);

@@ -233,7 +233,7 @@ void GFScriptSequence::StartEntry(int index)
     if (m_Settings.Location != 0 && NextEntryIndex() >= (int)m_Entries.size())
         settings.Fade = true;
 
-    GFScriptEntry& started = m_Entries[m_Current];
+    GFScriptEntry const& started = m_Entries[m_Current];
     started.Script->Start(started.Engine, started.ScriptFile, m_Name, settings);
 
     if (m_Settings.Transition && GFScriptSequenceSkipLatch() && m_Playing && m_Settings.Skippable)
@@ -241,7 +241,7 @@ void GFScriptSequence::StartEntry(int index)
     if (m_Settings.HoldTime)
         HoldGameflowTime();
 
-    GFScript* const script = m_Entries[m_Current].Script;
+    GFScript const* const script = m_Entries[m_Current].Script;
     if (!m_PlayerSaved && script->HasPlayerActor())
     {
         m_PlayerSaved = true;
@@ -734,7 +734,7 @@ void CGFScriptManager::Update(int ms)
             continue;
         if (sequence->m_Current == NO_CURRENT_ENTRY)
             continue;
-        GFScript* const script = sequence->m_Entries[sequence->m_Current].Script;
+        GFScript const* const script = sequence->m_Entries[sequence->m_Current].Script;
         if (script == nullptr)
             continue;
         for (CThornComponent* const object : script->GetSpawned())
@@ -747,9 +747,9 @@ void CGFScriptManager::Update(int ms)
 
 // A playing sequence always has a current entry.
 // Retail: 0x00456740
-void CGFScriptManager::DrawEffects(CRoomRuntime* room, ICamera* camera)
+void CGFScriptManager::DrawEffects(CRoomRuntime const* room, ICamera* camera)
 {
-    for (GFScriptSequence* const sequence : m_Sequences)
+    for (GFScriptSequence const* const sequence : m_Sequences)
     {
         if (sequence->m_Room != room)
             continue;
@@ -762,13 +762,13 @@ void CGFScriptManager::DrawEffects(CRoomRuntime* room, ICamera* camera)
 // Retail: 0x00456790
 CThornComponent* CGFScriptManager::FindCreatedEntity(ThornEntityType type, char const* entityName)
 {
-    for (GFScriptSequence* const sequence : m_Sequences)
+    for (GFScriptSequence const* const sequence : m_Sequences)
     {
         if (!sequence->m_Settings.Findable)
             continue;
         if (sequence->m_Current == NO_CURRENT_ENTRY)
             continue;
-        GFScript* const script = sequence->m_Entries[sequence->m_Current].Script;
+        GFScript const* const script = sequence->m_Entries[sequence->m_Current].Script;
         if (script == nullptr)
             continue;
         for (CThornComponent* const object : script->GetSpawned())
@@ -806,7 +806,7 @@ bool CGFScriptManager::OnEvent(unsigned msgID)
 // Retail: 0x004568a0
 bool CGFScriptManager::CanSkipAll() const
 {
-    for (GFScriptSequence* const sequence : m_Sequences)
+    for (GFScriptSequence const* const sequence : m_Sequences)
     {
         if (sequence->m_Settings.Letterbox && !sequence->m_Settings.Skippable)
             return false;

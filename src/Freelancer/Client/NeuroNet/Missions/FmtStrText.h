@@ -8,7 +8,7 @@
 
 // Appends a string and moves *cursor behind it. A string that is too long is cut off and *cursor is
 // then end.
-void AppendIDsStringOrWarn(wchar_t** cursor, wchar_t* end, unsigned int ids);
+void AppendIDsStringOrWarn(wchar_t** cursor, wchar_t const* end, unsigned int ids);
 
 // The value with this tag and index, null for none. The index counts the values of one tag.
 FmtStr::Val const* FmtStrFindValue(FmtStr const* fmt, unsigned char index, unsigned short tag);

@@ -194,7 +194,7 @@ intptr_t CNNScanner::SetProperty(int msg, uintptr_t value, uintptr_t extra)
 }
 
 // Retail: 0x004b6c50
-bool CNNScanner::IsScanner()
+bool CNNScanner::IsScanner() const
 {
     return true;
 }

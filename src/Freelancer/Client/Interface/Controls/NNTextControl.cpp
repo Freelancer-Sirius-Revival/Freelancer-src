@@ -719,7 +719,7 @@ void CNNEditControl::Update()
 
 // The maximum length counts a visible cursor too.
 // Retail: 0x0058b7a0
-bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
+bool CNNEditControl::KeyEvent(unsigned key, unsigned char const* modifiers)
 {
     if (!HasFlag(WIN3D_ACTIVE) || !m_Editable)
         return false;

@@ -18,7 +18,7 @@ struct CEqObj;
 struct CAction_Land : public IAction, public PhySys::CController
 {
 public:
-    CAction_Land(CClientShipGameobj* shipGameobj, CEqObj* dock);
+    CAction_Land(CClientShipGameobj* shipGameobj, CEqObj const* dock);
     ~CAction_Land() override;
 
     char const* GetID() const override;

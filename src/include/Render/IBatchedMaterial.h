@@ -14,8 +14,8 @@ struct IBatchedMaterial : IDAComponent
     virtual Genresult DACOM_API CreateInnerMaterial(char const* name) = 0;
     virtual Genresult DACOM_API SetBatchBin(unsigned long bin) = 0;
     virtual Genresult DACOM_API GetBatchBin(unsigned long* out) = 0;
-    virtual Genresult DACOM_API Bind(MaterialSubmitContext* context) = 0;
-    virtual Genresult DACOM_API Teardown(MaterialSubmitContext* context) = 0;
+    virtual Genresult DACOM_API Bind(MaterialSubmitContext const* context) = 0;
+    virtual Genresult DACOM_API Teardown(MaterialSubmitContext const* context) = 0;
     virtual Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType,
                                        unsigned long start, unsigned long count,
                                       unsigned long ibStart, unsigned long indexSpan,

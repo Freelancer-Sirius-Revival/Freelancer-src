@@ -120,7 +120,7 @@ namespace
 } // namespace
 
 // The goal is the centre of the hostile ships, moved away from a group of other large ships.
-void CLargeShipBehavior::ChooseAvoidanceGoal(SystemManager* sys, std::vector<AITarget>& list,
+void CLargeShipBehavior::ChooseAvoidanceGoal(SystemManager const* sys, std::vector<AITarget>& list,
                                              Vector const& selfPos, Vector const& hostileCentre)
 {
     Vector nearbyCentre = {0.0f, 0.0f, 0.0f};
@@ -196,7 +196,8 @@ void CLargeShipBehavior::ChooseAvoidanceGoal(SystemManager* sys, std::vector<AIT
 }
 
 // Ends the way at the first obstacle. False if the ship is already too close to one.
-bool CLargeShipBehavior::CheckAvoidancePath(SystemManager* sys, std::vector<AITarget>& list, Vector const& selfPos)
+bool CLargeShipBehavior::CheckAvoidancePath(SystemManager const* sys, std::vector<AITarget>& list,
+                                            Vector const& selfPos)
 {
     bool blocked = false;
     Vector rayDir = {};
@@ -297,7 +298,7 @@ void CLargeShipBehavior::ScanForAvoidance(bool canChangeGoal)
 // Retail: 0x062d0050
 int CLargeShipBehavior::OnUpdate()
 {
-    IObjRW* const handle = m_SysMgr->Targeting.GetTarget();
+    IObjRW const* const handle = m_SysMgr->Targeting.GetTarget();
     if (handle == nullptr)
         return BEHAVIOR_UPDATE_FINISHED;
 

@@ -151,7 +151,7 @@ bool IsGateLockedForShip(unsigned int shipID, unsigned int gateID)
     if (shipID == 0)
         return false;
 
-    CContentPlayerState* player = FindContentPlayerStateByShip(shipID);
+    CContentPlayerState const* player = FindContentPlayerStateByShip(shipID);
     if (player != nullptr)
     {
         unsigned int const playerID = s_PlayerGateLocks ? player->GetPlayerID() : EVERY_PLAYER;

@@ -29,10 +29,10 @@ public:
 
     void RefreshAccountList();
     // Red: banned, green: admin, italic: logged in.
-    void UpdateAccountStyle(CAccount* account);
+    void UpdateAccountStyle(CAccount const* account);
 
 private:
-    CAccount* GetAccountOfRow(int row);
+    CAccount* GetAccountOfRow(int row) const;
 
 protected:
     virtual void DoDataExchange(CDataExchange* dx);

@@ -90,7 +90,7 @@ AsteroidExclusionZone::~AsteroidExclusionZone()
 }
 
 // Retail: 0x06261d90
-Universe::IZone const* AsteroidExclusionZone::GetZone()
+Universe::IZone const* AsteroidExclusionZone::GetZone() const
 {
     return ZonePtr;
 }
@@ -120,13 +120,13 @@ NebulaExclusionZone::~NebulaExclusionZone()
 }
 
 // Retail: 0x06261d90
-Universe::IZone const* NebulaExclusionZone::GetZone()
+Universe::IZone const* NebulaExclusionZone::GetZone() const
 {
     return ZonePtr;
 }
 
 // Retail: 0x06261da0
-float NebulaExclusionZone::GetFogFar()
+float NebulaExclusionZone::GetFogFar() const
 {
     return FogFar;
 }
@@ -188,7 +188,7 @@ bool NebulaExclusionZone::SetZone(Universe::IZone const* zone, Universe::IZone c
 }
 
 // Retail: 0x062a2db0
-IDString NebulaExclusionZone::GetZoneShellName()
+IDString NebulaExclusionZone::GetZoneShellName() const
 {
     return ZoneShellName;
 }
@@ -265,7 +265,7 @@ AsteroidExclusionZone* CAsteroidExclusionZoneMgr::back()
 }
 
 // Retail: 0x062bc3d0
-int CAsteroidExclusionZoneMgr::GetMaxBillboardCount()
+int CAsteroidExclusionZoneMgr::GetMaxBillboardCount() const
 {
     int maxCount = -1;
     for (AsteroidExclusionZone const* zone : m_Zones)
@@ -308,7 +308,7 @@ bool CAsteroidExclusionZoneMgr::IsCliasteroidExcluded(const Vector& pos, float* 
     // The list is sorted, so the first zone beyond the limit ends the search. Of several
     // frequencies the last counts.
     *outFrequency = NO_VALUE;
-    for (AsteroidExclusionZone* zone : m_Zones)
+    for (AsteroidExclusionZone const* zone : m_Zones)
     {
         if (zone->MaxDistSq > m_MaxCliDist)
             return false;
@@ -327,7 +327,7 @@ bool CAsteroidExclusionZoneMgr::IsCliasteroidExcluded(const Vector& pos, float* 
 bool CAsteroidExclusionZoneMgr::IsCmnasteroidExcluded(const Vector& pos, float* outFrequency)
 {
     *outFrequency = NO_VALUE;
-    for (AsteroidExclusionZone* zone : m_Zones)
+    for (AsteroidExclusionZone const* zone : m_Zones)
     {
         if (zone->ZonePtr->GetImmersion(pos) != 0.0f)
         {
@@ -343,7 +343,7 @@ bool CAsteroidExclusionZoneMgr::IsCmnasteroidExcluded(const Vector& pos, float* 
 bool CAsteroidExclusionZoneMgr::IsBillboardExcluded(const Vector& pos, float* outDensity)
 {
     bool found = false;
-    for (AsteroidExclusionZone* zone : m_Zones)
+    for (AsteroidExclusionZone const* zone : m_Zones)
     {
         if (zone->ExcludeBillboards)
         {
@@ -365,9 +365,9 @@ bool CAsteroidExclusionZoneMgr::IsBillboardExcluded(const Vector& pos, float* ou
 
 // The list is sorted, so the first zone beyond the limit ends the search.
 // Retail: 0x062bc370
-bool CAsteroidExclusionZoneMgr::IsDynamicAsteroidExcluded(const Vector& pos)
+bool CAsteroidExclusionZoneMgr::IsDynamicAsteroidExcluded(const Vector& pos) const
 {
-    for (AsteroidExclusionZone* zone : m_Zones)
+    for (AsteroidExclusionZone const* zone : m_Zones)
     {
         if (zone->MaxDistSq > m_MaxDynDist)
             return false;

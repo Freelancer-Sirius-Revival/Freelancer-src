@@ -435,7 +435,7 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x06218c60
-    Genresult DACOM_API CFXBillboardPropertySet::GetPropName(unsigned long hash, const char** out)
+    Genresult DACOM_API CFXBillboardPropertySet::GetPropName(unsigned long hash, const char** out) const
     {
         if (hash == BILLBOARD_TEX_NAME_HASH)
         {
@@ -458,7 +458,7 @@ namespace AlchemyImpl
 
     // Retail: 0x06218bf0
     Genresult DACOM_API CFXBillboardPropertySet::GetPropColorRampRamp(unsigned long hash,
-                                                                      IRampColorRamp** out)
+                                                                      IRampColorRamp** out) const
     {
         if (hash != BILLBOARD_COLOR_HASH)
             return GR_ALE_CREATE_FAIL;
@@ -469,7 +469,7 @@ namespace AlchemyImpl
 
     // Retail: 0x06215b50
     Genresult DACOM_API CFXBillboardPropertySet::GetPropSingleRampRamp(unsigned long hash,
-                                                                       INestedSingleRamp** out)
+                                                                       INestedSingleRamp** out) const
     {
         for (unsigned long index = 0; index < m_Class->SingleRampCount; ++index)
         {
@@ -485,7 +485,7 @@ namespace AlchemyImpl
 
     // Retail: 0x06215900
     Genresult DACOM_API CFXBillboardPropertySet::GetPropAnimatedSingleRamp(unsigned long hash,
-                                                                           INestedSingleRamp** out)
+                                                                           INestedSingleRamp** out) const
     {
         for (unsigned long index = 0; index < m_Class->AnimatedRampCount; ++index)
         {
@@ -501,7 +501,7 @@ namespace AlchemyImpl
 
     // Retail: 0x0620db40
     Genresult DACOM_API CFXBillboardPropertySet::GetPropTransform(unsigned long hash,
-                                                                  IAnimatedTransform** out)
+                                                                  IAnimatedTransform** out) const
     {
         if (m_Class->LocalTransformHash != 0 && hash == m_Class->LocalTransformHash)
         {

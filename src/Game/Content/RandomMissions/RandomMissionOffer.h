@@ -109,7 +109,7 @@ class CRmLine : public CGcsPlayerListLine
 public:
     CRmLine();
     // False until the line is prepared.
-    bool CanPlay() override;
+    bool CanPlay() const override;
     CGcsCloneableLine* Clone() override;
 
     void SetText(char const* value) { Text = value; }
@@ -133,12 +133,12 @@ class CRmConversation : public CRmConversationBase
 {
 public:
     CRmConversation() = default;
-    bool IsValid() override;
+    bool IsValid() const override;
     CRmConversationBase* Clone() override;
     virtual void SetTrigger(RmCommTrigger trigger);
-    virtual RmCommTrigger GetTrigger();
+    virtual RmCommTrigger GetTrigger() const;
     virtual void MarkReady();
-    virtual float GetDelay();
+    virtual float GetDelay() const;
     virtual void SetDelay(float delay);
 
 private:
@@ -162,12 +162,12 @@ public:
 
     // Sends a copy of every conversation of this trigger, after its delay.
     virtual void SendConversations(RmCommTrigger trigger, CRmRuntimeMachine* machine,
-                                   CContentPlayerState* player);
+                                   CContentPlayerState const* player);
     // Sets the speaker, the listeners and the voice of each line.
     virtual void PrepareConversation(CRmConversation* conversation, CRmRuntimeMachine* machine,
-                                     CContentPlayerState* player);
+                                     CContentPlayerState const* player);
     virtual bool ResolveLine(bool speaker, CRmLine* line, CRmRuntimeMachine* machine,
-                             CContentPlayerState* player);
+                             CContentPlayerState const* player);
 
 
     bool Active = false;
@@ -282,7 +282,7 @@ public:
 
     // Finds the listeners in range of the player's ship; the machine resolves the others.
     bool ResolveLine(bool speaker, CRmLine* line, CRmRuntimeMachine* machine,
-                     CContentPlayerState* player) override;
+                     CContentPlayerState const* player) override;
 
     std::vector<RmShipGroup> Groups;
     // The objective position.
@@ -310,7 +310,7 @@ public:
     // As CRmShipComponent::ResolveLine, but the listeners in range include the limit, and
     // without a player the machine resolves the listeners.
     bool ResolveLine(bool speaker, CRmLine* line, CRmRuntimeMachine* machine,
-                     CContentPlayerState* player) override;
+                     CContentPlayerState const* player) override;
 
     Vector Position = {};
     std::list<RmSolarSpawn> Solars;

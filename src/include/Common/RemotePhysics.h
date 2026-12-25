@@ -26,7 +26,7 @@ public:
                               double timestamp);
 
     // The distance to the tracked position.
-    double CalcPositionError(Vector const& point)
+    double CalcPositionError(Vector const& point) const
     {
         Vector const& tracked = m_PositionDRV.GetTrackedPosition();
         double const dx = (double)point.x - tracked.x;
@@ -36,23 +36,23 @@ public:
     }
 
     // The newest sample.
-    Vector GetLatestUpdate()
+    Vector GetLatestUpdate() const
     {
         return m_PositionDRV.GetSample(0);
     }
 
     // 0 is the newest sample, 2 the oldest.
-    Vector GetSample(int index)
+    Vector GetSample(int index) const
     {
         return m_PositionDRV.GetSample(index);
     }
 
-    unsigned long GetSampleCount()
+    unsigned long GetSampleCount() const
     {
         return m_SampleCount;
     }
 
-    double GetSimulationTime()
+    double GetSimulationTime() const
     {
         return m_SimulationTime;
     }

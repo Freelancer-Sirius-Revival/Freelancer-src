@@ -50,9 +50,9 @@ namespace
     DecompExtended::Registration s_ObjListKeysRegistration(OBJ_LIST_KEYS);
 
     // 0 when the ship has no system.
-    unsigned int FindTargetID(CContentShipBase* ship, FixedString<0x30> const& name)
+    unsigned int FindTargetID(CContentShipBase const* ship, FixedString<0x30> const& name)
     {
-        CSystemInfo* system = ship->GetSystem();
+        CSystemInfo const* system = ship->GetSystem();
         if (system == nullptr)
             return 0;
         return system->FindObjectIDByName(name, ship->GetControllerID());
@@ -72,7 +72,7 @@ namespace
 
     // The ships of a list share its directives, so the priority of the first ship stays for all
     // later ones (GA-213).
-    void DefaultPriority(pub::AI::CBaseOp* op, CContentShipBase* ship)
+    void DefaultPriority(pub::AI::CBaseOp* op, CContentShipBase const* ship)
     {
         if (op->Priority == 0)
             op->Priority = (uint32_t)ship->GetPriority();
@@ -93,12 +93,12 @@ namespace
     }
 
     // Submits the op to every other ship of the formation.
-    void SubmitStateToFormation(CContentShipBase* ship, pub::AI::CBaseOp* op)
+    void SubmitStateToFormation(CContentShipBase const* ship, pub::AI::CBaseOp* op)
     {
-        CSystemInfo* system = ship->GetSystem();
+        CSystemInfo const* system = ship->GetSystem();
         if (system == nullptr)
             return;
-        for (CContentNpcShip* other : system->GetSpaceObjs())
+        for (CContentNpcShip const* other : system->GetSpaceObjs())
         {
             if (other->SpaceObjID == ship->SpaceObjID)
                 continue;
@@ -296,7 +296,7 @@ void CObjListAvoidance::Parse(INIReader* reader)
 }
 
 // Retail: 0x06ea1450
-ObjListDirectiveType CObjListAvoidance::GetType()
+ObjListDirectiveType CObjListAvoidance::GetType() const
 {
     return OBJLIST_AVOIDANCE;
 }
@@ -322,7 +322,7 @@ void CObjListDelay::Parse(INIReader* reader)
 }
 
 // Retail: 0x06ee9e10
-ObjListDirectiveType CObjListDelay::GetType()
+ObjListDirectiveType CObjListDelay::GetType() const
 {
     return OBJLIST_DELAY;
 }
@@ -341,7 +341,7 @@ bool CObjListIdle::Execute(CContentShipBase* ship)
 }
 
 // Retail: 0x06ee9660
-ObjListDirectiveType CObjListIdle::GetType()
+ObjListDirectiveType CObjListIdle::GetType() const
 {
     return OBJLIST_IDLE;
 }
@@ -398,7 +398,7 @@ void CObjListGotoShip::Parse(INIReader* reader)
 }
 
 // Retail: 0x06f5e540
-ObjListDirectiveType CObjListGotoShip::GetType()
+ObjListDirectiveType CObjListGotoShip::GetType() const
 {
     return OBJLIST_GOTO_SHIP;
 }
@@ -445,7 +445,7 @@ void CObjListGotoSpline::Parse(INIReader* reader)
 }
 
 // Retail: 0x06f25080
-ObjListDirectiveType CObjListGotoSpline::GetType()
+ObjListDirectiveType CObjListGotoSpline::GetType() const
 {
     return OBJLIST_GOTO_SPLINE;
 }
@@ -479,7 +479,7 @@ void CObjListGotoVec::Parse(INIReader* reader)
 }
 
 // Retail: 0x06ee99a0
-ObjListDirectiveType CObjListGotoVec::GetType()
+ObjListDirectiveType CObjListGotoVec::GetType() const
 {
     return OBJLIST_GOTO_VEC;
 }
@@ -529,7 +529,7 @@ void CObjListTrail::Parse(INIReader* reader)
 }
 
 // Retail: 0x06f250c0
-ObjListDirectiveType CObjListTrail::GetType()
+ObjListDirectiveType CObjListTrail::GetType() const
 {
     return OBJLIST_TRAIL;
 }
@@ -575,7 +575,7 @@ void CObjListFollow::Parse(INIReader* reader)
 }
 
 // Retail: 0x06f250d0
-ObjListDirectiveType CObjListFollow::GetType()
+ObjListDirectiveType CObjListFollow::GetType() const
 {
     return OBJLIST_FOLLOW;
 }
@@ -610,7 +610,7 @@ void CObjListGuide::Parse(INIReader* reader)
 
 // Both guide directives report OBJLIST_GOTO_VEC.
 // Retail: 0x06ee99a0
-ObjListDirectiveType CObjListGuide::GetType()
+ObjListDirectiveType CObjListGuide::GetType() const
 {
     return OBJLIST_GOTO_VEC;
 }
@@ -668,7 +668,7 @@ void CObjListGuideShip::Parse(INIReader* reader)
 }
 
 // Retail: 0x06ee99a0
-ObjListDirectiveType CObjListGuideShip::GetType()
+ObjListDirectiveType CObjListGuideShip::GetType() const
 {
     return OBJLIST_GOTO_VEC;
 }
@@ -713,7 +713,7 @@ void CObjListFace::Parse(INIReader* reader)
 }
 
 // Retail: 0x06f25070
-ObjListDirectiveType CObjListFace::GetType()
+ObjListDirectiveType CObjListFace::GetType() const
 {
     return OBJLIST_FACE;
 }
@@ -727,7 +727,7 @@ bool CObjListSetLifeTime::Execute(CContentShipBase* ship)
         npcShip->Longevity = (float)m_LifeTime;
         npcShip->LifeTime = (float)m_LifeTime;
     }
-    CSystemInfo* system = ship->GetSystem();
+    CSystemInfo const* system = ship->GetSystem();
     if (system != nullptr)
     {
         for (CContentNpcShip* other : system->GetSpaceObjs())
@@ -753,7 +753,7 @@ void CObjListSetLifeTime::Parse(INIReader* reader)
 }
 
 // Retail: 0x06f250e0
-ObjListDirectiveType CObjListSetLifeTime::GetType()
+ObjListDirectiveType CObjListSetLifeTime::GetType() const
 {
     return OBJLIST_SET_LIFE_TIME;
 }
@@ -779,7 +779,7 @@ void CObjListSetPriority::Parse(INIReader* reader)
 }
 
 // Retail: 0x06f250b0
-ObjListDirectiveType CObjListSetPriority::GetType()
+ObjListDirectiveType CObjListSetPriority::GetType() const
 {
     return OBJLIST_SET_PRIORITY;
 }
@@ -852,7 +852,7 @@ void CObjListStayInRange::Parse(INIReader* reader)
 }
 
 // Retail: 0x06f250f0
-ObjListDirectiveType CObjListStayInRange::GetType()
+ObjListDirectiveType CObjListStayInRange::GetType() const
 {
     return OBJLIST_STAY_IN_RANGE;
 }
@@ -885,7 +885,7 @@ void CObjListStayOutOfRange::Parse(INIReader* reader)
 }
 
 // Retail: 0x06f25100
-ObjListDirectiveType CObjListStayOutOfRange::GetType()
+ObjListDirectiveType CObjListStayOutOfRange::GetType() const
 {
     return OBJLIST_STAY_OUT_OF_RANGE;
 }
@@ -934,7 +934,7 @@ void CObjListMakeNewFormation::Parse(INIReader* reader)
 }
 
 // Retail: 0x06f25110
-ObjListDirectiveType CObjListMakeNewFormation::GetType()
+ObjListDirectiveType CObjListMakeNewFormation::GetType() const
 {
     return OBJLIST_MAKE_NEW_FORMATION;
 }
@@ -1003,7 +1003,7 @@ void CObjListFollowPlayer::Parse(INIReader* reader)
 
 // Reports the type of CObjListMakeNewFormation, not its own.
 // Retail: 0x06f25110
-ObjListDirectiveType CObjListFollowPlayer::GetType()
+ObjListDirectiveType CObjListFollowPlayer::GetType() const
 {
     return OBJLIST_MAKE_NEW_FORMATION;
 }
@@ -1017,7 +1017,7 @@ bool CObjListBreakFormation::Execute(CContentShipBase* ship)
 }
 
 // Retail: 0x06f25120
-ObjListDirectiveType CObjListBreakFormation::GetType()
+ObjListDirectiveType CObjListBreakFormation::GetType() const
 {
     return OBJLIST_BREAK_FORMATION;
 }
@@ -1035,7 +1035,7 @@ bool CObjListCancelObjective::Execute(CContentShipBase* ship)
 }
 
 // Retail: 0x06f25130
-ObjListDirectiveType CObjListCancelObjective::GetType()
+ObjListDirectiveType CObjListCancelObjective::GetType() const
 {
     return OBJLIST_CANCEL_OBJECTIVE;
 }
@@ -1080,7 +1080,7 @@ void CObjListDock::Parse(INIReader* reader)
 }
 
 // Retail: 0x06f250a0
-ObjListDirectiveType CObjListDock::GetType()
+ObjListDirectiveType CObjListDock::GetType() const
 {
     return OBJLIST_DOCK;
 }
@@ -1113,7 +1113,7 @@ void CObjListInstantTradelane::Parse(INIReader* reader)
 
 // Reports the type of CObjListDock, not its own.
 // Retail: 0x06f250a0
-ObjListDirectiveType CObjListInstantTradelane::GetType()
+ObjListDirectiveType CObjListInstantTradelane::GetType() const
 {
     return OBJLIST_DOCK;
 }
@@ -1166,7 +1166,7 @@ void CObjListLaunch::Parse(INIReader* reader)
 }
 
 // Retail: 0x06f25090
-ObjListDirectiveType CObjListLaunch::GetType()
+ObjListDirectiveType CObjListLaunch::GetType() const
 {
     return OBJLIST_LAUNCH;
 }
@@ -1197,7 +1197,7 @@ bool CObjListWaitForPlayerManeuver::Execute(CContentShipBase* ship)
         return true;
     if (pub::AI::GetBehaviorID(playerID) == BEHAVIOR_FORMATION)
     {
-        CContentPlayerShip* playerShip = FindContentPlayerStateByShip(playerID)->GetShipObject();
+        CContentPlayerShip const* playerShip = FindContentPlayerStateByShip(playerID)->GetShipObject();
         if (playerShip != nullptr && ship->GetFormationID() == playerShip->GetFormationID())
         {
             ship->AdvanceDirective();
@@ -1217,7 +1217,7 @@ void CObjListWaitForPlayerManeuver::Parse(INIReader* reader)
 }
 
 // Retail: 0x06f251a0
-ObjListDirectiveType CObjListWaitForPlayerManeuver::GetType()
+ObjListDirectiveType CObjListWaitForPlayerManeuver::GetType() const
 {
     return OBJLIST_WAIT_FOR_PLAYER_MANEUVER;
 }
@@ -1229,7 +1229,7 @@ bool CObjListTractorBeam::Execute(CContentShipBase* ship)
 }
 
 // Retail: 0x06eea870
-ObjListDirectiveType CObjListTractorBeam::GetType()
+ObjListDirectiveType CObjListTractorBeam::GetType() const
 {
     return OBJLIST_TRACTOR_BEAM;
 }

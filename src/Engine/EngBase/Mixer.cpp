@@ -509,7 +509,7 @@ namespace
     // blends back to the nodes before it.
     void FinishLeaf(MixerList* list, CMixerLeaf* leaf)
     {
-        CMixerNode* next = leaf->Next;
+        CMixerNode const* next = leaf->Next;
         if (next != nullptr)
         {
             if (next->Type == CMixerNode::BLEND_NODE || (next->Next != nullptr && next->Next->Type == CMixerNode::BLEND_NODE))
@@ -532,7 +532,7 @@ namespace
         list->Append(back);
     }
 
-    void WriteMixedValue(const ChannelBinding* desc, MixerList* list)
+    void WriteMixedValue(const ChannelBinding* desc, MixerList const* list)
     {
         MixerStack stack;
         for (CMixerNode* cursor = list->Head; cursor != nullptr; cursor = cursor->Next)
@@ -706,7 +706,7 @@ void CAnimationObject::MixerUnbindTyped(CTypedChannel* typed)
         else if (after != nullptr && after->Type == CMixerNode::BLEND_NODE)
         {
             // The blend after it fades to this leaf.
-            CMixerNode* afterNext = after->Next;
+            CMixerNode const* afterNext = after->Next;
             if (afterNext != nullptr && afterNext->Next != nullptr && afterNext->Next->Type == CMixerNode::BLEND_NODE)
             {
                 CMixerOverlay* overlay = new CMixerOverlay(&entry->first);

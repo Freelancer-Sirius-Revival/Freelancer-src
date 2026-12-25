@@ -104,7 +104,7 @@ public:
     void Update(Vector const* camPos);
     void DrawPiece(int pieceIndex);
     float* GetPiecePos(int pieceIndex, float* outXYZ);
-    float GetPieceRadius(int pieceIndex);
+    float GetPieceRadius(int pieceIndex) const;
     // From the colours of the field.
     void ApplyTints(ColorRGB const* diffuse, ColorRGB const* ambient);
     // 0 to 1.

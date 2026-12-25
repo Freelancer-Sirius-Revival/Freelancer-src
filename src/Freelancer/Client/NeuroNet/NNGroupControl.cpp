@@ -113,7 +113,7 @@ namespace
         CObject* const obj = static_cast<CClientGameobj*>(playerRw)->GetObject();
         if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_SHIP))
             return;
-        IBehaviorManager* const behavior = static_cast<CEqObj*>(obj)->GetBehaviorInterface();
+        IBehaviorManager const* const behavior = static_cast<CEqObj*>(obj)->GetBehaviorInterface();
         if (behavior != nullptr && behavior->GetCurrentBehaviorIndex() == BEHAVIOR_FORMATION)
             hud->RequestManeuver(BEHAVIOR_FREE_FLIGHT, false);
     }
@@ -382,11 +382,11 @@ void CNNGroupControl::AcceptShownRequest()
     }
     else
     {
-        CClientGameobj* const self = ClientObjDB_FindObject(GetPlayerCharacterID(), ClientGameobjKind::SHIP);
+        CClientGameobj const* const self = ClientObjDB_FindObject(GetPlayerCharacterID(), ClientGameobjKind::SHIP);
         CClientGameobj* const trader = ClientObjDB_FindObject(m_ShownShipID, ClientGameobjKind::SHIP);
         if (self != nullptr && trader != nullptr)
         {
-            CClientGameobj* const shipGo = (self->GetManagerKind() == ClientGameobjKind::SHIP) ? self : nullptr;
+            CClientGameobj const* const shipGo = (self->GetManagerKind() == ClientGameobjKind::SHIP) ? self : nullptr;
             CObject* const obj = const_cast<CObject*>(shipGo->Cobject());
             CShip* const ship = ObjectCast<CShip>(obj, CObject::CLASS_SHIP);
             ship->SetTarget(static_cast<IObjRW*>(trader));
@@ -495,7 +495,7 @@ void CNNGroupControl::RefreshRequestDisplay()
 
         if (m_ChannelTable != nullptr)
         {
-            RenderDisplayList* const name = m_ChannelTable->FindName(m_ShownFrom);
+            RenderDisplayList const* const name = m_ChannelTable->FindName(m_ShownFrom);
             if (name != nullptr)
                 m_RequestDisplay->AppendContent(*name);
         }
@@ -517,7 +517,7 @@ void CNNGroupControl::RefreshRequestDisplay()
 // Retail: 0x004632f0
 void CNNGroupControl::AddTradeRequest(unsigned shipID)
 {
-    for (NNGroupRequest& request : m_Requests)
+    for (NNGroupRequest const& request : m_Requests)
     {
         if (request.ShipID != 0 && request.ShipID == shipID)
             return;
@@ -527,7 +527,7 @@ void CNNGroupControl::AddTradeRequest(unsigned shipID)
     NNGroupRequest request;
     request.From = CHAT_ID_NONE;
     request.ShipID = shipID;
-    CClientGameobj* const go = ClientObjDB_FindObject(shipID, ClientGameobjKind::SHIP);
+    CClientGameobj const* const go = ClientObjDB_FindObject(shipID, ClientGameobjKind::SHIP);
     if (go != nullptr)
     {
         CObject* const obj = go->GetObject();
@@ -544,7 +544,7 @@ void CNNGroupControl::AddTradeRequest(unsigned shipID)
     RefreshRequestDisplay();
 
     ChatMessageEntry* const entry = ChatAcquireEntry();
-    RenderDisplayList* const name = g_Chat->Channels.FindName(request.From);
+    RenderDisplayList const* const name = g_Chat->Channels.FindName(request.From);
     if (name == nullptr)
     {
         DiscardEntry(entry);
@@ -578,7 +578,7 @@ void CNNGroupControl::ClearMembersAndRequests()
 void CNNGroupControl::ReceiveInvitation(ChatMessageEntry* entry, unsigned playerID)
 {
     ChatID const from = ChatIDForPlayer(playerID);
-    for (NNGroupRequest& request : m_Requests)
+    for (NNGroupRequest const& request : m_Requests)
     {
         if (request.From.ID == from.ID && request.ShipID == 0)
         {

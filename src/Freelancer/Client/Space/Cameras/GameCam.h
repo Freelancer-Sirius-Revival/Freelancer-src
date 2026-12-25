@@ -42,10 +42,10 @@ struct CGameCamera : CSpaceCamera
     void GetVelocity(Vector* out3) override;
     bool SetProperty(char const* key, char const* value) override;
     virtual void ScaleEnvironmentEffects();
-    virtual char const* GetName();
-    virtual void Attach(IObjRW* object);
+    virtual char const* GetName() const;
+    virtual void Attach(IObjRW const* object);
     virtual void ApplyViewport(int const* viewRect4);
-    virtual bool IsFinished();
+    virtual bool IsFinished() const;
     virtual bool Activate(int const* viewRect4);
     virtual void Deactivate();
     virtual void Update(float deltaSeconds);
@@ -54,7 +54,7 @@ struct CGameCamera : CSpaceCamera
     virtual void DrawScene(unsigned layerFlags, unsigned unused);
     // The sound environment the frame uses: CLIENT_AUDIO_MODE_HUD in CHUDCamera and the four
     // cockpit cameras, CLIENT_AUDIO_MODE_SPACE in CGameCamera and the cameras built on it.
-    virtual ClientAudioMode GetSoundMode();
+    virtual ClientAudioMode GetSoundMode() const;
 
     const BaseWatcher& GetWatched() const { return m_Watched; }
     void ClearWatched() { m_Watched.Set(nullptr); }
@@ -101,10 +101,10 @@ private:
 struct CHUDCamera : CGameCamera, CEventHandler
 {
     ~CHUDCamera() = default;
-    char const* GetName() override;
-    void Attach(IObjRW* object) override;
+    char const* GetName() const override;
+    void Attach(IObjRW const* object) override;
     void ApplyViewport(int const* viewRect4) override;
-    bool IsFinished() override;
+    bool IsFinished() const override;
     bool Activate(int const* viewRect4) override;
     void Deactivate() override;
     void Update(float deltaSeconds) override;
@@ -112,7 +112,7 @@ struct CHUDCamera : CGameCamera, CEventHandler
     bool FilterCommand(SpaceCommand* command) override;
     bool HandleCommand(SpaceCommand* command) override;
     void DrawScene(unsigned layerFlags, unsigned unused) override;
-    ClientAudioMode GetSoundMode() override;
+    ClientAudioMode GetSoundMode() const override;
     bool OnEvent(unsigned msgID) override;
 
 public:

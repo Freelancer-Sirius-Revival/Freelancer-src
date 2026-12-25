@@ -54,13 +54,13 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x06203300
-    Genresult DACOM_API CFALBatchedMaterialFacet::Bind(MaterialSubmitContext*)
+    Genresult DACOM_API CFALBatchedMaterialFacet::Bind(MaterialSubmitContext const*)
     {
         return CFALMaterial::ApplyDefaultRenderPipelineState();
     }
 
     // Retail: 0x06203310
-    Genresult DACOM_API CFALBatchedMaterialFacet::Teardown(MaterialSubmitContext*)
+    Genresult DACOM_API CFALBatchedMaterialFacet::Teardown(MaterialSubmitContext const*)
     {
         return GR_OK;
     }
@@ -144,7 +144,7 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x06203230
-    Genresult DACOM_API CFALMaterial::GetName(char* /*out*/, unsigned long /*size*/)
+    Genresult DACOM_API CFALMaterial::GetName(char* /*out*/, unsigned long /*size*/) const
     {
         return GR_GENERIC;
     }
@@ -177,13 +177,14 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x06203270
-    Genresult DACOM_API CFALMaterial::GetParameterDescriptor(unsigned long /*index*/, ShadingPropertyRecord* /*outDesc*/)
+    Genresult DACOM_API CFALMaterial::GetParameterDescriptor(unsigned long /*index*/, ShadingPropertyRecord* /*outDesc*/) const
     {
         return GR_GENERIC;
     }
 
     // Retail: 0x06203280
-    Genresult DACOM_API CFALMaterial::GetParameterValue(unsigned long /*index*/, ShadingPropertyValue* /*outDesc*/)
+    Genresult DACOM_API CFALMaterial::GetParameterValue(unsigned long /*index*/,
+                                                        ShadingPropertyValue* /*outDesc*/) const
     {
         return GR_GENERIC;
     }

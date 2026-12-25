@@ -60,7 +60,7 @@ namespace
     class CSinkReleaseDrain : public CGunQueueHandler
     {
     public:
-        HRESULT __stdcall OnQueueItem(Gun2::GUNQueueMessage* item) override
+        HRESULT __stdcall OnQueueItem(Gun2::GUNQueueMessage const* item) override
         {
             const GunTransportEvent* const event = reinterpret_cast<const GunTransportEvent*>(item->Body);
             if (item->Kind == GUN_QUEUE_ITEM_TRANSPORT_EVENT && event->Kind == GUN_TRANSPORT_SINK_RELEASED)
@@ -215,7 +215,7 @@ HRESULT __stdcall CGunConnection::InitCom()
 
 // appGUIDIn must not be null. After a failure the queue and the COM object stay.
 // Retail: 0x10002880
-long __stdcall CGunConnection::Initialize(GUID* appGUIDIn, const wchar_t* gameVersionIn, unsigned long localeIn,
+long __stdcall CGunConnection::Initialize(GUID const* appGUIDIn, const wchar_t* gameVersionIn, unsigned long localeIn,
                                           const wchar_t* keyNameIn)
 {
     wchar_t* guidText = nullptr;
@@ -321,7 +321,7 @@ long __stdcall CGunConnection::GetStatus(ConnectStatus* statusOut)
 }
 
 // Retail: 0x10002b20
-long __stdcall CGunConnection::GetLastError()
+long __stdcall CGunConnection::GetLastError() const
 {
     if (!m_Initialized)
         return GUN_E_NOTINITIALIZED;
@@ -352,7 +352,7 @@ long __stdcall CGunConnection::DispatchQueue(Gun2::IGUNQueueRead* readerIn)
 }
 
 // Retail: 0x10006e90
-HRESULT __stdcall CGunConnection::OnQueueItem(Gun2::GUNQueueMessage* item)
+HRESULT __stdcall CGunConnection::OnQueueItem(Gun2::GUNQueueMessage const* item)
 {
     switch (item->Kind)
     {
@@ -370,7 +370,7 @@ HRESULT __stdcall CGunConnection::OnQueueItem(Gun2::GUNQueueMessage* item)
 // ConnectRes and ConInfoRes are handled in any status: a repeated ConnectRes exchanges the keys
 // again, and a ConInfoRes alone gives STATUS_CONNECTED.
 // Retail: 0x100073d0
-HRESULT __stdcall CGunConnection::OnMessage(Gun2::GUNQueueMessage* item)
+HRESULT __stdcall CGunConnection::OnMessage(Gun2::GUNQueueMessage const* item)
 {
     CGunMessage* const message = reinterpret_cast<CGunMessage*>(item->Body);
     HRESULT result = S_OK;
@@ -532,7 +532,7 @@ HRESULT __stdcall CGunConnection::OnTransportEvent(const GunTransportEvent* even
 // (CdKey), the application's GUID and the session key wrapped with the server's RSA key (Random).
 // A failing step ends the handshake and leaves the status as it is.
 // Retail: 0x100070b0
-HRESULT __stdcall CGunConnection::OnConnectRes(CGunConnectResMsg* message)
+HRESULT __stdcall CGunConnection::OnConnectRes(CGunConnectResMsg const* message)
 {
     CGunConInfoMsg reply;
     DWORD clientRandom = 0;
@@ -612,7 +612,7 @@ Done:
 }
 
 // Retail: 0x100072b0
-HRESULT __stdcall CGunConnection::OnConInfoRes(CGunConInfoResMsg* message)
+HRESULT __stdcall CGunConnection::OnConInfoRes(CGunConInfoResMsg const* message)
 {
     if (!message->IsReady())
         return GUN_E_NOTINITIALIZED;

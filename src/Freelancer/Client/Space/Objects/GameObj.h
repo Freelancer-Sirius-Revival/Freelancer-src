@@ -182,14 +182,14 @@ public:
     virtual void Destroy(DestroyType destroyType);
     // Plays the effect and the sound of a collision.
     virtual void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                                       CClientGameobj* other, void const* otherSubObjID);
+                                       CClientGameobj const* other, void const* otherSubObjID);
     // Plays the effects of a shot that hits this object.
     virtual void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                               CClientGameobj* munition);
+                               CClientGameobj const* munition);
     virtual void SetSubTarget(unsigned short subObj, unsigned targetID, unsigned short targetSubObj);
     // In multiplayer only the client that owns other reports the collision.
     virtual void ReportCollisionToServer(ClientCollisionRecord const* contact, void const* subObjID,
-                                         CClientGameobj* other, void const* otherSubObjID);
+                                         CClientGameobj const* other, void const* otherSubObjID);
     // Null for the position of the object. Without an explosion the object is removed at once.
     virtual void Explode(Vector const* pos);
     // pos is in world space. One source and sound share a voice.
@@ -208,7 +208,7 @@ public:
 
     // pos and normal are in world space. Nothing for the player's ship when the option
     // GAME_OPT_SURFACE_HIT_EFFECTS is off.
-    void SpawnSurfaceHitEffect(unsigned sourceID, EffectArch* effectArch, Vector const* pos,
+    void SpawnSurfaceHitEffect(unsigned sourceID, EffectArch const* effectArch, Vector const* pos,
                                Vector const* normal);
     // The effect flies off as if reflected at normal. Nothing for the player's ship when the
     // option GAME_OPT_SPLASH_HIT_EFFECTS is off, or when the effect type is above the performance
@@ -241,21 +241,21 @@ public:
     int SetAxisThrottle(Vector const& axisThrottle) override;
     int SetNudgeVec(Vector const& nudgeVec) override;
     int SetStrafeDir(StrafeDir dir) override;
-    FormationRtype SetFormationLeader(IObjRW* leader) override;
+    FormationRtype SetFormationLeader(IObjRW const* leader) override;
     FormationRtype SetFormationOffset(Vector const& offset) override;
     FormationRtype AddFormationFollower(IObjRW* follower) override;
-    FormationRtype RemoveFormationFollower(IObjRW* follower) override;
-    int GetFormationFollowerCount() override;
+    FormationRtype RemoveFormationFollower(IObjRW const* follower) override;
+    int GetFormationFollowerCount() const override;
     FormationRtype SetFollowLeader(IObjRW* leader) override;
     FormationRtype SetFollowOffset(Vector const& offset) override;
     FormationRtype AddFollowFollower(IObjRW* follower) override;
-    FormationRtype RemoveFollowFollower(IObjRW* follower) override;
+    FormationRtype RemoveFollowFollower(IObjRW const* follower) override;
     int FireWeapons(unsigned short const* equipIDs, unsigned count, Vector const* targetPos,
                 int sourceClient) override;
     int JettisonCargo(unsigned short equipID, int count, int sourceClient) override;
     int TractorAll(unsigned short const* equipID, std::vector<IObjRW*> const& targets,
                 int sourceClient) override;
-    int TractorSingle(unsigned short const* equipID, IObjRW* target, int sourceClient) override;
+    int TractorSingle(unsigned short const* equipID, IObjRW const* target, int sourceClient) override;
     int SetGunTarget(unsigned short const* equipID, IObjRW* target, unsigned short subTarget,
                 int sourceClient) override;
     int SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient) override;
@@ -303,7 +303,7 @@ protected:
 
 public:
     // Makes the object and its engine instance. The caller opens the object.
-    void CreateOfClass(CObject::Class objectClass, Archetype::CRootArchetype* arch);
+    void CreateOfClass(CObject::Class objectClass, Archetype::CRootArchetype const* arch);
 };
 
 inline CObject* GetEffectObject(CClientGameobj const* gameobj)
@@ -338,7 +338,7 @@ void ExplosionArchRelease(Archetype::Explosion const* expl);
 
 // Game objects that the HUD can show as contacts. A second add of the same object does nothing.
 // Append a watcher on obj unless one already watches it.
-void GameobjWatchListAdd(IObjRW* obj);
+void GameobjWatchListAdd(IObjRW const* obj);
 // With null the first entry goes whose object no longer exists.
-void GameobjWatchListRemove(IObjRW* obj);
+void GameobjWatchListRemove(IObjRW const* obj);
 std::list<BaseWatcher> const& GameobjWatchList();

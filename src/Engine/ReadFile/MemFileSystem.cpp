@@ -161,7 +161,7 @@ int DACOM_API CMemFileSystem::ResolvePath(char* destArg, const char* srcArg,
     return result;
 }
 
-int DACOM_API CMemFileSystem::GetParentFileSystem(IFileSystem** out)
+int DACOM_API CMemFileSystem::GetParentFileSystem(IFileSystem** out) const
 {
     *out = nullptr;
     return -1;

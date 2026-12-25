@@ -140,8 +140,8 @@ void CSpaceApp::UpdateSpaceDocking()
     }
     else if (!m_DockingPending)
     {
-        CGameCamera* const cam = GetActiveCamera();
-        IObjRW* const watchedObjRW = WatchedObject(cam->GetWatched());
+        CGameCamera const* const cam = GetActiveCamera();
+        IObjRW const* const watchedObjRW = WatchedObject(cam->GetWatched());
         // Only while the camera watches the player's ship.
         CEqObj* const eqObj = PlayerEqObj(CObject::CLASS_SHIP);
         if (eqObj != nullptr && watchedObjRW == GetPlayerObjRW())
@@ -154,7 +154,7 @@ void CSpaceApp::UpdateSpaceDocking()
         }
     }
 
-    IObjRW* const playerObjRW = GetPlayerObjRW();
+    IObjRW const* const playerObjRW = GetPlayerObjRW();
     if (!m_DockingPending || playerObjRW == nullptr)
         return;
 
@@ -233,7 +233,7 @@ IEnvironment* GetSpaceState()
 }
 
 // Retail: 0x004b5010
-EnvironmentType CSpaceApp::GetEnvironmentType()
+EnvironmentType CSpaceApp::GetEnvironmentType() const
 {
     return ENVIRONMENT_SPACE;
 }
@@ -262,7 +262,7 @@ void CSpaceApp::RestoreViewAfterRear()
 {
     if (m_ActiveCamera == &m_RearView)
     {
-        CHUD_Status* const status = GetHUDStatus();
+        CHUD_Status const* const status = GetHUDStatus();
         if (status->TurretView)
         {
             if (m_CameraReady)
@@ -369,7 +369,7 @@ bool CSpaceApp::SkipToDockTarget()
         return false;
     if (!m_DockingPending)
         return false;
-    CEqObj* const eqObj = PlayerEqObj(CObject::CLASS_SHIP);
+    CEqObj const* const eqObj = PlayerEqObj(CObject::CLASS_SHIP);
     if (eqObj == nullptr)
         return false;
     IBehaviorManager* const manager = eqObj->GetBehaviorInterface();
@@ -832,11 +832,11 @@ void CSpaceApp::DrawSpaceFrame(float deltaSeconds)
 // Back to the view of the player, or the message that his ship is lost.
 void CSpaceApp::HandleFinishedCamera()
 {
-    CGameCamera* const camera = GetActiveCamera();
+    CGameCamera const* const camera = GetActiveCamera();
     if (camera == nullptr || !camera->IsFinished())
         return;
 
-    IObjRW* const player = GetPlayerObjRW();
+    IObjRW const* const player = GetPlayerObjRW();
     if (player != nullptr)
     {
         SwitchCameraMode(SPACE_CAMERA_PLAYER, player);
@@ -875,7 +875,7 @@ ClientState CSpaceApp::Update(float deltaSeconds)
         ClientObjDB_UpdateRemotePhysics(deltaSeconds);
     ProcessPendingSystemSwitch();
 
-    IObjRW* const player = GetPlayerObjRW();
+    IObjRW const* const player = GetPlayerObjRW();
     if (player != nullptr)
     {
         SetPlayerLastPosition(&player->GetPosition().x);

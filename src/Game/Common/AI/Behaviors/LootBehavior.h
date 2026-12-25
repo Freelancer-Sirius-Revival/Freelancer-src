@@ -28,7 +28,7 @@ public:
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 
     // False if another NPC already flies to this loot.
-    bool IsLootUnclaimed(IObjRW* loot);
+    bool IsLootUnclaimed(IObjRW const* loot) const;
     // False if there is no loot that the pilot wants.
     bool AcquireLootTarget();
 

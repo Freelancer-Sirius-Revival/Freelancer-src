@@ -24,7 +24,7 @@ CWire2Material::CWire2Material()
 }
 
 // Retail: 0x066fc0d0
-Genresult DACOM_API CWire2Material::ApplyVerify(void* /*Context*/, float /*Extra*/)
+Genresult DACOM_API CWire2Material::ApplyVerify(void const* /*Context*/, float /*Extra*/)
 {
     ApplyInitialRenderStates(nullptr);
     PipelineVerifyState(m_Pipeline);
@@ -112,7 +112,7 @@ Genresult __thiscall CWire2Material::StoreParameterValue(unsigned long index,
 }
 
 // Retail: 0x066fbd20
-unsigned long __thiscall CWire2Material::GetParameterTable(const ShadingPropertyRecord** outBase)
+unsigned long __thiscall CWire2Material::GetParameterTable(const ShadingPropertyRecord** outBase) const
 {
     return ReturnParameterTable(WIRE2_PARAMETERS, outBase);
 }
@@ -126,7 +126,7 @@ MaterialParamTarget __thiscall CWire2Material::GetParameterAddress(unsigned long
 }
 
 // Retail: 0x066f32e0
-Genresult DACOM_API CWire2Material::Bind(MaterialSubmitContext* context)
+Genresult DACOM_API CWire2Material::Bind(MaterialSubmitContext const* context)
 {
     m_Pipeline->SetMaterial(&m_Material);
     if (ContextWantsColorVertex(context))

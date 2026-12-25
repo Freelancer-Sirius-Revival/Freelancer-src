@@ -42,7 +42,7 @@ public:
     void Draw() override;
     void MouseEnter(Vector const* ray) override;
     void MouseLeave(Vector const* ray) override;
-    int GetHitPriority() override;
+    int GetHitPriority() const override;
     void RefreshAttachment() override;
     void GetAttachOrientation(Matrix* outOrientation) override;
     void GetAttachPosition(Vector* outPosition) override;

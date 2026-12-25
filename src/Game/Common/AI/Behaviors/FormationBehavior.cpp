@@ -106,14 +106,14 @@ int CFormationBehavior::OnEvaluateReadiness(float elapsedTime)
 {
     (void)elapsedTime;
     BehaviorReadiness result = m_LeaderLeftSystem ? BEHAVIOR_READINESS_WEIGHTED : BEHAVIOR_READINESS_NOT_READY;
-    FormationLeaderState* const rec = &m_SysMgr->FormationLeaders;
+    FormationLeaderState const* const rec = &m_SysMgr->FormationLeaders;
     if (rec->GetFollowLeader() != nullptr)
     {
         m_LeadWatcher.Set(nullptr);
     }
     else
     {
-        IObjRW* const formationLeader = rec->GetFormationLeader();
+        IObjRW const* const formationLeader = rec->GetFormationLeader();
         m_LeadWatcher.Set(formationLeader);
     }
     if (WatchedObject(m_LeadWatcher) != nullptr)
@@ -211,11 +211,11 @@ void CFormationBehavior::SetDirection(Vector const& dir)
 void CFormationBehavior::UpdateFollowerSteering()
 {
     {
-        IObjRW* const directed = m_SysMgr->FormationLeaders.GetFormationLeader();
+        IObjRW const* const directed = m_SysMgr->FormationLeaders.GetFormationLeader();
         m_LeadWatcher.Set(directed);
     }
 
-    IObjRW* const leader = WatchedObject(m_LeadWatcher);
+    IObjRW const* const leader = WatchedObject(m_LeadWatcher);
     if (leader == nullptr)
         return;
 
@@ -297,12 +297,12 @@ void CFormationBehavior::UpdateFollowerSteering()
 
 // Asks for the offset itself, m_FollowOffset can be old.
 // Retail: 0x062cc8f0
-Vector CFormationBehavior::GetRotatedOffset()
+Vector CFormationBehavior::GetRotatedOffset() const
 {
     Vector formationOffsetLocal{ 0.0f, 0.0f, 0.0f };
     (void)m_OwnerContext->GetFormationOffset(formationOffsetLocal);
 
-    IObjRW* const leader = WatchedObject(m_LeadWatcher);
+    IObjRW const* const leader = WatchedObject(m_LeadWatcher);
 
     Matrix const leaderBasis = Behavior_GetTransform(leader)->rotation;
 

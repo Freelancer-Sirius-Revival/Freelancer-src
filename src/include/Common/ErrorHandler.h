@@ -45,5 +45,5 @@ namespace ErrorHandler
     // Logs the Windows message for errorCode. format receives source, line and the message.
     // retail: log_last_error
     COMMON_API void __cdecl LogLastError(char const* source, int line, SeverityLevel severity,
-                                            char* format, unsigned long errorCode);
+                                            char const* format, unsigned long errorCode);
 }

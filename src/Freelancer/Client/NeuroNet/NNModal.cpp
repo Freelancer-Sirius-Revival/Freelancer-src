@@ -160,8 +160,8 @@ void NNMainButtonOnUnclaimedMouse(unsigned msg, unsigned, unsigned)
     record.Reset();
     record.IDs = IDS_HINT_CLICK_CHARACTER_OR_ROOM;
     record.IDsAlt = IDS_HINT_CLICK_CHARACTER_OR_ROOM;
-    CRoomRuntime* const runtime = GetClientCurrentLocationRuntime();
-    BaseData* const base = GetClientCurrentLocationBaseData();
+    CRoomRuntime const* const runtime = GetClientCurrentLocationRuntime();
+    BaseData const* const base = GetClientCurrentLocationBaseData();
     if (runtime != nullptr && base != nullptr &&
         runtime->GetRoomID() == MakeLocationID(base->GetBaseID(), "Cityscape"))
     {

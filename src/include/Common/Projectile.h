@@ -78,7 +78,7 @@ protected:
 
 public:
     IObjRW* GetTarget() const;  // retail: get_target
-    void SetTarget(IObjRW* target);  // retail: set_target
+    void SetTarget(IObjRW const* target);  // retail: set_target
     unsigned short GetSubTarget() const;  // retail: get_sub_target
     void SetSubTarget(unsigned short subTargetID);  // retail: set_sub_target
     // From the start to the end of the burn, both included.

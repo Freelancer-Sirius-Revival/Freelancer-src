@@ -54,7 +54,9 @@ constexpr const char* kImportControllerSendMessage =
 constexpr const char* kImportDisplayMissionMessage =
     "?DisplayMissionMessage@Player@pub@@YAHABIABUFmtStr@@W4MissionMessageType@@_N@Z";
 
-constexpr const char* kImportSendComm = "?SendComm@SpaceObj@pub@@YAHIIIPBUCostume@@IPAIHIM_N@Z";
+constexpr const char* kImportSendComm = "?SendComm@SpaceObj@pub@@YAHIIIPBUCostume@@IPBIHIM_N@Z";
+// The name up to release 1.1 and in the original.
+constexpr const char* kImportSendCommOld = "?SendComm@SpaceObj@pub@@YAHIIIPBUCostume@@IPAIHIM_N@Z";
 
 constexpr const char* kImportSubmitDirective =
     "?SubmitDirective@AI@pub@@YA?AW4OpRtype@12@IPAVCBaseOp@12@@Z";
@@ -520,6 +522,9 @@ void InstallContentHooks() {
         reinterpret_cast<void*>(&HookSetMissionObjectives),
         reinterpret_cast<void**>(&g_OrigSetMissionObjectives));
     const bool sendComm = PatchModuleIat(content, "Server.dll", kImportSendComm,
+                                         reinterpret_cast<void*>(&HookSendComm),
+                                         reinterpret_cast<void**>(&g_OrigSendComm)) ||
+                          PatchModuleIat(content, "Server.dll", kImportSendCommOld,
                                          reinterpret_cast<void*>(&HookSendComm),
                                          reinterpret_cast<void**>(&g_OrigSendComm));
     const bool submitDirective = PatchModuleIat(

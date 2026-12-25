@@ -796,7 +796,7 @@ void IMEUI_GetReadingString(HWND window)
     HIMC context = ImmGetContext(window);
     if (!context) return;
     ReadingText text = {};
-    INPUTCONTEXT* lockedContext = NULL;
+    INPUTCONTEXT const* lockedContext = NULL;
     std::vector<wchar_t> reading;
     if (s_GetReadingString)
     {
@@ -933,7 +933,7 @@ namespace
             s_RenderedComposition[renderedLength + 1] = 0;
             int lineX = g_Position.x;
             int lineY = g_Position.y;
-            wchar_t* line = s_RenderedComposition;
+            wchar_t const* line = s_RenderedComposition;
             while (*line && line - s_RenderedComposition < MAX_COMPSTRING_SIZE)
             {
                 s_CompositionFont->SetPosition(lineX, lineY);

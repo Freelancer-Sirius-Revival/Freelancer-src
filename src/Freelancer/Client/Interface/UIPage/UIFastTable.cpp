@@ -185,7 +185,7 @@ bool CUIFastTable::GetCell(unsigned row, unsigned column, UIFastTableCell** outC
 
 void CUIFastTable::SetCellText(unsigned row, unsigned column, unsigned short styleID,
                                TextJustify justify, RenderDisplayList const& content,
-                               CTextRenderContext::CTextImage* endImage)
+                               CTextRenderContext::CTextImage const* endImage)
 {
     UIFastTableCell* cell = nullptr;
     if (!GetCell(row, column, &cell))
@@ -282,7 +282,7 @@ bool CUIFastTable::SetRowEdge(unsigned index, float y)
 }
 
 // Retail: 0x0058c370
-bool UIFastTableEdges::SaveToRegistry(RegKeyStack* stack) const
+bool UIFastTableEdges::SaveToRegistry(RegKeyStack const* stack) const
 {
     size_t const colBytes = Cols.size() * sizeof(float);
     size_t const rowBytes = Rows.size() * sizeof(float);
@@ -301,7 +301,7 @@ bool UIFastTableEdges::SaveToRegistry(RegKeyStack* stack) const
 
 namespace
 {
-    void LoadEdgeVector(RegKeyStack* stack, char const* name, std::vector<float>& edges)
+    void LoadEdgeVector(RegKeyStack const* stack, char const* name, std::vector<float>& edges)
     {
         DWORD type = 0;
         DWORD size = 0;
@@ -330,7 +330,7 @@ namespace
 } // namespace
 
 // Retail: 0x0058c470
-bool UIFastTableEdges::LoadFromRegistry(RegKeyStack* stack)
+bool UIFastTableEdges::LoadFromRegistry(RegKeyStack const* stack)
 {
     LoadEdgeVector(stack, "Columns", Cols);
     LoadEdgeVector(stack, "Rows", Rows);
@@ -807,7 +807,7 @@ void CUIFastTable::FollowDraggedEdge()
 
 void CUIFastTable::FeedHoverToolTip()
 {
-    ToolTipHoverInfo* info = nullptr;
+    ToolTipHoverInfo const* info = nullptr;
     unsigned index = 0;
     bool fromTips = true;
     switch (m_TipMode)
@@ -1146,7 +1146,7 @@ void CUIScrollTable::SetItemCount(unsigned newItemCount, unsigned newFixedRows)
 }
 
 // Retail: 0x0058f730
-int CUIScrollTable::GetFirstItem()
+int CUIScrollTable::GetFirstItem() const
 {
     return (int)m_ScrollBar->GetValue();
 }

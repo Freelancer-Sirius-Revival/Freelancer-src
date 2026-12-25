@@ -223,7 +223,7 @@ bool NebulaClouds::RespawnPuff(NebulaCloudPuff* puff, float visibility,
 }
 
 // A puff flashes while its timer is between 0 and the duration of the lightning.
-void NebulaClouds::UpdatePuffLightning(NebulaCloudPuff* puff, ICamera* camera, float dt)
+void NebulaClouds::UpdatePuffLightning(NebulaCloudPuff* puff, ICamera const* camera, float dt)
 {
     float const oldTimer = puff->LightningTimer;
     puff->LightningTimer += dt;
@@ -251,7 +251,7 @@ void NebulaClouds::UpdatePuffLightning(NebulaCloudPuff* puff, ICamera* camera, f
 
 // visibility: 0 to 1, how far the camera is inside. exclusionMgr may be null.
 // Retail: 0x00550d40
-void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
+void NebulaClouds::Update(ICamera const* camera, float dt, float visibility,
                           Exclusion::CNebulaExclusionZoneMgr* exclusionMgr)
 {
     if (!m_Loaded)
@@ -564,7 +564,7 @@ namespace
 // All puffs use the texture of the first shape. The depths stored here sort the puffs in the next
 // update.
 // Retail: 0x00551500
-void NebulaClouds::DrawClouds(CSpaceCamera* camera, Exclusion::CNebulaExclusionZoneMgr* exclusionMgr)
+void NebulaClouds::DrawClouds(CSpaceCamera const* camera, Exclusion::CNebulaExclusionZoneMgr* exclusionMgr)
 {
     // The view jumped.
     if (camera->Cut)

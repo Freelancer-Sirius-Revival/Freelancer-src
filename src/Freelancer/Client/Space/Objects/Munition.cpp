@@ -135,7 +135,7 @@ void CClientProjectileGameobj::Update(float dt)
 
 // Retail: 0x0053d4f0
 void CClientProjectileGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const*,
-                                                     void const*, CClientGameobj*,
+                                                     void const*, CClientGameobj const*,
                                                      void const*)
 {
 }
@@ -236,7 +236,7 @@ void CClientBeamGameobj::OnCollision(ClientCollisionRecord const* contact, void 
 
 // Retail: 0x0053f780
 void CClientBeamGameobj::OnMunitionHit(ClientCollisionRecord const*, void const*,
-                                       CClientGameobj*)
+                                       CClientGameobj const*)
 {
 }
 
@@ -244,7 +244,7 @@ void CClientBeamGameobj::OnMunitionHit(ClientCollisionRecord const*, void const*
 // character id.
 // Retail: 0x0053f790
 void CClientBeamGameobj::ReportCollisionToServer(ClientCollisionRecord const* contact,
-                                                 void const*, CClientGameobj* other,
+                                                 void const*, CClientGameobj const* other,
                                                  void const* otherSubObjID)
 {
     if (!SinglePlayer())
@@ -253,7 +253,7 @@ void CClientBeamGameobj::ReportCollisionToServer(ClientCollisionRecord const* co
         if (shot->GetOwner() != GetPlayerCharacterID())
             return;
     }
-    CObject* const obj = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE);
+    CObject const* const obj = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE);
     SPMunitionCollisionInfo info;
     info.ProjectileArchID = obj->GetArchetype()->Nickname.ID;
     info.AttackerID = static_cast<CProjectile const*>(obj)->GetOwner();
@@ -310,7 +310,7 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, bool useLookDir)
 
         // An effect that is in no effects file counts as none and is logged.
         IDString const* const constEffect = Archetype::CliProjConstEffect(companion);
-        EffectArch* effectArch = nullptr;
+        EffectArch const* effectArch = nullptr;
         if (!constEffect->IsEmpty())
         {
             effectArch = FindEffectArch(&constEffect->ID);
@@ -365,9 +365,9 @@ namespace
 {
     // The objects of this client get the full update. In multiplayer the others follow the
     // server.
-    void GameobjOwnerUpdate(CClientGameobj* self, CObject::Class mask, float dt)
+    void GameobjOwnerUpdate(CClientGameobj const* self, CObject::Class mask, float dt)
     {
-        CObject* const owned = ObjectCast<CObject>(self->GetObject(), CObject::CLASS_SIMPLE);
+        CObject const* const owned = ObjectCast<CObject>(self->GetObject(), CObject::CLASS_SIMPLE);
         unsigned const owner = (owned != nullptr) ? static_cast<CSimple const*>(owned)->GetOwnerPlayer()
                                                   : GetPlayerConnectionID();
         if (owner == GetPlayerConnectionID())
@@ -442,7 +442,7 @@ void CClientMineGameobj::Update(float dt)
 
 // Retail: 0x0053eaa0
 void CClientMineGameobj::OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                                       CClientGameobj* munition)
+                                       CClientGameobj const* munition)
 {
     if (!IsBeamMunition(munition))
         return;
@@ -487,7 +487,7 @@ void CClientCounterMeasureGameobj::Update(float dt)
 
 // Retail: 0x0053f780
 void CClientCounterMeasureGameobj::OnMunitionHit(ClientCollisionRecord const*,
-                                                 void const*, CClientGameobj*)
+                                                 void const*, CClientGameobj const*)
 {
 }
 
@@ -529,7 +529,7 @@ void CClientGuidedGameobj::Update(float dt)
 
 // Retail: 0x0053eaa0
 void CClientGuidedGameobj::OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                                         CClientGameobj* munition)
+                                         CClientGameobj const* munition)
 {
     if (!IsBeamMunition(munition))
         return;
@@ -539,19 +539,19 @@ void CClientGuidedGameobj::OnMunitionHit(ClientCollisionRecord const* contact, v
 // In multiplayer the client that owns the hit object reports the hit.
 // Retail: 0x0053ee00
 void CClientGuidedGameobj::ReportCollisionToServer(ClientCollisionRecord const* contact,
-                                                   void const*, CClientGameobj* other,
+                                                   void const*, CClientGameobj const* other,
                                                    void const* otherSubObjID)
 {
     if (!SinglePlayer())
     {
-        CObject* const otherObj = ObjectCast<CObject>(other->GetObject(), CObject::CLASS_SIMPLE);
+        CObject const* const otherObj = ObjectCast<CObject>(other->GetObject(), CObject::CLASS_SIMPLE);
         unsigned const owner = (otherObj != nullptr)
                                    ? static_cast<CSimple const*>(otherObj)->GetOwnerPlayer()
                                    : GetPlayerConnectionID();
         if (owner != GetPlayerConnectionID())
             return;
     }
-    CObject* const obj = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE);
+    CObject const* const obj = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE);
     SPMunitionCollisionInfo info;
     info.AttackerID = static_cast<CProjectile const*>(obj)->GetOwner();
     info.ProjectileArchID = obj->GetArchetype()->Nickname.ID;

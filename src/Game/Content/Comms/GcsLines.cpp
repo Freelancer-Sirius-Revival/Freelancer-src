@@ -123,7 +123,7 @@ int __cdecl PickVoiceLine(char const* name, char const* suffix, unsigned int voi
                           FixedString<0x40>* out)
 {
     int result = GCS_NAME_NO_VOICE;
-    VoiceProperties* const voice = FindVoiceProperties(voiceID);
+    VoiceProperties const* const voice = FindVoiceProperties(voiceID);
     if (voice != nullptr)
     {
         int const count = voice->GetPermutationCount(pub::GetNicknameID(name));
@@ -166,7 +166,7 @@ int __cdecl GetBaseMsgIDPrefix(unsigned int baseID, FixedString<0x40>* out)
 // Retail: 0x06eeb190
 int __cdecl GetFactionMsgIDPrefix(unsigned int factionID, FixedString<0x40>* out)
 {
-    CFactionProps* const props = GetFactionProps(factionID);
+    CFactionProps const* const props = GetFactionProps(factionID);
     if (props == nullptr)
         return GCS_NAME_NO_RECORD;
     *out = props->GetMsgIDPrefix().Data;
@@ -177,9 +177,9 @@ int __cdecl GetFactionMsgIDPrefix(unsigned int factionID, FixedString<0x40>* out
 namespace
 {
     // How NPCs call the player of the ship: the settings, which a plugin of the server can change.
-    DecompServerCallSignArgs GetPlayerCallSign(CContentSpaceObj* ship)
+    DecompServerCallSignArgs GetPlayerCallSign(CContentSpaceObj const* ship)
     {
-        CContentPlayerState* const player = FindContentPlayerStateByShip(ship->SpaceObjID);
+        CContentPlayerState const* const player = FindContentPlayerStateByShip(ship->SpaceObjID);
         DecompServerCallSignArgs callSign = {sizeof(callSign)};
         callSign.ClientID = player != nullptr ? player->GetPlayerID() : 0;
         callSign.Formation = s_PlayerFormation;
@@ -225,7 +225,7 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(GcsObjectReference kind, CCont
             return result;
         }
         result = name;
-        CFactionProps* const props = GetFactionProps(object->ReputationHandle->GetAffiliation());
+        CFactionProps const* const props = GetFactionProps(object->ReputationHandle->GetAffiliation());
         if (props == nullptr)
         {
             result.Clear();
@@ -305,7 +305,7 @@ FixedString<0x40> __cdecl MakeObjectLocationName(unsigned int spaceObjID)
         return result;
     }
 
-    CContentBase* const base = FindContentBaseInfo(baseID);
+    CContentBase const* const base = FindContentBaseInfo(baseID);
     if (base != nullptr)
         result = base->GetMsgIDPrefix().Data;
     result.Append(s_BaseNameSeparator);
@@ -393,7 +393,7 @@ FixedString<0x40> __cdecl MakeFleeReasonName(pub::AI::CContentCallback::FleeReas
 }
 
 // Retail: 0x06eeb900
-bool __cdecl GivesFormationOrders(CContentSpaceObj* leader)
+bool __cdecl GivesFormationOrders(CContentSpaceObj const* leader)
 {
     constexpr unsigned int ORDERING_LEADER_ID_DIVISOR = 5;
     return leader->SpaceObjID % ORDERING_LEADER_ID_DIVISOR == 0;
@@ -416,7 +416,7 @@ CGcsLine::~CGcsLine()
 }
 
 // Retail: 0x06ed6780
-bool CGcsLine::CanPlay()
+bool CGcsLine::CanPlay() const
 {
     return PermutationIDs != 0 && System != nullptr && System->FindShipOrSolar(Speaker) != nullptr &&
            !TextIDs.empty();
@@ -460,14 +460,14 @@ void CGcsLine::Play()
 }
 
 // Retail: 0x06ed67c0
-bool CGcsLine::IsDone(pub::Controller::CommCompleteMessage const* done)
+bool CGcsLine::IsDone(pub::Controller::CommCompleteMessage const* done) const
 {
     return System->GetSystemID() == done->SystemID && Listener == done->ListenerID &&
            Speaker == done->SpeakerID && TextIDs.back() == done->LastTextID;
 }
 
 // Retail: 0x06ed69c0
-float CGcsLine::GetDuration()
+float CGcsLine::GetDuration() const
 {
     unsigned int voice = VoiceID;
     if (voice == 0)
@@ -487,7 +487,7 @@ float CGcsLine::GetDuration()
 bool CGcsLine::HasVoiceRoles(unsigned int roles)
 {
     pub::SpaceObj::GetVoiceID(Speaker, VoiceID);
-    VoiceProperties* const voice = FindVoiceProperties(VoiceID);
+    VoiceProperties const* const voice = FindVoiceProperties(VoiceID);
     if (voice == nullptr || !voice->SupportsRoles(roles))
     {
         System = nullptr;
@@ -542,12 +542,12 @@ CGcsPlayerListLine::CGcsPlayerListLine(CSystemInfo* system)
 }
 
 // Retail: 0x06ed6710
-bool CGcsPlayerListLine::CanPlay()
+bool CGcsPlayerListLine::CanPlay() const
 {
     // The first player with a ship decides.
     for (unsigned int playerID : m_PlayerIDs)
     {
-        CContentPlayerState* const state = FindContentPlayerState(playerID);
+        CContentPlayerState const* const state = FindContentPlayerState(playerID);
         if (state == nullptr || state->GetShipObject() == nullptr)
             continue;
         if (Speaker != 0 && pub::SpaceObj::ExistsAndAlive(Speaker) != 0)
@@ -581,7 +581,7 @@ void CGcsPlayerListLine::Play()
     }
 
     // Also null when the last player has no state.
-    CContentPlayerState* lastState = nullptr;
+    CContentPlayerState const* lastState = nullptr;
     for (unsigned int playerID : m_PlayerIDs)
     {
         lastState = FindContentPlayerState(playerID);
@@ -610,11 +610,11 @@ void CGcsPlayerListLine::Play()
 }
 
 // Retail: 0x06ed6560
-bool CGcsPlayerListLine::IsDone(pub::Controller::CommCompleteMessage const* done)
+bool CGcsPlayerListLine::IsDone(pub::Controller::CommCompleteMessage const* done) const
 {
     for (unsigned int playerID : m_PlayerIDs)
     {
-        CContentPlayerState* const state = FindContentPlayerStateByShip(done->ListenerID);
+        CContentPlayerState const* const state = FindContentPlayerStateByShip(done->ListenerID);
         if (state != nullptr && state->GetPlayerID() == playerID && Speaker == done->SpeakerID &&
             TextIDs.back() == done->LastTextID)
             return true;

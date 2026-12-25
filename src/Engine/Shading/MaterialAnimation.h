@@ -39,7 +39,7 @@ public:
     unsigned long DACOM_API Release() override;
 
     void AttachData(CImaData* newData);
-    MaKeyBlock* DACOM_API GetKeyBlock() override;
+    MaKeyBlock* DACOM_API GetKeyBlock() const override;
     void DACOM_API ResetTime() override;
     void DACOM_API Tick(float dt) override;
     bool DACOM_API FillUVMatrix(float* out) override;

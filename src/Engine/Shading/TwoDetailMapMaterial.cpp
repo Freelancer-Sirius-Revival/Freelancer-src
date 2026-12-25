@@ -101,7 +101,7 @@ MaterialParamTarget __thiscall CTwoDetailMapMaterial::GetParameterAddress(unsign
 }
 
 // Retail: 0x06eb9920
-Genresult DACOM_API CIllumDetailMapMaterial::ApplyVerify(void* /*context*/, float /*extra*/)
+Genresult DACOM_API CIllumDetailMapMaterial::ApplyVerify(void const* /*context*/, float /*extra*/)
 {
     m_DetailPassCount = 2;
     m_DetailMultiPassEnabled = GetMaterialGlobalRecordValue(MATERIAL_RECORD_DETAIL_TEXTURES) >= 1;
@@ -187,7 +187,7 @@ Genresult DACOM_API CIllumDetailMapMaterial::Submit(MaterialSubmitContext* conte
 const char* __thiscall CIllumDetailMapMaterial::ClassName() { return "IllumDetailMapMaterial"; }
 
 // Retail: 0x06eb93c0
-unsigned long __thiscall CIllumDetailMapMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
+unsigned long __thiscall CIllumDetailMapMaterial::GetParameterTable(const ShadingPropertyRecord** outBase) const
 {
     return ReturnParameterTable(TWO_DETAIL_MAP_PARAMETERS, outBase);
 }
@@ -213,7 +213,7 @@ void CMasked2DetailMapMaterial::ApplyPassState(unsigned long pass)
 const char* __thiscall CMasked2DetailMapMaterial::ClassName() { return "Masked2DetailMapMaterial"; }
 
 // Retail: 0x06ebae00
-unsigned long __thiscall CMasked2DetailMapMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
+unsigned long __thiscall CMasked2DetailMapMaterial::GetParameterTable(const ShadingPropertyRecord** outBase) const
 {
     return ReturnParameterTable(TWO_DETAIL_MAP_PARAMETERS, outBase);
 }

@@ -38,7 +38,7 @@ private:
 
 // Left, top, right and bottom in pixels. False without a mesh or when it lies outside of the
 // camera.
-bool WinButtonProjectedRect(CClientMeshHolder* holder, float* outRect4);
+bool WinButtonProjectedRect(CClientMeshHolder const* holder, float* outRect4);
 
 struct CHUD_Button : public CWinButton, public CHUDItem
 {

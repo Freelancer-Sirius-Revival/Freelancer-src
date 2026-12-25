@@ -145,7 +145,7 @@ namespace
     {
         if (!pub::SinglePlayer())
             return false;
-        CContentPlayerState* player = GetFirstContentPlayerState();
+        CContentPlayerState const* player = GetFirstContentPlayerState();
         return player != nullptr && player->GetLiveMission() != 0 &&
                player->GetShipObject() != nullptr && player->GetShipObject()->IsInCombat();
     }
@@ -175,10 +175,10 @@ namespace
     // The ships in the formation of the victim become hostile to attackerRep.
     void ProvokeFormation(CSystemInfo* system, unsigned int victimID, int attackerRep)
     {
-        CContentShipBase* victim = system->FindSpaceObj(victimID);
+        CContentShipBase const* victim = system->FindSpaceObj(victimID);
         if (victim == nullptr || victim->GetFormationID() == NO_FORMATION_ID)
             return;
-        for (CContentShipBase* ship : system->GetSpaceObjs())
+        for (CContentShipBase const* ship : system->GetSpaceObjs())
         {
             if (ship->GetFormationID() != victim->GetFormationID())
                 continue;
@@ -306,7 +306,7 @@ void __cdecl ApplyKillReputation(CContentSpaceObj const* ship, unsigned int kill
 {
     if (g_SpacePopAttackClamp == 1)
         return;
-    CContentPlayerState* killer = FindContentPlayerStateByShip(killerID);
+    CContentPlayerState const* killer = FindContentPlayerStateByShip(killerID);
     if (killer == nullptr)
         return;
     int shipRep;
@@ -351,9 +351,9 @@ namespace
             for (float& attitude : entry.Attitudes)
                 attitude = 0.0f;
             entry.SpaceObjID = found[index];
-            for (CContentPlayerState* player : players)
+            for (CContentPlayerState const* player : players)
             {
-                CContentPlayerShip* ship = player->GetShipObject();
+                CContentPlayerShip const* ship = player->GetShipObject();
                 if (ship != nullptr && ship->SpaceObjID == entry.SpaceObjID)
                     entry.Player = true;
             }
@@ -538,9 +538,9 @@ void __cdecl UpdateNpcReputations(float /*heartbeatPeriod*/)
             continue;
 
         unsigned int count = 0;
-        for (CContentPlayerState* player : players)
+        for (CContentPlayerState const* player : players)
         {
-            CContentPlayerShip* playerShip = player->GetShipObject();
+            CContentPlayerShip const* playerShip = player->GetShipObject();
             if (playerShip == nullptr)
                 continue;
 

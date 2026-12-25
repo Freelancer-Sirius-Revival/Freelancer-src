@@ -234,7 +234,7 @@ public:
     virtual ~CMissionPlayer();
     // False also forgets the objectives sent so far.
     virtual void SetForceResendObjectives(bool value);
-    virtual bool GetForceResendObjectives();
+    virtual bool GetForceResendObjectives() const;
 
     void SendObjectives();
     void ClearObjectives();
@@ -310,14 +310,14 @@ public:
     virtual void RemovePlayer(CMissionPlayer* player);
     virtual void RemovePlayerByID(unsigned int playerID);
     // The record with the lowest player id, or null.
-    virtual CMissionPlayer* GetFirstPlayer();
+    virtual CMissionPlayer* GetFirstPlayer() const;
 
     virtual int GetTargetSystemID();
-    virtual int GetJumpPreference();
+    virtual int GetJumpPreference() const;
     // Replaces the path objectives of list by those of legs, inserted before *where, or at the
     // start of the list when where is null. False when the path starts within 1.0 of the old
     // one, which leaves the list as it is.
-    virtual bool BuildPathObjectives(CSystemInfo* system, std::list<NNPathLeg>* legs,
+    virtual bool BuildPathObjectives(CSystemInfo const* system, std::list<NNPathLeg>* legs,
                                      MissionObjectiveList* list, int firstIDs, int legIDs,
                                      int targetIDs, unsigned int targetObjectID, int firstType,
                                      int legType, int targetType,
@@ -354,9 +354,9 @@ public:
     // Looks for a ship, then a loot, then a solar.
     unsigned int GetLabelObjectID(FixedString<0x30> const& label);
     // Case-sensitive. 0 when the loot is not spawned.
-    unsigned int GetLootID(FixedString<0x30> const& label);
+    unsigned int GetLootID(FixedString<0x30> const& label) const;
     // Also finds a solar of the universe. 0 when it does not exist.
-    unsigned int GetSolarID(FixedString<0x30> const& label);
+    unsigned int GetSolarID(FixedString<0x30> const& label) const;
     CContentNpcShip* FindNpcByID(unsigned int id);
     MissionLoot* FindLootByID(unsigned int spaceObjID);
     // The ship with this nickname in any record, or null.
@@ -428,10 +428,10 @@ public:
     void RenumberAllObjectives();
     // Only the first visible objective has a number. A hidden objective gets index -1.
     void RenumberObjectives(unsigned int playerID);
-    bool IsPlayerDocked(unsigned int playerID);
+    bool IsPlayerDocked(unsigned int playerID) const;
     // Spawns in the group's system, or in the player's without one. An unknown formation
     // cancels the group; a missing NPC or ship archetype skips one ship.
-    void SpawnMissionShipGroup(MissionShipGroup* group);
+    void SpawnMissionShipGroup(MissionShipGroup const* group);
     // Spawns in the player's system, at an empty spot when the place is taken. False without a
     // player or system, or when CreateSolar fails.
     bool SpawnMissionSolarRecord(MissionSolar* solar);
@@ -449,11 +449,12 @@ private:
     void ResolveShipPlacement(MissionShipGroup const& group, float radius, Transform& placement);
     void SetInitialShipOrders(CMissionShip const& ship, ContentNpcShipParams& params);
 
-    void SaveShipPlacement(MissionShipGroup& group, CContentNpcShip* npc, CSystemInfo* npcSystem,
-                           CSystemInfo* playerSystem, bool jumper);
-    void SnapshotSingleShip(CContentNpcShip* npc, CSystemInfo* playerSystem);
+    void SaveShipPlacement(MissionShipGroup& group, CContentNpcShip const* npc, CSystemInfo const* npcSystem,
+                           CSystemInfo const* playerSystem, bool jumper);
+    void SnapshotSingleShip(CContentNpcShip* npc, CSystemInfo const* playerSystem);
     void SnapshotEncounterShip(CContentNpcShip* npc);
-    void SnapshotFormation(FormationNpcs const& formationNpcs, unsigned int formationRef, CSystemInfo* playerSystem);
+    void SnapshotFormation(FormationNpcs const& formationNpcs, unsigned int formationRef,
+                           CSystemInfo const* playerSystem);
     // Adds the attitudes of one object towards the player, the ships and solars of the mission
     // and SolarReps, for SolarReps in both directions.
     void SnapshotVibesOf(unsigned int objectID, FixedString<0x30> const& nickname,

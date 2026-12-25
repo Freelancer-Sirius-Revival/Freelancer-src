@@ -32,7 +32,7 @@ namespace
     // Waits until dw15 signals done, stops signalling alive, or the wait for the mutex fails.
     // Returns EXCEPTION_CONTINUE_SEARCH when dw15 says the process may continue (Result 0x10),
     // else EXCEPTION_EXECUTE_HANDLER.
-    LONG WaitForCrashReporter(DwSharedMem* block, HANDLE eventAlive, HANDLE eventDone,
+    LONG WaitForCrashReporter(DwSharedMem const* block, HANDLE eventAlive, HANDLE eventDone,
         HANDLE mutex)
     {
         LONG result = EXCEPTION_EXECUTE_HANDLER;

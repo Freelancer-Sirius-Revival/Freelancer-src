@@ -60,7 +60,7 @@ int __cdecl PackMissionLogData(int type, FmtStr const* fmt, unsigned char* buffe
 }
 
 // Retail: 0x0630d570
-FmtStr::Val::Val(unsigned short type, void* data, unsigned char flags)
+FmtStr::Val::Val(unsigned short type, void const* data, unsigned char flags)
 {
     Next = nullptr;
     Value = (unsigned int)(std::uintptr_t)data;
@@ -217,7 +217,7 @@ unsigned int FmtStr::Val::GetFlattenedSize() const
         return FMT_VAL_SIMPLE_BYTES;
     }
     unsigned int total = sizeof(FmtStrFlat);
-    for (Val* v = Subtree->m_Head; v != nullptr; v = v->Next)
+    for (Val const* v = Subtree->m_Head; v != nullptr; v = v->Next)
     {
         total += v->GetFlattenedSize();
     }
@@ -294,8 +294,8 @@ bool FmtStr::operator==(const FmtStr& other) const
     {
         return false;
     }
-    Val* a = m_Head;
-    Val* b = other.m_Head;
+    Val const* a = m_Head;
+    Val const* b = other.m_Head;
     while (a != nullptr && b != nullptr)
     {
         if (!(*a == *b))
@@ -351,7 +351,7 @@ void FmtStr::AppendNavMarker(const NavMarker& marker)
 // Reads one value in packed form. It keeps its running number, and the counter of its kind does not
 // move. Returns the bytes read.
 // Retail: 0x0630d870
-int FmtStr::AppendVoid(void* data)
+int FmtStr::AppendVoid(void const* data)
 {
     int consumed = 0;
     LinkTail(new Val(data, consumed));
@@ -451,7 +451,7 @@ int FmtStr::Flatten(void* dest, unsigned int maxSize) const
 // Does not check the data: use FmtStrFlatSize first. The counters of the kinds start at 0 again.
 // Returns the bytes read.
 // Retail: 0x0630e010
-int FmtStr::Unflatten(void* src, unsigned int size)
+int FmtStr::Unflatten(void const* src, unsigned int size)
 {
     (void)size;
     Destroy();

@@ -131,7 +131,7 @@ int CStrafeBehavior::OnEvaluateReadiness(float elapsedTime)
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
     if (!sys->FormationLeaders.MustHoldFormation())
     {
-        IObjRW* const target = sys->Targeting.GetTarget();
+        IObjRW const* const target = sys->Targeting.GetTarget();
         if (target != nullptr &&
             (GetObjectTypeOrZero(target) & (OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_GUNBOAT)) == 0)
         {
@@ -158,7 +158,7 @@ void CStrafeBehavior::OnEngage()
     SetAvoidanceAllowed(true);
 
     IObjInspect const* const owner = m_OwnerContext;
-    SystemManager* const sys = m_SysMgr;
+    SystemManager const* const sys = m_SysMgr;
 
     // The time to turn by 90 degrees.
     float step = TURN_ESTIMATE_STEP;
@@ -209,7 +209,7 @@ int CStrafeBehavior::OnUpdate()
 {
     SystemManager* const sys = m_SysMgr;
 
-    IObjRW* const target = sys->Targeting.GetTarget();
+    IObjRW const* const target = sys->Targeting.GetTarget();
     if (target == nullptr)
         return BEHAVIOR_UPDATE_ABORTED;
 
@@ -251,7 +251,7 @@ int CStrafeBehavior::OnUpdate()
         Vector const reach{ heading.x * RAY_LENGTH, heading.y * RAY_LENGTH, heading.z * RAY_LENGTH };
         Vector const rayEnd{ ahead.x + reach.x, ahead.y + reach.y, ahead.z + reach.z };
 
-        IBehaviorManager* const manager = sys->Owner;
+        IBehaviorManager const* const manager = sys->Owner;
         Universe::ISystem const* const system = manager->GetObjectDB()->GetZoneDB();
         PhySys::RayHit hit;
         int const hitCount = PhySys::FindRayCollisions(system->GetID(), ahead, rayEnd, &hit, 1);
@@ -367,7 +367,7 @@ void CStrafeBehavior::StartRunAway(IObjInspect const* target)
 
 void CStrafeBehavior::StartAttack(IObjInspect const* target)
 {
-    SystemManager* const sys = m_SysMgr;
+    SystemManager const* const sys = m_SysMgr;
 
     Vector targetPos{ 0.0f, 0.0f, 0.0f };
     GetIfacePositionOrZero(&targetPos, const_cast<IObjInspect*>(target));

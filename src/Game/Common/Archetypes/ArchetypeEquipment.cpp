@@ -151,7 +151,7 @@ namespace Archetype
         if (reader.IsValue("inherit"))
         {
             unsigned nicknameID = CreateID(reader.GetValueString());
-            CEquipmentArchetype* donor = g_EquipmentDB.Get(nicknameID);
+            CEquipmentArchetype const* donor = g_EquipmentDB.Get(nicknameID);
             if (donor != nullptr)
             {
                 InheritEquipment(*this, *donor);
@@ -236,7 +236,7 @@ namespace Archetype
     }
 
     // Retail: 0x06325390
-    CCargoPodArchetype* CEquipmentArchetype::GetPodAppearance()
+    CCargoPodArchetype* CEquipmentArchetype::GetPodAppearance() const
     {
         return nullptr;
     }
@@ -256,7 +256,7 @@ namespace Archetype
     }
 
     // Retail: 0x062f4730
-    CCargoPodArchetype* CCommodityArchetype::GetPodAppearance()
+    CCargoPodArchetype* CCommodityArchetype::GetPodAppearance() const
     {
         return PodAppearance;
     }

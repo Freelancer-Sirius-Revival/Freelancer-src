@@ -144,7 +144,7 @@ Genresult DACOM_API CThornComponent::SetAudioProps(ThornAudio8 const*, int) { re
 Genresult DACOM_API CThornComponent::GetAudioProps(ThornAudio8*, int) { return THORN_SLOT_NOT_IMPLEMENTED; }
 
 // Retail: 0x0044fcd0
-Genresult DACOM_API CThornComponent::StartIk(ThornStartIkDesc const*, Vector*, Matrix*)
+Genresult DACOM_API CThornComponent::StartIk(ThornStartIkDesc const*, Vector const*, Matrix const*)
 {
     return THORN_SLOT_NOT_IMPLEMENTED;
 }
@@ -179,7 +179,7 @@ Genresult DACOM_API CThornComponent::SetFar(const float*) { return THORN_SLOT_NO
 // Retail: 0x00454190
 Genresult DACOM_API CThornComponent::GetFov(float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x00454190
-Genresult DACOM_API CThornComponent::GetAspect(float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::GetAspect(float*) const { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x00454190
 Genresult DACOM_API CThornComponent::GetNear(float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x00454190
@@ -193,7 +193,7 @@ Genresult DACOM_API CThornComponent::SetLight(D3DLight8 const*)
     return THORN_SLOT_NOT_IMPLEMENTED;
 }
 // Retail: 0x00454190
-Genresult DACOM_API CThornComponent::SetDirection(Vector*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::SetDirection(Vector const*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x00454190
 Genresult DACOM_API CThornComponent::GetOn(int*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x00454190
@@ -250,13 +250,13 @@ Genresult DACOM_API CThornComponent::GetReverb(unsigned int*, float*, float*, fl
 
 void CThornComponent::Stop() {}
 void CThornComponent::SetSpawnTable(CThornComponent**, int) {}
-bool CThornComponent::FindActor(char const*, void**, CCharacterObject**) { return false; }
+bool CThornComponent::FindActor(char const*, void**, CCharacterObject**) const { return false; }
 void CThornComponent::DrawEffects(ICamera*) {}
 void CThornComponent::SetScene(CThornScene*) {}
 void CThornComponent::SetFlags(bool, bool, bool, bool) {}
 void CThornComponent::RefreshSound() {}
 // Retail: 0x0044fd00
-bool CThornComponent::IsBackgroundSound() { return false; }
+bool CThornComponent::IsBackgroundSound() const { return false; }
 
 // Names are compared with case.
 // Retail: 0x00450070
@@ -274,8 +274,8 @@ bool CThornComponent::MatchesEntity(ThornEntityType type, char const* name) cons
 void CThornComponent::ConnectEntityHardpoints(int indexA, char const* hpA, int indexB,
                                               char const* hpB)
 {
-    CThornComponent* entityA = m_Owner->GetSpawned()[indexA];
-    CThornComponent* entityB = m_Owner->GetSpawned()[indexB];
+    CThornComponent const* entityA = m_Owner->GetSpawned()[indexA];
+    CThornComponent const* entityB = m_Owner->GetSpawned()[indexB];
     if (entityA == nullptr || entityB == nullptr)
         return;
 
@@ -304,8 +304,8 @@ void CThornComponent::ConnectEntityHardpoints(int indexA, char const* hpA, int i
 void CThornComponent::DisconnectEntityHardpoints(int indexA, char const* hpA, int indexB,
                                                  char const* hpB)
 {
-    CThornComponent* entityA = m_Owner->GetSpawned()[indexA];
-    CThornComponent* entityB = m_Owner->GetSpawned()[indexB];
+    CThornComponent const* entityA = m_Owner->GetSpawned()[indexA];
+    CThornComponent const* entityB = m_Owner->GetSpawned()[indexB];
     if (entityA == nullptr || entityB == nullptr)
         return;
 
@@ -388,7 +388,7 @@ void CThornReference::Stop()
 }
 
 // Retail: 0x00453550
-InstanceIndex CThornReference::GetEngineInstance()
+InstanceIndex CThornReference::GetEngineInstance() const
 {
     if (m_Target == nullptr)
         return INVALID_INSTANCE_INDEX;

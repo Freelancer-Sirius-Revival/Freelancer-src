@@ -123,7 +123,7 @@ unsigned int CostumeTarget::FindAccessoryID(char const* name, char const* file) 
 // Reads what Server_FormatMissionLogEntry has written. The entry ends when the line has no more
 // fields. A nav marker is written as a pointer, so it gets an empty NavMarker.
 // Retail: 0x06d4ca60
-FmtStr ReadMissionLogEntry(INIReader& reader, unsigned int& index)
+FmtStr ReadMissionLogEntry(INIReader const& reader, unsigned int& index)
 {
     unsigned int const madLibID = (unsigned int)reader.GetValueInt(index++);
     int const count = reader.GetValueInt(index++);
@@ -144,7 +144,7 @@ FmtStr ReadMissionLogEntry(INIReader& reader, unsigned int& index)
         int const data = reader.GetValueInt(index++);
         int const tag = reader.GetValueInt(index++);
         unsigned char const flags = (unsigned char)reader.GetValueInt(index++);
-        void* dataPointer = reinterpret_cast<void*>((intptr_t)data);
+        void const* dataPointer = reinterpret_cast<void*>((intptr_t)data);
         if ((short)tag == FmtStr::TAG_FMT_STR)
         {
             // The Val owns it.
@@ -213,7 +213,7 @@ int LoadCountKey(INIReader& reader)
     return (int)(long long)reader.GetValueFloat(0);
 }
 
-void LoadTimestampKey(INIReader& reader, PlayerData::SavedCharacter& record)
+void LoadTimestampKey(INIReader const& reader, PlayerData::SavedCharacter& record)
 {
     if (reader.IsValueEmpty(0) || reader.IsValueEmpty(1))
     {
@@ -368,7 +368,7 @@ void LoadEquipKey(INIReader& reader, PlayerData::SavedCharacter& record,
 }
 
 // For `collision_group` and `base_collision_group`.
-void LoadCollisionGroupKey(INIReader& reader, PlayerData::SavedCharacter& record,
+void LoadCollisionGroupKey(INIReader& reader, PlayerData::SavedCharacter const& record,
                            std::list<CollisionGroupDesc>& groups)
 {
     CacheString name;
@@ -884,7 +884,7 @@ namespace
     }
 
     // The live ship has only its damaged groups.
-    void WriteCollisionGroups(FILE* out, Archetype::CShipArchetype* ship,
+    void WriteCollisionGroups(FILE* out, Archetype::CShipArchetype const* ship,
                               std::list<CollisionGroupDesc> const& groups, bool lastBase)
     {
         for (CollisionGroupDesc const& damage : groups)
@@ -959,7 +959,7 @@ void PlayerData::WriteSaveLocation(FILE* out, WrittenState& written)
     if (ShipObjectID == 0 && !IsSetID(CurrentBase))
         CurrentBase = LastBaseID;
 
-    Universe::IBase* base = Universe::GetBase(CurrentBase);
+    Universe::IBase const* base = Universe::GetBase(CurrentBase);
     if (base != nullptr)
     {
         fprintf(out, "%s = %s\n", "base", base->Nickname.Value);
@@ -1010,7 +1010,7 @@ void PlayerData::WriteSaveLocation(FILE* out, WrittenState& written)
 
 void PlayerData::WriteSaveShip(FILE* out) const
 {
-    Archetype::CShipArchetype* const ship = ShipArchetype != 0 ? Archetype::GetShip(ShipArchetype) : nullptr;
+    Archetype::CShipArchetype const* const ship = ShipArchetype != 0 ? Archetype::GetShip(ShipArchetype) : nullptr;
     if (ship != nullptr)
     {
         char archBuf[32];
@@ -1026,7 +1026,7 @@ void PlayerData::WriteSaveShip(FILE* out) const
 
 void PlayerData::WriteRespawnShip(FILE* out)
 {
-    Universe::IBase* const lastBase = Universe::GetBase(LastBaseID);
+    Universe::IBase const* const lastBase = Universe::GetBase(LastBaseID);
     if (lastBase == nullptr)
         return;
 
@@ -1035,7 +1035,7 @@ void PlayerData::WriteRespawnShip(FILE* out)
     fprintf(out, "\n");
     fprintf(out, "%s = %g\n", "base_hull_status",
             (double)baseRecord.BaseHullStatus);
-    Archetype::CShipArchetype* baseShip = Archetype::GetShip(ShipArchetype);
+    Archetype::CShipArchetype const* baseShip = Archetype::GetShip(ShipArchetype);
     WriteCollisionGroups(out, baseShip, baseRecord.BaseCollisionGroups, true);
     fprintf(out, "\n");
     WriteLoadout(out, baseRecord.BaseEquipment, true);

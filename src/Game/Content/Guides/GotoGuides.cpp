@@ -45,7 +45,7 @@ namespace
     }
 
     // The ship speaks a line to the target. Without a system or a recording it says nothing.
-    void SendGuideComm(CContentNpcShip* ship, unsigned int targetID, char const* name)
+    void SendGuideComm(CContentNpcShip const* ship, unsigned int targetID, char const* name)
     {
         unsigned int voiceID = 0;
         unsigned int const shipID = ship->SpaceObjID;
@@ -62,13 +62,13 @@ namespace
     }
 
     // False for a target in another system.
-    bool IsTargetInShipGroup(CContentNpcShip* ship, unsigned int targetID)
+    bool IsTargetInShipGroup(CContentNpcShip const* ship, unsigned int targetID)
     {
         unsigned int const group = ship->GetFormationID();
         CSystemInfo* system = ship->GetSystem();
         if (system == nullptr)
             return false;
-        CContentShipBase* target = system->FindShip(targetID);
+        CContentShipBase const* target = system->FindShip(targetID);
         return target != nullptr && target->GetFormationID() == group;
     }
 } // namespace
@@ -181,7 +181,7 @@ void CGotoGuide::RefreshTarget()
 {
     if (m_Ship == nullptr)
         return;
-    CSystemInfo* system = m_Ship->GetSystem();
+    CSystemInfo const* system = m_Ship->GetSystem();
     if (system == nullptr)
         return;
     m_TargetID = system->FindObjectIDByName(m_TargetName, m_Ship->GetControllerID());
@@ -470,7 +470,7 @@ void CGotoGuide::UpdateApproach(NNPathLeg const& leg, double approachSquared)
     }
     if (leg.Kind != NN_PATH_LEG_TRADE_LANE)
         return;
-    CContentPlayerState* player = FindContentPlayerStateByShip(m_TargetID);
+    CContentPlayerState const* player = FindContentPlayerStateByShip(m_TargetID);
     if (player == nullptr)
         return;
     if (IsTargetOnPath((int)player->GetManeuverBehaviorID(), player->GetManeuverTargetID()))
@@ -527,7 +527,7 @@ void CGotoGuide::UpdateLegDone()
         return;
     }
     CSystemInfo* system = m_Ship->GetSystem();
-    CContentShipBase* target = system != nullptr ? system->FindShip(m_TargetID) : nullptr;
+    CContentShipBase const* target = system != nullptr ? system->FindShip(m_TargetID) : nullptr;
     if (target != nullptr)
     {
         Vector targetPosition;
@@ -561,7 +561,7 @@ void CGotoGuide::HandleTimer(float deltaSeconds, NNPathLeg const& leg, double ap
         break;
     case GOTO_LEAD_TO_WAYPOINT:
     {
-        CContentPlayerState* player = FindContentPlayerStateByShip(m_TargetID);
+        CContentPlayerState const* player = FindContentPlayerStateByShip(m_TargetID);
         if (!FindLaneEntryNearTarget() && !IsTargetInShipGroup(m_Ship, m_TargetID))
             SetState(GOTO_WAIT_FOR_TARGET);
         else if (player != nullptr &&

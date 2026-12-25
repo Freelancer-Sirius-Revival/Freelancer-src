@@ -241,24 +241,24 @@ public:
     Genresult DACOM_API SetSearchPath(const char* path) override;
     Genresult DACOM_API QuerySearchPath(char* dest, unsigned long maxChars) override;
     Genresult DACOM_API SetFilesystem(IDAComponent* newPath) override;
-    Genresult DACOM_API GetSearchPath(IDAComponent** out) override;
+    Genresult DACOM_API GetSearchPath(IDAComponent** out) const override;
     Genresult DACOM_API CreateFileSystem(const char* path, IFileSystem** out, IComponentFactory* factory) override;
-    ArchetypeIndex DACOM_API CreateCompoundArchetype(NameKey* name) override;
-    ArchetypeIndex DACOM_API CreateArchetypeHandle(NameKey* name, IFileSystem* fileSystem) override;
-    ArchetypeIndex DACOM_API DuplicateArchetype(ArchetypeIndex archIn, NameKey* name) override;
+    ArchetypeIndex DACOM_API CreateCompoundArchetype(NameKey const* name) override;
+    ArchetypeIndex DACOM_API CreateArchetypeHandle(NameKey const* name, IFileSystem* fileSystem) override;
+    ArchetypeIndex DACOM_API DuplicateArchetype(ArchetypeIndex archIn, NameKey const* name) override;
     unsigned long DACOM_API AddRefHandle(ArchetypeIndex handle) override;
     unsigned long DACOM_API ReleaseHandle(ArchetypeIndex handle) override;
     NameKey* DACOM_API GetArchetypeName(NameKey* out, ArchetypeIndex handle) override;
-    ArchetypeIndex DACOM_API FindArchetype(NameKey* name) override;
+    ArchetypeIndex DACOM_API FindArchetype(NameKey const* name) override;
     Genresult DACOM_API QueryEngineComponent(ArchetypeIndex archetype, const char* iid,
                                              void** out) override;
-    bool DACOM_API IsCompoundArchetype(ArchetypeIndex handle) override;
+    bool DACOM_API IsCompoundArchetype(ArchetypeIndex handle) const override;
     Genresult DACOM_API EnumerateArchetypeConstraints(
         ArchetypeIndex handle, ConstraintEnumProc callback, void* context) override;
     Genresult DACOM_API EnumerateArchetypeChildren(
         ArchetypeIndex handle, int(__cdecl* callback)(ArchetypeIndex, ArchetypeIndex, int, void*),
         void* context) override;
-    InstanceIndex DACOM_API CreateInstanceFromName(NameKey* name, IFileSystem* fileSystem,
+    InstanceIndex DACOM_API CreateInstanceFromName(NameKey const* name, IFileSystem* fileSystem,
                                              IEngineInstance* transform) override;
     InstanceIndex DACOM_API CreateInstance(ArchetypeIndex handle, IEngineInstance* transform) override;
     Genresult DACOM_API DestroyInstance(InstanceIndex instance) override;
@@ -267,24 +267,24 @@ public:
     Genresult DACOM_API UpdateInstance(InstanceIndex instance, unsigned long flags,
                                        float deltaSeconds) override;
     Genresult DACOM_API SetInstanceTransform(InstanceIndex instance, IEngineInstance* transform) override;
-    Genresult DACOM_API GetInstanceTransformObject(InstanceIndex instance, IEngineInstance** out) override;
+    Genresult DACOM_API GetInstanceTransformObject(InstanceIndex instance, IEngineInstance** out) const override;
     Genresult DACOM_API QueryInstance(InstanceIndex instance, const char* iid, void** out) override;
     Genresult DACOM_API SetInstanceUserData(InstanceIndex instance, void* value) override;
-    void* DACOM_API GetInstanceUserData(InstanceIndex instance) override;
+    void* DACOM_API GetInstanceUserData(InstanceIndex instance) const override;
     Genresult DACOM_API SetInstanceExtent(InstanceIndex instance, unsigned long flags, float extent,
                                           const Vector* vec) override;
     Genresult DACOM_API GetInstanceExtent(InstanceIndex instance, unsigned long flags, float* outExtent,
                                           Vector* outVec) override;
     void DACOM_API SetInstancePosition(InstanceIndex instance, const Vector* position) override;
-    const Vector* DACOM_API GetInstancePosition(InstanceIndex instance) override;
+    const Vector* DACOM_API GetInstancePosition(InstanceIndex instance) const override;
     void DACOM_API SetInstanceOrientation(InstanceIndex instance, const Matrix* orient) override;
-    const Matrix* DACOM_API GetInstanceOrientation(InstanceIndex instance) override;
+    const Matrix* DACOM_API GetInstanceOrientation(InstanceIndex instance) const override;
     void DACOM_API SetInstanceMatrix(InstanceIndex instance, const Transform* matrix) override;
-    const Transform* DACOM_API GetInstanceTransform(InstanceIndex instance) override;
-    float* DACOM_API GetIdentityMatrix(void* unused) override;
-    float* DACOM_API GetIdentityMatrix2(void* unused) override;
+    const Transform* DACOM_API GetInstanceTransform(InstanceIndex instance) const override;
+    float* DACOM_API GetIdentityMatrix(void* unused) const override;
+    float* DACOM_API GetIdentityMatrix2(void* unused) const override;
     void DACOM_API SetTransformUser(InstanceIndex instance, unsigned long user) override;
-    unsigned long DACOM_API GetTransformUser(InstanceIndex instance) override;
+    unsigned long DACOM_API GetTransformUser(InstanceIndex instance) const override;
     bool DACOM_API CreateJoint(InstanceIndex parent, InstanceIndex child,
                                const EngineJointBlock* joint) override;
     bool DACOM_API DestroyJoint(InstanceIndex parent, InstanceIndex child) override;
@@ -294,11 +294,12 @@ public:
     bool DACOM_API GetJointParams(InstanceIndex instance, unsigned long index,
                                   float* out) override;
     InstanceIndex DACOM_API FindMappedInstance(InstanceIndex instance) override;
-    InstanceIndex DACOM_API GetInstanceParent(InstanceIndex instance) override;
-    InstanceIndex DACOM_API GetRelatedInstance(InstanceIndex from, unsigned long flags, InstanceIndex cursor) override;
+    InstanceIndex DACOM_API GetInstanceParent(InstanceIndex instance) const override;
+    InstanceIndex DACOM_API GetRelatedInstance(InstanceIndex from, unsigned long flags,
+                                               InstanceIndex cursor) const override;
     InstanceIndex DACOM_API GetInstanceRoot(InstanceIndex instance) override;
-    const char* DACOM_API FindArchetypeChild(ArchetypeIndex handle, ArchetypeIndex childHandle) override;
-    ArchetypeHandle* LookupArchetype(NameKey* name);
+    const char* DACOM_API FindArchetypeChild(ArchetypeIndex handle, ArchetypeIndex childHandle) const override;
+    ArchetypeHandle* LookupArchetype(NameKey const* name);
     void DestroyInstanceBody(EngineInstance* instance);
     Genresult LinkCmpndPartHandle(const char* name, IFileSystem* cmpndFs, unsigned long findHandle,
                                   IFileSystem* parentFs, ArchetypeChild* child);
@@ -306,14 +307,14 @@ public:
     EngineInstance* CreateInstanceTree(ArchetypeHandle* handle, IEngineInstance* callbacks);
 
 private:
-    void ReportMissingPart(ArchetypeHandle* handle, const char* role, const char* part, int line);
-    void UpdateInstanceTree(EngineInstance* instance, unsigned long flags, float deltaSeconds);
+    void ReportMissingPart(ArchetypeHandle const* handle, const char* role, const char* part, int line);
+    void UpdateInstanceTree(EngineInstance const* instance, unsigned long flags, float deltaSeconds);
 
     void ReplaceSearchPath(IDAComponent* newPath);
-    void FanoutCreateArchetype(ArchetypeHandle* handle, IFileSystem* fileSystem);
-    void FanoutDuplicateArchetype(ArchetypeHandle* newHandle, ArchetypeHandle* oldHandle);
-    void FanoutUpdateInstance(EngineInstance* instance, float deltaSeconds);
+    void FanoutCreateArchetype(ArchetypeHandle const* handle, IFileSystem* fileSystem);
+    void FanoutDuplicateArchetype(ArchetypeHandle const* newHandle, ArchetypeHandle const* oldHandle);
+    void FanoutUpdateInstance(EngineInstance const* instance, float deltaSeconds);
     EngineInstance* CreateLeafInstance(ArchetypeHandle* handle, IEngineInstance* callbacks);
     void InsertRootInstance(EngineInstance* instance);
-    void EraseRootInstance(EngineInstance* instance);
+    void EraseRootInstance(EngineInstance const* instance);
 };

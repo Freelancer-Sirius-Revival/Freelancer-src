@@ -97,18 +97,18 @@ struct IObjAffect
     virtual int SetStrafeDir(StrafeDir dir) = 0;
     // Also switches the engine on.
 
-    virtual FormationRtype SetFormationLeader(IObjRW* leader) = 0;
+    virtual FormationRtype SetFormationLeader(IObjRW const* leader) = 0;
     // The server also reports the leader and the offset to the player.
 
     virtual FormationRtype SetFormationOffset(Vector const& offset) = 0;
 
     virtual FormationRtype AddFormationFollower(IObjRW* follower) = 0;
-    virtual FormationRtype RemoveFormationFollower(IObjRW* follower) = 0;
-    virtual int GetFormationFollowerCount() = 0;
+    virtual FormationRtype RemoveFormationFollower(IObjRW const* follower) = 0;
+    virtual int GetFormationFollowerCount() const = 0;
     virtual FormationRtype SetFollowLeader(IObjRW* leader) = 0;
     virtual FormationRtype SetFollowOffset(Vector const& offset) = 0;
     virtual FormationRtype AddFollowFollower(IObjRW* follower) = 0;
-    virtual FormationRtype RemoveFollowFollower(IObjRW* follower) = 0;
+    virtual FormationRtype RemoveFollowFollower(IObjRW const* follower) = 0;
 
     virtual int FireWeapons(unsigned short const* equipIDs, unsigned count, Vector const* targetPos,
                         int sourceClient) = 0;
@@ -120,7 +120,7 @@ struct IObjAffect
                         int sourceClient) = 0;
     // OBJ_RESULT_NOT_FOUND if equipID is no tractor beam, -4 if no target is accepted.
 
-    virtual int TractorSingle(unsigned short const* equipID, IObjRW* target, int sourceClient) = 0;
+    virtual int TractorSingle(unsigned short const* equipID, IObjRW const* target, int sourceClient) = 0;
 
     virtual int SetGunTarget(unsigned short const* equipID, IObjRW* target, unsigned short subTarget,
                         int sourceClient) = 0;
@@ -190,7 +190,7 @@ inline bool IsWatcherLive(BaseWatcher const& watcher)
     return IsLiveWatchable(watcher.Target());
 }
 
-inline void CShip::SetFormationLeader(IObjRW* leader)
+inline void CShip::SetFormationLeader(IObjRW const* leader)
 {
     m_FormationLeader.Set(leader);
 }

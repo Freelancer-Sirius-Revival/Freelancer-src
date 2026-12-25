@@ -105,7 +105,7 @@ struct FactionNameList
     FactionNameList();
 
     // Without a second value the range has one name.
-    void AddRange(INIReader* reader);
+    void AddRange(INIReader const* reader);
 
     // index must be below Count.
     int GetName(unsigned int index) const;

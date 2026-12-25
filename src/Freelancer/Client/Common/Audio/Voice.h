@@ -31,20 +31,20 @@ public:
     CVoiceMsg();
 
     int GetSmArchID() override { return m_SmArchID; }
-    char const* GetFileName() override;
-    SoundSourceType GetSourceType() override { return SOUND_SOURCE_VOICE; }
+    char const* GetFileName() const override;
+    SoundSourceType GetSourceType() const override { return SOUND_SOURCE_VOICE; }
     bool Acquire() override;
     int Release() override;
     int GetUseCount() override { return m_RefCount; }
-    int GetAttenuation() override { return m_Attenuation; }
-    float GetRangeMin() override { return SOUND_NO_RANGE; }
-    float GetRangeMax() override { return SOUND_NO_RANGE; }
-    bool IsStreamer() override { return false; }
-    bool Is2d() override { return true; }
+    int GetAttenuation() const override { return m_Attenuation; }
+    float GetRangeMin() const override { return SOUND_NO_RANGE; }
+    float GetRangeMax() const override { return SOUND_NO_RANGE; }
+    bool IsStreamer() const override { return false; }
+    bool Is2d() const override { return true; }
     float GetRandomPitch() override { return 0.f; }
     Archetype::ISound* GetLinked() override { return this; }
-    bool IsPitchBendable() override { return false; }
-    int GetPriority() override { return m_Priority; }
+    bool IsPitchBendable() const override { return false; }
+    int GetPriority() const override { return m_Priority; }
     unsigned GetID() override { return m_ID.ID; }
 };
 

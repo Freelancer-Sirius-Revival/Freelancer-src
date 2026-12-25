@@ -64,8 +64,8 @@ struct CThornComponent : ICompoundControl,
     Genresult DACOM_API GetAudioProps(ThornAudio8* props, int mask) override;
 
     // IIKControl
-    Genresult DACOM_API StartIk(ThornStartIkDesc const* desc, Vector* position,
-                                Matrix* orientation) override;
+    Genresult DACOM_API StartIk(ThornStartIkDesc const* desc, Vector const* position,
+                                Matrix const* orientation) override;
     Genresult DACOM_API StopIk(ThornStartIkDesc const* desc) override;
     Genresult DACOM_API UpdateIk(ThornStartIkDesc const* desc, Vector* position,
                                  Matrix* orientation) override;
@@ -82,14 +82,14 @@ struct CThornComponent : ICompoundControl,
     Genresult DACOM_API SetNear(const float* nearPlane) override;
     Genresult DACOM_API SetFar(const float* farPlane) override;
     Genresult DACOM_API GetFov(float* outFov) override;
-    Genresult DACOM_API GetAspect(float* outAspect) override;
+    Genresult DACOM_API GetAspect(float* outAspect) const override;
     Genresult DACOM_API GetNear(float* outNear) override;
     Genresult DACOM_API GetFar(float* outFar) override;
 
     // ID3DLightControl
     Genresult DACOM_API SetOn(int on) override;
     Genresult DACOM_API SetLight(D3DLight8 const* d3DLight8) override;
-    Genresult DACOM_API SetDirection(Vector* dir) override;
+    Genresult DACOM_API SetDirection(Vector const* dir) override;
     Genresult DACOM_API GetOn(int* outOn) override;
     Genresult DACOM_API GetLight(D3DLight8* outD3DLight8) override;
     Genresult DACOM_API GetDirection(Vector* outDir) override;
@@ -128,9 +128,9 @@ struct CThornComponent : ICompoundControl,
     // Called when all objects of the script exist. table can have null entries.
     virtual void SetSpawnTable(CThornComponent** table, int count);
     // Only a character answers true, when actorName is its name.
-    virtual bool FindActor(char const* actorName, void** outVoiceID, CCharacterObject** outActor);
+    virtual bool FindActor(char const* actorName, void** outVoiceID, CCharacterObject** outActor) const;
     // INVALID_INSTANCE_INDEX for entities without one.
-    virtual InstanceIndex GetEngineInstance() = 0;
+    virtual InstanceIndex GetEngineInstance() const = 0;
     virtual void DrawEffects(ICamera* camera);
     // The scene whose ambient colour the object uses, or null.
     virtual void SetScene(CThornScene* scene);
@@ -139,7 +139,7 @@ struct CThornComponent : ICompoundControl,
     // Sends the values to the sound again, after a change of the audio fade.
     virtual void RefreshSound();
     // The background music or ambient sound of the room.
-    virtual bool IsBackgroundSound();
+    virtual bool IsBackgroundSound() const;
 
     // False for references.
     bool MatchesEntity(ThornEntityType type, char const* name) const;
@@ -179,7 +179,7 @@ struct CThornReference : CThornComponent
     Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
 
     void Stop() override;
-    InstanceIndex GetEngineInstance() override;
+    InstanceIndex GetEngineInstance() const override;
 
     CThornComponent* GetTarget() const { return m_Target; }
     void SetTarget(CThornComponent* value) { m_Target = value; }

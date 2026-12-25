@@ -88,7 +88,7 @@ void CObjectProp::Update(double deltaSeconds)
 }
 
 // Retail: 0x00443870
-InstanceIndex CObjectProp::GetEngineInstance()
+InstanceIndex CObjectProp::GetEngineInstance() const
 {
     return m_Instance;
 }
@@ -127,7 +127,7 @@ void CObjectProp::Load(PropData const& data)
     m_Type = data.Type;
     char const* templateObject = data.TemplateObject.c_str();
 
-    Archetype::CRootArchetype* arch = nullptr;
+    Archetype::CRootArchetype const* arch = nullptr;
     switch (data.Type)
     {
     case PETAL_CATEGORY_ROOM:
@@ -210,7 +210,7 @@ unsigned CObjectProp::ResolveTemplate(char const* templateObject)
     if (templateObject[0] != '$')
         return CreateID(templateObject);
 
-    Universe::IBase* base = Universe::GetBase(Owner->GetBaseID());
+    Universe::IBase const* base = Universe::GetBase(Owner->GetBaseID());
     if (_stricmp(templateObject, "$ship_sml_01") == 0)
         return base->ShipSml[0];
     if (_stricmp(templateObject, "$ship_sml_02") == 0)
@@ -278,7 +278,7 @@ void CObjectProp::LoadLoadout(char const* loadoutName)
 
 // The prop owns the mesh even when it cannot be connected.
 // Retail: 0x004468f0
-void CObjectProp::AttachEquipment(EquipDesc const* item, CHardpointSummary* summary)
+void CObjectProp::AttachEquipment(EquipDesc const* item, CHardpointSummary const* summary)
 {
     Archetype::CEquipmentArchetype* arch = Archetype::GetEquipment(item->GetArchID());
     Archetype::ICliObj* companion = arch->Companion;

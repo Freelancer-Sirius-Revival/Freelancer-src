@@ -58,11 +58,11 @@ struct CRoomObject
 {
     explicit CRoomObject(CRoomRuntime* owner);
     virtual ~CRoomObject();
-    virtual bool UsesRoomAmbient();
+    virtual bool UsesRoomAmbient() const;
     virtual void SetFloorHeight(float value);
-    virtual float GetFloorHeight();
+    virtual float GetFloorHeight() const;
     virtual void Update(double deltaSeconds) = 0;
-    virtual InstanceIndex GetEngineInstance();
+    virtual InstanceIndex GetEngineInstance() const;
     // The three passes of CRoomRuntime::Draw.
     virtual void DrawOpaque(ICamera* camera);
     virtual void DrawTranslucent(ICamera* camera);
@@ -100,10 +100,10 @@ std::list<CRoomObject*>& GetRoomObjectList();
 void DestroyRoomRuntime(CRoomRuntime* runtime);
 
 // Null for a null room.
-ICamera* GetRoomRuntimeCamera(CRoomRuntime* runtime);
+ICamera* GetRoomRuntimeCamera(CRoomRuntime const* runtime);
 
 class CRoomCamera;
-CRoomCamera* GetRoomRuntimeRoomCamera(CRoomRuntime* runtime);
+CRoomCamera* GetRoomRuntimeRoomCamera(CRoomRuntime const* runtime);
 
 // A place for a character in the room and the character that stands there, or null.
 class CharacterProperties;
@@ -152,7 +152,7 @@ struct RoomShipPadTable
 
     void Init();
     // Creates the pads, then puts the player's ship and the ships that the dealer sells on them.
-    void Build(CRoomRuntime* runtime, ClientMarket* market);
+    void Build(CRoomRuntime* runtime, ClientMarket const* market);
     bool HasLandingScript() const;
     // Plays the landing script of the player's ship when RoomControlSetLandingPending asked for it.
     // Returns true when it did.
@@ -246,14 +246,14 @@ private:
 
 public:
     // Draws the object with its lights, in the way that RenderMode says.
-    void DrawObject(CRoomObject* object);
+    void DrawObject(CRoomObject const* object);
 
     // Draws the shadow of instance on the plane at height, when shadows are enabled and the room
     // has a shadow light.
     void DrawShadow(unsigned long instance, float height, bool fixedShadow);
 
     // Sets the fog, the ambient light and the lights for object.
-    void LightObject(CRoomObject* object);
+    void LightObject(CRoomObject const* object);
 
     CCharacterObject* FindCharacterByKey(unsigned key);
 
@@ -274,7 +274,7 @@ public:
     // The room deletes the prop.
     void AddProp(CObjectProp* prop);
 
-    bool IsCameraMoving();
+    bool IsCameraMoving() const;
 
     void ClearCameraMoving();
 
@@ -309,13 +309,13 @@ public:
     void LoadFlashlights();
     void CollectLights(ICamera* /*Camera*/);
 
-    bool HasLandingScript();
+    bool HasLandingScript() const;
 
 private:
     // The camera already stands at this camera of the ini file.
-    bool IsCameraAt(char const* cameraName);
+    bool IsCameraAt(char const* cameraName) const;
 
-    RoomCameraInfo const* FindRoomDataCamera(char const* cameraName);
+    RoomCameraInfo const* FindRoomDataCamera(char const* cameraName) const;
     // Jumps to the end of the movement and calls m_CameraDone.
     void FinishCameraMove();
     void RunStartScript(int characterKey, int behaviorKey);

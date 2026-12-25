@@ -123,7 +123,7 @@ inline double VecLengthSq(Vector const& v)
 }
 
 // dim has half of the size.
-inline bool ClampToBoxSurface(ZoneFrame& frame, Vector const& src, Vector& dst)
+inline bool ClampToBoxSurface(ZoneFrame const& frame, Vector const& src, Vector& dst)
 {
     return frame.ClampPointToBoxSurface(&src, &dst);
 }

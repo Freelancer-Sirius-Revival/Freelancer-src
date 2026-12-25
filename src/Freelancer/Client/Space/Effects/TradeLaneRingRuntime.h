@@ -45,9 +45,9 @@ public:
     CClientGameobj* GetRingGameobj() const;
 
     // False when the last ship has left and the glow is gone.
-    bool UpdateRingGlow(CClientGameobj* nearestApproach, float dt);
+    bool UpdateRingGlow(CClientGameobj const* nearestApproach, float dt);
 
-    static TradeLaneRingRuntime* FindOrCreate(CClientGameobj* ringGameobj, bool forward,
+    static TradeLaneRingRuntime* FindOrCreate(CClientGameobj const* ringGameobj, bool forward,
                                               bool create);
 
     void ShipLeaveRingEffects(CClientGameobj* ship);
@@ -68,18 +68,18 @@ private:
     void PlayExitEffects(CClientGameobj* ship, bool announce);
     // Null at the end of the lane.
     CClientGameobj* NextRingGameobj();
-    void MoveShipToNextRing(CClientShipGameobj* ship, CClientGameobj* nextRing);
+    void MoveShipToNextRing(CClientShipGameobj* ship, CClientGameobj const* nextRing);
 };
 
 // HpRightLane or HpLeftLane, in the frame of the ring. All rings share the positions of the first
 // one.
-void TradeLaneRingLaneHardpoint(Vector* out, CClientGameobj* ringGameobj, bool forward);
+void TradeLaneRingLaneHardpoint(Vector* out, CClientGameobj const* ringGameobj, bool forward);
 
 void TradeLaneRingMakeTranslationXform(Transform* out, Vector const* translation);
 
 // The rings must be neighbours. midLane: the ship starts at the second ring, without the effect of
 // entering.
-bool TradeLaneStartCommand(CClientGameobj* entranceRing, CClientGameobj* secondRing,
+bool TradeLaneStartCommand(CClientGameobj const* entranceRing, CClientGameobj const* secondRing,
                            CClientGameobj* ship, bool midLane);
 
 // Once per frame. Updates all rings and takes the player's ship off its ring when it no longer uses
@@ -99,11 +99,11 @@ void TradeLaneIClientGoTradelane(GoTradelaneInfo const* info);
 void TradeLaneIClientStopTradelane(unsigned shipID, unsigned entranceID);
 
 // For a ship that has started with CShip::GoTradelane.
-bool TradeLaneShipGoHandler(CClientGameobj* ship, CClientGameobj* ringA,
-                            CClientGameobj* ringB);
+bool TradeLaneShipGoHandler(CClientGameobj* ship, CClientGameobj const* ringA,
+                            CClientGameobj const* ringB);
 
 // A ship comes to a ring or leaves it.
-void TradeLaneRingSideCommand(CClientGameobj* ringGameobj, unsigned shipID, bool activate);
+void TradeLaneRingSideCommand(CClientGameobj const* ringGameobj, unsigned shipID, bool activate);
 
 // The server switches a solar on or off for a ship.
 void TradeLaneSPObjActivate(unsigned objectID, bool activate, unsigned shipID);

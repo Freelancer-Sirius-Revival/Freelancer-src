@@ -59,7 +59,7 @@ namespace
             s_HUDCmdRegistryPtr = new std::vector<HUDCmdRegEntry>();
     }
 
-    void EraseAllRegistrations(CEventHandler* handler)
+    void EraseAllRegistrations(CEventHandler const* handler)
     {
         if (s_HUDCmdRegistryPtr == nullptr)
             return;
@@ -166,7 +166,7 @@ bool HUDDispatchCommand(unsigned msgID, HUDDispatchMode mode)
 {
     if (s_HUDCmdRegistryPtr == nullptr)
         return false;
-    std::vector<HUDCmdRegEntry>& registry = *s_HUDCmdRegistryPtr;
+    std::vector<HUDCmdRegEntry> const& registry = *s_HUDCmdRegistryPtr;
 
     s_HUDCmdRecord.MsgID = msgID;
 
@@ -245,7 +245,7 @@ void HUDPushInputFocus(CEventHandler* handler)
 }
 
 // Retail: 0x00577c30
-void HUDPopInputFocus(CEventHandler* handler)
+void HUDPopInputFocus(CEventHandler const* handler)
 {
     if (s_HUDCmdMode1Filter == handler)
     {

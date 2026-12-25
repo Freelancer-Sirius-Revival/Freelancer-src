@@ -245,10 +245,10 @@ struct IParamCurve : IDAComponent
                                    float* outTangentOut) = 0;
     virtual int DACOM_API AddKey(float time, float value, float tangentIn, float tangentOut) = 0;
     virtual bool DACOM_API DeleteKey(int id) = 0;
-    virtual unsigned int DACOM_API GetKeyCount() = 0;
-    virtual int DACOM_API GetKeyID(int index) = 0;
-    virtual const char* DACOM_API GetClassID() = 0;
-    virtual const char* DACOM_API GetDisplayName() = 0;
+    virtual unsigned int DACOM_API GetKeyCount() const = 0;
+    virtual int DACOM_API GetKeyID(int index) const = 0;
+    virtual const char* DACOM_API GetClassID() const = 0;
+    virtual const char* DACOM_API GetDisplayName() const = 0;
     // The time is the remainder of elapsed / period, as a fraction of the period.
     virtual float DACOM_API WrapEvaluate(int elapsed, int period) = 0;
     virtual void DACOM_API Rebuild() = 0;
@@ -448,9 +448,9 @@ struct IFileSystem;
 struct IThornLoadParser
 {
     virtual void* DACOM_API Destroy(bool freeMemory) = 0;
-    virtual unsigned int DACOM_API GetEntityCount() = 0;
-    virtual unsigned int DACOM_API GetEventCount() = 0;
-    virtual unsigned int DACOM_API GetDuration() = 0;
+    virtual unsigned int DACOM_API GetEntityCount() const = 0;
+    virtual unsigned int DACOM_API GetEventCount() const = 0;
+    virtual unsigned int DACOM_API GetDuration() const = 0;
     virtual Genresult DACOM_API Load(IFileSystem* fileSystem) = 0;
     virtual Genresult DACOM_API Build(IFileSystem* fileSystem, IScriptEngine* engine,
                                       IThornComContext* comContext) = 0;
@@ -464,7 +464,7 @@ struct IThornSaveParser
     virtual void DACOM_API SetEntityCount(unsigned int count) = 0;
     virtual void DACOM_API SetEventCount(unsigned int count) = 0;
     virtual void DACOM_API SetDuration(unsigned int ms) = 0;
-    virtual Genresult DACOM_API Save(IFileSystem* fileSystem, IScriptEngine* engine,
+    virtual Genresult DACOM_API Save(IFileSystem* fileSystem, IScriptEngine const* engine,
                                      IThornComContext* comContext) = 0;
 };
 
@@ -484,7 +484,7 @@ struct IScriptEngine : IDAComponent
 {
     virtual Genresult DACOM_API Load(IFileSystem* fileSystem) = 0;
     virtual Genresult DACOM_API Save(IFileSystem* fileSystem) = 0;
-    virtual unsigned long DACOM_API GetEntityCount() = 0;
+    virtual unsigned long DACOM_API GetEntityCount() const = 0;
     // The index of an entity by its position in index order; -1 past the end.
     virtual int DACOM_API GetEntityHandle(int order) = 0;
     virtual ThornEntitySnap* DACOM_API GetEntityDescInOrder(int order) = 0;
@@ -493,21 +493,21 @@ struct IScriptEngine : IDAComponent
     virtual Genresult DACOM_API GetEntityOrientation(int index, Matrix* outMat9) = 0;
     virtual Genresult DACOM_API AttachEntity(int index, IDAComponent* engineObj) = 0;
     virtual Genresult DACOM_API DetachEntity(int index) = 0;
-    virtual unsigned long DACOM_API GetEventCount() = 0;
+    virtual unsigned long DACOM_API GetEventCount() const = 0;
     virtual ThornEventDesc* DACOM_API GetEventByIndex(int index) = 0;
     virtual ThornEventDesc* DACOM_API GetEventByID(int id) = 0;
-    virtual int DACOM_API GetScriptDuration() = 0;
+    virtual int DACOM_API GetScriptDuration() const = 0;
     virtual Genresult DACOM_API SetScriptDuration(int ms) = 0;
-    virtual int DACOM_API GetClockMs() = 0;
+    virtual int DACOM_API GetClockMs() const = 0;
     virtual Genresult DACOM_API SetLooping(bool value) = 0;
-    virtual ThornPlayState DACOM_API GetPlayState() = 0;
+    virtual ThornPlayState DACOM_API GetPlayState() const = 0;
     virtual Genresult DACOM_API StartPlayback(int dtMs) = 0;
     virtual Genresult DACOM_API StopPlayback() = 0;
     // A script that plays or loops becomes paused.
     virtual Genresult DACOM_API PausePlayback() = 0;
     virtual Genresult DACOM_API TickPlayback(int dtMs) = 0;
-    virtual unsigned long DACOM_API GetUserPropCount(int index) = 0;
-    virtual const char* DACOM_API GetUserPropKey(int index, int n) = 0;
+    virtual unsigned long DACOM_API GetUserPropCount(int index) const = 0;
+    virtual const char* DACOM_API GetUserPropKey(int index, int n) const = 0;
     virtual Genresult DACOM_API GetUserProp(int index, const char* key, char** out) = 0;
     virtual Genresult DACOM_API SetUserProp(int index, const char* key,
                                             const char* value) = 0;

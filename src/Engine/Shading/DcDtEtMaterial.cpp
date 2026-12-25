@@ -28,7 +28,7 @@ namespace
 CDcDtEtMaterial::CDcDtEtMaterial() : m_SecondaryTextureEnabled(true) {}
 
 // Retail: 0x06eb63b0
-Genresult DACOM_API CDcDtEtMaterial::ApplyVerify(void* /*context*/, float /*extra*/)
+Genresult DACOM_API CDcDtEtMaterial::ApplyVerify(void const* /*context*/, float /*extra*/)
 {
     m_SecondaryTextureEnabled = GetMaterialGlobalRecordValue(MATERIAL_RECORD_EMISSIVE_TEXTURES) >= 1;
     Setup();
@@ -61,7 +61,7 @@ Genresult DACOM_API CDcDtEtMaterial::ResolveTextures(float delta)
 }
 
 // Retail: 0x06eb61e0
-Genresult DACOM_API CDcDtEtMaterial::Bind(MaterialSubmitContext* context)
+Genresult DACOM_API CDcDtEtMaterial::Bind(MaterialSubmitContext const* context)
 {
     BindMaterialAndContext(m_Pipeline, &m_Material, context);
     PipelineApplyRsTable(m_Pipeline, RS_LIT_OPAQUE);
@@ -89,7 +89,7 @@ Genresult DACOM_API CDcDtEtMaterial::GetRenderFlags(unsigned long* out)
 const char* __thiscall CDcDtEtMaterial::ClassName() { return "DcDtEt"; }
 
 // Retail: 0x06eb5db0
-unsigned long __thiscall CDcDtEtMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
+unsigned long __thiscall CDcDtEtMaterial::GetParameterTable(const ShadingPropertyRecord** outBase) const
 {
     return ReturnParameterTable(DC_DT_ET_PARAMETERS, outBase);
 }

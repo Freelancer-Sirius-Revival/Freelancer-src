@@ -47,9 +47,9 @@ public:
 
 private:
     unsigned FetchSystemID() const;
-    static IObjRW* FindLaunchObject(SystemManager* sysMgr, pub::AI::CDirectiveLaunchOp const* op);
+    static IObjRW* FindLaunchObject(SystemManager const* sysMgr, pub::AI::CDirectiveLaunchOp const* op);
 
-    bool IsSelfPlayer();
+    bool IsSelfPlayer() const;
 
     // Gets the dock hardpoints and the offset of hpmount.
     void ComputeLaunchApproachTransform();

@@ -140,7 +140,7 @@ void __cdecl ServerLootDescFill(ServerLootDesc* desc, CLoot* loot)
 // For countermeasures and mines.
 // Retail: 0x06d07c80
 void __cdecl ServerCreateProjectileInfoFill(ServerCreateProjectileInfo* info,
-                                             CProjectile* projectile)
+                                             CProjectile const* projectile)
 {
     info->ObjID = projectile->GetID();
 
@@ -157,7 +157,7 @@ void __cdecl ServerCreateProjectileInfoFill(ServerCreateProjectileInfo* info,
 }
 
 // Retail: 0x06d07d40
-void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, CGuided* guided)
+void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, CGuided const* guided)
 {
     Archetype::CRootArchetype const* const arch = guided->GetArchetype();
     info->ArchetypeNickname = arch->GetID();
@@ -167,7 +167,7 @@ void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, CGuided* g
     info->Orientation = MatrixToQuaternion(guided->GetOrientation());
     info->OwnerID = guided->GetOwner();
 
-    IObjRW* const target = static_cast<IObjRW*>(guided->GetTarget());
+    IObjRW const* const target = static_cast<IObjRW*>(guided->GetTarget());
     info->TargetID = (target != nullptr) ? target->GetID() : 0;
 
     info->TargetSubObjID = guided->GetSubTarget();

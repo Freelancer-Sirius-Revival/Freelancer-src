@@ -121,7 +121,7 @@ bool CAttachedEquip::Connect(char const* hpName)
         return false;
 
     unsigned long const hpCRC = DACOM_CRC::GetCRC32(hpName);
-    CObject* const parent = static_cast<CObject*>(
+    CObject const* const parent = static_cast<CObject*>(
         DALib::g_Engine->GetInstanceUserData(GetConnectionIndex()));
     PhyArch::Part const* const part = parent->PhyPart;
     if (part != nullptr &&
@@ -192,7 +192,7 @@ bool CAttachedEquip::GetVelocity(Vector& out) const
     out = {0.0f, 0.0f, 0.0f};
     if (!IsConnected())
         return false;
-    CObject* owner = m_Attachment->GetPhysicsOwner();
+    CObject const* owner = m_Attachment->GetPhysicsOwner();
     if (owner == nullptr)
         return false;
     out = owner->GetVelocity();

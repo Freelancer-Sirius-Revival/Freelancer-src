@@ -151,19 +151,19 @@ namespace
         return s_ActiveContainer;
     }
 
-    float BatchU0(ScreenQuadBatchContainer* c)
+    float BatchU0(ScreenQuadBatchContainer const* c)
     {
         return c->MatKey.U0;
     }
-    float BatchV0(ScreenQuadBatchContainer* c)
+    float BatchV0(ScreenQuadBatchContainer const* c)
     {
         return c->MatKey.V0;
     }
-    float BatchU1(ScreenQuadBatchContainer* c)
+    float BatchU1(ScreenQuadBatchContainer const* c)
     {
         return c->MatKey.U1;
     }
-    float BatchV1(ScreenQuadBatchContainer* c)
+    float BatchV1(ScreenQuadBatchContainer const* c)
     {
         return c->MatKey.V1;
     }
@@ -312,7 +312,7 @@ void ScreenQuadResetDrawBatchCache()
 namespace
 {
     // Draws nothing for a radius of one pixel or less, or for black.
-    void EnqueueFlareQuad(ScreenQuadBatchContainer* c, int const* rect, float const* color,
+    void EnqueueFlareQuad(ScreenQuadBatchContainer const* c, int const* rect, float const* color,
                           float radiusX, float radiusY, float screenX, float screenY,
                           float depthA, float invDepth)
     {
@@ -439,7 +439,7 @@ bool ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, ColorRGB const
     float const screenY = (rect[1] + rect[3]) * 0.5f + camSpace.y * pixelsPerUnitY;
     float const depthA = 1.0f - cam->GetZNear() * invDepth;
 
-    ScreenQuadBatchContainer* const c = EnsureBatchContainer();
+    ScreenQuadBatchContainer const* const c = EnsureBatchContainer();
 
     EnqueueFlareQuad(c, rect, &bulbColor->r, bulbRadiusX, bulbRadiusY, screenX, screenY, depthA,
                      invDepth);
@@ -472,7 +472,7 @@ void ScreenQuadEnqueueIcon(ICamera* cam, Vector const* position, unsigned long a
     if (!ScreenQuadProjectObjectExtent(cam, position, size, &screenX, &screenY, &halfW, &halfH,
                                        &invDepth))
         return;
-    ScreenQuadBatchContainer* const c = EnsureBatchContainer();
+    ScreenQuadBatchContainer const* const c = EnsureBatchContainer();
     int const* const rect = cam->GetViewport();
     float const u0 = BatchU0(c);
     float const v0 = BatchV0(c);

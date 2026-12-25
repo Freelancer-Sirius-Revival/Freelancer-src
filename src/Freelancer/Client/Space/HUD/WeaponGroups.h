@@ -31,7 +31,7 @@ public:
     WeaponGroups();
     ~WeaponGroups();
 
-    void SetShip(IObjRW* newShip);
+    void SetShip(IObjRW const* newShip);
 
     // NO_WEAPON_GROUP_INDEX when there is none.
     int FindGroupIndex(int id) const;

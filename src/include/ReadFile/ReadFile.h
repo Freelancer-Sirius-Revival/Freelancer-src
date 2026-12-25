@@ -89,13 +89,13 @@ struct IFileSystem : IComponentFactory
     // Changes the current folder or UTF node, from which relative paths start.
     virtual int DACOM_API OpenNode(const char* name) = 0;
     virtual int DACOM_API GetPathAttributes(const char* path) = 0;
-    virtual int DACOM_API GetFileSystemError() = 0;
-    virtual int DACOM_API OpenByDesc(FileSystemDesc* desc) = 0;
+    virtual int DACOM_API GetFileSystemError() const = 0;
+    virtual int DACOM_API OpenByDesc(FileSystemDesc const* desc) = 0;
     virtual int DACOM_API GetFilePosition(unsigned long handle, unsigned long* highOut) = 0;
     virtual void DACOM_API GetFileSysPath(char* out, unsigned long maxChars) = 0;
-    virtual int DACOM_API GetAccessFlags() = 0;
+    virtual int DACOM_API GetAccessFlags() const = 0;
     // The caller must release out.
-    virtual int DACOM_API GetParentFileSystem(IFileSystem** out) = 0;
+    virtual int DACOM_API GetParentFileSystem(IFileSystem** out) const = 0;
     // Calls callback(firstArgument, secondArgument) while the lock of the file system is held.
     virtual int DACOM_API InvokeLockedCallback(unsigned long firstArgument, unsigned long callback,
                                  unsigned long secondArgument) = 0;

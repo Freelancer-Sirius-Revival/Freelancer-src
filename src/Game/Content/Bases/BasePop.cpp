@@ -64,7 +64,7 @@ namespace
         {
             PlacementNameState state = MATCHED_NONE;
             char* name = _strdup(pub::GF::GetCharacterPlacementName(roomID, index));
-            for (char* token = std::strtok(name, "\\/"); token != nullptr;
+            for (char const* token = std::strtok(name, "\\/"); token != nullptr;
                  token = std::strtok(nullptr, "\\/"))
             {
                 switch (state)
@@ -111,7 +111,7 @@ namespace
     // Creates a bar character for the player with an offer and a script. Its role is the
     // nickname of the npc.
     // Retail: 0x06eb2b10
-    BarCharacterList::iterator CreateBasePopCharacter(CContentPlayerState* player,
+    BarCharacterList::iterator CreateBasePopCharacter(CContentPlayerState const* player,
                                                        CContentBase* base, unsigned int roomID,
                                                        int placement, BaseNpc const* npc)
     {
@@ -152,12 +152,12 @@ namespace
     // Adds characters until the room has its character_density. The characters the player
     // already sees count too.
     // Retail: 0x06eb2ca0
-    void SpawnBasePopCharacters(std::vector<int>* placements, CContentPlayerState* player,
+    void SpawnBasePopCharacters(std::vector<int>* placements, CContentPlayerState const* player,
                                 CContentBase* base, unsigned int roomID,
                                 std::vector<BarCharacterList::iterator>* out)
     {
         int present = 0;
-        BaseRoomState* roomState = base->FindRoomState(roomID);
+        BaseRoomState const* roomState = base->FindRoomState(roomID);
         if (roomState != nullptr)
             present = roomState->CountCharacters(player->GetPlayerID());
         int wanted = base->GetRoomDensity(roomID) - present;
@@ -191,7 +191,7 @@ namespace
 
     void CBasePop::OnLocationEnter(unsigned int playerID, unsigned int roomID)
     {
-        CContentPlayerState* state = FindContentPlayerState(playerID);
+        CContentPlayerState const* state = FindContentPlayerState(playerID);
         if (state == nullptr)
             return;
         CContentBase* base = state->GetBaseRecord();
@@ -252,7 +252,7 @@ namespace
 // Retail: 0x06eb3390
 bool __cdecl BasePopHasPlayer(unsigned int playerID)
 {
-    CBasePop* instance = s_BasePopInstance;
+    CBasePop const* instance = s_BasePopInstance;
     if (instance == nullptr)
         return false;
     return instance->HasPlayer(playerID);

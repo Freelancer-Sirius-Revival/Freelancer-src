@@ -97,7 +97,7 @@ Genresult DACOM_API CBatchedFace::GetBatchBin(unsigned long* out)
     return GR_OK;
 }
 
-Genresult DACOM_API CBatchedFace::Bind(MaterialSubmitContext* context)
+Genresult DACOM_API CBatchedFace::Bind(MaterialSubmitContext const* context)
 {
     IMaterial* inner = m_Owner->InnerMaterial();
     if (inner == nullptr)
@@ -105,7 +105,7 @@ Genresult DACOM_API CBatchedFace::Bind(MaterialSubmitContext* context)
     return inner->Bind(context);
 }
 
-Genresult DACOM_API CBatchedFace::Teardown(MaterialSubmitContext* context)
+Genresult DACOM_API CBatchedFace::Teardown(MaterialSubmitContext const* context)
 {
     IMaterial* inner = m_Owner->InnerMaterial();
     if (inner == nullptr)
@@ -199,7 +199,7 @@ Genresult DACOM_API CBatchedMaterial::SaveProperties(IFileSystem* fileSystem)
 }
 
 // Retail: 0x06eb40f0
-Genresult DACOM_API CBatchedMaterial::ApplyVerify(void* context, float extra)
+Genresult DACOM_API CBatchedMaterial::ApplyVerify(void const* context, float extra)
 {
     if (m_Inner == nullptr)
         return GR_GENERIC;
@@ -221,14 +221,14 @@ Genresult DACOM_API CBatchedMaterial::ResolveTextures(float delta)
     return m_Inner->ResolveTextures(delta);
 }
 
-Genresult DACOM_API CBatchedMaterial::Bind(MaterialSubmitContext* context)
+Genresult DACOM_API CBatchedMaterial::Bind(MaterialSubmitContext const* context)
 {
     if (m_Inner == nullptr)
         return GR_GENERIC;
     return m_Inner->Bind(context);
 }
 
-Genresult DACOM_API CBatchedMaterial::Teardown(MaterialSubmitContext* context)
+Genresult DACOM_API CBatchedMaterial::Teardown(MaterialSubmitContext const* context)
 {
     if (m_Inner == nullptr)
         return GR_GENERIC;
@@ -370,7 +370,7 @@ Genresult __thiscall CBatchedMaterial::StoreParameterValue(unsigned long index,
     return m_Inner->StoreParameterValue(index, entry, value);
 }
 
-unsigned long __thiscall CBatchedMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
+unsigned long __thiscall CBatchedMaterial::GetParameterTable(const ShadingPropertyRecord** outBase) const
 {
     if (outBase != nullptr)
         *outBase = nullptr;

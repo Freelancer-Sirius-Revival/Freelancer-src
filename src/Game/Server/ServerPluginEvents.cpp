@@ -17,7 +17,7 @@ namespace
     DamageList const* s_DestroyCause = nullptr;
 } // namespace
 
-bool ServerPluginsAddDamageEntry(CSrvGameObject& object, DamageList& damage, unsigned short subObjID,
+bool ServerPluginsAddDamageEntry(CSrvGameObject const& object, DamageList& damage, unsigned short subObjID,
                                  float previousHitPts, float& hitPts)
 {
     bool const hasHooks = object.Ceqobj() != nullptr;
@@ -40,7 +40,7 @@ bool ServerPluginsAddDamageEntry(CSrvGameObject& object, DamageList& damage, uns
     return true;
 }
 
-bool ServerPluginsExplosionHit(CSrvEqObj& object, DamageList& damage)
+bool ServerPluginsExplosionHit(CSrvEqObj const& object, DamageList& damage)
 {
     DecompServerDamageArgs args = {sizeof(args)};
     args.ObjectID = object.GetID();
@@ -60,7 +60,7 @@ CServerPluginsDestroyCause::~CServerPluginsDestroyCause()
     s_DestroyCause = m_Outer;
 }
 
-bool ServerPluginsShipDestroyed(CSrvEqObj& object, DestroyType kind, unsigned int killerID)
+bool ServerPluginsShipDestroyed(CSrvEqObj const& object, DestroyType kind, unsigned int killerID)
 {
     // Other objects that this destruction damages have their own cause.
     DamageList const* const cause = s_DestroyCause;

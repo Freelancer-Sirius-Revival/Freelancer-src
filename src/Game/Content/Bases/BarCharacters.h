@@ -85,7 +85,7 @@ struct BarOffer
 
     // The player accepts the offer of character. False when the player has too little cash; a
     // mission is started unless the group already has one.
-    bool Accept(CContentPlayerState* state, BarCharacter* character);
+    bool Accept(CContentPlayerState* state, BarCharacter const* character);
 };
 
 // The values a bar character is created with.

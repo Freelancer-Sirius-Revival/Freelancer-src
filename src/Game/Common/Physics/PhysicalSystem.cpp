@@ -130,7 +130,7 @@ void CPhysicalSystem::event_pre_collision(IVP_Event_Collision* event)
     if ((double)(event->d_time_since_last_collision) <= PhySys::g_MinTimeBetweenCollisions)
         return;
 
-    IVP_Contact_Situation* const situation = event->contact_situation;
+    IVP_Contact_Situation const* const situation = event->contact_situation;
     CObject* const objectA = static_cast<CObject*>(situation->objects[0]->client_data);
     CObject* const objectB = static_cast<CObject*>(situation->objects[1]->client_data);
 
@@ -375,7 +375,7 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
 
     for (;;)
     {
-        IVP_Ray_Hit* const hit = static_cast<IVP_Ray_Hit*>(solver.min_hash.find_min_elem());
+        IVP_Ray_Hit const* const hit = static_cast<IVP_Ray_Hit*>(solver.min_hash.find_min_elem());
         if (hit == nullptr)
             return;
         IVP_Real_Object* const hitObject = hit->hit_real_object;

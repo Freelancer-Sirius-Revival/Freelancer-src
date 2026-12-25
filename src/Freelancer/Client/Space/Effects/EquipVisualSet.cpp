@@ -159,7 +159,7 @@ void EquipVisualSet::AddFlashLights(EquipDescList const* list)
 {
     for (EquipDesc const& desc : *list)
     {
-        Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(desc.ArchID);
+        Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(desc.ArchID);
         if (desc.IsInternal())
             continue;
         int const hpIndex = m_Summary->FindName(desc.Hardpoint.Value);
@@ -168,7 +168,7 @@ void EquipVisualSet::AddFlashLights(EquipDescList const* list)
         // AttachAll has logged a missing archetype.
         if (equip == nullptr)
             continue;
-        Archetype::ICliObj* const companion = equip->Companion;
+        Archetype::ICliObj const* const companion = equip->Companion;
         if (equip->GetClassType() != Archetype::A_CLASS_LIGHT)
             continue;
         if (!static_cast<Archetype::CLightArchetype const*>(static_cast<Archetype::CRootArchetype const*>(equip))

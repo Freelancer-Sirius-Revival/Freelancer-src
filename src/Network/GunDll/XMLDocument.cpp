@@ -81,7 +81,7 @@ void __stdcall CXmlDocument::FreeTree(CXmlDocument* document, FXMLNode* node)
 }
 
 // Retail: 0x1001d260
-HRESULT __stdcall CXmlDocument::GetName(FXMLNode* node, char** name)
+HRESULT __stdcall CXmlDocument::GetName(FXMLNode const* node, char** name) const
 {
     if (node == nullptr)
         node = m_Root;
@@ -92,7 +92,7 @@ HRESULT __stdcall CXmlDocument::GetName(FXMLNode* node, char** name)
 }
 
 // Retail: 0x1001d590
-HRESULT __stdcall CXmlDocument::GetAttrCount(FXMLNode* node, unsigned long* count)
+HRESULT __stdcall CXmlDocument::GetAttrCount(FXMLNode const* node, unsigned long* count)
 {
     if (node == nullptr)
         node = m_Root;
@@ -103,7 +103,7 @@ HRESULT __stdcall CXmlDocument::GetAttrCount(FXMLNode* node, unsigned long* coun
 }
 
 // Retail: 0x1001d5c0
-HRESULT __stdcall CXmlDocument::GetAttrAt(FXMLNode* node, unsigned long index, char** name, wchar_t** value)
+HRESULT __stdcall CXmlDocument::GetAttrAt(FXMLNode const* node, unsigned long index, char** name, wchar_t** value) const
 {
     if (node == nullptr)
         node = m_Root;
@@ -117,13 +117,13 @@ HRESULT __stdcall CXmlDocument::GetAttrAt(FXMLNode* node, unsigned long index, c
 }
 
 // Retail: 0x1001d290
-HRESULT __stdcall CXmlDocument::GetAttrStr(FXMLNode* node, const char* name, wchar_t** value)
+HRESULT __stdcall CXmlDocument::GetAttrStr(FXMLNode const* node, const char* name, wchar_t** value)
 {
     return GetAttr(node, name, value);
 }
 
 // Retail: 0x1001d2a0
-HRESULT __stdcall CXmlDocument::GetAttr(FXMLNode* node, const char* name, wchar_t** value)
+HRESULT __stdcall CXmlDocument::GetAttr(FXMLNode const* node, const char* name, wchar_t** value)
 {
     if (node == nullptr)
         node = m_Root;
@@ -146,7 +146,7 @@ HRESULT __stdcall CXmlDocument::GetAttr(FXMLNode* node, const char* name, wchar_
 }
 
 // Retail: 0x1001d340
-HRESULT __stdcall CXmlDocument::GetAttrInt(FXMLNode* node, const char* name, int* value)
+HRESULT __stdcall CXmlDocument::GetAttrInt(FXMLNode const* node, const char* name, int* value)
 {
     wchar_t* text;
     HRESULT result = GetAttr(node, name, &text);
@@ -161,7 +161,7 @@ HRESULT __stdcall CXmlDocument::GetAttrInt(FXMLNode* node, const char* name, int
 
 // guid is never written; only the result tells whether the text is a GUID.
 // Retail: 0x1001d380
-HRESULT __stdcall CXmlDocument::GetAttrGUID(FXMLNode* node, const char* name, GUID* guid)
+HRESULT __stdcall CXmlDocument::GetAttrGUID(FXMLNode const* node, const char* name, GUID* guid)
 {
     (void)guid;
     wchar_t* text;
@@ -173,7 +173,7 @@ HRESULT __stdcall CXmlDocument::GetAttrGUID(FXMLNode* node, const char* name, GU
 }
 
 // Retail: 0x1001d3c0
-HRESULT __stdcall CXmlDocument::GetAttrHex(FXMLNode* node, const char* name, unsigned long* value)
+HRESULT __stdcall CXmlDocument::GetAttrHex(FXMLNode const* node, const char* name, unsigned long* value)
 {
     wchar_t* text;
     HRESULT result = GetAttrStr(node, name, &text);
@@ -187,7 +187,7 @@ HRESULT __stdcall CXmlDocument::GetAttrHex(FXMLNode* node, const char* name, uns
 }
 
 // Retail: 0x1001d400
-HRESULT __stdcall CXmlDocument::GetAttrHex2(FXMLNode* node, const char* name, HRESULT* value)
+HRESULT __stdcall CXmlDocument::GetAttrHex2(FXMLNode const* node, const char* name, HRESULT* value)
 {
     wchar_t* text;
     HRESULT result = GetAttrStr(node, name, &text);
@@ -201,7 +201,7 @@ HRESULT __stdcall CXmlDocument::GetAttrHex2(FXMLNode* node, const char* name, HR
 }
 
 // Retail: 0x1001d440
-HRESULT __stdcall CXmlDocument::GetText(FXMLNode* node, wchar_t** text)
+HRESULT __stdcall CXmlDocument::GetText(FXMLNode const* node, wchar_t** text) const
 {
     if (node == nullptr)
         node = m_Root;
@@ -212,21 +212,21 @@ HRESULT __stdcall CXmlDocument::GetText(FXMLNode* node, wchar_t** text)
 }
 
 // Retail: 0x1001d470
-HRESULT __stdcall CXmlDocument::GetChildCount(FXMLNode* node, unsigned long* count)
+HRESULT __stdcall CXmlDocument::GetChildCount(FXMLNode const* node, unsigned long* count)
 {
     if (node == nullptr)
         node = m_Root;
     if (node->Magic != GUN_XML_NODE_MAGIC)
         return E_INVALIDARG;
     unsigned long number = 0;
-    for (FXMLNode* child = node->FirstChild; child != nullptr; child = child->Next)
+    for (FXMLNode const* child = node->FirstChild; child != nullptr; child = child->Next)
         ++number;
     *count = number;
     return S_OK;
 }
 
 // Retail: 0x1001d4c0
-HRESULT __stdcall CXmlDocument::GetChild(FXMLNode* node, unsigned long index, FXMLNode** child)
+HRESULT __stdcall CXmlDocument::GetChild(FXMLNode const* node, unsigned long index, FXMLNode** child)
 {
     if (node == nullptr)
         node = m_Root;
@@ -246,7 +246,7 @@ HRESULT __stdcall CXmlDocument::GetChild(FXMLNode* node, unsigned long index, FX
 }
 
 // Retail: 0x1001d520
-HRESULT __stdcall CXmlDocument::GetChildByName(FXMLNode* node, const char* name, FXMLNode** child)
+HRESULT __stdcall CXmlDocument::GetChildByName(FXMLNode const* node, const char* name, FXMLNode** child)
 {
     if (node == nullptr)
         node = m_Root;

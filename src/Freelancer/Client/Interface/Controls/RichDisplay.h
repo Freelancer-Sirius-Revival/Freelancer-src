@@ -78,7 +78,7 @@ public:
     void SetSkipUpload(bool skip);
     CUIScroll* CreateScrollBarV();
     void ShowScrollBarV(bool show);
-    float GetScrollBarGap();
+    float GetScrollBarGap() const;
     void SetAttachOffset(Vector const* newOffset);
     void SetNormSize(float width, float height);
     // Calculates the pixel rectangle of the window and creates the bitmap and the image when their
@@ -151,7 +151,7 @@ public:
     // The style is the id of a text style and applies to the text that follows.
     void AppendStyle(unsigned short style);
     void AppendJustify(TextJustify justify);
-    void AppendImage(CTextRenderContext::CTextImage* image);
+    void AppendImage(CTextRenderContext::CTextImage const* image);
     void AppendParagraph();
     // list must live as long as the content.
     void AppendReference(RenderDisplayList& list);

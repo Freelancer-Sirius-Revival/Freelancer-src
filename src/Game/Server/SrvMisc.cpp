@@ -48,8 +48,8 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
             CargoDesc const* const desc = node->Data;
             CGoodInfo const* const good = GoodList::FindByID(desc->GoodID);
             unsigned int const archID = good->ArchID;
-            Archetype::CEquipmentArchetype* const equipment = Archetype::GetEquipment(archID);
-            Archetype::CCargoPodArchetype* const pod = equipment->GetPodAppearance();
+            Archetype::CEquipmentArchetype const* const equipment = Archetype::GetEquipment(archID);
+            Archetype::CCargoPodArchetype const* const pod = equipment->GetPodAppearance();
             if (pod == nullptr)
             {
                 g_Fdump(FDUMP_WARNING,

@@ -75,7 +75,7 @@ namespace
 namespace
 {
     // No exclusion line came before the key, or its zone does not exist.
-    void LogExclusionKeyWithoutZone(INIReader& reader)
+    void LogExclusionKeyWithoutZone(INIReader const& reader)
     {
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: %s: [Exclusion Zones] %s follows no existing exclusion zone; "
@@ -222,7 +222,7 @@ namespace
         }
     }
 
-    void LoadExclusionZonesSection(INIReader& reader, Universe::IZone* fieldZone,
+    void LoadExclusionZonesSection(INIReader& reader, Universe::IZone const* fieldZone,
                                    Exclusion::CAsteroidExclusionZoneMgr*& exclusionMgr)
     {
         if (exclusionMgr == nullptr)
@@ -487,7 +487,7 @@ void AsteroidField::Update(float dt)
 }
 
 // Retail: 0x062a53a0
-float AsteroidField::GetImmersion(Vector const& pos)
+float AsteroidField::GetImmersion(Vector const& pos) const
 {
     if (m_Zone == nullptr)
         return 1.0f;
@@ -720,7 +720,7 @@ void AsteroidField::PopulateAsteroids(Vector const& pos, Vector const& dir)
 }
 
 // Retail: 0x062a33b0
-int AsteroidField::GetCubeSize()
+int AsteroidField::GetCubeSize() const
 {
     return m_CubeSize;
 }
@@ -738,7 +738,7 @@ AxisRotations& AsteroidField::GetAxisRotations()
 }
 
 // Retail: 0x063275a0
-Exclusion::CAsteroidExclusionZoneMgr* AsteroidField::GetExclusionMgr()
+Exclusion::CAsteroidExclusionZoneMgr* AsteroidField::GetExclusionMgr() const
 {
     return m_ExclusionMgr;
 }
@@ -747,7 +747,7 @@ Exclusion::CAsteroidExclusionZoneMgr* AsteroidField::GetExclusionMgr()
 // Retail: 0x062a5e80
 Universe::IZone const* AsteroidField::GetLootableZone(Vector const& pos) const
 {
-    for (Universe::IZone* zone : m_LootZones)
+    for (Universe::IZone const* zone : m_LootZones)
     {
         if (zone->GetImmersion(pos) != 0.0f)
             return zone;

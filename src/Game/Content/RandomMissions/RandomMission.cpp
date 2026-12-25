@@ -107,7 +107,7 @@ namespace
                              ZONE_QUERY_CAPACITY, count);
         for (unsigned int index = 0; index < count; ++index)
         {
-            SystemZone* zone = system->FindZone(zoneIDs[index]);
+            SystemZone const* zone = system->FindZone(zoneIDs[index]);
             if (zone != nullptr && (zone->Lawful || zone->Unlawful))
                 AppendUnique(outZones, zoneIDs[index]);
         }
@@ -302,7 +302,7 @@ void CRandomMissionLoader::GetOfferDescription(CRandomMissionData const* mission
 // Blocked when a connection is missing, or a gate is locked for the player or for everybody.
 // Retail: 0x06ef0c90
 bool CRandomMissionLoader::IsRouteBlocked(unsigned int fromSystem, unsigned int toSystem,
-                                          unsigned int playerID)
+                                          unsigned int playerID) const
 {
     if (fromSystem == toSystem)
         return false;
@@ -426,7 +426,7 @@ void CRandomMissionLoader::CollectZonesAlongTradeLanes(unsigned int playerID,
 
 // Searches again at the arrival point behind each usable jump with the range that is left.
 // Retail: 0x06ef1240
-void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSystemInfo* system,
+void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSystemInfo const* system,
                                                     Vector const& position, float range,
                                                     std::vector<unsigned int>* outZones)
 {
@@ -539,7 +539,7 @@ unsigned int CRandomMissionLoader::PickObjectiveZone(unsigned int playerID, CSys
     std::vector<unsigned int>::iterator it = zones.begin();
     while (it != zones.end())
     {
-        SystemZone* zone = FindSystemInfo(pub::Zone::GetSystem(*it))->FindZone(*it);
+        SystemZone const* zone = FindSystemInfo(pub::Zone::GetSystem(*it))->FindZone(*it);
         bool keep = false;
         if (std::find(g_RmObjectiveZones.begin(), g_RmObjectiveZones.end(), *it) ==
             g_RmObjectiveZones.end())
@@ -569,7 +569,7 @@ unsigned int CRandomMissionLoader::PickObjectiveZone(unsigned int playerID, CSys
 // Looks in the zones near the position first, then in the whole system. NO_AFFILIATION when no
 // faction is hostile.
 // Retail: 0x06ef1810
-unsigned int CRandomMissionLoader::PickEnemyGroup(CSystemInfo* system, Vector const& position,
+unsigned int CRandomMissionLoader::PickEnemyGroup(CSystemInfo const* system, Vector const& position,
                                                   int offerGroup)
 {
     RegisterRmDestSystem(system->GetSystemID());
@@ -664,7 +664,7 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
 
     AppendUnique(&g_RmObjectiveZones, zone);
     m_Mission->DestSys = pub::Zone::GetSystem(zone);
-    CSystemInfo* destSystem = FindSystemInfo(m_Mission->DestSys);
+    CSystemInfo const* destSystem = FindSystemInfo(m_Mission->DestSys);
     m_Mission->ObjectiveZone = zone;
     m_Mission->ObjectivePos = pub::Zone::GetPos(zone);
     m_Mission->EnemyGroup = PickEnemyGroup(destSystem, m_Mission->ObjectivePos, m_Mission->OfferGroup);
@@ -672,7 +672,7 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
     {
         unsigned int baseSystemID = 0;
         pub::GetSystem(baseSystemID, m_Mission->OfferBase);
-        CSystemInfo* baseSystem = FindSystemInfo(baseSystemID);
+        CSystemInfo const* baseSystem = FindSystemInfo(baseSystemID);
         if (baseSystem == nullptr)
         {
             m_Mission->EnemyGroup = NO_AFFILIATION;

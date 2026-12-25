@@ -77,23 +77,23 @@ public:
     void SetCruise(bool on) override;
     void BrakeReverse(bool on) override;
     void OnObjectLeftSystem(unsigned int leftID) override;
-    IObjRW const* GetTarget() override;
+    IObjRW const* GetTarget() const override;
 
 private:
     // The parts of OnUpdate.
-    float ChooseThrottle(AITarget* self) const;
+    float ChooseThrottle(AITarget const* self) const;
     int EndGoto(int result);
     bool SteerTowardPoint(AITarget* self, float clearance);
-    int EndWithLostDestination(AITarget* self);
+    int EndWithLostDestination(AITarget const* self);
     bool IsDestinationMoving() const;
-    bool SteerTowardObject(AITarget* self, float clearance);
+    bool SteerTowardObject(AITarget const* self, float clearance);
     int FlySpline(float throttle);
-    int FlyWithIdeas(AITarget* self, float throttle, float clearance);
-    bool ChooseCruise(AITarget* self, float clearance);
+    int FlyWithIdeas(AITarget const* self, float throttle, float clearance);
+    bool ChooseCruise(AITarget const* self, float clearance);
     void ApplyFormationEnvelope(float& throttle, bool& cruise);
     bool IsTetherCruising() const;
     void SwitchCruiseMode(bool cruise);
     float CapThrottleForTether(float throttle, bool tetherCruise);
-    int RunMoveIdea(AITarget* self, float throttle);
+    int RunMoveIdea(AITarget const* self, float throttle);
     bool WaitsForTether() const;
 };

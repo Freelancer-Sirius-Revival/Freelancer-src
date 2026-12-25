@@ -159,11 +159,11 @@ COMMON_API float __cdecl GetSphereIntersectVol(float dist, float radiusA, float 
 // In front of the near plane the outputs are set, in pixels and with the depth in the camera's
 // space, also when the sphere is outside the viewport.
 // retail: get_projected_bounding_sphere
-COMMON_API long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, float radius,
+COMMON_API long __cdecl GetProjectedBoundingSphere(ICamera const* camera, Vector const& center, float radius,
                                                   float& outScreenX, float& outScreenY,
                                                   float& outRadius, float& outDepth);
 struct ViewRect;
 // retail: get_projected_bounding_box
-COMMON_API long __cdecl GetProjectedBoundingBox(ICamera* camera, Vector const& center, float radius, ViewRect* rect, float& outZ);
+COMMON_API long __cdecl GetProjectedBoundingBox(ICamera const* camera, Vector const& center, float radius, ViewRect* rect, float& outZ);
 COMMON_API void __cdecl ComputeExplosiveImpulses(long engineHandle, Vector& outParentPush, Vector& outChildPush,
                                                  Vector& outPoint);

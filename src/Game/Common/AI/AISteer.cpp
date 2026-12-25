@@ -478,7 +478,7 @@ namespace
             v = Vector{ 0.0f, 0.0f, 0.0f };
     }
 
-    float ComputeBankRollScale(AITarget* elem, Vector const& bankLocal, Vector const& targetDir)
+    float ComputeBankRollScale(AITarget const* elem, Vector const& bankLocal, Vector const& targetDir)
     {
         Vector const ifaceForward3 = MatrixColumn2(elem->Iface->GetTransform().rotation);
         Vector const negForward3{ -ifaceForward3.x, -ifaceForward3.y, -ifaceForward3.z };
@@ -523,7 +523,7 @@ namespace
 
     // The angle in radians by which the ship leans into the curve. It grows with the throttle and
     // with rollScale, whose sign it has.
-    float GetBankAngle(IObjInspect* ship, float rollScale)
+    float GetBankAngle(IObjInspect const* ship, float rollScale)
     {
         double const absRollScale = std::fabs((double)rollScale);
         if (absRollScale <= (double)MIN_ROLL_SCALE)
@@ -578,7 +578,7 @@ namespace
 
     // The strength of the roll command, 0 to 1. It falls when less than the angle remains that the
     // ship needs to stop its roll.
-    double GetRollStrength(IObjInspect* ship, float remainingAngle)
+    double GetRollStrength(IObjInspect const* ship, float remainingAngle)
     {
         float const angularSpeed = ship->GetAngularSpeedZ(1.0f);
         double const stopAngle =
@@ -592,7 +592,7 @@ namespace
     }
 
     // Makes the frame of the ship leaning into the curve and the roll command that leads to it.
-    void BankIntoCurve(IObjInspect* ship, Vector const& targetDir, float rollScale, float bankAngle,
+    void BankIntoCurve(IObjInspect const* ship, Vector const& targetDir, float rollScale, float bankAngle,
                        Matrix& outFrame, Vector& bankLocal)
     {
         Matrix const& shipFrame = ship->GetTransform().rotation;
@@ -632,7 +632,7 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
         return false;
 
     // The ship flies along its negative z axis.
-    IObjInspect* const ship = elem->Iface;
+    IObjInspect const* const ship = elem->Iface;
     Matrix const& shipFrame = ship->GetTransform().rotation;
     Vector const shipZ = MatrixColumn2(shipFrame);
     Vector const wantedZ = MatrixColumn2(workingFrame);
@@ -685,7 +685,7 @@ namespace CmnAiSteer
         return sys->SelfTarget.Position();
     }
 
-    Matrix const* IfaceOrientation(SystemManager* sys)
+    Matrix const* IfaceOrientation(SystemManager const* sys)
     {
         return &sys->SelfTarget.Iface->GetTransform().rotation;
     }

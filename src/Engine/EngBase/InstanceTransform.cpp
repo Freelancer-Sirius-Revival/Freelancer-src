@@ -147,8 +147,8 @@ unsigned long DACOM_API CInstanceTransform::GetInstanceFlags(long inst) const
 // Helpers local to this file.
 namespace
 {
-    void CopyTransformState(IEngineInstance* dest, IEngineInstance* source,
-                            EngineInstance* instance)
+    void CopyTransformState(IEngineInstance* dest, IEngineInstance const* source,
+                            EngineInstance const* instance)
     {
         dest->SetTransform(ToIndex(instance), source->GetTransform(ToIndex(instance)));
         float radius = 0.0f;

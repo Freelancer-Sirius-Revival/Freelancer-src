@@ -176,7 +176,7 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
 
     // The half angle of the pilot's view is that of the scene, scaled by the widths of the two
     // viewports.
-    CSpaceCamera* const scene = Win3DGetCamera();
+    CSpaceCamera const* const scene = Win3DGetCamera();
     int const sceneWidth = scene->Viewport[2] - scene->Viewport[0];
     CSpaceCamera* const preview = &m_BaseCostume->Camera;
     int const* const previewRect = AsCamera(preview)->GetViewport();

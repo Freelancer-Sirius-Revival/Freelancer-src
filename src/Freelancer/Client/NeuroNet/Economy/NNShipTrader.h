@@ -58,7 +58,7 @@ public:
     void Update() override;
     void Draw() override;
     // Returns false, also for Escape, which closes the window.
-    bool KeyEvent(unsigned key, unsigned char* modifiers) override;
+    bool KeyEvent(unsigned key, unsigned char const* modifiers) override;
     intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
     void CloseFromOutside() override;
 

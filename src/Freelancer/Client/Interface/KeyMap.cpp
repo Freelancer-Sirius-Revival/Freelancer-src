@@ -322,7 +322,7 @@ bool SaveUserKeyMapINI(char const* fullPath)
     fprintf(file, "; Freelancer - User Key Commands\n");
     fprintf(file, "\n[KeyMap=1.1]\n");
 
-    for (KeyCmd& cmd : s_KeyCmds)
+    for (KeyCmd const& cmd : s_KeyCmds)
     {
         if (cmd.Bindings.empty())
             continue;
@@ -388,7 +388,7 @@ KeyCmd* FindKeyCmdByNickname(char const* nickname)
 // Retail: 0x00577e10
 bool KeyMapFindCommandBinding(unsigned nicknameID, KeyBindingLookup* out, unsigned bindingIndex)
 {
-    for (KeyCmd& cmd : s_KeyCmds)
+    for (KeyCmd const& cmd : s_KeyCmds)
     {
         if (cmd.NicknameID != nicknameID)
             continue;
@@ -635,7 +635,7 @@ namespace
             for (std::list<KeyCmd*>::iterator cmdIt = group->Commands.begin();
                  cmdIt != group->Commands.end(); ++cmdIt)
             {
-                KeyCmd* const cmd = *cmdIt;
+                KeyCmd const* const cmd = *cmdIt;
                 unsigned bindIndex = 0;
                 for (; bindIndex < cmd->Bindings.size(); ++bindIndex)
                 {
@@ -728,7 +728,7 @@ bool RegisterAcceleratorGroup(char const* groupNickname)
         return false;
     }
 
-    for (KeyMapGroup* const active : s_ActiveGroups)
+    for (KeyMapGroup const* const active : s_ActiveGroups)
     {
         if (active == group)
             return true;
@@ -744,7 +744,7 @@ void UnregisterAcceleratorGroup(char const* groupNickname)
         return;
     EnsureKeyMapLoaded();
 
-    KeyMapGroup* const group = FindKeyMapGroup(groupNickname);
+    KeyMapGroup const* const group = FindKeyMapGroup(groupNickname);
     if (group == nullptr)
     {
         MessageBoxA(nullptr, "Invalid accelerator", "Error:", MB_OK);
@@ -899,9 +899,9 @@ bool KeyMapRouteMouseEvent(HUDCmdRecord const* event)
 // Retail: 0x00577dd0
 bool KeyMapFindActiveBinding(unsigned nicknameID, KeyBindingLookup* out)
 {
-    for (KeyMapGroup* const group : s_ActiveGroups)
+    for (KeyMapGroup const* const group : s_ActiveGroups)
     {
-        for (KeyCmd* const cmd : group->Commands)
+        for (KeyCmd const* const cmd : group->Commands)
         {
             if (cmd->NicknameID != nicknameID)
                 continue;
@@ -922,7 +922,7 @@ bool KeyMapFindActiveBinding(unsigned nicknameID, KeyBindingLookup* out)
 // Retail: 0x005784a0
 bool KeyMapIsCommandHeld(unsigned nicknameID)
 {
-    KeyCmd* const cmd = FindKeyCmdByID(nicknameID);
+    KeyCmd const* const cmd = FindKeyCmdByID(nicknameID);
     if (cmd == nullptr)
         return false;
 

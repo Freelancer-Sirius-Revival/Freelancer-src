@@ -684,7 +684,7 @@ void CNebulaEffect::DrawFogOverlay(CSpaceCamera* camera)
 {
     if (!m_FlagLoaded)
         return;
-    ICamera* const cam = camera;
+    ICamera const* const cam = camera;
 
     float const* const fadePtr = &m_InsideFade;
     bool drawOverlay = true;
@@ -814,7 +814,7 @@ void CNebulaEffect::DrawExclusionShell(CSpaceCamera* camera)
     shell->UserData.Ambient.b = shell->Tint.b;
     shell->UserData.DiffuseAlpha = alpha * shell->MaxAlpha;
 
-    Exclusion::NebulaExclusionZone* const excl = m_ActiveExclusionZone;
+    Exclusion::NebulaExclusionZone const* const excl = m_ActiveExclusionZone;
     Universe::IZone const& zone = *excl->ZonePtr;
     float const scale = zone.GetRadius() * shell->ShellScalar * ZONE_SHELL_MESH_SCALE;
     Transform scaleXf = {};
@@ -861,19 +861,19 @@ float CNebulaEffect::ZoneExteriorFactor(Vector const* camPos)
 }
 
 // Retail: 0x00509470
-float CNebulaEffect::GetInsideFade()
+float CNebulaEffect::GetInsideFade() const
 {
     return m_InsideFade;
 }
 
 // Retail: 0x00504bf0
-float CNebulaEffect::GetSunBurnthroughIntensity()
+float CNebulaEffect::GetSunBurnthroughIntensity() const
 {
     return m_SunBurnthroughIntensity;
 }
 
 // Retail: 0x00504c00
-float CNebulaEffect::GetSunBurnthroughScaler()
+float CNebulaEffect::GetSunBurnthroughScaler() const
 {
     return m_SunBurnthroughScaler;
 }
@@ -922,7 +922,7 @@ ColorRGB* CNebulaEffect::FillFogRGB(ColorRGB* outRGB3)
 }
 
 // Retail: 0x00509660
-float CNebulaEffect::GetFogStart()
+float CNebulaEffect::GetFogStart() const
 {
     return m_FogStart;
 }
@@ -932,7 +932,7 @@ float CNebulaEffect::GetFogStart()
 float CNebulaEffect::FogFactor(Vector const* camPos)
 {
     float const farZ = m_FogEnd;
-    Exclusion::NebulaExclusionZone* const excl = m_ActiveExclusionZone;
+    Exclusion::NebulaExclusionZone const* const excl = m_ActiveExclusionZone;
     if (excl != nullptr)
     {
         // The fog reaches farther in an exclusion zone.
@@ -947,7 +947,7 @@ float CNebulaEffect::FogFactor(Vector const* camPos)
 }
 
 // Retail: 0x00509670
-float CNebulaEffect::GetFogEnd()
+float CNebulaEffect::GetFogEnd() const
 {
     return m_FogEnd;
 }
@@ -957,7 +957,7 @@ float CNebulaEffect::GetFogEnd()
 float CNebulaEffect::FogFarClamp(float)
 {
     float const fogFar = std::max<float>(GetFogEnd() + FOG_FAR_MARGIN, m_FogFarMin);
-    Exclusion::NebulaExclusionZone* const excl = m_ActiveExclusionZone;
+    Exclusion::NebulaExclusionZone const* const excl = m_ActiveExclusionZone;
     if (excl == nullptr)
         return fogFar;
 
@@ -966,7 +966,7 @@ float CNebulaEffect::FogFarClamp(float)
 
 // Null when the file has no ambient colour.
 // Retail: 0x00509770
-unsigned char const* CNebulaEffect::GetAmbientBytes()
+unsigned char const* CNebulaEffect::GetAmbientBytes() const
 {
     if (!m_HasAmbient)
         return nullptr;
@@ -974,7 +974,7 @@ unsigned char const* CNebulaEffect::GetAmbientBytes()
 }
 
 // Retail: 0x00504880
-Universe::IZone* CNebulaEffect::GetZone()
+Universe::IZone* CNebulaEffect::GetZone() const
 {
     return m_Zone;
 }
@@ -1270,14 +1270,14 @@ void CNebulaEffect::UpdateActiveExclusionZone(Vector const& camPos)
 
 // The sorting uses the fade of the frame before.
 // Retail: 0x00506f20
-void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
+void CNebulaEffect::Update(CSpaceCamera const* camera, float dt)
 {
     m_FrameDelta = dt;
 
     if (m_ReachPending)
         UpdateCloudsReach();
 
-    ICamera* const cam = camera;
+    ICamera const* const cam = camera;
     const Vector* const camPosPtr = cam->GetPosition();
     Vector camPos = *camPosPtr;
     // The view jumped.
@@ -1314,7 +1314,7 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
         UpdateActiveExclusionZone(camPos);
 
         // The fog reaches farther with the immersion.
-        Exclusion::NebulaExclusionZone* const excl = m_ActiveExclusionZone;
+        Exclusion::NebulaExclusionZone const* const excl = m_ActiveExclusionZone;
         if (excl != nullptr && m_ExclusionImmersion > 0.0f)
         {
             float const fogFar = excl->FogFar;
@@ -1379,11 +1379,11 @@ namespace
 // Retail: 0x005074e0
 void CNebulaEffect::DrawFillSheets(Vector const& camPos)
 {
-    TexShape* const shape = m_FillShape;
+    TexShape const* const shape = m_FillShape;
     if (shape == nullptr)
         return;
 
-    Universe::IZone* const zone = this->m_Zone;
+    Universe::IZone const* const zone = this->m_Zone;
     Vector const size = zone->GetSize();
     Vector const zonePos = zone->GetPos();
     Matrix const& orient = zone->GetOrientation();
@@ -1647,7 +1647,7 @@ CNebulaEffect::~CNebulaEffect()
 }
 
 // Retail: 0x005091a0
-void CNebulaEffect::DrawCloudsPanels(CSpaceCamera* camera)
+void CNebulaEffect::DrawCloudsPanels(CSpaceCamera const* camera)
 {
     if (!m_FlagLoaded)
         return;

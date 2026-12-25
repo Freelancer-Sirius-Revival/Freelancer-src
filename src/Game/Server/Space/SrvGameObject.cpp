@@ -362,7 +362,7 @@ float CSrvGameObject::GetMaxHPLoss() const
 // Retail: 0x06ceee20
 void CSrvGameObject::GetDamageList(DamageList& out, float statusCeiling) const
 {
-    CSimple* const simple = Csimple();
+    CSimple const* const simple = Csimple();
     if (simple == nullptr)
         return;
     // Also true for NaN, from an archetype with 0 hit points.
@@ -514,7 +514,7 @@ void CSrvGameObject::SetRelativeHealth(float relative)
 }
 
 // Retail: 0x06cef340
-FormationRtype CSrvGameObject::SetFormationLeader(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
+FormationRtype CSrvGameObject::SetFormationLeader(IObjRW const*) { return FORMATION_RTYPE_REFUSED; }
 
 // Retail: 0x06cef340
 FormationRtype CSrvGameObject::SetFormationOffset(Vector const&) { return FORMATION_RTYPE_REFUSED; }
@@ -523,7 +523,7 @@ FormationRtype CSrvGameObject::SetFormationOffset(Vector const&) { return FORMAT
 FormationRtype CSrvGameObject::AddFormationFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 
 // Retail: 0x06cef340
-FormationRtype CSrvGameObject::RemoveFormationFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
+FormationRtype CSrvGameObject::RemoveFormationFollower(IObjRW const*) { return FORMATION_RTYPE_REFUSED; }
 
 // Retail: 0x06cef340
 FormationRtype CSrvGameObject::SetFollowLeader(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
@@ -535,10 +535,10 @@ FormationRtype CSrvGameObject::SetFollowOffset(Vector const&) { return FORMATION
 FormationRtype CSrvGameObject::AddFollowFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 
 // Retail: 0x06cef340
-FormationRtype CSrvGameObject::RemoveFollowFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
+FormationRtype CSrvGameObject::RemoveFollowFollower(IObjRW const*) { return FORMATION_RTYPE_REFUSED; }
 
 // Retail: 0x06d567c0
-int CSrvGameObject::GetFormationFollowerCount() { return 0; }
+int CSrvGameObject::GetFormationFollowerCount() const { return 0; }
 
 // Retail: 0x06cef350
 int CSrvGameObject::ToggleThrusters(bool, int) { return OBJ_RESULT_NOT_SUPPORTED; }
@@ -562,7 +562,7 @@ int CSrvGameObject::TractorAll(unsigned short const*, std::vector<IObjRW*> const
 }
 
 // Retail: 0x06cef370
-int CSrvGameObject::TractorSingle(unsigned short const*, IObjRW*, int)
+int CSrvGameObject::TractorSingle(unsigned short const*, IObjRW const*, int)
 {
     return OBJ_RESULT_NOT_SUPPORTED;
 }

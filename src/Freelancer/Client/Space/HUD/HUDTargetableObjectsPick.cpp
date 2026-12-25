@@ -68,7 +68,7 @@ bool CursorInBracket(Vector const& screen, float radius, int cursorX, int cursor
 
 // The object of the hit is the whole ship or station, the instance is the part.
 // Retail: 0x0051ddd0
-CameraRayHit* CameraRayPickTo(CameraRayHit* out, ICamera* camera, Vector const* to,
+CameraRayHit* CameraRayPickTo(CameraRayHit* out, ICamera const* camera, Vector const* to,
                                CObject const* ignore, bool skipCloaked)
 {
     CameraRayHit result;
@@ -88,7 +88,7 @@ CameraRayHit* CameraRayPickTo(CameraRayHit* out, ICamera* camera, Vector const* 
         PhySys::RayHit const& hit = hits[index];
         if (hit.Object == ignore)
             continue;
-        CObject* const hitRoot = GetRoot(hit.Object);
+        CObject const* const hitRoot = GetRoot(hit.Object);
         if (hitRoot == ignore)
             continue;
         if (hit.Object->IsShieldPart(hit.PartID))
@@ -144,7 +144,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
         return false;
-    CObject* const playerShip = CObjectOfObjRW(player);
+    CObject const* const playerShip = CObjectOfObjRW(player);
     if (playerShip == nullptr)
         return false;
     if (!IsObjectClass(playerShip, CObject::CLASS_SHIP))
@@ -220,14 +220,14 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
     {
         hostileLimitSq = hit.Distance * hit.Distance;
     }
-    else if (CClientGameobj* const nearGameobj = FindPickableNearCursor())
+    else if (CClientGameobj const* const nearGameobj = FindPickableNearCursor())
     {
-        IObjRW* const nearObject = nearGameobj;
+        IObjRW const* const nearObject = nearGameobj;
         m_PickID = nearObject->GetID();
         hostileLimitSq = (float)LengthSquaredX87(nearObject->GetPosition() - *camera->GetPosition());
     }
 
-    IObjRW* const hostile = FindHostileContactNearCursor();
+    IObjRW const* const hostile = FindHostileContactNearCursor();
     if (hostile == nullptr)
         return m_PickID != 0;
 
@@ -244,7 +244,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
 // A part of a station counts as the station. False when the object is gone.
 bool CHUDTargetableObjects::PickHotContact()
 {
-    IObjRW* const hot = WatchedObject(m_ScanEntries->GetEntries()[m_HotIndex]);
+    IObjRW const* const hot = WatchedObject(m_ScanEntries->GetEntries()[m_HotIndex]);
     if (hot == nullptr)
         return false;
     m_PickID = hot->GetID();
@@ -270,13 +270,13 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
         return;
-    CObject* const playerShip = CObjectOfObjRW(player);
+    CObject const* const playerShip = CObjectOfObjRW(player);
     if (playerShip == nullptr)
         return;
     if (!IsObjectClass(playerShip, CObject::CLASS_SHIP))
         return;
 
-    CObject* const object = hit->Object;
+    CObject const* const object = hit->Object;
     if (object == nullptr)
         return;
     if (!IsObjectClass(object, CObject::CLASS_SIMPLE))
@@ -315,7 +315,7 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
         }
     }
 
-    CObject* const equipped = hit->Object;
+    CObject const* const equipped = hit->Object;
     if (equipped == nullptr)
         return;
     if (!IsObjectClass(equipped, CObject::CLASS_EQ_OBJ))
@@ -348,7 +348,7 @@ CClientGameobj* CHUDTargetableObjects::FindPickableNearCursor()
     for (CClientGameobj* gameobj = ClientObjDB_GetKindHead(ClientGameobjKind::SOLAR); gameobj != nullptr;
          gameobj = gameobj->GetListNext())
     {
-        IObjRW* const object = gameobj;
+        IObjRW const* const object = gameobj;
         CObject const* const target = object->Cobject();
         if (target == nullptr)
             continue;
@@ -390,7 +390,7 @@ CClientGameobj* CHUDTargetableObjects::FindPickableNearCursor()
 // Retail: 0x004f1c20
 IObjRW* CHUDTargetableObjects::FindHostileContactNearCursor()
 {
-    IObjRW* const player = GetPlayerObjRW();
+    IObjRW const* const player = GetPlayerObjRW();
     if (player == nullptr)
         return nullptr;
 

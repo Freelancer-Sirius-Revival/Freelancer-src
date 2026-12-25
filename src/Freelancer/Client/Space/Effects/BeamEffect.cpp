@@ -127,7 +127,7 @@ CBeamEffect::~CBeamEffect()
 
 // All beams share one texture and one list.
 // Retail: 0x004f9600
-bool CBeamEffect::Start(EffectArch* effectArch)
+bool CBeamEffect::Start(EffectArch const* effectArch)
 {
     BeamEffectArch* const beamArch = effectArch->VisBeam;
     m_Arch = beamArch;
@@ -258,7 +258,7 @@ bool CBeamEffect::BuildGeometry(CSpaceCamera* cam)
         return false;
 
     Transform stackXform;
-    Transform* useXform = &LocalXform;
+    Transform const* useXform = &LocalXform;
 
     // At the hardpoint, or in the world after the owner is gone.
     if (WatchedObject() != nullptr && EngineIndex != INVALID_INSTANCE_INDEX)
@@ -276,7 +276,7 @@ bool CBeamEffect::BuildGeometry(CSpaceCamera* cam)
 
     float const intensity = m_FadeTimeLeft > 0.0f ? m_FadeTimeLeft / BEAM_FADE_SECONDS : 1.0f;
 
-    BeamEffectArch* const arch = this->m_Arch;
+    BeamEffectArch const* const arch = this->m_Arch;
 
     if (m_Hit)
     {
@@ -300,7 +300,7 @@ bool CBeamEffect::BuildGeometry(CSpaceCamera* cam)
 // Retail: 0x004fa270
 void CBeamEffect::BuildSingleSegment(Transform const* worldXform, float t, float intensity)
 {
-    BeamEffectArch* const arch = this->m_Arch;
+    BeamEffectArch const* const arch = this->m_Arch;
     EffectVertexBatch* const batch = &g_EffectVertexBatch;
 
     float nearR = arch->CoreWidth;
@@ -400,7 +400,7 @@ void CBeamEffect::BuildSingleSegment(Transform const* worldXform, float t, float
 // Retail: 0x004fb1e0
 void CBeamEffect::BuildMultiSegment(Transform const* worldXform, float t, float intensity)
 {
-    BeamEffectArch* const arch = this->m_Arch;
+    BeamEffectArch const* const arch = this->m_Arch;
     EffectVertexBatch* const batch = &g_EffectVertexBatch;
 
     // In the first frame flash_size is the width. The head is at least as wide as the core.
@@ -521,7 +521,7 @@ void CBeamEffect::BuildMultiSegment(Transform const* worldXform, float t, float 
 // Retail: 0x004fc8b0
 void CBeamEffect::SetProgressFromSpeed(float speed)
 {
-    BeamEffectArch* arch = this->m_Arch;
+    BeamEffectArch const* arch = this->m_Arch;
     if (arch != nullptr)
     {
         m_ExtendTime =

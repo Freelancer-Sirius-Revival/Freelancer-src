@@ -71,9 +71,9 @@ struct RegKeyStack;
 struct UIFastTableEdges
 {
     // Values "Columns" and "Rows" of the top key. An empty vector is not stored.
-    bool SaveToRegistry(RegKeyStack* stack) const;
+    bool SaveToRegistry(RegKeyStack const* stack) const;
     // A value that is missing or not REG_BINARY leaves its vector unchanged. Always returns true.
-    bool LoadFromRegistry(RegKeyStack* stack);
+    bool LoadFromRegistry(RegKeyStack const* stack);
     // keyName is a key under the registry key of the game. False when it cannot be opened.
     bool SaveToKey(char const* keyName) const;
     bool LoadFromKey(char const* keyName);
@@ -140,7 +140,7 @@ public:
     // Replaces the text of a cell by content in a style and an alignment, followed by endImage.
     void SetCellText(unsigned row, unsigned column, unsigned short styleID, TextJustify justify,
                      RenderDisplayList const& content,
-                     CTextRenderContext::CTextImage* endImage = nullptr);
+                     CTextRenderContext::CTextImage const* endImage = nullptr);
     // Removes texts and payloads. The mouse cannot select the rows any more.
     void ClearRowsFrom(unsigned firstRow);
     // Call it after a change of the cell's text.
@@ -265,7 +265,7 @@ public:
 
     // The first fixedRows rows do not scroll. The scroll bar is hidden when all items fit.
     void SetItemCount(unsigned itemCount, unsigned fixedRows);
-    int GetFirstItem();
+    int GetFirstItem() const;
     void SetCallback(UIScrollTableCallback callback, void* context);
     // Space between the table and the scroll bar.
     void SetScrollBarGap(float gap);

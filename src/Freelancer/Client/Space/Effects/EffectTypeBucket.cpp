@@ -91,7 +91,7 @@ void EffectTypeListKillAll()
     // Kill can link and unlink effects, so the first one is read again every time.
     for (int index = 0; index < EFFECT_TYPE_COUNT; ++index)
     {
-        EffectTypeBucket* const bucket = &g_EffectTypeBuckets[index];
+        EffectTypeBucket const* const bucket = &g_EffectTypeBuckets[index];
         while (bucket->Head != nullptr)
         {
             CEffectBase* const effect = bucket->Head->Owner;

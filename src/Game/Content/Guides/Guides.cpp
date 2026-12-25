@@ -116,7 +116,7 @@ namespace
     }
 } // namespace
 
-Vector GetShipPosition(CContentNpcShip* ship)
+Vector GetShipPosition(CContentNpcShip const* ship)
 {
     Vector position;
     ship->GetPosition(&position);
@@ -228,7 +228,7 @@ void __cdecl LoadMetaBehavior(INIReader* reader, MissionMetaBehaviorList* list,
 }
 
 // Retail: 0x06f05f00
-bool __cdecl CreateGuide(CGuideDescBase* desc, CContentGuide** outGuide)
+bool __cdecl CreateGuide(CGuideDescBase const* desc, CContentGuide** outGuide)
 {
     CContentGuide* guide = nullptr;
     switch (desc->Type)
@@ -429,13 +429,13 @@ CGuideRoute* CTradeRoute::Clone()
 }
 
 // Retail: 0x06ee9e10
-GuideRouteType CTradeRoute::GetType()
+GuideRouteType CTradeRoute::GetType() const
 {
     return GUIDE_ROUTE_TRADE;
 }
 
 // Retail: 0x06f07110
-GuideRouteStatus CTradeRoute::GetStatus()
+GuideRouteStatus CTradeRoute::GetStatus() const
 {
     return m_State == TRADE_ROUTE_DONE ? GUIDE_ROUTE_FINISHED : GUIDE_ROUTE_BUSY;
 }
@@ -494,7 +494,7 @@ bool CTradeRoute::AddFormationWaitDirective(MissionDirectiveList* out)
 {
     std::vector<CContentShipBase*> members;
     CollectFormationMembers(&members, m_Ship->GetFormationID());
-    for (CContentShipBase* member : members)
+    for (CContentShipBase const* member : members)
     {
         if (member->SpaceObjID == m_Ship->SpaceObjID)
             continue;
@@ -618,13 +618,13 @@ void CTradeGuide::SetShip(CContentNpcShip* ship)
 }
 
 // Retail: 0x06f07140
-unsigned int CTradeGuide::GetTradeGood()
+unsigned int CTradeGuide::GetTradeGood() const
 {
     return m_TradeGood;
 }
 
 // Retail: 0x06f07150
-unsigned int CTradeGuide::GetReturnGood()
+unsigned int CTradeGuide::GetReturnGood() const
 {
     return m_ReturnGood;
 }
@@ -821,7 +821,7 @@ void CGuideDesc::SetTargets(unsigned int originID, unsigned int destinationID, i
 }
 
 // Retail: 0x06f06300
-CContentBase* CGuideDesc::FindTargetBase(unsigned int objectID, int rep)
+CContentBase* CGuideDesc::FindTargetBase(unsigned int objectID, int rep) const
 {
     unsigned int baseID = 0;
     unsigned int objectType;

@@ -224,21 +224,21 @@ public:
     }
 
     // Retail: 0x06d8f0a0
-    unsigned int GetSendQSize(unsigned int clientID) override
+    unsigned int GetSendQSize(unsigned int clientID) const override
     {
         (void)clientID;
         return 0;
     }
 
     // Retail: 0x06d8f0a0
-    unsigned int GetSendQBytes(unsigned int clientID) override
+    unsigned int GetSendQBytes(unsigned int clientID) const override
     {
         (void)clientID;
         return 0;
     }
 
     // Retail: 0x06d8f0b0
-    double GetLinkSaturation(unsigned int clientID) override
+    double GetLinkSaturation(unsigned int clientID) const override
     {
         (void)clientID;
         return 0.0;

@@ -68,15 +68,15 @@ namespace
         locationID = pub::GF::FindLocation(baseID, reader.GetValueString(0));
     }
 
-    bool MatchesPlayerLocation(CMissionScript* mission, unsigned int locationID,
+    bool MatchesPlayerLocation(CMissionScript const* mission, unsigned int locationID,
                                unsigned int baseID, void const* eventParms)
     {
         if (eventParms == nullptr)
             return false;
-        CContentPlayerState* const player = mission->GetPlayerState();
+        CContentPlayerState const* const player = mission->GetPlayerState();
         if (player == nullptr)
             return false;
-        CContentBase* const base = player->GetBaseRecord();
+        CContentBase const* const base = player->GetBaseRecord();
         if (base == nullptr)
             return false;
         if (base->BaseID != baseID)
@@ -315,7 +315,7 @@ bool CCndCharSelect::Matches(pub::Controller::Message /*eventID*/, void const* e
 {
     if (eventParms == nullptr)
         return false;
-    CContentPlayerState* const player = m_Mission->GetPlayerState();
+    CContentPlayerState const* const player = m_Mission->GetPlayerState();
     if (player == nullptr)
         return false;
     CContentBase* const base = player->GetBaseRecord();
@@ -468,7 +468,7 @@ bool CCndDestroyed::Matches(pub::Controller::Message /*eventID*/, void const* ev
 {
     if (eventParms == nullptr)
         return false;
-    CContentPlayerState* const player = m_Mission->GetPlayerState();
+    CContentPlayerState const* const player = m_Mission->GetPlayerState();
     if (player == nullptr)
         return false;
     ObjectDestroyedMessage const* destroyed =
@@ -971,7 +971,7 @@ void CCndHasMsn::Parse(INIReader& reader)
 // Retail: 0x06ec26b0
 bool CCndHasMsn::Matches(pub::Controller::Message /*eventID*/, void const* /*eventParms*/)
 {
-    CContentPlayerState* player = m_Mission->GetPlayerState();
+    CContentPlayerState const* player = m_Mission->GetPlayerState();
     if (player == nullptr)
         return false;
     if (IsSetID(player->GetLiveMission()))
@@ -1009,7 +1009,7 @@ bool CCndHealthDec::Matches(pub::Controller::Message /*eventID*/, void const* ev
             return false;
         if (m_AttackerLabel.Length != 0)
             return false;
-        CContentPlayerState* player = m_Mission->GetPlayerState();
+        CContentPlayerState const* player = m_Mission->GetPlayerState();
         if (player == nullptr)
             return false;
         if (player->GetShipObject() == nullptr)
@@ -1076,7 +1076,7 @@ void CCndInSpace::Parse(INIReader& reader)
 // Retail: 0x06ec2700
 bool CCndInSpace::Matches(pub::Controller::Message /*eventID*/, void const* /*eventParms*/)
 {
-    CContentPlayerState* player = m_Mission->GetPlayerState();
+    CContentPlayerState const* player = m_Mission->GetPlayerState();
     if (player == nullptr)
         return false;
     if (m_InSpace)
@@ -1101,12 +1101,12 @@ void CCndInTradelane::Parse(INIReader& reader)
 // Retail: 0x06ec27c0
 bool CCndInTradelane::Matches(pub::Controller::Message /*eventID*/, void const* /*eventParms*/)
 {
-    CContentPlayerState* const player = m_Mission->GetPlayerState();
+    CContentPlayerState const* const player = m_Mission->GetPlayerState();
     if (player == nullptr)
         return false;
     if (player->GetShipObject() == nullptr)
         return false;
-    CContentShipBase* object = nullptr;
+    CContentShipBase const* object = nullptr;
     if (_stricmp("Player", m_ObjectLabel.Data) == 0)
         object = player->GetShipObject();
     else
@@ -1157,7 +1157,7 @@ void CCndInZone::Parse(INIReader& reader)
 // Retail: 0x06ec2980
 bool CCndInZone::Matches(pub::Controller::Message /*eventID*/, void const* /*eventParms*/)
 {
-    CContentPlayerState* const player = m_Mission->GetPlayerState();
+    CContentPlayerState const* const player = m_Mission->GetPlayerState();
     if (player == nullptr)
         return false;
     if (player->GetShipObject() == nullptr)
@@ -1165,7 +1165,7 @@ bool CCndInZone::Matches(pub::Controller::Message /*eventID*/, void const* /*eve
     m_ObjectID = m_Mission->GetLabelShipID(m_ObjectLabel);
     if (!IsSetID(m_ObjectID))
         return false;
-    CSystemInfo* const systemRecord = player->GetSystemRecord();
+    CSystemInfo const* const systemRecord = player->GetSystemRecord();
     if (systemRecord == nullptr)
         return false;
     unsigned int const systemID = systemRecord->GetSystemID();
@@ -1243,7 +1243,7 @@ bool CCndJumpInComplete::Matches(pub::Controller::Message /*eventID*/, void cons
         static_cast<pub::Controller::JumpInCompleteMessage const*>(eventParms);
     if (jumpIn->SystemID != m_SystemID && IsSetID(m_SystemID))
         return false;
-    CContentPlayerState* player = m_Mission->GetPlayerState();
+    CContentPlayerState const* player = m_Mission->GetPlayerState();
     if (player == nullptr)
         return false;
     return jumpIn->ShipID == player->GetShipID();
@@ -1502,10 +1502,10 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
         }
         if (!result)
             return false;
-        CContentPlayerState* const player = m_Mission->GetPlayerState();
+        CContentPlayerState const* const player = m_Mission->GetPlayerState();
         if (player == nullptr)
             return true;
-        CContentPlayerShip* const ship = player->GetShipObject();
+        CContentPlayerShip const* const ship = player->GetShipObject();
         if (ship == nullptr)
             return true;
         if (ship->SpaceObjID != msg->ShipID)
@@ -1770,7 +1770,7 @@ void CCndPlayerManeuver::Parse(INIReader& reader)
 bool CCndPlayerManeuver::Matches(pub::Controller::Message /*eventID*/, void const* /*eventParms*/)
 {
     bool result = false;
-    CContentPlayerState* const player = m_Mission->GetPlayerState();
+    CContentPlayerState const* const player = m_Mission->GetPlayerState();
     if (player != nullptr)
     {
         unsigned int const shipID = player->GetShipID();
@@ -1782,8 +1782,8 @@ bool CCndPlayerManeuver::Matches(pub::Controller::Message /*eventID*/, void cons
             if (behavior == BEHAVIOR_FORMATION)
             {
                 // In formation the targeted NPC must belong to the player's formation.
-                CContentPlayerShip* const ship = player->GetShipObject();
-                CContentNpcShip* const npc = m_Mission->FindNpcByID(target);
+                CContentPlayerShip const* const ship = player->GetShipObject();
+                CContentNpcShip const* const npc = m_Mission->FindNpcByID(target);
                 if (npc != nullptr && ship != nullptr)
                     result = npc->GetFormationID() == ship->GetFormationID();
             }
@@ -2094,7 +2094,7 @@ bool CCndSystemEnter::Matches(pub::Controller::Message /*eventID*/, void const* 
 {
     if (eventParms == nullptr)
     {
-        CContentPlayerState* const player = m_Mission->GetPlayerState();
+        CContentPlayerState const* const player = m_Mission->GetPlayerState();
         if (player == nullptr)
             return false;
         return player->GetSystemID() == m_SystemID;
@@ -2294,7 +2294,7 @@ void CCndTimer::Parse(INIReader& reader)
 // Retail: 0x06ec1660
 bool CCndTimer::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
-    CContentPlayerState* player = m_Mission->GetPlayerState();
+    CContentPlayerState const* player = m_Mission->GetPlayerState();
     if (player == nullptr)
         return false;
     if (player->GetShipObject() == nullptr && !m_RunOnBase)

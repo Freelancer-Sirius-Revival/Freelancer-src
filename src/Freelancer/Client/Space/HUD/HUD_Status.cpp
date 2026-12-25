@@ -186,10 +186,10 @@ namespace
     // not fit. The row then shows only the ammunition.
     bool FormatAmmoAndRefireDelay(HUDStatusWeapon const& weapon, char (&out)[0x20])
     {
-        CShip* const ship = HUDShipOfObjRw(GetPlayerObjRW());
+        CShip const* const ship = HUDShipOfObjRw(GetPlayerObjRW());
         if (ship == nullptr)
             return false;
-        CELauncher* const launcher = CELauncher::Cast(ship->GetEquipManager().FindByID(weapon.SubID));
+        CELauncher const* const launcher = CELauncher::Cast(ship->GetEquipManager().FindByID(weapon.SubID));
         if (launcher == nullptr)
             return false;
 
@@ -533,18 +533,18 @@ int CHUD_Status::FindHardpointRow(char const* hardpoint)
 void CHUD_Status::RebuildWeaponList()
 {
     std::vector<HUDStatusWeapon> found;
-    IObjRW* const player = GetPlayerObjRW();
+    IObjRW const* const player = GetPlayerObjRW();
     if (player != nullptr)
     {
         CObject* const object = const_cast<CObject*>(player->Cobject());
         if (object != nullptr &&
             IsObjectClass(object, CObject::CLASS_EQ_OBJ))
         {
-            CEqObj* const owner = static_cast<CEqObj*>(object);
+            CEqObj const* const owner = static_cast<CEqObj*>(object);
             EquipTraverser walk(EQUIP_TYPE_MINE_DROPPER | EQUIP_TYPE_CM_DROPPER | EQUIP_TYPE_GUN);
-            while (CELauncher* launcher = CELauncher::Cast(owner->GetEquipManager().Traverse(walk)))
+            while (CELauncher const* launcher = CELauncher::Cast(owner->GetEquipManager().Traverse(walk)))
             {
-                Archetype::CEquipmentArchetype* const arch = launcher->GetArch();
+                Archetype::CEquipmentArchetype const* const arch = launcher->GetArch();
                 EquipDesc desc;
                 char const* hardpointName = "";
                 if (launcher->GetEquipDesc(desc) && desc.Hardpoint.Value != nullptr)
@@ -856,7 +856,7 @@ void CHUD_Status::ToggleLauncher(unsigned short subID)
     PlayOrRewindUISoundSlot(UI_SOUND_HUD_WEAPON_SELECT);
     SpaceSendActivateItem(subID, ACTIVATE_SUB_OP_TOGGLE);
 
-    CShip* const ship = HUDShipOfObjRw(WatchedObject(m_Target));
+    CShip const* const ship = HUDShipOfObjRw(WatchedObject(m_Target));
 
     CSimple* targetObject = nullptr;
     if (ship->GetTarget() != nullptr)
@@ -999,12 +999,12 @@ void CHUD_Status::Update()
 // Docking, or the route in a trade lane. Afterwards the captions of the flight mode come back.
 void CHUD_Status::UpdateDockingCaption()
 {
-    CShip* const ship = HUDShipOfObjRw(GetPlayerObjRW());
+    CShip const* const ship = HUDShipOfObjRw(GetPlayerObjRW());
     if (ship == nullptr)
     {
         return;
     }
-    IBehaviorManager* const behavior = ship->GetBehaviorInterface();
+    IBehaviorManager const* const behavior = ship->GetBehaviorInterface();
     if (behavior == nullptr)
     {
         return;
@@ -1017,7 +1017,7 @@ void CHUD_Status::UpdateDockingCaption()
         m_SpecialModeText->ShowAndActivate();
         m_SpecialModeTextCancel->HideAndDeactivate();
         m_DockingOrTradeLaneCaption = true;
-        IObjRW* const shipTarget = ship->GetTarget();
+        IObjRW const* const shipTarget = ship->GetTarget();
         if (shipTarget == nullptr)
         {
             return;
@@ -1140,14 +1140,14 @@ void CHUD_Status::UpdateSpecialModeCaptions()
 
     bool tradelane = false;
     bool hideText = false;
-    CShip* const ship = HUDShipOfObjRw(GetPlayerObjRW());
+    CShip const* const ship = HUDShipOfObjRw(GetPlayerObjRW());
     if (ship != nullptr)
     {
         if (ship->IsUsingTradelane())
         {
             tradelane = true;
         }
-        IBehaviorManager* const behavior = ship->GetBehaviorInterface();
+        IBehaviorManager const* const behavior = ship->GetBehaviorInterface();
         if (behavior != nullptr && behavior->GetCurrentBehaviorIndex() == BEHAVIOR_FORMATION)
         {
             hideText = true;
@@ -1284,12 +1284,12 @@ bool CHUD_Status::IsLootInReach()
     {
         return false;
     }
-    CShip* const ship = HUDShipOfObjRw(player);
+    CShip const* const ship = HUDShipOfObjRw(player);
     if (ship == nullptr)
     {
         return false;
     }
-    IBehaviorManager* const behavior = ship->GetBehaviorInterface();
+    IBehaviorManager const* const behavior = ship->GetBehaviorInterface();
     if (behavior == nullptr)
     {
         return false;
@@ -1309,14 +1309,14 @@ bool CHUD_Status::IsLootInReach()
         Vector const offset = static_cast<IObjRW*>(loot)->GetPosition() - player->GetPosition();
         if (LengthSquaredX87(offset) < s_TractorAllRangeSquared)
         {
-            CBase* const base = static_cast<CBase*>(static_cast<IObjInspectImpl*>(loot));
+            CBase const* const base = static_cast<CBase*>(static_cast<IObjInspectImpl*>(loot));
             CObject* lootObject = nullptr;
             if (base != nullptr && base->Cobject() != nullptr &&
                 IsObjectClass(base->Cobject(), CObject::CLASS_LOOT))
             {
                 lootObject = base->Cobject();
             }
-            CLoot* const container = static_cast<CLoot*>(lootObject);
+            CLoot const* const container = static_cast<CLoot*>(lootObject);
             if (ship->GetSpaceForCargoType(container->ContentsArch()) > 0)
             {
                 return true;
@@ -1415,8 +1415,8 @@ namespace
     // Retail: 0x00544d00
     bool ShipTractorInTargets(IObjRW* player, std::vector<IObjRW*> const& targets)
     {
-        CShip* const ship = HUDShipOfObjRw(player);
-        CEquip* const tractor = ship->GetEquipManager().FindFirst(EQUIP_TYPE_TRACTOR);
+        CShip const* const ship = HUDShipOfObjRw(player);
+        CEquip const* const tractor = ship->GetEquipManager().FindFirst(EQUIP_TYPE_TRACTOR);
         if (tractor == nullptr)
         {
             return false;
@@ -1465,7 +1465,7 @@ namespace
     }
 
     // False without batteries or a damaged shield.
-    bool UseShieldBatteries(IObjRW* player, CShip* ship)
+    bool UseShieldBatteries(IObjRW* player, CShip const* ship)
     {
         EquipDesc const* const battery = FindPlayerNonMissionEquip(g_ShieldBatteryArchID);
         if (battery == nullptr)
@@ -1473,7 +1473,7 @@ namespace
             return false;
         }
         EquipTraverser walk(EQUIP_TYPE_SHIELD);
-        while (CEquip* shield = ship->GetEquipManager().Traverse(walk))
+        while (CEquip const* shield = ship->GetEquipManager().Traverse(walk))
         {
             if (shield->GetRelativeHealth() < 1.0f && shield->GetMaxHitPoints() > 0.0f)
             {
@@ -1503,11 +1503,11 @@ namespace
         {
             return;
         }
-        CEqObj* const owner = static_cast<CEqObj*>(object);
+        CEqObj const* const owner = static_cast<CEqObj*>(object);
         EquipTraverser walk(dropperType);
         unsigned short ids[24];
         int count = 0;
-        CEquip* equip = owner->GetEquipManager().Traverse(walk);
+        CEquip const* equip = owner->GetEquipManager().Traverse(walk);
         while (equip != nullptr && count < (int)_countof(ids))
         {
             ids[count] = equip->GetID();
@@ -1542,12 +1542,12 @@ void CHUD_Status::FireSeekerGuns(SeekerKind kind)
     {
         return;
     }
-    CShip* const ship = static_cast<CShip*>(object);
+    CShip const* const ship = static_cast<CShip*>(object);
 
     unsigned short ids[26];
     int count = 0;
     EquipTraverser walk(EQUIP_TYPE_GUN);
-    while (CEGun* gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk)))
+    while (CEGun const* gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk)))
     {
         if (gun->MunitionArch()->Seeker != 0)
         {
@@ -1664,7 +1664,7 @@ void CHUD_Status::TractorInAllLoot()
     for (ValuedLoot const& entry : found)
         loot.push_back(entry.Object);
 
-    CClientGameobj* const playerObject =
+    CClientGameobj const* const playerObject =
         static_cast<CClientGameobj*>(static_cast<IObjInspectImpl*>(player));
     if (playerObject->GetManagerKind() == ClientGameobjKind::SHIP)
     {
@@ -1758,13 +1758,13 @@ bool CHUD_Status::OnEvent(unsigned msgID)
     {
         return false;
     }
-    CClientGameobj* const playerObject =
+    CClientGameobj const* const playerObject =
         static_cast<CClientGameobj*>(static_cast<IObjInspectImpl*>(player));
     if (playerObject->GetManagerKind() != ClientGameobjKind::SHIP)
     {
         return false;
     }
-    CShip* const ship = HUDShipOfObjRw(player);
+    CShip const* const ship = HUDShipOfObjRw(player);
     if (ship == nullptr)
     {
         return false;

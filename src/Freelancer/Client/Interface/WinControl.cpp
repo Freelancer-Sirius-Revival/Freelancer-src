@@ -529,7 +529,7 @@ bool CWinControl::IsMouseHeldElsewhere() const
 {
     if (m_Parent == nullptr || !Win3DAnyCaptured())
         return false;
-    CWinControl* const parentControl = m_Parent->AsWinControl();
+    CWinControl const* const parentControl = m_Parent->AsWinControl();
     return parentControl != nullptr && !parentControl->IsCaptured();
 }
 

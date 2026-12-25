@@ -107,8 +107,8 @@ COMMON_API void __cdecl Add(int playbackID)
     std::vector<void*> channels;
     DALib::g_Anim->EnumObjects(&CollectChannel, (unsigned long)playbackID, &channels);
 
-    CObject* lastInstance = nullptr;
-    for (void* channel : channels)
+    CObject const* lastInstance = nullptr;
+    for (void const* channel : channels)
     {
         ChannelBinding binding;
         DALib::g_Channel->GetBinding(&binding, (unsigned long)channel);
@@ -156,7 +156,7 @@ static std::pair<typename std::vector<T>::iterator, bool> InsertUnique(std::vect
 
 // All objects below the instance. An instance without an object does not end the walk.
 // Retail: 0x0627e3b0
-static void CollectInstanceChildren(CObject* obj, long instanceID, std::vector<CObject*>& objs)
+static void CollectInstanceChildren(CObject const* obj, long instanceID, std::vector<CObject*>& objs)
 {
     for (long child = NextChildInstance(instanceID); child != INVALID_INSTANCE_INDEX; child = NextChildInstance(instanceID, child))
     {
@@ -214,7 +214,7 @@ void __cdecl Update(float dt)
         }
     }
 
-    for (CObject* obj : objs)
+    for (CObject const* obj : objs)
     {
         int const mode = GetTransformMode(obj);
         if (mode == PhySys::ANIM_TECHNIQUE_GOLEM)

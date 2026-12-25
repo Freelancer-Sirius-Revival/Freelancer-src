@@ -71,7 +71,7 @@ void SystemManager::ClearFormationLeaderWatcherIfTarget(int targetID)
     for (int index = 0; index < 2; ++index)
     {
         BaseWatcher* const w = watchers[index];
-        IObjRW* const watched = WatchedObject(*w);
+        IObjRW const* const watched = WatchedObject(*w);
         if (watched == nullptr)
             continue;
         if ((int)watched->GetID() != targetID)
@@ -101,7 +101,7 @@ void SystemManager::NotifyPersonalityChanged()
 
     (void)Repair.RefreshFromPersonality();
 
-    SystemManager* const stateOwner = FormationLeaders.GetOwner();
+    SystemManager const* const stateOwner = FormationLeaders.GetOwner();
     if (stateOwner != nullptr)
         FormationLeaders.SetForceAttackFormation(stateOwner->PersonalityData.JobParams.ForceAttackFormation);
 }
@@ -118,7 +118,7 @@ void SystemManagerGunGroupManager::Init(SystemManager* owner)
 }
 
 // Retail: 0x062e6490
-bool SystemManager::Init(IObjRW* object, IBehaviorManager* manager)
+bool SystemManager::Init(IObjRW const* object, IBehaviorManager* manager)
 {
     Watcher.Set(object != nullptr ? static_cast<CWatchable const*>(object) : nullptr);
 
@@ -134,7 +134,7 @@ bool SystemManager::Init(IObjRW* object, IBehaviorManager* manager)
 
     if (IsWatcherLive(Watcher))
     {
-        IObjRW* const own = OwnerObject();
+        IObjRW const* const own = OwnerObject();
         SelfTarget.Init(own, own);
     }
 
@@ -175,7 +175,7 @@ void SystemManager::Update(float dt)
     // The values of the last update are no longer valid.
     if (IsWatcherLive(Watcher))
     {
-        IObjRW* const own = OwnerObject();
+        IObjRW const* const own = OwnerObject();
         SelfTarget.Init(own, own);
     }
 

@@ -175,7 +175,7 @@ int CLaunchBehavior::OnEvaluateReadiness(float elapsedTime)
 bool CLaunchBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     pub::AI::CDirectiveLaunchOp const* const op = static_cast<pub::AI::CDirectiveLaunchOp const*>(directiveOp);
-    IObjRW* const found = FindLaunchObject(m_SysMgr, op);
+    IObjRW const* const found = FindLaunchObject(m_SysMgr, op);
     CWatchable const* const foundWatchable = found;
 
     if (foundWatchable != m_TargetWatcher.Target())
@@ -332,12 +332,12 @@ unsigned CLaunchBehavior::FetchSystemID() const
     return system->GetID();
 }
 
-IObjRW* CLaunchBehavior::FindLaunchObject(SystemManager* sysMgr, pub::AI::CDirectiveLaunchOp const* op)
+IObjRW* CLaunchBehavior::FindLaunchObject(SystemManager const* sysMgr, pub::AI::CDirectiveLaunchOp const* op)
 {
     return sysMgr->TargetList.FindVerifiedObject(op->LaunchObjectID);
 }
 
-bool CLaunchBehavior::IsSelfPlayer()
+bool CLaunchBehavior::IsSelfPlayer() const
 {
     SystemManager const* const sys = m_SysMgr;
     return sys->SelfTarget.Iface->IsPlayer();
@@ -346,7 +346,7 @@ bool CLaunchBehavior::IsSelfPlayer()
 // A ship without the hardpoint hpmount launches with its centre.
 void CLaunchBehavior::ComputeLaunchApproachTransform()
 {
-    IObjRW* const launchTarget = WatchedObject(m_TargetWatcher);
+    IObjRW const* const launchTarget = WatchedObject(m_TargetWatcher);
 
     launchTarget->GetDockHardpoints(m_DockPortIndex, nullptr, &m_DockPoint, &m_MiddlePoint,
                                     &m_OuterPoint, nullptr);

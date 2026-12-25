@@ -708,7 +708,7 @@ float* CliAsteroid::GetPiecePos(int pieceIndex, float* outXYZ)
 // Retail: 0x005247f0
 float CliAsteroid::GetPieceRadius(int pieceIndex)
 {
-    AsteroidBand* const band = FindBand(pieceIndex);
+    AsteroidBand const* const band = FindBand(pieceIndex);
     if (band != nullptr)
         return band->GetPieceRadius(pieceIndex);
 
@@ -774,7 +774,7 @@ void CliAsteroid::DrawFarPiece(CSpaceCamera* cam, int pieceIndex)
 // Retail: 0x00522700
 void CliAsteroid::LightAround(CSpaceCamera* cam, float distance)
 {
-    ICamera* const camera = AsCamera(cam);
+    ICamera const* const camera = AsCamera(cam);
 
     // A field with contains_fog_zone takes the fog of the nebula the camera is in.
     float fogFactor = 1.0f;
@@ -813,7 +813,7 @@ void CliAsteroid::MergeCubeMesh(int lod, char const* fieldINIRel)
     {
         for (CmnAsteroid::AsteroidCubeArchEntry const& entry : m_CmnField->ArchList)
         {
-            Archetype::CAsteroidArchetype* const arch = entry.Arch;
+            Archetype::CAsteroidArchetype const* const arch = entry.Arch;
             IMeshRead* mesh = nullptr;
             IRenderableMesh* rMesh = nullptr;
 

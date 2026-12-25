@@ -260,7 +260,7 @@ namespace Archetype
     // Retail: 0x00407050
     void CCliObjArchetype::Redefine(ICliObj* donor)
     {
-        CCliObjArchetype* src = static_cast<CCliObjArchetype*>(donor);
+        CCliObjArchetype const* src = static_cast<CCliObjArchetype*>(donor);
 
         ResetLODChain(&m_LODHead, src->m_LODHead);
         m_DistanceRender = src->m_DistanceRender;
@@ -320,7 +320,7 @@ namespace Archetype
     // Retail: 0x00406970
     void CCliObjArchetype::Inherit(ICliObj* donor)
     {
-        CCliObjArchetype* src = static_cast<CCliObjArchetype*>(donor);
+        CCliObjArchetype const* src = static_cast<CCliObjArchetype*>(donor);
         *this = *src;
         // Leaves the list empty.
         ResetLODChain(&m_LODHead, src->m_LODHead);
@@ -394,7 +394,7 @@ namespace Archetype
         if (!m_MaterialsRealized)
         {
             m_MaterialsRealized = true;
-            for (CliMaterialEntry* const entry : m_ResolvedEntries)
+            for (CliMaterialEntry const* const entry : m_ResolvedEntries)
                 ForceRealizeMaterialEntry(entry);
         }
 
@@ -608,7 +608,7 @@ namespace Archetype
     {
         CCliObjArchetype::Redefine(donor);
 
-        CCliShipArchetype* src = AsCliShip(donor);
+        CCliShipArchetype const* src = AsCliShip(donor);
         BayDoorsOpenSnd.ID = src->BayDoorsOpenSnd.ID;
         BayDoorsCloseSnd.ID = src->BayDoorsCloseSnd.ID;
         CamAngularSlerp = src->CamAngularSlerp;
@@ -740,7 +740,7 @@ namespace Archetype
     {
         CCliObjArchetype::Redefine(donor);
 
-        CCliProjArchetype* src = static_cast<CCliProjArchetype*>(donor);
+        CCliProjArchetype const* src = static_cast<CCliProjArchetype*>(donor);
         m_ConstEffectDelay = src->m_ConstEffectDelay;
         m_ConstEffect.ID = src->m_ConstEffect.ID;
     }
@@ -783,7 +783,7 @@ namespace Archetype
     {
         CCliObjArchetype::Redefine(donor);
 
-        CCliEQAttachedFXArchetype* src = static_cast<CCliEQAttachedFXArchetype*>(donor);
+        CCliEQAttachedFXArchetype const* src = static_cast<CCliEQAttachedFXArchetype*>(donor);
         m_Particles.ID = src->m_Particles.ID;
         m_UseThrottle = src->m_UseThrottle;
     }
@@ -872,7 +872,7 @@ namespace Archetype
     {
         CCliObjArchetype::Redefine(donor);
 
-        CCliTractorArchetype* src = static_cast<CCliTractorArchetype*>(donor);
+        CCliTractorArchetype const* src = static_cast<CCliTractorArchetype*>(donor);
         m_Color[0] = src->m_Color[0];
         m_Color[1] = src->m_Color[1];
         m_Color[2] = src->m_Color[2];
@@ -916,7 +916,7 @@ namespace Archetype
     {
         CCliObjArchetype::Redefine(donor);
 
-        CCliEQThrusterArchetype* src = static_cast<CCliEQThrusterArchetype*>(donor);
+        CCliEQThrusterArchetype const* src = static_cast<CCliEQThrusterArchetype*>(donor);
         m_Particles.ID = src->m_Particles.ID;
         m_HPParticles.Value = src->m_HPParticles.Value;
     }
@@ -927,7 +927,7 @@ namespace Archetype
     {
         CCliObjArchetype::Redefine(donor);
 
-        CCliSolarArchetype* src = static_cast<CCliSolarArchetype*>(donor);
+        CCliSolarArchetype const* src = static_cast<CCliSolarArchetype*>(donor);
         m_OpenSound.ID = src->m_OpenSound.ID;
         m_CloseSound.ID = src->m_CloseSound.ID;
     }
@@ -1041,7 +1041,7 @@ namespace Archetype
     {
         CCliObjArchetype::Redefine(donor);
 
-        CCliEQLightArchetype* src = static_cast<CCliEQLightArchetype*>(donor);
+        CCliEQLightArchetype const* src = static_cast<CCliEQLightArchetype*>(donor);
         Color = src->Color;
         GlowColor = src->GlowColor;
         MinColor = src->MinColor;
@@ -1107,7 +1107,7 @@ namespace Archetype
     {
         CCliObjArchetype::Redefine(donor);
 
-        CCliInternalFXArchetype* src = static_cast<CCliInternalFXArchetype*>(donor);
+        CCliInternalFXArchetype const* src = static_cast<CCliInternalFXArchetype*>(donor);
         m_UseSound.ID = src->m_UseSound.ID;
         m_InsideSoundCone = src->m_InsideSoundCone;
         m_OutsideSoundCone = src->m_OutsideSoundCone;
@@ -1187,7 +1187,7 @@ namespace Archetype
     // Retail: 0x004084b0
     void CCliMunitionArchetype::Redefine(ICliObj* donor)
     {
-        CCliMunitionArchetype* src = static_cast<CCliMunitionArchetype*>(donor);
+        CCliMunitionArchetype const* src = static_cast<CCliMunitionArchetype*>(donor);
 
         ResetLODChain(&m_LODHead, src->m_LODHead);
         m_DistanceRender = src->m_DistanceRender;
@@ -1236,7 +1236,7 @@ namespace Archetype
     {
         CCliObjArchetype::Redefine(donor);
 
-        CCliRepairDroidArchetype* src = static_cast<CCliRepairDroidArchetype*>(donor);
+        CCliRepairDroidArchetype const* src = static_cast<CCliRepairDroidArchetype*>(donor);
         m_ActiveEffect.ID = src->m_ActiveEffect.ID;
     }
 
@@ -1290,7 +1290,7 @@ namespace Archetype
     {
         CCliObjArchetype::Redefine(donor);
 
-        CCliShieldGeneratorArchetype* src = static_cast<CCliShieldGeneratorArchetype*>(donor);
+        CCliShieldGeneratorArchetype const* src = static_cast<CCliShieldGeneratorArchetype*>(donor);
         m_CollapseParticle.ID = src->m_CollapseParticle.ID;
     }
 
@@ -1363,7 +1363,7 @@ namespace Archetype
     {
         CCliObjArchetype::Redefine(donor);
 
-        CCliLauncherArchetype* src = static_cast<CCliLauncherArchetype*>(donor);
+        CCliLauncherArchetype const* src = static_cast<CCliLauncherArchetype*>(donor);
         FlashRadius = src->FlashRadius;
         LightAnim = src->LightAnim;
         FlashParticle.ID = src->FlashParticle.ID;
@@ -1389,7 +1389,7 @@ namespace Archetype
         if (launcherArch->ProjectileArchetype.IsEmpty())
             return result;
 
-        CEquipmentArchetype* projectile = GetEquipment(launcherArch->ProjectileArchetype.ID);
+        CEquipmentArchetype const* projectile = GetEquipment(launcherArch->ProjectileArchetype.ID);
         if (projectile == nullptr)
             return result;
 
@@ -1465,7 +1465,7 @@ namespace Archetype
     namespace
     {
         // The second value is at least the first.
-        void ReadEngineRange(INIReader* reader, int* range)
+        void ReadEngineRange(INIReader const* reader, int* range)
         {
             range[0] = reader->GetValueInt(0);
             range[1] = reader->GetValueInt(1);
@@ -1603,7 +1603,7 @@ namespace Archetype
     {
         CCliObjArchetype::Redefine(donor);
 
-        CCliEngineArchetype* src = static_cast<CCliEngineArchetype*>(donor);
+        CCliEngineArchetype const* src = static_cast<CCliEngineArchetype*>(donor);
         m_RumblePitchRange[0] = src->m_RumblePitchRange[0];
         m_RumblePitchRange[1] = src->m_RumblePitchRange[1];
         m_RumbleAttenRange[0] = src->m_RumbleAttenRange[0];
@@ -1730,7 +1730,7 @@ namespace Archetype
 
         CCliObjArchetype::Redefine(donor);
 
-        CCliTradeLaneArchetype* src = static_cast<CCliTradeLaneArchetype*>(donor);
+        CCliTradeLaneArchetype const* src = static_cast<CCliTradeLaneArchetype*>(donor);
         if (src->SpinMax != SpinMax)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %f: 'spin_max' changed to %f.", __FILE__, __LINE__, SpinMax, src->SpinMax);
@@ -1986,7 +1986,7 @@ namespace Archetype
 
     IDString const* CliShipBayDoorSound(ICliObj* companion, bool open)
     {
-        CCliShipArchetype* const ship = static_cast<CCliShipArchetype*>(companion);
+        CCliShipArchetype const* const ship = static_cast<CCliShipArchetype*>(companion);
         return open ? &ship->BayDoorsOpenSnd : &ship->BayDoorsCloseSnd;
     }
 
@@ -2077,7 +2077,7 @@ namespace Archetype
     {
         for (EquipDesc const& item : *items)
         {
-            CEquipmentArchetype* const arch = GetEquipment(item.ArchID);
+            CEquipmentArchetype const* const arch = GetEquipment(item.ArchID);
             if (arch == nullptr)
                 continue;
             if (item.IsInternal())

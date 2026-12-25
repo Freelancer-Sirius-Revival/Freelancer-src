@@ -55,7 +55,7 @@ namespace AlchemyImpl
         Genresult DACOM_API ComposeNodeTransforms(float dt, IDAComponent* startNode) override;
         Genresult DACOM_API UpdateNodes(float dt, IDAComponent* startNode) override;
         Genresult DACOM_API DrawNodes(ICamera* camera, IDAComponent* startNode) override;
-        Genresult DACOM_API GetDrawCookie() override
+        Genresult DACOM_API GetDrawCookie() const override
         {
             return (Genresult)reinterpret_cast<unsigned long>(g_DrawCookie);
         }
@@ -65,9 +65,9 @@ namespace AlchemyImpl
         Genresult DACOM_API DetachNode(IDAComponent* node) override;
         Genresult DACOM_API SubmitNode(IDAComponent* node) override;
         Genresult DACOM_API SubmitChildNodes(IDAComponent* node) override;
-        Genresult DACOM_API GetRootNode(IDAComponent** out) override;
+        Genresult DACOM_API GetRootNode(IDAComponent** out) const override;
         // *out is written only when a node has the hash searchKey. A null startNode means the root.
-        Genresult DACOM_API FindNode(IDAComponent** out, void* searchKey, IDAComponent* startNode) override;
+        Genresult DACOM_API FindNode(IDAComponent** out, void const* searchKey, IDAComponent* startNode) override;
         Genresult DACOM_API SetUpdateCallback(void* fn) override;
         Genresult DACOM_API SetFilterCallback(void* fn) override;
 
@@ -79,12 +79,12 @@ namespace AlchemyImpl
             g_Defaults.UseMaterialBatcher = value;
             return GR_OK;
         }
-        bool DACOM_API GetUseMaterialBatcher() override
+        bool DACOM_API GetUseMaterialBatcher() const override
         {
             return g_Defaults.UseMaterialBatcher;
         }
-        Genresult DACOM_API EnqueueAppearance(void* listIndexRaw, IDAComponent* appearanceRaw) override;
-        void* DACOM_API GetVertexBufferHandle() override
+        Genresult DACOM_API EnqueueAppearance(void const* listIndexRaw, IDAComponent* appearanceRaw) override;
+        void* DACOM_API GetVertexBufferHandle() const override
         {
             return g_VBHandle;
         }
@@ -93,11 +93,11 @@ namespace AlchemyImpl
 
         Genresult DACOM_API Initialize(ComponentDesc* desc) override;
 
-        bool DACOM_API GetUseDynamicVB() override
+        bool DACOM_API GetUseDynamicVB() const override
         {
             return g_UseDynamicVB != 0;
         }
-        bool DACOM_API GetCopyToDynamicVB() override
+        bool DACOM_API GetCopyToDynamicVB() const override
         {
             return g_CopyToDynamicVB != 0;
         }

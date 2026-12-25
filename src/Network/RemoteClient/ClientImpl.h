@@ -76,9 +76,9 @@ public:
     virtual void Shutdown() override;
     virtual int Update() override;
     virtual void DisconnectClient(unsigned int clientID) override;
-    virtual unsigned int GetSendQSize(unsigned int clientID) override;
-    virtual unsigned int GetSendQBytes(unsigned int clientID) override;
-    virtual double GetLinkSaturation(unsigned int clientID) override;
+    virtual unsigned int GetSendQSize(unsigned int clientID) const override;
+    virtual unsigned int GetSendQBytes(unsigned int clientID) const override;
+    virtual double GetLinkSaturation(unsigned int clientID) const override;
     virtual bool GetConnection(unsigned int clientID, DecompConnectionInfo& info) override;
     virtual void SendServerSetShipArch(unsigned int clientID, unsigned int shipArchID) override;
     virtual void SendServerSetHullStatus(unsigned int clientID, float hullStatus) override;

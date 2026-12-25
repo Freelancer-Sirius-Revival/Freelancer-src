@@ -23,13 +23,13 @@ public:
     int Read(void* buffer, int bytes);                    // does not move m_Offset
     int Read(void* buffer, int offsetFromStart, int bytes);  // retail: read
     int ReadLine(char* line, int maxLen);                // retail: read_line
-    bool IsOpen();                                       // retail: is_open
+    bool IsOpen() const;                                       // retail: is_open
     int Eof();                                            // retail: eof
     int Tell() const;                                     // retail: tell
     // -1 only asks for the position. An offset outside the file does not move it. Returns the
     // position, or 0 on failure.
     int Seek(int newOffset);  // retail: seek
-    int GetLength();                                     // retail: get_length
+    int GetLength() const;                                     // retail: get_length
     void GetInfo();                                      // retail: get_info
     // retail: set_name
     void SetName(char const* newName);

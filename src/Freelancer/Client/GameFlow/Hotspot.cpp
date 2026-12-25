@@ -103,7 +103,7 @@ bool FindHotspotAt(int const* point, CHotspot** outHotspot)
 // Retail: 0x00556200
 bool ReportLeakedHotspots()
 {
-    for (CHotspot* const hotspot : s_Hotspots)
+    for (CHotspot const* const hotspot : s_Hotspots)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: hotspot = %p id = %d not freed\n", __FILE__, __LINE__, hotspot, hotspot->Cookie);
     }

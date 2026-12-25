@@ -151,7 +151,7 @@ private:
     void RebuildTable();
     void FillRow(unsigned row, ServerInfo const* server);
     // Null for an empty row.
-    CServerRowData const* GetRowData(unsigned row);
+    CServerRowData const* GetRowData(unsigned row) const;
     // Shows the details of the selected server and stores its id.
     void ShowSelectedRow();
     // newServer scrolls to the top.
@@ -165,7 +165,7 @@ private:
     bool ConnectToServer(ServerInfo const* server);
     // Null when none is selected. The pointer can point into the payload of the row, which FillRow
     // replaces.
-    ServerInfo const* GetSelectedServer();
+    ServerInfo const* GetSelectedServer() const;
     void ConnectToSelectedServer();
     void UpdateServerList();
     void SlideIn();

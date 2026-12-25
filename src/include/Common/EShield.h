@@ -43,7 +43,7 @@ class CEShieldIntruderChecker : public PhySys::CObjectCB
 public:
     virtual void Added(CObject* obj) override;
     virtual void Deleted(CObject* obj) override;
-    void Attach(CEShield* shield);
+    void Attach(CEShield const* shield);
 
     void* GetPhantom() const { return m_Phantom; }
     void SetPhantom(void* value) { m_Phantom = value; }
@@ -93,7 +93,7 @@ protected:
 
     virtual void Disconnect() override;
     void AddGen(CEShieldGenerator* gen);
-    void RemGen(CEShieldGenerator* gen);
+    void RemGen(CEShieldGenerator const* gen);
     // True if the rebuild time is over and the health is above the threshold.
     bool CanActivate() const;
     // Switches the collisions and sends SHIELD_ONLINE_STATE_CHANGED. Returns m_Online.

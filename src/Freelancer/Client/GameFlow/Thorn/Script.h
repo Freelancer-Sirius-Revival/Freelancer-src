@@ -118,11 +118,11 @@ struct GFScript
     void StartScriptSounds();
     // Milliseconds from now to the end of the event of a voice line that has already finished, or
     // 0. Update skips this time.
-    int GetSoundTailMs();
+    int GetSoundTailMs() const;
     // Reverses StartScriptSounds.
     void StopScriptSounds();
     // The caller keeps its handle.
-    void RemoveSoundEvent(ISoundSource* handle);
+    void RemoveSoundEvent(ISoundSource const* handle);
     // Restarts the stream of the event at offset, or starts a new one that the caller owns.
     ISoundSource* PlayStreamedSoundEvent(int eventID, int offset);
 

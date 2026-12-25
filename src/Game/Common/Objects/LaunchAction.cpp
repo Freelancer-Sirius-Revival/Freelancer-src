@@ -88,7 +88,7 @@ namespace
 
 // A docking ring always launches from its second port.
 // Retail: 0x062afda0
-CLaunchAction::CLaunchAction(IObjRW* ship, CEqObj* baseObj, int dockPortIndex)
+CLaunchAction::CLaunchAction(IObjRW const* ship, CEqObj const* baseObj, int dockPortIndex)
     : m_BaseObjID(baseObj->GetID())
     , m_DockPortIndex(dockPortIndex)
     , m_LaunchElapsed(0.0f)
@@ -151,7 +151,7 @@ void CLaunchAction::OnDirectiveComplete(int completedBehavior, int directiveResu
 
 // A physics controller moves the ship out of a ring, a launch directive out of a bay.
 // Retail: 0x062aff80
-void CLaunchAction::Start(CEqObj& baseObj)
+void CLaunchAction::Start(CEqObj const& baseObj)
 {
     IObjRW* ship = WatchedObject(m_ShipWatcher);
 
@@ -218,7 +218,7 @@ void CLaunchAction::Start(CEqObj& baseObj)
 
     PhySys::CController::Register(this, shipObject);
 
-    Archetype::CEqObjArchetype* arch = static_cast<Archetype::CEqObjArchetype*>(baseObj.GetArchetype());
+    Archetype::CEqObjArchetype const* arch = static_cast<Archetype::CEqObjArchetype*>(baseObj.GetArchetype());
     m_NoDockingCamera = !arch->DockingCamera;
 }
 
@@ -327,7 +327,7 @@ void CLaunchAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
         m_LaunchElapsed += dt;
     }
 
-    IObjRW* watched = WatchedObject(m_ShipWatcher);
+    IObjRW const* watched = WatchedObject(m_ShipWatcher);
     if (watched == nullptr)
     {
         return;
@@ -386,7 +386,7 @@ Vector LaunchPathStart(CEqObj const& launchObj, Vector const& shipPos, Matrix co
             shipPos.z + shipOrient.e[2][2] * distanceBehind};
 }
 
-CJumpInAction::CJumpInAction(IObjRW* jumpObj, Vector const& pos, Matrix const& orient, float duration)
+CJumpInAction::CJumpInAction(IObjRW const* jumpObj, Vector const& pos, Matrix const& orient, float duration)
     : m_JumpElapsed(0.0f)
     , m_JumpDuration(duration)
     , m_JumpApproachDistance(duration * s_ArrivalGlidePerSecond)
@@ -396,7 +396,7 @@ CJumpInAction::CJumpInAction(IObjRW* jumpObj, Vector const& pos, Matrix const& o
 {
     m_ShipWatcher.Set(jumpObj);
 
-    IObjRW* const watched = WatchedObject(m_ShipWatcher);
+    IObjRW const* const watched = WatchedObject(m_ShipWatcher);
     CObject* target = const_cast<CObject*>(watched->Cobject());
 
     CShip* targetShip = ObjectCast<CShip>(target, CObject::CLASS_SHIP);
@@ -410,7 +410,7 @@ CJumpInAction::CJumpInAction(IObjRW* jumpObj, Vector const& pos, Matrix const& o
 // Retail: 0x062b2f30
 CJumpInAction::~CJumpInAction()
 {
-    IObjRW* const watched = WatchedObject(m_ShipWatcher);
+    IObjRW const* const watched = WatchedObject(m_ShipWatcher);
     if (watched != nullptr)
     {
         CObject* target = const_cast<CObject*>(watched->Cobject());
@@ -478,7 +478,7 @@ void CJumpInAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
     targetShip->BeamObject(m_JumpPos, m_JumpOrient, false);
     targetShip->SetThrottle(0.0f);
 
-    IObjDB* objDB = targetShip->GetObjectDatabase();
+    IObjDB const* objDB = targetShip->GetObjectDatabase();
     if (objDB == nullptr)
         return;
     Universe::ISystem const* system = objDB->GetZoneDB();

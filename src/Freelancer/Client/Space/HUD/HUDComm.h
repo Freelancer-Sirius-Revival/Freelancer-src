@@ -272,7 +272,7 @@ public:
     CommChannel& GetOtherChannel() { return m_OtherChannel; }
 
 private:
-    static bool SetDistanceAttenuation(CommMessage* msg, CObject* sender, IObjRW* listener);
+    static bool SetDistanceAttenuation(CommMessage* msg, CObject const* sender, IObjRW const* listener);
 
     CommChannel m_PlayerChannel;
     CommChannel m_OtherChannel;

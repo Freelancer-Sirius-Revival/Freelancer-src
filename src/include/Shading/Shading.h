@@ -124,7 +124,7 @@ struct ShadingPropertyValue
         case MATERIAL_PARAM_WRAP_MODE:
         case MATERIAL_PARAM_ADDRESS_MODE:
         case MATERIAL_PARAM_UNKNOWN_10:
-            if (unsigned long* integer = target.Integer())
+            if (unsigned long const* integer = target.Integer())
                 Integer = *integer;
             break;
         case MATERIAL_PARAM_STRING:
@@ -286,7 +286,7 @@ struct ITextureLibrary2 : IDAComponent
     virtual Genresult DACOM_API GetSubCount(int id, int* out) = 0;
     virtual Genresult DACOM_API EnumTexture(int id, int index, void** outRecord) = 0;
     virtual Genresult DACOM_API AddSubTexture(int groupID, void* record) = 0;
-    virtual Genresult DACOM_API RemoveSubTexture(int groupID, void* record) = 0;
+    virtual Genresult DACOM_API RemoveSubTexture(int groupID, void const* record) = 0;
     virtual Genresult DACOM_API PickGPUFormat(const unsigned long* src, unsigned long* outID) = 0;
     // Makes an empty group.
     virtual Genresult DACOM_API AllocateNewTextureID(int* outID) = 0;
@@ -333,7 +333,7 @@ public:
 class IImaInstance : public IDAComponent
 {
 public:
-    virtual MaKeyBlock* DACOM_API GetKeyBlock() = 0;
+    virtual MaKeyBlock* DACOM_API GetKeyBlock() const = 0;
     virtual void DACOM_API ResetTime() = 0;
     // dt is in seconds.
     virtual void DACOM_API Tick(float dt) = 0;
@@ -384,7 +384,7 @@ struct IMaterialLibrary : IDAComponent
     // group.
     virtual Genresult DACOM_API DeleteGroup(int groupID) = 0;
     // The group 0 means all materials.
-    virtual Genresult DACOM_API ApplyVerifyGroup(int groupID, void* context, float extra) = 0;
+    virtual Genresult DACOM_API ApplyVerifyGroup(int groupID, void const* context, float extra) = 0;
     // The group 0 means all materials.
     virtual Genresult DACOM_API ResolveTexturesGroup(int groupID, float delta) = 0;
     virtual Genresult DACOM_API SetGroupName(int groupID, const char* name) = 0;
@@ -457,7 +457,7 @@ struct IMaterialBatcher2 : IDAComponent
     // The bin for the next Submit.
     virtual Genresult DACOM_API SelectBin(unsigned long index) = 0;
     // value is a BatchSortOrder.
-    virtual Genresult DACOM_API SetBinSortKind(unsigned long index, void* value) = 0;
+    virtual Genresult DACOM_API SetBinSortKind(unsigned long index, void const* value) = 0;
     // The bins are drawn in the order of their keys. With a negative key each Submit draws at once.
     virtual Genresult DACOM_API SetBinOrder(unsigned long index, long key) = 0;
     virtual Genresult DACOM_API FlushBin(unsigned long index, bool clear) = 0;
@@ -474,13 +474,13 @@ struct IMaterialBatcher2 : IDAComponent
     // Holds a reference.
     virtual Genresult DACOM_API SetEvents(IMaterialBatcherEvents* events) = 0;
     // The caller releases the object.
-    virtual Genresult DACOM_API GetEvents(IMaterialBatcherEvents** out) = 0;
+    virtual Genresult DACOM_API GetEvents(IMaterialBatcherEvents** out) const = 0;
     // Not reference counted.
     virtual Genresult DACOM_API SetRecordTag(void* value) = 0;
-    virtual Genresult DACOM_API GetRecordTag(void** out) = 0;
+    virtual Genresult DACOM_API GetRecordTag(void** out) const = 0;
     // Not reference counted.
     virtual Genresult DACOM_API SetRecordTagContext(void* value) = 0;
-    virtual Genresult DACOM_API GetRecordTagContext(void** out) = 0;
+    virtual Genresult DACOM_API GetRecordTagContext(void** out) const = 0;
 };
 
 struct IMatAnimLibrary : IDAComponent

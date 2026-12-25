@@ -100,7 +100,7 @@ struct EffectLODSizes
 
     // False when the effect is too small on the screen to be drawn. outBlend: 0 at MinLODScreenSize
     // to 1 at MaxLODScreenSize.
-    bool RowBlend(ICamera* cam, float distance, float radius, float* outBlend) const;
+    bool RowBlend(ICamera const* cam, float distance, float radius, float* outBlend) const;
 };
 
 extern EffectTypeInfo g_EffectTypeTable[EFFECT_TYPE_COUNT];
@@ -126,4 +126,4 @@ bool LoadEffectTypeSection(class INIReader* reader);
 bool LoadEffectLODSection(class INIReader* reader);
 
 // EffectLODSizes::RowBlend for the type. Always true with 1 for a type without lod_type.
-bool EffectTypeLODBlend(int typeIndex, ICamera* cam, float distance, float* outBlend);
+bool EffectTypeLODBlend(int typeIndex, ICamera const* cam, float distance, float* outBlend);

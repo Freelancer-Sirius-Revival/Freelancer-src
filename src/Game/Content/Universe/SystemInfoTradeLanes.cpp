@@ -359,7 +359,7 @@ namespace
 
 // The time until the next attack also runs when the attack does not take place.
 // Retail: 0x06f782e0
-void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int direction,
+void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip const* playerShip, int direction,
                                        int entryIndex, TradeLane* lane)
 {
     unsigned int shipID = playerShip->SpaceObjID;
@@ -583,7 +583,7 @@ int CSystemInfo::BuildTradeLanes(std::map<unsigned int, TradeLaneRingInfo>* ring
 }
 
 // Retail: 0x06f77b40
-int CSystemInfo::GetTradeLaneRingOrder(unsigned int firstRing, unsigned int secondRing)
+int CSystemInfo::GetTradeLaneRingOrder(unsigned int firstRing, unsigned int secondRing) const
 {
     if (firstRing == 0 || secondRing == 0)
         return 0;
@@ -597,7 +597,7 @@ int CSystemInfo::GetTradeLaneRingOrder(unsigned int firstRing, unsigned int seco
 bool CSystemInfo::GetLaneShipDistance(int direction, unsigned int ringID,
                                       Vector const& position, float* outDistance)
 {
-    TradeLane* theLane = m_TradeLaneByRing.find(ringID)->second;
+    TradeLane const* theLane = m_TradeLaneByRing.find(ringID)->second;
     std::vector<unsigned int> const& ships =
         direction == TRADE_LANE_FORWARD ? theLane->ForwardShips : theLane->BackwardShips;
     if (ships.empty())
@@ -647,10 +647,10 @@ bool CSystemInfo::GetLaneShipDistance(int direction, unsigned int ringID,
 }
 
 // Retail: 0x06f78070
-double CSystemInfo::GetTimeSinceLaneLeave(int direction, unsigned int ringID)
+double CSystemInfo::GetTimeSinceLaneLeave(int direction, unsigned int ringID) const
 {
     // The ring must be known.
-    TradeLane* theLane = m_TradeLaneByRing.find(ringID)->second;
+    TradeLane const* theLane = m_TradeLaneByRing.find(ringID)->second;
     float const leaveTime =
         direction == TRADE_LANE_FORWARD ? theLane->LastForwardLeaveTime
                                          : theLane->LastBackwardLeaveTime;

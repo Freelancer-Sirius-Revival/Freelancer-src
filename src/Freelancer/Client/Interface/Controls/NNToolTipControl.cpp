@@ -139,7 +139,7 @@ bool CNNToolTipControl::Create(CWin3D* newParent, void* /*Data*/)
 // Retail: 0x004bda70
 void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
 {
-    CSpaceCamera* const cam = Win3DGetCamera();
+    CSpaceCamera const* const cam = Win3DGetCamera();
 
     // Upper left corner of the screen.
     Vector topLeftLocal;
@@ -319,7 +319,7 @@ void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
 
     NNRolloverFeedHoverGlobal(info);
 
-    PerfOption* opt = FindPerfOption("enable_tooltips");
+    PerfOption const* opt = FindPerfOption("enable_tooltips");
     if (opt->Applied < 0.999)
         return;
 

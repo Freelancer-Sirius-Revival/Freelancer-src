@@ -104,11 +104,11 @@ void CSrvTractor::Notify(Event code, void* param)
     // param is the TractorArm
     if (code == TRACTOR_ARM_ACQUIRE_TIME_UP)
     {
-        CLoot* const target = static_cast<TractorArm*>(param)->GetTarget();
+        CLoot const* const target = static_cast<TractorArm*>(param)->GetTarget();
         if (target != nullptr)
         {
-            CObject* const raw = (GetOwner() != nullptr) ? GetOwner()->GetCObject() : nullptr;
-            CShip* const shipCobj = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
+            CObject const* const raw = (GetOwner() != nullptr) ? GetOwner()->GetCObject() : nullptr;
+            CShip const* const shipCobj = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
 
             int const space = shipCobj->GetSpaceForCargoType(target->ContentsArch());
             if (space != 0)
@@ -207,7 +207,7 @@ unsigned short CSrvRepairDroid::PickTarget() const
     float lowest = 1.0f;
     unsigned short best = SUBOBJ_ID_NONE;
 
-    CEqObj* const ce = m_Equip->GetOwner();
+    CEqObj const* const ce = m_Equip->GetOwner();
     EquipTraverser walk;
     EquipManager const& equipment = ce->GetEquipManager();
     while (CEquip const* item = equipment.Traverse(walk))
@@ -246,7 +246,7 @@ CSrvLauncher::CSrvLauncher(CEquip* equip, CSrvEqObj* owner)
 
 Vector CSrvLauncher::GetForwardAim() const
 {
-    CELauncher* const launcher = static_cast<CELauncher*>(m_Equip);
+    CELauncher const* const launcher = static_cast<CELauncher*>(m_Equip);
     Vector const position = launcher->GetAvgBarrelPosWS();
     Vector direction = launcher->GetAvgBarrelDirWS();
 

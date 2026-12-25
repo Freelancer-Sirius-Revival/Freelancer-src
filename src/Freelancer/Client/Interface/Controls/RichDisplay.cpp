@@ -213,7 +213,7 @@ void CBaseRichTextWin::FeedToolTipIfHovered()
 {
     if (!m_ToolTipEnabled)
         return;
-    ToolTipHoverInfo* const info = GetToolTipHoverInfo();
+    ToolTipHoverInfo const* const info = GetToolTipHoverInfo();
     if (info == nullptr)
         return;
     Vector ray;
@@ -595,7 +595,7 @@ void CBaseRichTextWin::ShowScrollBarV(bool show)
 }
 
 // Retail: 0x00579c30
-float CBaseRichTextWin::GetScrollBarGap()
+float CBaseRichTextWin::GetScrollBarGap() const
 {
     return m_ScrollBarGap;
 }
@@ -945,7 +945,7 @@ void CRichTextWin::AppendJustify(TextJustify justify)
     AppendNode(node);
 }
 
-void CRichTextWin::AppendImage(CTextRenderContext::CTextImage* image)
+void CRichTextWin::AppendImage(CTextRenderContext::CTextImage const* image)
 {
     CImageNode const node(image);
     AppendNode(node);

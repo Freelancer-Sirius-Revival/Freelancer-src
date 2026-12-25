@@ -391,7 +391,7 @@ void CSystemInfo::OnPlayerChanged()
 // Retail: 0x06f72a80
 void CSystemInfo::DestroyObjectsIfUnoccupied()
 {
-    for (CContentPlayerState* player : m_Players)
+    for (CContentPlayerState const* player : m_Players)
     {
         if (player->GetShipObject() != nullptr)
             return;
@@ -473,7 +473,7 @@ void CSystemInfo::RemoveSpaceObj(unsigned int spaceObjID, bool deleteFlag)
 // Retail: 0x06f73930
 CContentShipBase* CSystemInfo::FindShip(unsigned int spaceObjID)
 {
-    for (CContentPlayerState* player : m_Players)
+    for (CContentPlayerState const* player : m_Players)
     {
         CContentPlayerShip* ship = player->GetShipObject();
         if (ship != nullptr && ship->SpaceObjID == spaceObjID)
@@ -531,7 +531,7 @@ void CSystemInfo::SendPendingComms(unsigned int key)
         ship->SendPendingComm(key);
     for (CSolarNpc& npc : m_SolarNpcs)
         npc.SendPendingComm(key);
-    for (CContentPlayerState* player : m_Players)
+    for (CContentPlayerState const* player : m_Players)
     {
         CContentPlayerShip* ship = player->GetShipObject();
         if (ship != nullptr)
@@ -556,9 +556,9 @@ bool CSystemInfo::IsPlayerShipNear(Vector const& point, float radius, float* out
 {
     float const radiusSq = (float)((double)radius * radius);
     *outDistanceSq = -1.0f;
-    for (CContentPlayerState* player : m_Players)
+    for (CContentPlayerState const* player : m_Players)
     {
-        CContentPlayerShip* ship = player->GetShipObject();
+        CContentPlayerShip const* ship = player->GetShipObject();
         if (ship == nullptr)
             continue;
         Vector position;
@@ -583,7 +583,7 @@ void CSystemInfo::FindPlayersNear(Vector const& point, float radius,
     float const radiusSq = (float)((double)radius * radius);
     for (CContentPlayerState* player : m_Players)
     {
-        CContentPlayerShip* ship = player->GetShipObject();
+        CContentPlayerShip const* ship = player->GetShipObject();
         if (ship == nullptr)
             continue;
         Vector position;
@@ -594,11 +594,11 @@ void CSystemInfo::FindPlayersNear(Vector const& point, float radius,
 }
 
 // Retail: 0x06f730c0
-bool CSystemInfo::IsSeenByPlayerShip(Vector const& point, float maxDistance, float coneAngle)
+bool CSystemInfo::IsSeenByPlayerShip(Vector const& point, float maxDistance, float coneAngle) const
 {
-    for (CContentPlayerState* player : m_Players)
+    for (CContentPlayerState const* player : m_Players)
     {
-        CContentPlayerShip* ship = player->GetShipObject();
+        CContentPlayerShip const* ship = player->GetShipObject();
         if (ship == nullptr)
             continue;
         SpaceObjPlacement placement;
@@ -611,12 +611,12 @@ bool CSystemInfo::IsSeenByPlayerShip(Vector const& point, float maxDistance, flo
 
 // Only the last ring of the player's trip counts.
 // Retail: 0x06f73130
-bool CSystemInfo::IsNearPlayerTradeLaneEndRing(Vector const& point, float radius)
+bool CSystemInfo::IsNearPlayerTradeLaneEndRing(Vector const& point, float radius) const
 {
     float const radiusSq = (float)((double)radius * radius);
-    for (CContentPlayerState* player : m_Players)
+    for (CContentPlayerState const* player : m_Players)
     {
-        CContentPlayerShip* ship = player->GetShipObject();
+        CContentPlayerShip const* ship = player->GetShipObject();
         if (ship == nullptr || !ship->IsInTradeLane())
             continue;
         unsigned int entryRing;
@@ -632,12 +632,12 @@ bool CSystemInfo::IsNearPlayerTradeLaneEndRing(Vector const& point, float radius
 }
 
 // Retail: 0x06f73210
-bool CSystemInfo::IsNearPlayerTradeLaneSegment(Vector const& point, float radius)
+bool CSystemInfo::IsNearPlayerTradeLaneSegment(Vector const& point, float radius) const
 {
     float const radiusSq = (float)((double)radius * radius);
-    for (CContentPlayerState* player : m_Players)
+    for (CContentPlayerState const* player : m_Players)
     {
-        CContentPlayerShip* ship = player->GetShipObject();
+        CContentPlayerShip const* ship = player->GetShipObject();
         if (ship == nullptr || !ship->IsInTradeLane())
             continue;
         unsigned int entryRing;
@@ -674,7 +674,7 @@ int CSystemInfo::CreateNpcShip(ContentNpcShipParams const* params, unsigned int 
         *outShip = ship;
     m_SpaceObjs.push_back(ship);
     unsigned int const controller = 0;
-    CContentNpcShip* msgShip = ship;
+    CContentNpcShip const* msgShip = ship;
     pub::Controller::_SendMessage(controller, pub::Controller::Message::NPC_SHIP_CREATED, &msgShip);
     return 0;
 }
@@ -758,7 +758,7 @@ namespace
 // Seconds of lifetime used per second; negative to give the ship its whole lifetime back. In
 // single player a distant ship also stays while the player can see it.
 // Retail: 0x06f73bf0
-double CSystemInfo::GetNpcShipLifeRate(CContentNpcShip* ship)
+double CSystemInfo::GetNpcShipLifeRate(CContentNpcShip const* ship)
 {
     if (ship->IsInTradeLane())
         return NPC_REFILL_LIFETIME;
@@ -835,9 +835,9 @@ namespace
     bool IsTargetedByPlayerShip(std::vector<CContentPlayerState*> const& players,
                                 unsigned int shipID)
     {
-        for (CContentPlayerState* player : players)
+        for (CContentPlayerState const* player : players)
         {
-            CContentPlayerShip* playerShip = player->GetShipObject();
+            CContentPlayerShip const* playerShip = player->GetShipObject();
             if (playerShip == nullptr)
                 continue;
             unsigned int const playerShipID = playerShip->SpaceObjID;
@@ -854,7 +854,7 @@ namespace
     bool IsFormationKept(std::vector<CContentPlayerState*> const& players,
                          std::vector<CContentShipBase*> const& members)
     {
-        for (CContentShipBase* member : members)
+        for (CContentShipBase const* member : members)
         {
             if (FindContentPlayerStateByShip(member->SpaceObjID) != nullptr)
                 return true;
@@ -983,7 +983,7 @@ int CSystemInfo::BuildPatrolPaths(std::vector<ZonePathLabel>* labels)
     while (!labels->empty())
     {
         ZonePathLabel* const begin = labels->data();
-        ZonePathLabel* const end = begin + labels->size();
+        ZonePathLabel const* const end = begin + labels->size();
         ZonePathLabel* first = begin;
         ZonePathLabel* last = begin;
         while (last != end && last->Label.ID == first->Label.ID)
@@ -1030,7 +1030,7 @@ void CSystemInfo::RegisterPathObjects()
         std::vector<PatrolPath*> nearPaths;
         for (unsigned int zoneIndex = 0; zoneIndex < zoneCount; ++zoneIndex)
         {
-            SystemZone* zone = FindZone(zoneIDs[zoneIndex]);
+            SystemZone const* zone = FindZone(zoneIDs[zoneIndex]);
             if (zone != nullptr && zone->Path != nullptr)
                 AppendUnique(&nearPaths, zone->GetPath());
         }
@@ -1151,7 +1151,7 @@ int CSystemInfo::SendComm(unsigned int senderID, unsigned int targetID, unsigned
 
 // Retail: 0x06f60dd0
 int __cdecl SendSpaceComm(unsigned int senderID, unsigned int targetID,
-                          unsigned int* textIDs, int textCount, unsigned int voiceID,
+                          unsigned int const* textIDs, int textCount, unsigned int voiceID,
                           unsigned int captionIDs, Costume const* commCostume, unsigned int permutationIDs,
                           float duration, bool interrupt)
 {
@@ -1217,14 +1217,14 @@ void __cdecl LoadDynSysInfo(INIReader* reader)
 }
 
 // Retail: 0x06f73ac0
-unsigned int CSystemInfo::FindObjectIDByName(FixedString<0x30> const& name, unsigned int controllerID)
+unsigned int CSystemInfo::FindObjectIDByName(FixedString<0x30> const& name, unsigned int controllerID) const
 {
     if (name.Length == 0)
         return 0;
 
     if (strcmp(name.Data, "Player") == 0)
     {
-        CContentPlayerState* state = FindContentPlayerStateByLiveMission(controllerID);
+        CContentPlayerState const* state = FindContentPlayerStateByLiveMission(controllerID);
         if (state == nullptr)
         {
             if (!pub::SinglePlayer())
@@ -1233,7 +1233,7 @@ unsigned int CSystemInfo::FindObjectIDByName(FixedString<0x30> const& name, unsi
             if (state == nullptr)
                 return 0;
         }
-        CContentPlayerShip* ship = state->GetShipObject();
+        CContentPlayerShip const* ship = state->GetShipObject();
         if (ship == nullptr)
             return 0;
         return ship->SpaceObjID;

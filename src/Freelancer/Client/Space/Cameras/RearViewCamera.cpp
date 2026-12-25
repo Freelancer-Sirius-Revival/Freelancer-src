@@ -33,7 +33,7 @@ void CRearViewCamera::Update(float deltaSeconds)
 {
     if (GameCameraWatchedShip(this) != nullptr)
     {
-        IObjRW* const object = GameCameraGetTarget(this);
+        IObjRW const* const object = GameCameraGetTarget(this);
 
         Matrix orientation = MultiplyMatrices(object->GetTransform().rotation, RotationY(PI_FLOAT));
 
@@ -83,7 +83,7 @@ bool CRearViewCamera::Load(const char* cockpitINIPath)
     return ok;
 }
 
-char const* CRearViewCamera::GetName()
+char const* CRearViewCamera::GetName() const
 {
     return RearViewCameraGetName();
 }

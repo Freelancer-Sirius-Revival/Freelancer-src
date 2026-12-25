@@ -268,7 +268,7 @@ bool LoadEffectLODSection(INIReader* reader)
 
 // An effect can be drawn with a blend of 0.
 // Retail: 0x0042da00
-bool EffectLODSizes::RowBlend(ICamera* cam, float distance, float radius, float* outBlend) const
+bool EffectLODSizes::RowBlend(ICamera const* cam, float distance, float radius, float* outBlend) const
 {
     if (distance < LOD_MIN_DISTANCE)
     {
@@ -292,7 +292,7 @@ bool EffectLODSizes::RowBlend(ICamera* cam, float distance, float radius, float*
 }
 
 // Retail: 0x0042dcd0
-bool EffectTypeLODBlend(int typeIndex, ICamera* cam, float distance, float* outBlend)
+bool EffectTypeLODBlend(int typeIndex, ICamera const* cam, float distance, float* outBlend)
 {
     EffectTypeInfo const* const info = EffectTypeInfoByIndex(typeIndex);
     if (info->LODType > EFT_LOD_NONE && info->LODType < EFFECT_LOD_TYPE_COUNT)

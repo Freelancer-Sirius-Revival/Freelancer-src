@@ -25,9 +25,9 @@ public:
     virtual void RemoveItemColor(DWORD_PTR data);
     virtual COLORREF GetItemColor(DWORD_PTR data);
     virtual void SetItemItalic(DWORD_PTR data, bool italic);
-    virtual bool IsItemItalic(DWORD_PTR data);
+    virtual bool IsItemItalic(DWORD_PTR data) const;
     virtual void SetItemBold(DWORD_PTR data, bool bold);
-    virtual bool IsItemBold(DWORD_PTR data);
+    virtual bool IsItemBold(DWORD_PTR data) const;
 
     virtual void DrawItem(LPDRAWITEMSTRUCT drawInfo);
     virtual void DeleteItem(LPDELETEITEMSTRUCT deleteInfo);

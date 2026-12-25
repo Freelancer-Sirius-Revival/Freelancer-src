@@ -110,7 +110,7 @@ CELauncher::CELauncher(unsigned typeBits, CEqObj* ownerObj, unsigned short equip
     for (; barrel < LAUNCHER_BARREL_COUNT; ++barrel)
         m_Barrels[barrel].EngineIndex = INVALID_INSTANCE_INDEX;
 
-    Archetype::CLauncherArchetype* launcherArch = static_cast<Archetype::CLauncherArchetype*>(m_Arch);
+    Archetype::CLauncherArchetype const* launcherArch = static_cast<Archetype::CLauncherArchetype*>(m_Arch);
     m_Projectile = Archetype::GetEquipment(launcherArch->ProjectileArchetype.ID);
     if (m_Projectile == nullptr)
     {
@@ -300,7 +300,7 @@ FireResult CELauncher::CanFire(Vector const& target) const
         return FIRE_CLOAK_ACTIVE;
     if (!s_FireInTradeLane && m_Owner != nullptr && IsObjectClass(m_Owner, CObject::CLASS_SHIP))
     {
-        CShip* ship = static_cast<CShip*>(m_Owner);
+        CShip const* ship = static_cast<CShip*>(m_Owner);
         if (ship->IsUsingTradelane())
             return FIRE_TRADELANE;
     }
@@ -329,7 +329,7 @@ void CELauncher::DrawPower(int barrelCount)
 // Retail: 0x0629a0a0
 void CELauncher::DrawAmmoFromCargo(int barrelCount)
 {
-    Archetype::CProjectileArchetype* proj = static_cast<Archetype::CProjectileArchetype*>(m_Projectile);
+    Archetype::CProjectileArchetype const* proj = static_cast<Archetype::CProjectileArchetype*>(m_Projectile);
     if (!proj->RequiresAmmo)
         return;
 

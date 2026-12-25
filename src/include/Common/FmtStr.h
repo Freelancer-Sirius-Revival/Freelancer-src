@@ -30,7 +30,7 @@ struct FmtStr
         unsigned short TypeTag; // a ValTag
         unsigned char Flags;
 
-        Val(unsigned short type, void* data, unsigned char flags);
+        Val(unsigned short type, void const* data, unsigned char flags);
         // From the packed form. outConsumed is the number of bytes read.
         Val(void const* src, int& outConsumed);
         explicit Val(void const* src);
@@ -141,7 +141,7 @@ public:
     COMMON_API void Append(Val* node);  // retail: append
     COMMON_API void AppendFmtStr(const FmtStr& other);  // retail: append_fmt_str
     COMMON_API void AppendNavMarker(const NavMarker& marker);  // retail: append_nav_marker
-    COMMON_API int AppendVoid(void* data);  // retail: append_void
+    COMMON_API int AppendVoid(void const* data);  // retail: append_void
 
     COMMON_API void AppendBase(const unsigned int& id);  // retail: append_base
     COMMON_API void AppendGood(const unsigned int& id);  // retail: append_good
@@ -156,7 +156,7 @@ public:
     COMMON_API void AppendZoneID(const unsigned int& id);  // retail: append_zone_id
 
     COMMON_API int Flatten(void* dest, unsigned int maxSize) const;  // retail: flatten
-    COMMON_API int Unflatten(void* src, unsigned int size);  // retail: unflatten
+    COMMON_API int Unflatten(void const* src, unsigned int size);  // retail: unflatten
 
     // The size of the text in the mission log block of a character file (CharacterFile.cpp).
     int MissionLogEntrySize() const;

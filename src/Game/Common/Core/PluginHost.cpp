@@ -444,7 +444,7 @@ namespace PluginHost
         while (!state->Plugins.empty())
         {
             // No hook of the plugin runs during or after its Detach.
-            LoadedPlugin& loaded = state->Plugins.back();
+            LoadedPlugin const& loaded = state->Plugins.back();
             std::vector<Hook>& hooks = state->Hooks;
             for (std::vector<Hook>::iterator it = hooks.begin(); it != hooks.end();)
                 it = it->Plugin == &loaded ? hooks.erase(it) : it + 1;

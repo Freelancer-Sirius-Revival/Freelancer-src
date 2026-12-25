@@ -42,7 +42,7 @@ CAtmosphereMaterial::CAtmosphereMaterial() : m_FadeOff(1.0f), m_Alpha(0.75f), m_
 }
 
 // Retail: 0x06eb2cb0
-Genresult DACOM_API CAtmosphereMaterial::ApplyVerify(void* /*context*/, float /*extra*/)
+Genresult DACOM_API CAtmosphereMaterial::ApplyVerify(void const* /*context*/, float /*extra*/)
 {
     Setup();
     const bool savedReady = m_AtmosphereReady;
@@ -77,7 +77,7 @@ Genresult DACOM_API CAtmosphereMaterial::ResolveTextures(float /*delta*/)
 }
 
 // Retail: 0x06eb2b40
-Genresult DACOM_API CAtmosphereMaterial::Bind(MaterialSubmitContext* /*context*/)
+Genresult DACOM_API CAtmosphereMaterial::Bind(MaterialSubmitContext const* /*context*/)
 {
     if (!m_AtmosphereReady)
         return GR_OK;
@@ -122,7 +122,7 @@ Genresult DACOM_API CAtmosphereMaterial::Submit(MaterialSubmitContext* context, 
 {
     if (!m_AtmosphereReady)
         return GR_OK;
-    MaterialSubmitContext* submitContext = context;
+    MaterialSubmitContext const* submitContext = context;
     const RpVertexSrcDesc* source = submitContext->SourceVertices;
     IVertexBufferManager* manager = m_VBMgr;
     VertexMemoryLock lock;
@@ -218,7 +218,7 @@ Genresult __thiscall CAtmosphereMaterial::InitializeFromDescriptor(void* /*desc*
 }
 
 // Retail: 0x06eb25c0
-unsigned long __thiscall CAtmosphereMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
+unsigned long __thiscall CAtmosphereMaterial::GetParameterTable(const ShadingPropertyRecord** outBase) const
 {
     return ReturnParameterTable(ATMOSPHERE_PARAMETERS, outBase);
 }

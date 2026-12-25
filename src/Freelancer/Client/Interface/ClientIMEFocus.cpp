@@ -174,7 +174,7 @@ void CClientIMEFocus::DrawRect(int x1, int y1, int x2, int y2, DWORD color)
 }
 
 // Retail: 0x00563cf0
-void CClientIMEFocus::DrawTextW(const wchar_t* text, unsigned color, IMEToolbarVertex* layout,
+void CClientIMEFocus::DrawTextW(const wchar_t* text, unsigned color, IMEToolbarVertex const* layout,
                                unsigned count)
 {
     // The background as a triangle fan, then the text in its middle.

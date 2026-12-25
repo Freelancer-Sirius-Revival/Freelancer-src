@@ -61,8 +61,8 @@ public:
 
     bool CopyDockOp(pub::AI::CDirectiveDockOp* out) const;
     IObjRW* GetWatchedTarget() const;
-    IObjRW const* GetTarget() override { return GetWatchedTarget(); }
-    IObjRW* GetDockTarget() override { return GetWatchedTarget(); }
+    IObjRW const* GetTarget() const override { return GetWatchedTarget(); }
+    IObjRW* GetDockTarget() const override { return GetWatchedTarget(); }
     int GetDockPortIndex() const { return m_DockPortIndex; }
     void SetMiddlePointOffset(Vector const& offset);
 

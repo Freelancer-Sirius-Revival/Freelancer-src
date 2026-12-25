@@ -172,7 +172,7 @@ namespace AlchemyImpl
 
     // Retail: 0x06223310
     Genresult DACOM_API CFXGravityFieldPropertySet::GetPropAnimatedSingleRamp(
-        unsigned long hash, INestedSingleRamp** out)
+        unsigned long hash, INestedSingleRamp** out) const
     {
         if (hash != GRAVITY_FIELD_GRAVITY_HASH)
             return GR_ALE_CREATE_FAIL;
@@ -239,7 +239,7 @@ namespace AlchemyImpl
 
     // Retail: 0x06213fd0
     Genresult DACOM_API CFXAirFieldPropertySet::GetPropAnimatedSingleRamp(unsigned long hash,
-                                                                          INestedSingleRamp** out)
+                                                                          INestedSingleRamp** out) const
     {
         if (hash == AIR_FIELD_APPROACH_HASH)
             return HandOut(m_ApproachRamp, out);
@@ -262,7 +262,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXAirField::UpdateNode(float dt)
     {
         TickLifetime(dt);
-        CFXAirFieldPropertySet* const set = AirProps();
+        CFXAirFieldPropertySet const* const set = AirProps();
         const float approach = (float)set->GetApproachRamp()->Eval(m_AppearanceOuterTime, m_Age);
         m_Magnitude = (float)set->GetMagnitudeRamp()->Eval(m_AppearanceOuterTime, m_Age);
         m_Blend = std::min<float>(dt * approach * APPROACH_BLEND_RATE, 1.0f);
@@ -309,7 +309,7 @@ namespace AlchemyImpl
 
     // Retail: 0x06236250
     Genresult DACOM_API CFXRadialFieldPropertySet::GetPropSingleRampRamp(unsigned long hash,
-                                                                         INestedSingleRamp** out)
+                                                                         INestedSingleRamp** out) const
     {
         if (hash != RADIAL_FIELD_ATTENUATION_HASH)
             return GR_ALE_CREATE_FAIL;
@@ -318,7 +318,7 @@ namespace AlchemyImpl
 
     // Retail: 0x06236200
     Genresult DACOM_API CFXRadialFieldPropertySet::GetPropAnimatedSingleRamp(
-        unsigned long hash, INestedSingleRamp** out)
+        unsigned long hash, INestedSingleRamp** out) const
     {
         if (hash == RADIAL_FIELD_RADIUS_HASH)
             return HandOut(RadiusRamp, out);
@@ -343,7 +343,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXRadialField::UpdateNode(float dt)
     {
         TickLifetime(dt);
-        CFXRadialFieldPropertySet* const set = RadialProps();
+        CFXRadialFieldPropertySet const* const set = RadialProps();
         const float radius = (float)set->RadiusRamp->Eval(m_AppearanceOuterTime, m_Age);
         m_DistScale = 1.0f / std::max<float>(radius, RADIAL_MIN_RADIUS);
         const float approach = (float)set->ApproachRamp->Eval(m_AppearanceOuterTime, m_Age);
@@ -395,7 +395,7 @@ namespace AlchemyImpl
 
     // Retail: 0x0623d470
     Genresult DACOM_API CFXTurbulenceFieldPropertySet::GetPropAnimatedSingleRamp(
-        unsigned long hash, INestedSingleRamp** out)
+        unsigned long hash, INestedSingleRamp** out) const
     {
         if (hash == TURBULENCE_FIELD_APPROACH_HASH)
             return HandOut(m_ApproachRamp, out);
@@ -418,7 +418,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXTurbulenceField::UpdateNode(float dt)
     {
         TickLifetime(dt);
-        CFXTurbulenceFieldPropertySet* const set = TurbulenceProps();
+        CFXTurbulenceFieldPropertySet const* const set = TurbulenceProps();
         const float approach = (float)set->GetApproachRamp()->Eval(m_AppearanceOuterTime, m_Age);
         m_Magnitude = (float)set->GetMagnitudeRamp()->Eval(m_AppearanceOuterTime, m_Age);
         m_Blend = std::min<float>(dt * approach * APPROACH_BLEND_RATE, 1.0f);
@@ -476,7 +476,7 @@ namespace AlchemyImpl
 
     // Retail: 0x06219cb0
     Genresult DACOM_API CFXCollideFieldPropertySet::GetPropAnimatedSingleRamp(
-        unsigned long hash, INestedSingleRamp** out)
+        unsigned long hash, INestedSingleRamp** out) const
     {
         if (hash == COLLIDE_FIELD_REFLECTIVITY_HASH || hash == COLLIDE_FIELD_REFLECTIVITY_ALIAS_HASH)
             return HandOut(m_ReflectRamp, out);
@@ -576,7 +576,7 @@ namespace AlchemyImpl
 
     // Retail: 0x06212930
     Genresult DACOM_API CFXDustFieldPropertySet::GetPropAnimatedSingleRamp(unsigned long hash,
-                                                                           INestedSingleRamp** out)
+                                                                           INestedSingleRamp** out) const
     {
         if (hash != SPHERE_EMITTER_MAX_RADIUS_HASH)
             return GR_ALE_CREATE_FAIL;

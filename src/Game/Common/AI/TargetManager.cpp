@@ -102,7 +102,7 @@ void TargetManager::SetAttackState(int newState)
         return;
     }
 
-    SystemManager* const sys = m_Owner;
+    SystemManager const* const sys = m_Owner;
     m_AttackState = newState;
     pub::AI::CContentCallback* const listener = sys->Owner->GetContentCbPtr();
 
@@ -293,7 +293,7 @@ void TargetManager::UpdateCommitTimer(float dt)
 IObjRW* TargetManager::GetTarget() const
 {
     IObjRW* target = nullptr;
-    IObjRW* const obj = m_Owner->OwnerObject();
+    IObjRW const* const obj = m_Owner->OwnerObject();
     obj->GetTarget(target);
     return target;
 }
@@ -302,7 +302,7 @@ IObjRW* TargetManager::GetTarget() const
 unsigned short TargetManager::GetSubTarget() const
 {
     unsigned short subTarget = SUBOBJ_ID_NONE;
-    IObjRW* const obj = m_Owner->OwnerObject();
+    IObjRW const* const obj = m_Owner->OwnerObject();
     obj->GetSubtarget(subTarget);
     return subTarget;
 }
@@ -313,7 +313,7 @@ double TargetManager::GetHostilePowerRatio()
 {
     float hostile = 0.0f;
 
-    IObjRW* const self = m_Owner->OwnerObject();
+    IObjRW const* const self = m_Owner->OwnerObject();
     float own = (float)(self->GetToughness());
 
     std::vector<AITarget>& list = m_Owner->TargetList.Build();
@@ -429,7 +429,7 @@ namespace
             if (!candIface->IsPlayer())
                 continue;
 
-            CShip* ship = (CShip*)candIface->Cobject();
+            CShip const* ship = (CShip*)candIface->Cobject();
             if (ship == nullptr || !IsObjectClass(ship, CObject::CLASS_SHIP))
                 continue;
 
@@ -570,9 +570,9 @@ namespace
 void TargetManager::UpdateAttackTargetOverride()
 {
     SystemManager* const sys = m_Owner;
-    IBehaviorManager* behaviorMgr = sys->Owner;
+    IBehaviorManager const* behaviorMgr = sys->Owner;
     PathfindManager* const probe = behaviorMgr->GetPathfind();
-    IObjRW* const ownerAtEntry = sys->OwnerObject();
+    IObjRW const* const ownerAtEntry = sys->OwnerObject();
     pub::AI::Personality::JobStruct const& job = sys->PersonalityData.JobParams;
 
     // A follower does not test its own orders.
@@ -632,8 +632,8 @@ void TargetManager::UpdateAttackTargetOverride()
         m_Owner->OwnerObject()->GetTarget(stickyTarget);
 
         int weaponFlags = ALL_ATTACK_WEAPONS;
-        AITarget* const selected = SelectAttackCandidate(candidateSlots, matchCount,
-                                                          stickyTarget, &weaponFlags);
+        AITarget const* const selected = SelectAttackCandidate(candidateSlots, matchCount,
+                                                               stickyTarget, &weaponFlags);
         if (selected != nullptr)
         {
             EngageTarget(selected->Iface, weaponFlags, followLeader, leaderTarget);
@@ -888,7 +888,7 @@ void TargetManager::ShareTargetWithFollowers(IObjInspect* selectedIface)
 bool TargetManager::RetargetOwner(IObjRW* target, unsigned short subTarget)
 {
     IObjRW* current = nullptr;
-    IObjRW* const ship = m_Owner->OwnerObject();
+    IObjRW const* const ship = m_Owner->OwnerObject();
     ship->GetTarget(current);
 
     if (current == target)

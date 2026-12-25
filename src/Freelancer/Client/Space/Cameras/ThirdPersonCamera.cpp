@@ -112,12 +112,12 @@ namespace
         }
     }
 
-    IObjRW* WatchedObject(CThirdPersonCamera* cam)
+    IObjRW* WatchedObject(CThirdPersonCamera const* cam)
     {
         return GameCameraGetTarget(cam);
     }
 
-    CEqObj* WatchedShip(CThirdPersonCamera* cam)
+    CEqObj* WatchedShip(CThirdPersonCamera const* cam)
     {
         return GameCameraWatchedShip(cam);
     }
@@ -130,7 +130,7 @@ namespace
     // The movement of the ship during one frame in its own axes. False in a letterboxed cutscene
     // and at a low frame rate. A ship in a trade lane moves at the lane speed, which its velocity
     // does not show.
-    bool SwitchOffset(IObjRW* target, Vector& out)
+    bool SwitchOffset(IObjRW const* target, Vector& out)
     {
         if (IsLetterboxVisible())
             return false;
@@ -225,7 +225,7 @@ bool CThirdPersonCamera::Activate(int const* viewRect4)
 }
 
 // Retail: 0x00518af0
-void CThirdPersonCamera::Attach(IObjRW* object)
+void CThirdPersonCamera::Attach(IObjRW const* object)
 {
     CHUDCamera::Attach(object);
 
@@ -238,7 +238,7 @@ void CThirdPersonCamera::Attach(IObjRW* object)
     }
 
     // The archetype of the ship has the camera settings.
-    CEqObj* const ship = WatchedShip(this);
+    CEqObj const* const ship = WatchedShip(this);
     if (ship != nullptr)
     {
         const Archetype::CCliShipArchetype* const companion = static_cast<const Archetype::CCliShipArchetype*>(
@@ -430,7 +430,7 @@ void CThirdPersonCamera::AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorMa
     IObjRW* const object = WatchedObject(m_Watched);
     if (object != nullptr)
     {
-        CClientShipGameobj* const shipGo = static_cast<CClientShipGameobj*>(
+        CClientShipGameobj const* const shipGo = static_cast<CClientShipGameobj*>(
             dynamic_cast<CClientGameobj*>(static_cast<IObjInspect*>(object)));
         const JumpState state = shipGo->GetJumpState();
         if ((state == JUMP_STATE_JUMP_OUT_TUNNEL || state == JUMP_STATE_JUMP_IN_TUNNEL) &&
@@ -600,7 +600,7 @@ bool CThirdPersonCamera::Load(const char* cockpitINIPath)
         }
     }
 
-    ICamera* const space = AsCamera(SpaceCameraOf(this));
+    ICamera const* const space = AsCamera(SpaceCameraOf(this));
 
     float const aspect = std::tan(space->GetHalfFovXDeg() * DEGREES_TO_RADIANS_FLOAT) /
                          std::tan(space->GetFovYDeg() * DEGREES_TO_RADIANS_FLOAT);
@@ -615,7 +615,7 @@ bool CThirdPersonCamera::Load(const char* cockpitINIPath)
     return ok;
 }
 
-char const* CThirdPersonCamera::GetName()
+char const* CThirdPersonCamera::GetName() const
 {
     return ThirdPersonCameraGetName();
 }

@@ -18,7 +18,7 @@ public:
     enum { LOAD_HISTORY_SIZE = 64 };
 
     // Last frame time in milliseconds.
-    int GetLoad();
+    int GetLoad() const;
     // Mean of the last LOAD_HISTORY_SIZE frame times.
     int GetAverageLoad();
     // SetLoad and SetStats return false without waiting when another thread holds the mutex.

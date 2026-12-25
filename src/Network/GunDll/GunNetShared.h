@@ -143,7 +143,7 @@ struct GunMessagePiece
     void** Field;              // the pointer field in the message
     unsigned long Size;        // bytes it points to
 };
-void* __stdcall GunCopyDpnMessage(const void* message, unsigned long size, GunMessagePiece* pieces, int count,
+void* __stdcall GunCopyDpnMessage(const void* message, unsigned long size, GunMessagePiece const* pieces, int count,
                                   CGunAllocator* allocator);
 
 // Posts a TERMINATE_SESSION with DPNERR_USERCANCEL.

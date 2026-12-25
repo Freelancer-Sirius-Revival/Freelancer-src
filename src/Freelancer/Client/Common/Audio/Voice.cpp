@@ -47,7 +47,7 @@ CVoiceMsg::CVoiceMsg()
 }
 
 // Retail: 0x00431200
-char const* CVoiceMsg::GetFileName()
+char const* CVoiceMsg::GetFileName() const
 {
     return m_Owner->GetSoundFile(m_ID.ID);
 }

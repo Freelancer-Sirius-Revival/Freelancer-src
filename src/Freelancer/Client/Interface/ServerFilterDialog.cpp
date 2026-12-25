@@ -266,7 +266,7 @@ bool CServerFilterDialog::MouseEvent(Win3DMouseEvent const* event)
 }
 
 // Retail: 0x00563530
-bool CServerFilterDialog::KeyEvent(unsigned key, unsigned char* modifiers)
+bool CServerFilterDialog::KeyEvent(unsigned key, unsigned char const* modifiers)
 {
     // On the release of the key.
     if ((*modifiers & WIN3D_KEY_PRESSED) != 0 || key != VK_ESCAPE)

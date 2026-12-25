@@ -45,10 +45,10 @@ public:
     ~CContentShipBase() override;
 
     // True only for a CContentNpcShip.
-    virtual bool IsNpcShip();
-    virtual bool IsInCombat();
+    virtual bool IsNpcShip() const;
+    virtual bool IsInCombat() const;
     // The directive that was started last, or the one to the last flee destination. Can be null.
-    virtual CObjListDirective* GetActiveDirective();
+    virtual CObjListDirective* GetActiveDirective() const;
 
     void OnDirectiveComplete(int completedBehavior, int directiveResult) override;
 
@@ -75,7 +75,7 @@ public:
     void RestartDirectives();
     // The two ships share the directives. A first Dock directive gets the docking target of this
     // ship.
-    void FollowDirectivesOf(CContentShipBase* leader);
+    void FollowDirectivesOf(CContentShipBase const* leader);
     bool HasNoDirectives() const;
     bool SubmitDirective(pub::AI::CBaseOp* op);
     int GetPriority() const;

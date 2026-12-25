@@ -770,7 +770,7 @@ VibeResult __cdecl Reputation::Vibe::AdjustAttitude(int const& fromVibeID, int c
     VibeValue* from = FindVibe(fromVibeID);
     if (from == nullptr)
         return VIBE_RESULT_NOT_FOUND;
-    VibeValue* to = FindVibe(toVibeID);
+    VibeValue const* to = FindVibe(toVibeID);
     if (to == nullptr)
         return VIBE_RESULT_TARGET_NOT_FOUND;
 

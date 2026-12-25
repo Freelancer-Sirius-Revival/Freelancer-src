@@ -150,7 +150,7 @@ private:
     void RebuildTable();
     void FillRow(unsigned row, CharacterSet::CharacterInfo const* character);
     // Null for an empty row.
-    CCharacterRowData const* GetRowData(unsigned row);
+    CCharacterRowData const* GetRowData(unsigned row) const;
     void SelectClickedRow();
     void DeleteSelectedCharacter();
     // Load and Delete need a selected character, New a free place in the account.

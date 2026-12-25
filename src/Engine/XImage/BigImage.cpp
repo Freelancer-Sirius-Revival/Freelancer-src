@@ -113,7 +113,7 @@ namespace
         }
     }
 
-    Genresult CreateTexture(IRenderPipeline* pipeline, long width, long height, unsigned long* format,
+    Genresult CreateTexture(IRenderPipeline* pipeline, long width, long height, unsigned long const* format,
                             RpTextureHandle** outHandle)
     {
         unsigned int pipelineFormat = (unsigned int)*format;
@@ -126,7 +126,7 @@ namespace
     }
 
     Genresult SetTextureLevelData(IRenderPipeline* pipeline, RpTextureHandle* handle, unsigned long srcW,
-                                  unsigned long srcH, unsigned long pitch, unsigned long* format,
+                                  unsigned long srcH, unsigned long pitch, unsigned long const* format,
                                   const void* pixels)
     {
         unsigned int pipelineFormat = (unsigned int)*format;
@@ -314,7 +314,7 @@ namespace
         }
 
         // Retail: 0x06f826f0
-        unsigned long DACOM_API GetTileCount() override
+        unsigned long DACOM_API GetTileCount() const override
         {
             return m_TileCount;
         }
@@ -330,7 +330,7 @@ namespace
         }
 
         // Retail: 0x06f81a80
-        Genresult DACOM_API SetFromBuffer(const void* pixels, unsigned long* format,
+        Genresult DACOM_API SetFromBuffer(const void* pixels, unsigned long const* format,
                                           unsigned long width, unsigned long height,
                                           unsigned long pitch) override
         {
@@ -447,7 +447,7 @@ namespace
     private:
         // Reads the pixels in the requested format or, when the source cannot give that, in its
         // own.
-        int LoadFromImageSource(IBigImageSource* imageSource, unsigned long* srcFormat)
+        int LoadFromImageSource(IBigImageSource* imageSource, unsigned long const* srcFormat)
         {
             unsigned long sourceFormat = (unsigned long)(PixelFormatFromD3D(D3DFMT_UNKNOWN));
             if (imageSource->GetFormat(&sourceFormat) != GR_OK)
@@ -509,7 +509,7 @@ namespace
         // Creates the tiles in row order: textures in the format srcFormat, from pixels in
         // dstFormat.
         // Retail: 0x06f81180
-        int CreateTiles(unsigned long* srcFormat, unsigned long* dstFormat, const void* pixels,
+        int CreateTiles(unsigned long const* srcFormat, unsigned long const* dstFormat, const void* pixels,
                         unsigned long width, unsigned long height, unsigned long pitch)
         {
             if (m_TextureLibrary->PickGPUFormat(srcFormat, &m_FormatID) < 0)

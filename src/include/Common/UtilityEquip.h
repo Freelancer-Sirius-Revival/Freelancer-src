@@ -104,7 +104,7 @@ public:
     bool IsOn() const { return State != MODE_OFF; }
     TractorFailureCode GetErrorCode() const { return ErrorCode; }
     CLoot* GetTarget() const;
-    void SetTarget(CLoot* target);
+    void SetTarget(CLoot const* target);
     void TurnOff();
     void Update(float dt);
     Vector GetTipPos() const;
@@ -131,13 +131,13 @@ struct COMMON_API ScanList
     // AddObj returns true for an object that enters the list.
     struct CFilter  // retail: Filter
     {
-        virtual bool AddObj(IObjRW* obj) = 0;
+        virtual bool AddObj(IObjRW const* obj) = 0;
     };
 
     ScanList();
 
-    bool Add(IObjRW* obj);  // retail: add
-    void Remove(IObjRW* obj);  // retail: remove
+    bool Add(IObjRW const* obj);  // retail: add
+    void Remove(IObjRW const* obj);  // retail: remove
     void Reset();  // retail: reset
     // retail: add_in_range
     int AddInRange(Vector const& pos, float range, IObjDB* db, unsigned typeMask, CFilter* filt);
@@ -176,14 +176,14 @@ public:
         SCAN_NO_TARGET = 4
     };
     // Takes the power of a scan. The old result is lost also if the scan fails.
-    ScanResult ScanCargo(CEqObj* target);
+    ScanResult ScanCargo(CEqObj const* target);
 
     Archetype::CScannerArchetype const* ScannerArch() const;
     static CEScanner* __cdecl Cast(CEquip* equip);  // retail: cast
     static CEScanner const* __cdecl Cast(CEquip const* equip);  // retail: cast
 
 protected:
-    virtual bool AddObj(IObjRW* obj) override;  // retail: add_obj
+    virtual bool AddObj(IObjRW const* obj) override;  // retail: add_obj
 
 public:
     void EmptyResults()

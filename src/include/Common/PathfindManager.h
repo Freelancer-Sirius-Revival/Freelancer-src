@@ -146,7 +146,7 @@ public:
 private:
     IObjRW* FindDeflectionObstacle(Vector const& ship, Vector const& target, bool lookahead,
                                    Capsule& bestCapsule);
-    bool TryCelestialEscape(IObjRW* obstacle, Capsule const& capsule,
+    bool TryCelestialEscape(IObjRW const* obstacle, Capsule const& capsule,
                             Vector const& ship, bool lookahead, Vector& destination);
     void CommitDeflection(Transform const& ship, Vector const& point);
 
@@ -193,5 +193,5 @@ public:
     unsigned int GetCachedObstacleID() const { return m_CachedObstacleID; }
     bool HasCachedObstacle() const { return m_HasCachedObstacle; }
 
-    void SetObjectDB(IObjDB* objectDB);
+    void SetObjectDB(IObjDB const* objectDB);
 };

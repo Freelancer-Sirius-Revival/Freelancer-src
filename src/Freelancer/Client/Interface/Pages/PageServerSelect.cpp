@@ -518,7 +518,7 @@ void CPageServerSelect::RebuildTable()
     m_ServerTable->ClearRowsFrom((unsigned)row);
 }
 
-CPageServerSelect::CServerRowData const* CPageServerSelect::GetRowData(unsigned row)
+CPageServerSelect::CServerRowData const* CPageServerSelect::GetRowData(unsigned row) const
 {
     return static_cast<CServerRowData const*>(m_ServerTable->GetRow(row)->Payload.get());
 }
@@ -715,7 +715,7 @@ void CPageServerSelect::ConnectToSelectedServer()
     BeginLeave(SERVER_SELECT_LEAVE_CONNECT);
 }
 
-ServerInfo const* CPageServerSelect::GetSelectedServer()
+ServerInfo const* CPageServerSelect::GetSelectedServer() const
 {
     unsigned selectedRow = 0;
     if (m_ServerTable->GetSelectedRow(&selectedRow))

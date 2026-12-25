@@ -55,7 +55,7 @@ struct BaseWatcher
 {
     COMMON_API BaseWatcher();
     COMMON_API BaseWatcher(BaseWatcher const& other);
-    explicit BaseWatcher(IObjRW* target);
+    explicit BaseWatcher(IObjRW const* target);
     explicit BaseWatcher(CWatchable* const* src);
     COMMON_API ~BaseWatcher();
     COMMON_API BaseWatcher& operator=(BaseWatcher const& other);

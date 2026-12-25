@@ -34,11 +34,11 @@ struct ICRSpline : IDAComponent
 {
     virtual Genresult DACOM_API SetPoint(unsigned int index, const Vector* point) = 0;
     virtual Genresult DACOM_API LoadPoints(const Vector* points, unsigned long count) = 0;
-    virtual unsigned long DACOM_API GetPointCount() = 0;
+    virtual unsigned long DACOM_API GetPointCount() const = 0;
     virtual Genresult DACOM_API GetPoint(unsigned int index, Vector* outPoint) = 0;
     virtual Genresult DACOM_API GetPointTime(unsigned int index, float* outTime) = 0;
     virtual Genresult DACOM_API SetClosed(bool closed) = 0;
-    virtual bool DACOM_API IsClosed() = 0;
+    virtual bool DACOM_API IsClosed() const = 0;
     // The functions below return SPLINE_POSITION_ONLY for a path without orientations.
     virtual Genresult DACOM_API SetOrientation(unsigned int index,
                                                const Quaternion* orientation) = 0;

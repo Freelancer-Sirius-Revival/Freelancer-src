@@ -37,7 +37,7 @@ namespace AlchemyImpl
                                                           unsigned long* outHash)
     {
         const unsigned long hash = g_EffectAlchemy->HashNodeName(archetype->GetName());
-        IFxEffectArchetype* const existing = Find(hash);
+        IFxEffectArchetype const* const existing = Find(hash);
         if (existing != nullptr)
         {
             if (std::strcmp(existing->GetName(), archetype->GetName()) != 0)
@@ -67,7 +67,7 @@ namespace AlchemyImpl
     // GR_ALE_CREATE_FAIL when no archetype has the hash key. Otherwise *out receives the effect
     // even when its initialization fails.
     // Retail: 0x06220020
-    Genresult DACOM_API CFXEffectLibrary::CreateEffect(IDAComponent* rootParent, void* key, IFxEffect** out)
+    Genresult DACOM_API CFXEffectLibrary::CreateEffect(IDAComponent* rootParent, void const* key, IFxEffect** out)
     {
         CFXEffectObject* const effect = new CFXEffectObject();
         IFxEffectArchetype* archetype = nullptr;

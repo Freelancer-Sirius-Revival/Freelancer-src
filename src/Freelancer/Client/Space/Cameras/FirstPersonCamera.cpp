@@ -128,14 +128,14 @@ void CFirstPersonCamera::ReleaseMesh()
 
 // Place the eye at the mesh camera part relative to HpCockpit.
 // Retail: 0x005178e0
-void CFirstPersonCamera::Attach(IObjRW* object)
+void CFirstPersonCamera::Attach(IObjRW const* object)
 {
     CHUDCamera::Attach(object);
 
-    IObjRW* const watched = GameCameraGetTarget(this);
+    IObjRW const* const watched = GameCameraGetTarget(this);
     if (watched != nullptr)
     {
-        IObjInspect* const inspect = watched;
+        IObjInspect const* const inspect = watched;
 
         Matrix const shipRot = inspect->GetTransform().rotation;
 
@@ -261,7 +261,7 @@ void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned unused)
                                 ship->GetJumpState() == JUMP_STATE_JUMP_IN_TUNNEL))
         {
             CEngineLight::ClearRegisteredList();
-            JumpShipEffect* const jumpFX = ship->GetJumpEffect();
+            JumpShipEffect const* const jumpFX = ship->GetJumpEffect();
             if (jumpFX != nullptr && jumpFX->Ambient != nullptr)
                 EngineLightSetAmbientRGBBytes(jumpFX->Ambient);
         }
@@ -370,7 +370,7 @@ void CFirstPersonCamera::Load(const char* cockpitINIPath)
     }
 
     // A warning for a view that is not 4:3.
-    ICamera* const space = AsCamera(SpaceCameraOf(this));
+    ICamera const* const space = AsCamera(SpaceCameraOf(this));
 
     float const aspect = std::tan(space->GetHalfFovXDeg() * DEGREES_TO_RADIANS_FLOAT) /
                          std::tan(space->GetFovYDeg() * DEGREES_TO_RADIANS_FLOAT);
@@ -382,7 +382,7 @@ void CFirstPersonCamera::Load(const char* cockpitINIPath)
     }
 }
 
-char const* CFirstPersonCamera::GetName()
+char const* CFirstPersonCamera::GetName() const
 {
     return FirstPersonCameraGetName();
 }

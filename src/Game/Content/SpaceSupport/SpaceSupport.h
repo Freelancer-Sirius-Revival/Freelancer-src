@@ -16,7 +16,7 @@ struct CSystemInfo;
 extern std::list<CContentNpcShip*> g_SpaceSupportGuidedShips;
 
 void __cdecl RegisterGuidedShip(CContentNpcShip* ship);
-void __cdecl UnregisterGuidedShip(CContentNpcShip* ship);
+void __cdecl UnregisterGuidedShip(CContentNpcShip const* ship);
 
 struct NNPathLeg;
 

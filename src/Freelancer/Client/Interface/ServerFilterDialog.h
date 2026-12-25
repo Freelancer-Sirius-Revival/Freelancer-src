@@ -55,7 +55,7 @@ public:
     // data is the CServerFilter to edit.
     bool Create(CWin3D* newParent, void* data) override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
-    bool KeyEvent(unsigned key, unsigned char* modifiers) override;
+    bool KeyEvent(unsigned key, unsigned char const* modifiers) override;
     bool ProcessMessage(unsigned msg, unsigned control, unsigned extra) override;
     intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 

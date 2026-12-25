@@ -128,7 +128,7 @@ namespace
         }
         else
         {
-            CContentShipBase* ship = event.System->FindShip(shipID);
+            CContentShipBase const* ship = event.System->FindShip(shipID);
             event.DockType = GetDockTypeForClasses(dockTargetID, ship->GetClassIDs());
         }
         event.Speaker = dockTargetID;
@@ -184,9 +184,9 @@ std::list<DockQueueEntry>::iterator __cdecl FindDockQueueEntry(std::list<DockQue
 }
 
 // Retail: 0x06f6ee40
-void __cdecl CancelDockingBehindLeader(CContentShipBase* ship, unsigned int formationID)
+void __cdecl CancelDockingBehindLeader(CContentShipBase const* ship, unsigned int formationID)
 {
-    CContentShipBase* leader = FindFormationLeader(formationID);
+    CContentShipBase const* leader = FindFormationLeader(formationID);
     if (leader == nullptr)
         return;
 
@@ -240,7 +240,7 @@ void __cdecl SetDockEquipment(unsigned int shipID, bool on, bool formation, CSys
     CollectFormationMembers(&members, ship->GetFormationID());
     if (members.empty())
         members.push_back(ship);
-    for (CContentShipBase* member : members)
+    for (CContentShipBase const* member : members)
         pub::SpaceObj::ActivateEquipment(member->SpaceObjID, &info);
 }
 
@@ -285,12 +285,12 @@ void __cdecl CancelShipDocking(unsigned int shipID, bool formation)
         return;
 
     // The system is that of the docking entry, which the ship may have left.
-    CContentShipBase* ship = system->FindShip(shipID);
+    CContentShipBase const* ship = system->FindShip(shipID);
     if (ship == nullptr)
         return;
     std::vector<CContentShipBase*> members;
     CollectFormationMembers(&members, ship->GetFormationID());
-    for (CContentShipBase* member : members)
+    for (CContentShipBase const* member : members)
     {
         if (member->SpaceObjID != shipID)
             CancelShipDocking(member->SpaceObjID, false);
@@ -308,7 +308,7 @@ void __cdecl UpdateDockQueues()
     std::list<DockQueueEntry>::iterator it = g_DockingShips.begin();
     while (it != g_DockingShips.end())
     {
-        DockQueueEntry& entry = *it;
+        DockQueueEntry const& entry = *it;
         if (!entry.NoTimeout && !entry.FinishOnClear)
         {
             double now = GetContentGameTime();
@@ -359,7 +359,7 @@ void __cdecl UpdateDockQueues()
 // Retail: 0x06f6e9d0
 void __cdecl FinishDocking(std::list<DockQueueEntry>::iterator* it)
 {
-    DockQueueEntry& finished = **it;
+    DockQueueEntry const& finished = **it;
     if (g_DockLaunchQueues[finished.DockTargetID].empty())
         MarkDockTerminal(finished.DockTargetID, finished.DockIndex, false);
     *it = g_DockingShips.erase(*it);
@@ -420,7 +420,7 @@ DockHostResponse __cdecl TryStartDocking(unsigned int systemID, unsigned int shi
                             unsigned int dockTargetID, int* dockIndex, bool noTimeout)
 {
     CSystemInfo* system = FindSystemInfo(systemID);
-    CContentShipBase* ship = system->FindShip(shipID);
+    CContentShipBase const* ship = system->FindShip(shipID);
     if (ship == nullptr)
         return DOCK_HOST_RESPONSE_NO_TERMINAL;
 
@@ -445,7 +445,7 @@ DockHostResponse __cdecl CheckDockPermission(std::vector<unsigned int> const& cl
                                 unsigned int shipID, Vector const* position,
                                 unsigned int dockTargetID, int* dockIndex)
 {
-    CContentPlayerState* player = FindContentPlayerStateByShip(shipID);
+    CContentPlayerState const* player = FindContentPlayerStateByShip(shipID);
     bool playerMayDock = true;
     if (player != nullptr)
         playerMayDock = player->CanDockAt(dockTargetID);
@@ -718,7 +718,7 @@ void __cdecl DockFormationFollowers(unsigned int systemID, unsigned int shipID,
                                     unsigned int dockTargetID, int dockIndex)
 {
     CSystemInfo* system = FindSystemInfo(systemID);
-    CContentShipBase* ship = system->FindShip(shipID);
+    CContentShipBase const* ship = system->FindShip(shipID);
     std::vector<CContentShipBase*> members;
     CollectFormationMembers(&members, ship->GetFormationID());
     for (int index = 1; index < (int)members.size(); ++index)
@@ -736,9 +736,9 @@ bool __cdecl IsPlayerInShipFormation(CSystemInfo* system, unsigned int shipID)
     if (FindContentPlayerStateByShip(shipID) != nullptr)
         return true;
     std::vector<CContentShipBase*> members;
-    CContentShipBase* ship = system->FindShip(shipID);
+    CContentShipBase const* ship = system->FindShip(shipID);
     CollectFormationMembers(&members, ship->GetFormationID());
-    for (CContentShipBase* member : members)
+    for (CContentShipBase const* member : members)
     {
         if (FindContentPlayerStateByShip(member->SpaceObjID) != nullptr)
             return true;
@@ -748,11 +748,11 @@ bool __cdecl IsPlayerInShipFormation(CSystemInfo* system, unsigned int shipID)
 
 // The leader must exist.
 // Retail: 0x06f6ed10
-void __cdecl FollowLeaderIntoDock(CContentShipBase* ship)
+void __cdecl FollowLeaderIntoDock(CContentShipBase const* ship)
 {
     if (!ship->IsFormationWingman())
         return;
-    CContentShipBase* leader = FindFormationLeader(ship->GetFormationID());
+    CContentShipBase const* leader = FindFormationLeader(ship->GetFormationID());
     std::list<DockQueueEntry>::iterator const it =
         FindDockQueueEntry(&g_DockingShips, leader->SpaceObjID);
     if (it == g_DockingShips.end())
@@ -874,7 +874,7 @@ void __cdecl BreakFormationAtDock(unsigned int systemID, unsigned int shipID,
             continue;
         }
         unsigned int memberID = members[index]->SpaceObjID;
-        CContentPlayerState* const playerState = FindContentPlayerStateByShip(memberID);
+        CContentPlayerState const* const playerState = FindContentPlayerStateByShip(memberID);
         if (playerState == nullptr)
         {
             g_Fdump(FDUMP_WARNING,
@@ -913,7 +913,7 @@ void __cdecl BreakFormationAtDock(unsigned int systemID, unsigned int shipID,
             FindDockQueueEntry(&g_DockingShips, player->SpaceObjID);
         if (!directives.empty())
         {
-            CObjListDock* dock = directives.front()->GetType() == OBJLIST_DOCK
+            CObjListDock const* dock = directives.front()->GetType() == OBJLIST_DOCK
                                      ? dynamic_cast<CObjListDock*>(directives.front().Get())
                                      : nullptr;
             if (dock != nullptr)
@@ -950,7 +950,7 @@ void __cdecl DropPlayersLockedOutOfGate(unsigned int shipID, unsigned int dockTa
     CSystemInfo* system = FindSystemInfo(systemID);
     if (system == nullptr)
         return;
-    CContentShipBase* ship = system->FindShip(shipID);
+    CContentShipBase const* ship = system->FindShip(shipID);
     if (ship == nullptr || ship->GetFormationID() == NO_FORMATION_ID)
         return;
 
@@ -958,7 +958,7 @@ void __cdecl DropPlayersLockedOutOfGate(unsigned int shipID, unsigned int dockTa
     CollectFormationMembers(&members, ship->GetFormationID());
     for (int index = 0; index < (int)members.size(); ++index)
     {
-        CContentPlayerState* player = FindContentPlayerStateByShip(members[index]->SpaceObjID);
+        CContentPlayerState const* player = FindContentPlayerStateByShip(members[index]->SpaceObjID);
         if (player == nullptr)
             continue;
         if (IsContentGateLocked(player->GetPlayerID(), dockTargetID))

@@ -104,7 +104,7 @@ void __cdecl ApplyNpcShipArch(ContentNpcShipParams* params, NpcShipArch const* a
 bool __cdecl ApplyNpcShipArchByID(ContentNpcShipParams* params, unsigned int archID,
                                   IDString* pilot, IDString const* job)
 {
-    NpcShipArch* arch = FindNpcShipArch(archID, &g_NpcShipArchs);
+    NpcShipArch const* arch = FindNpcShipArch(archID, &g_NpcShipArchs);
     ApplyNpcShipArch(params, arch, pilot, job);
     return arch != nullptr;
 }
@@ -112,7 +112,7 @@ bool __cdecl ApplyNpcShipArchByID(ContentNpcShipParams* params, unsigned int arc
 // Retail: 0x06f34a80
 bool __cdecl ApplyNpcShipFaction(unsigned int factionID, CostumeGender gender, ContentNpcShipParams* params)
 {
-    CFactionProps* factionProps = GetFactionProps(factionID);
+    CFactionProps const* factionProps = GetFactionProps(factionID);
     if (factionProps == nullptr)
         return false;
     factionProps->PickSpaceCostume(gender, &params->CommCostume);
@@ -223,7 +223,7 @@ CContentNpcShip::~CContentNpcShip()
 }
 
 // Retail: 0x06ea1460
-bool CContentNpcShip::IsNpcShip()
+bool CContentNpcShip::IsNpcShip() const
 {
     return true;
 }
@@ -237,7 +237,7 @@ pub::AI::Personality* CContentNpcShip::GetPersonality()
 // Retail: 0x06f341f0
 int CContentNpcShip::GetScanForCargo(unsigned int* out, int maxCount)
 {
-    CFactionProps* factionProps = GetFactionProps(ReputationHandle->GetAffiliation());
+    CFactionProps const* factionProps = GetFactionProps(ReputationHandle->GetAffiliation());
     if (factionProps == nullptr)
         return 0;
     int count = 0;
@@ -492,7 +492,7 @@ void CContentNpcShip::CombatDriftEvent()
 }
 
 // Retail: 0x06f34cb0
-pub::AI::CContentCallback::CreationType CContentNpcShip::GetCreationType()
+pub::AI::CContentCallback::CreationType CContentNpcShip::GetCreationType() const
 {
     if (m_CreationKind == NPC_CREATION_MISSION)
         return CREATION_MISSION;
@@ -613,7 +613,7 @@ void CContentNpcShip::Relocate(CSystemInfo* newSystem, Vector const* position,
 // The directives of the old guide are cancelled. A new guide waits until the list of directives
 // is empty.
 // Retail: 0x06f34af0
-void CContentNpcShip::SetGuideFromDesc(CGuideDescBase* desc, bool start)
+void CContentNpcShip::SetGuideFromDesc(CGuideDescBase const* desc, bool start)
 {
     if (m_Guide != nullptr)
     {

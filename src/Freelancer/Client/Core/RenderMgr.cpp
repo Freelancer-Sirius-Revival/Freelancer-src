@@ -530,7 +530,7 @@ void ShutdownRenderMgr(bool restoreWindowedMode)
 }
 
 // Retail: 0x004246e0
-HWND CreateGameWindow(const char* className, DisplaySettings* display, const char* title)
+HWND CreateGameWindow(const char* className, DisplaySettings const* display, const char* title)
 {
     const HINSTANCE instance = GetModuleHandleA(nullptr);
     int width = display->Width;

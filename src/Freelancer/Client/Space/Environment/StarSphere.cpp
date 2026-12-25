@@ -132,9 +132,9 @@ namespace
 
         if (!g_SunHiddenByNebula)
             return false;
-        for (CNebulaEffect* const nebula : StarSysNebulaList())
+        for (CNebulaEffect const* const nebula : StarSysNebulaList())
         {
-            Universe::IZone* const zone = nebula->GetZone();
+            Universe::IZone const* const zone = nebula->GetZone();
             if (zone->Intersect(start, end, hit))
                 return true;
         }
@@ -299,7 +299,7 @@ void SunEffectBody::FadeSlotsToZero(float stepUp, float stepDown)
 
 // The centre counts less than the rings.
 // Retail: 0x0050f2a0
-float SunEffectBody::ComputeCoronaFactor()
+float SunEffectBody::ComputeCoronaFactor() const
 {
     int const lod = m_LOD;
     float const center = m_Centre.Alpha;
@@ -322,7 +322,7 @@ float SunEffectBody::ComputeCoronaFactor()
 float CStarSphere::ZoneOcclusionFactor(void* cam)
 {
     // A ship in a trade lane does not see the sun.
-    IObjRW* const playerRw = GetPlayerObjRW();
+    IObjRW const* const playerRw = GetPlayerObjRW();
     if (s_SunHiddenInTradeLane && playerRw != nullptr)
     {
         bool usingTradelane = false;
@@ -343,7 +343,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
     // [Sun] hidden_by_asteroid_field
     if (!s_SunHiddenByAsteroidField)
         return 0.0f;
-    for (CliAsteroid* const field : GetAsteroidFields())
+    for (CliAsteroid const* const field : GetAsteroidFields())
     {
         Vector hit{};
         if (field->Zone->Intersect(camPos, sunPos, hit))
@@ -364,22 +364,22 @@ namespace
 
     // Only an object that is large enough on the screen counts.
     // Retail: 0x0050c750
-    bool SunRayIsOccluded(CStarSphere* sphere, Vector const* from, Vector const* to,
+    bool SunRayIsOccluded(CStarSphere const* sphere, Vector const* from, Vector const* to,
                           ICamera* cam)
     {
         // The sun does not hide itself.
-        CObject* excludeOwn = nullptr;
+        CObject const* excludeOwn = nullptr;
         {
-            CObject* const own = SunRayOwnerObject(sphere->GetOwner());
+            CObject const* const own = SunRayOwnerObject(sphere->GetOwner());
             if (own != nullptr && IsObjectClass(own, CObject::CLASS_SOLAR))
                 excludeOwn = own;
         }
 
         // The own cockpit does not hide it.
-        CObject* excludePlayer = nullptr;
+        CObject const* excludePlayer = nullptr;
         if (IsFirstPersonCameraCurrent())
         {
-            CObject* const player = SunRayOwnerObject(GetPlayerObjRW());
+            CObject const* const player = SunRayOwnerObject(GetPlayerObjRW());
             if (player != nullptr && IsObjectClass(player, CObject::CLASS_OBJECT))
                 excludePlayer = player;
         }
@@ -393,7 +393,7 @@ namespace
         for (int index = 0; index < count; ++index)
         {
             PhySys::RayHit const& hit = s_SunRayHits[index];
-            CObject* const obj = hit.Object;
+            CObject const* const obj = hit.Object;
 
             // Shields are transparent.
             unsigned const partID = hit.PartID;
@@ -430,7 +430,7 @@ namespace
     }
 
     // dist: the distance to the sun.
-    bool SunSampleRayBlocked(CStarSphere* sphere, ICamera* camera, Vector const& camPos,
+    bool SunSampleRayBlocked(CStarSphere const* sphere, ICamera* camera, Vector const& camPos,
                              float dist, float sx, float sy)
     {
         Vector dir;
@@ -495,7 +495,7 @@ void SunEffectBody::FillSkippedSamples(int rimStride, int interiorStride)
 
 // One ray for every sample that the level of detail uses.
 // Retail: 0x0050da20
-void SunEffectBody::UpdateOcclusion(ICamera* cam, CStarSphere* sphere, float dt)
+void SunEffectBody::UpdateOcclusion(ICamera* cam, CStarSphere const* sphere, float dt)
 {
     float const stepUp = dt / m_GlowFadeIn;
     float const stepDown = dt / m_GlowFadeOut;
@@ -580,7 +580,7 @@ void SunCoronaSlot::EmitVertex(float sx, float sy, float scale, ColorRGB const* 
 
 // A fan up to level 2, above it two rings.
 // Retail: 0x0050e6f0
-void SunEffectBody::DrawCorona(CStarSphere* sphere, float intensityMul)
+void SunEffectBody::DrawCorona(CStarSphere const* sphere, float intensityMul)
 {
     TexShape const** shapeSlot = &m_Shape;
     bool* alphaFlag = &m_ShapeAlpha;
@@ -681,7 +681,7 @@ void SunEffectBody::DrawCorona(CStarSphere* sphere, float intensityMul)
 
 // Pictures on the line from the sun through the centre of the screen.
 // Retail: 0x0050f850
-void StarLensFlare::Draw(ICamera* cam, CStarSphere* sphere, float intensityMul)
+void StarLensFlare::Draw(ICamera const* cam, CStarSphere const* sphere, float intensityMul)
 {
     ResolveNamedShape(m_ShapeName, &m_Shape, nullptr);
 

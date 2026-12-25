@@ -15,8 +15,8 @@ class IBehaviorManager; // Common/IBehaviorManager.h
 
 struct CThirdPersonCamera : CHUDCamera
 {
-    char const* GetName() override;
-    void Attach(IObjRW* object) override;
+    char const* GetName() const override;
+    void Attach(IObjRW const* object) override;
     bool Activate(int const* viewRect4) override;
     void Deactivate() override;
     void Update(float deltaSeconds) override;

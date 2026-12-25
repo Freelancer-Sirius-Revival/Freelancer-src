@@ -9,7 +9,7 @@
 
 // The light map is multiplied with the picture behind it.
 // Retail: 0x06eba720
-Genresult DACOM_API CFLightMapMaterial::Bind(MaterialSubmitContext* context)
+Genresult DACOM_API CFLightMapMaterial::Bind(MaterialSubmitContext const* context)
 {
     BindMaterialAndContext(m_Pipeline, &m_Material, context);
     PipelineApplyRsTable(m_Pipeline, RS_NO_VERTEX_COLOR);
@@ -40,7 +40,7 @@ Genresult DACOM_API CFLightMapMaterial::GetRenderFlags(unsigned long* out)
 const char* __thiscall CFLightMapMaterial::ClassName() { return "LightMap"; }
 
 // Retail: 0x06eba540
-unsigned long __thiscall CFLightMapMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
+unsigned long __thiscall CFLightMapMaterial::GetParameterTable(const ShadingPropertyRecord** outBase) const
 {
     return ReturnParameterTable(TEXTURE_PARAMETERS, outBase);
 }

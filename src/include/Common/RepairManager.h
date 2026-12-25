@@ -28,7 +28,7 @@ struct CPotionHelper  // retail: PotionHelper
     CPotionHelper();
 
     // 0 to 1.
-    virtual float GetRatio(IObjRW const* object) = 0;
+    virtual float GetRatio(IObjRW const* object) const = 0;
 
     void Update(float dt, IObjRW* object);
 
@@ -58,12 +58,12 @@ private:
 
 struct CHullHelper : CPotionHelper  // retail: HullHelper
 {
-    float GetRatio(IObjRW const* object) override;
+    float GetRatio(IObjRW const* object) const override;
 };
 
 struct CShieldHelper : CPotionHelper  // retail: ShieldHelper
 {
-    float GetRatio(IObjRW const* object) override;
+    float GetRatio(IObjRW const* object) const override;
 };
 
 struct CRepairManager : IObjInspect::CCargoEnumerator  // retail: RepairManager

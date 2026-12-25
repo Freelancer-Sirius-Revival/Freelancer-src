@@ -78,7 +78,7 @@ unsigned int CContentMessageRouter::RegisterHandler(CMessageHandler* handler)
 }
 
 // Retail: 0x06f05c50
-void CContentMessageRouter::UnregisterHandler(CMessageHandler* handler)
+void CContentMessageRouter::UnregisterHandler(CMessageHandler const* handler)
 {
     std::list<CMessageHandler*>::iterator it = m_Handlers.begin();
     for (; it != m_Handlers.end(); ++it)

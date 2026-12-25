@@ -163,7 +163,7 @@ namespace
 
     int ParseFormatMapField(char*& cursor, const char* whitespace, bool advance)
     {
-        char* start = cursor;
+        char const* start = cursor;
         SkipFormatMapCharacters(cursor, whitespace);
         SkipFormatMapCharacters(cursor, "1234567890*");
         *cursor = '\0';
@@ -1501,7 +1501,7 @@ Genresult DACOM_API CTextureLibrary::GetFrame(int id, int frame, TextureFrame* o
 // Retail: 0x06ec2ee0
 Genresult DACOM_API CTextureLibrary::GetTextureFrame(void* tex, int frame, TextureFrame* out)
 {
-    TextureEntry* source = static_cast<TextureEntry*>(tex);
+    TextureEntry const* source = static_cast<TextureEntry*>(tex);
     if (source != nullptr)
     {
         const unsigned int count = (unsigned int)source->Frames.size();
@@ -1617,10 +1617,10 @@ Genresult DACOM_API CTextureLibrary::TickAllPlayback(int filter, float deltaSeco
 Genresult DACOM_API CTextureLibrary::GetGroupPixelFormat(void* record, void* unused, int* outFormat)
 {
     (void)unused;
-    TextureEntry* entry = static_cast<TextureEntry*>(record);
+    TextureEntry const* entry = static_cast<TextureEntry*>(record);
     if (entry != nullptr && !entry->Frames.empty())
     {
-        RpTextureHandle* const handle = entry->Children[0]->GPUHandle;
+        RpTextureHandle const* const handle = entry->Children[0]->GPUHandle;
         if (handle != nullptr)
             return PipeGetTextureFormat(m_Pipeline, handle, outFormat);
     }
@@ -1645,7 +1645,7 @@ Genresult DACOM_API CTextureLibrary::GetGroupName(int id, char* buf, unsigned lo
 {
     if (id == NO_TEXTURE_GROUP || id == 0)
         return GR_GENERIC;
-    TextureGroup* group = FindGroup(id);
+    TextureGroup const* group = FindGroup(id);
     if (group == nullptr)
         return GR_GENERIC;
     if (group->Name != nullptr)
@@ -1740,7 +1740,7 @@ Genresult DACOM_API CTextureLibrary::DecRefByID(int id)
 Genresult DACOM_API CTextureLibrary::CopyName(void* node, char* buf, unsigned long size)
 {
     *buf = '\0';
-    TextureEntry* entry = static_cast<TextureEntry*>(node);
+    TextureEntry const* entry = static_cast<TextureEntry*>(node);
     if (entry == nullptr)
         return GR_GENERIC;
     const char* source = entry->GetName();
@@ -1807,7 +1807,7 @@ Genresult DACOM_API CTextureLibrary::SetTileRate(void* record, float value)
 Genresult DACOM_API CTextureLibrary::GetTileRate(void* record, float* out)
 {
     *out = 0.0f;
-    TextureEntry* entry = static_cast<TextureEntry*>(record);
+    TextureEntry const* entry = static_cast<TextureEntry*>(record);
     if (entry == nullptr)
         return GR_GENERIC;
     *out = entry->TileRate;
@@ -1818,7 +1818,7 @@ Genresult DACOM_API CTextureLibrary::GetTileRate(void* record, float* out)
 Genresult DACOM_API CTextureLibrary::GetFrameCount(void* record, int* out)
 {
     *out = 0;
-    TextureEntry* entry = static_cast<TextureEntry*>(record);
+    TextureEntry const* entry = static_cast<TextureEntry*>(record);
     if (entry == nullptr)
         return GR_GENERIC;
     if (entry->Frames.data() == nullptr)
@@ -1840,7 +1840,7 @@ Genresult DACOM_API CTextureLibrary::GetElapsedTime(int id, float* out)
 {
     if (id == NO_TEXTURE_PLAYBACK)
         return GR_GENERIC;
-    TexturePlayback* entry = FindPlayback(id);
+    TexturePlayback const* entry = FindPlayback(id);
     if (entry == nullptr)
         return GR_GENERIC;
     *out = (float)entry->ElapsedTime;
@@ -1861,7 +1861,7 @@ Genresult DACOM_API CTextureLibrary::GetFrameIndex(int id, unsigned int* out)
 {
     if (id == NO_TEXTURE_PLAYBACK)
         return GR_GENERIC;
-    TexturePlayback* entry = FindPlayback(id);
+    TexturePlayback const* entry = FindPlayback(id);
     if (entry == nullptr)
         return GR_GENERIC;
     *out = entry->CurrentFrame;
@@ -1883,7 +1883,7 @@ Genresult DACOM_API CTextureLibrary::GetEffectiveRate(int id, float* out)
 {
     if (id == NO_TEXTURE_PLAYBACK)
         return GR_GENERIC;
-    TexturePlayback* entry = FindPlayback(id);
+    TexturePlayback const* entry = FindPlayback(id);
     if (entry == nullptr)
         return GR_GENERIC;
     *out = EffectivePlaybackRate(entry);
@@ -1902,7 +1902,7 @@ Genresult DACOM_API CTextureLibrary::SetWrapMode(int id, int mode)
 
 Genresult DACOM_API CTextureLibrary::GetWrapMode(int id, int* out)
 {
-    TexturePlayback* entry = FindPlayback(id);
+    TexturePlayback const* entry = FindPlayback(id);
     if (entry == nullptr)
         return GR_GENERIC;
     *out = entry->WrapMode;
@@ -1934,7 +1934,7 @@ Genresult DACOM_API CTextureLibrary::GetSubCount(int id, int* out)
         *out = (int)m_CanonicalRecords.size();
         return GR_OK;
     }
-    TextureGroup* group = FindGroup(id);
+    TextureGroup const* group = FindGroup(id);
     if (group == nullptr)
         return GR_GENERIC;
     *out = (int)group->Members.size();
@@ -1961,7 +1961,7 @@ Genresult DACOM_API CTextureLibrary::EnumTexture(int id, int index, void** outRe
         }
         return GR_OK;
     }
-    TextureGroup* group = FindGroup(id);
+    TextureGroup const* group = FindGroup(id);
     if (group == nullptr || (unsigned int)index >= group->Members.size())
         return GR_GENERIC;
     ResolveTextureRecord(group->Members[(unsigned int)index], outRecord);
@@ -1982,7 +1982,7 @@ Genresult DACOM_API CTextureLibrary::AddSubTexture(int groupID, void* record)
     return GR_OK;
 }
 
-Genresult DACOM_API CTextureLibrary::RemoveSubTexture(int groupID, void* record)
+Genresult DACOM_API CTextureLibrary::RemoveSubTexture(int groupID, void const* record)
 {
     if (groupID == 0)
         return GR_GENERIC;
@@ -2082,7 +2082,7 @@ Genresult DACOM_API CTextureLibrary::SetSubTexture(void* record, int index, RpTe
 // Retail: 0x06ec3290
 Genresult DACOM_API CTextureLibrary::ResolveTextureRecord(int id, void** out)
 {
-    TexturePlayback* playback = FindPlayback(id);
+    TexturePlayback const* playback = FindPlayback(id);
     if (playback == nullptr)
         return GR_GENERIC;
     TextureEntry* source = playback->Source;

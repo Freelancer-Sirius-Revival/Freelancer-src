@@ -18,7 +18,7 @@ struct TradeLaneRing;
 
 // False when an obstacle lies closer to the segment than its radius, plus 600 m for a moon or
 // planet. Always true when the solar detection of SpacePop is off.
-bool __cdecl IsSegmentClear(Vector const& from, Vector const& to, CSystemInfo* system);
+bool __cdecl IsSegmentClear(Vector const& from, Vector const& to, CSystemInfo const* system);
 
 // The mean centre of the obstacles within range / 2 plus their radius, and 400 m for a moon or
 // planet. False and the origin when there are none.
@@ -57,7 +57,7 @@ void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const& from, Vector
 class CContentShipBase;
 
 // False when otherID is not a ship of the ship's system.
-bool __cdecl IsSameShipOrFormation(CContentShipBase* ship, unsigned int otherID);
+bool __cdecl IsSameShipOrFormation(CContentShipBase const* ship, unsigned int otherID);
 
 // Sets the attitude of shipID towards otherID, and back when mutual. With formations it applies
 // to all ships of both formations. The attitude of a player's ship is never set.

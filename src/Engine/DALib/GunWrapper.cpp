@@ -28,8 +28,8 @@ namespace
 
 // Errors are not reported; GetStatus tells whether the connection is there.
 // Retail: 0x065c5840
-CGunWrapper::CGunWrapper(const char* dllPath, GUID& guid, const char* serverNameIn, unsigned long portIn,
-                         wchar_t* cdKey)
+CGunWrapper::CGunWrapper(const char* dllPath, GUID const& guid, const char* serverNameIn, unsigned long portIn,
+                         wchar_t const* cdKey)
 {
     m_Connection = nullptr;
     m_Host = nullptr;
@@ -61,7 +61,7 @@ CGunWrapper::CGunWrapper(const char* dllPath, GUID& guid, const char* serverName
 }
 
 // Retail: 0x065c5b30
-long __stdcall CGunWrapper::Read(Gun2::GUNQueueMessage* /*message*/)
+long __stdcall CGunWrapper::Read(Gun2::GUNQueueMessage const* /*message*/)
 {
     return 0;
 }
@@ -87,7 +87,7 @@ CGunWrapper::~CGunWrapper()
 }
 
 // Retail: 0x065c5b40
-IGunConnection::ConnectStatus CGunWrapper::GetStatus()
+IGunConnection::ConnectStatus CGunWrapper::GetStatus() const
 {
     return m_Status;
 }

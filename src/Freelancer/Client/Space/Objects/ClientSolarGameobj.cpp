@@ -125,7 +125,7 @@ float CClientSolarGameobj::GetPhysicalRadiusAndCenter(Vector& center)
         return StarSphere->MaxGlowScale();
     }
 
-    CSimple* const simple = ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR);
+    CSimple const* const simple = ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR);
     if ((simple->GetType() & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0)
     {
         float radius = 0.0f;
@@ -144,9 +144,9 @@ float CClientSolarGameobj::GetPhysicalRadiusAndCenter(Vector& center)
 namespace
 {
     // 1 without a player.
-    float WaypointMarkerSize(CClientGameobj* waypoint)
+    float WaypointMarkerSize(CClientGameobj const* waypoint)
     {
-        IObjRW* const player = GetPlayerObjRW();
+        IObjRW const* const player = GetPlayerObjRW();
         if (player == nullptr)
             return 1.0f;
         float const distance = Length(waypoint->GetPosition() - player->GetPosition());
@@ -162,7 +162,7 @@ namespace
 LodResult CClientSolarGameobj::SubmitDraw(CSpaceCamera* camera, LodResult cached, Transform const* xform,
                                           void* extra)
 {
-    CSimple* const simple = ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR);
+    CSimple const* const simple = ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR);
 
     if (StarSphere != nullptr)
     {
@@ -194,7 +194,7 @@ LodResult CClientSolarGameobj::SubmitDraw(CSpaceCamera* camera, LodResult cached
 
     if (!GetClientMouseCursorDrawFlag())
         return {};
-    CHUD_Waypoint* const waypoint = CHUD_Waypoint::GetInstance();
+    CHUD_Waypoint const* const waypoint = CHUD_Waypoint::GetInstance();
     if (waypoint == nullptr)
         return {};
     bool const active = CHUD_Waypoint::GetInstance()->IsActive();
@@ -226,7 +226,7 @@ LodResult CClientSolarGameobj::SubmitDraw(CSpaceCamera* camera, LodResult cached
 
 // Retail: 0x00548520
 void CClientSolarGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
-                                                void const* subObjID, CClientGameobj* other,
+                                                void const* subObjID, CClientGameobj const* other,
                                                 void const* otherSubObjID)
 {
     if ((ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->GetType() & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
@@ -237,7 +237,7 @@ void CClientSolarGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* con
 // Moons, planets, suns and black holes ignore hits.
 // Retail: 0x00548570
 void CClientSolarGameobj::OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                                        CClientGameobj* munition)
+                                        CClientGameobj const* munition)
 {
     if ((ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->GetType() & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
         return;
@@ -310,8 +310,8 @@ namespace
 {
     void SolarDoorSound(CClientSolarGameobj* go, bool open)
     {
-        CObject* const obj = go->GetObject();
-        CObject* const solar = ObjectCast<CObject>(obj, CObject::CLASS_SOLAR);
+        CObject const* const obj = go->GetObject();
+        CObject const* const solar = ObjectCast<CObject>(obj, CObject::CLASS_SOLAR);
         EffectArch arch;
         IDString const* const soundID =
             Archetype::CliSolarDoorSound(solar->GetArchetype()->Companion, open);
@@ -331,8 +331,8 @@ void CClientSolarGameobj::Notify(Event code, void* param)
     int const kind = (int)code;
     if (kind == INotify::DOCK_ANIM_STARTED)
     {
-        CObject* const obj = m_Object;
-        CObject* const solar = ObjectCast<CObject>(obj, CObject::CLASS_SOLAR);
+        CObject const* const obj = m_Object;
+        CObject const* const solar = ObjectCast<CObject>(obj, CObject::CLASS_SOLAR);
         Archetype::CEqObjArchetype const* const solarArch =
             static_cast<Archetype::CEqObjArchetype const*>(solar->GetArchetype());
         if (solarArch->DockingCamera)
@@ -371,7 +371,7 @@ void CClientSolarGameobj::Notify(Event code, void* param)
     {
         // A trade lane ring without its shield is disrupted. The lane works again when the shield
         // is back.
-        CObject* const obj = m_Object;
+        CObject const* const obj = m_Object;
         CSimple const* const simple = ObjectCast<CSimple>(obj, CObject::CLASS_SOLAR);
         if ((simple->GetType() & OBJ_TRADELANE_RING) != 0)
             TradeLaneActive =

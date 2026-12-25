@@ -22,7 +22,7 @@ namespace
 } // namespace
 
 // Retail: 0x06eb8a40
-Genresult DACOM_API CEcEtMaterial::Bind(MaterialSubmitContext* context)
+Genresult DACOM_API CEcEtMaterial::Bind(MaterialSubmitContext const* context)
 {
     BindMaterialAndContext(m_Pipeline, &m_Material, context);
     BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
@@ -35,7 +35,7 @@ Genresult DACOM_API CEcEtMaterial::Bind(MaterialSubmitContext* context)
 const char* __thiscall CEcEtMaterial::ClassName() { return "EcEt"; }
 
 // Retail: 0x06eb8770
-unsigned long __thiscall CEcEtMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
+unsigned long __thiscall CEcEtMaterial::GetParameterTable(const ShadingPropertyRecord** outBase) const
 {
     return ReturnParameterTable(EC_ET_PARAMETERS, outBase);
 }

@@ -516,7 +516,7 @@ namespace
 {
     // The value of the first record with this name CRC, or null.
     // Retail: 0x06d01000
-    const char* MgsdbFindFlag(MgsdbDatabase* db, unsigned long crc)
+    const char* MgsdbFindFlag(MgsdbDatabase const* db, unsigned long crc)
     {
         const MgsdbRecordSet* set = db->GetRecords();
         for (size_t index = 0; index < set->Records.size(); ++index)
@@ -527,7 +527,7 @@ namespace
         return nullptr;
     }
 
-    bool MgsdbHasFlag(MgsdbDatabase* db, const char* name)
+    bool MgsdbHasFlag(MgsdbDatabase const* db, const char* name)
     {
         return MgsdbFindFlag(db, DACOM_CRC::GetCRC32(name)) != nullptr;
     }
@@ -785,7 +785,7 @@ void CDirectX9::ForcePipelineState(int id, unsigned long value)
     slot.FromProfile = 0;
 }
 
-void CDirectX9::ApplyMgsdbFlags(MgsdbDatabase* db)
+void CDirectX9::ApplyMgsdbFlags(MgsdbDatabase const* db)
 {
     const char* deviceName = db->GetDeviceName();
     const char* vendorName = db->GetVendorName();
@@ -1021,7 +1021,7 @@ bool CDirectX9::CheckTextureFormat(unsigned int format, unsigned long usage, D3D
 }
 
 // 0 when no format fits.
-unsigned int CDirectX9::FindPixelFormat(const FormatBits& bits)
+unsigned int CDirectX9::FindPixelFormat(const FormatBits& bits) const
 {
     for (int id = TEXTURE_FORMAT_P8; id <= TEXTURE_FORMAT_X8R8G8B8; ++id)
     {
@@ -1090,7 +1090,7 @@ void CDirectX9::ApplyFormatClassLine(char* line)
     char* cursor = line;
     while (*cursor != '\0' && (*cursor == ' ' || *cursor == '\t'))
         ++cursor;
-    char* tokenStart = cursor;
+    char const* tokenStart = cursor;
     if (_strnicmp(cursor, "clear", 3) == 0)
     {
         m_FormatClasses.clear();
@@ -1107,7 +1107,7 @@ void CDirectX9::ApplyFormatClassLine(char* line)
     {
         while (*cursor != '\0' && (*cursor == ' ' || *cursor == '\t'))
             ++cursor;
-        char* valueStart = cursor;
+        char const* valueStart = cursor;
         while (*cursor != '\0' && *cursor != ',')
             ++cursor;
         if (*cursor != '\0')
@@ -1163,7 +1163,7 @@ void CDirectX9::FlushDrawState(IDirect3DDevice9* device)
     if ((cache.Flags.Dirty & STREAM_DIRTY_INDICES) != 0)
     {
         cache.Flags.Dirty = (unsigned char)(cache.Flags.Dirty & ~STREAM_DIRTY_INDICES);
-        Rp9IB* ib = cache.IndexBuffer;
+        Rp9IB const* ib = cache.IndexBuffer;
         IDirect3DIndexBuffer9* ibGPU = nullptr;
         if (ib != nullptr)
             ibGPU = ib->GPU;
@@ -1180,7 +1180,7 @@ void CDirectX9::FlushDrawState(IDirect3DDevice9* device)
     if (!streamDone && (cache.Flags.Dirty & STREAM_DIRTY_VERTEX_SOURCE) != 0)
     {
         cache.Flags.Dirty = (unsigned char)(cache.Flags.Dirty & ~STREAM_DIRTY_VERTEX_SOURCE);
-        Rp9VB* vb = cache.VertexBuffer;
+        Rp9VB const* vb = cache.VertexBuffer;
         IDirect3DVertexBuffer9* vbGPU = nullptr;
         unsigned long shader = 0;
         if (vb == nullptr)
@@ -1447,7 +1447,7 @@ void CDirectX9::ApplyPostDeviceHelpers()
 }
 
 // Needed before the texture is released or updated.
-void CDirectX9::UnbindTextureHandle(RpTextureHandle* handle)
+void CDirectX9::UnbindTextureHandle(RpTextureHandle const* handle)
 {
     for (unsigned int stage = 0; stage < Rp9DeviceStateCaches::STAGE_COUNT; ++stage)
     {
@@ -2751,7 +2751,7 @@ Genresult DACOM_API CDirectX9::DestroyLight(void* handle)
 }
 
 // Retail: 0x06d0d044
-Genresult DACOM_API CDirectX9::GetLight(void* handle, D3DLIGHT8* outLight)
+Genresult DACOM_API CDirectX9::GetLight(void const* handle, D3DLIGHT8* outLight)
 {
     const Genresult ready = NeedDeviceLifetime(
         "get_light() called outside of device lifetime", __FILE__, __LINE__);
@@ -2775,7 +2775,7 @@ Genresult DACOM_API CDirectX9::SetLightEnable(void* handle, int enable)
 }
 
 // Retail: 0x06d0d157
-Genresult DACOM_API CDirectX9::GetLightEnable(void* handle, int* outEnable)
+Genresult DACOM_API CDirectX9::GetLightEnable(void const* handle, int* outEnable)
 {
     const Genresult ready = NeedDeviceLifetime(
         "get_light_enable() called outside of device lifetime", __FILE__, __LINE__);
@@ -3120,7 +3120,7 @@ Genresult DACOM_API CDirectX9::SetGammaEnable(unsigned char enable)
 }
 
 // Retail: 0x06d153a4
-Genresult DACOM_API CDirectX9::GetGammaEnable()
+Genresult DACOM_API CDirectX9::GetGammaEnable() const
 {
     if (m_Ability[Render::DEVICE_ABILITY_FULLSCREEN_GAMMA] == 0 ||
         m_Ability[Render::DEVICE_ABILITY_CALIBRATE_GAMMA] == 0)

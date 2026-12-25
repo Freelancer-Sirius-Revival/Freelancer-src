@@ -217,9 +217,9 @@ struct IServer
 
     virtual void ReqDifficultyScale(float scale, unsigned int sessionID) = 0;
 
-    virtual unsigned int GetServerID() = 0;
+    virtual unsigned int GetServerID() const = 0;
 
-    virtual const char* GetServerSig() = 0;
+    virtual const char* GetServerSig() const = 0;
 
     virtual void DumpPacketStats(const char* name) = 0;
 

@@ -218,7 +218,7 @@ typedef decltype(&CreateInstance) ControllerCreateInstanceFn;
 // missing or that does not export CreateInstance.
 // Retail: 0x06d43ce0
 unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceName,
-                                             void* parms, pub::Controller::Priority priority)
+                                             void const* parms, pub::Controller::Priority priority)
 {
     unsigned int flid = FLIDMaker::GetInstance()->AllocateObjectID();
     if (flid == 0) return 0;
@@ -348,14 +348,14 @@ extern "C" int __cdecl Server_ControllerDispatch(unsigned int flid, pub::Control
     if (!IsSetID(flid))
     {
         s_ReentrancyGuard++;
-        for (LoadedController& controller : s_ActiveControllers)
+        for (LoadedController const& controller : s_ActiveControllers)
             controller.InterfacePtr->HandleMessage(msgID, msgData);
         s_ReentrancyGuard--;
         if (s_ReentrancyGuard == 0)
             Server_ControllerDrainDeferred();
         return 0;
     }
-    LoadedController* controller = Server_ControllerFind(flid);
+    LoadedController const* controller = Server_ControllerFind(flid);
     if (controller == nullptr) return PUB_RESULT_NOT_FOUND;
     controller->InterfacePtr->HandleMessage(msgID, msgData);
     return 0;

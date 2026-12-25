@@ -165,7 +165,7 @@ namespace
     std::set<unsigned int> s_ReportedPathlessZones;
 
     // Logs each zone once.
-    void LogPathlessPatrolZone(CSystemInfo* system, SystemZone const* zone, char const* problem)
+    void LogPathlessPatrolZone(CSystemInfo const* system, SystemZone const* zone, char const* problem)
     {
         if (!s_ReportedPathlessZones.insert(zone->ZoneID).second)
             return;
@@ -181,10 +181,10 @@ namespace
     void AddOtherPlayerSpheres(CSystemInfo* system, SpawnRequest const* request,
                                std::vector<SpacePopExclusionSphere>* spheres)
     {
-        std::vector<CContentPlayerState*>* players = system->GetPlayers();
-        for (CContentPlayerState* player : *players)
+        std::vector<CContentPlayerState*> const* players = system->GetPlayers();
+        for (CContentPlayerState const* player : *players)
         {
-            CContentPlayerShip* ship = player->GetShipObject();
+            CContentPlayerShip const* ship = player->GetShipObject();
             if (ship == nullptr || ship->SpaceObjID == request->PlayerShip->SpaceObjID)
                 continue;
             Vector position;
@@ -197,7 +197,7 @@ namespace
 
     // Keeps 300 m from the centre of every ship and more from large ones.
     // Retail: 0x06f61350
-    bool IsClearOfObjects(Vector const& position, CSystemInfo* system)
+    bool IsClearOfObjects(Vector const& position, CSystemInfo const* system)
     {
         unsigned int const systemID = system->GetSystemID();
         unsigned int const MAX_SHIPS = 64;
@@ -279,7 +279,7 @@ namespace
     }
 
     // Always true while the solar detection is off.
-    bool HasNoObjectNear(Vector const& position, CSystemInfo* system)
+    bool HasNoObjectNear(Vector const& position, CSystemInfo const* system)
     {
         if (!SpacePopGetSolarDetection())
             return true;
@@ -302,7 +302,7 @@ namespace
                                SystemZone const* zone, float maxZoneDistance,
                                Vector const& position, Vector const& segmentStart,
                                Vector const& segmentEnd, Vector* outPosition, Vector* outTarget,
-                               int* outDirection, CSystemInfo* system)
+                               int* outDirection, CSystemInfo const* system)
     {
         Vector closest;
         DistanceSquaredToSegment(position, segmentStart, segmentEnd, &closest);
@@ -365,7 +365,7 @@ namespace
     // Draws a point near lookFrom, or near spawnPosition without destination_near_player, at
     // the height of spawnPosition. False when the limit is reached; the last draw does not count.
     bool DrawDestination(Vector const& spawnPosition, Vector const& lookFrom,
-                         float cylinderRadius, float cylinderHeight, CSystemInfo* system,
+                         float cylinderRadius, float cylinderHeight, CSystemInfo const* system,
                          Vector* out)
     {
         Vector const& around = s_DestinationAroundLookFrom ? lookFrom : spawnPosition;
@@ -389,7 +389,7 @@ namespace
                               SystemZone const* zone, float maxZoneDistance,
                               Vector const& center, float radius, Vector const& lookFrom,
                               float cylinderRadius, float cylinderHeight, Vector* outPosition,
-                              Vector* outDestination, CSystemInfo* system)
+                              Vector* outDestination, CSystemInfo const* system)
     {
         Vector points[SPHERE_POINT_COUNT];
         GetSpherePoints(center, radius, points);
@@ -524,7 +524,7 @@ namespace
     // Looks for a ring near the player whose lane has no traffic there. *outRingID is 0 when
     // there is none.
     // Retail: 0x06f62f50
-    void PickTradeLaneArrival(CSystemInfo* system, SystemZone* zone, SpawnRequest const* request,
+    void PickTradeLaneArrival(CSystemInfo* system, SystemZone const* zone, SpawnRequest const* request,
                               unsigned int* outRingID, unsigned int* outNextRingID,
                               Vector* outPosition, Matrix* outOrientation, float offset)
     {
@@ -673,7 +673,7 @@ namespace
     }
 
     // Retail: 0x06f65d20
-    bool PlaceOnTradeLane(SpawnRequest const* request, CSystemInfo* system, SystemZone* zone,
+    bool PlaceOnTradeLane(SpawnRequest const* request, CSystemInfo* system, SystemZone const* zone,
                           SpawnPlan* plan, std::list<ContentNpcShipParams>* blocks)
     {
         float const offset =
@@ -714,7 +714,7 @@ namespace
     // Retail: 0x06f65900
     bool PlaceAtDock(SpawnRequest const* request, CSystemInfo* system,
                      ArrivalFlags const* methods, SpawnPlan* plan,
-                     unsigned int faction, std::list<ContentNpcShipParams>* blocks)
+                     unsigned int faction, std::list<ContentNpcShipParams> const* blocks)
     {
         constexpr float MOORING_DOCK_SEARCH_RANGE = 4000.0f;
         constexpr int DOCK_TARGET_PICKS = 3;
@@ -784,7 +784,7 @@ namespace
     // A patrol path leader appears on the path of the zone, any other formation on a sphere
     // around the player. The leader gets a flight to the destination.
     // Retail: 0x06f64800
-    bool PlaceCruising(SpawnRequest const* request, CSystemInfo* system, SystemZone* zone,
+    bool PlaceCruising(SpawnRequest const* request, CSystemInfo* system, SystemZone const* zone,
                        double zoneCreationDistance, SpawnPlan* plan,
                        std::list<ContentNpcShipParams>* blocks)
     {
@@ -930,7 +930,7 @@ namespace
 
     // The formation crosses the path of the player. When he is slow, it comes from any side.
     // Retail: 0x06f64fc0
-    bool PlaceBuzzing(SpawnRequest const* request, CSystemInfo* system, SystemZone* zone,
+    bool PlaceBuzzing(SpawnRequest const* request, CSystemInfo* system, SystemZone const* zone,
                       double zoneCreationDistance, SpawnPlan* plan,
                       std::list<ContentNpcShipParams>* blocks)
     {
@@ -1017,7 +1017,7 @@ namespace
 // docks.
 // Retail: 0x06f65f10
 bool __cdecl PlaceSpawnFormation(SpawnRequest const* request, CSystemInfo* system,
-                                 SystemZone* zone, double zoneCreationDistance,
+                                 SystemZone const* zone, double zoneCreationDistance,
                                  ArrivalFlags methods, SpawnPlan* plan,
                                  unsigned int faction,
                                  std::list<ContentNpcShipParams>* blocks)
@@ -1085,7 +1085,7 @@ bool __cdecl PlaceSpawnFormation(SpawnRequest const* request, CSystemInfo* syste
 // Helpers local to this file.
 namespace
 {
-    unsigned int PickLeaderDockTarget(CSystemInfo* system, ContentNpcShipParams* leader,
+    unsigned int PickLeaderDockTarget(CSystemInfo* system, ContentNpcShipParams const* leader,
                                       unsigned int excludeID, Vector const& position,
                                       float range)
     {
@@ -1124,7 +1124,7 @@ namespace
     };
 
     GuideTargets PickTargetsFromDock(CSystemInfo* system, SpawnPlan const& plan,
-                                     ContentNpcShipParams* leader, bool wander)
+                                     ContentNpcShipParams const* leader, bool wander)
     {
         GuideTargets targets;
         targets.Origin = plan.DockTarget;
@@ -1137,7 +1137,7 @@ namespace
     // A destination near anchor, or near the far end of a lane that has an end near it.
     unsigned int PickDestinationBeyondLane(CSystemInfo* system, TradeLane const* lane,
                                            Vector const& anchor, unsigned int originID,
-                                           ContentNpcShipParams* leader)
+                                           ContentNpcShipParams const* leader)
     {
         std::vector<TradeLane*> nearbyLanes;
         system->FindTradeLanesNear(anchor, TARGET_SEARCH_RANGE, &nearbyLanes);
@@ -1175,7 +1175,7 @@ namespace
     }
 
     GuideTargets PickTargetsFromTradeLane(CSystemInfo* system, SpawnPlan const& plan,
-                                          ContentNpcShipParams* leader, bool wander)
+                                          ContentNpcShipParams const* leader, bool wander)
     {
         TradeLane* lane;
         system->FindTradeLaneByRing(plan.RingID, &lane);
@@ -1237,7 +1237,7 @@ namespace
         return targets;
     }
 
-    GuideTargets PickTargetsAnywhere(CSystemInfo* system, ContentNpcShipParams* leader)
+    GuideTargets PickTargetsAnywhere(CSystemInfo* system, ContentNpcShipParams const* leader)
     {
         GuideTargets targets;
         if ((double)rand() * RAND_SCALE < NEAR_TARGET_CHANCE)
@@ -1252,7 +1252,7 @@ namespace
     }
 
     GuideTargets PickGuideTargets(CSystemInfo* system, SpawnPlan* plan,
-                                  ContentNpcShipParams* leader, bool wander)
+                                  ContentNpcShipParams const* leader, bool wander)
     {
         if (plan->Kind == SPAWN_PLAN_DOCK)
             return PickTargetsFromDock(system, *plan, leader, wander);
@@ -1273,7 +1273,7 @@ namespace
 // one on a patrol path stays on the path. plan->PathPoint gets the point of the destination.
 // Retail: 0x06f63cc0
 void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
-                                   ContentNpcShipParams* leader)
+                                   ContentNpcShipParams const* leader)
 {
     CGuideDesc* desc = static_cast<CGuideDesc*>(leader->GuideDesc.Get());
     GuideTargets const targets =

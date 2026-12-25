@@ -260,7 +260,7 @@ bool CFactionProps::PickVoice(unsigned int roles, unsigned int* out) const
         if (count != 1)
             pick = RandomIndex(count);
 
-        VoiceProperties* props = FindVoiceProperties(candidates[pick]);
+        VoiceProperties const* props = FindVoiceProperties(candidates[pick]);
         if (props != nullptr && props->SupportsRoles(roles))
         {
             *out = candidates[pick];
@@ -277,7 +277,7 @@ bool CFactionProps::PickGender(CostumeGender* out) const
     unsigned int maleCount = 0;
     for (unsigned int voice : Voices)
     {
-        VoiceProperties* props = FindVoiceProperties(voice);
+        VoiceProperties const* props = FindVoiceProperties(voice);
         if (props != nullptr && props->SupportsRoles(VOICE_GENDER_MALE))
             ++maleCount;
     }
@@ -298,7 +298,7 @@ FactionNameList::FactionNameList()
 {
 }
 
-void FactionNameList::AddRange(INIReader* reader)
+void FactionNameList::AddRange(INIReader const* reader)
 {
     FactionNameRange range;
     range.First = reader->GetValueInt(0);

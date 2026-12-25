@@ -160,7 +160,7 @@ namespace AlchemyImpl
 
     // Retail: 0x06245aa0
     Genresult DACOM_API CFXEmitterPropertySet::GetPropSingleRampRamp(unsigned long hash,
-                                                                     INestedSingleRamp** out)
+                                                                     INestedSingleRamp** out) const
     {
         if (hash != EMITTER_LOD_CURVE_HASH)
             return GR_ALE_CREATE_FAIL;
@@ -169,7 +169,7 @@ namespace AlchemyImpl
 
     // Retail: 0x06245a20
     Genresult DACOM_API CFXEmitterPropertySet::GetPropAnimatedSingleRamp(unsigned long hash,
-                                                                         INestedSingleRamp** out)
+                                                                         INestedSingleRamp** out) const
     {
         if (hash == EMITTER_FREQUENCY_HASH)
             return HandOut(FrequencyRamp, out);
@@ -227,7 +227,7 @@ namespace AlchemyImpl
     }
 
     // Adds the value of every key of Emitter_EmitCount between the last emission and now.
-    long CFXEmitterBase::AddKeyedBursts(CFXEmitterPropertySet* set, long emitCount) const
+    long CFXEmitterBase::AddKeyedBursts(CFXEmitterPropertySet const* set, long emitCount) const
     {
         IDAComponent* keyObject = nullptr;
         set->EmitCountRamp->GetKeyValue(0, &keyObject);
@@ -269,7 +269,7 @@ namespace AlchemyImpl
 
         ComputeRelativeTransform(m_AssociatedAppearance, &m_EmitterXform);
 
-        CFXEmitterPropertySet* const set = EmitterProps();
+        CFXEmitterPropertySet const* const set = EmitterProps();
         m_Pressure = (float)set->PressureRamp->Eval(m_AppearanceOuterTime, m_Age);
         m_InitLifeSpan =
             (float)set->InitLifeSpanRamp->Eval(m_AppearanceOuterTime, m_Age);
@@ -390,7 +390,7 @@ namespace AlchemyImpl
 
     // Retail: 0x0621c030
     Genresult DACOM_API CFXConeEmitterPropertySet::GetPropAnimatedSingleRamp(
-        unsigned long hash, INestedSingleRamp** out)
+        unsigned long hash, INestedSingleRamp** out) const
     {
         if (hash == CONE_MIN_RADIUS_HASH)
             return HandOut(MinRadiusRamp, out);
@@ -416,7 +416,7 @@ namespace AlchemyImpl
     // Retail: 0x0621b9d0
     Genresult DACOM_API CFXConeEmitter::UpdateNode(float dt)
     {
-        CFXConeEmitterPropertySet* const set = ConeProps();
+        CFXConeEmitterPropertySet const* const set = ConeProps();
         const float time = dt + m_Age;
         m_MinRadius = (float)set->MinRadiusRamp->Eval(m_AppearanceOuterTime, time);
         m_RadiusRange = (float)(set->MaxRadiusRamp->Eval(m_AppearanceOuterTime, time) -
@@ -468,7 +468,7 @@ namespace AlchemyImpl
 
     // Retail: 0x0621d080
     Genresult DACOM_API CFXCubeEmitterPropertySet::GetPropAnimatedSingleRamp(
-        unsigned long hash, INestedSingleRamp** out)
+        unsigned long hash, INestedSingleRamp** out) const
     {
         if (hash == CUBE_WIDTH_HASH)
             return HandOut(WidthRamp, out);
@@ -496,7 +496,7 @@ namespace AlchemyImpl
     // Retail: 0x0621d360
     Genresult DACOM_API CFXCubeEmitter::UpdateNode(float dt)
     {
-        CFXCubeEmitterPropertySet* const set = CubeProps();
+        CFXCubeEmitterPropertySet const* const set = CubeProps();
         const float time = dt + m_Age;
         m_Width = (float)set->WidthRamp->Eval(m_AppearanceOuterTime, time);
         m_Height = (float)set->HeightRamp->Eval(m_AppearanceOuterTime, time);
@@ -547,7 +547,7 @@ namespace AlchemyImpl
 
     // Retail: 0x0623c210
     Genresult DACOM_API CFXSphereEmitterPropertySet::GetPropAnimatedSingleRamp(
-        unsigned long hash, INestedSingleRamp** out)
+        unsigned long hash, INestedSingleRamp** out) const
     {
         if (hash == SPHERE_MIN_RADIUS_HASH)
             return HandOut(m_MinRadiusRamp, out);
@@ -569,7 +569,7 @@ namespace AlchemyImpl
     // Retail: 0x0623bcf0
     Genresult DACOM_API CFXSphereEmitter::UpdateNode(float dt)
     {
-        CFXSphereEmitterPropertySet* const set = SphereProps();
+        CFXSphereEmitterPropertySet const* const set = SphereProps();
         const float time = dt + m_Age;
         m_MinRadius = (float)set->GetMinRadiusRamp()->Eval(m_AppearanceOuterTime, time);
         m_RadiusRange = (float)(set->GetMaxRadiusRamp()->Eval(m_AppearanceOuterTime, time) -

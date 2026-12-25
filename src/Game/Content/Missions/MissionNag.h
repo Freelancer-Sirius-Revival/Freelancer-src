@@ -23,7 +23,7 @@ public:
     virtual void Say(char const* name);
 
     // SpeakerCostume points into npc, which must live as long as the nag.
-    void FillSpeaker(CMissionScript* mission, MsnNpc* npc);
+    void FillSpeaker(CMissionScript const* mission, MsnNpc const* npc);
 
 
     unsigned int SpeakerID;           // 0 for none
@@ -66,11 +66,11 @@ public:
 private:
     void StartTimer();
     // Follows the target and starts the timer when the player is farther away than Distance.
-    void OnHeartbeat(CContentPlayerState* player);
+    void OnHeartbeat(CContentPlayerState const* player);
     // The result of CountDown when the line of this nag has ended.
     bool OnCommComplete(pub::Controller::CommCompleteMessage const& done);
     void OnTimerExpired(pub::Controller::TimerExpired const& timer, CSystemInfo* system,
-                        CContentPlayerState* player);
+                        CContentPlayerState const* player);
     // The line depends on the kind of the target. A ship that is in combat or out of combat
     // against NagInCombat and NagOutOfCombat gets no line, and the timer stops.
     void SayTargetLine(CSystemInfo* system);

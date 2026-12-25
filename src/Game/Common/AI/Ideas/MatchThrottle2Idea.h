@@ -40,8 +40,8 @@ public:
     void SetMaxBearing(float angle) { m_MaxBearing = angle; }
 
 private:
-    Vector ComputeAimVector(IObjRW* watched, float distance);
-    void UpdateNudgeMatch(IObjRW* watched);
+    Vector ComputeAimVector(IObjRW const* watched, float distance);
+    void UpdateNudgeMatch(IObjRW const* watched);
 
     BaseWatcher m_Watcher;          // the ship to follow
     Vector m_Position;

@@ -72,7 +72,7 @@ FireResult CEMineDropper::CanFire(Vector const& target) const
     if (result == FIRE_OK && !s_MinesDropInCruise && m_Owner != nullptr &&
         IsObjectClass(m_Owner, CObject::CLASS_SHIP))
     {
-        CShip* ship = static_cast<CShip*>(m_Owner);
+        CShip const* ship = static_cast<CShip*>(m_Owner);
         if (ship->IsCruiseActive())
             return FIRE_CRUISE;
     }
@@ -121,7 +121,7 @@ bool CECounterMeasureDropper::Update(float dt, unsigned flags)
             int const scanCount = scanner != nullptr ? scanner->Scans.GetCount() : 0;
             for (int index = 0; index < scanCount; ++index)
             {
-                IObjRW* tracked = WatchedObject(scanner->Scans.GetEntries()[index]);
+                IObjRW const* tracked = WatchedObject(scanner->Scans.GetEntries()[index]);
                 if (tracked == nullptr)
                     continue;
 

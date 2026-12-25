@@ -128,7 +128,7 @@ namespace
     bool __cdecl CompoundInstanceNameMatches(long instance, char const* name)
     {
         NameKey info = {nullptr, 0};
-        NameKey* const result = DALib::g_Engine->GetInstanceName(&info, instance);
+        NameKey const* const result = DALib::g_Engine->GetInstanceName(&info, instance);
         char const* found = result->Name;
         if (found == nullptr)
             found = "";
@@ -360,7 +360,7 @@ namespace
 
     Transform const* EngineGetTransform(long handle)
     {
-        IEngine* const engine = DALib::g_Engine;
+        IEngine const* const engine = DALib::g_Engine;
         return engine->GetInstanceTransform(handle);
     }
 } // namespace

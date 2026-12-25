@@ -80,7 +80,7 @@ namespace
     void ButtonDrawBody(CNNButtonControl* button, ColorRGBA8 const& colour)
     {
         float size = DEFAULT_ICON_SIZE;
-        ButtonMontageTile* const tile = button->MontageTile;
+        ButtonMontageTile const* const tile = button->MontageTile;
         if (tile != nullptr)
         {
             size = tile->Scale;
@@ -708,7 +708,7 @@ namespace
                INVALID_INSTANCE_INDEX;
     }
 
-    void FeedToggleToolTip(CNNToggleButtonControl* control, int ids)
+    void FeedToggleToolTip(CNNToggleButtonControl const* control, int ids)
     {
         ToolTipHoverInfo info;
         info.IDs = ids;

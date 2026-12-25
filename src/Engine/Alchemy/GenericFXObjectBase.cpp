@@ -232,7 +232,7 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x0623fc30
-    void CGenericFXObjectBase::InitNodeFromArchetype(CGenericFXObjectBase* archetype)
+    void CGenericFXObjectBase::InitNodeFromArchetype(CGenericFXObjectBase const* archetype)
     {
         m_Duration = archetype->m_PropertySet->GetLifeSpan();
         if (m_PropertySet != nullptr)
@@ -247,7 +247,7 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x06244120
-    void CGenericFXObjectBase::InitAppearanceFromArchetype(CGenericFXObjectBase* archetype)
+    void CGenericFXObjectBase::InitAppearanceFromArchetype(CGenericFXObjectBase const* archetype)
     {
         InitNodeFromArchetype(archetype);
         m_AssociatedFields = archetype->m_AssociatedFields;
@@ -410,14 +410,14 @@ namespace AlchemyImpl
     }
 
     // Adds no reference.
-    IDAComponent* DACOM_API CGenericFXObjectBase::GetAssociatedField()
+    IDAComponent* DACOM_API CGenericFXObjectBase::GetAssociatedField() const
     {
         return m_AssociatedFields.empty() ? nullptr : m_AssociatedFields.front().Pointer;
     }
 
     // Retail: 0x06244510
     Genresult DACOM_API CGenericFXObjectBase::GetAssociatedFieldAt(unsigned long index,
-                                                                IDAComponent** out)
+                                                                IDAComponent** out) const
     {
         if (index >= m_AssociatedFields.size())
         {
@@ -430,7 +430,7 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x06244430
-    Genresult DACOM_API CGenericFXObjectBase::RemoveField(IDAComponent* field)
+    Genresult DACOM_API CGenericFXObjectBase::RemoveField(IDAComponent const* field)
     {
         const auto found = std::find_if(m_AssociatedFields.begin(), m_AssociatedFields.end(),
                                         [field](const ComReference<IGenericFx>& associated)

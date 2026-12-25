@@ -555,7 +555,7 @@ namespace
 {
     // The player leaves the group and the player lists and stays connected. The controllers see a
     // logout and a new login.
-    void LogOutCharacter(PlayerData& owner, unsigned int sessionID)
+    void LogOutCharacter(PlayerData const& owner, unsigned int sessionID)
     {
         Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGOUT, &sessionID);
         if (owner.Group != nullptr)
@@ -592,7 +592,7 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID)
 
     if (!SinglePlayer())
     {
-        PlayerData& owner = g_Players[sessionID];
+        PlayerData const& owner = g_Players[sessionID];
 
         unsigned int ownGroupID = 0;
         if (g_Players.IsValid(sessionID) && owner.Group != nullptr)
@@ -621,7 +621,7 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID)
         {
             if (!g_Players.IsValid(other))
                 continue;
-            PlayerData& otherSlot = g_Players[other];
+            PlayerData const& otherSlot = g_Players[other];
             // Players without a character are not in the lists.
             if (IsMPServer() && otherSlot.SelectedCharacter.Buffer[0] == '\0')
                 continue;
@@ -819,7 +819,7 @@ namespace
 // Retail: 0x06d4faa0
 bool PlayerData::HoldOverCapacity() const
 {
-    Archetype::CShipArchetype* hull = Archetype::GetShip(ShipArchetype);
+    Archetype::CShipArchetype const* hull = Archetype::GetShip(ShipArchetype);
     if (hull == nullptr)
         return false;
     return Equipment.GetCargoSpaceOccupied() > hull->HoldSize;
@@ -852,7 +852,7 @@ long long PlayerData::TotalEquipmentValue() const
 
     if (IsSetID(ShipArchetype))
     {
-        GoodInfoList* goods = GoodListGet();
+        GoodInfoList const* goods = GoodListGet();
         CGoodInfo const* shipGood = (goods != nullptr)
             ? goods->FindByShipArch(ShipArchetype)
             : nullptr;
@@ -872,7 +872,7 @@ long long PlayerData::TotalEquipmentValue() const
 // Retail: 0x06d50120
 bool PlayerData::EquipmentExceedsShipSpecs() const
 {
-    Archetype::CShipArchetype* hull = Archetype::GetShip(ShipArchetype);
+    Archetype::CShipArchetype const* hull = Archetype::GetShip(ShipArchetype);
     if (hull == nullptr)
         return false;
 
@@ -887,7 +887,7 @@ bool PlayerData::EquipmentExceedsShipSpecs() const
         if (item.Hardpoint.Value == cargoBayHP.Value)
             continue;
 
-        Archetype::CEquipmentArchetype* equip = Archetype::GetEquipment(item.ArchID);
+        Archetype::CEquipmentArchetype const* equip = Archetype::GetEquipment(item.ArchID);
         if (equip == nullptr)
             continue;
 
@@ -925,7 +925,7 @@ bool PlayerData::EquipmentNotSoldOnBase() const
 {
     if (CurrentBase == 0)
         return false;
-    BaseEntry* base = GetBaseDB()->FindBase(CurrentBase);
+    BaseEntry const* base = GetBaseDB()->FindBase(CurrentBase);
     if (base == nullptr)
         return false;
     BaseData const& data = *base->Data;
@@ -1061,7 +1061,7 @@ void PlayerData::SetShipArch(unsigned int shipArch)
 
         if (IsSetID(shipArch))
         {
-            Archetype::CShipArchetype* const arch = Archetype::GetShip(shipArch);
+            Archetype::CShipArchetype const* const arch = Archetype::GetShip(shipArch);
             if (arch != nullptr)
             {
                 arch->GetUndamagedCollisionGroupList(CollisionGroups);

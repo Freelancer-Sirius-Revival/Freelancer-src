@@ -56,14 +56,14 @@ namespace AlchemyImpl
         Genresult DACOM_API SetPropBool(unsigned long hash, unsigned char value) override;
         Genresult DACOM_API GetPropPair(unsigned long hash, unsigned long* out2) override;
         Genresult DACOM_API SetPropPair(unsigned long hash, const unsigned long* in2) override;
-        Genresult DACOM_API GetPropName(unsigned long hash, const char** out) override;
+        Genresult DACOM_API GetPropName(unsigned long hash, const char** out) const override;
         Genresult DACOM_API SetPropName(unsigned long hash, const char* text) override;
-        Genresult DACOM_API GetPropColorRampRamp(unsigned long hash, IRampColorRamp** out) override;
+        Genresult DACOM_API GetPropColorRampRamp(unsigned long hash, IRampColorRamp** out) const override;
         Genresult DACOM_API GetPropSingleRampRamp(unsigned long hash,
-                                                  INestedSingleRamp** out) override;
+                                                  INestedSingleRamp** out) const override;
         Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
-                                                      INestedSingleRamp** out) override;
-        Genresult DACOM_API GetPropTransform(unsigned long hash, IAnimatedTransform** out) override;
+                                                      INestedSingleRamp** out) const override;
+        Genresult DACOM_API GetPropTransform(unsigned long hash, IAnimatedTransform** out) const override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
 
     private:

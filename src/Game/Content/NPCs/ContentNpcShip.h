@@ -85,7 +85,7 @@ public:
     explicit CContentNpcShip(ContentNpcShipParams const* params);
     ~CContentNpcShip() override;
 
-    bool IsNpcShip() override;
+    bool IsNpcShip() const override;
     virtual pub::AI::Personality* GetPersonality();
     // Returns the number of archetypes written to out.
     virtual int GetScanForCargo(unsigned int* out, int maxCount);
@@ -103,7 +103,7 @@ public:
     void ScanStateChange(bool scanning) override;
     void CombatStateNotification(CSNType type, Uint objectID, Uint targetID) override;
     void CombatDriftEvent() override;
-    CreationType GetCreationType() override;
+    CreationType GetCreationType() const override;
 
     bool IsSpacePopShip() const;
     // Where the ship flees to: a position, an object, or the dock of an object.
@@ -119,7 +119,7 @@ public:
     void OnCommLineDone();
     // With newSystem null the ship leaves all systems. position and orientation can be null.
     void Relocate(CSystemInfo* newSystem, Vector const* position, Matrix const* orientation);
-    void SetGuideFromDesc(CGuideDescBase* desc, bool start);
+    void SetGuideFromDesc(CGuideDescBase const* desc, bool start);
     // With newGuide null the old guide is cancelled.
     void SetGuide(CContentGuide* newGuide, bool start, bool reset);
     // The guide is removed when it is done.

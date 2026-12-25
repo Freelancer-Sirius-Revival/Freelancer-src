@@ -86,7 +86,7 @@ void CSimple::Connect(IObjDB* objDB)
 }
 
 // Retail: 0x062b5f90
-void CSimple::Disconnect(IObjDB* objDB)
+void CSimple::Disconnect(IObjDB const* objDB)
 {
     if (m_ObjectDB == objDB)
         m_ObjectDB = nullptr;
@@ -266,7 +266,7 @@ void CSimple::UpdateZones()
     Vector pos;
     if (IsMPServer() && m_OwnerPlayer != 0)
     {
-        CRemotePhysicsController* const remote =
+        CRemotePhysicsController const* const remote =
             dynamic_cast<CRemotePhysicsController*>(GolemController);
         if (remote != nullptr)
         {

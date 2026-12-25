@@ -375,7 +375,7 @@ EquipDescList MarshalBuffer::GetEquipDescList()
         item.ArchID = GetU32();
 
         // hpText is never freed.
-        char* hpText = GetString();
+        char const* hpText = GetString();
         CacheString hpCache;
         hpCache.Value = StringAlloc(hpText, false);
         item.SetHardpoint(hpCache);

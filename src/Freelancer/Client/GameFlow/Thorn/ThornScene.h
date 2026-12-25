@@ -63,7 +63,7 @@ struct CThornScene : CThornComponent
     Genresult DACOM_API GetReverb(unsigned int* outEnvironment, float* outVolume, float* outDecay,
                                   float* outDamping) override;
 
-    InstanceIndex GetEngineInstance() override;
+    InstanceIndex GetEngineInstance() const override;
 
     virtual Genresult DACOM_API SetAmbient(int const* rgb3);
     virtual Genresult DACOM_API GetAmbient(int* outRGB3);

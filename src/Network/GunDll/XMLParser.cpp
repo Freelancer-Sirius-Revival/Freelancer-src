@@ -80,7 +80,7 @@ public:
 
     static HRESULT __stdcall SetDocument(CXmlSaxHandler* handler, CXmlDocument* document);
     // GUN_E_XML_TAGMISMATCH while an element is open.
-    static HRESULT __stdcall Finish(CXmlSaxHandler* handler);
+    static HRESULT __stdcall Finish(CXmlSaxHandler const* handler);
 
 private:
     CXmlDocument* m_Document;
@@ -211,7 +211,7 @@ HRESULT __stdcall CXmlSaxHandler::SetDocument(CXmlSaxHandler* handler, CXmlDocum
 }
 
 // Retail: 0x1001ccf0
-HRESULT __stdcall CXmlSaxHandler::Finish(CXmlSaxHandler* handler)
+HRESULT __stdcall CXmlSaxHandler::Finish(CXmlSaxHandler const* handler)
 {
     return handler->m_Depth >= 1 ? GUN_E_XML_TAGMISMATCH : S_OK;
 }

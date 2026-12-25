@@ -224,13 +224,13 @@ public:
     bool FireAutoTurrets();
 
     // The answer can be up to a second old.
-    bool IsLineOfFireBlocked(IObjRW* target, unsigned short hardpointID);
+    bool IsLineOfFireBlocked(IObjRW const* target, unsigned short hardpointID);
 
     // The launcher has power and is ready, and the target is in range and not covered.
-    bool CanFireLauncherAtTarget(unsigned short hardpointID, IObjRW* target, float rangeThreshold);
+    bool CanFireLauncherAtTarget(unsigned short hardpointID, IObjRW const* target, float rangeThreshold);
 
     // In world space, with a random error of up to spreadAngle radians.
-    void ComputeLeadFirePosition(Vector* outPos, IObjRW* target, unsigned char useDirectAim,
+    void ComputeLeadFirePosition(Vector* outPos, IObjRW const* target, unsigned char useDirectAim,
                                  float spreadAngle, unsigned short subtargetID);
 
     void FireGuns();
@@ -248,7 +248,7 @@ public:
     // A follower takes the values of its leader if LeaderMakesMeTougher is set.
     bool RefreshFromPersonality();
 
-    bool HasReadyWeaponSlot();
+    bool HasReadyWeaponSlot() const;
 
     bool RunFireControlTick(IObjRW* target);
 };
@@ -317,8 +317,8 @@ public:
     // dt is in seconds.
     void Update(float dt);
 
-    void SetFormationLeader(IObjRW* target);
-    void SetFollowLeader(IObjRW* target);
+    void SetFormationLeader(IObjRW const* target);
+    void SetFollowLeader(IObjRW const* target);
     void SyncFormationLeader();
 
     // The follow leader, or else the formation leader. Null for none.
@@ -377,7 +377,7 @@ public:
 private:
     void ClearLeaderStateBytes();
     // Drops the orders of the old leader, unless the watched one stays.
-    void ForgetOldLeader(BaseWatcher const& leaderWatcher, IObjRW* newLeader);
+    void ForgetOldLeader(BaseWatcher const& leaderWatcher, IObjRW const* newLeader);
 };
 
 class SystemManager
@@ -420,7 +420,7 @@ public:
     void NotifyPersonalityChanged();
 
     // Always true, also without a ship. Thrust, guns, formation and repair then have no owner.
-    bool Init(IObjRW* object, IBehaviorManager* manager);
+    bool Init(IObjRW const* object, IBehaviorManager* manager);
 
     void Update(float dt);
 };

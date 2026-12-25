@@ -173,7 +173,7 @@ namespace
     // Metres. The worth of the players within it sets the loot of a ship.
     float s_SpaceSupportLootRadius = 5000.0f;
 
-    bool IsBetterLeader(CContentShipBase* ship, CContentShipBase* other)
+    bool IsBetterLeader(CContentShipBase const* ship, CContentShipBase const* other)
     {
         unsigned int const largeShips = CreateID("LARGE_SHIPS");
         bool const isLarge = ship->IsInShipClass(largeShips);
@@ -381,7 +381,7 @@ namespace
         MergeLootItems(items);
         if (system == nullptr)
             return;
-        CContentShipBase* ship = system->FindShip(shipID);
+        CContentShipBase const* ship = system->FindShip(shipID);
         if (ship == nullptr)
             return;
 
@@ -390,7 +390,7 @@ namespace
         ship->GetPosition(&position);
         system->FindPlayersNear(position, s_SpaceSupportLootRadius, &players);
         float worth = 0.0f;
-        for (CContentPlayerState* player : players)
+        for (CContentPlayerState const* player : players)
             worth = (float)(player->GetWorth() + (double)worth);
         int const worthValue = (int)worth;
 
@@ -594,7 +594,7 @@ namespace
 
     void CSpaceSupport::OnDockComplete(pub::Controller::DockCompleteMessage const& docked)
     {
-        CSystemInfo* system = FindSystemInfo(docked.SystemID);
+        CSystemInfo const* system = FindSystemInfo(docked.SystemID);
         if (system == nullptr)
             return;
         BreakFormationAtDock(system->GetSystemID(), docked.ShipID, true, false);
@@ -636,7 +636,7 @@ namespace
             HandleFormationRequest(request.ShipID, request.TargetID, system);
         if (result == FORMATION_RTYPE_OK)
         {
-            CContentShipBase* ship = system->FindShip(request.ShipID);
+            CContentShipBase const* ship = system->FindShip(request.ShipID);
             ResetFormationState(ship);
             pub::SpaceObj::FormationResponse(request.ShipID, FORMATION_RTYPE_OK);
             FollowLeaderIntoDock(ship);
@@ -684,7 +684,7 @@ namespace
         UpdateDockQueues();
         LaunchQueuedShips();
         OnHeartbeatReputation(s_SpaceSupportHeartbeat);
-        std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& players =
+        std::map<unsigned int, std::unique_ptr<CContentPlayerState>> const& players =
             GetContentPlayerStates();
         for (auto const& [playerID, player] : players)
         {
@@ -862,7 +862,7 @@ namespace
         if (system == nullptr || !reputation.Provoked)
             return;
         CContentShipBase* attacker = system->FindShip(reputation.AttackerID);
-        CContentShipBase* victim = system->FindShip(reputation.VictimID);
+        CContentShipBase const* victim = system->FindShip(reputation.VictimID);
         if (attacker == nullptr || victim == nullptr)
             return;
         if (FindContentPlayerStateByShip(reputation.AttackerID) == nullptr)
@@ -876,7 +876,7 @@ namespace
     {
         unsigned int objectID = destroyed.ObjID;
 
-        std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& players =
+        std::map<unsigned int, std::unique_ptr<CContentPlayerState>> const& players =
             GetContentPlayerStates();
         for (auto const& [playerID, player] : players)
         {

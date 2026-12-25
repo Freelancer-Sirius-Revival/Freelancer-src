@@ -142,17 +142,17 @@ namespace CmnAsteroid
         explicit AsteroidCube(AsteroidField* ownerField);
         ~AsteroidCube();
 
-        Vector GetPos();  // retail: get_pos
-        Matrix GetOrient();  // retail: get_orient
+        Vector GetPos() const;  // retail: get_pos
+        Matrix GetOrient() const;  // retail: get_orient
         unsigned long GetID();  // retail: get_id
-        CubeState GetState();  // retail: get_state
+        CubeState GetState() const;  // retail: get_state
         void SetSize(int sizeValue);  // retail: set_size
         void SetSystem(unsigned systemID);  // retail: set_system
         void SetState(CubeState state);  // retail: set_state
 
         // Creates the asteroids. A cube that the seed makes empty has none.
         // retail: init
-        void Init(Vector const& pos, unsigned long cubeIDValue, AsteroidCubeArch* cubeArch, AxisRotations const& rot, float freq);
+        void Init(Vector const& pos, unsigned long cubeIDValue, AsteroidCubeArch const* cubeArch, AxisRotations const& rot, float freq);
 
         // Adds a marker per asteroid, if the cube is new or far.
         void AppendChanges(std::vector<AsteroidMarker>& changes) const;  // retail: get_changes
@@ -194,7 +194,7 @@ namespace CmnAsteroid
 
         // Without a zone these give 1, true and 1.
         // 0 to 1.
-        float GetImmersion(Vector const& pos);  // retail: get_immersion
+        float GetImmersion(Vector const& pos) const;  // retail: get_immersion
         // True if new cubes at pos can be visible.
         bool NearField(Vector const& pos);  // retail: near_field
         // 1 at the surface of the zone, 0 at dist metres from it. A dist of 0 or less gives the
@@ -217,11 +217,11 @@ namespace CmnAsteroid
         // The markers of all changed cubes. The field owns them until FlushChanges.
         std::vector<AsteroidMarker> const& GetChanges();  // retail: get_changes
 
-        int GetCubeSize();  // retail: get_cube_size
+        int GetCubeSize() const;  // retail: get_cube_size
         void SetCubeSize(int size);  // retail: set_cube_size
         void SetSystem(unsigned systemIDValue);  // retail: set_system
         AxisRotations& GetAxisRotations();  // retail: get_axis_rotations
-        Exclusion::CAsteroidExclusionZoneMgr* GetExclusionMgr();  // retail: get_exclusion_mgr
+        Exclusion::CAsteroidExclusionZoneMgr* GetExclusionMgr() const;  // retail: get_exclusion_mgr
         // The first lootable zone at pos, else the zone of the field if it is lootable, else null.
         // retail: get_lootable_zone
         Universe::IZone const* GetLootableZone(Vector const& pos) const;
@@ -281,7 +281,7 @@ namespace CmnAsteroid
         AsteroidField* FindFirst();
         AsteroidField* FindNext();
 
-        unsigned GetSysID() { return SystemID; }  // retail: get_sys_id
+        unsigned GetSysID() const { return SystemID; }  // retail: get_sys_id
         void SetSysID(unsigned sysID) { SystemID = sysID; }  // retail: set_sys_id
 
         int RefCount;

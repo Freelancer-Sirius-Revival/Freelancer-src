@@ -74,8 +74,8 @@ struct CScriptCamera : CGameCamera
 {
     // Deactivate must have released the script.
     ~CScriptCamera();
-    char const* GetName() override;
-    bool IsFinished() override;
+    char const* GetName() const override;
+    bool IsFinished() const override;
     bool Activate(int const* viewRect4) override;
     void Deactivate() override;
     void Update(float deltaSeconds) override;
@@ -99,7 +99,7 @@ public:
 
     // Sets the script and the object; a running script is freed first. Without a name there is no
     // script, without a transform the last starting transform stays.
-    void Setup(const char* scriptName, IObjRW* object, const Transform* transform);
+    void Setup(const char* scriptName, IObjRW const* object, const Transform* transform);
 
 private:
     // Frees the script and forgets its name and the watched object.

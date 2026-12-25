@@ -126,7 +126,7 @@ void CCliTractorEquipFX::Notify(Event code, void* param)
     case TRACTOR_TARGET_REJECTED:
     {
         // The player hears it only when no other arm is working.
-        CETractor* const tractor = static_cast<CETractor*>(m_Equip);
+        CETractor const* const tractor = static_cast<CETractor*>(m_Equip);
         if (static_cast<IObjRW*>(m_Host) != GetPlayerObjRW())
             break;
         if (tractor->CountActiveArms() != 0)
@@ -141,7 +141,7 @@ void CCliTractorEquipFX::Notify(Event code, void* param)
     case TRACTOR_ARM_FAILED:
     {
         // The arm that failed still counts as active.
-        CETractor* const tractor = static_cast<CETractor*>(m_Equip);
+        CETractor const* const tractor = static_cast<CETractor*>(m_Equip);
         if (static_cast<IObjRW*>(m_Host) != GetPlayerObjRW())
             break;
         if (tractor->CountActiveArms() != 1)

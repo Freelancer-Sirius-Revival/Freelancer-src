@@ -25,8 +25,8 @@ namespace AlchemyImpl
         Genresult DACOM_API CreateInnerMaterial(char const* name) override;
         Genresult DACOM_API SetBatchBin(unsigned long bin) override;
         Genresult DACOM_API GetBatchBin(unsigned long* out) override;
-        Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
-        Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
+        Genresult DACOM_API Bind(MaterialSubmitContext const* context) override;
+        Genresult DACOM_API Teardown(MaterialSubmitContext const* context) override;
         Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType,
                                    unsigned long start, unsigned long count, unsigned long ibStart,
                                    unsigned long indexSpan, unsigned long flags) override;
@@ -49,15 +49,15 @@ namespace AlchemyImpl
                                            unsigned long start, unsigned long count, unsigned long ibStart,
                                            unsigned long indexSpan, unsigned long flags) = 0;
         virtual Genresult DACOM_API SetName(const char* name) = 0;
-        virtual Genresult DACOM_API GetName(char* out, unsigned long size) = 0;
+        virtual Genresult DACOM_API GetName(char* out, unsigned long size) const = 0;
         virtual Genresult DACOM_API CopyClassName(char* out, unsigned long size) = 0;
         virtual Genresult DACOM_API GetPassCount(unsigned long* out) = 0;
         virtual Genresult DACOM_API GetRenderFlags(unsigned long* out) = 0;
         virtual Genresult DACOM_API GetParameterCount(unsigned long* out) = 0;
         virtual Genresult DACOM_API GetParameterDescriptor(unsigned long index,
-                                                           ShadingPropertyRecord* outDesc) = 0;
+                                                           ShadingPropertyRecord* outDesc) const = 0;
         virtual Genresult DACOM_API GetParameterValue(unsigned long index,
-                                                      ShadingPropertyValue* outDesc) = 0;
+                                                      ShadingPropertyValue* outDesc) const = 0;
         virtual Genresult DACOM_API SetParameterValue(unsigned long index,
                                                       const ShadingPropertyValue* value) = 0;
         virtual const char* __thiscall GetClassName() = 0;
@@ -81,14 +81,14 @@ namespace AlchemyImpl
                                    unsigned long start, unsigned long count, unsigned long ibStart,
                                    unsigned long indexSpan, unsigned long flags) override;
         Genresult DACOM_API SetName(const char* name) override;
-        Genresult DACOM_API GetName(char* out, unsigned long size) override;
+        Genresult DACOM_API GetName(char* out, unsigned long size) const override;
         Genresult DACOM_API CopyClassName(char* out, unsigned long size) override;
         Genresult DACOM_API GetPassCount(unsigned long* out) override;
         Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
         Genresult DACOM_API GetParameterCount(unsigned long* out) override;
         Genresult DACOM_API GetParameterDescriptor(unsigned long index,
-                                                   ShadingPropertyRecord* outDesc) override;
-        Genresult DACOM_API GetParameterValue(unsigned long index, ShadingPropertyValue* outDesc) override;
+                                                   ShadingPropertyRecord* outDesc) const override;
+        Genresult DACOM_API GetParameterValue(unsigned long index, ShadingPropertyValue* outDesc) const override;
         Genresult DACOM_API SetParameterValue(unsigned long index, const ShadingPropertyValue* value) override;
         const char* __thiscall GetClassName() override;
 

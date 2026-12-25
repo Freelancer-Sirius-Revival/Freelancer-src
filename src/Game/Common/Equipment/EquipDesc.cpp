@@ -159,7 +159,7 @@ double EquipDesc::GetCargoSpaceOccupied() const
         return 0.0;
     if (Hardpoint.Value != CARGO_BAY_HP_NAME.Value && !CmnCobject::g_ExternalEquipmentUsesHold)
         return 0.0;
-    Archetype::CEquipmentArchetype* arch = Archetype::g_EquipmentDB.Find(ArchID);
+    Archetype::CEquipmentArchetype const* arch = Archetype::g_EquipmentDB.Find(ArchID);
     if (arch == nullptr)
     {
         if (s_ReportedMissingCargoArchIDs.insert(ArchID).second)

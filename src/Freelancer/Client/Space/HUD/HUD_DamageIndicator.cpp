@@ -226,7 +226,7 @@ void CHUD_DamageIndicator::Draw()
 // Retail: 0x004d6d40
 void CHUD_DamageIndicator::FlashFromPosition(Vector const* worldPos)
 {
-    IObjRW* const player = GetPlayerObjRW();
+    IObjRW const* const player = GetPlayerObjRW();
     if (player == nullptr)
     {
         return;
@@ -263,7 +263,7 @@ void CHUD_DamageIndicator::FlashTowardsPoint(Vector const* point, float /*radius
 // Retail: 0x004d6f10
 void CHUD_DamageIndicator::FlashTowards(Vector const* point)
 {
-    IObjRW* const player = GetPlayerObjRW();
+    IObjRW const* const player = GetPlayerObjRW();
     if (player == nullptr)
     {
         return;

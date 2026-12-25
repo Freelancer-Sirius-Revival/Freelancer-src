@@ -83,7 +83,7 @@ void CFLServerDoc::SetTitle(LPCTSTR title)
 }
 
 // Retail: 0x0040daa0
-int CFLServerDoc::GetLoad()
+int CFLServerDoc::GetLoad() const
 {
     if (m_Mutex == NULL)
         return m_Load;

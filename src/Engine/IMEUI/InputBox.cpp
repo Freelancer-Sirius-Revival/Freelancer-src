@@ -167,7 +167,7 @@ Caret* CInputBox::GetCaret()
 }
 
 // Retail: 0x06711ab0
-const RECT* CInputBox::GetRect()
+const RECT* CInputBox::GetRect() const
 {
     return &m_Bounding;
 }

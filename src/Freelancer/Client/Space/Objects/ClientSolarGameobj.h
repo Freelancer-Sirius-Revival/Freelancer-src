@@ -26,9 +26,9 @@ public:
     float GetPhysicalRadiusAndCenter(Vector& center) override;
     LodResult SubmitDraw(CSpaceCamera* camera, LodResult cached, Transform const* xform, void* extra) override;
     void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                               CClientGameobj* other, void const* otherSubObjID) override;
+                               CClientGameobj const* other, void const* otherSubObjID) override;
     void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                       CClientGameobj* munition) override;
+                       CClientGameobj const* munition) override;
     void Explode(Vector const* pos) override;
 
     // Reads the client keys of an [Object] section: ring, voice, jump_effect and star.

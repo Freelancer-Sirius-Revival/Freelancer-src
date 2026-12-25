@@ -99,7 +99,7 @@ CDPClient::~CDPClient()
 }
 
 // Retail: 0x065c22e0
-IDirectPlay8Client* CDPClient::GetClient()
+IDirectPlay8Client* CDPClient::GetClient() const
 {
     return m_Client;
 }
@@ -223,7 +223,7 @@ bool CDPClient::Send(unsigned char* data, unsigned long size)
 }
 
 // Retail: 0x065c2850
-void CDPClient::SetGUID(GUID& guid)
+void CDPClient::SetGUID(GUID const& guid)
 {
     m_ApplicationGUID = guid;
 }

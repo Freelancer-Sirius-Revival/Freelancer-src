@@ -84,7 +84,7 @@ void CSrvCounterMeasure::DivertMissiles()
         if (hit == nullptr || !IsObjectClass(hit, CObject::CLASS_GUIDED))
             continue;
 
-        CCounterMeasure* const cm = Ccountermeasure();
+        CCounterMeasure const* const cm = Ccountermeasure();
         if (static_cast<CProjectile*>(hit)->GetOwner() == cm->GetOwner())
             continue;
 

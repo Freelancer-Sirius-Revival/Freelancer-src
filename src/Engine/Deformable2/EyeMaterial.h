@@ -49,10 +49,10 @@ public:
     Genresult DACOM_API Initialize(IDAComponent* outer) override;
     Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem) override;
     Genresult DACOM_API SaveProperties(IFileSystem* fileSystem) override;
-    Genresult DACOM_API ApplyVerify(void* context, float extra) override;
+    Genresult DACOM_API ApplyVerify(void const* context, float extra) override;
     Genresult DACOM_API ResolveTextures(float delta) override;
-    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
-    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
+    Genresult DACOM_API Bind(MaterialSubmitContext const* context) override;
+    Genresult DACOM_API Teardown(MaterialSubmitContext const* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart,
                                unsigned long indexSpan, unsigned long flags) override;
@@ -76,7 +76,7 @@ public:
     Genresult __thiscall StoreParameterValue(unsigned long index,
                                              const ShadingPropertyRecord* entry,
                                              const ShadingPropertyValue* value) override;
-    unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) override;
+    unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) const override;
     MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 
 protected:
@@ -102,11 +102,11 @@ public:
     // IMaterial only.
     IDAComponent* FindInterface(const char* iid);
 
-    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
-    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
+    Genresult DACOM_API Bind(MaterialSubmitContext const* context) override;
+    Genresult DACOM_API Teardown(MaterialSubmitContext const* context) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) override;
+    unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) const override;
     MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
     Genresult DACOM_API InnerQueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API InnerAddRef() override;

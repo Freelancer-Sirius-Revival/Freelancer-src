@@ -150,7 +150,7 @@ private:
     // Builds the offer from the seed. Returns RM_CREATE_OK or RM_CREATE_NO_OFFER.
     int FinalizeMission();
     // True when there is no way, or a gate on it is locked for the player.
-    bool IsRouteBlocked(unsigned int fromSystem, unsigned int toSystem, unsigned int playerID);
+    bool IsRouteBlocked(unsigned int fromSystem, unsigned int toSystem, unsigned int playerID) const;
     // 0 when there is none.
     unsigned int PickObjectiveZone(unsigned int playerID, CSystemInfo* system,
                                    Vector const& position, float range);
@@ -161,11 +161,11 @@ private:
     void CollectZonesAlongTradeLanes(unsigned int playerID, CSystemInfo* system,
                                      Vector const& position, float range,
                                      std::vector<unsigned int>* outZones);
-    void CollectZonesThroughJumps(unsigned int playerID, CSystemInfo* system,
+    void CollectZonesThroughJumps(unsigned int playerID, CSystemInfo const* system,
                                   Vector const& position, float range,
                                   std::vector<unsigned int>* outZones);
     // A random faction of the system that is hostile to offerGroup, or NO_AFFILIATION.
-    unsigned int PickEnemyGroup(CSystemInfo* system, Vector const& position, int offerGroup);
+    unsigned int PickEnemyGroup(CSystemInfo const* system, Vector const& position, int offerGroup);
 };
 
 // missionType is not used. Always true; *outLoader is null when there is no memory.

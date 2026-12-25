@@ -39,7 +39,7 @@ public:
     ~CObjectProp() override;
 
     void Update(double deltaSeconds) override;
-    InstanceIndex GetEngineInstance() override;
+    InstanceIndex GetEngineInstance() const override;
     void DrawOpaque(ICamera* camera) override;
     void DrawTranslucent(ICamera* camera) override;
 
@@ -66,5 +66,5 @@ private:
     // universe entry of the current base chooses.
     unsigned ResolveTemplate(char const* templateObject);
     void LoadLoadout(char const* loadoutName);
-    void AttachEquipment(EquipDesc const* item, CHardpointSummary* summary);
+    void AttachEquipment(EquipDesc const* item, CHardpointSummary const* summary);
 };

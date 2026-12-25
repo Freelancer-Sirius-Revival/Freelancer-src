@@ -48,13 +48,13 @@ int CDodgeMissileIdea::Update(float /*deltaTime*/)
         return IDEA_RESULT_NO_TARGET;
     }
 
-    IObjRW* const missile = WatchedObject(m_MissileWatcher);
+    IObjRW const* const missile = WatchedObject(m_MissileWatcher);
     if (missile == nullptr)
     {
         return IDEA_RESULT_DONE;
     }
 
-    IBehaviorManager* const manager = m_BehaviorMgr;
+    IBehaviorManager const* const manager = m_BehaviorMgr;
     AITarget* const nav = &m_SysMgr->SelfTarget;
     IObjInspect const* const owner = nav->Iface;
     ThrustManager* const thrust = &m_SysMgr->Thrust;

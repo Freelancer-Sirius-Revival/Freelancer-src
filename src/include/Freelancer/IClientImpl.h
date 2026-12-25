@@ -43,9 +43,9 @@ public:
     void Shutdown() override;
     int Update() override;
     void DisconnectClient(unsigned int clientID) override;
-    unsigned int GetSendQSize(unsigned int clientID) override;
-    unsigned int GetSendQBytes(unsigned int clientID) override;
-    double GetLinkSaturation(unsigned int clientID) override;
+    unsigned int GetSendQSize(unsigned int clientID) const override;
+    unsigned int GetSendQBytes(unsigned int clientID) const override;
+    double GetLinkSaturation(unsigned int clientID) const override;
     void SendServerSetShipArch(unsigned int clientID, unsigned int shipArchID) override;
     void SendServerSetHullStatus(unsigned int clientID, float hullStatus) override;
     void SendServerSetCollisionGroups(unsigned int clientID, const std::list<CollisionGroupDesc>& groups) override;

@@ -68,7 +68,7 @@ namespace
                 PushLayoutFrame(frames, ref->GetList());
                 continue;
             }
-            CStyleNode* const style = node->operator CStyleNode*();
+            CStyleNode const* const style = node->operator CStyleNode*();
             if (style != nullptr)
             {
                 PushLayoutFrame(frames, StyleCollection::GetStyle(style->GetStyleID()));
@@ -134,8 +134,8 @@ namespace
     // An empty CTextNode leaves outText as it is.
     void ReadTextRun(CRDLNode* node, wchar_t const*& outText, int& outLength)
     {
-        CTextNode* const asText = node->operator CTextNode*();
-        CTextPtrNode* const asPtr = node->operator CTextPtrNode*();
+        CTextNode const* const asText = node->operator CTextNode*();
+        CTextPtrNode const* const asPtr = node->operator CTextPtrNode*();
         if (asText != nullptr)
         {
             outLength = (int)asText->GetText().size();
@@ -211,8 +211,8 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
         bool broken = false;
         if (node != nullptr)
         {
-            CParagraphNode* const paragraph = node->operator CParagraphNode*();
-            CJustifyNode* const justify = node->operator CJustifyNode*();
+            CParagraphNode const* const paragraph = node->operator CParagraphNode*();
+            CJustifyNode const* const justify = node->operator CJustifyNode*();
             if (paragraph != nullptr)
             {
                 node->Execute(ctx, false);

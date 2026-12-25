@@ -89,7 +89,7 @@ void GetTradeItemVisuals(EquipDesc const* item, CacheString* outMesh, CacheStrin
 
     if (good == nullptr)
     {
-        Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(item->ArchID);
+        Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(item->ArchID);
         if (arch == nullptr)
             return;
         outMesh->Value = arch->DAArchetype.Value;
@@ -115,7 +115,7 @@ void GetTradeItemVisuals(EquipDesc const* item, CacheString* outMesh, CacheStrin
     {
         outMesh->Value = good->ShopArchetype.Value;
         outMaterial->Clear();
-        Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(item->ArchID);
+        Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(item->ArchID);
         if (good->MaterialLibrary.Value != nullptr)
         {
             outMaterial->Value = good->MaterialLibrary.Value;
@@ -477,7 +477,7 @@ EquipDesc* CTradeEquipList::RemoveItem(unsigned short id, int count)
 // Retail: 0x004bf720
 void CTradeEquipList::Rebuild()
 {
-    EquipDescList& playerList = GetPlayerEquipDescList();
+    EquipDescList const& playerList = GetPlayerEquipDescList();
     Items.Clear();
 
     if (GetPlayerCredits() != 0)

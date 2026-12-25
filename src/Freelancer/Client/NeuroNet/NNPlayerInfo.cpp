@@ -483,7 +483,7 @@ void CNNPlayerInfo::Draw()
             continue;
         NNPlayerInfoFaction const& faction = m_Factions[index];
 
-        CWinControl* bar = nullptr;
+        CWinControl const* bar = nullptr;
         if (faction.Attitude < 0.0f)
         {
             bar = m_Rows[row].UnfriendlyBar;

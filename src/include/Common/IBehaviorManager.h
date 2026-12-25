@@ -151,20 +151,20 @@ public:
     COMMON_API bool EnableManeuver(int maneuver, bool enable);  // retail: enable_maneuver
     // retail: external_player_evaluate
     COMMON_API EvaluateResult ExternalPlayerEvaluate(int behaviorIndex);
-    COMMON_API bool GetCameraLevelStatus();  // retail: get_camera_level_status
+    COMMON_API bool GetCameraLevelStatus() const;  // retail: get_camera_level_status
     COMMON_API float GetClosestTrailingShip() const;  // retail: get_closest_trailing_ship
-    COMMON_API IDirectiveInfo const* GetCurrentDirective();  // retail: get_current_directive
+    COMMON_API IDirectiveInfo const* GetCurrentDirective() const;  // retail: get_current_directive
     COMMON_API IObjRW const* GetDebuggerTarget() const;  // retail: get_debugger_target
     // retail: get_docking_port
     COMMON_API bool GetDockingPort(IObjRW const*& outPort, int& outIndex);
-    COMMON_API unsigned GetParentID();  // retail: get_parent_id
+    COMMON_API unsigned GetParentID() const;  // retail: get_parent_id
     // retail: get_personality
     COMMON_API void GetPersonality(pub::AI::Personality& outPersonality);
-    COMMON_API pub::AI::ScanResponse GetScanResponse();  // retail: get_scan_response
-    COMMON_API const Vector GetShipUpDirection();  // retail: get_ship_up_direction
-    COMMON_API IStateGraph const* GetStateGraph();  // retail: get_state_graph
-    COMMON_API SystemManager* GetSys();  // retail: get_sys
-    COMMON_API bool GetUserTurningInputState();  // retail: get_user_turning_input_state
+    COMMON_API pub::AI::ScanResponse GetScanResponse() const;  // retail: get_scan_response
+    COMMON_API const Vector GetShipUpDirection() const;  // retail: get_ship_up_direction
+    COMMON_API IStateGraph const* GetStateGraph() const;  // retail: get_state_graph
+    COMMON_API SystemManager* GetSys() const;  // retail: get_sys
+    COMMON_API bool GetUserTurningInputState() const;  // retail: get_user_turning_input_state
     COMMON_API bool LockManeuvers(bool lock);  // retail: lock_maneuvers
     COMMON_API void RefreshStateGraph();  // retail: refresh_state_graph
     COMMON_API void ResetCurrentBehaviorDirection();  // retail: reset_current_behavior_direction
@@ -183,7 +183,7 @@ public:
     COMMON_API void SetDirectiveCallback(pub::AI::CDirectiveCallback* callback);
 
     // Removes callback from all slots. An object calls this before it is deleted.
-    void ClearDirectiveCallback(pub::AI::CDirectiveCallback* callback);
+    void ClearDirectiveCallback(pub::AI::CDirectiveCallback const* callback);
     // retail: set_directive_priority
     COMMON_API pub::AI::OpRtype SetDirectivePriority(pub::AI::DirectivePriority priority);
     // retail: set_personality
@@ -218,8 +218,8 @@ public:
 
     // duration is the delay in seconds.
     void UpdateNotificationQueue(float dt);
-    void QueueNotification(IObjRW* target, FormationNotification notification, float duration);
-    void InsertNotification(IObjRW* target, FormationNotification notification, float duration);
+    void QueueNotification(IObjRW const* target, FormationNotification notification, float duration);
+    void InsertNotification(IObjRW const* target, FormationNotification notification, float duration);
 
     void UpdateBehaviorTick(float dt);
 
@@ -260,7 +260,7 @@ public:
 private:
     // The steps of UpdateBehaviorTick, in this order.
     void UpdateTargeting(float dt);
-    void ReportTargetInSights(IObjRW* target);
+    void ReportTargetInSights(IObjRW const* target);
     void ReapplyCommandedDirection();
     void ReportScanState();
     // Whether it is time to choose a behavior again.
@@ -271,7 +271,7 @@ private:
     void UpdatePlayerControlState(int behaviorStatus);
     // Null for none.
     IObjRW* FindLeaderDockTarget();
-    bool IsWithinDockProbeRange(IObjRW* target);
+    bool IsWithinDockProbeRange(IObjRW const* target) const;
     void ReevaluateBehavior();
     // Fills m_BehaviorScores and returns their number.
     int ScoreCandidateBehaviors(int& preferredBehavior);

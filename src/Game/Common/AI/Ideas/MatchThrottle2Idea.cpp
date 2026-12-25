@@ -38,7 +38,7 @@ namespace
     constexpr float MIN_NUDGE_LENGTH = 0.1f;
 
     // The object must not be null.
-    void MirrorWatchedPosition(IBehaviorManager* context, BaseWatcher const& watcher)
+    void MirrorWatchedPosition(IBehaviorManager const* context, BaseWatcher const& watcher)
     {
         PathfindManager* const pathfind = context->GetPathfind();
         pathfind->CachedTargetPosition = WatchedObject(watcher)->GetPosition();
@@ -123,7 +123,7 @@ bool CMatchThrottle2Idea::SetContext(IObjRW* object, SystemManager* sys, IBehavi
 void CMatchThrottle2Idea::SyncCruise(float deltaTime)
 {
     (void)deltaTime;
-    IObjRW* const watched = WatchedObject(m_Watcher);
+    IObjRW const* const watched = WatchedObject(m_Watcher);
     if (watched == nullptr || m_Object == nullptr)
         return;
 
@@ -186,7 +186,7 @@ void CMatchThrottle2Idea::SetWatchAndDistance(IObjRW const* object, float distan
     MirrorWatchedPosition(m_BehaviorMgr, m_Watcher);
 }
 
-Vector CMatchThrottle2Idea::ComputeAimVector(IObjRW* watched, float distance)
+Vector CMatchThrottle2Idea::ComputeAimVector(IObjRW const* watched, float distance)
 {
     AITarget* const nav = &m_SysMgr->SelfTarget;
 
@@ -221,7 +221,7 @@ Vector CMatchThrottle2Idea::ComputeAimVector(IObjRW* watched, float distance)
     return aim;
 }
 
-void CMatchThrottle2Idea::UpdateNudgeMatch(IObjRW* watched)
+void CMatchThrottle2Idea::UpdateNudgeMatch(IObjRW const* watched)
 {
     if ((m_BehaviorMgr->GetPathfind()->GetAvoid().Kind & AVOID_RECORD_NUDGE) != 0 || !m_MatchNudge)
         return;
@@ -252,11 +252,11 @@ int CMatchThrottle2Idea::Update(float deltaTime)
 {
     (void)deltaTime;
     m_CatchingUp = false;
-    IObjRW* const watched = WatchedObject(m_Watcher);
+    IObjRW const* const watched = WatchedObject(m_Watcher);
     if (watched == nullptr || m_Object == nullptr)
         return IDEA_RESULT_NO_TARGET;
 
-    IObjRW* const owner = m_Object;
+    IObjRW const* const owner = m_Object;
     SystemManager* const sys = m_SysMgr;
     AITarget* const nav = &m_SysMgr->SelfTarget;
 

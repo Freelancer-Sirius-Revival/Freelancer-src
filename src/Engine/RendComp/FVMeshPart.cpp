@@ -137,13 +137,13 @@ unsigned long DACOM_API CFVMeshPart::Release()
 }
 
 // Retail: 0x06c30900
-VmeshRef* DACOM_API CFVMeshPart::GetRef()
+VmeshRef* DACOM_API CFVMeshPart::GetRef() const
 {
     return m_Ref;
 }
 
 // Retail: 0x06c30910
-VmeshDataHeader* DACOM_API CFVMeshPart::GetHeader()
+VmeshDataHeader* DACOM_API CFVMeshPart::GetHeader() const
 {
     if (m_Data == nullptr)
         return nullptr;
@@ -496,7 +496,7 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupIndices(MeshChannel /*channel*/, Mesh
         return -1;
 
     const VmeshRef* ref = m_Owner->Ref();
-    VmeshDataHeader* header = m_Owner->GetHeader();
+    VmeshDataHeader const* header = m_Owner->GetHeader();
     const unsigned int selected = m_Owner->SelectedGroupIndex();
     if (selected >= header->FaceGroups || ref->IndexStart + ref->IndexCount > header->Indices)
         return -1;

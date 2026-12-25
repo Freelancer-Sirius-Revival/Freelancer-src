@@ -264,7 +264,7 @@ public:
     int DACOM_API AddFaceGroup(unsigned int primitiveType) override;
     int DACOM_API RemoveFaceGroup(int index) override;
     int DACOM_API SetFaceGroupMaterial(IMaterial* material) override;
-    int DACOM_API GetFaceGroupMaterialContext(void** out) override;
+    int DACOM_API GetFaceGroupMaterialContext(void** out) const override;
     int DACOM_API SetFaceGroupMaterialContext(void* context) override;
     int DACOM_API SetFaceGroupData(MeshChannel channel, const MeshStreamView& source) override;
     int DACOM_API SetFaceGroupIndices(MeshChannel channel, const unsigned short* indices, int count) override;

@@ -357,7 +357,7 @@ const RPCServerBoundCodec* RPCFindServerBoundCodec(unsigned int channel, unsigne
 
 // The caller releases the packet. A packet without a codec is dropped.
 // Retail: 0x06d86a70
-void RPCDispatchToServer(CDAPacket* packet, unsigned int sessionID)
+void RPCDispatchToServer(CDAPacket const* packet, unsigned int sessionID)
 {
     if (packet == nullptr)
     {

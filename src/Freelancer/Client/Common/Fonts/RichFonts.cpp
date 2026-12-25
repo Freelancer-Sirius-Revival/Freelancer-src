@@ -45,7 +45,7 @@ namespace
         styleList.Append(node);
     }
 
-    void ReadStyleBit(INIReader& reader, TextAttr bit, unsigned int& packed, unsigned int& mask)
+    void ReadStyleBit(INIReader const& reader, TextAttr bit, unsigned int& packed, unsigned int& mask)
     {
         if (reader.GetValueBool(0))
             packed |= bit;

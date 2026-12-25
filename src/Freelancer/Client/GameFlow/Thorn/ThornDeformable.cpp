@@ -221,7 +221,7 @@ Genresult DACOM_API CThornDeformable::GetHardpointXform(int targetType, char con
     }
     else if (targetType == THORN_TARGET_HARDPOINT)
     {
-        CHardpointSummary& hardpoints = m_Character->GetHardpoints();
+        CHardpointSummary const& hardpoints = m_Character->GetHardpoints();
         int const index = hardpoints.FindName(name);
         if (index == NO_HARDPOINT)
         {
@@ -275,8 +275,8 @@ Genresult DACOM_API CThornDeformable::GetTransform(Transform* outTransform12)
 
 // The slot stays in use until StopIk even when the start fails.
 // Retail: 0x00452460
-Genresult DACOM_API CThornDeformable::StartIk(ThornStartIkDesc const* desc, Vector* position,
-                                              Matrix* orientation)
+Genresult DACOM_API CThornDeformable::StartIk(ThornStartIkDesc const* desc, Vector const* position,
+                                              Matrix const* orientation)
 {
     long const endPart = m_Character->FindPart(desc->EndEffector);
     const InstanceIndex root = GFEngineInstanceAncestor(endPart, desc->CountToRoot);
@@ -462,7 +462,7 @@ void CThornDeformable::Stop()
 
 // Retail: 0x00452df0
 bool CThornDeformable::FindActor(char const* actorName, void** outVoiceID,
-                                 CCharacterObject** outActor)
+                                 CCharacterObject** outActor) const
 {
     if (actorName == nullptr)
         return false;
@@ -474,7 +474,7 @@ bool CThornDeformable::FindActor(char const* actorName, void** outVoiceID,
 }
 
 // Retail: 0x00452200
-InstanceIndex CThornDeformable::GetEngineInstance()
+InstanceIndex CThornDeformable::GetEngineInstance() const
 {
     return m_Character->GetEngineInstance();
 }

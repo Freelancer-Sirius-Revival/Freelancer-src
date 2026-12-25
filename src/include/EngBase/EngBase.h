@@ -95,27 +95,27 @@ struct IEngine : IDAComponent
     virtual Genresult DACOM_API QuerySearchPath(char* dest, unsigned long maxChars) = 0;
     virtual Genresult DACOM_API SetFilesystem(IDAComponent* newPath) = 0;
     // The caller releases it. It is the component manager when no search path is set.
-    virtual Genresult DACOM_API GetSearchPath(IDAComponent** out) = 0;
+    virtual Genresult DACOM_API GetSearchPath(IDAComponent** out) const = 0;
     // Without a factory, DACOM opens an absolute path and the search path any other.
     virtual Genresult DACOM_API CreateFileSystem(const char* path, IFileSystem** out,
                                                 IComponentFactory* factory) = 0;
     // A name without a CRC receives a new, unused one.
-    virtual ArchetypeIndex DACOM_API CreateCompoundArchetype(NameKey* name) = 0;
+    virtual ArchetypeIndex DACOM_API CreateCompoundArchetype(NameKey const* name) = 0;
     // Returns an existing archetype with this name, or loads it.
-    virtual ArchetypeIndex DACOM_API CreateArchetypeHandle(NameKey* name,
+    virtual ArchetypeIndex DACOM_API CreateArchetypeHandle(NameKey const* name,
                                                            IFileSystem* fileSystem) = 0;
     virtual ArchetypeIndex DACOM_API DuplicateArchetype(ArchetypeIndex archIn,
-                                                  NameKey* name) = 0;
+                                                  NameKey const* name) = 0;
     virtual unsigned long DACOM_API AddRefHandle(ArchetypeIndex handle) = 0;
     virtual unsigned long DACOM_API ReleaseHandle(ArchetypeIndex handle) = 0;
     virtual NameKey* DACOM_API GetArchetypeName(NameKey* out,
                                                     ArchetypeIndex handle) = 0;
     // The caller releases the handle.
-    virtual ArchetypeIndex DACOM_API FindArchetype(NameKey* name) = 0;
+    virtual ArchetypeIndex DACOM_API FindArchetype(NameKey const* name) = 0;
     // Returns the answer of the first component that has one.
     virtual Genresult DACOM_API QueryEngineComponent(ArchetypeIndex archetype, const char* iid,
                                                      void** out) = 0;
-    virtual bool DACOM_API IsCompoundArchetype(ArchetypeIndex handle) = 0;
+    virtual bool DACOM_API IsCompoundArchetype(ArchetypeIndex handle) const = 0;
     // The callback returns false to stop.
     virtual Genresult DACOM_API EnumerateArchetypeConstraints(
         ArchetypeIndex handle, ConstraintEnumProc callback, void* context) = 0;
@@ -126,7 +126,7 @@ struct IEngine : IDAComponent
         void* context) = 0;
     // Without callbacks the engine gives the instance its own transform. The caller keeps the
     // ownership of callbacks.
-    virtual InstanceIndex DACOM_API CreateInstanceFromName(NameKey* name,
+    virtual InstanceIndex DACOM_API CreateInstanceFromName(NameKey const* name,
                                                            IFileSystem* fileSystem,
                                                            IEngineInstance* callbacks) = 0;
     virtual InstanceIndex DACOM_API CreateInstance(ArchetypeIndex handle,
@@ -145,12 +145,12 @@ struct IEngine : IDAComponent
     virtual Genresult DACOM_API SetInstanceTransform(InstanceIndex instance,
                                                      IEngineInstance* callbacks) = 0;
     virtual Genresult DACOM_API GetInstanceTransformObject(InstanceIndex instance,
-                                                           IEngineInstance** out) = 0;
+                                                           IEngineInstance** out) const = 0;
     virtual Genresult DACOM_API QueryInstance(InstanceIndex instance, const char* iid,
                                               void** out) = 0;
     virtual Genresult DACOM_API SetInstanceUserData(InstanceIndex instance,
                                                     void* value) = 0;
-    virtual void* DACOM_API GetInstanceUserData(InstanceIndex instance) = 0;
+    virtual void* DACOM_API GetInstanceUserData(InstanceIndex instance) const = 0;
     // flags: InstanceExtentFlags. The centre is in the space of the instance.
     virtual Genresult DACOM_API SetInstanceExtent(InstanceIndex instance, unsigned long flags,
                                                  float extent, const Vector* center) = 0;
@@ -159,18 +159,18 @@ struct IEngine : IDAComponent
     // These functions call the IEngineInstance of the instance.
     virtual void DACOM_API SetInstancePosition(InstanceIndex instance,
                                                const Vector* position) = 0;
-    virtual const Vector* DACOM_API GetInstancePosition(InstanceIndex instance) = 0;
+    virtual const Vector* DACOM_API GetInstancePosition(InstanceIndex instance) const = 0;
     virtual void DACOM_API SetInstanceOrientation(InstanceIndex instance,
                                                   const Matrix* orient) = 0;
-    virtual const Matrix* DACOM_API GetInstanceOrientation(InstanceIndex instance) = 0;
+    virtual const Matrix* DACOM_API GetInstanceOrientation(InstanceIndex instance) const = 0;
     virtual void DACOM_API SetInstanceMatrix(InstanceIndex instance,
                                              const Transform* xform) = 0;
-    virtual const Transform* DACOM_API GetInstanceTransform(InstanceIndex instance) = 0;
+    virtual const Transform* DACOM_API GetInstanceTransform(InstanceIndex instance) const = 0;
     // Return a zero vector.
-    virtual float* DACOM_API GetIdentityMatrix(void* unused) = 0;
-    virtual float* DACOM_API GetIdentityMatrix2(void* unused) = 0;
+    virtual float* DACOM_API GetIdentityMatrix(void* unused) const = 0;
+    virtual float* DACOM_API GetIdentityMatrix2(void* unused) const = 0;
     virtual void DACOM_API SetTransformUser(InstanceIndex instance, unsigned long user) = 0;
-    virtual unsigned long DACOM_API GetTransformUser(InstanceIndex instance) = 0;
+    virtual unsigned long DACOM_API GetTransformUser(InstanceIndex instance) const = 0;
     virtual bool DACOM_API CreateJoint(InstanceIndex parent, InstanceIndex child,
                                        const EngineJointBlock* joint) = 0;
     virtual bool DACOM_API DestroyJoint(InstanceIndex parent,
@@ -182,15 +182,15 @@ struct IEngine : IDAComponent
                                           float* out) = 0;
     // Iterates over the instances without a parent. -1 gives the first one and marks the end.
     virtual InstanceIndex DACOM_API FindMappedInstance(InstanceIndex instance) = 0;
-    virtual InstanceIndex DACOM_API GetInstanceParent(InstanceIndex instance) = 0;
+    virtual InstanceIndex DACOM_API GetInstanceParent(InstanceIndex instance) const = 0;
     // INVALID_INSTANCE_INDEX as the cursor gives the first instance and marks the end. flags:
     // RelatedInstanceFlags.
     virtual InstanceIndex DACOM_API GetRelatedInstance(InstanceIndex from, unsigned long flags,
-                                                       InstanceIndex cursor) = 0;
+                                                       InstanceIndex cursor) const = 0;
     virtual InstanceIndex DACOM_API GetInstanceRoot(InstanceIndex instance) = 0;
     // The name belongs to the archetype. Null when there is no such child.
     virtual const char* DACOM_API FindArchetypeChild(ArchetypeIndex handle,
-                                                     ArchetypeIndex childHandle) = 0;
+                                                     ArchetypeIndex childHandle) const = 0;
 };
 
 #ifndef FREELANCER_IENGINECOMPONENT
@@ -279,7 +279,7 @@ struct IAnimation2 : IDAComponent
     virtual unsigned long DACOM_API SetOverlayPos(unsigned long playbackID, const Vector* pos) = 0;
     virtual unsigned long DACOM_API SetOverlayExtra(unsigned long playbackID,
                                                     const Matrix* extra) = 0;
-    virtual bool DACOM_API HasObject(unsigned long playbackID, void* object) = 0;
+    virtual bool DACOM_API HasObject(unsigned long playbackID, void const* object) = 0;
     // Reads the first position channel.
     virtual bool DACOM_API TouchMapped(unsigned long playbackID, Vector* outPos,
                                        Vector* outSampledPos) = 0;
@@ -382,12 +382,12 @@ struct ChannelKeyBatch
 // context is ChannelBinding::SinkContext.
 struct IChannelSink
 {
-    virtual void DACOM_API OnKeys(unsigned long channelKey, void* context,
-                                  ChannelKeyBatch* batch) = 0;
+    virtual void DACOM_API OnKeys(unsigned long channelKey, void const* context,
+                                  ChannelKeyBatch const* batch) = 0;
     // The meaning of the arguments is not known.
-    virtual void DACOM_API OnOpaqueNotification(void* argumentA, void* argumentB) = 0;
+    virtual void DACOM_API OnOpaqueNotification(void const* argumentA, void const* argumentB) = 0;
     virtual void DACOM_API OnLoop(unsigned long channelKey, Transform* xform,
-                                  void* context) = 0;
+                                  void const* context) = 0;
 };
 
 struct IChannel : IDAComponent
@@ -468,7 +468,7 @@ struct IChannelArchetype : IDAComponent
                                             const unsigned char** outHi, float* timeLo,
                                             float* timeHi, float* alpha) = 0;
     // The first or the last frame; it belongs to the channel.
-    virtual Genresult DACOM_API GetFrame(bool last, const unsigned char** out) = 0;
+    virtual Genresult DACOM_API GetFrame(bool last, const unsigned char** out) const = 0;
     // The keys between the two times, without the ends, in playback order. *count includes the
     // keys that did not fit.
     virtual Genresult DACOM_API CollectRange(float time0, float time1, ChannelEventKey* outKeys,

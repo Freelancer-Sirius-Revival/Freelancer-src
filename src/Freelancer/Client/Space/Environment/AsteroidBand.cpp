@@ -161,7 +161,7 @@ float* AsteroidBand::GetPiecePos(int pieceIndex, float* outXYZ)
 }
 
 // Retail: 0x0054d950
-float AsteroidBand::GetPieceRadius(int pieceIndex)
+float AsteroidBand::GetPieceRadius(int pieceIndex) const
 {
     int rel = pieceIndex - FirstPiece;
     if (rel < 0)
@@ -528,7 +528,7 @@ void AsteroidBand::BuildExclusionRings()
         return;
     }
 
-    Universe::IZone* const zone = this->m_Zone;
+    Universe::IZone const* const zone = this->m_Zone;
     Vector size = zone->GetSize();
     if (size.z < FLAT_ZONE_DEPTH)
         size.z = size.x;

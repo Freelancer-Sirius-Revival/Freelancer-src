@@ -36,7 +36,7 @@ struct CThornPsys : CThornComponent
     Genresult DACOM_API GetSparam(float* outValue) override;
 
     void Stop() override;
-    InstanceIndex GetEngineInstance() override;
+    InstanceIndex GetEngineInstance() const override;
     void DrawEffects(ICamera* camera) override;
 
 private:
@@ -57,7 +57,7 @@ struct CThornPlayerEnginePsys : CThornComponent
     Genresult DACOM_API GetSparam(float* outValue) override;
 
     void Stop() override;
-    InstanceIndex GetEngineInstance() override;
+    InstanceIndex GetEngineInstance() const override;
 
 private:
     float m_Sparam;

@@ -426,32 +426,32 @@ void PlayerDB_RemoveFromPlayerLists(unsigned int sessionID)
     }
 }
 
-unsigned int PlayerDB::GetMaxPlayerCount()
+unsigned int PlayerDB::GetMaxPlayerCount() const
 {
     return (unsigned int)m_PlayerSlots.size();
 }
 
-unsigned int PlayerDB::GetServerID()
+unsigned int PlayerDB::GetServerID() const
 {
     return m_ServerID;
 }
 
 // Retail: 0x06ce1ac0
-const char* PlayerDB::GetServerSig()
+const char* PlayerDB::GetServerSig() const
 {
     return m_ServerAccount.GetAccountNameSigChar();
 }
 
 // Session ids start at 1. false for an unused slot.
 // Retail: 0x06ce1a00
-bool PlayerDB::IsValid(const unsigned int& id)
+bool PlayerDB::IsValid(const unsigned int& id) const
 {
     if (id == 0 || id - 1 >= m_PlayerSlots.size()) return false;
     return m_PlayerSlots[id - 1].ClientID != 0;
 }
 
 // Retail: 0x06ce1a40
-bool PlayerDB::IsValidShipOwner(const unsigned int& playerID, const unsigned int& shipFlid)
+bool PlayerDB::IsValidShipOwner(const unsigned int& playerID, const unsigned int& shipFlid) const
 {
     if (!IsValid(playerID)) return false;
     return m_PlayerSlots[playerID - 1].ShipObjectID == shipFlid;
@@ -744,8 +744,8 @@ namespace
 } // namespace
 
 // Retail: 0x06d519f0
-bool PlayerDB::SetAccountPassword(CaseInsensitiveWString& accountName,
-                                  CaseInsensitiveWString& password)
+bool PlayerDB::SetAccountPassword(CaseInsensitiveWString const& accountName,
+                                  CaseInsensitiveWString const& password)
 {
     const wchar_t* namePtr = accountName.c_str();
 
@@ -780,7 +780,7 @@ bool PlayerDB::SetAccountPassword(CaseInsensitiveWString& accountName,
 }
 
 // Retail: 0x06d51d20
-bool PlayerDB::BanAccount(CaseInsensitiveWString& accountName, bool ban)
+bool PlayerDB::BanAccount(CaseInsensitiveWString const& accountName, bool ban)
 {
     CAccount* const account = FindAccountFromName(accountName);
     if (account == nullptr)
@@ -791,7 +791,7 @@ bool PlayerDB::BanAccount(CaseInsensitiveWString& accountName, bool ban)
 }
 
 // Retail: 0x06d51fd0
-bool PlayerDB::GetAccountBanned(CaseInsensitiveWString& accountName)
+bool PlayerDB::GetAccountBanned(CaseInsensitiveWString const& accountName)
 {
     CAccount const* const account = FindAccountFromName(accountName);
     return account != nullptr && !account->NotBanned;
@@ -799,7 +799,7 @@ bool PlayerDB::GetAccountBanned(CaseInsensitiveWString& accountName)
 
 // Disconnects the player first.
 // Retail: 0x06d52040
-void PlayerDB::DeleteAccount(CaseInsensitiveWString& accountName)
+void PlayerDB::DeleteAccount(CaseInsensitiveWString const& accountName)
 {
     const wchar_t* namePtr = accountName.c_str();
 
@@ -882,7 +882,7 @@ unsigned short AccountNameFileXorKey()
 
 // false when the folder exists.
 // Retail: 0x06d523e0
-bool PlayerDB::CreateAccount(CaseInsensitiveWString& accountName)
+bool PlayerDB::CreateAccount(CaseInsensitiveWString const& accountName)
 {
     const wchar_t* namePtr = accountName.c_str();
 
@@ -933,14 +933,14 @@ bool PlayerDB::CreateAccount(CaseInsensitiveWString& accountName)
 }
 
 // Retail: 0x06d52730
-bool PlayerDB::GetAccountAdminRights(CaseInsensitiveWString& name)
+bool PlayerDB::GetAccountAdminRights(CaseInsensitiveWString const& name)
 {
     CAccount const* const account = FindAccountFromName(name);
     return account != nullptr && account->Admin;
 }
 
 // Retail: 0x06d52790
-bool PlayerDB::SetAccountAdminRights(CaseInsensitiveWString& name, bool admin)
+bool PlayerDB::SetAccountAdminRights(CaseInsensitiveWString const& name, bool admin)
 {
     CAccount* const account = FindAccountFromName(name);
     if (account == nullptr)
@@ -952,7 +952,7 @@ bool PlayerDB::SetAccountAdminRights(CaseInsensitiveWString& name, bool admin)
 
 // Disconnects the player.
 // Retail: 0x06d52a40
-void PlayerDB::LockAccountAccess(CaseInsensitiveWString& accountName)
+void PlayerDB::LockAccountAccess(CaseInsensitiveWString const& accountName)
 {
     CAccount* const account = FindAccountFromName(accountName);
     if (account == nullptr)
@@ -963,7 +963,7 @@ void PlayerDB::LockAccountAccess(CaseInsensitiveWString& accountName)
 }
 
 // Retail: 0x06d52a80
-void PlayerDB::UnlockAccountAccess(CaseInsensitiveWString& accountName)
+void PlayerDB::UnlockAccountAccess(CaseInsensitiveWString const& accountName)
 {
     CAccount* const account = FindAccountFromName(accountName);
     if (account != nullptr)
@@ -988,7 +988,7 @@ namespace
 } // namespace
 
 // Retail: 0x06d52ae0
-CAccount* PlayerDB::FindAccountFromCharacterID(CaseInsensitiveString& charID)
+CAccount* PlayerDB::FindAccountFromCharacterID(CaseInsensitiveString const& charID)
 {
     std::map<CaseInsensitiveString, CAccount*>::iterator it =
         m_CharacterIDMap.find(charID);
@@ -1000,7 +1000,7 @@ CAccount* PlayerDB::FindAccountFromCharacterID(CaseInsensitiveString& charID)
 }
 
 // Retail: 0x06d52b40
-CAccount* PlayerDB::FindAccountFromClientID(unsigned int clientID)
+CAccount* PlayerDB::FindAccountFromClientID(unsigned int clientID) const
 {
     // Freelancer 1.1 does not test clientID.
     if (clientID == 0) return nullptr;
@@ -1009,7 +1009,7 @@ CAccount* PlayerDB::FindAccountFromClientID(unsigned int clientID)
 }
 
 // Retail: 0x06d52b60
-CAccount* PlayerDB::FindAccountFromCharacterName(CaseInsensitiveWString& charName)
+CAccount* PlayerDB::FindAccountFromCharacterName(CaseInsensitiveWString const& charName)
 {
     std::string charID = ComputeHashedCharacterID(charName);
     char fileName[MAX_PATH];
@@ -1024,7 +1024,7 @@ CAccount* PlayerDB::FindAccountFromCharacterName(CaseInsensitiveWString& charNam
 }
 
 // Retail: 0x06d52cd0
-CAccount* PlayerDB::FindAccountFromName(CaseInsensitiveWString& name)
+CAccount* PlayerDB::FindAccountFromName(CaseInsensitiveWString const& name)
 {
     std::map<CaseInsensitiveWString, CAccount*>::iterator it =
         m_AccountNameMap.find(name);
@@ -1037,7 +1037,7 @@ CAccount* PlayerDB::FindAccountFromName(CaseInsensitiveWString& name)
 
 // Deletes the file too.
 // Retail: 0x06d52d30
-void PlayerDB::DeleteCharacterFromID(CaseInsensitiveString& charID)
+void PlayerDB::DeleteCharacterFromID(CaseInsensitiveString const& charID)
 {
     std::map<CaseInsensitiveString, CAccount*>::iterator it =
         m_CharacterIDMap.find(charID);
@@ -1057,7 +1057,7 @@ void PlayerDB::DeleteCharacterFromID(CaseInsensitiveString& charID)
 }
 
 // Retail: 0x06d52d90
-bool PlayerDB::DeleteCharacterFromName(CaseInsensitiveWString& charName)
+bool PlayerDB::DeleteCharacterFromName(CaseInsensitiveWString const& charName)
 {
     if (charName.empty()) return true;
 
@@ -1131,7 +1131,7 @@ LoginStatus PlayerDB::Login(const LoginInfo& info, unsigned int sessionID)
 // Retail: 0x06d53360
 PlayerData* PlayerDB::TraverseActive(PlayerData* current)
 {
-    PlayerData* const end = m_PlayerSlots.data() + m_PlayerSlots.size();
+    PlayerData const* const end = m_PlayerSlots.data() + m_PlayerSlots.size();
     PlayerData* start = (current == nullptr) ? m_PlayerSlots.data() : current + 1;
     for (PlayerData* slot = start; slot < end; ++slot)
     {
@@ -1377,7 +1377,7 @@ void PlayerDB::Logout(unsigned int sessionID)
         PlayerDB_RemoveFromPlayerLists(sessionID);
 
     CaseInsensitiveWString logoutName(slot.AccountName);
-    CAccount* account = FindAccountFromName(logoutName);
+    CAccount const* account = FindAccountFromName(logoutName);
     if (account != nullptr && !SinglePlayer())
     {
         g_Fdump(FDUMP_NOTICE, "LOG: Logout on account %S (\"%s\")\n",
@@ -1414,7 +1414,7 @@ const wchar_t* PlayerDB::GetActiveCharacterName(unsigned int sessionID) const
 }
 
 // Retail: 0x06d546b0
-unsigned int PlayerDB::CountPlayersInSystem(int systemID)
+unsigned int PlayerDB::CountPlayersInSystem(int systemID) const
 {
     unsigned int count = 0;
     for (PlayerData const& slot : m_PlayerSlots)
@@ -1429,7 +1429,7 @@ unsigned int PlayerDB::CountPlayersInSystem(int systemID)
 
 // Also sends it to the players.
 // Retail: 0x06d546e0
-void PlayerDB::SetMOTD(std::wstring& message)
+void PlayerDB::SetMOTD(std::wstring const& message)
 {
     m_Motd = message;
 

@@ -47,9 +47,9 @@ public:
     LodResult SubmitDraw(CSpaceCamera* camera, LodResult cached, Transform const* xform, void* extra) override;
     void ApplyDamageList(DamageList const& damage) override;
     void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                               CClientGameobj* other, void const* otherSubObjID) override;
+                               CClientGameobj const* other, void const* otherSubObjID) override;
     void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                       CClientGameobj* munition) override;
+                       CClientGameobj const* munition) override;
     void Explode(Vector const* pos) override;
     void UpdateNebula(float dt) override;
     // When the ship starts to die, a wingman or a player who follows it gets EVENT_OBJECT_DYING,
@@ -64,10 +64,10 @@ public:
     int SetAxisThrottle(Vector const& axisThrottle) override;
     int SetNudgeVec(Vector const& nudgeVec) override;
     int SetStrafeDir(StrafeDir dir) override;
-    FormationRtype SetFormationLeader(IObjRW* leader) override;
+    FormationRtype SetFormationLeader(IObjRW const* leader) override;
     FormationRtype SetFormationOffset(Vector const& offset) override;
     FormationRtype AddFormationFollower(IObjRW* follower) override;
-    FormationRtype RemoveFormationFollower(IObjRW* follower) override;
+    FormationRtype RemoveFormationFollower(IObjRW const* follower) override;
     int JettisonCargo(unsigned short equipID, int count, int sourceClient) override;
     int SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient) override;
     int ToggleCruise(bool engage, bool instant, int sourceClient) override;
@@ -85,12 +85,12 @@ public:
     // The server let the ship leave a dock. Only for the player's ship. For a while it does not
     // collide, and the docking camera looks from the hardpoint HPLaunchCam or HPDockCam of the
     // dock.
-    void LaunchFromDock(CClientGameobj* dockGo, int launchIndex);
+    void LaunchFromDock(CClientGameobj const* dockGo, int launchIndex);
 
     // The server let the ship land. With a dock the ship flies in, and the docking camera follows
     // the player's ship. Without one the player's ship asks for the base at once, and any other
     // ship is removed.
-    void RequestLand(CClientGameobj* dockGo, unsigned const* baseID);
+    void RequestLand(CClientGameobj const* dockGo, unsigned const* baseID);
 
     // Starts the work of the new state and the clock of the jump effect again. JUMP_STATE_NONE
     // ends the jump.
@@ -100,7 +100,7 @@ public:
     // The player's ship is placed there at the end of the tunnel. Another ship appears at once.
     void BeginJumpIn(Vector const* pos, Matrix const* orient);
     // The system behind gate becomes the pending system.
-    void RequestSystemSwitch(CClientGameobj* gate);
+    void RequestSystemSwitch(CClientGameobj const* gate);
     void AirlockIn(Vector const& pos, Matrix const& orient);
     // Puts the pilot into the cockpit: HpConnect of pilotMesh on the hardpoint HpPilot of the
     // ship. Without the hardpoint there is no pilot.
@@ -112,7 +112,7 @@ public:
     void SetTargetWithGuns(IObjRW* target, unsigned short subTarget);
     // False without a tractor. Only loot can be a target; without a target the tractor is
     // switched off.
-    bool RequestTractor(IObjRW* target);
+    bool RequestTractor(IObjRW const* target);
     // The answer to a request of this ship. The callback stays while its OnResult returns true.
     // An answer without a request is ignored.
     void RequestReturned(RequestEventType requestType, int response, int extra);
@@ -137,7 +137,7 @@ private:
     void ApplyCollisionOption(CShip* ship);
     void UpdateBayClose(float dt);
     void UpdateJump(float dt);
-    void UpdateAtmosphereBurn(CShip* ship);
+    void UpdateAtmosphereBurn(CShip const* ship);
 
     // Seconds until the bay doors close m_BayCloseCount times, once for each jettison.
     float m_BayCloseTimer;

@@ -26,7 +26,7 @@ void __cdecl PhySys::SetMass(CObject* object, float mass)
 {
     if (object->BodyPtr == nullptr)
         return;
-    IVP_Core* const core = object->BodyPtr->core;
+    IVP_Core const* const core = object->BodyPtr->core;
     Vector const savedInertia = core->RotInertia;
     object->BodyPtr->change_mass(mass);
     object->BodyPtr->core->set_rotation_inertia(&savedInertia);
@@ -102,7 +102,7 @@ Vector __cdecl PhySys::GetVelocity(CObject const* object)
         IVP_Controller* const rc = object->GolemController;
         if (rc != nullptr)
         {
-            CRemotePhysicsController* const remote = dynamic_cast<CRemotePhysicsController*>(rc);
+            CRemotePhysicsController const* const remote = dynamic_cast<CRemotePhysicsController*>(rc);
             if (remote != nullptr)
                 return remote->GetVelocity();
         }
@@ -276,7 +276,7 @@ namespace
     // Retail: 0x062842e0
     bool PhySys_GetBodyRadius(CObject const* object, float* outRadius)
     {
-        IVP_Real_Object* const body = object->BodyPtr;
+        IVP_Real_Object const* const body = object->BodyPtr;
         if (body == nullptr)
             return false;
         if (body->controller_phantom != nullptr)
@@ -516,7 +516,7 @@ namespace
     // The nearest hits come first. Hits without an object are left out. Normal stays as it is,
     // unlike in CPhysicalSystem::FindRayCollisions.
     // Retail: 0x06289c90
-    int PhySys_FindRayIntersectObject(CObject* object, IVP_Ray_Solver_Template const* rayTemplate,
+    int PhySys_FindRayIntersectObject(CObject const* object, IVP_Ray_Solver_Template const* rayTemplate,
                                       PhySys::RayHit* hits, int maxHits)
     {
         if (object->BodyPtr == nullptr)
@@ -580,7 +580,7 @@ int __cdecl PhySys::FindRayCollisions(unsigned systemID, Vector const& from, Vec
 
 // Only the body of this object. The normals in hits stay as they are.
 // Retail: 0x06289ef0
-int __cdecl PhySys::FindRayIntersect(CObject* object, Vector const& from, Vector const& to,
+int __cdecl PhySys::FindRayIntersect(CObject const* object, Vector const& from, Vector const& to,
                                       RayHit* hits, int maxHits)
 {
     const float dx = (float)((double)to.x - from.x);
@@ -696,7 +696,7 @@ unsigned __cdecl PhySys::GetStepCount(unsigned systemID)
 IVP_Time __cdecl PhySys::GetCurrentTime(unsigned systemID)
 {
     // The system must exist, see PhySys_FindSystem.
-    IVP_Environment* const environment = PhySys_FindSystem(systemID).Environment;
+    IVP_Environment const* const environment = PhySys_FindSystem(systemID).Environment;
     IVP_Time result;
     result.time_base = environment->current_time.time_base;
     result.time_offset = environment->current_time.time_offset;

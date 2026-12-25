@@ -214,7 +214,7 @@ COMMON_API int __cdecl RemoveGoodItem(unsigned int goodID, int count, CGoodDescL
 }
 
 // Retail: 0x0630a990
-COMMON_API GoodDesc* __cdecl FindGoodItem(CGoodDescList* list, unsigned int goodID,
+COMMON_API GoodDesc* __cdecl FindGoodItem(CGoodDescList const* list, unsigned int goodID,
                                             MetaNode<GoodDesc>** outNode)
 {
     MetaNode<GoodDesc>* found = nullptr;
@@ -338,7 +338,7 @@ CGoodInfo const* GoodInfoList::FindByArchetype(unsigned archID) const
 CGoodInfo const* GoodInfoList::FindByShipArch(unsigned archID) const
 {
     // The first good in the order of the files.
-    for (CGoodInfo* good : m_Goods)
+    for (CGoodInfo const* good : m_Goods)
     {
         if (good->ShipArchID == archID)
             return good;
@@ -371,7 +371,7 @@ namespace
     }
 
     // Connects a good with its equipment. false and an error line without one.
-    bool SetEquipment(INIReader& reader, CGoodInfo& info, unsigned equipmentArch,
+    bool SetEquipment(INIReader const& reader, CGoodInfo& info, unsigned equipmentArch,
                       char const* nickname, char const* equipmentName)
     {
         info.ArchID = equipmentArch;

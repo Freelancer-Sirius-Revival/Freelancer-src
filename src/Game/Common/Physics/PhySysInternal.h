@@ -153,7 +153,7 @@ namespace CmnPhySys
         return DALib::g_Engine->GetInstanceParent(instance);
     }
 
-    void PhySys_UpdateJointedChildren(long instance, CObject* object);
+    void PhySys_UpdateJointedChildren(long instance, CObject const* object);
     void PhySys_OrientationToIvpQuat(Matrix const& orientation, IVP_U_Quat& out);
     // Accepts null.
     void PhySys_DeleteBody(IVP_Real_Object* body);

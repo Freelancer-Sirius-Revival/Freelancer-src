@@ -147,7 +147,7 @@ namespace AlchemyImpl
 
         Genresult DACOM_API GetPropBool(unsigned long hash, unsigned char* out) override;
         Genresult DACOM_API SetPropBool(unsigned long hash, unsigned char value) override;
-        Genresult DACOM_API GetPropName(unsigned long hash, const char** out) override;
+        Genresult DACOM_API GetPropName(unsigned long hash, const char** out) const override;
         Genresult DACOM_API SetPropName(unsigned long hash, const char* text) override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
 
@@ -172,9 +172,9 @@ namespace AlchemyImpl
         Genresult DACOM_API SetPropBool(unsigned long hash, unsigned char value) override;
         Genresult DACOM_API GetPropInt(unsigned long hash, unsigned long* out) override;
         Genresult DACOM_API SetPropInt(unsigned long hash, unsigned long value) override;
-        Genresult DACOM_API GetPropName(unsigned long hash, const char** out) override;
+        Genresult DACOM_API GetPropName(unsigned long hash, const char** out) const override;
         Genresult DACOM_API SetPropName(unsigned long hash, const char* text) override;
-        Genresult DACOM_API GetPropTransform(unsigned long hash, IAnimatedTransform** out) override;
+        Genresult DACOM_API GetPropTransform(unsigned long hash, IAnimatedTransform** out) const override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
 
         unsigned long MeshID;
@@ -248,15 +248,15 @@ namespace AlchemyImpl
         virtual Genresult DACOM_API UpdateNode(float dt) = 0;
         virtual Genresult DACOM_API DrawOrEnqueue() = 0;
         // Only the low byte of the result counts.
-        virtual Genresult DACOM_API IsNodeDead() = 0;
+        virtual Genresult DACOM_API IsNodeDead() const = 0;
         virtual Genresult DACOM_API GetNodeFlags(unsigned long* out) = 0;
         // An emitter that dies also releases its hold on its appearance (ReleaseEmitterRef).
         virtual Genresult DACOM_API SetNodeFlags(unsigned long flags) = 0;
-        virtual IDAComponent* DACOM_API GetAttachParent() = 0;
-        virtual IDAComponent* DACOM_API GetFirstChild() = 0;
-        virtual IDAComponent* DACOM_API GetPrevSibling() = 0;
+        virtual IDAComponent* DACOM_API GetAttachParent() const = 0;
+        virtual IDAComponent* DACOM_API GetFirstChild() const = 0;
+        virtual IDAComponent* DACOM_API GetPrevSibling() const = 0;
         virtual IDAComponent* DACOM_API GetNextSibling() = 0;
-        virtual int DACOM_API GetSortKey() = 0;
+        virtual int DACOM_API GetSortKey() const = 0;
         // index: FX_TRANSFORM_WORLD or FX_TRANSFORM_LOCAL; GR_INVALID_PARMS for any other. A
         // transform that was set is kept by the compose, the world transform for one frame.
         // GetNodeTransform returns the address of the node's own transform.
@@ -278,13 +278,13 @@ namespace AlchemyImpl
         virtual Genresult DACOM_API GetSubtreeDuration(float* outSeconds) = 0;
         virtual Genresult DACOM_API SetNodeDuration(float value) = 0;
         // The class name, such as "FLBeamField".
-        virtual const char* DACOM_API GetFXFactoryName() = 0;
+        virtual const char* DACOM_API GetFXFactoryName() const = 0;
         // The name belongs to the property set, which clones share.
         virtual Genresult DACOM_API GetInstanceNameHash(unsigned long* out) = 0;
-        virtual Genresult DACOM_API GetInstanceName(const char** out) = 0;
+        virtual Genresult DACOM_API GetInstanceName(const char** out) const = 0;
         virtual Genresult DACOM_API SetInstanceName(const char* name) = 0;
         // *out receives a reference.
-        virtual Genresult DACOM_API GetPropertySet(IFxNodePropertySet** out) = 0;
+        virtual Genresult DACOM_API GetPropertySet(IFxNodePropertySet** out) const = 0;
         // The second argument of the LOD curves; 1.0 at first.
         virtual Genresult DACOM_API GetNodeLODInput(float* out) = 0;
         virtual Genresult DACOM_API SetNodeLODInput(float lodInput) = 0;
@@ -300,7 +300,7 @@ namespace AlchemyImpl
         // in the batch list has begun.
         virtual Genresult DACOM_API FillBatchedGeometry() = 0;
         virtual Genresult DACOM_API AssociateField(IDAComponent* field) = 0;
-        virtual Genresult DACOM_API RemoveField(IDAComponent* field) = 0;
+        virtual Genresult DACOM_API RemoveField(IDAComponent const* field) = 0;
         // Appearances: begins every associated field. The emitter calls it before it spawns
         // particles, and EndFields after that.
         virtual Genresult DACOM_API BeginFields() = 0;
@@ -323,17 +323,17 @@ namespace AlchemyImpl
         // *out receives a reference. An index that is too high gives GR_GENERIC and leaves *out as
         // it is.
         virtual Genresult DACOM_API GetAssociatedFieldAt(unsigned long index,
-                                                        IDAComponent** out) = 0;
+                                                        IDAComponent** out) const = 0;
         virtual Genresult DACOM_API SetLiveInstanceCount(unsigned long count) = 0;
         // Fields: prepares the pass over the particles of appearance.
         virtual void DACOM_API BeginField(IDAComponent* appearance) = 0;
         virtual void DACOM_API ApplyFieldToVel(Vector* pos, Vector* vel, float* age) = 0;
-        virtual IDAComponent* DACOM_API GetAssociatedField() = 0;
+        virtual IDAComponent* DACOM_API GetAssociatedField() const = 0;
         // Null for a node that is no billboard appearance. Adds no reference.
-        virtual const CAppearanceRampDescriptor* DACOM_API GetAppearanceRampDescriptor() = 0;
+        virtual const CAppearanceRampDescriptor* DACOM_API GetAppearanceRampDescriptor() const = 0;
 
         // The same value as the outer time of the node.
-        virtual float DACOM_API GetAppearanceOuterTime() = 0;
+        virtual float DACOM_API GetAppearanceOuterTime() const = 0;
         virtual Genresult DACOM_API SetAppearanceOuterTime(float time) = 0;
 
         virtual Genresult DACOM_API EmitOne(const ParticleSpawn* spawn, float age,
@@ -481,7 +481,7 @@ namespace AlchemyImpl
     {
         virtual Genresult DACOM_API Reset() = 0;
         virtual Genresult DACOM_API CopyFrom(IFxAnimatedSingle* other) = 0;
-        virtual int DACOM_API GetKeyCount() = 0;
+        virtual int DACOM_API GetKeyCount() const = 0;
         virtual Genresult DACOM_API SetWeight(float weight) = 0;
         virtual Genresult DACOM_API GetWeight(float* out) = 0;
         virtual int DACOM_API AddKey(float time, const float* value) = 0;
@@ -497,7 +497,7 @@ namespace AlchemyImpl
         virtual Genresult DACOM_API SetLoopType(unsigned long loopType) = 0;
         virtual Genresult DACOM_API GetLoopType(unsigned long* out) = 0;
         // mode is a RampMode. Also sets the loop type to LOOP_HOLD.
-        virtual Genresult DACOM_API ComputeSlopes(unsigned long mode) = 0;
+        virtual Genresult DACOM_API ComputeSlopes(unsigned long mode) const = 0;
         virtual Genresult DACOM_API Initialize(ComponentDesc* desc) = 0;
     };
 
@@ -508,10 +508,10 @@ namespace AlchemyImpl
         virtual Genresult DACOM_API Reset() = 0;
         virtual Genresult DACOM_API CopyFrom(IAnimatedTransform* other) = 0;
         virtual Genresult DACOM_API GetChild(unsigned long index,
-                                             IDAComponent** out) = 0;
+                                             IDAComponent** out) const = 0;
         virtual Genresult DACOM_API UpdateChannelFlags() = 0;
         virtual Genresult DACOM_API GetChannelFlags(unsigned long* out) = 0;
-        virtual unsigned char DACOM_API IsIdentity() = 0;
+        virtual unsigned char DACOM_API IsIdentity() const = 0;
         virtual Genresult DACOM_API SetPackedModes(unsigned long highMode, unsigned long middleMode,
                                                    unsigned long lowMode) = 0;
         virtual Genresult DACOM_API GetPackedModes(unsigned long* highMode,

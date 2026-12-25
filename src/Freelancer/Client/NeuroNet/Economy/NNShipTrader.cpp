@@ -587,7 +587,7 @@ void CNNShipTrader::CloseWindow()
 }
 
 // Retail: 0x004b89a0
-bool CNNShipTrader::KeyEvent(unsigned key, unsigned char* modifiers)
+bool CNNShipTrader::KeyEvent(unsigned key, unsigned char const* modifiers)
 {
     if ((*modifiers & WIN3D_KEY_PRESSED) != 0 && key == VK_ESCAPE)
     {

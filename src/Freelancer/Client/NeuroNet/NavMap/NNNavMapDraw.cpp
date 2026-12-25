@@ -168,7 +168,7 @@ namespace
         IObjRW* const player = GetPlayerObjRW();
         if (player == nullptr)
             return 0;
-        IObjRW* const target = HUDShipOfObjRw(player)->GetTarget();
+        IObjRW const* const target = HUDShipOfObjRw(player)->GetTarget();
         return target != nullptr ? target->GetID() : 0;
     }
 
@@ -741,7 +741,7 @@ void CNNNavMap::EnsureItemLabel(IFont* font, NavMapItem* item)
 }
 
 // Retail: 0x00499c20
-void CNNNavMap::DrawItemLabel(IFont* font, NavMapItem* item)
+void CNNNavMap::DrawItemLabel(IFont const* font, NavMapItem* item)
 {
     float const height =
         font->GetFixedHeight() * NAV_MAP_LABEL_HEIGHT_SCALE * NAV_MAP_LABEL_HEIGHT_FACTOR;

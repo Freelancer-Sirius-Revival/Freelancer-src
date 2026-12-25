@@ -84,7 +84,7 @@ namespace
     {
         *slot = new CParticleEffect(0);
         unsigned const nicknameID = CreateID(name);
-        EffectArch* const arch = FindEffectArch(&nicknameID);
+        EffectArch const* const arch = FindEffectArch(&nicknameID);
         if (arch != nullptr)
         {
             (*slot)->Start(arch);
@@ -203,7 +203,7 @@ void SpaceDustShutdown()
 
 // Taken at a point ahead of the camera.
 // Retail: 0x0054beb0
-void SpaceDustUpdate(Universe::ISystem const* system, ICamera* camera)
+void SpaceDustUpdate(Universe::ISystem const* system, ICamera const* camera)
 {
     if (GetGameOption(GAME_OPT_BACKGROUND_GROUP) == 0 &&
         (s_SystemDustEffect != nullptr || s_ZoneDustEffect != nullptr ||

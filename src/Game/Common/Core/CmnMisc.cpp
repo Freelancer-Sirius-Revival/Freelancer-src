@@ -43,7 +43,7 @@ namespace
 // Retail: 0x06303840
 COMMON_API unsigned long __cdecl SelectOptionFromString(char* string, OptionSpec const* const options, int count)
 {
-    char* token = strtok(string, ",;/ ");
+    char const* token = strtok(string, ",;/ ");
     if (token != nullptr && count > 0)
     {
         for (int i = 0; i < count; ++i)
@@ -1013,7 +1013,7 @@ float __cdecl GetSphereIntersectVol(float dist, float radiusA, float radiusB)
 // A centre behind the near plane leaves the outputs as they are. Otherwise they are set, also for a
 // result of 0.
 // Retail: 0x063044d0
-long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, float radius,
+long __cdecl GetProjectedBoundingSphere(ICamera const* camera, Vector const& center, float radius,
                                          float& outScreenX, float& outScreenY,
                                          float& outRadius, float& outDepth)
 {
@@ -1074,7 +1074,8 @@ long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, f
 }
 
 // Retail: 0x063046d0
-long __cdecl GetProjectedBoundingBox(ICamera* camera, Vector const& center, float radius, ViewRect* rect, float& outZ)
+long __cdecl GetProjectedBoundingBox(ICamera const* camera, Vector const& center, float radius, ViewRect* rect,
+                                     float& outZ)
 {
     float screenX, screenY, halfExtent;
     if (!GetProjectedBoundingSphere(camera, center, radius, screenX, screenY, halfExtent, outZ))

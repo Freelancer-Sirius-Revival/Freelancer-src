@@ -45,7 +45,7 @@ struct COMMON_API AsteroidExclusionZone
     ~AsteroidExclusionZone();
     void UpdateDist(const Vector& pos);  // retail: update_dist
     bool SetZone(Universe::IZone const* zone, Universe::IZone const* parent);  // retail: set_zone
-    Universe::IZone const* GetZone();  // retail: get_zone
+    Universe::IZone const* GetZone() const;  // retail: get_zone
 };
 
 // An exclusion zone of a nebula.
@@ -61,11 +61,11 @@ struct COMMON_API NebulaExclusionZone
     ~NebulaExclusionZone();
     void UpdateDist(const Vector& pos);  // retail: update_dist
     bool SetZone(Universe::IZone const* zone, Universe::IZone const* parent);  // retail: set_zone
-    Universe::IZone const* GetZone();  // retail: get_zone
-    float GetFogFar();  // retail: get_fog_far
+    Universe::IZone const* GetZone() const;  // retail: get_zone
+    float GetFogFar() const;  // retail: get_fog_far
     void SetFogFar(float farValue);  // retail: set_fog_far
 
-    IDString GetZoneShellName();  // retail: get_zone_shell_name
+    IDString GetZoneShellName() const;  // retail: get_zone_shell_name
     void SetZoneShellName(const char* name);  // retail: set_zone_shell_name
 };
 
@@ -100,7 +100,7 @@ public:
     CAsteroidExclusionZoneMgr& operator=(const CAsteroidExclusionZoneMgr&) = delete;
 
     AsteroidExclusionZone* back();
-    int  GetMaxBillboardCount();  // retail: get_max_billboard_count
+    int  GetMaxBillboardCount() const;  // retail: get_max_billboard_count
     void NormalizeBillboardDensity(int count);  // retail: normalize_billboard_density
     // retail: set_max_cliasteroid_exclusion_distance
     void SetMaxCliasteroidExclusionDistance(float dist);
@@ -119,7 +119,7 @@ private:
     // An exclusion wins over a density. Of several densities the first counts.
     // retail: is_billboard_excluded
     bool IsBillboardExcluded(const Vector& pos, float* outDensity);
-    bool IsDynamicAsteroidExcluded(const Vector& pos);  // retail: is_dynamic_asteroid_excluded
+    bool IsDynamicAsteroidExcluded(const Vector& pos) const;  // retail: is_dynamic_asteroid_excluded
 
     std::vector<AsteroidExclusionZone*> m_Zones;    // owned
     // Squared distances.

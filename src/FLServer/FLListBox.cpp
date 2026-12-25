@@ -126,7 +126,7 @@ void CFLListBox::SetItemItalic(DWORD_PTR data, bool italic)
 }
 
 // Retail: 0x004103d0
-bool CFLListBox::IsItemItalic(DWORD_PTR data)
+bool CFLListBox::IsItemItalic(DWORD_PTR data) const
 {
     return m_ItalicItems.find(data) != m_ItalicItems.end();
 }
@@ -143,7 +143,7 @@ void CFLListBox::SetItemBold(DWORD_PTR data, bool bold)
 }
 
 // Retail: 0x004104c0
-bool CFLListBox::IsItemBold(DWORD_PTR data)
+bool CFLListBox::IsItemBold(DWORD_PTR data) const
 {
     return m_BoldItems.find(data) != m_BoldItems.end();
 }

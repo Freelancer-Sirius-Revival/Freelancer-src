@@ -21,7 +21,7 @@ struct CCliEquipLight : CEffectBase
     explicit CCliEquipLight(bool lightSource);
     ~CCliEquipLight() override;
     float GetWorldPos(Vector* out) override;
-    bool IsAlive() override;
+    bool IsAlive() const override;
     bool UpdateVisibility(float dt, CSpaceCamera* cam) override;
     bool TickDraw(float dt, CSpaceCamera* cam) override;
     bool BuildGeometry(CSpaceCamera* cam) override;

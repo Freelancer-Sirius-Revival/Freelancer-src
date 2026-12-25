@@ -410,7 +410,7 @@ CMeshArchetype::CMeshArchetype(const char* name)
 }
 
 // Retail: 0x065f8b40
-int CMeshArchetype::GetIndexCount()
+int CMeshArchetype::GetIndexCount() const
 {
     int total = 0;
     for (const FaceGroup& group : m_FaceGroups)
@@ -419,7 +419,7 @@ int CMeshArchetype::GetIndexCount()
 }
 
 // Retail: 0x065f8b60
-int CMeshArchetype::GetVertexCapacity()
+int CMeshArchetype::GetVertexCapacity() const
 {
     return (int)m_PointIndices.size();
 }
@@ -806,7 +806,7 @@ int FaceGroup::Draw(MaterialSubmitContext* context, int startIndex)
 // Retail: 0x065f73a0
 bool CMeshArchetype::Draw(ICamera* camera, DeformPart* part)
 {
-    CBoneRuntime* const boneSlots = part->LOD->GetBoneSlots();
+    CBoneRuntime const* const boneSlots = part->LOD->GetBoneSlots();
     const Transform* const root =
         &boneSlots[0].LocalTransform;
     const Transform* const view = camera->GetViewTransform();

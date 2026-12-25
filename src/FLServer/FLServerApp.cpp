@@ -315,7 +315,7 @@ namespace
             if (wrapper == NULL)
             {
                 _swprintf(versionText, L"%d", g_ServerVersion);
-                ServerControl& control = g_App->GetServerControl();
+                ServerControl const& control = g_App->GetServerControl();
                 wrapper = new CGunWrapper("gundll.dll", control.AppGUID,
                     control.ListServerHost.c_str(), control.ListServerPort, versionText);
                 g_App->SetGunWrapper(wrapper);
@@ -928,7 +928,7 @@ LPCTSTR CFLServerApp::GetServerTitle() const
 // Retail: 0x0040d420
 CView* CFLServerApp::SwitchView()
 {
-    CFrameWnd* frame = static_cast<CFrameWnd*>(m_pMainWnd);
+    CFrameWnd const* frame = static_cast<CFrameWnd*>(m_pMainWnd);
     CView* oldView = frame->GetActiveView();
     CView* newView = m_MainView;
     if (oldView == m_MainView)

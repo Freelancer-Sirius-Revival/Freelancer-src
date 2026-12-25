@@ -294,7 +294,7 @@ bool CPlayerAccount::GetTextKey(char* outKey)
 }
 
 // Retail: 0x06306920
-const char* CPlayerAccount::GetAccountNameChar()
+const char* CPlayerAccount::GetAccountNameChar() const
 {
     if (m_HashName != nullptr)
         return m_HashName->AsString();
@@ -302,7 +302,7 @@ const char* CPlayerAccount::GetAccountNameChar()
 }
 
 // Retail: 0x06306ab0
-const char* CPlayerAccount::GetAccountNameSigChar()
+const char* CPlayerAccount::GetAccountNameSigChar() const
 {
     if (m_HashVerify != nullptr)
         return m_HashVerify->AsString();
@@ -310,7 +310,7 @@ const char* CPlayerAccount::GetAccountNameSigChar()
 }
 
 // Retail: 0x06306940
-std::wstring CPlayerAccount::GetAccountName()
+std::wstring CPlayerAccount::GetAccountName() const
 {
     std::wstring result(L"");
     if (m_HashName != nullptr)
@@ -319,7 +319,7 @@ std::wstring CPlayerAccount::GetAccountName()
 }
 
 // Retail: 0x06306ad0
-std::wstring CPlayerAccount::GetAccountNameSig()
+std::wstring CPlayerAccount::GetAccountNameSig() const
 {
     std::wstring result(L"");
     if (m_HashVerify != nullptr)
@@ -337,7 +337,7 @@ std::wstring CPlayerAccount::GetServerSignature(const char* text)
         CMD5Hash signature;
         signature.FromString(text);
         unsigned char* signatureBytes = signature.GetStatePtr();
-        unsigned char* verifyBytes = m_HashVerify->GetStatePtr();
+        unsigned char const* verifyBytes = m_HashVerify->GetStatePtr();
         for (int index = 0; index < MD5_DIGEST_BYTES; ++index)
             signatureBytes[index] ^= verifyBytes[MD5_DIGEST_BYTES - 1 - index];
 

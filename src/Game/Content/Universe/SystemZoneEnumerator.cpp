@@ -89,13 +89,13 @@ void SystemZone::SetPath(PatrolPath* path)
 }
 
 // Retail: 0x06fa8130
-PatrolPath* SystemZone::GetPath()
+PatrolPath* SystemZone::GetPath() const
 {
     return Path;
 }
 
 // Retail: 0x06fa7fb0
-WeightedVector<unsigned int> const* SystemZone::GetPopulationFactions()
+WeightedVector<unsigned int> const* SystemZone::GetPopulationFactions() const
 {
     WeightedVector<unsigned int> const* factions;
     pub::Zone::GetPopulation(ZoneID, factions);

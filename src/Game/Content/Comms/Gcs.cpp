@@ -434,7 +434,7 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
     event.System = FindSystemInfo(touch->SystemID);
     if (event.System == nullptr)
         return;
-    CContentNpcShip* const ship = event.System->FindSpaceObj(touch->ObjectID);
+    CContentNpcShip const* const ship = event.System->FindSpaceObj(touch->ObjectID);
     if (ship == nullptr)
         return;
     if (ship->IsFormationWingman())
@@ -465,7 +465,7 @@ void CGcsDockHailHandler::OnSystemLoaded(unsigned int systemID)
             continue;
         unsigned int baseID = 0;
         pub::SpaceObj::GetDockingTarget(objects[index], baseID);
-        CContentBase* const base = FindContentBaseInfo(baseID);
+        CContentBase const* const base = FindContentBaseInfo(baseID);
         if (base == nullptr || !base->HasVoiceInfo())
             continue;
 
@@ -587,7 +587,7 @@ namespace
 
     // Whether the killer is a player and the victim an NPC ship of a faction that is not hostile
     // to him.
-    bool IsKillOfNonHostileNpc(CContentSpaceObj* killer, CContentSpaceObj* victim)
+    bool IsKillOfNonHostileNpc(CContentSpaceObj const* killer, CContentSpaceObj const* victim)
     {
         constexpr float PLAYER_BRAG_MAX_FEELINGS = -0.2f;
         if (FindContentPlayerStateByShip(killer->SpaceObjID) == nullptr ||
@@ -606,8 +606,8 @@ namespace
         if (destroyed.Kind != DESTROY_FUSE)
             return;
         CSystemInfo* const system = FindSystemInfo(destroyed.SystemID);
-        CContentSpaceObj* const killer = system->FindShip(destroyed.KillerID);
-        CContentSpaceObj* const victim = system->FindShip(destroyed.ObjID);
+        CContentSpaceObj const* const killer = system->FindShip(destroyed.KillerID);
+        CContentSpaceObj const* const victim = system->FindShip(destroyed.ObjID);
         if (killer == nullptr)
             return;
         if (victim != nullptr && IsKillOfNonHostileNpc(killer, victim))
@@ -779,7 +779,7 @@ namespace
     {
         std::vector<CContentShipBase*> members;
         CollectFormationMembers(&members, formationID);
-        for (CContentShipBase* member : members)
+        for (CContentShipBase const* member : members)
         {
             if (member->IsInCombat())
                 return true;
@@ -789,7 +789,7 @@ namespace
 
     // Adds every player whose ship is within the fidget range of the speaker.
     void MarkPlayersNearSpeaker(
-        std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& players,
+        std::map<unsigned int, std::unique_ptr<CContentPlayerState>> const& players,
         Vector const& speakerPosition, std::vector<CContentPlayerState*>* handled)
     {
         for (auto const& [otherID, otherPlayer] : players)
@@ -825,18 +825,18 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
         return;
 
     std::vector<CContentPlayerState*> handled;
-    std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& players =
+    std::map<unsigned int, std::unique_ptr<CContentPlayerState>> const& players =
         GetContentPlayerStates();
     for (auto const& [playerID, playerState] : players)
     {
-        CContentPlayerState* const player = playerState.get();
+        CContentPlayerState const* const player = playerState.get();
         if (player->GetShipObject() == nullptr)
             continue;
         if (std::find(handled.begin(), handled.end(), player) != handled.end())
             continue;
         if (!IsRandBelow(FIDGET_CHANCE))
             continue;
-        CContentPlayerShip* const playerShip = player->GetShipObject();
+        CContentPlayerShip const* const playerShip = player->GetShipObject();
         if (!IsGcsCommAllowed(GCS_EVENT_FIDGET, playerShip->GetSystem(), 0, playerShip->SpaceObjID))
             continue;
 
@@ -966,7 +966,7 @@ bool __cdecl IsGcsCommAllowed(GcsEventType category, CSystemInfo* system, unsign
         CContentSpaceObj* const speakerObject = system->FindShipOrSolar(speaker);
         if (speakerObject == nullptr)
             return false;
-        if (CSolarNpc* const solarSpeaker = dynamic_cast<CSolarNpc*>(speakerObject))
+        if (CSolarNpc const* const solarSpeaker = dynamic_cast<CSolarNpc*>(speakerObject))
         {
             if (solarSpeaker->IsInCombat())
                 return false;

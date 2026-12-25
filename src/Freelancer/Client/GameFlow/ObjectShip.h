@@ -95,9 +95,9 @@ public:
     CObjectShip(CRoomRuntime* owner, ObjectShipDesc const& desc);
     ~CObjectShip() override;
 
-    bool UsesRoomAmbient() override;
+    bool UsesRoomAmbient() const override;
     void Update(double deltaSeconds) override;
-    InstanceIndex GetEngineInstance() override;
+    InstanceIndex GetEngineInstance() const override;
     void DrawOpaque(ICamera* camera) override;
     void DrawTranslucent(ICamera* camera) override;
     void DrawEffects(ICamera* camera) override;
@@ -186,9 +186,9 @@ public:
     CDealerShipObject(CRoomRuntime* owner, DealerShipDesc const& desc);
     ~CDealerShipObject() override;
 
-    bool UsesRoomAmbient() override;
+    bool UsesRoomAmbient() const override;
     void Update(double deltaSeconds) override;
-    InstanceIndex GetEngineInstance() override;
+    InstanceIndex GetEngineInstance() const override;
     void DrawOpaque(ICamera* camera) override;
 
 private:

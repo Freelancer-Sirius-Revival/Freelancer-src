@@ -373,7 +373,7 @@ void CMaterialBatcher::ParseBatchedMaterials()
                 char* eq = std::strchr(line, '=');
                 if (eq != nullptr)
                 {
-                    char* key = line;
+                    char const* key = line;
                     while (*key != '\0' && *key != ';' && (*key == ' ' || *key == '\t'))
                         ++key;
                     char* keyEnd = eq;
@@ -538,10 +538,10 @@ void CMaterialBatcher::ProcessQueuedBin(BatchBin* bin)
 
     IBatchedMaterial* active = nullptr;
     MaterialSubmitContext* previousContext = nullptr;
-    void* activeRecordTag = nullptr;
+    void const* activeRecordTag = nullptr;
     for (unsigned long index = 0; index < bin->RecordCount; ++index)
     {
-        BatchDispatch& item = dispatch[index];
+        BatchDispatch const& item = dispatch[index];
         BatchRecord& record = *item.Record;
         if (sortTriangles)
             SortRecordTriangles(record, bin);
@@ -611,7 +611,7 @@ Genresult DACOM_API CMaterialBatcher::SelectBin(unsigned long index)
 }
 
 // Retail: 0x06ec9160
-Genresult DACOM_API CMaterialBatcher::SetBinSortKind(unsigned long index, void* value)
+Genresult DACOM_API CMaterialBatcher::SetBinSortKind(unsigned long index, void const* value)
 {
     if (index >= BATCH_BIN_COUNT)
         return GR_GENERIC;
@@ -786,7 +786,7 @@ Genresult DACOM_API CMaterialBatcher::SetEvents(IMaterialBatcherEvents* events)
 }
 
 // Retail: 0x06ec9a20
-Genresult DACOM_API CMaterialBatcher::GetEvents(IMaterialBatcherEvents** out)
+Genresult DACOM_API CMaterialBatcher::GetEvents(IMaterialBatcherEvents** out) const
 {
     *out = m_Events;
     if (m_Events != nullptr)
@@ -802,7 +802,7 @@ Genresult DACOM_API CMaterialBatcher::SetRecordTag(void* value)
 }
 
 // Retail: 0x06ec9a50
-Genresult DACOM_API CMaterialBatcher::GetRecordTag(void** out)
+Genresult DACOM_API CMaterialBatcher::GetRecordTag(void** out) const
 {
     if (out == nullptr)
         return GR_GENERIC;
@@ -818,7 +818,7 @@ Genresult DACOM_API CMaterialBatcher::SetRecordTagContext(void* value)
 }
 
 // Retail: 0x06ec9a80
-Genresult DACOM_API CMaterialBatcher::GetRecordTagContext(void** out)
+Genresult DACOM_API CMaterialBatcher::GetRecordTagContext(void** out) const
 {
     if (out == nullptr)
         return GR_GENERIC;

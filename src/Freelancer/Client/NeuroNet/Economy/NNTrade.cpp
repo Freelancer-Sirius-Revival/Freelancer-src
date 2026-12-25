@@ -204,7 +204,7 @@ namespace
     }
 
     // Darkens the bar right of x, which is in the frame of the bar.
-    void DrawCargoFill(CWinControl* bar, float x)
+    void DrawCargoFill(CWinControl const* bar, float x)
     {
         IRenderPipeline* const pipe = DALib::g_Pipeline;
         pipe->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
@@ -594,7 +594,7 @@ void CNNTrade::Draw()
 
 // The quantity changes when a key is released.
 // Retail: 0x004c2c70
-bool CNNTrade::KeyEvent(unsigned key, unsigned char* modifiers)
+bool CNNTrade::KeyEvent(unsigned key, unsigned char const* modifiers)
 {
     bool handled = false;
     if (m_Mode != TRADE_PANEL_QUANTITY)
@@ -891,7 +891,7 @@ void CNNTrade::RecheckQuantity()
 
 void CNNTrade::UpdateCargoUsed()
 {
-    CShip* const ship = HUDShipOfObjRw(FindTradeObject(m_TargetObjectID));
+    CShip const* const ship = HUDShipOfObjRw(FindTradeObject(m_TargetObjectID));
     if (ship != nullptr)
     {
         double const targetOffer = m_TargetList->CargoVolume;
@@ -932,15 +932,15 @@ void CNNTrade::RemoveTargetItem(EquipDesc const* item)
 {
     if (m_TargetList != nullptr)
     {
-        EquipDesc* const before = m_TargetList->Items.FindEquipmentItem(item->ID);
-        EquipDesc* const after = m_TargetList->RemoveItem(item->ID, item->Count);
-        EquipDesc* const kept = (after != nullptr) ? before : nullptr;
+        EquipDesc const* const before = m_TargetList->Items.FindEquipmentItem(item->ID);
+        EquipDesc const* const after = m_TargetList->RemoveItem(item->ID, item->Count);
+        EquipDesc const* const kept = (after != nullptr) ? before : nullptr;
 
         UpdateCargoUsed();
 
         // The entry of the info card has changed or is gone, so the card closes. An erased entry
         // must not be written.
-        EquipDesc* const selected = m_TargetList->SelectedItem;
+        EquipDesc const* const selected = m_TargetList->SelectedItem;
         if (kept == selected || before == selected)
         {
             ShowInfoCard(m_TargetList, false);
@@ -1248,7 +1248,7 @@ void CNNTrade::HighlightRowOf(CWinControl* sender, bool highlighted)
     line->UpdateDrawLayer();
 }
 
-void CNNTrade::OnScroll(CWinControl* sender, int value)
+void CNNTrade::OnScroll(CWinControl const* sender, int value)
 {
     if (sender == m_QuantityBar)
     {
@@ -1265,7 +1265,7 @@ void CNNTrade::OnScroll(CWinControl* sender, int value)
     }
 }
 
-void CNNTrade::OnClick(CWinControl* sender)
+void CNNTrade::OnClick(CWinControl const* sender)
 {
     if (sender == m_TradeClose)
     {

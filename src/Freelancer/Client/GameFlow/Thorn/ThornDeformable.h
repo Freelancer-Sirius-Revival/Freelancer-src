@@ -26,8 +26,8 @@ struct CThornDeformable : CThornComponent
     Genresult DACOM_API SetTransform(const Transform* transform12) override;
     Genresult DACOM_API GetTransform(Transform* outTransform12) override;
 
-    Genresult DACOM_API StartIk(ThornStartIkDesc const* desc, Vector* position,
-                                Matrix* orientation) override;
+    Genresult DACOM_API StartIk(ThornStartIkDesc const* desc, Vector const* position,
+                                Matrix const* orientation) override;
     Genresult DACOM_API StopIk(ThornStartIkDesc const* desc) override;
     Genresult DACOM_API UpdateIk(ThornStartIkDesc const* desc, Vector* position,
                                  Matrix* orientation) override;
@@ -39,8 +39,8 @@ struct CThornDeformable : CThornComponent
 
     void Stop() override;
     bool FindActor(char const* actorName, void** outVoiceID,
-                   CCharacterObject** outActor) override;
-    InstanceIndex GetEngineInstance() override;
+                   CCharacterObject** outActor) const override;
+    InstanceIndex GetEngineInstance() const override;
     void SetScene(CThornScene* scene) override;
     void SetFlags(bool litAmbient, bool litDynamic, bool fog,
                   bool runningLights) override;

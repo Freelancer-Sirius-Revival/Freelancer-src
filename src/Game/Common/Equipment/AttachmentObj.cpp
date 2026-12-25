@@ -215,9 +215,9 @@ void CNonPhysAttachment::EnableCollisions(bool enable)
 }
 
 // Retail: 0x062938c0
-bool CNonPhysAttachment::Connect(CAttachedEquip* equip)
+bool CNonPhysAttachment::Connect(CAttachedEquip const* equip)
 {
-    Archetype::CAttachedEquipmentArchetype* arch = static_cast<Archetype::CAttachedEquipmentArchetype*>(equip->GetArch());
+    Archetype::CAttachedEquipmentArchetype const* arch = static_cast<Archetype::CAttachedEquipmentArchetype*>(equip->GetArch());
     m_EngineInstanceID = arch->CreateInstance(nullptr);
     DALib::g_Engine->UpdateInstance(m_EngineInstanceID, 0, 0.0f);
     if (m_EngineInstanceID == INVALID_INSTANCE_INDEX)
@@ -256,7 +256,7 @@ bool CNonPhysAttachment::Connect(CAttachedEquip* equip)
 
 // Debris gets a body of its own with the velocity of the owner.
 // Retail: 0x06293a60
-CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
+CObject* CNonPhysAttachment::Disconnect(CAttachedEquip const* equip, bool makeDebris)
 {
     CObject* debris = nullptr;
     if (makeDebris)
@@ -306,7 +306,7 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
         }
         else
         {
-            Archetype::CEquipmentArchetype* arch = equip->GetArch();
+            Archetype::CEquipmentArchetype const* arch = equip->GetArch();
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: CAttachedEquip: Failed to create physics for [%s]: %s (Ignorable)",
                   __FILE__, __LINE__, arch->Nickname.GetLogString(), arch->DAArchetype.Value);
@@ -363,7 +363,7 @@ void CPhysAttachment::EnableCollisions(bool enable)
 }
 
 // Retail: 0x06293d90
-bool CPhysAttachment::Connect(CAttachedEquip* equip)
+bool CPhysAttachment::Connect(CAttachedEquip const* equip)
 {
     CEqObj* parentObj = equip->GetOwner();
     Archetype::CAttachedEquipmentArchetype* arch = static_cast<Archetype::CAttachedEquipmentArchetype*>(equip->GetArch());
@@ -411,12 +411,12 @@ bool CPhysAttachment::Connect(CAttachedEquip* equip)
 
 // Debris has a reference of its own.
 // Retail: 0x06293fd0
-CObject* CPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
+CObject* CPhysAttachment::Disconnect(CAttachedEquip const* equip, bool makeDebris)
 {
     CObject* debris = nullptr;
     if (makeDebris)
     {
-        Archetype::CEquipmentArchetype* arch = equip->GetArch();
+        Archetype::CEquipmentArchetype const* arch = equip->GetArch();
         PhySys::DetachParms parms;
         parms.Mass = arch->Mass;
         if (arch->RotationInertiaSet)

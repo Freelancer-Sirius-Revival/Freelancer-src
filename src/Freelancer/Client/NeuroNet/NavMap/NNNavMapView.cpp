@@ -273,7 +273,7 @@ void CNNNavMap::EnterUniverseView()
     AddPlayerMarker();
 
     unsigned const playerSystem = GetPlayerStarSystemID();
-    for (NavMapItem* const item : m_Items)
+    for (NavMapItem const* const item : m_Items)
     {
         if (item->Kind != NAV_MAP_ITEM_SOLAR)
             continue;
@@ -340,13 +340,13 @@ void CNNNavMap::SyncSidePanels()
     {
         for (int index = 0; index < OBJECTIVE_ROWS; ++index)
         {
-            CWinControl* const objective = m_MissionObjective[index];
+            CWinControl const* const objective = m_MissionObjective[index];
             if (objective != nullptr && objective->HasFlag(WIN3D_VISIBLE))
             {
                 anyShown = true;
                 break;
             }
-            CWinControl* const text = m_ObjectiveText[index];
+            CWinControl const* const text = m_ObjectiveText[index];
             if (text != nullptr && text->HasFlag(WIN3D_VISIBLE))
             {
                 anyShown = true;

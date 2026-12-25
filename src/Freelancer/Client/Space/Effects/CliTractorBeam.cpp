@@ -60,7 +60,7 @@ namespace
 float CCliTractorBeam::GetWorldPos(Vector* out)
 {
     // The radius is max_length.
-    CETractor* const tractor = BeamTractor(this);
+    CETractor const* const tractor = BeamTractor(this);
     Vector const source = tractor->GetSourcePos();
     *out = source;
     return tractor->TractorArch()->MaxLength;
@@ -76,7 +76,7 @@ bool CCliTractorBeam::UpdateVisibility(float dt, CSpaceCamera* cam)
 // Retail: 0x00512da0
 bool CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
 {
-    CETractor* const tractor = BeamTractor(this);
+    CETractor const* const tractor = BeamTractor(this);
     if (!tractor->IsFunctioning())
         return false;
 
@@ -104,7 +104,7 @@ bool CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
         // The loot is gone.
         if (arm.TargetWatch.Target() == nullptr)
             continue;
-        CLoot* const loot = arm.GetTarget();
+        CLoot const* const loot = arm.GetTarget();
         if (loot == nullptr)
             continue;
 

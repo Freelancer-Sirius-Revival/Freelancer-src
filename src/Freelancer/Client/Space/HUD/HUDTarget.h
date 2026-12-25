@@ -80,14 +80,14 @@ public:
 
     void SetMode(TargetPanelMode newMode);
     // Without raw TARGET_PANEL_NOT_SHOWN while the panel is closed or moves.
-    TargetPanelMode GetMode(bool raw);
+    TargetPanelMode GetMode(bool raw) const;
     void OpenScanner();
     // Only with [Controls] radio_key_hails, and not for the ship of a player.
     void HailFromRadioKey();
 
 private:
     void OnClick(CWinControl const* sender);
-    void ShowFallbackLabels(CSimple* simple, CShip const* ship, bool show);
+    void ShowFallbackLabels(CSimple const* simple, CShip const* ship, bool show);
     void DropInvalidTarget();
     void ToggleScanner();
     void OpenPanel(TargetPanelMode mode);

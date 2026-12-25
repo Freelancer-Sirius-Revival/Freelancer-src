@@ -347,7 +347,7 @@ namespace
     // Mission type 7 counts only in the completed missions.
     void CGameSupport::OnPlayerStatsRequest(unsigned int playerID)
     {
-        CContentPlayerState* state = FindContentPlayerState(playerID);
+        CContentPlayerState const* state = FindContentPlayerState(playerID);
         if (state == nullptr)
             return;
 

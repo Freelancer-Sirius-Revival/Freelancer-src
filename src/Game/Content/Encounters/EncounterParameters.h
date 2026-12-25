@@ -144,7 +144,7 @@ public:
 private:
     int CreateFormationShips(SpawnRequest const* request, EncounterFormation* formation);
     // Whether the player and their fights leave room for a formation of this faction now.
-    bool IsFactionWelcome(CContentPlayerShip* playerShip, unsigned int faction);
+    bool IsFactionWelcome(CContentPlayerShip const* playerShip, unsigned int faction) const;
 
 public:
     unsigned int GetNicknameID() const { return m_Nickname.ID; }
@@ -184,12 +184,12 @@ public:
     // Creates and places the parameters of all ships of a formation. blocks is empty when there
     // is no place for it.
     void SpawnFormation(SpawnRequest const* request, SpawnPlan* plan,
-                        EncounterFormation* formation,
+                        EncounterFormation const* formation,
                         std::list<ContentNpcShipParams>* blocks);
     // Appends the parameters of each ship. The number of ships of a line is drawn between its
     // MinCount and MaxCount.
     void BuildFormationBlocks(EncounterFormation const* formation,
-                              std::list<ContentNpcShipParams>* blocks, SystemZone* zone,
+                              std::list<ContentNpcShipParams>* blocks, SystemZone const* zone,
                               unsigned int controllerID);
 };
 // All ships get a name and a reputation of the formation's faction.

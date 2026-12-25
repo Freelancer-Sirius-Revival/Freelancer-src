@@ -49,7 +49,7 @@ void CRoomButton::Set(unsigned location, int behavior)
 // Retail: 0x0044ced0
 void CRoomRuntime::BuildButtons()
 {
-    RoomData* const room = this->m_Room;
+    RoomData const* const room = this->m_Room;
     for (RoomButtonInfo const* const info : room->Hotspots)
     {
         int const behavior = info->Behavior;

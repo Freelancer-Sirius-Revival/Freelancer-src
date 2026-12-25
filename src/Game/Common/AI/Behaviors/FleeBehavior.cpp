@@ -57,7 +57,7 @@ void CFleeBehavior::RefreshDelegates()
 int CFleeBehavior::OnEvaluateReadiness(float elapsedTime)
 {
     (void)elapsedTime;
-    SystemManager* const sys = m_SysMgr;
+    SystemManager const* const sys = m_SysMgr;
     pub::AI::Personality::JobStruct const& job = sys->PersonalityData.JobParams;
 
     m_FollowFleeingTarget = false;
@@ -67,7 +67,7 @@ int CFleeBehavior::OnEvaluateReadiness(float elapsedTime)
         IObjRW* const watched = sys->FormationLeaders.GetCurrentLeader();
         if (watched != nullptr)
         {
-            IBehaviorManager* const targetMgr = GetBehaviorManager(watched);
+            IBehaviorManager const* const targetMgr = GetBehaviorManager(watched);
             if (targetMgr->GetCurrentBehaviorIndex() == BEHAVIOR_FLEE)
             {
                 m_FollowFleeingTarget = true;
@@ -88,7 +88,7 @@ int CFleeBehavior::OnEvaluateReadiness(float elapsedTime)
     float shieldMax = 0.0f;
     bool shieldActive = false;
     {
-        IObjRW* const object = sys->OwnerObject();
+        IObjRW const* const object = sys->OwnerObject();
         (void)object->GetShieldStatus(shieldCur, shieldMax, shieldActive);
     }
 

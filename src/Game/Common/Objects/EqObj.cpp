@@ -137,7 +137,7 @@ bool CEqObj::AddItem(EquipDesc const& desc)
 // Retail: 0x062a9700
 bool CEqObj::AddEquippedItem(EquipDesc const& desc)
 {
-    Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc.ArchID);
+    Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(desc.ArchID);
     if (arch == nullptr)
     {
         g_Fdump(FDUMP_WARNING,
@@ -174,7 +174,7 @@ bool CEqObj::AddEquippedItem(EquipDesc const& desc)
 // Retail: 0x062a9820
 bool CEqObj::AddCargoItem(EquipDesc const& desc)
 {
-    Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc.ArchID);
+    Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(desc.ArchID);
     if (arch == nullptr)
     {
         g_Fdump(FDUMP_WARNING,
@@ -215,7 +215,7 @@ bool CEqObj::SyncCargo(EquipDescList const& list)
             continue;
         if (m_EquipManager.FindByID(desc.ID) != nullptr)
             continue;
-        Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc.ArchID);
+        Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(desc.ArchID);
         if (arch == nullptr)
             continue;
         CECargo* const cargo = new CECargo(this, desc.ID, arch, desc.Mission);
@@ -227,7 +227,7 @@ bool CEqObj::SyncCargo(EquipDescList const& list)
 
 // Null for a type that is not supported.
 // Retail: 0x062a9a90
-CEquip* CEqObj::AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetype* arch,
+CEquip* CEqObj::AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetype const* arch,
                             bool missionFlag)
 {
     int const classType = (int)arch->GetClassType();
@@ -302,7 +302,7 @@ void CEqObj::LinkShields()
                 continue;
             if (shield == nullptr)
             {
-                Archetype::CEquipmentArchetype* const shieldArch = Archetype::GetEquipmentByName(link.ShieldArch);
+                Archetype::CEquipmentArchetype const* const shieldArch = Archetype::GetEquipmentByName(link.ShieldArch);
                 if (shieldArch == nullptr)
                 {
                     // The links after this one get no shield, either.
@@ -325,7 +325,7 @@ void CEqObj::LinkShields()
 // Retail: 0x062a9420
 void CEqObj::LoadArchGroups(std::list<CollisionGroupDesc> const& descs)
 {
-    Archetype::CEqObjArchetype* const eq = Eqobjarch();
+    Archetype::CEqObjArchetype const* const eq = Eqobjarch();
     for (CollisionGroupDesc const& desc : descs)
     {
         Archetype::CollisionGroup const* const groupArch = eq->GetGroupByID(desc.ID);
@@ -445,7 +445,7 @@ void CEqObj::Init(CreateParms const& parms)
 
     m_MaxPower = 0.0f;
     EquipTraverser powerWalk(EQUIP_TYPE_POWER);
-    while (CEquip* powerEquip = m_EquipManager.Traverse(powerWalk))
+    while (CEquip const* powerEquip = m_EquipManager.Traverse(powerWalk))
     {
         float const add = powerEquip->IsDestroyed()
                               ? 0.0f
@@ -540,7 +540,7 @@ void CEqObj::AttitudeTowardsSymmetrical(float& outAtt, CEqObj const* other,
 
 // Only the owner deletes the behavior manager.
 // Retail: 0x062aa3d0
-void CEqObj::Disconnect(IObjRW* watcher)
+void CEqObj::Disconnect(IObjRW const* watcher)
 {
     if (m_BehaviorMgr == nullptr)
         return;
@@ -806,7 +806,7 @@ void CEqObj::DisableControllers()
 // Retail: 0x062aa980
 bool CEqObj::LaunchPos(Vector& outPos, Matrix& outOrient, int hardpointIndex) const
 {
-    Archetype::CEqObjArchetype* arch = Eqobjarch();
+    Archetype::CEqObjArchetype const* arch = Eqobjarch();
     if ((unsigned)hardpointIndex < (unsigned)arch->DockingSpheres.size())
     {
         char const* hpName = arch->DockingSpheres[(unsigned)hardpointIndex].HardpointName.c_str();
@@ -970,7 +970,7 @@ void CEqObj::ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCent
 }
 
 // Retail: 0x062ac230
-IBehaviorManager* CEqObj::GetBehaviorInterface()
+IBehaviorManager* CEqObj::GetBehaviorInterface() const
 {
     return m_BehaviorMgr;
 }
@@ -1190,7 +1190,7 @@ unsigned short CEqObj::InstToSubobjID(long instance) const
 // Retail: 0x062aad30
 void CEqObj::FlushAnimations()
 {
-    for (DockAnimInfo& dockingPoint : m_DockingPoints)
+    for (DockAnimInfo const& dockingPoint : m_DockingPoints)
     {
         if (dockingPoint.AnimChannel != NO_ANIM_SCRIPT)
         {
@@ -1317,7 +1317,7 @@ void CEqObj::Connect(IObjDB* objDB)
 
 // Nothing for a database that is not connected.
 // Retail: 0x062aa1c0
-void CEqObj::Disconnect(IObjDB* objDB)
+void CEqObj::Disconnect(IObjDB const* objDB)
 {
     if (GetObjectDatabase() == nullptr || GetObjectDatabase() != objDB)
         return;

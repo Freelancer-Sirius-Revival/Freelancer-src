@@ -780,7 +780,11 @@ void PatchMultiplayerImports(HMODULE mod, const std::string& nameLower) {
         PatchRunPermissionWait(mod, "?WaitForClientRunPermission@@YAXXZ");
         InstallRemoteObjUpdateHook(mod);
     } else if (nameLower == "remoteclient.dll") {
-        const bool ok = PatchModuleIat(mod, "DALib.dll", "?Send@CDPClientProxy@@QAE_NPAXK@Z",
+        // The second name is the one up to release 1.1 and in the original.
+        const bool ok = PatchModuleIat(mod, "DALib.dll", "?Send@CDPClientProxy@@QAE_NPBXK@Z",
+                                       reinterpret_cast<void*>(&HookDpProxySend),
+                                       reinterpret_cast<void**>(&g_RealDpProxySend)) ||
+                        PatchModuleIat(mod, "DALib.dll", "?Send@CDPClientProxy@@QAE_NPAXK@Z",
                                        reinterpret_cast<void*>(&HookDpProxySend),
                                        reinterpret_cast<void**>(&g_RealDpProxySend));
         WriteLogLine(std::string("\"event\":\"packet_hook\",\"module\":\"remoteclient.dll\",\"ok\":") +

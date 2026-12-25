@@ -85,7 +85,7 @@ namespace
 
 // After the first multiplayer wait, the player can cancel. Both waits use the same start time.
 // Retail: 0x005a89b0
-ServerWaitResult WaitForServerResponse(bool* response, float mpTimeout, float spTimeout)
+ServerWaitResult WaitForServerResponse(bool const* response, float mpTimeout, float spTimeout)
 {
     ServerWaitResult result = SERVER_WAIT_ANSWERED;
     g_ConnectResult = 0;

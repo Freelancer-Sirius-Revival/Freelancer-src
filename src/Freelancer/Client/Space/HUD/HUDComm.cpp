@@ -133,7 +133,7 @@ namespace
     // IsPlayerShipID of PlayerSpawn.h is a different test.
     bool IsPlayerObjRwID(unsigned objectID)
     {
-        IObjRW* const player = GetPlayerObjRW();
+        IObjRW const* const player = GetPlayerObjRW();
         if (player == nullptr)
         {
             return false;
@@ -237,7 +237,7 @@ namespace
             return 0;
         }
         int permutationCount = 0;
-        wchar_t* scan = orderText;
+        wchar_t const* scan = orderText;
         for (;;)
         {
             while (*scan == L' ' || *scan == L'\t' || *scan == L',')
@@ -383,7 +383,7 @@ void ClientSendComm(unsigned, unsigned sender, unsigned receiver, unsigned voice
     record.Linger = linger;
 
     CommInbox* inbox = &g_CommInboxOther;
-    IObjRW* const player = GetPlayerObjRW();
+    IObjRW const* const player = GetPlayerObjRW();
     if (player != nullptr && (player->GetID() == sender ||
                               player->GetID() == receiver))
     {
@@ -977,7 +977,7 @@ bool CommChannel::TickVoice(float dt)
         float panValue = 0.0f;
         if (!CSpaceApp::GetScriptCameraLatch() && IsPositional())
         {
-            ICamera* const listener = GetClientSoundListenerObject();
+            ICamera const* const listener = GetClientSoundListenerObject();
             CSimple const* const speakerSimple = SimpleOfWatchable(GetSpeaker().Target());
             if (speakerSimple != nullptr && listener != nullptr)
             {
@@ -1473,7 +1473,7 @@ int CHUD_Receiver::MaxVoicePriority(CommMessage const* msg)
     }
     for (int index = 0; index < msg->TextCount; ++index)
     {
-        CVoiceMsg* const voiceMsg = profile->FindMessage(msg->TextIDs[index]);
+        CVoiceMsg const* const voiceMsg = profile->FindMessage(msg->TextIDs[index]);
         if (voiceMsg == nullptr)
             continue;
 
@@ -1570,7 +1570,7 @@ void CHUD_Receiver::Dispatch(CommSlot* slot, CommMessage* msg)
     msg->Attenuation = 0.0f;
 
     CWatchable const* const targetWatch = CHUDItem::m_Target.Target();
-    IObjRW* const targetRw = ObjRwFromWatchable(targetWatch);
+    IObjRW const* const targetRw = ObjRwFromWatchable(targetWatch);
     if (targetWatch != nullptr && targetRw != nullptr && msg->Sender != 0)
     {
         CObject* const senderObject = CommObjectOf(msg->Sender);
@@ -1620,7 +1620,7 @@ void CHUD_Receiver::Dispatch(CommSlot* slot, CommMessage* msg)
 
 // By the distance from the hull of the sender. False when a message between others is out of
 // range.
-bool CHUD_Receiver::SetDistanceAttenuation(CommMessage* msg, CObject* sender, IObjRW* listener)
+bool CHUD_Receiver::SetDistanceAttenuation(CommMessage* msg, CObject const* sender, IObjRW const* listener)
 {
     float const distance =
         (float)(LengthX87(sender->GetPosition() - listener->GetPosition()) - sender->GetRadius());

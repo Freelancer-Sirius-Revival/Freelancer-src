@@ -40,7 +40,7 @@ struct ZonePopulation
     CSystemInfo* System = nullptr;
 
     // False for a key that is not about the population.
-    bool ParseValue(INIReader* reader, CSystemInfo* system, SystemZone* zone);
+    bool ParseValue(INIReader* reader, CSystemInfo* system, SystemZone const* zone);
     // False when an encounter finds no faction. Sets Valid.
     bool Validate();
 

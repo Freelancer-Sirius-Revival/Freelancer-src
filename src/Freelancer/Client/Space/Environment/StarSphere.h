@@ -118,10 +118,10 @@ public:
     void BakeCorona();
 
     // The visible share of the corona, 0 to 1.
-    float ComputeCoronaFactor();
+    float ComputeCoronaFactor() const;
     // Tests with rays which samples are hidden.
-    void UpdateOcclusion(ICamera* cam, CStarSphere* sphere, float dt);
-    void DrawCorona(CStarSphere* sphere, float intensityMul);
+    void UpdateOcclusion(ICamera* cam, CStarSphere const* sphere, float dt);
+    void DrawCorona(CStarSphere const* sphere, float intensityMul);
 
 private:
     // The steps of UpdateOcclusion.
@@ -144,7 +144,7 @@ class StarLensFlare
 public:
     // Replaces the beads.
     StarSectionLoadResult LoadFromINI(char const* iniPath, char const* nickname);
-    void Draw(ICamera* cam, CStarSphere* sphere, float intensityMul);
+    void Draw(ICamera const* cam, CStarSphere const* sphere, float intensityMul);
 
 private:
     std::vector<LensFlareBead> m_Beads;

@@ -29,7 +29,7 @@ public:
     intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
     // An unknown object shows only its type.
-    void ShowObjectInfo(IObjRW* object);
+    void ShowObjectInfo(IObjRW const* object);
 
 private:
     CWinControl* m_CloseButton;

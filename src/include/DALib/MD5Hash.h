@@ -25,7 +25,7 @@ public:
     const char* AsString();
     // Reads what AsString writes. Words missing in the text keep their value.
     void FromString(const char* text);
-    bool Compare(CMD5Hash& other);
+    bool Compare(CMD5Hash const& other);
 
     // The four state words as bytes.
     unsigned char* GetStatePtr()
@@ -34,9 +34,9 @@ public:
     }
 
 protected:
-    void Transform(unsigned char* block);
-    void Encode(unsigned char* output, unsigned long* input, unsigned long length);
-    void Decode(unsigned long* output, unsigned char* input, unsigned long length);
+    void Transform(unsigned char const* block);
+    void Encode(unsigned char* output, unsigned long const* input, unsigned long length);
+    void Decode(unsigned long* output, unsigned char const* input, unsigned long length);
 
     unsigned long m_State[4];
     unsigned long m_BitCountLow;

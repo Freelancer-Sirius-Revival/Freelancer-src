@@ -35,7 +35,7 @@ public:
     Genresult DACOM_API SamplePair(float time, const unsigned char** outLo,
                                     const unsigned char** outHi, float* timeLo, float* timeHi,
                                     float* alpha) override;
-    Genresult DACOM_API GetFrame(bool last, const unsigned char** out) override;
+    Genresult DACOM_API GetFrame(bool last, const unsigned char** out) const override;
     Genresult DACOM_API CollectRange(float time0, float time1, ChannelEventKey* outKeys,
                                         unsigned long capacity, unsigned long* count) override;
     Genresult DACOM_API CollectAt(float time, ChannelEventKey* outKeys, unsigned long capacity,

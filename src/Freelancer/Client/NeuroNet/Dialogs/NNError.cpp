@@ -113,7 +113,7 @@ void CNNError::Draw()
 }
 
 // Retail: 0x00472940
-bool CNNError::KeyEvent(unsigned key, unsigned char* modifiers)
+bool CNNError::KeyEvent(unsigned key, unsigned char const* modifiers)
 {
     if ((*modifiers & WIN3D_KEY_PRESSED) == 0)
         return false;

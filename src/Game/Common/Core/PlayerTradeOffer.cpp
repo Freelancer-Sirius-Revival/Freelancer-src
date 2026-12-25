@@ -30,7 +30,7 @@ void CPlayerTradeOffer::SetMoneyOffered(unsigned long money)
 }
 
 // Retail: 0x0631d620
-bool CPlayerTradeOffer::GetAccepted()
+bool CPlayerTradeOffer::GetAccepted() const
 {
     return m_Accepted;
 }
@@ -47,7 +47,7 @@ void CPlayerTradeOffer::SetSourcePlayerID(unsigned int id)
     m_SourcePlayerID = id;
 }
 
-unsigned int CPlayerTradeOffer::GetTargetPlayerID()
+unsigned int CPlayerTradeOffer::GetTargetPlayerID() const
 {
     return m_TargetPlayerID;
 }
@@ -71,13 +71,13 @@ EquipDescList& CPlayerTradeOffer::GetList()
 }
 
 // Retail: 0x062d1ad0
-unsigned int CPlayerTradeOffer::GetSourcePlayerID()
+unsigned int CPlayerTradeOffer::GetSourcePlayerID() const
 {
     return m_SourcePlayerID;
 }
 
 // Retail: 0x0629fb90
-CPlayerTradeOffer* CPlayerTradeOffer::GetTargetOffer()
+CPlayerTradeOffer* CPlayerTradeOffer::GetTargetOffer() const
 {
     return m_TargetOffer;
 }

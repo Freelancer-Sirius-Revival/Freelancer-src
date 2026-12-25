@@ -112,7 +112,7 @@ struct CGateTunnel
     // normalized.
     void BuildFrame(Transform* out, float t) const;
     // The part of the path from t0 to t1, relative to the ship.
-    void EmitLayer(float t0, float t1, GateTunnelLayer* layer, int layerIndex);
+    void EmitLayer(float t0, float t1, GateTunnelLayer const* layer, int layerIndex);
     void RebuildPath(int shift);
     void RebuildColorOffsets(int shift);
 

@@ -485,8 +485,8 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     ISpatialPartition* const bucket = GetBucket(OBJ_SOLAR_NO_WAYPOINT_MASK);
     if (bucket != nullptr)
     {
-        CObject* const bucketRaw = wrapper->GetCObject();
-        CSolar* const bucketSolar = ObjectCast<CSolar>(bucketRaw, CObject::CLASS_SOLAR);
+        CObject const* const bucketRaw = wrapper->GetCObject();
+        CSolar const* const bucketSolar = ObjectCast<CSolar>(bucketRaw, CObject::CLASS_SOLAR);
         float const radius = bucketSolar->GetRadius();
         Vector const& position = wrapper->GetPosition();
         SpatialEntry entry;
@@ -614,7 +614,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
 
 // Ends the trade of the player when it was his present ship.
 // Retail: 0x06d0b160
-void CStarSystem::OnObjectDestroyed(CSrvGameObject* obj, DestroyType kind)
+void CStarSystem::OnObjectDestroyed(CSrvGameObject const* obj, DestroyType kind)
 {
     unsigned int const sessionID = obj->Csimple()->GetOwnerPlayer();
 
@@ -651,7 +651,7 @@ void CStarSystem::OnObjectDestroyed(CSrvGameObject* obj, DestroyType kind)
 // Retail: 0x06d0b260
 void CStarSystem::Explode(ExplosionDamageEvent const& blast)
 {
-    CSrvGameObject* const inflictor = FindObject(blast.InflictorID);
+    CSrvGameObject const* const inflictor = FindObject(blast.InflictorID);
 
     int const MAX_BLAST_PARTS = 60;
     CObject* parts[MAX_BLAST_PARTS];
@@ -716,7 +716,7 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
     {
         if (root == nullptr || !IsObjectClass(root, CObject::CLASS_SIMPLE))
             continue;
-        CSimple* const simple = static_cast<CSimple*>(root);
+        CSimple const* const simple = static_cast<CSimple*>(root);
         if (simple->GetOwnerPlayer() != 0)
             continue;
         Vector const center = root->GetCenterOfMass();
@@ -743,7 +743,7 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
 
 // Also updates the PlayerData of the owner when it is his present ship.
 // Retail: 0x06d0b800
-void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
+void CStarSystem::DamageObject(CSrvGameObject const* obj, DamageList const* damage)
 {
     if (damage->Entries.empty())
         return;
@@ -752,8 +752,8 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
 
     unsigned int const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
 
-    CObject* const raw = obj->Cobj();
-    CEqObj* const eqObj = ObjectCast<CEqObj>(raw, CObject::CLASS_EQ_OBJ);
+    CObject const* const raw = obj->Cobj();
+    CEqObj const* const eqObj = ObjectCast<CEqObj>(raw, CObject::CLASS_EQ_OBJ);
 
     bool const mirror =
         g_Players.IsValid(ownerPlayer) &&
@@ -770,7 +770,7 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
                 if (entry.Fate == DamageEntry::SubObjFate::NONE)
                 {
                     EquipDesc desc;
-                    CEquip* const equip =
+                    CEquip const* const equip =
                         eqObj->GetEquipManager().FindByID(entry.SubObjID);
                     if (equip == nullptr)
                         continue;
@@ -787,7 +787,7 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
             }
             else if (SubObjectID::IsArchGroupID(entry.SubObjID))
             {
-                ArchGroup* const group =
+                ArchGroup const* const group =
                     eqObj->GetArchGroups().FindByID(entry.SubObjID);
                 if (group == nullptr)
                     continue;
@@ -828,7 +828,7 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
 void CStarSystem::MunitionCollision(SPMunitionCollisionInfo const& info)
 {
     CSrvGameObject* const target = FindObject(info.ObjectID);
-    CSrvGameObject* const shooter = FindObject(info.AttackerID);
+    CSrvGameObject const* const shooter = FindObject(info.AttackerID);
 
     if (target == nullptr)
         return;
@@ -837,7 +837,7 @@ void CStarSystem::MunitionCollision(SPMunitionCollisionInfo const& info)
     if (target->IsDestroyed())
         return;
 
-    Archetype::CEquipmentArchetype* const munitionArch = Archetype::GetEquipment(info.ProjectileArchID);
+    Archetype::CEquipmentArchetype const* const munitionArch = Archetype::GetEquipment(info.ProjectileArchID);
     // Freelancer 1.1 crashes when the archetype is no munition.
     if (munitionArch == nullptr || munitionArch->GetClassType() != Archetype::A_CLASS_MUNITION)
         return;
@@ -881,7 +881,7 @@ void CStarSystem::BadlandsCollision(SPBadLandsObjCollisionInfo const& info)
 // Retail: 0x06d0d730
 void CStarSystem::CollisionDamage(CollisionDamageInfo const& rec, CSrvGameObject* target)
 {
-    CSrvGameObject* const source = FindObject(rec.SourceID);
+    CSrvGameObject const* const source = FindObject(rec.SourceID);
 
     if (target == nullptr)
         return;
@@ -907,7 +907,7 @@ void CStarSystem::CollisionDamage(CollisionDamageInfo const& rec, CSrvGameObject
 
 // Finds the object and the part that was hit. A working shield takes the hit for the other parts.
 // Retail: 0x06ce3360
-void CStarSystem::ResolveCollisionSide(CObject* part, unsigned int partID, CSrvGameObject** outObj,
+void CStarSystem::ResolveCollisionSide(CObject const* part, unsigned int partID, CSrvGameObject** outObj,
                                         unsigned short* outSubObjID)
 {
     *outSubObjID = SUBOBJ_ID_NONE;
@@ -953,14 +953,14 @@ void CStarSystem::ResolveCollisionSide(CObject* part, unsigned int partID, CSrvG
     if (inst == INVALID_INSTANCE_INDEX)
         inst = part->GetIndex();
 
-    CEqObj* const eq = static_cast<CEqObj*>(obj);
+    CEqObj const* const eq = static_cast<CEqObj*>(obj);
     unsigned short const subObjID = eq->InstToSubobjID(inst);
     *outSubObjID = subObjID;
 
     if (SubObjectID::IsShieldEquipID(subObjID))
         return;
 
-    CEShield* const shield = CEShield::Cast(eq->GetEquipManager().FindFirst(EQUIP_TYPE_SHIELD));
+    CEShield const* const shield = CEShield::Cast(eq->GetEquipManager().FindFirst(EQUIP_TYPE_SHIELD));
     if (shield == nullptr)
         return;
     if (!shield->IsFunctioning())
@@ -972,7 +972,7 @@ void CStarSystem::ResolveCollisionSide(CObject* part, unsigned int partID, CSrvG
 // Retail: 0x06ce34d0
 void CStarSystem::ProcessCollisions()
 {
-    for (CSrvGameObject* const data : m_Beams)
+    for (CSrvGameObject const* const data : m_Beams)
     {
         CBeam* const beam = (data != nullptr)
                                 ? ObjectCast<CBeam>(data->GetCObject(), CObject::CLASS_BEAM)
@@ -1037,7 +1037,7 @@ void CStarSystem::SpawnMinedLoot(Vector const& pos, unsigned int containerArchID
     rec.ContentsHitPts = contents->HitPts;
     rec.Count = count;
 
-    Archetype::CEquipmentArchetype* container = nullptr;
+    Archetype::CEquipmentArchetype const* container = nullptr;
     if (containerArchID != 0)
         container = Archetype::GetEquipment(containerArchID);
     if (container == nullptr)

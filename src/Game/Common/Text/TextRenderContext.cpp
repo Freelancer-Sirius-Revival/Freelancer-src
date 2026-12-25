@@ -41,13 +41,13 @@ CTextRenderContext::~CTextRenderContext()
 }
 
 // Retail: 0x06327470
-const TextRenderAttributes& CTextRenderContext::GetCurrentAttributes()
+const TextRenderAttributes& CTextRenderContext::GetCurrentAttributes() const
 {
     return m_CurrentAttrs;
 }
 
 // Retail: 0x06327480
-const TextRenderAttributes& CTextRenderContext::GetDefaultAttributes()
+const TextRenderAttributes& CTextRenderContext::GetDefaultAttributes() const
 {
     if (m_AttrStack.size() == 0)
     {
@@ -106,25 +106,25 @@ void CTextRenderContext::SetOrigin(int h, int v)
 }
 
 // Retail: 0x063275a0
-int CTextRenderContext::GetPosH()
+int CTextRenderContext::GetPosH() const
 {
     return m_PosH;
 }
 
 // Retail: 0x06327580
-int CTextRenderContext::GetPosV()
+int CTextRenderContext::GetPosV() const
 {
     return m_PosV;
 }
 
 // Retail: 0x063275e0
-int CTextRenderContext::GetOriginH()
+int CTextRenderContext::GetOriginH() const
 {
     return m_OriginH;
 }
 
 // Retail: 0x063275c0
-int CTextRenderContext::GetOriginV()
+int CTextRenderContext::GetOriginV() const
 {
     return m_OriginV;
 }

@@ -307,7 +307,7 @@ void CThornCompound::Stop()
 }
 
 // Retail: 0x00451360
-InstanceIndex CThornCompound::GetEngineInstance()
+InstanceIndex CThornCompound::GetEngineInstance() const
 {
     return m_Instance;
 }

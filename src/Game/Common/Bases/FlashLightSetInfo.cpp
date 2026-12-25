@@ -68,7 +68,7 @@ void FlashLightSetInfo::Fixup(CHardpointSummary const* hpSum, RoomData const* ro
 
         // The last setpoint with the name wins.
         SetpointInfo const* found = nullptr;
-        for (SetpointInfo* setpoint : room->Setpoints)
+        for (SetpointInfo const* setpoint : room->Setpoints)
         {
             if (CallDacomStricmp(setpointName, setpoint->Name.c_str()) == 0)
                 found = setpoint;

@@ -33,7 +33,7 @@ namespace
     // Time between two steps of a held button or back plate.
     constexpr double SCROLL_REPEAT_SECONDS = 0.3;
 
-    void PushInstanceMatrix(CClientMeshHolder* holder, Transform* xform)
+    void PushInstanceMatrix(CClientMeshHolder* holder, Transform const* xform)
     {
         if (!holder->HasInstance())
             return;
@@ -41,7 +41,7 @@ namespace
         DALib::g_Engine->UpdateInstance(holder->EngineInstance, 0, 0.0f);
     }
 
-    void PushInstancePosition(CClientMeshHolder* holder, Vector* position)
+    void PushInstancePosition(CClientMeshHolder* holder, Vector const* position)
     {
         if (!holder->HasInstance())
             return;
@@ -50,7 +50,7 @@ namespace
     }
 
     void LoadPartMesh(CScrollControl* control, CClientMeshHolder* holder, char const* path,
-                      Transform* xform)
+                      Transform const* xform)
     {
         holder->ReleaseWithAnim();
         if (path[0] != '\0')

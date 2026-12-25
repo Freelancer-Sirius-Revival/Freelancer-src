@@ -112,7 +112,7 @@ struct CWin3D : public LinkTree<CWin3D>  // retail: Win3D
 
     // Null when this is not a CWinControl.
     virtual CWinControl* AsWinControl();
-    virtual bool IsDescendantOf(CWin3D* ancestor);
+    virtual bool IsDescendantOf(CWin3D const* ancestor) const;
     // Whether ray, from the camera, hits the window.
     virtual bool HitTest(Vector const* ray);
     virtual void SetPosition(Vector const* newPosition);
@@ -138,12 +138,12 @@ struct CWin3D : public LinkTree<CWin3D>  // retail: Win3D
     // Passes the event to the parent. Returns true when a window uses it.
     virtual bool MouseEvent(Win3DMouseEvent const* event);
     // Returns true when it uses the key. modifiers has Win3DKeyState bits.
-    virtual bool KeyEvent(unsigned key, unsigned char* modifiers);
+    virtual bool KeyEvent(unsigned key, unsigned char const* modifiers);
     // wParam and lParam of a WM_CHAR.
     virtual bool CharEvent(unsigned wParam, unsigned lParam);
     // Returns true when it handles the message.
     virtual bool ProcessMessage(unsigned msg, unsigned value, unsigned extra);
-    virtual int GetHitPriority();
+    virtual int GetHitPriority() const;
 
     // In the order of DrawLayer, then z.
     void DrawChildren();
@@ -230,7 +230,7 @@ bool Win3DDispatchKey(HUDCmdRecord const* record);
 // priority 0, then the larger z.
 CWin3D* Win3DPick(Vector const* ray);
 // Only capture and the windows below it.
-CWin3D* Win3DPickWithin(CWin3D* capture, Vector const* ray);
+CWin3D* Win3DPickWithin(CWin3D const* capture, Vector const* ray);
 // Gives the wheel movement of this frame to the window under the mouse, or to the control that has
 // captured the mouse. Returns false when nothing uses it.
 bool Win3DWheelUnderMouse();
@@ -244,7 +244,7 @@ void Win3DDrawAll();
 // Sets the camera and the render states for drawing the interface.
 void Win3DBeginDraw();
 void Win3DEndDraw();
-void Win3DDrawChildrenOf(CWin3D* parent);
+void Win3DDrawChildrenOf(CWin3D const* parent);
 // Number of open modal dialogs. While it is not 0, only the control with the mouse is updated.
 extern int g_ModalCaptureCount;
 // Whether a control has the mouse.

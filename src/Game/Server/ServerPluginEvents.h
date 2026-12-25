@@ -13,11 +13,11 @@ struct DamageList;
 
 // Adds new hit points of the hull or of a shield to the list, with the DAMAGE_ENTRY hooks for a ship
 // or solar. A hook can change hitPts. false when a hook refused the damage.
-bool ServerPluginsAddDamageEntry(CSrvGameObject& object, DamageList& damage, unsigned short subObjID,
+bool ServerPluginsAddDamageEntry(CSrvGameObject const& object, DamageList& damage, unsigned short subObjID,
                                  float previousHitPts, float& hitPts);
 
 // The EXPLOSION_HIT hooks. true when the explosion does no damage to the object.
-bool ServerPluginsExplosionHit(CSrvEqObj& object, DamageList& damage);
+bool ServerPluginsExplosionHit(CSrvEqObj const& object, DamageList& damage);
 
 // Names the damage list for the SHIP_DESTROYED hooks of the next object that is destroyed.
 class CServerPluginsDestroyCause
@@ -33,7 +33,7 @@ private:
 };
 
 // The SHIP_DESTROYED hooks. true when the players are not told about the death.
-bool ServerPluginsShipDestroyed(CSrvEqObj& object, DestroyType kind, unsigned int killerID);
+bool ServerPluginsShipDestroyed(CSrvEqObj const& object, DestroyType kind, unsigned int killerID);
 
 // The DOCK hooks: BEFORE at its start, AFTER at its end.
 class CServerPluginsDock

@@ -20,16 +20,16 @@ public:
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
 
-    const Vector* DACOM_API GetPosition() override;
-    const Matrix* DACOM_API GetOrientation() override;
-    int const* DACOM_API GetViewport() override;
-    float DACOM_API GetHalfFovXDeg() override;
-    float DACOM_API GetFovYDeg() override; // half of the vertical angle
-    float DACOM_API GetZNear() override;
-    float DACOM_API GetZFar() override;
-    float DACOM_API GetAspect() override;
-    double DACOM_API GetXScaleOverNear() override;
-    double DACOM_API GetYScaleOverNear() override;
+    const Vector* DACOM_API GetPosition() const override;
+    const Matrix* DACOM_API GetOrientation() const override;
+    int const* DACOM_API GetViewport() const override;
+    float DACOM_API GetHalfFovXDeg() const override;
+    float DACOM_API GetFovYDeg() const override; // half of the vertical angle
+    float DACOM_API GetZNear() const override;
+    float DACOM_API GetZFar() const override;
+    float DACOM_API GetAspect() const override;
+    double DACOM_API GetXScaleOverNear() const override;
+    double DACOM_API GetYScaleOverNear() const override;
     bool DACOM_API Project(float* outX, float* outY, float* outZ,
                            const Vector* world) override;
     void DACOM_API Unproject(Vector* outWorld3, float screenX,
@@ -113,5 +113,5 @@ void RoomCameraSetHalfFovX(CRoomCamera* camera, float halfFovXDeg);
 void RoomCameraSetZNear(CRoomCamera* camera, float zNear);
 void RoomCameraSetZFar(CRoomCamera* camera, float zFar);
 
-RoomCameraView RoomCameraGetView(ICamera* camera);
+RoomCameraView RoomCameraGetView(ICamera const* camera);
 void RoomCameraSetView(CRoomCamera* camera, RoomCameraView const& view);

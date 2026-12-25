@@ -133,7 +133,7 @@ bool CPlayerGroup::AddMember(unsigned int playerID)
     Server_ControllerDispatch(0, pub::Controller::Message::GROUP_MEMBER_JOINED, &joinEvent);
 
     // The ship carries the id of its group.
-    CSrvGameObject* const shipObj = Server_LookupGameObject(joiner.ShipObjectID);
+    CSrvGameObject const* const shipObj = Server_LookupGameObject(joiner.ShipObjectID);
     if (shipObj == nullptr)
         return true;
     CObject const* const cobj = shipObj->Cobject();
@@ -192,7 +192,7 @@ bool CPlayerGroup::DelMember(unsigned int playerID)
     g_Players.SendGroupID(playerID, 0);
     leaver.Group = nullptr;
 
-    CSrvGameObject* const shipObj = Server_LookupGameObject(leaver.ShipObjectID);
+    CSrvGameObject const* const shipObj = Server_LookupGameObject(leaver.ShipObjectID);
     if (shipObj == nullptr)
         return true;
     CObject const* const cobj = shipObj->Cobject();
@@ -208,7 +208,7 @@ bool CPlayerGroup::DelMember(unsigned int playerID)
 }
 
 // Retail: 0x06d5bb90
-bool CPlayerGroup::IsMember(unsigned int playerID)
+bool CPlayerGroup::IsMember(unsigned int playerID) const
 {
     return m_Members.find(playerID) != m_Members.end();
 }
@@ -234,21 +234,21 @@ bool CPlayerGroup::DelInvite(unsigned int playerID)
 }
 
 // Retail: 0x06d5bd00
-bool CPlayerGroup::IsInvited(unsigned int playerID)
+bool CPlayerGroup::IsInvited(unsigned int playerID) const
 {
     return m_Invites.find(playerID) != m_Invites.end();
 }
 
 // Not const, because that would change the exported names.
 // Retail: 0x06d5bb80
-unsigned int CPlayerGroup::GetMemberCount() { return (unsigned int)m_Members.size(); }
+unsigned int CPlayerGroup::GetMemberCount() const { return (unsigned int)m_Members.size(); }
 // Retail: 0x06d5bcf0
-unsigned int CPlayerGroup::GetInviteCount() { return (unsigned int)m_Invites.size(); }
+unsigned int CPlayerGroup::GetInviteCount() const { return (unsigned int)m_Invites.size(); }
 // Retail: 0x06ce10f0
 unsigned int CPlayerGroup::GetID() { return m_GroupID; }
 // Tests for eight members. The chat commands use the configured limit instead.
 // Retail: 0x06ce10e0
-bool CPlayerGroup::IsFull() { return m_Members.size() >= DEFAULT_GROUP_MEMBERS; }
+bool CPlayerGroup::IsFull() const { return m_Members.size() >= DEFAULT_GROUP_MEMBERS; }
 
 void CPlayerGroup::RemoveMember(unsigned int playerID)
 {
@@ -316,7 +316,7 @@ void CPlayerGroup::DeliverChat(unsigned long msgType, const void* msgData)
 }
 
 // Retail: 0x06d5bfd0
-void CPlayerGroup::SetMissionObjectives(MissionObjectives& objs)
+void CPlayerGroup::SetMissionObjectives(MissionObjectives const& objs)
 {
     std::set<unsigned int>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it)
@@ -326,7 +326,7 @@ void CPlayerGroup::SetMissionObjectives(MissionObjectives& objs)
 }
 
 // Retail: 0x06d5c050
-void CPlayerGroup::SetMissionMessage(SetMissionMessageInfo& msg)
+void CPlayerGroup::SetMissionMessage(SetMissionMessageInfo const& msg)
 {
     std::set<unsigned int>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it)
@@ -359,7 +359,7 @@ void CPlayerGroup::RewardMembers(int amount)
 
 // The group has no mission field: this is the first mission found among its members.
 // Retail: 0x06d5c330
-unsigned int CPlayerGroup::GetMissionID()
+unsigned int CPlayerGroup::GetMissionID() const
 {
     std::set<unsigned int>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it)
@@ -373,7 +373,7 @@ unsigned int CPlayerGroup::GetMissionID()
 }
 
 // Retail: 0x06d5c3b0
-unsigned int CPlayerGroup::GetMissionSetBy()
+unsigned int CPlayerGroup::GetMissionSetBy() const
 {
     std::set<unsigned int>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it)

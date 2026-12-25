@@ -691,7 +691,7 @@ ClientState MenuNavState::PollState()
         return CLIENT_STATE_QUIT;
     case MENU_STATE_CHARACTER_CREATE:
     {
-        CPageCharacterCreate& createPage = GetPageCharacterCreate();
+        CPageCharacterCreate const& createPage = GetPageCharacterCreate();
         if (createPage.HasResult())
             CurrentState = createPage.GetResult();
         break;
@@ -778,7 +778,7 @@ namespace
     public:
 
         // Retail: 0x00517320
-        EnvironmentType GetEnvironmentType() override
+        EnvironmentType GetEnvironmentType() const override
         {
             return ENVIRONMENT_INTRO;
         }

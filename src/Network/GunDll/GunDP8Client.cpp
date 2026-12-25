@@ -270,7 +270,7 @@ void CGunDP8Client::HandleTerminateSession(const void* body, unsigned long conte
 // The other messages go to the glue with a GunConnectResult, GunSendResult or GunTerminateReason.
 // A body with exactly GUN_QUEUE_FLAG_KEEP_BODY is freed at the end.
 // Retail: 0x1002fc00
-HRESULT __stdcall CGunDP8Client::HandleEvent(Gun2::GUNQueueMessage* item, unsigned long context)
+HRESULT __stdcall CGunDP8Client::HandleEvent(Gun2::GUNQueueMessage const* item, unsigned long context)
 {
     HRESULT result = S_OK;
     if (item->Kind == GUN_TRANSPORT_RECEIVE)
@@ -304,7 +304,7 @@ HRESULT __stdcall CGunDP8Client::HandleEvent(Gun2::GUNQueueMessage* item, unsign
 }
 
 // Retail: 0x10030040
-void* __stdcall CGunDP8Client::GetGlue()
+void* __stdcall CGunDP8Client::GetGlue() const
 {
     return m_Glue;
 }
@@ -395,7 +395,7 @@ void __stdcall CGunDP8Client::RemoveEndpoint(CGunEndpoint* endpoint)
 
 
 // Retail: 0x10030450
-CGunQueue* CGunDP8Client::GetQueue()
+CGunQueue* CGunDP8Client::GetQueue() const
 {
     return m_Queue;
 }
@@ -405,7 +405,7 @@ CGunQueue* CGunDP8Client::GetQueue()
 // the result does not matter.
 // A failure closes the transport, which posts a TERMINATE_SESSION.
 // Retail: 0x10030610
-HRESULT CGunDP8Client::DoConnect(GunConnectRequest* request)
+HRESULT CGunDP8Client::DoConnect(GunConnectRequest const* request)
 {
     DPN_APPLICATION_DESC desc;
     std::memset(&desc, 0, sizeof(desc));
@@ -516,13 +516,13 @@ HRESULT __stdcall CGunDP8Client::GetSendQueueInfo(DWORD* messages, DWORD* bytes,
 }
 
 // Retail: 0x10030980
-unsigned long __stdcall CGunDP8Client::GetKind()
+unsigned long __stdcall CGunDP8Client::GetKind() const
 {
     return 2;
 }
 
 // Retail: 0x10030990
-unsigned long __stdcall CGunDP8Client::GetLocalPlayerID()
+unsigned long __stdcall CGunDP8Client::GetLocalPlayerID() const
 {
     return m_LocalPlayerID;
 }

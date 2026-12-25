@@ -192,11 +192,11 @@ void GFScript::StartScriptSounds()
 }
 
 // Retail: 0x0044f500
-int GFScript::GetSoundTailMs()
+int GFScript::GetSoundTailMs() const
 {
     int tail = 0;
     int const clock = m_Engine->GetClockMs();
-    for (GFScriptSoundEvent& event : m_SoundEvents)
+    for (GFScriptSoundEvent const& event : m_SoundEvents)
     {
         if (event.Sound == nullptr)
             continue;
@@ -236,7 +236,7 @@ void GFScript::StopScriptSounds()
 }
 
 // Retail: 0x0044f5c0
-void GFScript::RemoveSoundEvent(ISoundSource* handle)
+void GFScript::RemoveSoundEvent(ISoundSource const* handle)
 {
     if (handle == nullptr)
         return;

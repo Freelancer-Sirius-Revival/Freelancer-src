@@ -380,7 +380,7 @@ public:
                             std::vector<CContentPlayerState*>* players, unsigned int systemID,
                             Vector position);
     // Marks only living objects with one of the flags.
-    virtual void SetTargetRecords(CRmRecordList* records,
+    virtual void SetTargetRecords(CRmRecordList const* records,
                                   std::vector<CContentPlayerState*>* players,
                                   unsigned int mask, unsigned int systemID, Vector position);
 

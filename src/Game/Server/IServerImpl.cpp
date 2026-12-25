@@ -233,7 +233,7 @@ void IServerImpl::Login(const LoginInfo& info, unsigned int sessionID)
     bool isSP = SinglePlayer();
     if (!isSP)
     {
-        PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
+        PlayerSlot const* player = PlayerDB_GetPlayer(sessionID);
         if (player && player->ClientID != 0) return;
     }
     LoginStatus const result = g_Players.Login(info, sessionID);
@@ -580,7 +580,7 @@ void IServerImpl::LocationExit(unsigned int locationID, unsigned int sessionID)
 void IServerImpl::BaseInfoRequest(unsigned int baseID, unsigned int sessionID, bool full)
 {
     if (!g_Players.IsValid(sessionID)) return;
-    PlayerSlot* player = &g_Players[sessionID];
+    PlayerSlot const* player = &g_Players[sessionID];
     // Only for the base where the player is.
     if (full && baseID != player->CurrentBase) return;
 
@@ -590,7 +590,7 @@ void IServerImpl::BaseInfoRequest(unsigned int baseID, unsigned int sessionID, b
 void IServerImpl::LocationInfoRequest(unsigned int locationID, unsigned int sessionID, bool full)
 {
     if (!g_Players.IsValid(sessionID)) return;
-    PlayerSlot* player = &g_Players[sessionID];
+    PlayerSlot const* player = &g_Players[sessionID];
     // Only for the room where the player is.
     if (full && locationID != player->CurrentLocation) return;
 
@@ -714,9 +714,9 @@ void IServerImpl::ReqDifficultyScale(float scale, unsigned int sessionID)
     player->DifficultyScale = scale;
 }
 // Retail: 0x06d453d0
-unsigned int IServerImpl::GetServerID() { return g_Players.GetServerID(); }
+unsigned int IServerImpl::GetServerID() const { return g_Players.GetServerID(); }
 // Retail: 0x06d453e0
-const char* IServerImpl::GetServerSig() { return g_Players.GetServerSig(); }
+const char* IServerImpl::GetServerSig() const { return g_Players.GetServerSig(); }
 
 // Retail: 0x06ce1050
 void IServerImpl::PushToServer(CDAPacket* /*packet*/) {}

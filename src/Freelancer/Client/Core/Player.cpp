@@ -191,7 +191,7 @@ void AddPlayerEquip(EquipDesc const* desc)
 // Retail: 0x004c4320
 bool RemovePlayerEquip(unsigned short id, int count)
 {
-    EquipDesc* const item = s_PlayerEquipDescList.FindEquipmentItem(id);
+    EquipDesc const* const item = s_PlayerEquipDescList.FindEquipmentItem(id);
     if (item == nullptr)
         return false;
     EquipDesc const removed(*item);
@@ -382,7 +382,7 @@ void SetPlayerShipArchetypeID(unsigned shipArchID)
         return;
 
     // An unknown ship archetype keeps the current ship.
-    Archetype::CShipArchetype* shipArch = nullptr;
+    Archetype::CShipArchetype const* shipArch = nullptr;
     if (IsSetID(shipArchID))
     {
         shipArch = Archetype::GetShip(shipArchID);
@@ -497,7 +497,7 @@ void SetPlayerBaseID(unsigned baseID)
     s_PlayerBaseID = baseID;
     if (!IsSetID(baseID))
         return;
-    Universe::IBase* const base = Universe::GetBase(baseID);
+    Universe::IBase const* const base = Universe::GetBase(baseID);
     if (base == nullptr)
     {
         g_Fdump(FDUMP_ERROR,

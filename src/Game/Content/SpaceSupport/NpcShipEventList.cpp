@@ -154,7 +154,7 @@ void NpcShipEventList::SetCommLine(CContentNpcShip* ship, unsigned int commLineI
 
 // The timer still runs, but its message has no effect.
 // Retail: 0x06f68600
-void NpcShipEventList::ClearTimer(CContentNpcShip* ship)
+void NpcShipEventList::ClearTimer(CContentNpcShip const* ship)
 {
     std::list<NpcShipEvent>::iterator found = FindShipEvent(m_Events, ship);
     if (found != m_Events.end())

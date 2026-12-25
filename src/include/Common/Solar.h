@@ -98,7 +98,7 @@ protected:
     void UpdateSystemGate(float dt);  // retail: update_system_gate
     // Also makes trade lane equipment, but no engine.
     // retail: alloc_equip
-    virtual CEquip* AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetype* arch,
+    virtual CEquip* AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetype const* arch,
                                 bool missionFlag) override;
 
     // Starts an animation that always runs.

@@ -79,7 +79,7 @@ namespace
         return CSimple::FromSelfWatchable(watch);
     }
 
-    CWatchable const* EncodeLockWatchable(CSimple* target)
+    CWatchable const* EncodeLockWatchable(CSimple const* target)
     {
         if (target == nullptr)
             return nullptr;
@@ -308,7 +308,7 @@ FireResult CEGun::CanFire(Vector const& target) const
     if (!s_GunsFireInCruise && m_Owner != nullptr &&
         IsObjectClass(m_Owner, CObject::CLASS_SHIP))
     {
-        CShip* ship = static_cast<CShip*>(m_Owner);
+        CShip const* ship = static_cast<CShip*>(m_Owner);
         if (ship->IsCruiseActive())
             return FIRE_CRUISE;
     }
@@ -394,10 +394,10 @@ void CEGun::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
 }
 
 // Retail: 0x062981e0
-bool CEGun::SetTarget(CSimple* target, unsigned short subID)
+bool CEGun::SetTarget(CSimple const* target, unsigned short subID)
 {
     // A turret starts to aim at once, unless it has a target point.
-    CSimple* current = DecodeLockWatchable(m_LockWatcher.Target());
+    CSimple const* current = DecodeLockWatchable(m_LockWatcher.Target());
     if (target == current && subID == m_LockSubID)
         return false;
     m_LockElapsed = 0.0f;
@@ -797,7 +797,7 @@ bool CEGun::ComputeTimeToTgt(Vector const& relPos, Vector const& relVel, float s
 // Retail: 0x06298b10
 bool CEGun::ComputeTgtLeadPosition(Vector& out) const
 {
-    CSimple* target = DecodeLockWatchable(m_LockWatcher.Target());
+    CSimple const* target = DecodeLockWatchable(m_LockWatcher.Target());
     if (target == nullptr)
         return false;
     if (IsDestroyed())
@@ -821,7 +821,7 @@ bool CEGun::ComputeTgtLeadPosition(Vector& out) const
     }
 
     // The object that carries the first barrel, else the owner.
-    CObject* shooter = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(
+    CObject const* shooter = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(
         (long)(GetBarrels()[0].EngineIndex)));
     if (shooter == nullptr)
         shooter = m_Owner;

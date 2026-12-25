@@ -82,7 +82,7 @@ namespace
         {"smallBox", INFO_WINDOW_MESH, {-0.35f, -0.197f, -1.0f}},
     };
     // The data of a list item is its CharacterInfo*.
-    int InfoToItemData(CharacterSet::CharacterInfo* info)
+    int InfoToItemData(CharacterSet::CharacterInfo const* info)
     {
         return (int)reinterpret_cast<intptr_t>(info);
     }

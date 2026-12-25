@@ -293,7 +293,7 @@ namespace
         *out = {x, y, z};
     }
 
-    void NoticeArch(int line, const char* fmt, ISoundSource* playKey)
+    void NoticeArch(int line, const char* fmt, ISoundSource const* playKey)
     {
         if (s_DisplayExtraDebug == 0)
             return;
@@ -676,25 +676,25 @@ Genresult DACOM_API CSoundArchetype::GetFormat(void* out)
 }
 
 // Retail: 0x06ee1550
-Genresult DACOM_API CSoundArchetype::GetSamples(void* /*Out*/)
+Genresult DACOM_API CSoundArchetype::GetSamples(void* /*Out*/) const
 {
     Fdump(FDUMP_ERROR, __LINE__, "SoundManager: get_samples() function is not supported.");
     return GR_OK;
 }
 
-unsigned long DACOM_API CSoundArchetype::GetNumFrames()
+unsigned long DACOM_API CSoundArchetype::GetNumFrames() const
 {
     return m_NumFrames;
 }
 
 // Retail: 0x06ee1590
-float DACOM_API CSoundArchetype::GetGain()
+float DACOM_API CSoundArchetype::GetGain() const
 {
     return m_Gain;
 }
 
 // Retail: 0x06ee15a0
-unsigned long DACOM_API CSoundArchetype::GetChannelCount()
+unsigned long DACOM_API CSoundArchetype::GetChannelCount() const
 {
     return m_ChannelCount;
 }
@@ -726,7 +726,7 @@ Genresult DACOM_API CSoundArchetype::SetGain(float gain)
 }
 
 // Retail: 0x06ee15c0
-bool DACOM_API CSoundArchetype::IsReady()
+bool DACOM_API CSoundArchetype::IsReady() const
 {
     return true;
 }
@@ -871,7 +871,7 @@ CSoundManager::~CSoundManager()
 }
 
 // The manager takes its bit count from the fourth word and ignores the second.
-Genresult DACOM_API CSoundManager::SetPcmFormat(unsigned short* fmt)
+Genresult DACOM_API CSoundManager::SetPcmFormat(unsigned short const* fmt)
 {
     m_SampleRate = fmt[FMT8_SAMPLES_PER_SEC];
     m_Channels = fmt[FMT8_CHANNELS];
@@ -909,19 +909,19 @@ Genresult DACOM_API CSoundManager::SetSpeakerConfig(unsigned long index)
     return GR_OK;
 }
 
-float DACOM_API CSoundManager::GetMasterGain()
+float DACOM_API CSoundManager::GetMasterGain() const
 {
     return m_MasterGain;
 }
 
-unsigned long DACOM_API CSoundManager::GetMaxChannels()
+unsigned long DACOM_API CSoundManager::GetMaxChannels() const
 {
     return m_MaxChannels;
 }
 
 // Return the table index, or SPEAKER_CONFIG_UNKNOWN for an unavailable or unrecognised
 // configuration.
-unsigned long DACOM_API CSoundManager::GetSpeakerConfig()
+unsigned long DACOM_API CSoundManager::GetSpeakerConfig() const
 {
     if (m_DirectSound == nullptr)
         return SPEAKER_CONFIG_UNKNOWN;
@@ -1057,7 +1057,7 @@ void CSoundManager::ApplyListener()
 }
 
 // Retail: 0x06ee23d0
-Genresult DACOM_API CSoundManager::SetOrientation(Vector* front, Vector* up)
+Genresult DACOM_API CSoundManager::SetOrientation(Vector const* front, Vector const* up)
 {
     // Front is stored negated; both Z components are scaled by m_CoordScale.
     const float scale = (float)m_CoordScale;
@@ -1086,7 +1086,7 @@ Genresult DACOM_API CSoundManager::SetOrientationFromMatrix(const Matrix* orient
 }
 
 // Retail: 0x06ee24a0
-Genresult DACOM_API CSoundManager::SetListenerPosition(Vector* pos)
+Genresult DACOM_API CSoundManager::SetListenerPosition(Vector const* pos)
 {
     // The scaled Z is stored back.
     const float scale = (float)m_CoordScale;
@@ -1099,7 +1099,7 @@ Genresult DACOM_API CSoundManager::SetListenerPosition(Vector* pos)
 }
 
 // Retail: 0x06ee2500
-Genresult DACOM_API CSoundManager::SetListenerVelocity(Vector* vel)
+Genresult DACOM_API CSoundManager::SetListenerVelocity(Vector const* vel)
 {
     // The scaled Z is stored back.
     const float scale = (float)m_CoordScale;
@@ -1189,23 +1189,23 @@ Genresult DACOM_API CSoundManager::GetListenerVelocity(Vector* out)
     return GR_OK;
 }
 
-float DACOM_API CSoundManager::GetDistanceFactor()
+float DACOM_API CSoundManager::GetDistanceFactor() const
 {
     return m_DistanceFactor;
 }
 
-float DACOM_API CSoundManager::GetDopplerFactor()
+float DACOM_API CSoundManager::GetDopplerFactor() const
 {
     return m_DopplerFactor;
 }
 
-float DACOM_API CSoundManager::GetRolloffFactor()
+float DACOM_API CSoundManager::GetRolloffFactor() const
 {
     return m_RolloffFactor;
 }
 
 // Retail: 0x06ee2890
-Genresult DACOM_API CSoundManager::EaxGetInstance(void* id, GUID* set, unsigned long prop, void* buf,
+Genresult DACOM_API CSoundManager::EaxGetInstance(void const* id, GUID const* set, unsigned long prop, void* buf,
                                                  unsigned long cb, unsigned long* pcb)
 {
     // The global instance list, matched on the play key. The Get result is ignored.
@@ -1229,7 +1229,7 @@ Genresult DACOM_API CSoundManager::EaxGetInstance(void* id, GUID* set, unsigned 
 }
 
 // Retail: 0x06ee2a40
-Genresult DACOM_API CSoundManager::EaxSetInstance(void* id, GUID* set, unsigned long prop, void* data,
+Genresult DACOM_API CSoundManager::EaxSetInstance(void const* id, GUID const* set, unsigned long prop, void* data,
                                                  unsigned long cb)
 {
     // As EaxGetInstance.
@@ -1253,7 +1253,7 @@ Genresult DACOM_API CSoundManager::EaxSetInstance(void* id, GUID* set, unsigned 
 }
 
 // Retail: 0x06ee2940
-Genresult DACOM_API CSoundManager::EaxGetPrimary(GUID* set, unsigned long prop, void* buf,
+Genresult DACOM_API CSoundManager::EaxGetPrimary(GUID const* set, unsigned long prop, void* buf,
                                                 unsigned long cb, unsigned long* pcb)
 {
     // A 22050/16/2 probe buffer is created, but the property set is queried on the primary
@@ -1287,7 +1287,7 @@ Genresult DACOM_API CSoundManager::EaxGetPrimary(GUID* set, unsigned long prop, 
 }
 
 // Retail: 0x06ee2af0
-Genresult DACOM_API CSoundManager::EaxSetPrimary(GUID* set, unsigned long prop, void* data,
+Genresult DACOM_API CSoundManager::EaxSetPrimary(GUID const* set, unsigned long prop, void* data,
                                                 unsigned long cb)
 {
     // As EaxGetPrimary.
@@ -1321,7 +1321,7 @@ Genresult DACOM_API CSoundManager::EaxSetPrimary(GUID* set, unsigned long prop, 
 
 // The caller owns a reference on success.
 // Retail: 0x06ee31d0
-CSoundArchetype* CSoundManager::LookupArchetype(int id)
+CSoundArchetype* CSoundManager::LookupArchetype(int id) const
 {
     if (id == NO_ARCHETYPE_ID)
         return nullptr;
@@ -1394,13 +1394,13 @@ void CSoundManager::StopAllInstances()
     SetEvent(s_MixerEvent);
 }
 
-SoundInstanceList::iterator CSoundManager::FindInstanceByKey(const void* playKey)
+SoundInstanceList::iterator CSoundManager::FindInstanceByKey(const void* playKey) const
 {
     return std::find_if(s_Instances.begin(), s_Instances.end(),
                         [playKey](const SoundInstance& instance) { return instance.PlayKey == playKey; });
 }
 
-bool CSoundManager::IsAttached(ISoundSource* playKey)
+bool CSoundManager::IsAttached(ISoundSource const* playKey) const
 {
     return std::find(m_AttachedSources.begin(), m_AttachedSources.end(), playKey) != m_AttachedSources.end();
 }
@@ -1498,7 +1498,7 @@ namespace
     }
 
     // Sets the buffer's frequency from the archetype's sample rate and the source's pitch.
-    void ApplyPitch(SoundInstance* instance, CSoundArchetype* archetype)
+    void ApplyPitch(SoundInstance* instance, CSoundArchetype const* archetype)
     {
         // Unsigned clamp to [DSBFREQUENCY_MIN, DSBFREQUENCY_MAX].
         const int rate = (int)archetype->GetSamplesPerSec();
@@ -1924,7 +1924,7 @@ SoundInstance* CSoundManager::CreateInstanceFromKey(ISoundSource* playKey)
 // Retail: 0x06ee2be0
 int DACOM_API CSoundManager::CreateArchetypePcm(void* fmt, unsigned long byteCount,
                                                 unsigned long loopStart, unsigned long loopEnd,
-                                                void* samples, unsigned long archFlags)
+                                                void const* samples, unsigned long archFlags)
 {
     CSoundArchetype* archetype = new (std::nothrow) CSoundArchetype();
     if (archetype == nullptr)
@@ -1944,7 +1944,7 @@ int DACOM_API CSoundManager::CreateArchetypePcm(void* fmt, unsigned long byteCou
 }
 
 // Retail: 0x06ee2dc0
-int DACOM_API CSoundManager::CreateArchetypeFromSource(void* source, unsigned long archFlags)
+int DACOM_API CSoundManager::CreateArchetypeFromSource(void const* source, unsigned long archFlags)
 {
     // CreateArchetypePcm's sequence with the arguments read from a PCM descriptor
     // (SoundPcmSource), read only once the device is known to exist.
@@ -2080,12 +2080,12 @@ Genresult DACOM_API CSoundManager::ReplaceAttachedList(void** keys, unsigned lon
     return GR_OK;
 }
 
-unsigned long DACOM_API CSoundManager::GetAttachedCount()
+unsigned long DACOM_API CSoundManager::GetAttachedCount() const
 {
     return (unsigned long)m_AttachedSources.size();
 }
 
-unsigned long DACOM_API CSoundManager::GetPlayingCount()
+unsigned long DACOM_API CSoundManager::GetPlayingCount() const
 {
     return (unsigned long)s_Instances.size();
 }
@@ -2483,7 +2483,7 @@ Genresult DACOM_API CSoundManager::ShutdownDevice()
 
 // Return a reference the caller must release.
 // Retail: 0x06ee4a90
-Genresult DACOM_API CSoundManager::GetDirectSound(IDirectSound** out)
+Genresult DACOM_API CSoundManager::GetDirectSound(IDirectSound** out) const
 {
     // No check on out.
     if (m_DirectSound == nullptr)
@@ -2496,7 +2496,7 @@ Genresult DACOM_API CSoundManager::GetDirectSound(IDirectSound** out)
     return GR_OK;
 }
 
-unsigned long DACOM_API CSoundManager::GetTickCountSlot()
+unsigned long DACOM_API CSoundManager::GetTickCountSlot() const
 {
     return GetTickCount();
 }
@@ -2554,7 +2554,7 @@ bool CSoundManager::StopDetachedInstances()
 }
 
 // Stops the instance of a source that does not play in this tick. True when there was one.
-bool CSoundManager::StopSkippedSource(ISoundSource* playKey, bool channelLimitReached)
+bool CSoundManager::StopSkippedSource(ISoundSource const* playKey, bool channelLimitReached)
 {
     bool stopped = false;
     const SoundInstanceList::iterator existing = FindInstanceByKey(playKey);
@@ -2754,7 +2754,7 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
     return GR_OK;
 }
 
-Genresult DACOM_API CSoundManager::StopInstanceBuffer(ISoundSource* playKey)
+Genresult DACOM_API CSoundManager::StopInstanceBuffer(ISoundSource const* playKey)
 {
     const SoundInstanceList::iterator found = FindInstanceByKey(playKey);
     if (found == s_Instances.end() || found->Buffer == nullptr)
@@ -2764,7 +2764,7 @@ Genresult DACOM_API CSoundManager::StopInstanceBuffer(ISoundSource* playKey)
 }
 
 // Retail: 0x06ee6f70
-Genresult DACOM_API CSoundManager::PlayInstanceBuffer(ISoundSource* playKey)
+Genresult DACOM_API CSoundManager::PlayInstanceBuffer(ISoundSource const* playKey)
 {
     const SoundInstanceList::iterator found = FindInstanceByKey(playKey);
     if (found == s_Instances.end() || found->Buffer == nullptr)

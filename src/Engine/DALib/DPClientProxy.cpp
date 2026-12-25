@@ -34,7 +34,7 @@ CDPClientProxy::~CDPClientProxy()
 }
 
 // Retail: 0x065c3a00
-bool CDPClientProxy::Send(void* data, unsigned long size)
+bool CDPClientProxy::Send(void const* data, unsigned long size)
 {
     CDPMessage* const message = new CDPMessage();
     message->SenderID = m_PlayerID;
@@ -176,7 +176,7 @@ bool CDPClientProxy::GetConnectionStats(DPN_CONNECTION_INFO* info)
 }
 
 // Retail: 0x065c3b00
-double CDPClientProxy::GetLinkSaturation()
+double CDPClientProxy::GetLinkSaturation() const
 {
     return m_LinkSaturation;
 }
@@ -201,14 +201,14 @@ void CDPClientProxy::UpdateQueueHistory()
 }
 
 // Retail: 0x065c3b80
-unsigned int CDPClientProxy::GetSendQSize()
+unsigned int CDPClientProxy::GetSendQSize() const
 {
     const unsigned int serverSide = m_Owner != nullptr ? m_Owner->GetSendQSize(this) : 0;
     return serverSide + (unsigned int)m_QueuedCount;
 }
 
 // Retail: 0x065c3ba0
-unsigned int CDPClientProxy::GetSendQBytes()
+unsigned int CDPClientProxy::GetSendQBytes() const
 {
     const unsigned int serverSide = m_Owner != nullptr ? m_Owner->GetSendQBytes(this) : 0;
     return serverSide + (unsigned int)m_QueuedBytes;

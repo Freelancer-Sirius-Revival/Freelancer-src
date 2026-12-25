@@ -263,7 +263,7 @@ void CNNPrompt::SetPromptRdl(RenderDisplayList const* text, unsigned short style
 // Retail: 0x00473970
 void CNNPrompt::SetButtonRdl(PromptButton which, RenderDisplayList const* caption)
 {
-    CRichTextWireButtonControl* button = nullptr;
+    CRichTextWireButtonControl const* button = nullptr;
     if (which == PROMPT_BUTTON_YES)
         button = m_PromptYes;
     else if (which == PROMPT_BUTTON_NO)

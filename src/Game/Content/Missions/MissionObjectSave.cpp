@@ -165,7 +165,7 @@ MissionShipGroup* CMissionObject::FindMissionShipGroup(FixedString<0x30> const& 
     {
         if (_stricmp(group.Nickname.Data, nickname.Data) == 0)
             return &group;
-        for (CMissionShip& ship : group.Ships)
+        for (CMissionShip const& ship : group.Ships)
         {
             if (_stricmp(ship.Nickname.Data, nickname.Data) == 0)
                 return &group;
@@ -177,8 +177,8 @@ MissionShipGroup* CMissionObject::FindMissionShipGroup(FixedString<0x30> const& 
 // Retail: 0x06f22f50
 bool CMissionObject::IsShipBeforeInFormation(CMissionShip const* a, CMissionShip const* b)
 {
-    CContentNpcShip* npcA = FindNpcByName(a->Nickname);
-    CContentNpcShip* npcB = FindNpcByName(b->Nickname);
+    CContentNpcShip const* npcA = FindNpcByName(a->Nickname);
+    CContentNpcShip const* npcB = FindNpcByName(b->Nickname);
     if (npcA == nullptr || npcB == nullptr)
         return false;
     return (int)npcA->GetFormationSlot() < (int)npcB->GetFormationSlot();
@@ -207,8 +207,9 @@ namespace
 } // namespace
 
 // Ships in another system keep the scripted placement. Ships in transit arrive at the gate.
-void CMissionObject::SaveShipPlacement(MissionShipGroup& group, CContentNpcShip* npc, CSystemInfo* npcSystem,
-                                       CSystemInfo* playerSystem, bool jumper)
+void CMissionObject::SaveShipPlacement(MissionShipGroup& group, CContentNpcShip const* npc,
+                                       CSystemInfo const* npcSystem,
+                                       CSystemInfo const* playerSystem, bool jumper)
 {
     if (npcSystem == nullptr)
     {
@@ -219,14 +220,14 @@ void CMissionObject::SaveShipPlacement(MissionShipGroup& group, CContentNpcShip*
         ReadGroupPlacement(npc, &group);
 }
 
-void CMissionObject::SnapshotSingleShip(CContentNpcShip* npc, CSystemInfo* playerSystem)
+void CMissionObject::SnapshotSingleShip(CContentNpcShip* npc, CSystemInfo const* playerSystem)
 {
-    MissionShipGroup* group = FindMissionShipGroup(npc->Nickname);
+    MissionShipGroup const* group = FindMissionShipGroup(npc->Nickname);
     if (group == nullptr)
         return;
     RespawnShips.push_back(*group);
     MissionShipGroup& copy = RespawnShips.back();
-    CSystemInfo* npcSystem = npc->GetSystem();
+    CSystemInfo const* npcSystem = npc->GetSystem();
     if (npc->GetFormation() != nullptr)
         copy.Formation = npc->GetFormation()->Nickname;
     CMissionShip* ship = FindMissionShip(npc->Nickname);
@@ -297,7 +298,7 @@ void CMissionObject::SnapshotEncounterShip(CContentNpcShip* npc)
 }
 
 void CMissionObject::SnapshotFormation(FormationNpcs const& formationNpcs, unsigned int formationRef,
-                                       CSystemInfo* playerSystem)
+                                       CSystemInfo const* playerSystem)
 {
     RespawnShips.push_back(MissionShipGroup());
     MissionShipGroup& dest = RespawnShips.back();
@@ -328,7 +329,7 @@ void CMissionObject::SnapshotFormation(FormationNpcs const& formationNpcs, unsig
         dest = *group;
         if (npc->GetFormation() != nullptr)
             dest.Formation = npc->GetFormation()->Nickname;
-        CSystemInfo* npcSystem = npc->GetSystem();
+        CSystemInfo const* npcSystem = npc->GetSystem();
         SaveShipPlacement(dest, npc, npcSystem, playerSystem, ship->Jumper);
         // The first ship found gets the orders, even when the leader is found later.
         ships.push_back(*ship);
@@ -355,8 +356,8 @@ void CMissionObject::SnapshotMissionObjects()
 
     FormationNpcs formationNpcs;
     std::list<unsigned int> formationRefs;
-    CSystemInfo* playerSystem = nullptr;
-    CContentPlayerState* const player = GetPlayerState();
+    CSystemInfo const* playerSystem = nullptr;
+    CContentPlayerState const* const player = GetPlayerState();
     if (player != nullptr)
         playerSystem = player->GetSystemRecord();
 
@@ -401,7 +402,7 @@ void CMissionObject::SnapshotVibeInfos()
     VibeInfos.clear();
     if (GetPlayerState() == nullptr)
         return;
-    CSystemInfo* playerSystem = PlayerState->GetSystemRecord();
+    CSystemInfo const* playerSystem = PlayerState->GetSystemRecord();
     if (playerSystem == nullptr)
         return;
     unsigned int const systemID = playerSystem->GetSystemID();

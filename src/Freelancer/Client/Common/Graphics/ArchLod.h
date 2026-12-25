@@ -47,5 +47,5 @@ namespace Archetype
 
     // Empties the list of a copy. The copy does not get the ranges of source. A list that is also
     // the one of source is not freed.
-    void ResetLODChain(LODNode** slot, LODNode* source);
+    void ResetLODChain(LODNode** slot, LODNode const* source);
 }

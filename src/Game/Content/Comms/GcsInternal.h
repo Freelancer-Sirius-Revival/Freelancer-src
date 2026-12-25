@@ -567,7 +567,7 @@ public:
 class CGcsEventConversation : public CGcsConversation
 {
 public:
-    bool IsValid() override;
+    bool IsValid() const override;
 
 protected:
     explicit CGcsEventConversation(CSystemInfo* system);
@@ -591,7 +591,7 @@ class CGcsDockHailConversation : public CGcsEventConversation
 {
 public:
     explicit CGcsDockHailConversation(CGcsObjectEvent const* event);
-    bool IsValid() override;
+    bool IsValid() const override;
 
 private:
     unsigned int m_Speaker;               // the station
@@ -606,7 +606,7 @@ class CGcsDockConversation : public CGcsEventConversation
 public:
     explicit CGcsDockConversation(CGcsDockGrantedEvent const* event);
     // Also needs the ship and the dock target in the system.
-    bool IsValid() override;
+    bool IsValid() const override;
 
 private:
     unsigned int m_Speaker;               // the dock target
@@ -674,9 +674,9 @@ private:
     void AddHelpLines(unsigned int objectA, unsigned int objectB);
     void AddFleeLines(CGcsCombatFleeEvent const* event, unsigned int objectA);
     // Every NPC wingman of the formation acknowledges.
-    void AddFormationAcks(CContentShipBase* ship);
+    void AddFormationAcks(CContentShipBase const* ship);
     // The leader reports the enemy, or an NPC wingman asks to attack.
-    bool AddEnemySightedLine(CContentShipBase* ship);
+    bool AddEnemySightedLine(CContentShipBase const* ship);
 };
 
 // An NPC ship near a player talks to its wingmen. The subject depends on the ship's guide.

@@ -21,7 +21,7 @@ namespace Archetype
         // The equipment that shows this item as loot. By default it is the item itself.
         virtual CEquipmentArchetype* GetLootAppearance();  // retail: get_loot_appearance
         // Null for none.
-        virtual CCargoPodArchetype* GetPodAppearance();  // retail: get_pod_appearance
+        virtual CCargoPodArchetype* GetPodAppearance() const;  // retail: get_pod_appearance
         virtual bool IsAttached() const;  // retail: is_attached
 
         float Volume;
@@ -334,7 +334,7 @@ namespace Archetype
 
         float GetDecayPerSecond() const;  // retail: get_decay_per_second
         virtual CEquipmentArchetype* GetLootAppearance();  // retail: get_loot_appearance
-        virtual CCargoPodArchetype* GetPodAppearance();  // retail: get_pod_appearance
+        virtual CCargoPodArchetype* GetPodAppearance() const;  // retail: get_pod_appearance
 
         float DecayPerSecond;
         CEquipmentArchetype* LootAppearance;

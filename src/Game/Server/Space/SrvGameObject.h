@@ -194,21 +194,21 @@ public:
     int SetAxisThrottle(Vector const& axisThrottle) override;
     int SetNudgeVec(Vector const& nudgeVec) override;
     int SetStrafeDir(StrafeDir dir) override;
-    FormationRtype SetFormationLeader(IObjRW* leader) override;
+    FormationRtype SetFormationLeader(IObjRW const* leader) override;
     FormationRtype SetFormationOffset(Vector const& offset) override;
     FormationRtype AddFormationFollower(IObjRW* follower) override;
-    FormationRtype RemoveFormationFollower(IObjRW* follower) override;
-    int GetFormationFollowerCount() override;
+    FormationRtype RemoveFormationFollower(IObjRW const* follower) override;
+    int GetFormationFollowerCount() const override;
     FormationRtype SetFollowLeader(IObjRW* leader) override;
     FormationRtype SetFollowOffset(Vector const& offset) override;
     FormationRtype AddFollowFollower(IObjRW* follower) override;
-    FormationRtype RemoveFollowFollower(IObjRW* follower) override;
+    FormationRtype RemoveFollowFollower(IObjRW const* follower) override;
     int FireWeapons(unsigned short const* equipIDs, unsigned count, Vector const* targetPos,
                 int sourceClient) override;
     int JettisonCargo(unsigned short equipID, int count, int sourceClient) override;
     int TractorAll(unsigned short const* equipID, std::vector<IObjRW*> const& targets,
                 int sourceClient) override;
-    int TractorSingle(unsigned short const* equipID, IObjRW* target, int sourceClient) override;
+    int TractorSingle(unsigned short const* equipID, IObjRW const* target, int sourceClient) override;
     int SetGunTarget(unsigned short const* equipID, IObjRW* target, unsigned short subTarget,
                 int sourceClient) override;
     int SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient) override;
@@ -258,7 +258,7 @@ public:
                 int sourceClient) override;
     int TractorAll(unsigned short const* equipID, std::vector<IObjRW*> const& targets,
                 int sourceClient) override;
-    int TractorSingle(unsigned short const* equipID, IObjRW* target, int sourceClient) override;
+    int TractorSingle(unsigned short const* equipID, IObjRW const* target, int sourceClient) override;
     int SetGunTarget(unsigned short const* equipID, IObjRW* target, unsigned short subTarget,
                 int sourceClient) override;
     int ToggleItem(unsigned short const* equipID, bool activate, int sourceClient) override;
@@ -301,7 +301,7 @@ public:
                             unsigned short subObjID, float atT, float lifetime);
     // false when the fuse does not burn on this object.
     virtual bool UnlightFuse(IDString const& fuseID, unsigned short subObjID, float atT);
-    virtual bool IsDeathFuseBurning();
+    virtual bool IsDeathFuseBurning() const;
     virtual void Explode();
     virtual void CollectDroppableEquip(std::vector<EquipDesc>& out);
     // Stops after about LOOT_DROP_LIMIT objects.
@@ -311,24 +311,24 @@ public:
     virtual void ExplosionHitSubobjs(ExplosionDamageEvent const& blast, DamageList& out);
     virtual bool ExplosionHitShield(ExplosionDamageEvent const& blast, DamageList& out);
     virtual void ExplosionHitPower(ExplosionDamageEvent const& blast, DamageList& out);
-    virtual void MunitionHitShield(CEShield* shield, Archetype::CMunitionArchetype const* munition,
+    virtual void MunitionHitShield(CEShield const* shield, Archetype::CMunitionArchetype const* munition,
                                      DamageList& out);
     // true when the equipment is destroyed. Not for shields.
     virtual bool DamageEquip(CEquip* equip, float damage, DamageList& out);
     // true when the shield goes offline or comes back. Negative damage empties it.
-    virtual bool DamageShield(CEShield* shield, float damage, DamageList& out);
+    virtual bool DamageShield(CEShield const* shield, float damage, DamageList& out);
     // true when the group or the hull is destroyed.
-    virtual bool DamageGroup(ArchGroup* group, float damage, DamageList& out);
+    virtual bool DamageGroup(ArchGroup const* group, float damage, DamageList& out);
     // true when no power is left.
     virtual bool DamagePower(float damage, DamageList& out);
-    virtual void DestroyGroup(ArchGroup* group, DamageEntry::SubObjFate fate, DamageList& out,
+    virtual void DestroyGroup(ArchGroup const* group, DamageEntry::SubObjFate fate, DamageList& out,
                                bool withChildren);
     // fate decides whether the equipment becomes loot.
     virtual void DestroyEquip(CEquip* equip, DamageEntry::SubObjFate fate, DamageList& out);
     virtual void DestroyCargo(CEquip* equip, DamageEntry::SubObjFate fate, DamageList& out);
-    virtual void DamageLinkedEquipment(ArchGroup* group, DamageList& out);
+    virtual void DamageLinkedEquipment(ArchGroup const* group, DamageList& out);
     // Destroys the equipment and the child groups on the group.
-    virtual void DestroyGroupContents(ArchGroup* group, DamageList& out);
+    virtual void DestroyGroupContents(ArchGroup const* group, DamageList& out);
     virtual void ApplyRootEntry(DamageList const& damage, DamageEntry const& entry);
     virtual void ApplyEquipEntry(DamageList const& damage, DamageEntry const& entry);
     virtual void ApplyPowerEntry(DamageList const& damage, DamageEntry const& entry);
@@ -368,10 +368,10 @@ private:
 
     bool CanBeLooted(DamageList const& damage) const;
     void QueueLootVisit(DamageList const& damage);
-    bool GetDroppedDesc(CEquip* equip, DamageEntry::SubObjFate fate, DamageList const& damage,
+    bool GetDroppedDesc(CEquip const* equip, DamageEntry::SubObjFate fate, DamageList const& damage,
                         EquipDesc& outDesc);
-    bool DropCargoPod(CEquip* pod, CECargo* cargo, DamageEntry::SubObjFate fate, DamageList const& damage);
-    bool DropEquip(CEquip* equip, DamageEntry::SubObjFate fate, DamageList const& damage);
+    bool DropCargoPod(CEquip const* pod, CECargo const* cargo, DamageEntry::SubObjFate fate, DamageList const& damage);
+    bool DropEquip(CEquip const* equip, DamageEntry::SubObjFate fate, DamageList const& damage);
 
     struct DockRequest
     {
@@ -569,15 +569,15 @@ public:
     int SetAxisThrottle(Vector const& axisThrottle) override;
     int SetNudgeVec(Vector const& nudgeVec) override;
     int SetStrafeDir(StrafeDir dir) override;
-    FormationRtype SetFormationLeader(IObjRW* leader) override;
+    FormationRtype SetFormationLeader(IObjRW const* leader) override;
     FormationRtype SetFormationOffset(Vector const& offset) override;
     FormationRtype AddFormationFollower(IObjRW* follower) override;
-    FormationRtype RemoveFormationFollower(IObjRW* follower) override;
-    int GetFormationFollowerCount() override;
+    FormationRtype RemoveFormationFollower(IObjRW const* follower) override;
+    int GetFormationFollowerCount() const override;
     FormationRtype SetFollowLeader(IObjRW* leader) override;
     FormationRtype SetFollowOffset(Vector const& offset) override;
     FormationRtype AddFollowFollower(IObjRW* follower) override;
-    FormationRtype RemoveFollowFollower(IObjRW* follower) override;
+    FormationRtype RemoveFollowFollower(IObjRW const* follower) override;
     int JettisonCargo(unsigned short equipID, int count, int sourceClient) override;
     int SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient) override;
     int ToggleCruise(bool engage, bool instant, int sourceClient) override;
@@ -877,7 +877,7 @@ private:
 // controllers. ~CSrvShip takes itself out.
 extern std::list<CSrvShip*> g_DockExitedShips;
 void ShipQueueDockExited(CSrvShip* exitedShip);
-void ShipForgetDockExited(CSrvShip* exitedShip);
+void ShipForgetDockExited(CSrvShip const* exitedShip);
 
 // Objects between two systems: a system change without a target system puts them here.
 struct InTransitObject
@@ -888,7 +888,7 @@ struct InTransitObject
 extern std::list<InTransitObject> g_InTransitObjects;
 
 // false when obj is not in the list.
-bool Server_TakeInTransit(CSrvGameObject* obj, PhySys::CreateParms& outParms);
+bool Server_TakeInTransit(CSrvGameObject const* obj, PhySys::CreateParms& outParms);
 
 // Also deletes the object and tells the controllers. false when obj is not in the list.
 bool Server_DestroyInTransit(CSrvGameObject* obj);

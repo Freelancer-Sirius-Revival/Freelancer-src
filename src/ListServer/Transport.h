@@ -67,7 +67,7 @@ public:
     void Send(DPNID player, const std::string& text);
     // The client's TRANSPORT_EVENT_GONE follows.
     void RemoveClient(DPNID player);
-    unsigned long GetSendQueueBytes(DPNID player);
+    unsigned long GetSendQueueBytes(DPNID player) const;
 
     // Once a second: logs the number of refused connects not logged yet.
     void Tick();

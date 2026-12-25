@@ -55,7 +55,7 @@ namespace CmnPhySys
 {
     // Moves the parts of object to where their joints put them.
     // Retail: 0x062883c0
-    void PhySys_UpdateJointedChildren(long instance, CObject* object)
+    void PhySys_UpdateJointedChildren(long instance, CObject const* object)
     {
         if (instance == INVALID_INSTANCE_INDEX)
             return;

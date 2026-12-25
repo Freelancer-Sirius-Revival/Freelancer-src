@@ -38,7 +38,7 @@ void CMissionPlayer::SetForceResendObjectives(bool value)
 }
 
 // Retail: 0x06f1d420
-bool CMissionPlayer::GetForceResendObjectives()
+bool CMissionPlayer::GetForceResendObjectives() const
 {
     return m_ForceResendObjectives;
 }
@@ -90,7 +90,7 @@ void CMissionPlayer::SendObjectives()
         if (!m_ForceResendObjectives && (objective->Objective.Type & OBJECTIVE_REQUEST_PENDING) != 0)
         {
             bool known = false;
-            for (CMissionObjective* keptObjective : m_SentObjectives.GetObjectives())
+            for (CMissionObjective const* keptObjective : m_SentObjectives.GetObjectives())
             {
                 if (keptObjective->IsSame(objective))
                 {

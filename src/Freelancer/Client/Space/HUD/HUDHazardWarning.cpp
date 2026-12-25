@@ -92,7 +92,7 @@ void HUDHazardWarning::Update(float deltaSeconds)
 
     Vector const& shipPos = player->GetPosition();
 
-    CShip* const ship = HUDShipOfObjRw(player);
+    CShip const* const ship = HUDShipOfObjRw(player);
     if (ship == nullptr)
         return;
 

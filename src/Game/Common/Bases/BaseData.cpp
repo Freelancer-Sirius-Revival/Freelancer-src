@@ -310,7 +310,7 @@ RoomData* BaseDataList::GetUnloadedRoomData(unsigned roomID) const
 // Retail: 0x06265780
 void BaseDataList::Load()
 {
-    Universe::IBase* base = Universe::GetFirstBase();
+    Universe::IBase const* base = Universe::GetFirstBase();
     while (base != nullptr)
     {
         BaseData* data = new BaseData();

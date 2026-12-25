@@ -410,7 +410,7 @@ public:
 
     // The part of hostile power that this value stands for, 0.5 for any other value.
     static float GetToughnessRatio(int toughness);  // retail: get_toughness_ratio
-    float GetRangeThresholdValue();  // retail: get_range_threshold_value
+    float GetRangeThresholdValue() const;  // retail: get_range_threshold_value
 
     static float const SCAN_CHANCE_DEFAULT;
 };

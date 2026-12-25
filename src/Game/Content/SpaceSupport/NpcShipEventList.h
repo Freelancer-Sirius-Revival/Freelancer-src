@@ -45,7 +45,7 @@ public:
     // Takes TIMER_EXPIRED, OBJECT_DESTROYED and COMM_COMPLETE.
     void HandleMessage(pub::Controller::Message msgID, void const* parms);
     void SetCommLine(CContentNpcShip* ship, unsigned int commLineID);
-    void ClearTimer(CContentNpcShip* ship);
+    void ClearTimer(CContentNpcShip const* ship);
     // Ends the repeat of the lead or tether line.
     void EndRepeat(CContentShipBase const* ship);
     // The ship does not talk for delay seconds.

@@ -32,7 +32,7 @@ namespace
         // Retail: 0x06f2aa00
         void DACOM_API SetDuration(unsigned int ms) override { m_DurationMs = ms; }
 
-        Genresult DACOM_API Save(IFileSystem* fileSystem, IScriptEngine* engine,
+        Genresult DACOM_API Save(IFileSystem* fileSystem, IScriptEngine const* engine,
                                  IThornComContext* comContext) override
         {
             // An empty scene is saved only when it has a duration.
@@ -129,7 +129,7 @@ namespace
             return hr;
         }
 
-        unsigned long DACOM_API GetEntityCount() override { return m_Scene.LiveEntityCount(); }
+        unsigned long DACOM_API GetEntityCount() const override { return m_Scene.LiveEntityCount(); }
 
         int DACOM_API GetEntityHandle(int index) override { return m_Scene.EntityHandle(index); }
 
@@ -165,7 +165,7 @@ namespace
             return m_Scene.Detach(index);
         }
 
-        unsigned long DACOM_API GetEventCount() override { return m_Scene.EventCount(); }
+        unsigned long DACOM_API GetEventCount() const override { return m_Scene.EventCount(); }
 
         ThornEventDesc* DACOM_API GetEventByIndex(int index) override
         {
@@ -174,7 +174,7 @@ namespace
 
         ThornEventDesc* DACOM_API GetEventByID(int id) override { return m_Scene.EventDescByID(id); }
 
-        int DACOM_API GetScriptDuration() override { return m_Scene.DurationMs(); }
+        int DACOM_API GetScriptDuration() const override { return m_Scene.DurationMs(); }
 
         Genresult DACOM_API SetScriptDuration(int ms) override
         {
@@ -182,7 +182,7 @@ namespace
             return GR_OK;
         }
 
-        int DACOM_API GetClockMs() override { return m_Scene.ClockMs(); }
+        int DACOM_API GetClockMs() const override { return m_Scene.ClockMs(); }
 
         // Retail: 0x06f39430
         Genresult DACOM_API SetLooping(bool value) override
@@ -192,7 +192,7 @@ namespace
         }
 
         // Retail: 0x06f39440
-        ThornPlayState DACOM_API GetPlayState() override
+        ThornPlayState DACOM_API GetPlayState() const override
         {
             return m_Scene.PlaybackState();
         }
@@ -206,12 +206,12 @@ namespace
         Genresult DACOM_API TickPlayback(int dtMs) override { return m_Scene.Tick(dtMs); }
 
         // Retail: 0x06f38ca0
-        unsigned long DACOM_API GetUserPropCount(int index) override
+        unsigned long DACOM_API GetUserPropCount(int index) const override
         {
             return m_Scene.UserPropCount(index);
         }
 
-        const char* DACOM_API GetUserPropKey(int index, int n) override
+        const char* DACOM_API GetUserPropKey(int index, int n) const override
         {
             // The keys are counted in ascending order.
             return m_Scene.UserPropKey(index, n);
@@ -366,7 +366,7 @@ namespace
         // Retail: 0x06f3c0c0
         Genresult DACOM_API Stop() override { return StopPlayback(); }
         // Retail: 0x06f3c0e0
-        int DACOM_API GetDuration() override { return GetScriptDuration(); }
+        int DACOM_API GetDuration() const override { return GetScriptDuration(); }
 
         Vector* ScenePos() { return &m_Scene.ForwardCsys().translation; }
         Matrix* SceneOrient() { return &m_Scene.ForwardCsys().rotation; }

@@ -82,30 +82,30 @@ struct IRenderPipeline : IDAComponent
                                              float farPlane) = 0;
     virtual Genresult DACOM_API SetLight(void* handle, const D3DLIGHT8* light) = 0;
     virtual Genresult DACOM_API DestroyLight(void* handle) = 0;
-    virtual Genresult DACOM_API GetLight(void* handle, D3DLIGHT8* outLight) = 0;
+    virtual Genresult DACOM_API GetLight(void const* handle, D3DLIGHT8* outLight) = 0;
     virtual Genresult DACOM_API SetLightEnable(void* handle, int enable) = 0;
-    virtual Genresult DACOM_API GetLightEnable(void* handle, int* outEnable) = 0;
+    virtual Genresult DACOM_API GetLightEnable(void const* handle, int* outEnable) = 0;
     virtual Genresult DACOM_API SetMaterial(const D3DMATERIAL8* material) = 0;
     virtual Genresult DACOM_API GetMaterial(D3DMATERIAL8* material) = 0;
-    virtual Genresult DACOM_API CreateTexture(int width, int height, unsigned int* format,
+    virtual Genresult DACOM_API CreateTexture(int width, int height, unsigned int const* format,
                                               unsigned int levels, unsigned int flags,
                                               RpTextureHandle** outHandle) = 0;
     virtual Genresult DACOM_API DestroyTexture(RpTextureHandle* handle) = 0;
-    virtual Genresult DACOM_API IsTexture(RpTextureHandle* handle) = 0;
+    virtual Genresult DACOM_API IsTexture(RpTextureHandle const* handle) = 0;
     // level selects a mip level, or the face of a cube texture.
     virtual Genresult DACOM_API LockTexture(RpTextureHandle* handle, int level, RpLockedSurface* out) = 0;
     virtual Genresult DACOM_API UnlockTexture(RpTextureHandle* handle, int level) = 0;
-    virtual Genresult DACOM_API GetTextureFormat(RpTextureHandle* handle, int* outFormat) = 0;
+    virtual Genresult DACOM_API GetTextureFormat(RpTextureHandle const* handle, int* outFormat) = 0;
     // A cube texture reports 6 levels.
-    virtual Genresult DACOM_API GetTextureDim(RpTextureHandle* handle, unsigned int* outW, unsigned int* outH,
+    virtual Genresult DACOM_API GetTextureDim(RpTextureHandle const* handle, unsigned int* outW, unsigned int* outH,
                                               int* outLevels) = 0;
     // pitch is in bytes. A level that the setting TEXTURE_LOD leaves out is ignored.
     virtual Genresult DACOM_API SetTextureLevelData(RpTextureHandle* handle, int level, int srcW, int srcH,
-                                                    unsigned int pitch, unsigned int* srcFormat,
+                                                    unsigned int pitch, unsigned int const* srcFormat,
                                                     const void* pixels, void* unused,
-                                                    void* palette) = 0;
+                                                    void const* palette) = 0;
     // A level of another size is scaled without smoothing.
-    virtual Genresult DACOM_API BlitTexture(RpTextureHandle* dstHandle, int dstLevel, RpTextureHandle* srcHandle, int srcLevel) = 0;
+    virtual Genresult DACOM_API BlitTexture(RpTextureHandle* dstHandle, int dstLevel, RpTextureHandle const* srcHandle, int srcLevel) = 0;
     virtual Genresult DACOM_API BeginScene() = 0;
     virtual Genresult DACOM_API EndScene() = 0;
     virtual Genresult DACOM_API ResetRenderStatesToDefaults() = 0;
@@ -267,13 +267,13 @@ struct IGammaControl : IDAComponent
     // Only bit 0 counts.
     virtual Genresult DACOM_API SetGammaEnable(unsigned char enable) = 0;
     // GR_OK when enabled, GR_GENERIC when not, GR_INTERFACE_UNSUPPORTED without the ability.
-    virtual Genresult DACOM_API GetGammaEnable() = 0;
+    virtual Genresult DACOM_API GetGammaEnable() const = 0;
 };
 
 struct IRPTexture : IDAComponent
 {
     // parentFileSystem must be null. Saves the format that the file extension names.
-    virtual Genresult DACOM_API PrintScreen(void* parentFileSystem, const char* fileName) = 0;
+    virtual Genresult DACOM_API PrintScreen(void const* parentFileSystem, const char* fileName) = 0;
     virtual Genresult DACOM_API LoadTexture(IFileSystem* fileSystem, const char* fileName,
                                             RpTextureHandle** outHandle) = 0;
     // srcData is an image file in memory. level selects a mip level, or the face of a cube texture.

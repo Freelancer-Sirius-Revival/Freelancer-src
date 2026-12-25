@@ -182,7 +182,7 @@ void BuildCommodityByBaseRows(unsigned archID)
     if (!s_BasePriceList)
         return;
 
-    for (Universe::IBase* base = Universe::GetFirstBase(); base != nullptr;
+    for (Universe::IBase const* base = Universe::GetFirstBase(); base != nullptr;
          base = Universe::GetNextBase())
     {
         unsigned const spaceObjectID = base->SpaceObjectID;
@@ -198,7 +198,7 @@ void BuildCommodityByBaseRows(unsigned archID)
         if ((visitFlags & VISIT_COMMODITIES) == 0)
             continue;
 
-        BaseData* data = BaseDataListGet()->GetBaseData(base->NicknameID);
+        BaseData const* data = BaseDataListGet()->GetBaseData(base->NicknameID);
         if (data == nullptr)
             continue;
         std::map<unsigned, MarketGoodInfo> const* market = &data->Market;
@@ -323,7 +323,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
     GetIDsStringWWithRawFallback(IDS_TRADE_ROUTE_INFORMATION, g_NNTextScratchB, g_NNTextScratchCapacity);
     if (m_ArchID != 0)
     {
-        Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(m_ArchID);
+        Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(m_ArchID);
         if (equip != nullptr)
         {
             wcscat(g_NNTextScratchB, L" - ");

@@ -153,7 +153,7 @@ int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vecto
 
     for (unsigned index = 0; index < count; ++index)
     {
-        CEquip* const equip = Ceqobj()->GetEquipManager().FindByID(equipIDs[index]);
+        CEquip const* const equip = Ceqobj()->GetEquipManager().FindByID(equipIDs[index]);
 
         CServerEquip* const listener = EqObj_FindServerEquip(m_ServerEquips, equip);
         if (listener == nullptr)
@@ -165,7 +165,7 @@ int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vecto
         if (equip == nullptr)
             continue;
         // Freelancer 1.1 crashes when a client fires an item that is no launcher.
-        CELauncher* const cast = CELauncher::Cast(equip);
+        CELauncher const* const cast = CELauncher::Cast(equip);
         if (cast == nullptr)
         {
             result = OBJ_RESULT_NOT_FOUND;
@@ -195,7 +195,7 @@ int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vecto
 
         if (!firedFlag)
             continue;
-        CEGun* const gun = CEGun::Cast(equip);
+        CEGun const* const gun = CEGun::Cast(equip);
         if (gun == nullptr)
             continue;
         if (gun->MunitionArch()->Seeker != Archetype::CMunitionArchetype::SEEKER_NONE)
@@ -234,7 +234,7 @@ bool CSrvEqObj::CanAct() const
 namespace
 {
     // null for an object that is no loot.
-    CLoot* EqObj_LootOf(IObjRW* obj)
+    CLoot* EqObj_LootOf(IObjRW const* obj)
     {
         CObject const* const raw = obj->Cobject();
         if (raw == nullptr)
@@ -247,7 +247,7 @@ namespace
 
 // -4 without a target. A request by a client is sent on even when it is refused.
 // Retail: 0x06ce6ba0
-int CSrvEqObj::TractorSingle(unsigned short const* equipID, IObjRW* target, int sourceClient)
+int CSrvEqObj::TractorSingle(unsigned short const* equipID, IObjRW const* target, int sourceClient)
 {
     if (!CanAct())
         return OBJ_RESULT_REFUSED;
@@ -311,7 +311,7 @@ int CSrvEqObj::TractorAll(unsigned short const* equipID, std::vector<IObjRW*> co
         else
         {
             int took = 0;
-            for (IObjRW* target : targets)
+            for (IObjRW const* target : targets)
             {
                 if (target == nullptr)
                     continue;
@@ -329,7 +329,7 @@ int CSrvEqObj::TractorAll(unsigned short const* equipID, std::vector<IObjRW*> co
     TractorObjectsInfo info;
     info.ObjectID = GetID();
     info.TractorEquipID = *equipID;
-    for (IObjRW* target : targets)
+    for (IObjRW const* target : targets)
         info.TargetIDs.push_back(target->GetID());
 
     unsigned int const skipPlayerID = (unsigned int)sourceClient;
@@ -524,8 +524,8 @@ int CSrvEqObj::UseShieldBatteries(Archetype::CShieldBatteryArchetype const* batt
 {
     EquipTraverser walk(EQUIP_TYPE_SHIELD);
     float lowest = 1.0f;
-    CEquip* weakest = nullptr;
-    while (CEquip* const equip = Ceqobj()->GetEquipManager().Traverse(walk))
+    CEquip const* weakest = nullptr;
+    while (CEquip const* const equip = Ceqobj()->GetEquipManager().Traverse(walk))
     {
         double const relativeExact = equip->GetRelativeHealth();
         float const relative = (float)relativeExact;
@@ -609,7 +609,7 @@ namespace
 // Retail: 0x06ce7930
 void CSrvEqObj::ProcessDockQueue()
 {
-    CEqObj* const ce = Ceqobj();
+    CEqObj const* const ce = Ceqobj();
 
     std::list<DockRequest>::iterator it = m_DockQueue.begin();
     while (it != m_DockQueue.end())
@@ -648,7 +648,7 @@ void CSrvEqObj::ProcessDockQueue()
 // Whether the hardpoint HpMount of the ship is inside.
 bool CSrvEqObj::InDockingSphere(CSrvGameObject const* shipObj, int port) const
 {
-    CEqObj* const ce = Ceqobj();
+    CEqObj const* const ce = Ceqobj();
     Archetype::CEqObjArchetype::DockingSphere const& sphere = ce->Eqobjarch()->DockingSpheres[port];
 
     Vector launchPos;
@@ -678,10 +678,10 @@ bool CSrvEqObj::InDockingSphere(CSrvGameObject const* shipObj, int port) const
 // false for mooring.
 bool CSrvEqObj::IsShipReadyToLand(unsigned int shipID) const
 {
-    CEqObj* const ce = Ceqobj();
+    CEqObj const* const ce = Ceqobj();
     if (ce == nullptr)
         return false;
-    CSrvGameObject* const shipObj = GetOwnerSystem()->FindObject(shipID, OBJ_SHIP_MASK);
+    CSrvGameObject const* const shipObj = GetOwnerSystem()->FindObject(shipID, OBJ_SHIP_MASK);
     if (shipObj == nullptr)
         return false;
     for (DockRequest const& request : m_DockQueue)
@@ -727,7 +727,7 @@ void CSrvEqObj::CheckFuses()
 {
     RebuildServerEquip();
 
-    CEqObj* const ce = Ceqobj();
+    CEqObj const* const ce = Ceqobj();
     for (Archetype::GroupFuse const& fuse : ce->Eqobjarch()->Fuses)
     {
         if (ce->GetHitPts() > fuse.HitPointThreshold)
@@ -736,8 +736,8 @@ void CSrvEqObj::CheckFuses()
     }
 
     ArchGrpTraverser walk;
-    ArchGroupManager& groups = ce->GetArchGroups();
-    while (ArchGroup* group = groups.Traverse(walk))
+    ArchGroupManager const& groups = ce->GetArchGroups();
+    while (ArchGroup const* group = groups.Traverse(walk))
     {
         for (Archetype::GroupFuse const& fuse : group->FuseIgnitions())
         {
@@ -772,7 +772,7 @@ bool CSrvEqObj::Update(float dt)
         // So is every disabled launcher.
         for (CServerEquip* serverEquip : m_ServerEquips)
         {
-            CEquip* const equip = serverEquip->GetEquip();
+            CEquip const* const equip = serverEquip->GetEquip();
             if (CELauncher::Cast(equip) == nullptr)
                 continue;
             if (!equip->IsDisabled())
@@ -900,7 +900,7 @@ void CSrvEqObj::CollectDroppableEquip(std::vector<EquipDesc>& out)
 {
     EquipDesc desc;
     EquipTraverser walk;
-    while (CEquip* const equip = Ceqobj()->GetEquipManager().Traverse(walk))
+    while (CEquip const* const equip = Ceqobj()->GetEquipManager().Traverse(walk))
     {
         if (equip->IsDestroyed())
             continue;
@@ -939,7 +939,7 @@ void CSrvEqObj::RebuildServerEquip()
 {
     ClearServerEquip();
     EquipTraverser walk;
-    while (CEquip* const equip = Ceqobj()->GetEquipManager().Traverse(walk))
+    while (CEquip const* const equip = Ceqobj()->GetEquipManager().Traverse(walk))
     {
         CreateServerEquip(equip->GetID());
     }
@@ -997,7 +997,7 @@ int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out)
     FLootRecord record;
     record.ContentsArch = arch;
     record.ContentsHitPts = desc.Health * arch->HitPts;
-    Archetype::CEquipmentArchetype* const appearance = arch->GetLootAppearance();
+    Archetype::CEquipmentArchetype const* const appearance = arch->GetLootAppearance();
     record.Arch = appearance;
     record.HitPts = appearance->HitPts;
     record.Mission = desc.Mission;
@@ -1094,7 +1094,7 @@ bool CSrvEqObj::BuildEquipLoot(CAttachedEquip const* equip, FLootRecord& out)
 
     if (equip->GetType() == EQUIP_TYPE_CARGO_POD)
     {
-        CECargo* const cargo = CECargoPod::Cast(equip)->GetCargo();
+        CECargo const* const cargo = CECargoPod::Cast(equip)->GetCargo();
         out.ContentsArch = cargo->EquipArch();
         out.ContentsHitPts = cargo->GetHitPoints();
         out.Count = (int)cargo->GetCount();
@@ -1261,7 +1261,7 @@ void CSrvEqObj::DecayCargo(float elapsed)
     EquipTraverser walk(EQUIP_TYPE_CARGO);
     while (CEquip* equip = ce->GetEquipManager().Traverse(walk))
     {
-        CECargo* const cargo = static_cast<CECargo*>(equip);
+        CECargo const* const cargo = static_cast<CECargo*>(equip);
         if (cargo->GetCount() == 0)
             continue;
 

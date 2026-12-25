@@ -226,7 +226,7 @@ public:
     char const* IdentifyEquipment() const;
     void ConnectServerEquip(INotify* notifyParam);
     void ConnectClientEquip(INotify* notifyParam);
-    void NotifyDisconnecting(INotify* notifyParam);
+    void NotifyDisconnecting(INotify const* notifyParam);
     void Notify(INotify::Event code, void* param);
 
 protected:
@@ -306,8 +306,8 @@ public:
     virtual long GetRootIndex() const = 0;
     virtual CObject* GetPhysicsOwner() const = 0;
     virtual void EnableCollisions(bool enable) = 0;
-    virtual bool Connect(CAttachedEquip* equip) = 0;
-    virtual CObject* Disconnect(CAttachedEquip* equip, bool makeDebris) = 0;
+    virtual bool Connect(CAttachedEquip const* equip) = 0;
+    virtual CObject* Disconnect(CAttachedEquip const* equip, bool makeDebris) = 0;
 };
 
 class COMMON_API CNonPhysAttachment : public CAttachmentObj
@@ -319,8 +319,8 @@ public:
     virtual long GetRootIndex() const;
     virtual CObject* GetPhysicsOwner() const;
     virtual void EnableCollisions(bool enable);
-    virtual bool Connect(CAttachedEquip* equip);
-    virtual CObject* Disconnect(CAttachedEquip* equip, bool makeDebris);
+    virtual bool Connect(CAttachedEquip const* equip);
+    virtual CObject* Disconnect(CAttachedEquip const* equip, bool makeDebris);
 
 private:
     long m_EngineInstanceID;
@@ -339,8 +339,8 @@ public:
     virtual long GetRootIndex() const;
     virtual CObject* GetPhysicsOwner() const;
     virtual void EnableCollisions(bool enable);
-    virtual bool Connect(CAttachedEquip* equip);
-    virtual CObject* Disconnect(CAttachedEquip* equip, bool makeDebris);
+    virtual bool Connect(CAttachedEquip const* equip);
+    virtual CObject* Disconnect(CAttachedEquip const* equip, bool makeDebris);
 
 private:
     CObject* m_EquipObject;

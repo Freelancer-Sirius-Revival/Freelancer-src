@@ -84,7 +84,7 @@ CSolarNpc::CSolarNpc(CSolarNpcDesc const* desc)
 }
 
 // Retail: 0x06ed59f0
-bool CSolarNpc::IsInCombat()
+bool CSolarNpc::IsInCombat() const
 {
     return m_InCombat;
 }

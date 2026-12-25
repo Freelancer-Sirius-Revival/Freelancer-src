@@ -69,7 +69,7 @@ namespace AlchemyImpl
         Genresult DACOM_API ComposeNodeTransform(float dt, const Transform* parent) override;
         Genresult DACOM_API UpdateNode(float dt) override;
         Genresult DACOM_API DrawOrEnqueue() override { return GR_OK; }
-        Genresult DACOM_API IsNodeDead() override
+        Genresult DACOM_API IsNodeDead() const override
         {
             return (Genresult)((m_NodeFlags & NODE_FLAG_DEAD) != 0);
         }
@@ -83,9 +83,9 @@ namespace AlchemyImpl
             m_NodeFlags = flags;
             return GR_OK;
         }
-        IDAComponent* DACOM_API GetAttachParent() override { return m_AttachParent; }
-        IDAComponent* DACOM_API GetFirstChild() override { return m_FirstChild; }
-        IDAComponent* DACOM_API GetPrevSibling() override { return m_PrevSibling; }
+        IDAComponent* DACOM_API GetAttachParent() const override { return m_AttachParent; }
+        IDAComponent* DACOM_API GetFirstChild() const override { return m_FirstChild; }
+        IDAComponent* DACOM_API GetPrevSibling() const override { return m_PrevSibling; }
         IDAComponent* DACOM_API GetNextSibling() override { return m_NextSibling; }
         // LinkNodeTree orders siblings by this key.
         enum SortKey : int
@@ -95,7 +95,7 @@ namespace AlchemyImpl
             SORT_KEY_EMITTER = 0x12c,
             SORT_KEY_FX_NODE = 0x190,
         };
-        int DACOM_API GetSortKey() override
+        int DACOM_API GetSortKey() const override
         {
             if (m_IsAppearanceNode)
                 return SORT_KEY_APPEARANCE;
@@ -161,13 +161,13 @@ namespace AlchemyImpl
             m_Duration = value;
             return GR_OK;
         }
-        const char* DACOM_API GetFXFactoryName() override { return m_PropertySet->GetNodeClassName().Buffer; }
+        const char* DACOM_API GetFXFactoryName() const override { return m_PropertySet->GetNodeClassName().Buffer; }
         // The name belongs to the shared property set, so a clone renames its archetype too.
         Genresult DACOM_API GetInstanceNameHash(unsigned long* out) override
         {
             return m_PropertySet->GetInstanceNameHash(out);
         }
-        Genresult DACOM_API GetInstanceName(const char** out) override
+        Genresult DACOM_API GetInstanceName(const char** out) const override
         {
             return m_PropertySet->GetInstanceName(out);
         }
@@ -175,7 +175,7 @@ namespace AlchemyImpl
         {
             return m_PropertySet->SetInstanceName(name);
         }
-        Genresult DACOM_API GetPropertySet(IFxNodePropertySet** out) override
+        Genresult DACOM_API GetPropertySet(IFxNodePropertySet** out) const override
         {
             *out = m_PropertySet;
             m_PropertySet->AddRef();
@@ -218,7 +218,7 @@ namespace AlchemyImpl
             return GR_OK;
         }
         Genresult DACOM_API EndBatchedDraw() override { return GR_OK; }
-        Genresult DACOM_API RemoveField(IDAComponent* field) override;
+        Genresult DACOM_API RemoveField(IDAComponent const* field) override;
         Genresult DACOM_API BeginFields() override;
         Genresult DACOM_API TestParticleSpawn(const ParticleSpawn* spawn, float age, float duration) override;
         Genresult DACOM_API SpawnParticle(const ParticleSpawn* /*Spawn*/, float /*Age*/,
@@ -261,20 +261,20 @@ namespace AlchemyImpl
         // Takes a reference. field must not be null.
         Genresult DACOM_API AssociateField(IDAComponent* field) override;
 
-        IDAComponent* DACOM_API GetAssociatedField() override;
+        IDAComponent* DACOM_API GetAssociatedField() const override;
         Genresult DACOM_API GetAssociatedFieldCount(unsigned long* out) override
         {
             *out = (unsigned long)m_AssociatedFields.size();
             return GR_OK;
         }
-        Genresult DACOM_API GetAssociatedFieldAt(unsigned long index, IDAComponent** out) override;
+        Genresult DACOM_API GetAssociatedFieldAt(unsigned long index, IDAComponent** out) const override;
         void RemoveDeadFields();
-        const CAppearanceRampDescriptor* DACOM_API GetAppearanceRampDescriptor() override
+        const CAppearanceRampDescriptor* DACOM_API GetAppearanceRampDescriptor() const override
         {
             return m_Descriptor;
         }
 
-        float DACOM_API GetAppearanceOuterTime() override { return m_AppearanceOuterTime; }
+        float DACOM_API GetAppearanceOuterTime() const override { return m_AppearanceOuterTime; }
         Genresult DACOM_API SetAppearanceOuterTime(float time) override
         {
             m_AppearanceOuterTime = time;
@@ -287,10 +287,10 @@ namespace AlchemyImpl
         const PooledParticle* GetFirstInstanceParticle() const { return m_InstanceListHead; }
 
         // Takes over the property set of the archetype, with a reference, and its life span.
-        void InitNodeFromArchetype(CGenericFXObjectBase* archetype);
+        void InitNodeFromArchetype(CGenericFXObjectBase const* archetype);
 
         // Also takes over the associated fields.
-        void InitAppearanceFromArchetype(CGenericFXObjectBase* archetype);
+        void InitAppearanceFromArchetype(CGenericFXObjectBase const* archetype);
 
         // The transform of this node in the space of other.
         Genresult ComputeRelativeTransform(IDAComponent* other, Transform* out);

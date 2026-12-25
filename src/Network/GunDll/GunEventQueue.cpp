@@ -235,7 +235,7 @@ HRESULT __stdcall CGunQueue::SetSignalMode(bool newSignal)
 }
 
 // Retail: 0x1002f500
-HANDLE __stdcall CGunQueue::GetEvent()
+HANDLE __stdcall CGunQueue::GetEvent() const
 {
     return m_Event;
 }

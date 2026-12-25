@@ -88,13 +88,13 @@ BaseWatcher::BaseWatcher(BaseWatcher const& other)
 }
 
 // Retail: 0x062c2920
-BaseWatcher::BaseWatcher(IObjRW* target)
+BaseWatcher::BaseWatcher(IObjRW const* target)
     : m_Watched(nullptr)
     , m_Next(nullptr)
 {
     if (target != nullptr)
     {
-        CWatchable* watchedObj = target;
+        CWatchable const* watchedObj = target;
         SetPointer(watchedObj);
     }
 }
@@ -104,7 +104,7 @@ BaseWatcher::BaseWatcher(CWatchable* const* src)
     : m_Watched(nullptr)
     , m_Next(nullptr)
 {
-    CWatchable* target = *src;
+    CWatchable const* target = *src;
     if (IsLiveWatchable(target))
         SetPointer(target);
 }
@@ -152,7 +152,7 @@ void BaseWatcher::SetPointer(CWatchable const* target)
 // Retail: 0x062c2ab0
 unsigned int BaseWatcher::GetWatchedID() const
 {
-    IObjRW* const owner = ObjRwFromWatchable(m_Watched);
+    IObjRW const* const owner = ObjRwFromWatchable(m_Watched);
     if (owner == nullptr)
         return 0;
     return owner->GetID();

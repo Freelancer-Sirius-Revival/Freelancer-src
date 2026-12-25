@@ -597,7 +597,7 @@ void AsteroidBillboardBlock::EnsureRocks()
     // A shape without a loaded texture is dropped.
     if (m_Shape != nullptr)
     {
-        RpTextureHandle* const handle = m_Shape->GetGPUHandle(0);
+        RpTextureHandle const* const handle = m_Shape->GetGPUHandle(0);
         if (DALib::g_Pipeline->IsTexture(handle) != 0)
             m_Shape = nullptr;
     }
@@ -607,7 +607,7 @@ void AsteroidBillboardBlock::EnsureRocks()
 // Retail: 0x0054e040
 bool AsteroidBillboardBlock::NearCamera(Vector const& camPos)
 {
-    Universe::IZone* zone = m_ZoneRef;
+    Universe::IZone const* zone = m_ZoneRef;
     if (zone == nullptr)
         return true;
 

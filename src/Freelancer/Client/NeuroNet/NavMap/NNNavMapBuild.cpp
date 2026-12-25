@@ -234,7 +234,7 @@ void CNNNavMap::BuildMapZones()
 }
 
 // Retail: 0x00498a80
-bool CNNNavMap::HasVisitedContent()
+bool CNNNavMap::HasVisitedContent() const
 {
     Universe::SystemObject object;
 

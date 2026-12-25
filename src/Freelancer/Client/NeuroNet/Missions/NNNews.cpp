@@ -304,7 +304,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
 // Retail: 0x004a4fd0
 void CNNNews::LoadNews()
 {
-    MirrorPropertyBucket<NewsBroadcastProperties>* const bucket =
+    MirrorPropertyBucket<NewsBroadcastProperties> const* const bucket =
         GetClientLocationBaseNews(GetClientLocationCurrentBase());
     int count = 0;
     MetaNode<NewsBroadcastProperties>* node = nullptr;
@@ -443,7 +443,7 @@ void CNNNews::BuildTicker()
     tickerBuffer[0] = L'\0';
     int total = 0;
 
-    ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
+    ClientMarket const* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
     std::list<ClientMarketGood const*> goods;
     ClientMarketCollectCategory(market, &goods, GOOD_CATEGORY_COMMODITY);
 

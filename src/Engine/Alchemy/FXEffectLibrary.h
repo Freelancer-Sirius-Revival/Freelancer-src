@@ -28,7 +28,7 @@ namespace AlchemyImpl
         Genresult DACOM_API InsertArchetype(IFxEffectArchetype* archetype,
                                             unsigned long* outHash) override;
         Genresult DACOM_API RemoveByHash(unsigned long hash) override;
-        Genresult DACOM_API CreateEffect(IDAComponent* rootParent, void* key, IFxEffect** out) override;
+        Genresult DACOM_API CreateEffect(IDAComponent* rootParent, void const* key, IFxEffect** out) override;
         Genresult DACOM_API SaveALE(IFileSystem* filesys) override;
         Genresult DACOM_API LoadALE(IFileSystem* filesys) override;
         Genresult DACOM_API ClearEffects() override;

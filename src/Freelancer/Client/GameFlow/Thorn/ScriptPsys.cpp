@@ -139,7 +139,7 @@ void CThornPsys::Stop()
 }
 
 // Retail: 0x00450870
-InstanceIndex CThornPsys::GetEngineInstance()
+InstanceIndex CThornPsys::GetEngineInstance() const
 {
     return INVALID_INSTANCE_INDEX;
 }
@@ -200,7 +200,7 @@ void CThornPlayerEnginePsys::Stop()
 }
 
 // Retail: 0x00454140
-InstanceIndex CThornPlayerEnginePsys::GetEngineInstance()
+InstanceIndex CThornPlayerEnginePsys::GetEngineInstance() const
 {
     return (intptr_t)THORN_SLOT_NOT_IMPLEMENTED;
 }

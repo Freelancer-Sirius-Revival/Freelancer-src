@@ -102,7 +102,7 @@ namespace
         }
 
         // Retail: 0x066fdc60
-        const Vector* DACOM_API GetPosition() override
+        const Vector* DACOM_API GetPosition() const override
         {
             if (m_OwnTransform)
                 return &m_CameraTransform.translation;
@@ -110,7 +110,7 @@ namespace
         }
 
         // Retail: 0x066fdc80
-        const Matrix* DACOM_API GetOrientation() override
+        const Matrix* DACOM_API GetOrientation() const override
         {
             if (m_OwnTransform)
                 return &m_CameraTransform.rotation;
@@ -118,16 +118,16 @@ namespace
         }
 
         // Retail: 0x066fdcc0
-        int const* DACOM_API GetViewport() override { return m_Inner->GetViewport(); }
+        int const* DACOM_API GetViewport() const override { return m_Inner->GetViewport(); }
 
         // Retail: 0x066fdcd0
-        float DACOM_API GetHalfFovXDeg() override { return m_Inner->GetHalfFovXDeg(); }
+        float DACOM_API GetHalfFovXDeg() const override { return m_Inner->GetHalfFovXDeg(); }
 
         // Retail: 0x066fdce0
-        float DACOM_API GetFovYDeg() override { return m_Inner->GetFovYDeg(); }
+        float DACOM_API GetFovYDeg() const override { return m_Inner->GetFovYDeg(); }
 
         // Retail: 0x066fdcf0
-        float DACOM_API GetZNear() override
+        float DACOM_API GetZNear() const override
         {
             if (m_BackdropClip)
                 return CAMERA_NEAR_CONST;
@@ -135,7 +135,7 @@ namespace
         }
 
         // Retail: 0x066fdd10
-        float DACOM_API GetZFar() override
+        float DACOM_API GetZFar() const override
         {
             if (m_BackdropClip)
                 return CAMERA_FAR_CONST;
@@ -143,11 +143,11 @@ namespace
         }
 
         // Retail: 0x066fdd30
-        float DACOM_API GetAspect() override { return m_Inner->GetAspect(); }
+        float DACOM_API GetAspect() const override { return m_Inner->GetAspect(); }
 
         // The inner camera's scale; with m_BackdropClip set, multiplied by its near plane, which
         // gives the scale for a near plane at 1.
-        double DACOM_API GetXScaleOverNear() override
+        double DACOM_API GetXScaleOverNear() const override
         {
             const float first = (float)(m_Inner->GetXScaleOverNear());
             if (!m_BackdropClip)
@@ -156,7 +156,7 @@ namespace
         }
 
         // Retail: 0x066fdd80
-        double DACOM_API GetYScaleOverNear() override
+        double DACOM_API GetYScaleOverNear() const override
         {
             const float first = (float)(m_Inner->GetYScaleOverNear());
             if (!m_BackdropClip)
@@ -370,23 +370,23 @@ namespace
         int DACOM_API Notify(float) override { return GR_OK; }
 
         Genresult DACOM_API SetInstanceValue(int id, void* value) override;
-        Genresult DACOM_API GetInstanceValue(int id, void** out) override;
+        Genresult DACOM_API GetInstanceValue(int id, void** out) const override;
         Genresult DACOM_API RemoveInstanceValue(int key) override;
         Genresult DACOM_API SetDirectionalLight(const float* direction, const float* color) override;
         Genresult DACOM_API SetDirectionalLightEnabled(bool flag) override;
-        Genresult DACOM_API GetOverrideMaterial(unsigned long index, void** out) override;
+        Genresult DACOM_API GetOverrideMaterial(unsigned long index, void** out) const override;
         Genresult DACOM_API DrawBackdrop(ICamera* camera, InstanceIndex extra) override;
         Genresult DACOM_API DrawStarsphere(ICamera* camera, InstanceIndex extra) override;
-        Genresult DACOM_API DrawFadingShadows(ICamera* camera, void* instances, void* instanceCount,
+        Genresult DACOM_API DrawFadingShadows(ICamera* camera, void const* instances, void const* instanceCount,
                                               void* unused) override;
-        Genresult DACOM_API DrawFixedShadows(ICamera* camera, void* instances, void* instanceCount,
+        Genresult DACOM_API DrawFixedShadows(ICamera* camera, void const* instances, void const* instanceCount,
                                              void* unused) override;
         Genresult DACOM_API CountVisibleGeometry(ICamera* camera, InstanceIndex instance,
                                                  void* outCount) override;
 
         Genresult DrawShadowLike(bool fadeAlpha, bool scaleQuad,
                                  bool addExtent, bool useBounds, ICamera* camera,
-                                 void* shadowInstances, void* shadowCount);
+                                 void const* shadowInstances, void const* shadowCount);
 
     private:
         IEngine* m_Engine;
@@ -538,7 +538,7 @@ namespace
         return GR_OK;
     }
 
-    Genresult DACOM_API CFLAppearance::GetInstanceValue(int id, void** out)
+    Genresult DACOM_API CFLAppearance::GetInstanceValue(int id, void** out) const
     {
         return FlmLookupInstanceValue(id, out) ? GR_OK : GR_GENERIC;
     }
@@ -567,7 +567,7 @@ namespace
     }
 
     // The caller borrows the override until ReleaseOverrides.
-    Genresult DACOM_API CFLAppearance::GetOverrideMaterial(unsigned long index, void** out)
+    Genresult DACOM_API CFLAppearance::GetOverrideMaterial(unsigned long index, void** out) const
     {
         *out = s_Overrides[index];
         if (*out != nullptr)
@@ -575,7 +575,7 @@ namespace
         return GR_GENERIC;
     }
 
-    void CallSetPerspective(IRenderPipeline* pipeline, CCameraBlob* camera)
+    void CallSetPerspective(IRenderPipeline* pipeline, CCameraBlob const* camera)
     {
         const float farPlane = camera->GetZFar();
         const float nearPlane = camera->GetZNear();
@@ -775,8 +775,8 @@ namespace
     // this pass even for an empty instance list.
     Genresult CFLAppearance::DrawShadowLike(bool fadeAlpha, bool scaleQuad,
                                                 bool addExtent, bool useBounds,
-                                                ICamera* camera, void* shadowInstances,
-                                                void* shadowCount)
+                                                ICamera* camera, void const* shadowInstances,
+                                                void const* shadowCount)
     {
         unsigned long ability = 0;
         PipelineQueryDeviceAbility(m_Pipeline, Render::DEVICE_ABILITY_DEPTH_BIAS, &ability);
@@ -948,8 +948,8 @@ namespace
     }
 
     // Update the shared quad scale with height and ignore the draw result.
-    Genresult DACOM_API CFLAppearance::DrawFadingShadows(ICamera* camera, void* instances,
-                                                             void* instanceCount, void* /*unused*/)
+    Genresult DACOM_API CFLAppearance::DrawFadingShadows(ICamera* camera, void const* instances,
+                                                             void const* instanceCount, void* /*unused*/)
     {
         DrawShadowLike(s_FadingShadowFadeAlpha, s_FadingShadowScaleQuad, s_FadingShadowAddExtent,
                        s_FadingShadowUseBounds, camera, instances, instanceCount);
@@ -957,8 +957,8 @@ namespace
     }
 
     // Keep the last quad scale and ignore the draw result.
-    Genresult DACOM_API CFLAppearance::DrawFixedShadows(ICamera* camera, void* instances,
-                                                            void* instanceCount, void* /*unused*/)
+    Genresult DACOM_API CFLAppearance::DrawFixedShadows(ICamera* camera, void const* instances,
+                                                            void const* instanceCount, void* /*unused*/)
     {
         DrawShadowLike(s_FixedShadowFadeAlpha, s_FixedShadowScaleQuad, s_FixedShadowAddExtent,
                        s_FixedShadowUseBounds, camera, instances, instanceCount);

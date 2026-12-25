@@ -243,7 +243,7 @@ void BarCharacter::SetOffer(BarOffer const* newOffer)
 }
 
 // Retail: 0x06ea8d50
-bool BarOffer::Accept(CContentPlayerState* state, BarCharacter* character)
+bool BarOffer::Accept(CContentPlayerState* state, BarCharacter const* character)
 {
     switch (Kind)
     {
@@ -255,7 +255,7 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter* character)
 
     case BAR_OFFER_MISSION:
     {
-        CBarMissionOffer* missionOffer = static_cast<CBarMissionOffer*>(Object.Get());
+        CBarMissionOffer const* missionOffer = static_cast<CBarMissionOffer*>(Object.Get());
         BarMissionOfferData const* data = &missionOffer->GetData();
         if (state->GetGroupLiveMission() == 0)
         {
@@ -275,7 +275,7 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter* character)
 
     case BAR_OFFER_BRIBE:
     {
-        CBarBribeOffer* bribe = static_cast<CBarBribeOffer*>(Object.Get());
+        CBarBribeOffer const* bribe = static_cast<CBarBribeOffer*>(Object.Get());
         if (!TakeCash(state->GetPlayerID(), bribe->Price))
             return false;
         ApplyFactionReputationChange(state->GetReputation(), bribe->Discount, bribe->Group,
@@ -578,7 +578,7 @@ bool CContentBase::FindBarCharacter(BarCharacterList::iterator* outCharacter,
 namespace
 {
     // The offer stays empty when the player has no ship or no mission can be created.
-    void MakeMissionOffer(BaseNpc const& npc, CContentPlayerState* player, BarOffer* out)
+    void MakeMissionOffer(BaseNpc const& npc, CContentPlayerState const* player, BarOffer* out)
     {
         std::vector<BaseNpcMission>::const_iterator mission = PickRandom(npc.Missions);
         unsigned int shipID = 0;
@@ -599,7 +599,7 @@ namespace
         }
     }
 
-    void MakeBribeOffer(BaseNpc const& npc, CContentPlayerState* player, BarOffer* out)
+    void MakeBribeOffer(BaseNpc const& npc, CContentPlayerState const* player, BarOffer* out)
     {
         BaseNpcBribe const& pick = PickFitting(
             npc.Bribes, [player](BaseNpcBribe const& bribe) { return bribe.IsOffered(player); });
@@ -618,7 +618,7 @@ namespace
     }
 
     // The offer has no rumor when the weights add up to 0.
-    void MakeRumorOffer(BaseNpc const& npc, CContentPlayerState* player, float feeling,
+    void MakeRumorOffer(BaseNpc const& npc, CContentPlayerState const* player, float feeling,
                         BarOffer* out)
     {
         std::vector<BarRumorChoice> choices;
@@ -639,7 +639,7 @@ namespace
 // The kind is drawn first, with only the strongest rumor counted; a rumor is then drawn among
 // all that fit.
 // Retail: 0x06ea8370
-void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
+void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState const* player) const
 {
     out->Kind = BAR_OFFER_NONE;
 

@@ -103,7 +103,7 @@ namespace
                   "NN Message inbox overflow!");
             return;
         }
-        for (NNVoiceMessage& message : s_NNVoiceQueue)
+        for (NNVoiceMessage const& message : s_NNVoiceQueue)
         {
             if (message.MsgID == msgID)
             {

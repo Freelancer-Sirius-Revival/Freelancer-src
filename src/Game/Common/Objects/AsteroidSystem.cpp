@@ -235,13 +235,13 @@ AsteroidCube::~AsteroidCube()
 }
 
 // Retail: 0x062a3020
-Vector AsteroidCube::GetPos()
+Vector AsteroidCube::GetPos() const
 {
     return Pos;
 }
 
 // Retail: 0x062a3040
-Matrix AsteroidCube::GetOrient()
+Matrix AsteroidCube::GetOrient() const
 {
     return Orient;
 }
@@ -253,7 +253,7 @@ unsigned long AsteroidCube::GetID()
 }
 
 // Retail: 0x062a6690
-CubeState AsteroidCube::GetState()
+CubeState AsteroidCube::GetState() const
 {
     return State;
 }
@@ -279,7 +279,7 @@ void AsteroidCube::SetState(CubeState stateValue)
 // The id of an asteroid comes from its offset in the turned cube.
 // Retail: 0x062a6260
 void AsteroidCube::Init(Vector const& posIn, unsigned long cubeIDValue,
-                          AsteroidCubeArch* cubeArch,
+                          AsteroidCubeArch const* cubeArch,
                           AxisRotations const& rot, float freq)
 {
     CubeID = cubeIDValue;
@@ -341,7 +341,7 @@ void AsteroidCube::AppendChanges(std::vector<AsteroidMarker>& changes) const
 
     for (CObject* asteroid : Asteroids)
     {
-        CAsteroid* const rock = static_cast<CAsteroid*>(asteroid);
+        CAsteroid const* const rock = static_cast<CAsteroid*>(asteroid);
         AsteroidMarker marker;
         marker.CubeID = CubeID;
         marker.AsteroidID = rock->GetAsteroidID();
@@ -417,7 +417,7 @@ void AsteroidSystem::Update(IObjDB* objDB, float dt)
 
         for (;;)
         {
-            IObjRW* candidate = objDB->GetNext(&cursor);
+            IObjRW const* candidate = objDB->GetNext(&cursor);
             if (candidate == nullptr)
                 break;
 

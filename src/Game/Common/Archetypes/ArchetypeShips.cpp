@@ -382,7 +382,7 @@ namespace Archetype
 
         DockingSpheres = other.DockingSpheres;
 
-        CollisionGroup* srcHead = other.CollisionGroups;
+        CollisionGroup const* srcHead = other.CollisionGroups;
         CollisionGroup* newHead = nullptr;
         CollisionGroup** tail = &newHead;
         for (CollisionGroup const* cur = srcHead; cur != nullptr; cur = cur->Next)
@@ -481,7 +481,7 @@ namespace Archetype
 
     CollisionGroup const* CEqObjArchetype::GetGroupByID(unsigned short groupID) const
     {
-        CollisionGroup* group = CollisionGroups;
+        CollisionGroup const* group = CollisionGroups;
         while (group != nullptr)
         {
             if (group->ID == groupID)
@@ -493,7 +493,7 @@ namespace Archetype
 
     CollisionGroup const* CEqObjArchetype::GetGroupByName(CacheString const& name) const
     {
-        CollisionGroup* group = CollisionGroups;
+        CollisionGroup const* group = CollisionGroups;
         while (group != nullptr)
         {
             // The StringCache has each string only once, so the pointers are compared.

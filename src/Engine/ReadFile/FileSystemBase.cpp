@@ -187,7 +187,7 @@ int DACOM_API CFileSystemBase::CloseFile(unsigned long handle)
         m_MapTokens.erase(token);
         return 1;
     }
-    DosOpenFile* open = FindOpenFile(handle);
+    DosOpenFile const* open = FindOpenFile(handle);
     if (open == nullptr)
     {
         m_LastError = ERROR_INVALID_HANDLE;
@@ -472,7 +472,7 @@ int DACOM_API CFileSystemBase::GetPathAttributes(const char* relPath)
 }
 
 // A null descriptor returns the handle of the own file.
-int DACOM_API CFileSystemBase::OpenByDesc(FileSystemDesc* desc)
+int DACOM_API CFileSystemBase::OpenByDesc(FileSystemDesc const* desc)
 {
     if (desc == nullptr)
         return (int)((unsigned long)m_FileHandle);
@@ -509,7 +509,7 @@ int DACOM_API CFileSystemBase::GetFilePosition(unsigned long handle, unsigned lo
         return m_NestedChild->GetFilePosition(NestedHandle(handle), highOut);
     if (highOut != nullptr)
         *highOut = 0;
-    DosOpenFile* open = FindOpenFile(handle);
+    DosOpenFile const* open = FindOpenFile(handle);
     if (open == nullptr || open->View == nullptr)
     {
         m_LastError = UNSPECIFIED_FILE_ERROR;
@@ -535,7 +535,7 @@ void DACOM_API CFileSystemBase::GetFileSysPath(char* out, unsigned long maxChars
     out[count - 1] = '\0';
 }
 
-int DACOM_API CFileSystemBase::GetParentFileSystem(IFileSystem** out)
+int DACOM_API CFileSystemBase::GetParentFileSystem(IFileSystem** out) const
 {
     *out = m_NestedChild;
     if (m_NestedChild != nullptr)

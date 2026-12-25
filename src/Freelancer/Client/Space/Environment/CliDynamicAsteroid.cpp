@@ -215,7 +215,7 @@ void CliDynamicAsteroid::UpdateSpawnAllowed(Vector const& centre,
                                             Exclusion::CAsteroidExclusionZoneMgr* exclusionMgr)
 {
     // No new rocks while the player's ship is in a trade lane or the centre is outside the zone.
-    CClientGameobj* const playerGo =
+    CClientGameobj const* const playerGo =
         static_cast<CClientGameobj*>(GetPlayerObjRW());
     CObject* const playerObj = (playerGo != nullptr) ? playerGo->GetObject() : nullptr;
     if (playerObj != nullptr &&
@@ -243,7 +243,7 @@ void CliDynamicAsteroid::UpdateSpawnAllowed(Vector const& centre,
 void CliDynamicAsteroid::StartEffect(CCliDynamicAsteroidGameobj* go)
 {
     // The effect of the last explosion can still run.
-    Archetype::CDynamicAsteroidArchetype* const arch = this->m_Arch;
+    Archetype::CDynamicAsteroidArchetype const* const arch = this->m_Arch;
     if (go->m_Companion.IsAlive())
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
@@ -317,7 +317,7 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float,
     if (m_Slots.empty())
         AllocateSlots();
 
-    ICamera* const camera = AsCamera(cam);
+    ICamera const* const camera = AsCamera(cam);
     Vector const forward = -GetMatrixColumn(*camera->GetOrientation(), 2);
     Vector const centre = forward * m_PlacementRadiusInner + *camera->GetPosition();
 
@@ -443,7 +443,7 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, bool* ambientDone, CliAsteroid*
 }
 
 // From the colours of the field.
-void CliDynamicAsteroid::ApplyParentTints(CliAsteroid* parent)
+void CliDynamicAsteroid::ApplyParentTints(CliAsteroid const* parent)
 {
     m_TintedDiffuse = CapAtOne(m_ColorShift * parent->GetDiffuseColor());
     m_TintedAmbient = CapAtOne(m_ColorShift * parent->GetAmbientColor());

@@ -15,7 +15,7 @@ namespace AlchemyImpl
     public:
         CFXGravityFieldPropertySet();
         Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
-                                                      INestedSingleRamp** out) override;
+                                                      INestedSingleRamp** out) const override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
         INestedSingleRamp* GetGravityRamp() const { return m_GravityRamp.Pointer; }
 
@@ -28,7 +28,7 @@ namespace AlchemyImpl
     public:
         CFXAirFieldPropertySet();
         Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
-                                                      INestedSingleRamp** out) override;
+                                                      INestedSingleRamp** out) const override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
         INestedSingleRamp* GetApproachRamp() const { return m_ApproachRamp.Pointer; }
         INestedSingleRamp* GetMagnitudeRamp() const { return m_MagnitudeRamp.Pointer; }
@@ -43,9 +43,9 @@ namespace AlchemyImpl
     public:
         CFXRadialFieldPropertySet();
         Genresult DACOM_API GetPropSingleRampRamp(unsigned long hash,
-                                                  INestedSingleRamp** out) override;
+                                                  INestedSingleRamp** out) const override;
         Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
-                                                      INestedSingleRamp** out) override;
+                                                      INestedSingleRamp** out) const override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
 
         ComReference<INestedSingleRamp> MagnitudeRamp; // RadialField_Magnitude, default 10
@@ -59,7 +59,7 @@ namespace AlchemyImpl
     public:
         CFXTurbulenceFieldPropertySet();
         Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
-                                                      INestedSingleRamp** out) override;
+                                                      INestedSingleRamp** out) const override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
         INestedSingleRamp* GetApproachRamp() const { return m_ApproachRamp.Pointer; }
         INestedSingleRamp* GetMagnitudeRamp() const { return m_MagnitudeRamp.Pointer; }
@@ -74,7 +74,7 @@ namespace AlchemyImpl
     public:
         CFXCollideFieldPropertySet();
         Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
-                                                      INestedSingleRamp** out) override;
+                                                      INestedSingleRamp** out) const override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
         INestedSingleRamp* GetReflectRamp() const { return m_ReflectRamp.Pointer; }
 
@@ -89,7 +89,7 @@ namespace AlchemyImpl
     public:
         CFXDustFieldPropertySet();
         Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
-                                                      INestedSingleRamp** out) override;
+                                                      INestedSingleRamp** out) const override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
         INestedSingleRamp* GetRadiusRamp() const { return m_RadiusRamp.Pointer; }
 

@@ -114,7 +114,7 @@ void ShipQueueDockExited(CSrvShip* exitedShip)
 
 // Removes all entries of the ship.
 // Retail: 0x06d00180
-void ShipForgetDockExited(CSrvShip* exitedShip)
+void ShipForgetDockExited(CSrvShip const* exitedShip)
 {
     std::list<CSrvShip*>::iterator it = g_DockExitedShips.begin();
     while (it != g_DockExitedShips.end())
@@ -136,7 +136,7 @@ void Server_UpdateSpace(float dt)
 
     for (std::list<CSrvShip*>::iterator it = g_DockExitedShips.begin(); it != g_DockExitedShips.end(); ++it)
     {
-        CSrvShip* const exited = *it;
+        CSrvShip const* const exited = *it;
         pub::Controller::ShipLeftSystemMessage event;
         event.SystemID = exited->GetOwnerSystem()->GetSystemInfo()->NicknameID;
         event.ShipID = exited->GetID();
@@ -165,7 +165,7 @@ BaseWatcher g_LookupCacheObject;
 
 // Ends the transit. false when the object is not in transit.
 // Retail: 0x06d00380
-bool Server_TakeInTransit(CSrvGameObject* obj, PhySys::CreateParms& outParms)
+bool Server_TakeInTransit(CSrvGameObject const* obj, PhySys::CreateParms& outParms)
 {
     std::list<InTransitObject>::iterator it = g_InTransitObjects.begin();
     while (it != g_InTransitObjects.end() && it->Obj != obj)
@@ -354,9 +354,9 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
                   __FILE__, __LINE__,
                   g_Players[playerID].ExitedBaseID);
 
-            CSrvGameObject* const base = system->FindObject(g_Players[playerID].ExitedBaseID);
-            CObject* const baseRaw = (base != nullptr) ? base->GetCObject() : nullptr;
-            CSimple* const baseSimple = ObjectCast<CSimple>(baseRaw, CObject::CLASS_SIMPLE);
+            CSrvGameObject const* const base = system->FindObject(g_Players[playerID].ExitedBaseID);
+            CObject const* const baseRaw = (base != nullptr) ? base->GetCObject() : nullptr;
+            CSimple const* const baseSimple = ObjectCast<CSimple>(baseRaw, CObject::CLASS_SIMPLE);
 
             if (baseSimple == nullptr)
             {
@@ -406,7 +406,7 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
         }
         else
         {
-            CSrvGameObject* const ring = rings.front();
+            CSrvGameObject const* const ring = rings.front();
             *outObjID = ring->GetID();
             if ((ring->GetTypeBits() & OBJ_DOCKING_RING) != 0)
             {
@@ -423,8 +423,8 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
                 *outKind = (reported == pub::AI::NO_DOCK_PORT) ? FIRST_LAUNCH_PORT : reported;
             }
 
-            CObject* const ringRaw = ring->GetCObject();
-            CEqObj* const ringEq = ObjectCast<CEqObj>(ringRaw, CObject::CLASS_EQ_OBJ);
+            CObject const* const ringRaw = ring->GetCObject();
+            CEqObj const* const ringEq = ObjectCast<CEqObj>(ringRaw, CObject::CLASS_EQ_OBJ);
             Matrix launchOrient;
             ringEq->LaunchPos(*outPos, launchOrient, *outKind);
 
@@ -439,9 +439,9 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
     if (!startingRing.IsEmpty())
     {
         CStarSystem* const system = SysDB_LookupSystem(g_Players[playerID].SystemID);
-        CSrvGameObject* const found = system->FindSolar(&startingRing.ID);
-        CObject* const foundRaw = (found != nullptr) ? found->GetCObject() : nullptr;
-        CSolar* const solar = ObjectCast<CSolar>(foundRaw, CObject::CLASS_SOLAR);
+        CSrvGameObject const* const found = system->FindSolar(&startingRing.ID);
+        CObject const* const foundRaw = (found != nullptr) ? found->GetCObject() : nullptr;
+        CSolar const* const solar = ObjectCast<CSolar>(foundRaw, CObject::CLASS_SOLAR);
         // The initial position is used.
         if (solar != nullptr)
         {

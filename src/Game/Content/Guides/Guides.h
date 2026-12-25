@@ -130,7 +130,7 @@ struct CGuideDesc : public CGuideDescBase
     void SetTargets(unsigned int originID, unsigned int destinationID, int rep);
     // The base an object docks to. For a jump gate a random base of the next system that
     // accepts the affiliation of rep. Null for none.
-    CContentBase* FindTargetBase(unsigned int objectID, int rep);
+    CContentBase* FindTargetBase(unsigned int objectID, int rep) const;
 };
 
 // One MB_GOTOGUIDE or MB_DOCKGUIDE line of a [MetaBehavior], the description of a goto or dock
@@ -230,11 +230,11 @@ public:
     {
         m_Ship = ship;
     }
-    virtual bool IsDone()
+    virtual bool IsDone() const
     {
         return m_Done;
     }
-    virtual GuideType GetType()
+    virtual GuideType GetType() const
     {
         return m_Type;
     }
@@ -270,4 +270,4 @@ public:
 
 // *outGuide gets a new guide, which the caller owns. False, with *outGuide null, for a type
 // without a guide.
-bool __cdecl CreateGuide(CGuideDescBase* desc, CContentGuide** outGuide);
+bool __cdecl CreateGuide(CGuideDescBase const* desc, CContentGuide** outGuide);

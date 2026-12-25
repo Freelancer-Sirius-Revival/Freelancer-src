@@ -16,7 +16,7 @@ namespace
 } // namespace
 
 // Retail: 0x00409800
-int GetRichEditText(HWND window, wchar_t* buf, int bufBytes)
+int GetRichEditText(HWND window, wchar_t const* buf, int bufBytes)
 {
     GETTEXTEX request;
     request.cb = bufBytes;

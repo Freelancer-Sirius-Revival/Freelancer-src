@@ -29,10 +29,10 @@ struct CCliShieldEquipFX : CClientEquip
     // The pointers are not cleared.
     virtual void ReleaseSounds();
     // Something hits the shield.
-    virtual void OnCollisionHit(ClientCollisionRecord const* hitInfo, CClientGameobj* other,
+    virtual void OnCollisionHit(ClientCollisionRecord const* hitInfo, CClientGameobj const* other,
                                 void const* otherSubObjID);
     // A shot hits the shield.
-    virtual void OnMunitionHit(ClientCollisionRecord const* hitInfo, CClientGameobj* munition);
+    virtual void OnMunitionHit(ClientCollisionRecord const* hitInfo, CClientGameobj const* munition);
 
     void LoadSounds();
 

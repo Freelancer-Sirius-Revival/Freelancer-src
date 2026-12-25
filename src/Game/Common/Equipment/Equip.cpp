@@ -191,7 +191,7 @@ void CEquip::ConnectClientEquip(INotify* notifyParam)
 }
 
 // Retail: 0x0629afe0
-void CEquip::NotifyDisconnecting(INotify* notifyParam)
+void CEquip::NotifyDisconnecting(INotify const* notifyParam)
 {
     if (m_ServerNotify == notifyParam)
     {

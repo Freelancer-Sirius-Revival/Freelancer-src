@@ -115,7 +115,7 @@ int File::ReadLine(char* line, int maxLen)
 }
 
 // Retail: 0x06262d80
-bool File::IsOpen()
+bool File::IsOpen() const
 {
     return m_Handle != nullptr;
 }
@@ -148,7 +148,7 @@ int File::Seek(int newOffset)
 }
 
 // Retail: 0x06262d50
-int File::GetLength()
+int File::GetLength() const
 {
     return m_Length;
 }

@@ -41,9 +41,9 @@ struct SystemZone
     // The ends of the zone along its y axis. Always true.
     bool GetPathEnds(Vector* outFirst, Vector* outSecond);
     void SetPath(PatrolPath* path);
-    PatrolPath* GetPath();
+    PatrolPath* GetPath() const;
     // The factions of the zone and their weights.
-    WeightedVector<unsigned int> const* GetPopulationFactions();
+    WeightedVector<unsigned int> const* GetPopulationFactions() const;
     // 0 for a zone without population.
     float GetTradelaneAttack() const;
 

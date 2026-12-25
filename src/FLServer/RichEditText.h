@@ -5,7 +5,7 @@
 #pragma once
 
 // bufBytes is in bytes and includes the terminator.
-int GetRichEditText(HWND window, wchar_t* buf, int bufBytes);
+int GetRichEditText(HWND window, wchar_t const* buf, int bufBytes);
 
 void SetRichEditText(HWND window, const wchar_t* text);
 

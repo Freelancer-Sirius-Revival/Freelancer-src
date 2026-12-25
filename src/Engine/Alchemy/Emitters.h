@@ -18,9 +18,9 @@ namespace AlchemyImpl
         Genresult DACOM_API GetPropInt(unsigned long hash, unsigned long* out) override;
         Genresult DACOM_API SetPropInt(unsigned long hash, unsigned long value) override;
         Genresult DACOM_API GetPropSingleRampRamp(unsigned long hash,
-                                                  INestedSingleRamp** out) override;
+                                                  INestedSingleRamp** out) const override;
         Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
-                                                      INestedSingleRamp** out) override;
+                                                      INestedSingleRamp** out) const override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
 
         ComReference<INestedSingleRamp> FrequencyRamp;       // Emitter_Frequency, 100
@@ -39,7 +39,7 @@ namespace AlchemyImpl
         CFXConeEmitterPropertySet();
 
         Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
-                                                      INestedSingleRamp** out) override;
+                                                      INestedSingleRamp** out) const override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
 
         ComReference<INestedSingleRamp> MinRadiusRamp; // ConeEmitter_MinRadius, 0
@@ -54,7 +54,7 @@ namespace AlchemyImpl
         CFXCubeEmitterPropertySet();
 
         Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
-                                                      INestedSingleRamp** out) override;
+                                                      INestedSingleRamp** out) const override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
 
         ComReference<INestedSingleRamp> WidthRamp;     // CubeEmitter_Width, 5
@@ -70,7 +70,7 @@ namespace AlchemyImpl
         CFXSphereEmitterPropertySet();
 
         Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
-                                                      INestedSingleRamp** out) override;
+                                                      INestedSingleRamp** out) const override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
 
         INestedSingleRamp* GetMinRadiusRamp() const { return m_MinRadiusRamp.Pointer; }
@@ -99,7 +99,7 @@ namespace AlchemyImpl
 
         // Adds dt to the age and spawns the particles that are due.
         Genresult UpdateEmitter(float dt);
-        long AddKeyedBursts(CFXEmitterPropertySet* set, long emitCount) const;
+        long AddKeyedBursts(CFXEmitterPropertySet const* set, long emitCount) const;
 
         // Spawns one particle of the shape. ageOffset is its age at the end of the frame, posOffset
         // is where the emitter was at that time, both in the space of the emitter, as is

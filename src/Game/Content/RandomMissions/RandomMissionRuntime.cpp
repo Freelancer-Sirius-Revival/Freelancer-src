@@ -229,7 +229,7 @@ CRmLine::CRmLine()
 }
 
 // Retail: 0x06f849c0
-bool CRmLine::CanPlay()
+bool CRmLine::CanPlay() const
 {
     if (CGcsPlayerListLine::CanPlay() && Prepared)
         return true;
@@ -250,7 +250,7 @@ CRmConversationBase::CRmConversationBase(CRmConversationBase const& other)
 }
 
 // Retail: 0x06f84c00
-bool CRmConversation::IsValid()
+bool CRmConversation::IsValid() const
 {
     if (!m_Ready)
         return false;
@@ -275,7 +275,7 @@ void CRmConversation::SetTrigger(RmCommTrigger trigger)
 }
 
 // Retail: 0x06f84d30
-RmCommTrigger CRmConversation::GetTrigger()
+RmCommTrigger CRmConversation::GetTrigger() const
 {
     return m_Trigger;
 }
@@ -287,7 +287,7 @@ void CRmConversation::MarkReady()
 }
 
 // Retail: 0x06f84d50
-float CRmConversation::GetDelay()
+float CRmConversation::GetDelay() const
 {
     return m_Delay;
 }
@@ -535,7 +535,7 @@ bool CRmVignetteOffer::GetTextParam(RmTextParam param, FmtStr* out)
         GetSecondNameThirdValue(&TargetName.First, &TargetName.Second, &largeShipName);
         if (largeShipName == 0)
             return false;
-        FactionNames* const names = GetFactionNames(TargetName.Affiliation);
+        FactionNames const* const names = GetFactionNames(TargetName.Affiliation);
         out->AppendString((unsigned int)names->GetLargeShipDesig());
         out->AppendString((unsigned int)second);
         return true;

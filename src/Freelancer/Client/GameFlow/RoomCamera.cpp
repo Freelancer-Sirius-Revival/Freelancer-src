@@ -151,62 +151,62 @@ unsigned long DACOM_API CRoomCamera::Release()
 }
 
 // Retail: 0x00556a80
-const Vector* DACOM_API CRoomCamera::GetPosition()
+const Vector* DACOM_API CRoomCamera::GetPosition() const
 {
     return &m_WorldXform.translation;
 }
 
 // Retail: 0x00556a90
-const Matrix* DACOM_API CRoomCamera::GetOrientation()
+const Matrix* DACOM_API CRoomCamera::GetOrientation() const
 {
     return &m_WorldXform.rotation;
 }
 
 // Retail: 0x0040f380
-int const* DACOM_API CRoomCamera::GetViewport()
+int const* DACOM_API CRoomCamera::GetViewport() const
 {
     return m_Viewport;
 }
 
 // Retail: 0x00556630
-float DACOM_API CRoomCamera::GetHalfFovXDeg()
+float DACOM_API CRoomCamera::GetHalfFovXDeg() const
 {
     return m_HalfFovXDeg;
 }
 
 // Half of the vertical angle in degrees.
 // Retail: 0x00556640
-float DACOM_API CRoomCamera::GetFovYDeg()
+float DACOM_API CRoomCamera::GetFovYDeg() const
 {
     return m_HalfFovYDeg;
 }
 
 // Retail: 0x00556650
-float DACOM_API CRoomCamera::GetZNear()
+float DACOM_API CRoomCamera::GetZNear() const
 {
     return m_ZNear;
 }
 
 // Retail: 0x00556660
-float DACOM_API CRoomCamera::GetZFar()
+float DACOM_API CRoomCamera::GetZFar() const
 {
     return m_ZFar;
 }
 
 // Retail: 0x00556670
-float DACOM_API CRoomCamera::GetAspect()
+float DACOM_API CRoomCamera::GetAspect() const
 {
     return m_Aspect;
 }
 
 // Retail: 0x00556680
-double DACOM_API CRoomCamera::GetXScaleOverNear()
+double DACOM_API CRoomCamera::GetXScaleOverNear() const
 {
     return m_XScale / m_ZNear;
 }
 
 // Retail: 0x00556690
-double DACOM_API CRoomCamera::GetYScaleOverNear()
+double DACOM_API CRoomCamera::GetYScaleOverNear() const
 {
     return m_YScale / m_ZNear;
 }
@@ -416,7 +416,7 @@ void CRoomCamera::SetZFarValue(const float* zFar)
     m_ZFar = *zFar;
 }
 
-RoomCameraView RoomCameraGetView(ICamera* camera)
+RoomCameraView RoomCameraGetView(ICamera const* camera)
 {
     return {camera->GetTransform(), camera->GetHalfFovXDeg(), camera->GetZNear(), camera->GetZFar()};
 }

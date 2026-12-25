@@ -279,7 +279,7 @@ int DACOM_API CTriMeshArch::CRenderableFacet::GetIndexCount(int* out)
         *out = 0;
         return 0;
     }
-    TriMeshGroup* first = m_Owner->m_Groups.data()[0];
+    TriMeshGroup const* first = m_Owner->m_Groups.data()[0];
     *out = (int)first->IndexCount;
     return 0;
 }
@@ -290,7 +290,7 @@ int DACOM_API CTriMeshArch::CRenderableFacet::CopyIndices(unsigned short** dest,
 {
     if (m_Owner->m_Groups.empty())
         return -1;
-    TriMeshGroup* first = m_Owner->m_Groups.data()[0];
+    TriMeshGroup const* first = m_Owner->m_Groups.data()[0];
     if ((unsigned long)count != first->IndexCount)
         return -1;
     std::memcpy(*dest, first->Indices, (unsigned long)count * sizeof(unsigned short));
@@ -398,7 +398,7 @@ int DACOM_API CTriMeshArch::GetFaceGroupMaterial(IMaterial** out)
 {
     if (CursorAtEnd())
         return -1;
-    TriMeshGroup* group = m_Groups[m_Cursor];
+    TriMeshGroup const* group = m_Groups[m_Cursor];
     if (group->MaterialCRC == 0)
     {
         *out = nullptr;
@@ -432,7 +432,7 @@ int DACOM_API CTriMeshArch::SetFaceGroupMaterial(IMaterial* material)
 }
 
 // Retail: 0x06c22960
-int DACOM_API CTriMeshArch::GetFaceGroupMaterialContext(void** out)
+int DACOM_API CTriMeshArch::GetFaceGroupMaterialContext(void** out) const
 {
     if (CursorAtEnd())
         return -1;
@@ -634,7 +634,7 @@ int DACOM_API CTriMeshArch::GetFaceGroupIndices(MeshChannel channel, MeshIndexVi
 {
     if (CursorAtEnd())
         return -1;
-    TriMeshGroup* group = m_Groups[m_Cursor];
+    TriMeshGroup const* group = m_Groups[m_Cursor];
     const unsigned long bits = (unsigned long)channel;
     if (bits == MESH_CHANNEL_EDGE_INDICES)
     {
@@ -660,7 +660,7 @@ int DACOM_API CTriMeshArch::SetFaceGroupIndices(MeshChannel channel, const unsig
     const unsigned long bits = (unsigned long)channel;
     if ((m_LockedMask & bits) == 0)
         return -1;
-    TriMeshGroup* group = m_Groups[m_Cursor];
+    TriMeshGroup const* group = m_Groups[m_Cursor];
     if ((unsigned long)count != group->IndexCount)
         return -1;
     if (bits == MESH_CHANNEL_EDGE_INDICES || bits == MESH_CHANNEL_EDGE_ANGLES)
@@ -677,7 +677,7 @@ int DACOM_API CTriMeshArch::GetFaceGroupIndexCount(MeshIndexSelector selector, u
 {
     if (CursorAtEnd())
         return -1;
-    TriMeshGroup* group = m_Groups[m_Cursor];
+    TriMeshGroup const* group = m_Groups[m_Cursor];
     if (selector == MESH_INDICES_FACE)
     {
         *out = group->IndexCount;
@@ -1039,7 +1039,7 @@ int CTriMeshArch::LockChannel(unsigned long channel)
 int CTriMeshArch::UnlockChannel(unsigned long channel)
 {
     TriMeshGroup* group = m_Groups[m_Cursor];
-    RpVertexStream* stream = group->ChannelStream(channel);
+    RpVertexStream const* stream = group->ChannelStream(channel);
     if (stream == nullptr)
         return -1;
     unsigned short*& slot = m_Locked[TriMeshLockedSlot(channel)];
@@ -1059,7 +1059,7 @@ int CTriMeshArch::UnlockChannel(unsigned long channel)
 // Retail: 0x06c261b0
 int CTriMeshArch::LockEdgeAngles()
 {
-    TriMeshGroup* group = m_Groups[m_Cursor];
+    TriMeshGroup const* group = m_Groups[m_Cursor];
     if (group->EdgeAngles == nullptr)
         return -1;
     const int count = (int)(group->EdgeCount >> 1);

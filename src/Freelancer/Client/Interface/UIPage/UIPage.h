@@ -32,11 +32,11 @@ namespace UIPage
     {
     public:
         virtual ~IUIPage() {}
-        virtual unsigned GetCount() = 0;
+        virtual unsigned GetCount() const = 0;
         // In the order of the names. Null when index is too large.
-        virtual char const* GetWidgetName(unsigned index) = 0;
+        virtual char const* GetWidgetName(unsigned index) const = 0;
         // As GetWidgetName.
-        virtual CWin3D* GetWidget(unsigned index) = 0;
+        virtual CWin3D* GetWidget(unsigned index) const = 0;
         // Null when there is none.
         virtual CWin3D* FindWidget(char const* name) = 0;
     };
@@ -48,9 +48,9 @@ namespace UIPage
         CPage();
         ~CPage() override;
 
-        unsigned GetCount() override;
-        char const* GetWidgetName(unsigned index) override;
-        CWin3D* GetWidget(unsigned index) override;
+        unsigned GetCount() const override;
+        char const* GetWidgetName(unsigned index) const override;
+        CWin3D* GetWidget(unsigned index) const override;
         CWin3D* FindWidget(char const* name) override;
 
         // Creates the widgets and places them with mat. False for an unknown widget type; the
@@ -65,7 +65,7 @@ namespace UIPage
     };
 
     // Null for an unknown widget type.
-    std::unique_ptr<CPage> CreatePage(UIPageData* data, Transform const* mat, CWin3D* parent);
+    std::unique_ptr<CPage> CreatePage(UIPageData const* data, Transform const* mat, CWin3D* parent);
 
     // Base of the pages of the main menu.
     class CMasterWin : public CWin3D, public IUIPage, public CEventHandler  // retail: MasterWin
@@ -79,9 +79,9 @@ namespace UIPage
         void Destroy() override;
 
         // Without a created page they return 0 or null.
-        unsigned GetCount() override;
-        char const* GetWidgetName(unsigned index) override;
-        CWin3D* GetWidget(unsigned index) override;
+        unsigned GetCount() const override;
+        char const* GetWidgetName(unsigned index) const override;
+        CWin3D* GetWidget(unsigned index) const override;
         CWin3D* FindWidget(char const* name) override;
 
         bool OnEvent(unsigned msgID) override;

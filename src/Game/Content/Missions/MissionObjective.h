@@ -45,11 +45,11 @@ public:
     virtual void Save(FILE* file) = 0;
     // Builds Objective.Description from the fields. Always true.
     virtual bool BuildDescription() = 0;
-    virtual MissionObjectiveType GetType() = 0;
+    virtual MissionObjectiveType GetType() const = 0;
     virtual CMissionObjective* Clone() = 0;
     // Two objectives are the same when their type and description match; the state flags are
     // ignored.
-    virtual bool IsSame(CMissionObjective* other);
+    virtual bool IsSame(CMissionObjective const* other) const;
 
 protected:
     // Shared by types 5 and 6. The position is read and written in the order z, y, x.
@@ -81,7 +81,7 @@ public:
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
     bool BuildDescription() override;
-    MissionObjectiveType GetType() override;
+    MissionObjectiveType GetType() const override;
     CMissionObjective* Clone() override;
 
 private:
@@ -96,7 +96,7 @@ public:
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
     bool BuildDescription() override;
-    MissionObjectiveType GetType() override;
+    MissionObjectiveType GetType() const override;
     CMissionObjective* Clone() override;
 
     void SetMarker(unsigned int systemID, int textIDs, Vector const& position)
@@ -118,7 +118,7 @@ public:
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
     bool BuildDescription() override;
-    MissionObjectiveType GetType() override;
+    MissionObjectiveType GetType() const override;
     CMissionObjective* Clone() override;
 };
 
@@ -130,7 +130,7 @@ public:
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
     bool BuildDescription() override;
-    MissionObjectiveType GetType() override;
+    MissionObjectiveType GetType() const override;
     CMissionObjective* Clone() override;
 
     FixedString<0x30> const& GetLabel() const { return m_Label; }
@@ -148,7 +148,7 @@ public:
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
     bool BuildDescription() override;
-    MissionObjectiveType GetType() override;
+    MissionObjectiveType GetType() const override;
     CMissionObjective* Clone() override;
 
     void FillPath(int repInstance, unsigned int gotoSystemID, unsigned int currentSystemID,
@@ -169,7 +169,7 @@ public:
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
     bool BuildDescription() override;
-    MissionObjectiveType GetType() override;
+    MissionObjectiveType GetType() const override;
     CMissionObjective* Clone() override;
 
 private:
@@ -187,7 +187,7 @@ public:
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
     bool BuildDescription() override;
-    MissionObjectiveType GetType() override;
+    MissionObjectiveType GetType() const override;
     CMissionObjective* Clone() override;
 
     void SetText(FmtStr const& value) { m_Text = value; }
@@ -204,7 +204,7 @@ public:
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
     bool BuildDescription() override;
-    MissionObjectiveType GetType() override;
+    MissionObjectiveType GetType() const override;
     CMissionObjective* Clone() override;
 
 
@@ -220,7 +220,7 @@ bool __cdecl DeleteMissionObjective(CMissionObjective** objective);
 
 class MissionObjectiveList;
 void __cdecl LoadNNObjective(INIReader* reader, CMissionObject* mission, MissionObjectiveList* list);
-void __cdecl SaveNNObjectives(FILE* file, MissionObjectiveList* list);
+void __cdecl SaveNNObjectives(FILE* file, MissionObjectiveList const* list);
 
 // A list that owns its objectives.
 class MissionObjectiveList
@@ -242,9 +242,9 @@ public:
     CMissionObjective* Add(MissionObjectiveType type, CMissionObject* mission);
     void PopFront();
     // 0 when the list is empty.
-    MissionObjectiveType GetFrontType();
+    MissionObjectiveType GetFrontType() const;
     // Null when the list is empty.
-    CMissionObjective* GetFront();
+    CMissionObjective* GetFront() const;
 
     std::list<CMissionObjective*> const& GetObjectives() const { return m_Objectives; }
     std::list<CMissionObjective*>& GetMutableObjectives() { return m_Objectives; }

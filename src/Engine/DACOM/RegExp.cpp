@@ -142,7 +142,7 @@ namespace
             s_RegSize += REG_NODE_HEADER_SIZE;
             return;
         }
-        char* source = s_RegCode;
+        char const* source = s_RegCode;
         s_RegCode += REG_NODE_HEADER_SIZE;
         char* destination = s_RegCode;
         while (source > operand)
@@ -154,7 +154,7 @@ namespace
     }
 
     // Retail: 0x065b5400
-    void RegTail(char* node, char* value)
+    void RegTail(char* node, char const* value)
     {
         if (node == &s_RegDummy)
             return;
@@ -172,7 +172,7 @@ namespace
     }
 
     // Retail: 0x065b5460
-    void RegOpTail(char* node, char* value)
+    void RegOpTail(char* node, char const* value)
     {
         if (node == nullptr || node == &s_RegDummy || node[0] != REG_OP_BRANCH)
             return;
@@ -218,7 +218,7 @@ namespace
             RegTail(ret, branch);
         }
 
-        char* ender = RegNode(paren != 0 ? (char)(REG_OP_CLOSE + parenNumber) : REG_OP_END);
+        char const* ender = RegNode(paren != 0 ? (char)(REG_OP_CLOSE + parenNumber) : REG_OP_END);
         RegTail(ret, ender);
         for (char* scan = ret; scan != nullptr; scan = RegNext(scan))
             RegOpTail(scan, ender);
@@ -583,7 +583,7 @@ namespace
     {
         int count = 0;
         const char* scan = s_RegInput;
-        char* operand = RegOperand(node);
+        char const* operand = RegOperand(node);
         switch (node[0])
         {
         case REG_OP_ANY:
@@ -661,7 +661,7 @@ namespace
             }
             else if (op == REG_OP_EXACTLY)
             {
-                char* operand = RegOperand(scan);
+                char const* operand = RegOperand(scan);
                 if (*operand != *s_RegInput)
                     return false;
                 const int length = (int)(std::strlen(operand));
@@ -907,7 +907,7 @@ namespace
         }
 
         // Retail: 0x065b5be0
-        int DACOM_API GetCaptureOffsetFromMatch(int index) override
+        int DACOM_API GetCaptureOffsetFromMatch(int index) const override
         {
             if (m_Program == nullptr || m_MatchResult == 0 || m_Program->StartP[index] == nullptr)
                 return NO_CAPTURE_OFFSET;
@@ -915,7 +915,7 @@ namespace
         }
 
         // Retail: 0x065b5c10
-        int DACOM_API GetCaptureOffsetFromSubject(int index) override
+        int DACOM_API GetCaptureOffsetFromSubject(int index) const override
         {
             if (m_Program == nullptr || m_MatchResult == 0 || m_Program->StartP[index] == nullptr)
                 return NO_CAPTURE_OFFSET;

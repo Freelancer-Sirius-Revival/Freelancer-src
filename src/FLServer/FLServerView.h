@@ -15,7 +15,7 @@ protected:
     DECLARE_DYNCREATE(CFLServerView)
 
 public:
-    CFLServerDoc* GetDocument() { return (CFLServerDoc*)m_pDocument; }
+    CFLServerDoc* GetDocument() const { return (CFLServerDoc*)m_pDocument; }
 
     virtual void OnInitialUpdate();
     virtual BOOL OnPreparePrinting(CPrintInfo* info);

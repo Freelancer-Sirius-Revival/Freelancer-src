@@ -22,7 +22,7 @@ struct CSpaceApp : public IEnvironment, public CEventHandler
     CSpaceApp();
     ~CSpaceApp();
 
-    EnvironmentType GetEnvironmentType() override;
+    EnvironmentType GetEnvironmentType() const override;
     void PreInit() override;
     void Shutdown() override;
     void Resize(int width, int height) override;
@@ -38,7 +38,7 @@ struct CSpaceApp : public IEnvironment, public CEventHandler
 
     // The new camera watches attachTarget, or keeps its object with null. First and third person
     // also become the choice for SPACE_CAMERA_PLAYER.
-    static CGameCamera* SwitchCameraMode(SpaceCameraMode mode, IObjRW* attachTarget);
+    static CGameCamera* SwitchCameraMode(SpaceCameraMode mode, IObjRW const* attachTarget);
 
     static CGameCamera* GetActiveCamera();
 
@@ -66,7 +66,7 @@ struct CSpaceApp : public IEnvironment, public CEventHandler
     static void BeginDockingCameraSequence(float seconds);
 
     // Lets the script scriptName watch object. Without transform the camera stays where it is.
-    static void SetupScriptCamera(IObjRW* object, const Transform* transform, const char* scriptName);
+    static void SetupScriptCamera(IObjRW const* object, const Transform* transform, const char* scriptName);
 
     static bool GetScriptCameraLatch();
 

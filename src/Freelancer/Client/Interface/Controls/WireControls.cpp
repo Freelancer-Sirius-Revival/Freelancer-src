@@ -73,7 +73,7 @@ namespace
         WireBatchAddLine(&from, &to, argb, rgb, s_WireLineWidth);
     }
 
-    void FeedWireToolTip(CWireStaticControl* self, int aux)
+    void FeedWireToolTip(CWireStaticControl const* self, int aux)
     {
         ToolTipHoverInfo info;
         info.IDs = self->GetToolTipIDs();
@@ -534,7 +534,7 @@ void CWireStaticControl::JoinColumn(CWinControl* const* controls, int count)
     for (int index = 0; index < count; ++index)
     {
         CWireStaticControl* const cur = static_cast<CWireStaticControl*>(controls[index]);
-        CWireStaticControl* const next = (index + 1 != count)
+        CWireStaticControl const* const next = (index + 1 != count)
                                             ? static_cast<CWireStaticControl*>(controls[index + 1])
                                             : nullptr;
 

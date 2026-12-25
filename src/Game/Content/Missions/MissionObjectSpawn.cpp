@@ -35,7 +35,7 @@ namespace
     {
         if (ship.RandomName)
         {
-            VoiceProperties* const voice = npc.Voice != 0 ? FindVoiceProperties(npc.Voice) : nullptr;
+            VoiceProperties const* const voice = npc.Voice != 0 ? FindVoiceProperties(npc.Voice) : nullptr;
             if (voice != nullptr && voice->SupportsRoles(VOICE_GENDER_MALE))
                 name.Gender = GENDER_MALE;
             else if (voice != nullptr && voice->SupportsRoles(VOICE_GENDER_FEMALE))
@@ -65,7 +65,7 @@ namespace
         if (!needsCostume && !needsVoice)
             return;
 
-        CFactionProps* faction = GetFactionProps(npc.Affiliation);
+        CFactionProps const* faction = GetFactionProps(npc.Affiliation);
         if (faction == nullptr)
             return;
         if (needsCostume)
@@ -89,7 +89,7 @@ void CMissionObject::ResolveShipPlacement(MissionShipGroup const& group, float r
     {
         Transform anchor;
         TransformSetIdentity(anchor);
-        CContentSpaceObj* anchorObject = nullptr;
+        CContentSpaceObj const* anchorObject = nullptr;
         if (_stricmp(group.RelPosObj.Data, "Player") == 0)
         {
             if (GetPlayerState() != nullptr)
@@ -117,7 +117,7 @@ void CMissionObject::ResolveShipPlacement(MissionShipGroup const& group, float r
     // system.
     if (GetPlayerState() == nullptr)
         return;
-    CSystemInfo* const playerSystem = PlayerState->GetSystemRecord();
+    CSystemInfo const* const playerSystem = PlayerState->GetSystemRecord();
     if (playerSystem == nullptr || radius <= 0.0f)
         return;
 
@@ -148,7 +148,7 @@ void CMissionObject::SetInitialShipOrders(CMissionShip const& ship, ContentNpcSh
 }
 
 // Retail: 0x06f15e20
-void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
+void CMissionObject::SpawnMissionShipGroup(MissionShipGroup const* group)
 {
     Transform formationOrigin;
     formationOrigin.rotation = group->Orientation;
@@ -181,7 +181,7 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
         params.Nickname = ship.Nickname.Data;
 
         // A mission's npc_ship_file takes precedence over npcships.ini.
-        NpcShipArch* const arch = FindNpcShipArch(npc.NpcShipArch.ID, &NpcShipArchs);
+        NpcShipArch const* const arch = FindNpcShipArch(npc.NpcShipArch.ID, &NpcShipArchs);
         if (arch != nullptr)
             ApplyNpcShipArch(&params, arch, nullptr, nullptr);
         else if (!ApplyNpcShipArchByID(&params, npc.NpcShipArch.ID, nullptr, nullptr))
@@ -247,7 +247,7 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
 // Retail: 0x06f169a0
 bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
 {
-    CContentPlayerState* const player = GetPlayerState();
+    CContentPlayerState const* const player = GetPlayerState();
     if (player == nullptr)
         return false;
     CSystemInfo* system = player->GetSystemRecord();
@@ -311,7 +311,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
 
     if (!IsSetID(solar->SpaceCostume.PartIDs[COSTUME_HEAD]) || !IsSetID(solar->VoiceID))
     {
-        CFactionProps* faction = GetFactionProps(solar->Faction);
+        CFactionProps const* faction = GetFactionProps(solar->Faction);
         if (faction != nullptr)
         {
             CostumeGender picked;
@@ -386,7 +386,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
 // Retail: 0x06f16fa0
 void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
 {
-    CContentPlayerState* const player = GetPlayerState();
+    CContentPlayerState const* const player = GetPlayerState();
     if (player == nullptr)
         return;
     if (player->GetSystemRecord() == nullptr)

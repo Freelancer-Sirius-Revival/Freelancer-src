@@ -33,7 +33,7 @@ public:
     // False without a waypoint.
     bool GetWaypointEntry(bool* outUser, int* outIndex);
     // The active waypoint lies within 2 m on each axis.
-    bool IsWaypointAt(Vector const* pos);
+    bool IsWaypointAt(Vector const* pos) const;
     float GetScale() const;
     // Null without a waypoint.
     IObjRW* GetWaypointObject() const;
@@ -60,8 +60,8 @@ public:
     static void SelectPlayerWaypoint(int index);
 
 private:
-    bool UpdateActiveWaypoint(IObjRW* player);
-    bool IsWaypointListed();
+    bool UpdateActiveWaypoint(IObjRW const* player);
+    bool IsWaypointListed() const;
     void OnWaypointReached();
     void SpinWaypoint(float deltaSeconds);
 

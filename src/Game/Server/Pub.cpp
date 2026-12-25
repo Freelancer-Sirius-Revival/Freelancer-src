@@ -285,10 +285,10 @@ SERVER_API int __cdecl Find(const unsigned int& systemID, const char* name, unsi
 {
     if (name == nullptr || name[0] == '\0') return PUB_RESULT_INVALID_ARGUMENT;
     if (!IsSetID(systemID)) return PUB_RESULT_INVALID_ARGUMENT;
-    CStarSystem* sys = SysDB_LookupSystem(systemID);
+    CStarSystem const* sys = SysDB_LookupSystem(systemID);
     if (!sys) return PUB_RESULT_NOT_FOUND;
     unsigned int key = CreateID(name);
-    CSrvGameObject* solar = sys->FindSolar(&key);
+    CSrvGameObject const* solar = sys->FindSolar(&key);
     if (solar == nullptr) return -3;
     outID = solar->GetID();
     return 0;
@@ -509,9 +509,9 @@ SERVER_API int __cdecl GetMinInventory(unsigned int baseID, unsigned int goodID,
 {
     if (!IsSetID(baseID) || !IsSetID(goodID))
         return PUB_RESULT_INVALID_ARGUMENT;
-    BaseEntry* entry = GetBaseDB()->FindBase(baseID);
+    BaseEntry const* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return PUB_RESULT_INVALID_ARGUMENT;
-    BaseData* base = entry->Data;
+    BaseData const* base = entry->Data;
     std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.find(goodID);
     outInv = (it != base->Market.end()) ? it->second.MinInventory : 0;
     return 0;
@@ -524,9 +524,9 @@ SERVER_API int __cdecl GetPrice(unsigned int baseID, unsigned int goodID, float&
 {
     if (!IsSetID(baseID) || !IsSetID(goodID))
         return PUB_RESULT_INVALID_ARGUMENT;
-    BaseEntry* entry = GetBaseDB()->FindBase(baseID);
+    BaseEntry const* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return PUB_RESULT_INVALID_ARGUMENT;
-    BaseData* base = entry->Data;
+    BaseData const* base = entry->Data;
     std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.find(goodID);
     if (it != base->Market.end())
     {
@@ -563,9 +563,9 @@ SERVER_API int __cdecl IsGoodInDemand(unsigned int baseID, unsigned int goodID, 
     outDemand = false;
     if (!IsSetID(baseID) || !IsSetID(goodID))
         return PUB_RESULT_INVALID_ARGUMENT;
-    BaseEntry* entry = GetBaseDB()->FindBase(baseID);
+    BaseEntry const* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return PUB_RESULT_INVALID_ARGUMENT;
-    BaseData* base = entry->Data;
+    BaseData const* base = entry->Data;
     std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.find(goodID);
     if (it != base->Market.end())
     {
@@ -598,9 +598,9 @@ SERVER_API int __cdecl GetNumCommoditiesForSale(unsigned int baseID, int* outCou
 {
     *outCount = 0;
     if (!IsSetID(baseID)) return PUB_RESULT_INVALID_ARGUMENT;
-    BaseEntry* entry = GetBaseDB()->FindBase(baseID);
+    BaseEntry const* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return PUB_RESULT_INVALID_ARGUMENT;
-    BaseData* base = entry->Data;
+    BaseData const* base = entry->Data;
     int count = 0;
     for (auto const& [goodID, marketGood] : base->Market)
     {
@@ -617,9 +617,9 @@ SERVER_API int __cdecl GetCommoditiesForSale(unsigned int baseID, unsigned int* 
                                              int* outCount)
 {
     if (!IsSetID(baseID)) return PUB_RESULT_INVALID_ARGUMENT;
-    BaseEntry* entry = GetBaseDB()->FindBase(baseID);
+    BaseEntry const* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return PUB_RESULT_INVALID_ARGUMENT;
-    BaseData* base = entry->Data;
+    BaseData const* base = entry->Data;
     int const maxCount = *outCount;
     int count = 0;
     for (auto const& [goodID, marketGood] : base->Market)
@@ -639,9 +639,9 @@ SERVER_API int __cdecl GetNumCommoditiesInDemand(unsigned int baseID, int* outCo
 {
     *outCount = 0;
     if (!IsSetID(baseID)) return PUB_RESULT_INVALID_ARGUMENT;
-    BaseEntry* entry = GetBaseDB()->FindBase(baseID);
+    BaseEntry const* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return PUB_RESULT_INVALID_ARGUMENT;
-    BaseData* base = entry->Data;
+    BaseData const* base = entry->Data;
     int count = 0;
     for (auto const& [goodID, marketGood] : base->Market)
     {
@@ -658,9 +658,9 @@ SERVER_API int __cdecl GetCommoditiesInDemand(unsigned int baseID, unsigned int*
                                               int* outCount)
 {
     if (!IsSetID(baseID)) return PUB_RESULT_INVALID_ARGUMENT;
-    BaseEntry* entry = GetBaseDB()->FindBase(baseID);
+    BaseEntry const* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return PUB_RESULT_INVALID_ARGUMENT;
-    BaseData* base = entry->Data;
+    BaseData const* base = entry->Data;
     int const maxCount = *outCount;
     int count = 0;
     for (auto const& [goodID, marketGood] : base->Market)

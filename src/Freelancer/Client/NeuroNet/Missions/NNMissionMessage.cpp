@@ -164,7 +164,7 @@ CNNMissionMessage::~CNNMissionMessage()
 // The title is the name of the pilot who scans.
 void CNNMissionMessage::ShowScannerName()
 {
-    CClientGameobj* const scanner = ClientObjDB_FindObject(s_NNMissionMessageScanner, ANY_GAMEOBJ_KIND);
+    CClientGameobj const* const scanner = ClientObjDB_FindObject(s_NNMissionMessageScanner, ANY_GAMEOBJ_KIND);
     if (scanner == nullptr)
         return;
     CBase const* const base = scanner;
@@ -347,7 +347,7 @@ void CNNMissionMessage::Update()
     if (m_Kind != MISSION_MESSAGE_SCAN_NOTICE)
         return;
     IObjRW const* const player = GetPlayerObjRW();
-    CClientGameobj* const scanner = ClientObjDB_FindObject(s_NNMissionMessageScanner, ANY_GAMEOBJ_KIND);
+    CClientGameobj const* const scanner = ClientObjDB_FindObject(s_NNMissionMessageScanner, ANY_GAMEOBJ_KIND);
     bool scannerOk = false;
     if (scanner != nullptr && player != nullptr)
     {
@@ -387,7 +387,7 @@ intptr_t CNNMissionMessage::OnControlNotify(WinControlNotify event, CWinControl*
         unsigned const arch = Good2Arch(s_NNMissionMessageGood);
         if (arch != 0)
         {
-            EquipDesc* const desc = FindPlayerNonMissionEquip(arch);
+            EquipDesc const* const desc = FindPlayerNonMissionEquip(arch);
             IObjRW* const player = GetPlayerObjRW();
             if (desc != nullptr && !desc->Equipped && player != nullptr)
             {

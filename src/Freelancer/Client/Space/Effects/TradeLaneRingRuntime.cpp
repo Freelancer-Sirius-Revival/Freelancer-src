@@ -71,7 +71,7 @@ CClientGameobj* TradeLaneRingRuntime::GetRingGameobj() const
 namespace
 {
     // Null when the object is not a solar.
-    CSolar* TlNarrowSolar(CClientGameobj* gameobj)
+    CSolar* TlNarrowSolar(CClientGameobj const* gameobj)
     {
         if (gameobj == nullptr)
             return nullptr;
@@ -83,9 +83,9 @@ namespace
 
     // Null for a ring without trade lane equipment.
     // Retail: 0x005140c0
-    Archetype::CCliTradeLaneArchetype* TlTradeLaneCompanion(CClientGameobj* ringGameobj)
+    Archetype::CCliTradeLaneArchetype* TlTradeLaneCompanion(CClientGameobj const* ringGameobj)
     {
-        CSolar* const solar = TlNarrowSolar(ringGameobj);
+        CSolar const* const solar = TlNarrowSolar(ringGameobj);
         CEquip const* const equip = solar->GetEquipManager().FindFirst(EQUIP_TYPE_TRADE_LANE);
         if (equip == nullptr)
             return nullptr;
@@ -105,7 +105,7 @@ namespace
 namespace
 {
     // An effect in front of the camera of the player.
-    void TlPlayerCameraOneShot(CClientGameobj* ship, IDString const* id)
+    void TlPlayerCameraOneShot(CClientGameobj const* ship, IDString const* id)
     {
         float radius = 0.0f;
         Vector center = {};
@@ -206,7 +206,7 @@ void TradeLaneRingRuntime::PlayEnterEffect(CClientGameobj* ship)
 {
     CClientShipGameobj* const shipGameobj = static_cast<CClientShipGameobj*>(ship);
     bool const player = ship == TlPlayerGameobj();
-    Archetype::CCliTradeLaneArchetype* const companion = TlTradeLaneCompanion(GetRingGameobj());
+    Archetype::CCliTradeLaneArchetype const* const companion = TlTradeLaneCompanion(GetRingGameobj());
     if ((shipGameobj->GetTradeLaneOneshotFlags() & TRADE_LANE_PLAYED_ENTER) != 0)
         return;
     shipGameobj->AddTradeLaneOneshotFlags(TRADE_LANE_PLAYED_SPLASH | TRADE_LANE_PLAYED_ENTER);
@@ -225,7 +225,7 @@ void TradeLaneRingRuntime::PlayTravelEffect(CClientGameobj* ship)
 {
     CClientShipGameobj* const shipGameobj = static_cast<CClientShipGameobj*>(ship);
     bool const player = ship == TlPlayerGameobj();
-    Archetype::CCliTradeLaneArchetype* const companion = TlTradeLaneCompanion(GetRingGameobj());
+    Archetype::CCliTradeLaneArchetype const* const companion = TlTradeLaneCompanion(GetRingGameobj());
     if ((shipGameobj->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_TRAVEL_FX) != 0)
         return;
     shipGameobj->AddTradeLaneShipFlags(TRADE_LANE_FLAG_TRAVEL_FX);
@@ -263,13 +263,13 @@ void TradeLaneRingRuntime::PlaySplashEffect(CClientGameobj* ship)
         return;
     shipGameobj->AddTradeLaneOneshotFlags(TRADE_LANE_PLAYED_SPLASH);
     bool const player = ship == TlPlayerGameobj();
-    Archetype::CCliTradeLaneArchetype* const companion = TlTradeLaneCompanion(GetRingGameobj());
+    Archetype::CCliTradeLaneArchetype const* const companion = TlTradeLaneCompanion(GetRingGameobj());
     if (player && !companion->PlayerSplash.IsEmpty())
     {
         TlPlayerCameraOneShot(ship, &companion->PlayerSplash);
         return;
     }
-    CClientGameobj* const ringGo = GetRingGameobj();
+    CClientGameobj const* const ringGo = GetRingGameobj();
     Vector hpLocal;
     TradeLaneRingLaneHardpoint(&hpLocal, ringGo,
                                (shipGameobj->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_FORWARD) != 0);
@@ -296,12 +296,12 @@ void TradeLaneRingRuntime::PlayExitEffects(CClientGameobj* ship, bool announce)
         return;
     shipGameobj->AddTradeLaneOneshotFlags(TRADE_LANE_PLAYED_SPLASH | TRADE_LANE_PLAYED_EXIT);
     bool const player = ship == TlPlayerGameobj();
-    Archetype::CCliTradeLaneArchetype* const companion = TlTradeLaneCompanion(GetRingGameobj());
+    Archetype::CCliTradeLaneArchetype const* const companion = TlTradeLaneCompanion(GetRingGameobj());
     if (player)
     {
         if (announce)
         {
-            CSolar* const solar = TlNarrowSolar(GetRingGameobj());
+            CSolar const* const solar = TlNarrowSolar(GetRingGameobj());
             if (solar != nullptr)
             {
                 unsigned const nameIDs = solar->GetTradelaneSpaceName();
@@ -339,7 +339,7 @@ void TradeLaneRingRuntime::PlayLeaveEffects(CClientGameobj* ship)
     if (GetRingGameobj() == nullptr)
         return;
     bool const player = ship == TlPlayerGameobj();
-    Archetype::CCliTradeLaneArchetype* const companion = TlTradeLaneCompanion(GetRingGameobj());
+    Archetype::CCliTradeLaneArchetype const* const companion = TlTradeLaneCompanion(GetRingGameobj());
     if (player)
     {
         shipGameobj->ClearTradeLaneShipFlags(TRADE_LANE_FLAG_TUNNEL_FX);
@@ -410,7 +410,7 @@ void TradeLaneRingRuntime::AssignShipToRing(CClientGameobj* ship)
 }
 
 // nextRing is null at the end of the lane, where the ride ends.
-void TradeLaneRingRuntime::MoveShipToNextRing(CClientShipGameobj* ship, CClientGameobj* nextRing)
+void TradeLaneRingRuntime::MoveShipToNextRing(CClientShipGameobj* ship, CClientGameobj const* nextRing)
 {
     ship->TradeLaneRing = nullptr;
     // A ring without trade lane equipment ends the lane too.
@@ -450,7 +450,7 @@ CClientGameobj* TradeLaneRingRuntime::UpdateShips()
             ShipIDs.erase(it);
             continue;
         }
-        Archetype::CCliTradeLaneArchetype* const companion = TlTradeLaneCompanion(GetRingGameobj());
+        Archetype::CCliTradeLaneArchetype const* const companion = TlTradeLaneCompanion(GetRingGameobj());
         if (ship->TradeLaneRing != this)
         {
             ShipIDs.erase(it);
@@ -485,7 +485,7 @@ CClientGameobj* TradeLaneRingRuntime::UpdateShips()
             continue;
         }
 
-        CClientGameobj* const nextRing = NextRingGameobj();
+        CClientGameobj const* const nextRing = NextRingGameobj();
         if (nextRing != nullptr)
         {
             if (secondsToRing < companion->SecsBeforeSplash)
@@ -510,9 +510,9 @@ CClientGameobj* TradeLaneRingRuntime::UpdateShips()
 }
 
 // Only a ship that comes closer lights the ring again.
-bool TradeLaneRingRuntime::UpdateRingGlow(CClientGameobj* nearestApproach, float dt)
+bool TradeLaneRingRuntime::UpdateRingGlow(CClientGameobj const* nearestApproach, float dt)
 {
-    CClientGameobj* const ringGo = GetRingGameobj();
+    CClientGameobj const* const ringGo = GetRingGameobj();
     Vector hpLocal;
     TradeLaneRingLaneHardpoint(&hpLocal, ringGo, Forward);
     Vector hpWorld = TransformPoint(ringGo->GetTransform(), hpLocal);
@@ -525,7 +525,7 @@ bool TradeLaneRingRuntime::UpdateRingGlow(CClientGameobj* nearestApproach, float
         probeShip = &nearestApproach->GetPosition();
         if (!Companion.IsAlive() && Active)
         {
-            Archetype::CCliTradeLaneArchetype* const companion = TlTradeLaneCompanion(GetRingGameobj());
+            Archetype::CCliTradeLaneArchetype const* const companion = TlTradeLaneCompanion(GetRingGameobj());
             Transform xform;
             TradeLaneRingMakeTranslationXform(&xform, &hpLocal);
             CClientGameobj* const owner = GetRingGameobj();
@@ -547,7 +547,7 @@ bool TradeLaneRingRuntime::KeepAlive(float dt)
 {
     if (GetRingGameobj() == nullptr)
         return false;
-    CClientGameobj* const nearestApproach = UpdateShips();
+    CClientGameobj const* const nearestApproach = UpdateShips();
     return UpdateRingGlow(nearestApproach, dt);
 }
 
@@ -575,11 +575,11 @@ namespace
     // Tells the autopilot of the player's ship.
     void TlNotifyPlayerBehavior(BehaviorTradelaneEvent* block)
     {
-        CClientGameobj* const player = TlPlayerGameobj();
+        CClientGameobj const* const player = TlPlayerGameobj();
         if (player == nullptr)
             return;
-        CObject* const playerObj = player->GetObject();
-        CEqObj* const playerEq = ObjectCast<CEqObj>(playerObj, CObject::CLASS_EQ_OBJ);
+        CObject const* const playerObj = player->GetObject();
+        CEqObj const* const playerEq = ObjectCast<CEqObj>(playerObj, CObject::CLASS_EQ_OBJ);
         IBehaviorManager* const behavior = playerEq->GetBehaviorInterface();
         if (behavior == nullptr)
             return;
@@ -590,7 +590,7 @@ namespace
     }
 
     // Null when the object is not a ship.
-    CShip* TlNarrowShip(CClientGameobj* gameobj)
+    CShip* TlNarrowShip(CClientGameobj const* gameobj)
     {
         CObject* const obj = gameobj->GetObject();
         if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_SHIP))
@@ -608,7 +608,7 @@ void TradeLaneRingMakeTranslationXform(Transform* out, Vector const* translation
 
 // The first ring gives the positions for all rings.
 // Retail: 0x00514110
-void TradeLaneRingLaneHardpoint(Vector* out, CClientGameobj* ringGameobj, bool forward)
+void TradeLaneRingLaneHardpoint(Vector* out, CClientGameobj const* ringGameobj, bool forward)
 {
     if (!s_TlHPCached)
     {
@@ -628,7 +628,7 @@ void TradeLaneRingLaneHardpoint(Vector* out, CClientGameobj* ringGameobj, bool f
 
 // A new ring reuses a free one when there is one.
 // Retail: 0x00515200
-TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj* ringGameobj,
+TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj const* ringGameobj,
                                                          bool forward,
                                                          bool create)
 {
@@ -663,7 +663,7 @@ TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj* ringGam
     ring->RingWatcher.Set(watchTarget);
     ring->Forward = forward;
 
-    Archetype::CCliTradeLaneArchetype* const companion = TlTradeLaneCompanion(ring->GetRingGameobj());
+    Archetype::CCliTradeLaneArchetype const* const companion = TlTradeLaneCompanion(ring->GetRingGameobj());
 
     // Fills the positions of the hardpoints; the result is not used.
     Vector hpLocal;
@@ -682,7 +682,7 @@ TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj* ringGam
 // A ship that starts in the middle of the lane begins at the second ring, without the effect of
 // entering.
 // Retail: 0x00515890
-bool TradeLaneStartCommand(CClientGameobj* entranceRing, CClientGameobj* secondRing,
+bool TradeLaneStartCommand(CClientGameobj const* entranceRing, CClientGameobj const* secondRing,
                            CClientGameobj* ship, bool midLane)
 {
     CClientShipGameobj* const shipGameobj = static_cast<CClientShipGameobj*>(ship);
@@ -699,7 +699,7 @@ bool TradeLaneStartCommand(CClientGameobj* entranceRing, CClientGameobj* secondR
         }
     }
 
-    CClientGameobj* const anchor = midLane ? secondRing : entranceRing;
+    CClientGameobj const* const anchor = midLane ? secondRing : entranceRing;
     TradeLaneRingRuntime* const newRing = TradeLaneRingRuntime::FindOrCreate(anchor, forward, true);
     // A ring without trade lane equipment.
     if (newRing == nullptr)
@@ -738,8 +738,8 @@ void TradeLaneShipStop(CClientGameobj* ship)
         ring->RemoveShip(ship);
 }
 
-bool TradeLaneShipGoHandler(CClientGameobj* ship, CClientGameobj* ringA,
-                            CClientGameobj* ringB)
+bool TradeLaneShipGoHandler(CClientGameobj* ship, CClientGameobj const* ringA,
+                            CClientGameobj const* ringB)
 {
     return TradeLaneStartCommand(ringA, ringB, ship, false);
 }
@@ -750,7 +750,7 @@ void TradeLaneDetachTick(float dt)
     CClientShipGameobj* const player = static_cast<CClientShipGameobj*>(TlPlayerGameobj());
     if (player != nullptr)
     {
-        CShip* const playerShip = TlNarrowShip(player);
+        CShip const* const playerShip = TlNarrowShip(player);
         if (playerShip != nullptr && !playerShip->IsUsingTradelane() &&
             (player->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) != 0)
         {
@@ -788,7 +788,7 @@ void TradeLaneShutdown()
 
 // A ship that is released updates the glow of its old ring at once.
 // Retail: 0x00516060
-void TradeLaneRingSideCommand(CClientGameobj* ringGameobj, unsigned shipID, bool activate)
+void TradeLaneRingSideCommand(CClientGameobj const* ringGameobj, unsigned shipID, bool activate)
 {
     CClientShipGameobj* const ship = static_cast<CClientShipGameobj*>(
         ClientObjDB_FindObject(shipID, ClientGameobjKind::SHIP));
@@ -802,7 +802,7 @@ void TradeLaneRingSideCommand(CClientGameobj* ringGameobj, unsigned shipID, bool
             return;
         if (!ring->RemoveShip(ship) || ring->GetRingGameobj() == nullptr)
             return;
-        CClientGameobj* const nearestApproach = ring->UpdateShips();
+        CClientGameobj const* const nearestApproach = ring->UpdateShips();
         ring->UpdateRingGlow(nearestApproach, 0.0f);
         return;
     }
@@ -943,8 +943,8 @@ void TradeLaneIClientGoTradelane(GoTradelaneInfo const* info)
         if (shipObj != nullptr)
             shipObj->UseTradelane(true);
     }
-    CClientGameobj* const ring1 = ClientObjDB_FindObject(info->TradelaneRing1, ClientGameobjKind::SOLAR);
-    CClientGameobj* const ring2 = ClientObjDB_FindObject(info->TradelaneRing2, ClientGameobjKind::SOLAR);
+    CClientGameobj const* const ring1 = ClientObjDB_FindObject(info->TradelaneRing1, ClientGameobjKind::SOLAR);
+    CClientGameobj const* const ring2 = ClientObjDB_FindObject(info->TradelaneRing2, ClientGameobjKind::SOLAR);
     if (ship != nullptr && ring1 != nullptr && ring2 != nullptr)
         TradeLaneStartCommand(ring1, ring2, ship, info->MidLane);
 }

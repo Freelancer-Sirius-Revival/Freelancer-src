@@ -72,25 +72,25 @@ Archetype::CAsteroidArchetype const* CAsteroid::Asteroidarch() const
 }
 
 // Retail: 0x062a22b0
-unsigned long CAsteroid::GetAsteroidID()
+unsigned long CAsteroid::GetAsteroidID() const
 {
     return m_AsteroidID;
 }
 
 // Retail: 0x062a22c0
-bool CAsteroid::IsMine()
+bool CAsteroid::IsMine() const
 {
     return m_Mine;
 }
 
 // Retail: 0x062a22d0
-bool CAsteroid::IsInstantKill()
+bool CAsteroid::IsInstantKill() const
 {
     return m_InstantKill;
 }
 
 // Retail: 0x062a22e0
-CmnAsteroid::AsteroidField const* CAsteroid::GetOwnerField()
+CmnAsteroid::AsteroidField const* CAsteroid::GetOwnerField() const
 {
     return m_OwnerField;
 }

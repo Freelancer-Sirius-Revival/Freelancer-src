@@ -435,7 +435,7 @@ void CRandomMissionGenerator::Link()
     m_RootNodeID = m_Nodes.begin()->first;
     for (;;)
     {
-        CRmVignetteNode& node = m_Nodes.find(m_RootNodeID)->second;
+        CRmVignetteNode const& node = m_Nodes.find(m_RootNodeID)->second;
         if (node.Parents.empty())
             break;
         m_RootNodeID = node.Parents[0];
@@ -1514,7 +1514,7 @@ void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, unsigned
 
     int const MAX_NPC_LEVEL = 25;
     bool levels[MAX_NPC_LEVEL + 1] = {};
-    for (NpcShipArch* arch : archs)
+    for (NpcShipArch const* arch : archs)
     {
         int const level = arch->Level;
         if (level > 0 && level <= MAX_NPC_LEVEL)
@@ -1620,7 +1620,7 @@ bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize s
         return false;
 
     unsigned int formationType = CreateID("fighters");
-    CFactionProps* const props = GetFactionProps(groupID);
+    CFactionProps const* const props = GetFactionProps(groupID);
     if (props == nullptr)
     {
         LogShipGroupFaction(__LINE__, groupID, group->Formation.ID,
@@ -1651,7 +1651,7 @@ bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize s
     classID = CreateID(levelClass);
     AppendUnique(&classIDs, classID);
 
-    NpcShipArch* const arch = PickFactionShipLineArch(groupID, &classes, -1);
+    NpcShipArch const* const arch = PickFactionShipLineArch(groupID, &classes, -1);
     if (arch == nullptr)
         return false;
     if (matchLevel)
@@ -1800,7 +1800,7 @@ bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* compo
         loot.Info.CanAITractor = false;
         if (block->DropsCriticalLoot)
         {
-            RmCriticalLoot* const critical =
+            RmCriticalLoot const* const critical =
                 PickCriticalLoot(groupID, block->CriticalLootMode);
             if (critical == nullptr)
             {
@@ -2173,7 +2173,7 @@ bool CRmAssassinateFilter::CreateOffer(RmOfferQuery const* query, RefHandle<CRmO
 
     if (m_Flags[RM_ASN_ASSASSINATE_SHIP])
     {
-        FactionNames* const names = GetFactionNames(scaled.EnemyGroup);
+        FactionNames const* const names = GetFactionNames(scaled.EnemyGroup);
         if (names->GetMaleFirstNames().IsEmpty())
             return false;
         offer->TargetName.Gender = GENDER_MALE;

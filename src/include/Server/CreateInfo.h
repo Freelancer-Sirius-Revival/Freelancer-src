@@ -249,6 +249,6 @@ void __cdecl ServerLootDescFill(ServerLootDesc* desc, CLoot* loot);
 
 // For mines and countermeasures.
 void __cdecl ServerCreateProjectileInfoFill(ServerCreateProjectileInfo* info,
-                                             CProjectile* projectile);
+                                             CProjectile const* projectile);
 
-void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, CGuided* guided);
+void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, CGuided const* guided);

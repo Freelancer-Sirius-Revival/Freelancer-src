@@ -58,7 +58,7 @@ CMissionObjective::~CMissionObjective()
 }
 
 // Retail: 0x06f1a980
-bool CMissionObjective::IsSame(CMissionObjective* other)
+bool CMissionObjective::IsSame(CMissionObjective const* other) const
 {
     MissionObjectiveType const otherType = other->GetType();
     if (GetType() != otherType)
@@ -181,7 +181,7 @@ bool CNNObjectiveBase::BuildDescription()
 }
 
 // Retail: 0x06ee9e10
-MissionObjectiveType CNNObjectiveBase::GetType() { return NNOBJ_BASE; }
+MissionObjectiveType CNNObjectiveBase::GetType() const { return NNOBJ_BASE; }
 
 // Retail: 0x06f1a010
 CMissionObjective* CNNObjectiveBase::Clone() { return new CNNObjectiveBase(*this); }
@@ -220,7 +220,7 @@ bool CNNObjectiveNavMarker::BuildDescription()
 }
 
 // Retail: 0x06ee9660
-MissionObjectiveType CNNObjectiveNavMarker::GetType() { return NNOBJ_NAVMARKER; }
+MissionObjectiveType CNNObjectiveNavMarker::GetType() const { return NNOBJ_NAVMARKER; }
 
 // Retail: 0x06f1a0a0
 CMissionObjective* CNNObjectiveNavMarker::Clone() { return new CNNObjectiveNavMarker(*this); }
@@ -254,7 +254,7 @@ bool CNNObjectiveIDs::BuildDescription()
 }
 
 // Retail: 0x06f5e540
-MissionObjectiveType CNNObjectiveIDs::GetType() { return NNOBJ_IDS; }
+MissionObjectiveType CNNObjectiveIDs::GetType() const { return NNOBJ_IDS; }
 
 // Retail: 0x06f1a140
 CMissionObjective* CNNObjectiveIDs::Clone() { return new CNNObjectiveIDs(*this); }
@@ -301,7 +301,7 @@ bool CNNObjectiveRepInst::BuildDescription()
 }
 
 // Retail: 0x06f25080
-MissionObjectiveType CNNObjectiveRepInst::GetType() { return NNOBJ_REP_INST; }
+MissionObjectiveType CNNObjectiveRepInst::GetType() const { return NNOBJ_REP_INST; }
 
 // Retail: 0x06f1a1d0
 CMissionObjective* CNNObjectiveRepInst::Clone() { return new CNNObjectiveRepInst(*this); }
@@ -320,7 +320,7 @@ void CNNObjectivePath::Save(FILE* file) { SaveType56(file, m_RepInstance, m_Syst
 // Retail: 0x06f1b150
 bool CNNObjectivePath::BuildDescription() { BuildType56(m_RepInstance, m_SystemID, m_Marker); return true; }
 // Retail: 0x06ee99a0
-MissionObjectiveType CNNObjectivePath::GetType() { return NNOBJ_PATH; }
+MissionObjectiveType CNNObjectivePath::GetType() const { return NNOBJ_PATH; }
 // Retail: 0x06f1a280
 CMissionObjective* CNNObjectivePath::Clone() { return new CNNObjectivePath(*this); }
 
@@ -338,7 +338,7 @@ void CNNObjectiveType6::Save(FILE* file) { SaveType56(file, m_RepInstance, m_Sys
 // Retail: 0x06f1b150
 bool CNNObjectiveType6::BuildDescription() { BuildType56(m_RepInstance, m_SystemID, m_Marker); return true; }
 // Retail: 0x06f250c0
-MissionObjectiveType CNNObjectiveType6::GetType() { return NNOBJ_TYPE6; }
+MissionObjectiveType CNNObjectiveType6::GetType() const { return NNOBJ_TYPE6; }
 // Retail: 0x06f1a330
 CMissionObjective* CNNObjectiveType6::Clone() { return new CNNObjectiveType6(*this); }
 
@@ -366,7 +366,7 @@ bool CNNObjectiveText::BuildDescription()
 }
 
 // Retail: 0x06f250d0
-MissionObjectiveType CNNObjectiveText::GetType() { return NNOBJ_TEXT; }
+MissionObjectiveType CNNObjectiveText::GetType() const { return NNOBJ_TEXT; }
 
 // Retail: 0x06f1a3e0
 CMissionObjective* CNNObjectiveText::Clone() { return new CNNObjectiveText(*this); }
@@ -392,7 +392,7 @@ bool CNNObjectiveCount::BuildDescription()
 }
 
 // Retail: 0x06f1a480
-MissionObjectiveType CNNObjectiveCount::GetType() { return NNOBJ_COUNT; }
+MissionObjectiveType CNNObjectiveCount::GetType() const { return NNOBJ_COUNT; }
 
 // Retail: 0x06f1a490
 CMissionObjective* CNNObjectiveCount::Clone() { return new CNNObjectiveCount(*this); }
@@ -521,7 +521,7 @@ void __cdecl LoadNNObjective(INIReader* reader, CMissionObject* mission, Mission
 }
 
 // Retail: 0x06f1a8e0
-void __cdecl SaveNNObjectives(FILE* file, MissionObjectiveList* list)
+void __cdecl SaveNNObjectives(FILE* file, MissionObjectiveList const* list)
 {
     for (CMissionObjective* objective : list->GetObjectives())
     {
@@ -623,7 +623,7 @@ void MissionObjectiveList::PopFront()
 }
 
 // Retail: 0x06f1cd00
-MissionObjectiveType MissionObjectiveList::GetFrontType()
+MissionObjectiveType MissionObjectiveList::GetFrontType() const
 {
     if (m_Objectives.empty())
         return NNOBJ_NONE;
@@ -631,7 +631,7 @@ MissionObjectiveType MissionObjectiveList::GetFrontType()
 }
 
 // Retail: 0x06f1cd20
-CMissionObjective* MissionObjectiveList::GetFront()
+CMissionObjective* MissionObjectiveList::GetFront() const
 {
     if (m_Objectives.empty())
         return nullptr;

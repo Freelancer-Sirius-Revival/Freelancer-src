@@ -71,7 +71,7 @@ namespace
     constexpr float LOOT_COLLECT_DELAY_SECONDS = 3.1f;
 
     // Null when the ship is not in the system.
-    CContentShipBase* FindSystemShip(CContentShipBase* ship, unsigned int id)
+    CContentShipBase* FindSystemShip(CContentShipBase const* ship, unsigned int id)
     {
         return ship->GetSystem()->FindShip(id);
     }
@@ -79,7 +79,7 @@ namespace
     // Adds each id once.
     void AddMemberIDs(std::vector<unsigned int>* ids, std::vector<CContentShipBase*> const& members)
     {
-        for (CContentShipBase* member : members)
+        for (CContentShipBase const* member : members)
         {
             unsigned int const memberID = member->SpaceObjID;
             AppendUnique(ids, memberID);
@@ -94,13 +94,13 @@ CGuideRoute* CPatrolRoute::Clone()
 }
 
 // Retail: 0x06ee9660
-GuideRouteType CPatrolRoute::GetType()
+GuideRouteType CPatrolRoute::GetType() const
 {
     return GUIDE_ROUTE_PATROL;
 }
 
 // Retail: 0x06f0bc00
-GuideRouteStatus CPatrolRoute::GetStatus()
+GuideRouteStatus CPatrolRoute::GetStatus() const
 {
     switch (m_State)
     {
@@ -306,13 +306,13 @@ CGuideRoute* CCargoScanRoute::Clone()
 }
 
 // Retail: 0x06f5e540
-GuideRouteType CCargoScanRoute::GetType()
+GuideRouteType CCargoScanRoute::GetType() const
 {
     return GUIDE_ROUTE_CARGO_SCAN;
 }
 
 // Retail: 0x06f0abe0
-GuideRouteStatus CCargoScanRoute::GetStatus()
+GuideRouteStatus CCargoScanRoute::GetStatus() const
 {
     if (m_State == SCAN_OFF)
         return GUIDE_ROUTE_INACTIVE;
@@ -341,7 +341,7 @@ void CCargoScanRoute::Reset()
 
 bool CCargoScanRoute::ResetIfTargetLost()
 {
-    CContentShipBase* target = FindSystemShip(m_Ship, m_TargetID);
+    CContentShipBase const* target = FindSystemShip(m_Ship, m_TargetID);
     if (target != nullptr && !target->IsInTradeLane())
         return false;
     Reset();
@@ -369,7 +369,7 @@ void CCargoScanRoute::SetShip(CContentNpcShip* ship)
     }
 
     m_Ship = ship;
-    CFactionProps* props = GetFactionProps(ship->ReputationHandle->GetAffiliation());
+    CFactionProps const* props = GetFactionProps(ship->ReputationHandle->GetAffiliation());
     int radarRange;
     bool const canScan =
         props != nullptr && !props->ScanForCargo.empty() &&
@@ -384,7 +384,7 @@ void CCargoScanRoute::SetShip(CContentNpcShip* ship)
     }
     m_ScanRange = s_CargoScanRange;
     m_ScanAnnounce = props->ScanAnnounce;
-    pub::AI::Personality* personality = ship->GetPersonality();
+    pub::AI::Personality const* personality = ship->GetPersonality();
     if (personality->JobParams.ScanChance != pub::AI::Personality::SCAN_CHANCE_DEFAULT)
         m_ScanChance = personality->JobParams.ScanChance;
     else
@@ -471,7 +471,7 @@ bool CCargoScanRoute::FindScanTarget()
         float maxAttitude = g_PatrolScanMaxAttitude;
         if (FindContentPlayerStateByShip(firstID) != nullptr)
         {
-            CFactionProps* props = GetFactionProps(m_Ship->ReputationHandle->GetAffiliation());
+            CFactionProps const* props = GetFactionProps(m_Ship->ReputationHandle->GetAffiliation());
             maxAttitude = props->Legality == FACTION_LEGALITY_UNLAWFUL ? UNLAWFUL_SCAN_MAX_PLAYER_ATTITUDE
                                                                          : 1.0f;
         }
@@ -652,7 +652,7 @@ void CCargoScanRoute::OnSystemExit(pub::Controller::SystemExitMessage const& sys
 {
     if (m_State == SCAN_IDLE || m_State == SCAN_OFF)
         return;
-    CContentPlayerState* player = FindContentPlayerState(systemExit.PlayerID);
+    CContentPlayerState const* player = FindContentPlayerState(systemExit.PlayerID);
     if (player != nullptr && player->GetShipObject() != nullptr &&
         player->GetShipID() == m_TargetID)
         Reset();
@@ -670,13 +670,13 @@ void CCargoScanRoute::OnCombatState(pub::Controller::CombatStateMessage const& c
 // that takes more space.
 void CCargoScanRoute::SelectScanCargo(EquipDescVector* cargo)
 {
-    CFactionProps* props = GetFactionProps(m_Ship->ReputationHandle->GetAffiliation());
+    CFactionProps const* props = GetFactionProps(m_Ship->ReputationHandle->GetAffiliation());
     m_Cargo = nullptr;
     FactionScanLevel bestLevel = SCAN_LEVEL_LOW;
     float bestSpace = -1.0f;
     for (FactionScanCargo const& wanted : props->ScanForCargo)
     {
-        EquipDesc* found = cargo->TraverseEquipmentType(wanted.Archetype, nullptr);
+        EquipDesc const* found = cargo->TraverseEquipmentType(wanted.Archetype, nullptr);
         if (found == nullptr)
             continue;
         float const space = (float)found->GetCargoSpaceOccupied();
@@ -1046,7 +1046,7 @@ bool CPatrolGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
 }
 
 // Retail: 0x06f0b2d0
-int CPatrolGuide::GetPathPointsToGo()
+int CPatrolGuide::GetPathPointsToGo() const
 {
     return m_Route->GetPointsToGo();
 }

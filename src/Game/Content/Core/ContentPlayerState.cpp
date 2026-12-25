@@ -452,7 +452,7 @@ unsigned int CContentPlayerState::GetGroupLiveMission() const
     pub::Player::GetGroupMembers(m_PlayerID, members);
     for (unsigned int memberID : members)
     {
-        CContentPlayerState* member = FindContentPlayerState(memberID);
+        CContentPlayerState const* member = FindContentPlayerState(memberID);
         if (member != nullptr && member->m_LiveMissionID != 0)
             return member->m_LiveMissionID;
     }
@@ -573,7 +573,7 @@ CContentPlayerState* FindContentPlayerStateByShip(unsigned int shipID)
 {
     for (auto const& [playerID, state] : s_ContentPlayerStates)
     {
-        CContentPlayerShip* ship = state->GetShipObject();
+        CContentPlayerShip const* ship = state->GetShipObject();
         if (ship != nullptr && ship->SpaceObjID == shipID)
             return state.get();
     }

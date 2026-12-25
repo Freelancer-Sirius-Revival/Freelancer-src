@@ -146,7 +146,7 @@ public:
                               unsigned int target, unsigned int sender,
                               int scope) = 0;
     virtual unsigned int RegisterHandler(CMessageHandler* handler) = 0;
-    virtual void UnregisterHandler(CMessageHandler* handler) = 0;
+    virtual void UnregisterHandler(CMessageHandler const* handler) = 0;
     virtual CMessageHandler* LookupHandlerByID(unsigned int id) = 0;
 };
 

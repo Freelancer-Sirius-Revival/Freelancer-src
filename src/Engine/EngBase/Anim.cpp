@@ -346,7 +346,7 @@ bool AnimPlayback::FilterTyped(IChannel* filter)
     std::vector<CTypedChannel*>::iterator cursor = this->Typed.begin();
     while (cursor != this->Typed.end())
     {
-        CTypedChannel* typed = *cursor;
+        CTypedChannel const* typed = *cursor;
         const unsigned long type = typed->GetType();
         if (type != TYPED_TYPE_BASE)
         {
@@ -359,7 +359,7 @@ bool AnimPlayback::FilterTyped(IChannel* filter)
 }
 
 // Retail: 0x066122a0
-bool AnimPlayback::HasTyped(void* object)
+bool AnimPlayback::HasTyped(void const* object)
 {
     std::vector<CTypedChannel*>::iterator cursor = Typed.begin();
     while (cursor != Typed.end())
@@ -409,7 +409,7 @@ namespace
     // Joints match by child name and the CRC of the parent's name. An object track whose object is
     // not found is bound to the root. *outAlready is true when a registered handle prevents binding.
     // Retail: 0x06612320
-    bool BindTrackTarget(ChannelBinding* out, EngineInstance* root, AnimTrack* track,
+    bool BindTrackTarget(ChannelBinding* out, EngineInstance* root, AnimTrack const* track,
                                  void* sink, void* sinkContext, bool* outAlready)
     {
         *outAlready = false;
@@ -419,14 +419,14 @@ namespace
         if (track->ChildCRC != 0)
         {
             const char* childName = TextOrEmpty(track->ChildName);
-            EngineInstance* inst = AnimEngineFindInstanceByName(root, childName);
+            EngineInstance const* inst = AnimEngineFindInstanceByName(root, childName);
             if (inst == INVALID_INSTANCE)
                 return false;
             const bool mapped = FindAnimHandle((unsigned long)((size_t)inst));
             *outAlready = mapped;
             if (mapped)
                 return false;
-            EngineInstance* parent = InstanceFromIndex(g_AnimEngine->GetInstanceParent(ToIndex(inst)));
+            EngineInstance const* parent = InstanceFromIndex(g_AnimEngine->GetInstanceParent(ToIndex(inst)));
             if (parent == nullptr)
                 return false;
             NameKey nameOut;
@@ -440,7 +440,7 @@ namespace
         if (track->ParentCRC != 0)
         {
             const char* parentName = TextOrEmpty(track->ParentName);
-            EngineInstance* inst = AnimEngineFindInstanceByName(root, parentName);
+            EngineInstance const* inst = AnimEngineFindInstanceByName(root, parentName);
             if (inst == INVALID_INSTANCE)
                 inst = root;
             const bool mapped = FindAnimHandle((unsigned long)((size_t)inst));
@@ -470,7 +470,7 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
         return;
     std::vector<CTypedChannel*>::iterator cursor = this->Typed.begin();
     // Advances with every channel, also with the removed ones.
-    AnimTrack* track = Name->Tracks.data();
+    AnimTrack const* track = Name->Tracks.data();
     while (cursor != this->Typed.end())
     {
         ChannelBinding bind;
@@ -535,7 +535,7 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
 namespace
 {
     // Rebinds every channel, also after one of them fails.
-    unsigned long PlaybackBindAll(AnimPlayback* playback, const ChannelPlayHeader* header,
+    unsigned long PlaybackBindAll(AnimPlayback const* playback, const ChannelPlayHeader* header,
                                   unsigned long result)
     {
         unsigned long index = 0;
@@ -549,14 +549,14 @@ namespace
     }
 
     // Returns 1 when the channels differ in duration, 0 otherwise.
-    unsigned long PlaybackDurationsDiffer(AnimPlayback* playback)
+    unsigned long PlaybackDurationsDiffer(AnimPlayback const* playback)
     {
         unsigned long result = 0;
         float first = NO_ANIMATION_TIME;
         unsigned long index = 0;
         while (index < playback->Typed.size())
         {
-            CTypedChannel* typed = playback->Typed[index];
+            CTypedChannel const* typed = playback->Typed[index];
             if (first < 0.0f)
                 typed->Archetype->GetDuration(&first);
             else
@@ -602,7 +602,7 @@ unsigned long AnimPlayback::EvalStoredTyped()
         ReportNoBoundChannel(this);
         return ANIM_FAILED;
     }
-    CTypedChannel* longest = LongestTyped;
+    CTypedChannel const* longest = LongestTyped;
     ChannelPlayHeader header;
     header.StartTime = CHANNEL_TIME_RESUME;
     header.LoopFlags = longest->LoopFlags & CHANNEL_LOOP_FLAGS_MASK;

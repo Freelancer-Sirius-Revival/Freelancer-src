@@ -33,15 +33,16 @@ public:
 
     void OnObjectLeftSystem(unsigned int leftID) override;
 
-    IObjRW const* GetTarget() override;
+    IObjRW const* GetTarget() const override;
 
 private:
-    void FireGuideEvent(IObjRW* watched, AITarget* self, int eventCode, float clearance);
+    void FireGuideEvent(IObjRW const* watched, AITarget const* self, int eventCode, float clearance);
     // False if the destination is gone. Then the directive has ended.
     bool RefreshGuideDestination();
-    bool SampleEscortProgress(IObjRW* escort, Vector const& escortPos, float dist);
-    void EvaluateFollowEvents(IObjRW* escort, AITarget* self, float clearance, bool insideRadial);
-    void EvaluateGotoEvents(IObjRW* escort, AITarget* self, float clearance, bool insideRadial, bool leaderIsSelf);
+    bool SampleEscortProgress(IObjRW const* escort, Vector const& escortPos, float dist);
+    void EvaluateFollowEvents(IObjRW const* escort, AITarget const* self, float clearance, bool insideRadial);
+    void EvaluateGotoEvents(IObjRW const* escort, AITarget const* self, float clearance, bool insideRadial,
+                            bool leaderIsSelf);
 
     BaseWatcher m_EscortWatcher;       // the ship to guide
     // In metres. Further away no other behavior can take over.

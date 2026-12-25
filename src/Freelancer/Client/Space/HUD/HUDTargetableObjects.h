@@ -81,7 +81,7 @@ struct CameraRayHit
 
 // From the camera to to. ignore and shields are left out, with skipCloaked also cloaked ships.
 // Object is null when nothing was hit. Returns out.
-CameraRayHit* CameraRayPickTo(CameraRayHit* out, ICamera* camera, Vector const* to,
+CameraRayHit* CameraRayPickTo(CameraRayHit* out, ICamera const* camera, Vector const* to,
                                CObject const* ignore, bool skipCloaked);
 CameraRayHit* CameraRayPick(CameraRayHit* out, ICamera* camera, float screenX, float screenY,
                              CObject const* ignore, bool skipCloaked);
@@ -129,7 +129,7 @@ private:
     static bool ProjectContact(Vector const* world, float radius, Vector* outScreen,
                                float* outScreenRadius, float* outDistance);
     void RebuildContacts();
-    void PickRayContact(IObjRW* player);
+    void PickRayContact(IObjRW const* player);
     void UpdateNavWaypointRecord();
     void UpdateBestPathRecord();
     // Finds the object that a click selects: an arrow at the border, a waypoint, a contact under
@@ -148,8 +148,8 @@ private:
     void UpdateRadiationAlert();
     void UpdateCursor(IObjRW* player);
     IObjInspect const* FindCursorObject(IObjRW* player, AttitudeClass& outAttitude);
-    bool IsRayObjectOutOfRange(IObjRW* player);
-    void FeedToolTipUnderCursor(IObjRW* player);
+    bool IsRayObjectOutOfRange(IObjRW const* player) const;
+    void FeedToolTipUnderCursor(IObjRW const* player);
     void DrawContactMarkers();
     // Hostile objects have cut corners. Players and marked objects have marks at the sides.
     static void DrawContactBracket(HUDContactRecord const* record, ColorRGBA8 const& colour,
@@ -157,13 +157,13 @@ private:
     // Draws the waypoints, the target and the names of the players.
     void DrawTargetReticle();
     void DrawWaypoint(HUDContactRecord const* record, FontString* label);
-    void DrawUnscannedTarget(IObjRW* shipTarget);
+    void DrawUnscannedTarget(IObjRW const* shipTarget);
     void DrawPlayerNameLabel(CShip const* ship, Vector const& point);
     // A diamond.
     static void DrawWaypointMarker(HUDContactRecord const* record, ColorRGBA8 const& colour);
     void DrawWaypointArrow(HUDContactRecord const* record);
     // The brackets, bars and labels of a target on the screen, and its lead mark.
-    void DrawOnScreenTarget(IObjRW* object, HUDContactRecord const* record);
+    void DrawOnScreenTarget(IObjRW const* object, HUDContactRecord const* record);
     void DrawReticleCorners(Vector const& p, Vector const& corner, float scale, ColorRGBA8 const& color);
     void DrawWaypointTile(Vector const& p, float scale, ColorRGBA8 const& color);
     void DrawReticleBars(Transform const& reticle, bool healthBar, bool shieldActive, float health,
@@ -171,18 +171,18 @@ private:
     void DrawTargetCaption(HUDContactRecord const* record, CSimple const* simple, CShip const* ship,
                            bool playerOwned, HUDWideText& caption, Vector const& p, float scale,
                            float reticleHeight, bool waypointObject);
-    void DrawShipToughness(IObjRW* object, Vector const& p, float scale, float reticleHeight,
+    void DrawShipToughness(IObjRW const* object, Vector const& p, float scale, float reticleHeight,
                            float reticleWidth);
-    void AddLeadMarker(IObjRW* object, IObjRW* player);
+    void AddLeadMarker(IObjRW const* object, IObjRW* player);
     // radius is taken off the distance. Meters, or km from the limit on.
     void DrawRangeLabel(float radius, int distance, Vector const* point);
-    void DrawOffScreenContact(IObjRW* object, HUDContactRecord const* record, bool isTarget);
-    void DrawOffScreenTargetBars(IObjRW* object, Transform const& arrowXform);
+    void DrawOffScreenContact(IObjRW const* object, HUDContactRecord const* record, bool isTarget);
+    void DrawOffScreenTargetBars(IObjRW const* object, Transform const& arrowXform);
     // Also gives asteroids that move a lead mark.
     void CollectLeadMarkers();
     void DrawLeadMarkers();
     void UpdateAimPoint();
-    bool LatchRayTargetAttitude(IObjRW* player);
+    bool LatchRayTargetAttitude(IObjRW const* player);
     // Blinks faster the closer the missile is. The first missile starts a warning by the voice.
     void UpdateMissileAlert();
     // Another ship follows the player within 500 m.
@@ -293,7 +293,7 @@ void HUDTargetableObjectsHideAlertsInLetterbox();
 
 // Violet for a waypoint, white for loot, red for a missile or mine, otherwise the color of the
 // reputation. Returns outColour.
-ColorRGBA8 HUDTargetMarkerColor(IObjRW* object);
+ColorRGBA8 HUDTargetMarkerColor(IObjRW const* object);
 
 // The waypoint of the player or of the route is this object or lies at its position.
 bool HUDIsWaypointObjectID(unsigned objectID);

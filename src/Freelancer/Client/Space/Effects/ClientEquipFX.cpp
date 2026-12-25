@@ -32,7 +32,7 @@ CClientEquip::CClientEquip(CEquip* equip, CClientGameobj* host)
     , m_SeparationExplosion(nullptr)
 {
     equip->ConnectClientEquip(this);
-    CAttachedEquip* const attached = CAttachedEquip::Cast(equip);
+    CAttachedEquip const* const attached = CAttachedEquip::Cast(equip);
     if (attached == nullptr ||
         attached->AttachedEquipArch()->SeparationExplosion.IsEmpty())
         return;
@@ -79,7 +79,7 @@ bool CClientEquip::HostIsLivePlayer(CObject::Class objectClass) const
 {
     if (!HostIsPlayer())
         return false;
-    CSimple* const simple = ObjectCast<CSimple>(m_Host->GetObject(), objectClass);
+    CSimple const* const simple = ObjectCast<CSimple>(m_Host->GetObject(), objectClass);
     return simple->GetHitPts() > 0.0f;
 }
 
@@ -176,7 +176,7 @@ void CCliRepairDroidEquipFX::Notify(Event code, void* /*param*/)
 CCliAttachedFXEquipFX::CCliAttachedFXEquipFX(CEquip* equip, CClientGameobj* host)
     : CClientEquip(equip, host)
 {
-    Archetype::ICliObj* const comp = (m_Equip != nullptr) ? m_Equip->EquipArch()->Companion : nullptr;
+    Archetype::ICliObj const* const comp = (m_Equip != nullptr) ? m_Equip->EquipArch()->Companion : nullptr;
     Archetype::CCliEQAttachedFXArchetype const* const view =
         static_cast<Archetype::CCliEQAttachedFXArchetype const*>(comp);
     if (view->GetParticles().IsEmpty())
@@ -211,7 +211,7 @@ bool CCliAttachedFXEquipFX::Update(float /*Dt*/)
     // use_throttle: the effect follows the throttle of the ship.
     if (m_Equip != nullptr && !m_Equip->IsDestroyed() && m_Companion.Effect != nullptr)
     {
-        Archetype::ICliObj* const comp = (m_Equip != nullptr) ? m_Equip->EquipArch()->Companion : nullptr;
+        Archetype::ICliObj const* const comp = (m_Equip != nullptr) ? m_Equip->EquipArch()->Companion : nullptr;
         if (static_cast<Archetype::CCliEQAttachedFXArchetype const*>(comp)->IsThrottleUsed() && m_Host != nullptr &&
             m_Host->GetObject() != nullptr &&
             IsObjectClass(m_Host->GetObject(), CObject::CLASS_SHIP))

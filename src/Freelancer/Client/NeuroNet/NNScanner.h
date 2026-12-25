@@ -29,7 +29,7 @@ public:
         SetProperty(INV_SCANNER_PROP_SET_CARGO, reinterpret_cast<uintptr_t>(cargo), shipArchID);
     }
     void ShowScanner() { SetProperty(INV_SCANNER_PROP_SHOW, 0, 0); }
-    bool IsScanner() override;
+    bool IsScanner() const override;
 
     // USER_CANCEL closes the window.
     bool OnEvent(unsigned msgID) override;

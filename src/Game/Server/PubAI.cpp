@@ -75,7 +75,7 @@ static IBehaviorManager* FindBehavior(unsigned int flid)
 
 static SystemManager* FindSystemManager(unsigned int flid)
 {
-    IBehaviorManager* const behavior = FindBehavior(flid);
+    IBehaviorManager const* const behavior = FindBehavior(flid);
     return behavior != nullptr ? behavior->GetSys() : nullptr;
 }
 
@@ -90,7 +90,7 @@ SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op)
 
     if (op->OperationType == OP_TYPE_SET_PERSONALITY_PARAMS)
     {
-        CSetPersonalityParams* params = static_cast<CSetPersonalityParams*>(op);
+        CSetPersonalityParams const* params = static_cast<CSetPersonalityParams*>(op);
         behavior->SetStateGraph(params->StateGraphID, false);
         // KEEP_CALLBACK leaves the callback as it is.
         if (params->DirectiveCallbackObject != reinterpret_cast<CDirectiveCallback*>(KEEP_CALLBACK))
@@ -110,7 +110,7 @@ SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op)
 
     if (op->OperationType == OP_TYPE_SET_ZONE_BEHAVIOR_PARAMS)
     {
-        CSetZoneBehaviorParams* params = static_cast<CSetZoneBehaviorParams*>(op);
+        CSetZoneBehaviorParams const* params = static_cast<CSetZoneBehaviorParams*>(op);
         PathfindManager* pathfind = behavior->GetPathfind();
 
         PathfindManager::UserZone zone;
@@ -163,7 +163,7 @@ SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op)
 
     if (op->OperationType != OP_TYPE_SET_FLAG_PARAMS)
         return (OpRtype)4;
-    CSetFlagParams* params = static_cast<CSetFlagParams*>(op);
+    CSetFlagParams const* params = static_cast<CSetFlagParams*>(op);
     if (params->FlagID == SET_FLAG_OBSTACLE_AVOIDANCE)
     {
         behavior->GetPathfind()->SetObstacleAvoidanceEnabled(params->Enabled);
@@ -212,13 +212,13 @@ static bool FillClientDirective(CBaseOp* op, PayloadServerSetDirective& info)
     }
     else if (op->OperationType == OP_TYPE_DIRECTIVE_DELAY_OP)
     {
-        CDirectiveDelayOp* delay = static_cast<CDirectiveDelayOp*>(op);
+        CDirectiveDelayOp const* delay = static_cast<CDirectiveDelayOp*>(op);
         info.DelaySeconds = delay->DelaySeconds;
         info.DirectiveKind = DIRECTIVE_KIND_DELAY;
     }
     else if (op->OperationType == OP_TYPE_DIRECTIVE_DOCK_OP)
     {
-        CDirectiveDockOp* dock = static_cast<CDirectiveDockOp*>(op);
+        CDirectiveDockOp const* dock = static_cast<CDirectiveDockOp*>(op);
         info.DockObjectID = dock->DockObjectID;
         info.DockSecondaryObjectID = dock->NextRingID;
         info.DockApproachCleared = dock->DockPortSet;
@@ -275,7 +275,7 @@ static OpRtype GiveDirectiveToAI(IBehaviorManager* behavior, CBaseOp* op)
     if (op->OperationType == OP_TYPE_DIRECTIVE_WAIT_FOR_PLAYER_MANEUVER_OP)
     {
         // BehaviorName selects the maneuver.
-        CDirectiveWaitForPlayerManeuverOp* wait = static_cast<CDirectiveWaitForPlayerManeuverOp*>(op);
+        CDirectiveWaitForPlayerManeuverOp const* wait = static_cast<CDirectiveWaitForPlayerManeuverOp*>(op);
         int const behaviorID = BehaviorTypes::GetBehaviorID(wait->BehaviorName);
         if (behaviorID == BEHAVIOR_NONE) return OP_R_TYPE_INVALID;
         behavior->SetCurrentDirective(
@@ -348,7 +348,7 @@ SERVER_API OpRtype __cdecl SetDirectivePriority(unsigned int flid, DirectivePrio
 // Retail: 0x06d5dbb0
 SERVER_API int __cdecl GetBehaviorID(unsigned int flid)
 {
-    IBehaviorManager* const behavior = FindBehavior(flid);
+    IBehaviorManager const* const behavior = FindBehavior(flid);
     if (behavior == nullptr) return BEHAVIOR_NONE;
     return behavior->GetCurrentBehaviorIndex();
 }
@@ -356,7 +356,7 @@ SERVER_API int __cdecl GetBehaviorID(unsigned int flid)
 // Retail: 0x06d5dbe0
 SERVER_API int __cdecl GetStateGraphID(unsigned int flid)
 {
-    IBehaviorManager* const behavior = FindBehavior(flid);
+    IBehaviorManager const* const behavior = FindBehavior(flid);
     if (behavior == nullptr) return NO_STATE_GRAPH_ID;
     IStateGraph const* graph = behavior->GetStateGraph();
     if (graph == nullptr) return NO_STATE_GRAPH_ID;
@@ -413,7 +413,7 @@ SERVER_API ScanResponse __cdecl GetScanResponse(unsigned int scannerFlid, unsign
         g_ClientInterface->SendServerScanNotify(ownerPlayer, scannerFlid, goodID);
         return SCAN_RESP_NEUTRAL;
     }
-    IBehaviorManager* behavior = GetBehaviorManager(obj);
+    IBehaviorManager const* behavior = GetBehaviorManager(obj);
     if (behavior == nullptr) return SCAN_RESP_NONE;
     return behavior->GetScanResponse();
 }
@@ -462,7 +462,7 @@ static void FormationSendIDsToOwner(IObjRW const* obj, std::vector<unsigned int>
 constexpr int FORMATION_FOLLOWER_CAPACITY = 16;
 
 // Sends the members to every player of the formation, without the ship leavingID (0: none).
-static void SendFormationMembers(IObjRW* leader, unsigned int leavingID)
+static void SendFormationMembers(IObjRW const* leader, unsigned int leavingID)
 {
     IObjRW* followers[FORMATION_FOLLOWER_CAPACITY];
     int const count = (std::min)(leader->GetFormationFollowerCount(), FORMATION_FOLLOWER_CAPACITY);

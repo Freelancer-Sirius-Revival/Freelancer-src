@@ -25,7 +25,7 @@ namespace AlchemyImpl
     constexpr unsigned long ALE_REC_KIND_GROUP = 1;
 
     // False when the same fault was reported before; every effect made from the archetype has it.
-    static bool IsFirstReport(IFxEffectArchetype* archetype, unsigned long firstID,
+    static bool IsFirstReport(IFxEffectArchetype const* archetype, unsigned long firstID,
                               unsigned long secondID)
     {
         static std::set<std::string> s_Reported;
@@ -34,7 +34,7 @@ namespace AlchemyImpl
         return s_Reported.insert(key).second;
     }
 
-    static void ReportBadNodePair(IFxEffectArchetype* archetype, const ALERec8& pair,
+    static void ReportBadNodePair(IFxEffectArchetype const* archetype, const ALERec8& pair,
                                   const char* problem)
     {
         if (!IsFirstReport(archetype, pair.SourceID, pair.TargetID))
@@ -82,7 +82,7 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x0621f6a0
-    Genresult DACOM_API CFXEffectObject::GetTransform(unsigned long slot, Transform** out)
+    Genresult DACOM_API CFXEffectObject::GetTransform(unsigned long slot, Transform** out) const
     {
         if (m_TransformNode != nullptr)
             return m_TransformNode->GetNodeTransform(slot, out);
@@ -110,7 +110,7 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x0621fa40
-    Genresult DACOM_API CFXEffectObject::FindNodeByID(void* idRaw, void** out)
+    Genresult DACOM_API CFXEffectObject::FindNodeByID(void const* idRaw, void** out)
     {
         IGenericFx* const node = FindNodeByID((unsigned long)reinterpret_cast<unsigned int>(idRaw));
         if (node == nullptr)
@@ -161,7 +161,7 @@ namespace AlchemyImpl
     // Retail: 0x0621eed0
     Genresult DACOM_API CFXEffectObject::Initialize(ComponentDesc* desc)
     {
-        FXEffectCreateDesc* extended = static_cast<FXEffectCreateDesc*>(desc);
+        FXEffectCreateDesc const* extended = static_cast<FXEffectCreateDesc*>(desc);
         IFxEffectArchetype* const initialArchetype = extended->Archetype;
         BindArchetype(initialArchetype);
         return InstantiateNodesFromArchetype(initialArchetype, extended);
@@ -353,7 +353,7 @@ namespace AlchemyImpl
     } // namespace
 
     // The effect has no transform node when overrideID is NODE_PARENT_ROOT or no node has it.
-    void CFXEffectObject::BindTransformNode(IFxEffectArchetype* initialArchetype, unsigned long overrideID)
+    void CFXEffectObject::BindTransformNode(IFxEffectArchetype const* initialArchetype, unsigned long overrideID)
     {
         m_TransformNode = nullptr;
         if (overrideID == NODE_PARENT_ROOT)
@@ -426,7 +426,7 @@ namespace AlchemyImpl
         return nullptr;
     }
 
-    void CFXEffectObject::AttachAlchemyTree(const FXEffectCreateDesc* desc, IFxEffectArchetype* archetype)
+    void CFXEffectObject::AttachAlchemyTree(const FXEffectCreateDesc* desc, IFxEffectArchetype const* archetype)
     {
         m_RootNodeCount = 0;
         for (const NodeRecord& record : m_Nodes)

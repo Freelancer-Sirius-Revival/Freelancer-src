@@ -56,7 +56,7 @@ namespace ConsoleServer
         // The player's ship in space, else 0 after an error line.
         unsigned int ShipInSpace()
         {
-            PlayerData& slot = Slot();
+            PlayerData const& slot = Slot();
             if (IsSetID(slot.CurrentBase) || slot.ShipObjectID == 0)
             {
                 Print(COLOUR_ERROR, L"Not in space.");

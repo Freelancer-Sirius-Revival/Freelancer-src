@@ -191,14 +191,14 @@ unsigned g_NNVoiceShipPurchaseCompleteID = CreateID("ship_purchase_complete");
 // Retail: 0x0047e460
 NNItemFilter NNItemFilterMode(unsigned archID)
 {
-    Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(archID);
+    Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(archID);
     if (arch == nullptr || arch->IDsName == 0)
         return NN_FILTER_NONE;
 
     unsigned const baseID = GetClientLocationCurrentBase();
     if (baseID != 0)
     {
-        ClientMarket* const market = GetClientLocationBaseMarket(baseID);
+        ClientMarket const* const market = GetClientLocationBaseMarket(baseID);
         if (market != nullptr &&
             ClientMarketGetPrice(market, Arch2Good(archID)) == 0.0f)
             return NN_FILTER_NONE;
@@ -238,7 +238,7 @@ bool NNListHasLauncherFor(EquipDescList const* list, unsigned ammoArchID)
 {
     for (EquipDesc const& item : *list)
     {
-        Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(item.ArchID);
+        Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(item.ArchID);
         if (arch == nullptr)
             continue;
         Archetype::AClassType const aClassType = arch->GetClassType();
@@ -248,7 +248,7 @@ bool NNListHasLauncherFor(EquipDescList const* list, unsigned ammoArchID)
         Archetype::CLauncherArchetype const* const launcher = static_cast<Archetype::CLauncherArchetype const*>(arch);
         if (launcher->ProjectileArchetype.IsEmpty())
             continue;
-        Archetype::CEquipmentArchetype* const ammo = Archetype::GetEquipmentByName(launcher->ProjectileArchetype);
+        Archetype::CEquipmentArchetype const* const ammo = Archetype::GetEquipmentByName(launcher->ProjectileArchetype);
         if (ammo != nullptr && ammo->Nickname.ID == ammoArchID)
             return true;
     }
@@ -474,7 +474,7 @@ void CNNInventory::ShowQuantityControls(bool show)
 }
 
 // Retail: 0x0044fd00
-bool CNNInventory::IsScanner()
+bool CNNInventory::IsScanner() const
 {
     return false;
 }
@@ -590,7 +590,7 @@ void CNNInventory::MoveDealerItem(EquipDesc* desc, Archetype::CShipArchetype con
     float const free = capacity - used;
     if (desc->ArchID == 0)
         return;
-    Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc->ArchID);
+    Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(desc->ArchID);
     if (arch == nullptr)
         return;
     if (arch->Volume <= 0.0f)
@@ -610,7 +610,7 @@ void CNNInventory::TransferEquipmentFromDealer()
 {
     if (Dealer == nullptr)
         return;
-    Archetype::CShipArchetype* const shipArch = Archetype::GetShip(m_Ship.ShipArchID);
+    Archetype::CShipArchetype const* const shipArch = Archetype::GetShip(m_Ship.ShipArchID);
     if (shipArch == nullptr)
         return;
 
@@ -619,7 +619,7 @@ void CNNInventory::TransferEquipmentFromDealer()
     EquipDescList& source = Dealer->m_Ship.Loadout;
     int const count = (int)source.Count();
     std::vector<TransferRecord> records((size_t)(count < 0 ? 0 : count));
-    ClientMarket* market = nullptr;
+    ClientMarket const* market = nullptr;
     unsigned const baseID = GetClientLocationCurrentBase();
     if (baseID != 0)
         market = GetClientLocationBaseMarket(baseID);
@@ -832,7 +832,7 @@ void CNNInventory::SellSelected(int count)
 {
     if (count == 0)
         return;
-    EquipDesc* const item = GetSelectedItem();
+    EquipDesc const* const item = GetSelectedItem();
     if (item == nullptr)
         return;
     if (m_Mode == NN_FILTER_WEAPONS)
@@ -919,7 +919,7 @@ int CNNInventory::GetMarketPackagePrice(unsigned goodID)
     }
 
     // A dealer uses the hold and the loadout of the player's ship.
-    CNNInventory* const owner = m_DealerMode ? static_cast<CNNDealer*>(this)->Inventory : this;
+    CNNInventory const* const owner = m_DealerMode ? static_cast<CNNDealer*>(this)->Inventory : this;
 
     if (gunVolume > 0.0f && ammoVolume > 0.0f)
     {
@@ -1350,7 +1350,7 @@ int CNNInventory::UpdateCargoVolumeChange()
 {
     if (m_HoveredCargoVolume != 0 || Dealer == nullptr || Dealer->m_TransferItemArchID == 0)
         return 0;
-    Archetype::CEquipmentArchetype* const offer = Archetype::GetEquipment(Dealer->m_TransferItemArchID);
+    Archetype::CEquipmentArchetype const* const offer = Archetype::GetEquipment(Dealer->m_TransferItemArchID);
     if (offer == nullptr)
         return 0;
 
@@ -1362,7 +1362,7 @@ int CNNInventory::UpdateCargoVolumeChange()
     m_HoveredCargoVolume = volume;
     if (hardpointFilter)
     {
-        EquipDesc* const item = GetSelectedItem();
+        EquipDesc const* const item = GetSelectedItem();
         if (m_DealerMode || (item != nullptr && item->Equipped))
             m_HoveredCargoVolume = 0;
     }
@@ -1390,7 +1390,7 @@ void CNNInventory::DrawCargoBar()
         offered = (float)offerVolume / capacity;
     }
 
-    CWinControl* bar = m_FullCargoBar;
+    CWinControl const* bar = m_FullCargoBar;
     float const halfX = bar->HalfExtents.x;
     float const halfY = bar->HalfExtents.y;
     float const width = halfX + halfX;
@@ -1451,7 +1451,7 @@ void CNNInventory::Draw()
     // Selected rows are drawn above hovered ones.
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
     {
-        CWinControl* const control = child->AsWinControl();
+        CWinControl const* const control = child->AsWinControl();
         child->DrawLayer = 0;
         if (hoverRow != NO_ROW && IsRowControl(hoverRow, control))
             child->DrawLayer = HOVERED_ROW_DRAW_LAYER;
@@ -1544,7 +1544,7 @@ void CNNInventory::Open(void* resultArg, NNInventoryResultFn resultFn)
         SetMode(NN_FILTER_WEAPONS, true);
 
     m_SavedLoadout.Clear();
-    EquipDescList& playerList = GetPlayerEquipDescList();
+    EquipDescList const& playerList = GetPlayerEquipDescList();
     if (&m_SavedLoadout != &playerList)
         m_SavedLoadout = playerList;
 
@@ -1573,7 +1573,7 @@ void CNNInventory::JettisonChosenQuantity()
     if (m_SelectedIndex == NO_ROW)
         return;
 
-    EquipDesc* const item = GetSelectedItem();
+    EquipDesc const* const item = GetSelectedItem();
     if (item == nullptr || item->Equipped)
         return;
 
@@ -1625,7 +1625,7 @@ void CNNInventory::ShowCargoBarToolTip()
 
 // The tool tip of a row that can be mounted says whether it is mounted. False when control has no
 // such tool tip.
-bool CNNInventory::ShowItemToolTip(CWinControl* control)
+bool CNNInventory::ShowItemToolTip(CWinControl const* control)
 {
     int row = 0;
     for (; row < NN_INVENTORY_ROWS; ++row)
@@ -1826,7 +1826,7 @@ void CNNInventory::OpenTradeRoutes()
 {
     if (m_Mode != NN_FILTER_COMMODITY || m_SelectedIndex == NO_ROW)
         return;
-    EquipDesc* const item = GetSelectedItem();
+    EquipDesc const* const item = GetSelectedItem();
     if (item == nullptr)
         return;
 
@@ -1890,7 +1890,7 @@ void CNNInventory::MarkSelectionOnDealerShip()
         GetSelectedItem() == nullptr)
         return;
 
-    EquipDesc* const item = GetSelectedItem();
+    EquipDesc const* const item = GetSelectedItem();
     Dealer->ClearSelection();
     Dealer->m_Ship.ShipView->SelectEquipDesc(item, true);
     Dealer->m_Ship.ShipView->SelectInstance(m_Ship.ShipView->GetSelInstance(), false);
@@ -1914,7 +1914,7 @@ void CNNInventory::SelectRow(int row)
     if (Dealer != nullptr)
     {
         int count = 1;
-        EquipDesc* const selected = GetSelectedItem();
+        EquipDesc const* const selected = GetSelectedItem();
         if (selected != nullptr)
             count = selected->Count;
         CNNDealer* const partner = Dealer;
@@ -1923,7 +1923,7 @@ void CNNInventory::SelectRow(int row)
         partner->SetQuantity(count);
     }
 
-    EquipDesc* const item = GetSelectedItem();
+    EquipDesc const* const item = GetSelectedItem();
     m_Ship.ShowItem(item, flag, item != nullptr ? NNItemFilterMode(item->ArchID) : NN_FILTER_NONE);
 
     if (Dealer != nullptr)
@@ -1968,7 +1968,7 @@ void CNNInventory::SelectHardpoint(char const* name)
 
     SelectRow(NO_ROW);
     m_FirstRow = 0;
-    EquipDesc* found = nullptr;
+    EquipDesc const* found = nullptr;
     do
     {
         for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
@@ -1997,7 +1997,7 @@ void CNNInventory::JettisonSelected()
     // An empty hardpoint is selected without an item.
     if (m_SelectedIndex == NO_ROW)
         return;
-    EquipDesc* item = GetSelectedItem();
+    EquipDesc const* item = GetSelectedItem();
     if (item == nullptr || item->Equipped)
         return;
     m_JettisonQuantity = 1;
@@ -2033,7 +2033,7 @@ void CNNInventory::ToggleInternalItem(EquipDesc* item, bool state)
     }
 
     // Only one internal item of a class can be equipped.
-    Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(item->ArchID);
+    Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(item->ArchID);
     if (arch != nullptr)
     {
         Archetype::AClassType const aClassType = arch->GetClassType();
@@ -2041,7 +2041,7 @@ void CNNInventory::ToggleInternalItem(EquipDesc* item, bool state)
         {
             if (&other == item)
                 continue;
-            Archetype::CEquipmentArchetype* const otherArch = Archetype::GetEquipment(other.ArchID);
+            Archetype::CEquipmentArchetype const* const otherArch = Archetype::GetEquipment(other.ArchID);
             if (otherArch == nullptr)
                 continue;
             if (otherArch->GetClassType() != aClassType)
@@ -2069,7 +2069,7 @@ void CNNInventory::ToggleEquip(EquipDesc* item, bool state)
         float volume = 0.0f;
         if (item->ArchID != 0)
         {
-            Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(item->ArchID);
+            Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(item->ArchID);
             if (arch != nullptr)
                 volume = arch->Volume;
         }
@@ -2186,7 +2186,7 @@ void CNNInventory::SetItemName(unsigned row, unsigned archID, bool selected, boo
     if (nameText == nullptr)
         return;
 
-    Archetype::CEquipmentArchetype* const arch = archID != 0 ? Archetype::GetEquipment(archID) : nullptr;
+    Archetype::CEquipmentArchetype const* const arch = archID != 0 ? Archetype::GetEquipment(archID) : nullptr;
     if (archID == 0)
         nameText->SetTextIDs(IDS_INVENTORY_BLANK);
     else if (arch == nullptr)
@@ -2282,7 +2282,7 @@ void CNNInventory::SetDealIcon(unsigned row, CGoodInfo const& good, unsigned arc
     unsigned const baseID = GetClientLocationCurrentBase();
     if (baseID != 0)
     {
-        ClientMarket* const market = GetClientLocationBaseMarket(baseID);
+        ClientMarket const* const market = GetClientLocationBaseMarket(baseID);
         if (Dealer != nullptr)
         {
             // The price that the dealer pays.
@@ -2808,7 +2808,7 @@ void CNNInventory::ShowInfoCard(unsigned archID, unsigned ids)
 
     if (!m_ShowShipInfoCard && m_InfoCardFacts != nullptr)
     {
-        Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(archID);
+        Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(archID);
         if (equip != nullptr && HasStatTable(equip->GetClassType()))
         {
             ShowEquipmentPanes(archID, card);
@@ -3009,7 +3009,7 @@ void CNNInventory::ResyncWithPlayerLoadout(NNTradeMode dealerTradeMode)
     if (m_LastCollisionRevision != (int)GetPlayerCollisionRevision())
     {
         m_LastCollisionRevision = (int)GetPlayerCollisionRevision();
-        Archetype::CShipArchetype* const shipArch = Archetype::GetShip(m_Ship.ShipArchID);
+        Archetype::CShipArchetype const* const shipArch = Archetype::GetShip(m_Ship.ShipArchID);
         if (shipArch != nullptr && m_Ship.ShipView != nullptr)
         {
             m_Ship.ShipView->LoadEquipment(nullptr);
@@ -3069,7 +3069,7 @@ int CNNInventory::ItemSalePrice(ItemListState const& rows, EquipDesc const& item
         return UsedItemPrice(price, item.Health, rows.ShipTrade);
     if (IsShipDealer())
     {
-        CNNInventory* const partner = static_cast<CNNDealer*>(this)->Inventory;
+        CNNInventory const* const partner = static_cast<CNNDealer*>(this)->Inventory;
         if (partner != nullptr && partner->m_SavedLoadout.FindEquipmentItem(item.ID) != nullptr)
             return UsedItemPrice(price, item.Health, rows.ShipTrade);
     }
@@ -3243,7 +3243,7 @@ void CNNInventory::UpdateSelectionControls(ItemListState const& rows)
         {
             mission = rows.Selected->Mission;
             equipped = rows.Selected->Equipped;
-            Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(rows.Selected->ArchID);
+            Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(rows.Selected->ArchID);
             if (arch != nullptr)
                 lootable = arch->Lootable;
         }
@@ -3370,13 +3370,13 @@ void CNNInventory::RefreshItemList(bool resync)
 // Retail: 0x0047fb40
 bool CNNInventory::HasEquippedOfClass(unsigned archID) const
 {
-    Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(archID);
+    Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(archID);
     if (arch == nullptr)
         return false;
     Archetype::AClassType const aClassType = arch->GetClassType();
     for (EquipDesc const& item : m_Ship.Loadout)
     {
-        Archetype::CEquipmentArchetype* const itemArch = Archetype::GetEquipment(item.ArchID);
+        Archetype::CEquipmentArchetype const* const itemArch = Archetype::GetEquipment(item.ArchID);
         if (itemArch == nullptr)
             continue;
         if (itemArch->GetClassType() == aClassType && item.Equipped)
@@ -3449,7 +3449,7 @@ EquipDesc* CNNInventory::GetSelectedItem()
 
 // The dealer is bound first, because the inventory uses its transfer panel.
 // Retail: 0x00477ab0
-void NNInventoryOpenDealer(NNTradeMode tradeMode, NNInventoryResultFn resultFn, void* resultArg,
+void NNInventoryOpenDealer(NNTradeMode tradeMode, NNInventoryResultFn resultFn, void const* resultArg,
                            unsigned shipPackage)
 {
     if (Win3DFindByName("NN_Dealer") != nullptr)
@@ -3496,10 +3496,10 @@ void NNInventoryOpenDealer(NNTradeMode tradeMode, NNInventoryResultFn resultFn, 
 }
 
 // Retail: 0x00477bf0
-void NNInventoryOpenShipDealer(int index, NNInventoryResultFn resultFn, void* resultArg)
+void NNInventoryOpenShipDealer(int index, NNInventoryResultFn resultFn, void const* resultArg)
 {
     // index counts the ships that the base sells; an invalid one opens the first ship.
-    ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
+    ClientMarket const* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
     std::list<ClientMarketGood const*> goods;
     ClientMarketCollectCategory(market, &goods, GOOD_CATEGORY_SHIP);
 

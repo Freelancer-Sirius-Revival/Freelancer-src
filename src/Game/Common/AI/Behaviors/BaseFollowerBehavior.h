@@ -36,21 +36,21 @@ public:
     void OnObjectLeftSystem(unsigned int leftID) override;
     void OnEvent(BehaviorManagerEvent const* event) override;
     virtual void UpdateFollowerSteering() = 0;
-    virtual Vector GetRotatedOffset() = 0;
+    virtual Vector GetRotatedOffset() const = 0;
 
     void KeepThrottleAndFlyThrough();
 
 protected:
     // Whether candidate can be the leader of follower: a ship below capital size that does not
     // itself follow this ship, for two players in the same group.
-    static bool MayLead(IObjInspect const* follower, IObjRW* candidate);
+    static bool MayLead(IObjInspect const* follower, IObjRW const* candidate);
 
     // delta is in seconds.
     void UpdateFormationExit(float delta);
 
 private:
     // True if the update ends with outResult.
-    bool UpdatePlayerCatchUp(IObjRW* watched, int& outResult);
+    bool UpdatePlayerCatchUp(IObjRW const* watched, int& outResult);
     bool UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiveOrder const& order, int& outResult);
 
 protected:

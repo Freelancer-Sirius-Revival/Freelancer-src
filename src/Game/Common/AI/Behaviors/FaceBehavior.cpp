@@ -109,14 +109,14 @@ BehaviorReadiness CFaceBehavior::EvaluateAutonomousReadiness()
     if (sys->FormationLeaders.MustHoldFormation())
         return BEHAVIOR_READINESS_NOT_READY;
 
-    PathfindManager* const pathfind = m_BehaviorMgr->GetPathfind();
+    PathfindManager const* const pathfind = m_BehaviorMgr->GetPathfind();
     if (pathfind->GetCachedObstacleID() != 0 && pathfind->HasCachedObstacle())
         return BEHAVIOR_READINESS_NOT_READY;
 
     IObjInspect* const closest = sys->TargetList.FindClosestHostileTarget(sys->PersonalityData.EngineKillParams.EngineKillMaxTargetDistance);
     m_TargetWatcher.Set(static_cast<IObjRW*>(closest));
 
-    IObjRW* const watched = GetWatchedTarget();
+    IObjRW const* const watched = GetWatchedTarget();
     if (watched == nullptr)
         return BEHAVIOR_READINESS_NOT_READY;
 
@@ -171,7 +171,7 @@ bool CFaceBehavior::UpdateNpcEngineKillState(int& outResult)
     double const WIDE_BEARING_GATE = HALF_PI_FLOAT;
     double const FACE_LOCK_GATE    = PI_FLOAT / 16.0f;
 
-    IObjRW* const watchedTarget = GetWatchedTarget();
+    IObjRW const* const watchedTarget = GetWatchedTarget();
 
     bool stillTurning = false;
     if (m_TargetWatcher.Target() != nullptr && watchedTarget != nullptr)
@@ -224,7 +224,7 @@ bool CFaceBehavior::UpdateNpcEngineKillState(int& outResult)
     if (m_TargetWatcher.Target() == nullptr || GetWatchedTarget() == nullptr)
         return false;
 
-    IObjRW* const currentTarget = GetWatchedTarget();
+    IObjRW const* const currentTarget = GetWatchedTarget();
     m_TargetKind = FACE_KIND_OBJECT;
 
     double const angle = BearingAngleToIface(currentTarget, m_OwnerContext);
@@ -399,7 +399,7 @@ bool CFaceBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     {
     case FACE_KIND_OBJECT:
     {
-        IObjRW* const target = m_SysMgr->TargetList.FindVerifiedObject(op->TargetID);
+        IObjRW const* const target = m_SysMgr->TargetList.FindVerifiedObject(op->TargetID);
         m_TargetWatcher.Set(target);
         if (GetWatchedTarget() == nullptr)
         {
@@ -480,7 +480,7 @@ void CFaceBehavior::SetThrottle(float throttle)
 // Retail: 0x062c89c0
 void CFaceBehavior::OnObjectLeftSystem(unsigned int leftID)
 {
-    IObjRW* const watched = GetWatchedTarget();
+    IObjRW const* const watched = GetWatchedTarget();
     if (watched == nullptr)
         return;
     if (watched->GetID() != leftID)
@@ -489,7 +489,7 @@ void CFaceBehavior::OnObjectLeftSystem(unsigned int leftID)
 }
 
 // Retail: 0x062c8a00
-IObjRW const* CFaceBehavior::GetTarget()
+IObjRW const* CFaceBehavior::GetTarget() const
 {
     return GetWatchedTarget();
 }

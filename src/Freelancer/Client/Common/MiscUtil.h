@@ -21,7 +21,7 @@ void MiscUtilAppendRepInstanceName(int repID, wchar_t** cursor, wchar_t* end);
 
 // Moves cursor behind the text. A text that fills the space exactly loses its last character to the
 // terminator.
-void MiscUtilAppendIDs(wchar_t** cursor, wchar_t* end, unsigned ids);
+void MiscUtilAppendIDs(wchar_t** cursor, wchar_t const* end, unsigned ids);
 
 // The size of a buffer for FormatGroupedNumber, with the terminator.
 constexpr int GROUPED_NUMBER_SIZE = 0xff;

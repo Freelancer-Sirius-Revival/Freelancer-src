@@ -167,7 +167,7 @@ namespace
 
 // Draws the arrow, and stores the object when the mouse is over it.
 // Retail: 0x004f0900
-void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecord const* record,
+void CHUDTargetableObjects::DrawOffScreenContact(IObjRW const* object, HUDContactRecord const* record,
                                                 bool isTarget)
 {
     if ((record->TypeFlags & OBJ_SHIP_MASK) != 0 && !IsShipWithAffiliation(object))
@@ -227,7 +227,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
         color = g_NNPaletteAmber;
     color.a = alpha;
 
-    ICamera* const listener = GetClientSoundListenerObject();
+    ICamera const* const listener = GetClientSoundListenerObject();
     Vector const center = object->GetCenterOfMass();
     const Transform frame = listener->GetTransform();
     Vector const local = InverseTransformPoint(frame, center);
@@ -348,7 +348,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
     }
 }
 
-void CHUDTargetableObjects::DrawOffScreenTargetBars(IObjRW* object, Transform const& arrowXform)
+void CHUDTargetableObjects::DrawOffScreenTargetBars(IObjRW const* object, Transform const& arrowXform)
 {
     CObject const* const barObject = object->Cobject();
     bool healthBar = false;

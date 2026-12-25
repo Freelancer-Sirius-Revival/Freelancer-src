@@ -157,7 +157,7 @@ CClientShipGameobj::~CClientShipGameobj()
         bool disconnectDB = true;
         if (SinglePlayer())
         {
-            CObject* const owned = ObjectCast<CObject>(m_Object, CObject::CLASS_SIMPLE);
+            CObject const* const owned = ObjectCast<CObject>(m_Object, CObject::CLASS_SIMPLE);
             unsigned const owner = (owned != nullptr)
                                        ? static_cast<CSimple const*>(owned)->GetOwnerPlayer()
                                        : GetPlayerConnectionID();
@@ -175,7 +175,7 @@ namespace
     // Starts the parts of the companion and removes those that do not start. False when none is
     // left.
     // Retail: 0x00544230
-    bool CreateEffectStart(EffectCompanion* companion, EffectArch* arch)
+    bool CreateEffectStart(EffectCompanion* companion, EffectArch const* arch)
     {
         CParticleEffect* const particle = static_cast<CParticleEffect*>(companion->Effect);
         if (particle != nullptr && particle->Start(arch) == 0)
@@ -225,7 +225,7 @@ namespace
     // ship.
     void PlayBaySurfaceSound(CClientShipGameobj* go, IDString const* soundID)
     {
-        CShip* const ship = ObjectCast<CShip>(go->GetObject(), CObject::CLASS_SHIP);
+        CShip const* const ship = ObjectCast<CShip>(go->GetObject(), CObject::CLASS_SHIP);
         Archetype::CShipArchetype const* const shipArch =
             static_cast<Archetype::CShipArchetype const*>(ship->GetArchetype());
 
@@ -247,7 +247,7 @@ namespace
 
     void PlayBayDoorSound(CClientShipGameobj* go, bool open)
     {
-        CShip* const ship = ObjectCast<CShip>(go->GetObject(), CObject::CLASS_SHIP);
+        CShip const* const ship = ObjectCast<CShip>(go->GetObject(), CObject::CLASS_SHIP);
         PlayBaySurfaceSound(go, Archetype::CliShipBayDoorSound(ship->GetArchetype()->Companion, open));
     }
 } // namespace
@@ -331,7 +331,7 @@ void CClientShipGameobj::Notify(Event code, void* param)
     {
         if (static_cast<IObjRW*>(this) != GetPlayerObjRW())
             break;
-        ArchGroup* const group = static_cast<ArchGroup*>(param);
+        ArchGroup const* const group = static_cast<ArchGroup*>(param);
         if (group == nullptr)
             break;
         if ((group->GetCollisionGroupType() & ENGINE_GROUP_TYPE_MASK) == 0)
@@ -423,7 +423,7 @@ IObjRW* CClientShipGameobj::PickNextTarget(int)
         obj = nullptr;
     CShip* const ship = static_cast<CShip*>(obj);
 
-    CEScanner* const scanner = static_cast<CEScanner*>(ship->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
+    CEScanner const* const scanner = static_cast<CEScanner*>(ship->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
     if (scanner == nullptr)
         return nearest;
 
@@ -444,7 +444,7 @@ IObjRW* CClientShipGameobj::PickNextTarget(int)
         CObject const* const otherObj = other->Cobject();
         if (otherObj != nullptr && IsObjectClass(otherObj, CObject::CLASS_SIMPLE))
         {
-            CClientGameobj* const otherGo = ClientObjDB_FindObject(other->GetID(), ANY_GAMEOBJ_KIND);
+            CClientGameobj const* const otherGo = ClientObjDB_FindObject(other->GetID(), ANY_GAMEOBJ_KIND);
             if (otherGo != nullptr)
                 listed = otherGo->GetWatchListed();
             if ((static_cast<CSimple const*>(otherObj)->GetType() & OBJ_SHIP_MASK) == 0 && !listed)
@@ -482,8 +482,8 @@ void CClientShipGameobj::SetTargetWithGuns(IObjRW* target, unsigned short subTar
     EquipTraverser walk(EQUIP_TYPE_GUN);
     for (;;)
     {
-        CShip* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
-        CEquip* const gun = ship->GetEquipManager().Traverse(walk);
+        CShip const* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
+        CEquip const* const gun = ship->GetEquipManager().Traverse(walk);
         if (gun == nullptr)
             break;
         unsigned short const gunID = gun->GetID();
@@ -495,10 +495,10 @@ void CClientShipGameobj::SetTargetWithGuns(IObjRW* target, unsigned short subTar
 // False without a tractor. Only loot can be a target; without a target the tractor is switched
 // off.
 // Retail: 0x00544c30
-bool CClientShipGameobj::RequestTractor(IObjRW* target)
+bool CClientShipGameobj::RequestTractor(IObjRW const* target)
 {
-    CShip* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
-    CEquip* const tractor = ship->GetEquipManager().FindFirst(EQUIP_TYPE_TRACTOR);
+    CShip const* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
+    CEquip const* const tractor = ship->GetEquipManager().FindFirst(EQUIP_TYPE_TRACTOR);
     if (tractor == nullptr)
         return false;
 
@@ -540,7 +540,7 @@ void CClientShipGameobj::Update(float dt)
         ApplyCollisionOption(ship);
 
     // In single player the server updates the other ships.
-    CObject* const ownerObject = ObjectCast<CObject>(m_Object, CObject::CLASS_SIMPLE);
+    CObject const* const ownerObject = ObjectCast<CObject>(m_Object, CObject::CLASS_SIMPLE);
     unsigned const owner = (ownerObject != nullptr)
                                ? static_cast<CSimple const*>(ownerObject)->GetOwnerPlayer()
                                : GetPlayerConnectionID();
@@ -664,10 +664,10 @@ void CClientShipGameobj::UpdateJump(float dt)
 }
 
 // While the ship is in an atmosphere. For the player's ship the voice warns, too.
-void CClientShipGameobj::UpdateAtmosphereBurn(CShip* ship)
+void CClientShipGameobj::UpdateAtmosphereBurn(CShip const* ship)
 {
     bool const collides = PhySys::GetCollisionState(m_Object);
-    CSolar* const atmosphere = ship->GetAtmosphereSolar();
+    CSolar const* const atmosphere = ship->GetAtmosphereSolar();
 
     if (m_AtmosphereBurnCompanion.IsAlive())
     {
@@ -714,7 +714,7 @@ void CClientShipGameobj::UpdateDrawLighting(CSpaceCamera* camera)
         this == GetPlayerObjRW())
     {
         CEngineLight::ClearRegisteredList();
-        JumpShipEffect* const effect = m_JumpEffect.get();
+        JumpShipEffect const* const effect = m_JumpEffect.get();
         if (effect == nullptr)
             return;
         if (effect->Ambient != nullptr)
@@ -787,7 +787,7 @@ LodResult CClientShipGameobj::SubmitDraw(CSpaceCamera* camera, LodResult cached,
         m_PilotMeshHolder.HasInstance())
     {
         // A cloaked ship also cloaks its pilot.
-        CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
+        CEqObj const* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
         if (eqObj->GetCloakPercentage() > 0.0f)
         {
             GetAppearanceOverrideMaterial(3, &extra);
@@ -837,7 +837,7 @@ void CClientShipGameobj::ApplyDamageList(DamageList const& damage)
     // Once, until the hull is healthy again.
     if (this == GetPlayerObjRW())
     {
-        CSimple* const simple = ObjectCast<CSimple>(m_Object, CObject::CLASS_SHIP);
+        CSimple const* const simple = ObjectCast<CSimple>(m_Object, CObject::CLASS_SHIP);
         if (simple->GetRelativeHealth() >= HULL_BREACH_HEALTH)
         {
             m_HullBreachWarned = false;
@@ -856,7 +856,7 @@ void CClientShipGameobj::ApplyDamageList(DamageList const& damage)
 
 // Retail: 0x00545e90
 void CClientShipGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
-                                               void const* subObjID, CClientGameobj* other,
+                                               void const* subObjID, CClientGameobj const* other,
                                                void const* otherSubObjID)
 {
     CClientEquippedObj::OnSurfaceCollisionHit(contact, subObjID, other, otherSubObjID);
@@ -871,7 +871,7 @@ void CClientShipGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* cont
 // Marks the hit for the shake of the camera and shows the player where it came from.
 // Retail: 0x00545ed0
 void CClientShipGameobj::OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                                       CClientGameobj* munition)
+                                       CClientGameobj const* munition)
 {
     CClientEquippedObj::OnMunitionHit(contact, subObjID, munition);
 
@@ -945,10 +945,10 @@ namespace
     {
         for (ObjRWWatcher const& slot : followers)
         {
-            IObjRW* const follower = slot.Get();
+            IObjRW const* const follower = slot.Get();
             if (follower == nullptr || !IsPlayerShipID(follower->GetID()))
                 continue;
-            CEqObj* const followerShip =
+            CEqObj const* const followerShip =
                 ObjectCast<CEqObj>(const_cast<CObject*>(follower->Cobject()), CObject::CLASS_SHIP);
             IBehaviorManager* const behavior = followerShip->GetBehaviorInterface();
             if (behavior == nullptr)
@@ -974,7 +974,7 @@ bool CClientShipGameobj::LightFuse(unsigned sourceID, IDString const* fuseID,
     if (fuseID->ID != g_DeathCommFuse.ID)
         return lit;
 
-    CShip* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
+    CShip const* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
 
     SendDyingEventToPlayer(ship->GetFormationFollowerSlots(), GetID());
     SendDyingEventToPlayer(ship->GetFollowFollowerSlots(), GetID());
@@ -986,7 +986,7 @@ bool CClientShipGameobj::LightFuse(unsigned sourceID, IDString const* fuseID,
     if (playerObj == nullptr ||
         !IsObjectClass(playerObj, CObject::CLASS_SHIP))
         return lit;
-    IObjRW* const target = static_cast<CShip*>(playerObj)->GetTarget();
+    IObjRW const* const target = static_cast<CShip*>(playerObj)->GetTarget();
     if (target == nullptr)
         return lit;
     if (target->GetID() != GetID())
@@ -1007,7 +1007,7 @@ namespace
     // The equipment after the first active launcher, or before it when backwards. After the last
     // item comes the first, also when no launcher is active. SUBOBJ_ID_NONE when there is no
     // other.
-    unsigned short NeighbourOfActiveLauncher(EquipManager& manager, bool backwards)
+    unsigned short NeighbourOfActiveLauncher(EquipManager const& manager, bool backwards)
     {
         EquipTraverser walk(EQUIP_TYPE_MINE_DROPPER | EQUIP_TYPE_CM_DROPPER | EQUIP_TYPE_GUN |
                             EQUIP_TYPE_SHIELD | EQUIP_TYPE_SHIELD_GEN | EQUIP_TYPE_THRUSTER |
@@ -1017,12 +1017,12 @@ namespace
             return backwards ? manager.ReverseTraverse(walk) : manager.Traverse(walk);
         };
 
-        CEquip* active = step();
+        CEquip const* active = step();
         while (active != nullptr && !(CELauncher::Cast(active) != nullptr && active->IsActive()))
             active = step();
 
         // A walk that has ended starts again.
-        CEquip* neighbour = step();
+        CEquip const* neighbour = step();
         if (neighbour == nullptr)
             neighbour = step();
         if (neighbour == nullptr || neighbour == active)
@@ -1035,7 +1035,7 @@ namespace
 // Retail: 0x00544e70
 void CClientEquippedObj::ShipPreprocessEquipUpdate(SpaceCommand* command)
 {
-    CEqObj* const ship = ObjectCast<CEqObj>(m_Object, CObject::CLASS_SHIP);
+    CEqObj const* const ship = ObjectCast<CEqObj>(m_Object, CObject::CLASS_SHIP);
     if (ship == nullptr)
         return;
     if (command->ID != USER_NEXT_ITEM && command->ID != USER_PREV_ITEM)
@@ -1065,8 +1065,8 @@ void CClientEquippedObj::ShipLeadAimFire()
     dirY = static_cast<float>(dirY * invLen);
     dirZ = static_cast<float>(dirZ * invLen);
 
-    CObject* const obj = m_Object;
-    CShip* const ship = ObjectCast<CShip>(obj, CObject::CLASS_SHIP);
+    CObject const* const obj = m_Object;
+    CShip const* const ship = ObjectCast<CShip>(obj, CObject::CLASS_SHIP);
     Vector lead;
     if (ship->GetTgtLeadFirePos(lead))
     {
@@ -1119,9 +1119,9 @@ bool CClientEquippedObj::ShipHandleEquipUpdate(SpaceCommand const* command)
             EquipTraverser trav(EQUIP_TYPE_GUN);
             while (true)
             {
-                CObject* const obj = m_Object;
-                CEqObj* const ship = ObjectCast<CEqObj>(obj, CObject::CLASS_SHIP);
-                CEquip* const equip = ship->GetEquipManager().Traverse(trav);
+                CObject const* const obj = m_Object;
+                CEqObj const* const ship = ObjectCast<CEqObj>(obj, CObject::CLASS_SHIP);
+                CEquip const* const equip = ship->GetEquipManager().Traverse(trav);
                 if (equip == nullptr)
                     break;
                 unsigned short hpID = equip->GetID();
@@ -1198,7 +1198,7 @@ int CClientShipGameobj::SetStrafeDir(StrafeDir dir)
     if (ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->GetStrafeDir() == dir)
         return 0;
 
-    CEquip* const engine =
+    CEquip const* const engine =
         ObjectCast<CEqObj>(m_Object, CObject::CLASS_SHIP)->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE);
     if (engine != nullptr && !engine->IsActive())
     {
@@ -1212,7 +1212,7 @@ int CClientShipGameobj::SetStrafeDir(StrafeDir dir)
 }
 
 // Retail: 0x00547140
-FormationRtype CClientShipGameobj::SetFormationLeader(IObjRW* leader)
+FormationRtype CClientShipGameobj::SetFormationLeader(IObjRW const* leader)
 {
     CShip* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
     ship->SetFormationLeader(leader);
@@ -1233,7 +1233,7 @@ FormationRtype CClientShipGameobj::AddFormationFollower(IObjRW* follower)
 }
 
 // Retail: 0x005471c0
-FormationRtype CClientShipGameobj::RemoveFormationFollower(IObjRW* follower)
+FormationRtype CClientShipGameobj::RemoveFormationFollower(IObjRW const* follower)
 {
     return ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->RemoveFormationFollower(follower);
 }
@@ -1281,7 +1281,7 @@ int CClientShipGameobj::SetTarget(IObjRW* target, unsigned short subTarget, int 
     {
         if (target != nullptr)
             HUDPostCommand(USER_TARGET_CHANGED, false);
-        IObjRW* current = ship->GetTarget();
+        IObjRW const* current = ship->GetTarget();
         if (current != target)
             effectiveSub = SUBOBJ_ID_NONE;
     }
@@ -1424,7 +1424,7 @@ int CClientShipGameobj::GoTradelane(IObjInspect const* entranceRing, IObjInspect
     if (secondRing == nullptr)
         return -4;
 
-    IObjRW* const self = static_cast<IObjRW*>(this);
+    IObjRW const* const self = static_cast<IObjRW*>(this);
     CShip* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
     if (ship->GoTradelane(entranceRing, secondRing, self, midLane, spawnOffset) != 0)
         return OBJ_RESULT_REFUSED;
@@ -1436,8 +1436,8 @@ int CClientShipGameobj::GoTradelane(IObjInspect const* entranceRing, IObjInspect
     info.MidLane = midLane;
     GetLocalServerInterface()->GoTradelane(GetPlayerConnectionID(), info);
 
-    CClientGameobj* const entranceGo = ClientObjDB_FindObject(entranceRing->GetID(), ClientGameobjKind::SOLAR);
-    CClientGameobj* const secondGo = ClientObjDB_FindObject(secondRing->GetID(), ClientGameobjKind::SOLAR);
+    CClientGameobj const* const entranceGo = ClientObjDB_FindObject(entranceRing->GetID(), ClientGameobjKind::SOLAR);
+    CClientGameobj const* const secondGo = ClientObjDB_FindObject(secondRing->GetID(), ClientGameobjKind::SOLAR);
     TradeLaneShipGoHandler(this, entranceGo, secondGo);
     return 0;
 }
@@ -1581,14 +1581,14 @@ int CClientShipGameobj::JumpInComplete(unsigned systemID)
 
 // Flies the ship into the dock. Without a dock the landing is over at once.
 // Retail: 0x00543b40
-void CClientShipGameobj::RequestLand(CClientGameobj* dockGo, unsigned const* baseID)
+void CClientShipGameobj::RequestLand(CClientGameobj const* dockGo, unsigned const* baseID)
 {
     m_ShipFlags |= SHIP_FLAG_LANDING;
 
     if (dockGo != nullptr)
     {
-        CObject* const dockObject = dockGo->GetObject();
-        CEqObj* const dock = ObjectCast<CEqObj>(dockObject, CObject::CLASS_SOLAR);
+        CObject const* const dockObject = dockGo->GetObject();
+        CEqObj const* const dock = ObjectCast<CEqObj>(dockObject, CObject::CLASS_SOLAR);
         m_Actions.Add(new CAction_Land(this, dock));
 
         Vector zero = {0.0f, 0.0f, 0.0f};
@@ -1706,7 +1706,7 @@ void CClientShipGameobj::SetJumpState(JumpState state)
     case JUMP_STATE_JUMP_IN:
     {
         // Other ships appear at the end of the jump at once.
-        JumpShipEffect* const effect = m_JumpEffect.get();
+        JumpShipEffect const* const effect = m_JumpEffect.get();
         if (effect != nullptr)
         {
             if (GetID() == GetPlayerCharacterID())
@@ -1789,7 +1789,7 @@ void CClientShipGameobj::BeginJumpIn(Vector const* pos, Matrix const* orient)
 }
 
 // Retail: 0x00543750
-void CClientShipGameobj::RequestSystemSwitch(CClientGameobj* gate)
+void CClientShipGameobj::RequestSystemSwitch(CClientGameobj const* gate)
 {
     CSolar const* const solar = ObjectCast<CSolar>(gate->GetObject(), CObject::CLASS_SOLAR);
     unsigned const destSystem = solar->GetDestSystem();
@@ -1805,12 +1805,12 @@ void CClientShipGameobj::AirlockIn(Vector const& pos, Matrix const& orient)
 // Only for the player's ship. For a while it does not collide. The camera looks from the
 // hardpoint HPLaunchCam of the dock, or HPDockCam.
 // Retail: 0x00543d50
-void CClientShipGameobj::LaunchFromDock(CClientGameobj* dockGo, int launchIndex)
+void CClientShipGameobj::LaunchFromDock(CClientGameobj const* dockGo, int launchIndex)
 {
     if (GetID() != GetPlayerCharacterID())
         return;
 
-    CEqObj* const dockEqObj = (dockGo != nullptr)
+    CEqObj const* const dockEqObj = (dockGo != nullptr)
                                   ? ObjectCast<CEqObj>(dockGo->GetObject(), CObject::CLASS_EQ_OBJ)
                                   : nullptr;
 

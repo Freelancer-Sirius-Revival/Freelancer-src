@@ -236,7 +236,7 @@ void CNNNavMap::RequestClickedPath()
 
 void CNNNavMap::ClearClickedWaypoint()
 {
-    NavMapItem* const item = ItemAt(&m_ClickMapPos, false);
+    NavMapItem const* const item = ItemAt(&m_ClickMapPos, false);
     if (item != nullptr && item->Kind == NAV_MAP_ITEM_WAYPOINT)
     {
         int const count = GetPlayerWaypointCount();
@@ -324,7 +324,7 @@ bool CNNNavMap::OpenLinkedSystem()
     // A best-path marker stands for the object under it.
     if (item->Kind != NAV_MAP_ITEM_BEST_PATH)
         return false;
-    NavMapItem* const under = ItemAt(&m_ClickMapPos, true);
+    NavMapItem const* const under = ItemAt(&m_ClickMapPos, true);
     if (under == nullptr || under->Kind != NAV_MAP_ITEM_SOLAR || under->System == nullptr)
         return false;
     m_PendingSystem = under->System;
@@ -757,7 +757,7 @@ void CNNNavMap::ShowObjectTools()
     bool jump = false;
     bool waypointEnd = false;
     bool waypointMarker = false;
-    NavMapItem* const item = ItemAt(&mapPos, false);
+    NavMapItem const* const item = ItemAt(&mapPos, false);
     if (item != nullptr)
     {
         if (item->Kind == NAV_MAP_ITEM_WAYPOINT)
@@ -771,7 +771,7 @@ void CNNNavMap::ShowObjectTools()
         else if (item->Kind == NAV_MAP_ITEM_BEST_PATH)
         {
             // A star has more to offer than the best-path marker over it.
-            NavMapItem* const under = ItemAt(&mapPos, true);
+            NavMapItem const* const under = ItemAt(&mapPos, true);
             if (under != nullptr && m_ViewMode != NAV_MAP_VIEW_UNIVERSE && under->System != nullptr)
             {
                 info = true;
@@ -787,7 +787,7 @@ void CNNNavMap::ShowObjectTools()
 
         if (item->Kind == NAV_MAP_ITEM_WAYPOINT || item->Kind == NAV_MAP_ITEM_BEST_PATH)
         {
-            NavMapItem* const under = ItemAt(&mapPos, true);
+            NavMapItem const* const under = ItemAt(&mapPos, true);
             if (under != nullptr && under->Kind == NAV_MAP_ITEM_SOLAR)
                 info = true;
         }
@@ -1007,7 +1007,7 @@ void CNNNavMap::BuildBaseList()
     m_BaseListBuilt = true;
     m_BaseEntries.clear();
 
-    for (Universe::ISystem* system = Universe::GetFirstSystem(); system != nullptr;
+    for (Universe::ISystem const* system = Universe::GetFirstSystem(); system != nullptr;
          system = Universe::GetNextSystem())
     {
         unsigned char systemVisit = GetPlayerVisitFlags(system->GetID());

@@ -270,7 +270,7 @@ struct AnimPlayback
     // True when none of the sampled channels belongs to a mixer.
     bool FilterTyped(IChannel* filter);
 
-    bool HasTyped(void* object);
+    bool HasTyped(void const* object);
 
     bool TouchMappedTyped(Vector* outPos, Vector* outSampledPos);
 
@@ -366,7 +366,7 @@ public:
     unsigned long DACOM_API StopChannels(unsigned long playbackID, float time) override;
     float DACOM_API GetStoredDuration(unsigned long playbackID) override;
     bool DACOM_API FilterObjects(unsigned long playbackID) override;
-    bool DACOM_API HasObject(unsigned long playbackID, void* object) override;
+    bool DACOM_API HasObject(unsigned long playbackID, void const* object) override;
     bool DACOM_API TouchMapped(unsigned long playbackID, Vector* outPos,
                                Vector* outSampledPos) override;
     bool DACOM_API GetFirstInstanceField(unsigned long playbackID, unsigned long* out) override;

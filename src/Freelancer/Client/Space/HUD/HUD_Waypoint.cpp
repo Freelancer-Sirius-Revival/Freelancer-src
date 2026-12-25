@@ -96,12 +96,12 @@ namespace
 
     // Removes the first waypoint of the player within s_InactiveReachedDistance, with all before
     // it. Only in this system.
-    void RemoveReachedPlayerWaypoints(IObjRW* player)
+    void RemoveReachedPlayerWaypoints(IObjRW const* player)
     {
         int const count = GetPlayerWaypointCount();
         for (int i = 0; i < count; ++i)
         {
-            PlayerWaypointRecord* const record = GetPlayerWaypoint(i);
+            PlayerWaypointRecord const* const record = GetPlayerWaypoint(i);
             if (record == nullptr)
                 continue;
             if (record->SystemID != GetPlayerStarSystemID())
@@ -185,7 +185,7 @@ void CHUD_Waypoint::UpdateInactive()
 // Retail: 0x004f3de0
 void CHUD_Waypoint::Render(CSpaceCamera* /*camera*/, float deltaSeconds)
 {
-    IObjRW* const player = GetPlayerObjRW();
+    IObjRW const* const player = GetPlayerObjRW();
     if (player == nullptr)
         return;
     m_Scale = 1.0f;
@@ -204,7 +204,7 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*camera*/, float deltaSeconds)
 
 // False when the waypoint is no longer in its list. The first point of the route then takes the
 // place of one of the route.
-bool CHUD_Waypoint::UpdateActiveWaypoint(IObjRW* player)
+bool CHUD_Waypoint::UpdateActiveWaypoint(IObjRW const* player)
 {
     IObjRW* target = nullptr;
     player->GetTarget(target);
@@ -238,7 +238,7 @@ bool CHUD_Waypoint::UpdateActiveWaypoint(IObjRW* player)
     return true;
 }
 
-bool CHUD_Waypoint::IsWaypointListed()
+bool CHUD_Waypoint::IsWaypointListed() const
 {
     if (m_User)
     {
@@ -255,7 +255,7 @@ bool CHUD_Waypoint::IsWaypointListed()
     Vector const waypointPos = WatchedObject(m_Waypoint)->GetPosition();
     for (int i = 0; i < count; ++i)
     {
-        BestPathWaypoint* const record = BestPathGetWaypoint(i);
+        BestPathWaypoint const* const record = BestPathGetWaypoint(i);
         Vector recordPos;
         unsigned recordSystem = 0;
         if (!record->ResolvePosition(&recordPos, &recordSystem))
@@ -283,7 +283,7 @@ void CHUD_Waypoint::OnWaypointReached()
             RemovePlayerWaypoint(m_Index);
     }
     ReleaseWaypointObject(m_Waypoint);
-    PlayerWaypointRecord* const next = GetPlayerWaypoint(m_Index);
+    PlayerWaypointRecord const* const next = GetPlayerWaypoint(m_Index);
     if (next != nullptr)
         SetWaypoint(&next->Pos, true, m_Index, next->AutoID);
 }
@@ -310,7 +310,7 @@ void CHUD_Waypoint::SpinWaypoint(float deltaSeconds)
 // Retail: 0x004f42e0
 void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, int newID)
 {
-    IObjRW* const current = WatchedObject(m_Waypoint);
+    IObjRW const* const current = WatchedObject(m_Waypoint);
     if (current != nullptr && newUser == m_User && newIndex == m_Index &&
         newID == m_ID)
     {
@@ -402,7 +402,7 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
     m_Reached = false;
 
     // So close that the voice need not report the arrival.
-    IObjRW* const player = GetPlayerObjRW();
+    IObjRW const* const player = GetPlayerObjRW();
     if (player != nullptr)
     {
         Vector const& waypointPos = WatchedObject(m_Waypoint)->GetPosition();
@@ -423,7 +423,7 @@ bool CHUD_Waypoint::GetWaypointEntry(bool* outUser, int* outIndex)
 
 // Within 2 m on each axis.
 // Retail: 0x004f4b90
-bool CHUD_Waypoint::IsWaypointAt(Vector const* pos)
+bool CHUD_Waypoint::IsWaypointAt(Vector const* pos) const
 {
     if (WatchedObject(m_Waypoint) == nullptr || !m_Active)
         return false;
@@ -489,9 +489,9 @@ void CHUD_Waypoint::SelectBestPath(int pointIndex)
 {
     if (pointIndex >= BestPathGetWaypointCount())
         return;
-    BestPathWaypoint* const record = BestPathGetWaypoint(pointIndex);
+    BestPathWaypoint const* const record = BestPathGetWaypoint(pointIndex);
 
-    IObjRW* const obj = record->ResolveObject();
+    IObjRW const* const obj = record->ResolveObject();
     if (obj != nullptr)
     {
         SpaceSendSetTarget(obj->GetID(), SUBOBJ_ID_NONE);
@@ -510,7 +510,7 @@ void CHUD_Waypoint::SelectPlayerWaypoint(int index)
 {
     if (index >= GetPlayerWaypointCount())
         return;
-    PlayerWaypointRecord* const record = GetPlayerWaypoint(index);
+    PlayerWaypointRecord const* const record = GetPlayerWaypoint(index);
 
     if (record->ObjectID != 0)
     {

@@ -122,8 +122,8 @@ struct IVMeshPart : IDAComponent
                                 const Transform* xform, IMaterial* override) = 0;
     // Selects the buffers and returns the place of the part in them. False when that fails.
     virtual bool DACOM_API Prepare(VBListing* listing, IBScratch* scratch) = 0;
-    virtual VmeshRef* DACOM_API GetRef() = 0;
-    virtual VmeshDataHeader* DACOM_API GetHeader() = 0;     // null without data
+    virtual VmeshRef* DACOM_API GetRef() const = 0;
+    virtual VmeshDataHeader* DACOM_API GetHeader() const = 0;     // null without data
 };
 
 struct ISphereMesh : IDAComponent
@@ -137,7 +137,7 @@ struct ISphereMesh : IDAComponent
     virtual int DACOM_API RequestRebuild(void* unused) = 0;
     virtual int DACOM_API GetMaterialCount(int* outCount) = 0;
     virtual int DACOM_API SetMaterial(int index, IMaterial* material) = 0;
-    virtual int DACOM_API GetMaterial(int index, IMaterial** out) = 0;
+    virtual int DACOM_API GetMaterial(int index, IMaterial** out) const = 0;
 };
 
 struct ITriMeshAnim : IDAComponent

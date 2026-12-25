@@ -14,7 +14,7 @@ struct CCliTractorBeam : CEffectBase
 {
     CCliTractorBeam();
     float GetWorldPos(Vector* out) override;
-    bool IsAlive() override { return true; }
+    bool IsAlive() const override { return true; }
     bool UpdateVisibility(float dt, CSpaceCamera* cam) override;
     bool TickDraw(float dt, CSpaceCamera* cam) override { return true; }
     bool BuildGeometry(CSpaceCamera* cam) override;

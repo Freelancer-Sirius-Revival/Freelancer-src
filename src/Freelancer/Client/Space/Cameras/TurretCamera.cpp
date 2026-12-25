@@ -255,7 +255,7 @@ bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds)
 
 // The view starts straight behind the ship.
 // Retail: 0x0051a6a0
-void CTurretCamera::Attach(IObjRW* object)
+void CTurretCamera::Attach(IObjRW const* object)
 {
     m_Yaw = 0.0f;
     m_Pitch = 0.0f;
@@ -380,7 +380,7 @@ bool CTurretCamera::Load(const char* cockpitINIPath)
     return ok;
 }
 
-char const* CTurretCamera::GetName()
+char const* CTurretCamera::GetName() const
 {
     return TurretCameraGetName();
 }

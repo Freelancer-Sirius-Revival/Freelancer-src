@@ -100,7 +100,7 @@ public:
 
 private:
     // At the barrels after the first (CB-142). Replaces a flash that is still running.
-    void PlayBarrelFlashes(Archetype::CCliLauncherArchetype* companion);
+    void PlayBarrelFlashes(Archetype::CCliLauncherArchetype const* companion);
     // detach: the flashes leave the ship first.
     void ReleaseBarrelFlashes(bool detach);
 };

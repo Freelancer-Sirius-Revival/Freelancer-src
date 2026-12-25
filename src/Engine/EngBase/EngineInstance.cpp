@@ -278,11 +278,11 @@ bool EngineInstance::ComposeWorld()
 }
 
 // Retail: 0x066215d0
-InstanceIndex DACOM_API CEngineObject::CreateInstanceFromName(NameKey* nameKey,
+InstanceIndex DACOM_API CEngineObject::CreateInstanceFromName(NameKey const* nameKey,
                                                               IFileSystem* fileSystem,
                                                       IEngineInstance* transform)
 {
-    NameKey* name = nameKey;
+    NameKey const* name = nameKey;
     ArchetypeIndex handle = CreateArchetypeHandle(name, fileSystem);
     if (handle == INVALID_ARCHETYPE_INDEX)
         return INVALID_INSTANCE_INDEX;
@@ -314,7 +314,7 @@ InstanceIndex DACOM_API CEngineObject::CreateInstance(ArchetypeIndex archetypeIn
     if (handle->Children.empty())
         return ToIndex(CreateLeafInstance(handle, transform));
 
-    EngineInstance* root = CreateInstanceTree(handle, transform);
+    EngineInstance const* root = CreateInstanceTree(handle, transform);
     if (root != INVALID_INSTANCE)
         root->Callbacks->CreateInstance(ToIndex(root));
     return ToIndex(root);
@@ -363,7 +363,7 @@ Genresult DACOM_API CEngineObject::DestroyInstance(InstanceIndex instanceIndex)
     return GR_OK;
 }
 
-void CEngineObject::FanoutUpdateInstance(EngineInstance* instance, float deltaSeconds)
+void CEngineObject::FanoutUpdateInstance(EngineInstance const* instance, float deltaSeconds)
 {
     ForEachEngineComponent([&](IEngineComponent* component)
     { component->UpdateInstance(ToIndex(instance), deltaSeconds); });
@@ -371,7 +371,7 @@ void CEngineObject::FanoutUpdateInstance(EngineInstance* instance, float deltaSe
 
 // Components see the updated parent before its children get their world transforms.
 // Retail: 0x06621ea0
-void CEngineObject::UpdateInstanceTree(EngineInstance* instance, unsigned long flags,
+void CEngineObject::UpdateInstanceTree(EngineInstance const* instance, unsigned long flags,
                                        float deltaSeconds)
 {
     if ((flags & INSTANCE_UPDATE_COMPONENTS) != 0)
@@ -469,7 +469,7 @@ bool DACOM_API CEngineObject::CreateJoint(InstanceIndex parentIndex,
 bool DACOM_API CEngineObject::DestroyJoint(InstanceIndex parentIndex,
                                            InstanceIndex childIndex)
 {
-    EngineInstance* parent = InstanceFromIndex(parentIndex);
+    EngineInstance const* parent = InstanceFromIndex(parentIndex);
     EngineInstance* child = InstanceFromIndex(childIndex);
     if (child == nullptr)
     {
@@ -504,7 +504,7 @@ bool DACOM_API CEngineObject::DestroyJoint(InstanceIndex parentIndex,
 namespace
 {
     // The root map sorts by this signed key.
-    long EngineInstanceKey(EngineInstance* instance)
+    long EngineInstanceKey(EngineInstance const* instance)
     {
         return (long)((intptr_t)instance);
     }
@@ -543,7 +543,7 @@ EngineInstance* EngineInstance::Root()
 bool DACOM_API CEngineObject::GetJointParams(InstanceIndex instanceIndex,
                                              unsigned long index, float* out)
 {
-    EngineInstance* instance = InstanceFromIndex(instanceIndex);
+    EngineInstance const* instance = InstanceFromIndex(instanceIndex);
     if (instance == nullptr || instance->Parent == nullptr || out == nullptr)
         return false;
     if (index != 0)
@@ -599,7 +599,7 @@ bool DACOM_API CEngineObject::SetJointParams(InstanceIndex instanceIndex,
     return true;
 }
 
-void CEngineObject::ReportMissingPart(ArchetypeHandle* handle, const char* role, const char* part, int line)
+void CEngineObject::ReportMissingPart(ArchetypeHandle const* handle, const char* role, const char* part, int line)
 {
     NameKey name;
     const char* archetype = GetArchetypeName(&name, ToIndex(handle))->Name;
@@ -669,7 +669,7 @@ void CEngineObject::InsertRootInstance(EngineInstance* instance)
     m_Instances.insert(EngineInstanceMap::value_type(EngineInstanceKey(instance), instance));
 }
 
-void CEngineObject::EraseRootInstance(EngineInstance* instance)
+void CEngineObject::EraseRootInstance(EngineInstance const* instance)
 {
     m_Instances.erase(EngineInstanceKey(instance));
 }
