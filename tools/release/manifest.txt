@@ -70,14 +70,15 @@ bin/dacomsrv.ini            EXE/dacomsrv.ini
 # Documents of this project.
 tools/release/README.txt    README.txt
 tools/release/RELEASE_NOTES.md RELEASE_NOTES.md
-README.md                   README.md
 LICENSE                     LICENSE
 CREDITS.md                  CREDITS.md
+docs/crash_offsets.md       docs/crash_offsets.md
 docs/deviations.md          docs/deviations.md
 docs/developer_switches.md  docs/developer_switches.md
 docs/retail_bugs_fixed.md   docs/retail_bugs_fixed.md
 docs/retail_bugs_kept.md    docs/retail_bugs_kept.md
 docs/hd_edition.md          docs/hd_edition.md
+docs/listserver.md          docs/listserver.md
 docs/plugins.md             docs/plugins.md
 docs/security.md            docs/security.md
 docs/ini/decomp_extended.md docs/ini/decomp_extended.md
@@ -120,6 +121,7 @@ tools/release/licenses/result-LICENSE.txt             LICENSES/result-LICENSE.tx
 tools/release/licenses/spdlog-LICENSE.txt             LICENSES/spdlog-LICENSE.txt
 tools/release/licenses/SQLiteCpp-LICENSE.txt          LICENSES/SQLiteCpp-LICENSE.txt
 
+# Not shipped: README.md, which is about the repository (README.txt is the readme of the archive).
 # Not shipped (owner's decisions, 2026-12-11): the eight resource DLLs of the original, which the
 # solution does not build, flconfigdatabase.txt, NewPlayer.fl and MPNewCharacter.fl (for all of
 # these the installation's own files are used), EBUEula.dll and

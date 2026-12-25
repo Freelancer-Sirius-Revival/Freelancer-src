@@ -9,6 +9,8 @@ the manifest is never packed; a manifest entry whose source is missing is an err
 Checks before packing:
   - the version in src/include/Decomp/DecompVersion.h equals --version (error);
   - every picture that a packed document shows is packed too (error);
+  - every file that a packed document links to exists (error). In the archive, a link to a file
+    that is not packed opens the file on GitHub;
   - no source is taken from bin_debug\ or binasan\, and no packed program imports a debug C
     runtime (error);
   - every packed program was linked into bin\, the Release output folder, as the symbols path
@@ -41,6 +43,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 HERE = os.path.dirname(os.path.abspath(__file__))
 MANIFEST = os.path.join(HERE, "manifest.txt")
 VERSION_HEADER = os.path.join(ROOT, "src", "include", "Decomp", "DecompVersion.h")
+REPOSITORY_FILES = "https://github.com/chaosgrid/Freelancer-Decomp/blob/master/"
 SOURCE_EXTENSIONS = (".cpp", ".c", ".h", ".inc", ".rc", ".def", ".vcxproj", ".props", ".targets", ".mc")
 DEBUG_RUNTIMES = ("vcruntime140d.dll", "msvcp140d.dll", "ucrtbased.dll", "mfc140d.dll", "mfc140ud.dll",
                   "vcruntime140_1d.dll", "concrt140d.dll")
@@ -116,6 +119,39 @@ def check_pictures(entries, report):
             picture = posixpath.normpath(posixpath.join(posixpath.dirname(target), link))
             if picture.lower() not in targets:
                 report.error("%s shows %s, which is not in the manifest" % (target, picture))
+
+
+# ---------------------------------------------------------------- links
+
+def packed_document(source, target, targets, report):
+    """The bytes of a Markdown page with its links changed for the archive.
+
+    targets: {source path: archive path} of all packed files.
+    """
+    def change(match):
+        link, hash_sign, section = match[2].partition("#")
+        if not link or re.match(r"[a-z][\w+.-]*:", link, re.I):
+            return match[0]
+        path = posixpath.normpath(posixpath.join(posixpath.dirname(source), link))
+        if not os.path.exists(os.path.join(ROOT, path)):
+            report.error("%s links to %s, which does not exist" % (source, path))
+        if path in targets:
+            link = posixpath.relpath(targets[path], posixpath.dirname(target) or ".")
+        else:
+            link = REPOSITORY_FILES + path
+        return match[1] + link + hash_sign + section + ")"
+
+    with open(os.path.join(ROOT, source), "rb") as f:
+        text = f.read().decode("utf-8")
+    return re.sub(r"(\]\()([^)\s]+)\)", change, text).encode("utf-8")
+
+
+def packed_documents(entries, report):
+    """{archive path: bytes} of the Markdown pages."""
+    targets = {source: target for source, target, _ in entries}
+    return {target: packed_document(source, target, targets, report)
+            for source, target, _ in entries
+            if target.lower().endswith(".md") and os.path.isfile(os.path.join(ROOT, source))}
 
 
 # ---------------------------------------------------------------- PE headers
@@ -288,8 +324,8 @@ def commit_info():
     return commit, int(stamp)
 
 
-def build_zip(files, stamp, comment):
-    """files: [(archive path, source path)] -> zip bytes."""
+def build_zip(files, documents, stamp, comment):
+    """files: [(archive path, source path)], documents: {archive path: bytes} -> zip bytes."""
     date_time = time.gmtime(max(stamp, 315532800))[:6]
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
@@ -298,8 +334,11 @@ def build_zip(files, stamp, comment):
             info.compress_type = zipfile.ZIP_DEFLATED
             info.create_system = 0
             info.external_attr = 0x20  # FILE_ATTRIBUTE_ARCHIVE
-            with open(os.path.join(ROOT, source), "rb") as f:
-                z.writestr(info, f.read(), compresslevel=9)
+            data = documents.get(target)
+            if data is None:
+                with open(os.path.join(ROOT, source), "rb") as f:
+                    data = f.read()
+            z.writestr(info, data, compresslevel=9)
         z.comment = comment.encode("ascii")
     return buffer.getvalue()
 
@@ -315,6 +354,7 @@ def main():
     entries = read_manifest(report)
     check_entries(entries, report)
     check_pictures(entries, report)
+    documents = packed_documents(entries, report)
     check_version(args.version, report)
     check_tree(entries, report)
     external = check_binaries(entries, report)
@@ -350,7 +390,7 @@ def main():
 
     os.makedirs(args.out, exist_ok=True)
     comment = "Freelancer Decomp %s, commit %s" % (args.version, commit)
-    data = build_zip(files, stamp, comment)
+    data = build_zip(files, documents, stamp, comment)
     path = os.path.join(args.out, archive)
     with open(path, "wb") as f:
         f.write(data)

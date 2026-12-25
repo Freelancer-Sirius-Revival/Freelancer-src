@@ -23,9 +23,10 @@ You need Windows 11 and an installed copy of Freelancer.
 
 ### For server operators
 
-- FLServer loads FLHook with the settings of HD Edition: a ship takes and causes no damage in the first 4 seconds after a launch,
+- FLServer loads FLHook with the settings of HD Edition: players cannot damage each other in the first 4 seconds after a launch,
   FLHook writes the death messages, and players are kicked after 2 hours in a base or 10 minutes in the character menu. The settings
   are in `FLHook.json`. An empty `server =` under `[Plugins]` in `decomp_extended.ini` turns FLHook off.
+- `help` in FLHook's console window lists the admin commands.
 - `docs/crash_offsets.md` lists the 169 crash addresses known to the community and what the decomp does at each of them.
 - The server rejects damaged packets and packets with impossible values, also from modified clients.
 - The server could hang after a long time because it ran out of reputation IDs. This is fixed.
@@ -86,8 +87,21 @@ The client handled the packets of the server in one `switch` of 1,085 lines. 1.2
 { FLPACKET_SERVER_LAND, HandlePacketAs<HandleServerLand> },
 ```
 
+**How FLHook was ported.** The original FLHook writes the addresses of its functions into the memory of FLServer's DLLs. The
+decomp's server calls its plugins itself, for example when a ship takes damage, and FLHook registers for these calls:
+
+```cpp
+// original FLHook: an address in server.dll and a function in assembler
+{ 0x6D641EC, &Naked__AddDamageEntry, 4, 0, false },
+// 1.2
+Register(DECOMP_SERVER_DAMAGE_ENTRY, DECOMP_HOOK_BEFORE, OnDamageEntryBefore)
+```
+
+The port has no memory patches and no assembler. The server has functions for tasks that FLHook did in many steps, such as renaming
+a character, and about 150 bugs of FLHook and its plugins are fixed. `plugins/flhook/README.md` has more examples,
+`plugins/flhook/NOTICE` lists every change. Plugins compiled for the original FLHook do not load.
+
 There are six new guides: base interiors, launching, NPC population, ship explosions, draw order of a frame, and server connection.
-The lists of deviations and fixed bugs are 30 to 45 percent shorter. The website shows the name and path of each page's file.
 
 ### Compatibility
 
