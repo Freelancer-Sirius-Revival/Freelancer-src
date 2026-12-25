@@ -2,7 +2,7 @@
 
 This page lists the known differences in behaviour between the decomp and Freelancer 1.1, except bug fixes. Bugs are on the pages [fixed bugs](retail_bugs_fixed.md) and [retained bugs](retail_bugs_kept.md).
 
-The economy, AI, save format and multiplayer protocol are the same as in the original. A decomp client can play on an original server, and an original client on a decomp server. Plugins built for the original programs do not work with the decomp.
+The economy, AI, save format and multiplayer protocol are the same as in the original. A decomp client can play on an original server, and an original client on a decomp server. Mods that change only game data work with the decomp. Plugins built for the original programs do not ([reasons](dll_inventory.md#plugins-and-mods-built-for-the-original)).
 
 - [Display modes and gamma correction](#display-modes-and-gamma-correction)
 - [Defaults that differ from the original](#defaults-that-differ-from-the-original)
@@ -35,7 +35,9 @@ The gamma slider works in all three modes, in the original only in exclusive ful
 
 ## Defaults that differ from the original
 
-The default settings are those of [Freelancer: HD Edition](hd_edition.md), except where client and server must have the same value. The last column gives the default of the decomp and the key of [decomp_extended.ini](ini/decomp_extended.md) with the value for the original behaviour. [Display mode](#display-modes-and-gamma-correction), [lights per object](#per-object-light-limit) and two [log settings](#logs-and-testing) also differ.
+The default settings are those of [Freelancer: HD Edition](hd_edition.md), with [a few exceptions](hd_edition.md#defaults-that-differ-from-hd-edition). The last column gives the default of the decomp and the key of [decomp_extended.ini](ini/decomp_extended.md) with the value for the original behaviour. The defaults of the [display mode](#display-modes-and-gamma-correction), the [lights per object](#per-object-light-limit), the [index of character names](#built-in-client-and-server-changes) of FLServer, the [frame limiter](#windows-compatibility) and the [logs](#logs-and-testing) also differ.
+
+In multiplayer, the larger viewing distances, roll in mouse flight, diagonal strafing and the zoom in turret view can be an advantage over players of the original. Check the rules of the server.
 
 **Menus, previews and sound**
 
@@ -144,7 +146,7 @@ Newark Station from 700 m with the settings of the original (left) and of the de
 
 **Gameplay and server**
 
-The server reads these settings, in single player the local server.
+In multiplayer, only the values in the `decomp_extended.ini` of the server count. In single player, the game reads them.
 
 | Feature | Original | Decomp, and key for the original behaviour |
 |---|---|---|
@@ -176,24 +178,20 @@ The four guns are in group 1, the missile launcher and the mine dropper in group
 
 The original offers 4:3 resolutions only. The decomp offers resolutions of any aspect ratio. A wide screen shows the same height as 4:3 and more at both sides. This is always active.
 
-- Options lists the resolutions from 800×600 with the aspect ratio of the desktop, the original's five 4:3 resolutions and the active one, at most 32. For the framed window it leaves out resolutions that do not fit on the desktop.
+- In full screen and in the framed window, Options lists the resolutions from 800×600 with the aspect ratio of the desktop, the original's five 4:3 resolutions and the active one, at most 32. For the framed window it leaves out resolutions that do not fit on the desktop.
 - Each resolution is listed once, with 32-bit colour. The original lists 16-bit colour as well.
 - Without a saved resolution, full screen starts at the desktop resolution.
 - The interface keeps its 4:3 shape and scales with the height. The status panel and the NeuroNet buttons are at the right edge, the target, contact and comm windows at the left edge.
 - The bars of cutscenes disappear on screens wider than 1.85:1.
-- Models change their level of detail at the same distance as on 4:3.
 
 ![Planet Manhattan at 4:3 and 16:9 with the corner HUD windows at the screen edges](media/deviations/widescreen_pair.png)
 
 The same frame at 1200×900 (left) and 1600×900 (right).
 
-Full-screen 2D pictures are stretched, except the loading picture.
-
 ## Built-in client and server changes
 
 These changes are always active. The [HD Edition page](hd_edition.md#features-without-a-key) lists further ones, for example copy and paste in input boxes and custom fonts.
 
-- **First launch.** The original times the CPU and lowers the graphics settings on a slow one. The decomp uses the settings for a fast CPU.
 - **Bases and cutscenes.** The original limits them to 20 or 30 fps. The decomp applies only `[Graphics] max_fps`.
 - **Planets and suns.** The original simplifies them with distance. The decomp always draws the finest mesh, so the outline does not change in steps.
 - **Mouse wheel.** It scrolls the list, infocard or chat history under the cursor. In the original it has no effect there.
@@ -220,7 +218,7 @@ The original lights an object with the four lights of the longest range. In New 
 
 ![The ship and debris look warmer with eight lights. The difference image isolates the extra lighting.](media/deviations/object_lights_pair.png)
 
-Six ships explode 30 m from the player: four lights (left), eight lights (centre) and the difference (right).
+Six ships explode 30 m from the player: at most four lights per object (left), at most eight (centre) and the difference (right).
 
 ## Spotlight falloff in base interiors
 
@@ -234,7 +232,7 @@ Orillion on the Osiris with the inner angles of the original (left) and of the d
 
 ## Background audio
 
-As in the original, the game is silent while another window has focus. `[Sound] inactive_volume` sets the volume for this case: `0` is silent, `0.5` half the signal level, `1` the full volume. `[Sound] mute_when_inactive = false` also keeps the full volume, but only without `inactive_volume`.
+The original is silent while another window has focus. The decomp is too by default, but `[Sound] inactive_volume` can set a volume for this case: `0` is silent, `0.5` half the signal level, `1` the full volume.
 
 ## Optional fixes
 
@@ -242,7 +240,7 @@ These keys in `[Fixes]` correct bugs whose correction changes gameplay or artwor
 
 | Key | Original | With the fix |
 |---|---|---|
-| `nebula_shell_untinted` | The boundary around a clear area of a nebula is invisible if the area has no tint. | The boundary is drawn without a tint. In five stock nebulas in Ku02 and Ku04, whitish clouds cover the whole view. |
+| `nebula_shell_untinted` | The boundary around a clear area of a nebula is invisible if the area has no tint. | The boundary is drawn without a tint. In the stock game this changes the clear areas of five nebulae in Ku02 and Ku04: inside them, whitish wisps cover the view. |
 | `nebula_cloud_dest_blend` | Nebula clouds whose texture has no alpha channel are blended in a way that depends on what was drawn before. | They are always blended the same way. The stock clouds have an alpha channel, so only mods change. |
 | `npc_loot_scan_skips_unwanted` | An NPC that collects loot stops at the first crate that it does not want or cannot take. | It checks the other crates in range too, so the player loses more loot to NPCs. |
 | `follow_engage_range` | Value 5 of a mission's `Follow` directive has no effect. A ship more than 400 m from its leader does not fight or evade. | The value replaces the 400 m. In mission 2 the escorts fight up to 50 km away from the player. |
@@ -264,12 +262,11 @@ These changes are always active.
 
 ## Logs and testing
 
-- **Names and places.** The log gives known nicknames beside IDs, for example `3197728322 (Li01_08)` for Newark Station, and the source file and line in the decomp.
-- **Repeated messages.** `FLSpew.txt` gives equal messages in a row once, with their number. Errors are always written in full. `[Log] spew_collapse_repeats = false` writes every message.
-- **Warnings that are off.** `[Log] warn_missing_start_location` reports a base that uses its default room, `[Log] warn_internal_on_hardpoint` a loadout with a hardpoint for internal equipment. The original writes both warnings.
-- **Engines of stations.** The original logs that a battleship with a dock cannot equip the engine of its loadout. The decomp leaves out engines of stations and such battleships without a message.
+- **Names and places.** The log gives known nicknames beside IDs, for example `3197728322 (Li01_08)` for Newark Station. The source file and line in a message are those of the decomp.
+- **Repeated messages.** `FLSpew.txt` gives equal messages in a row once, with the number of repetitions. Errors are always written in full. `[Log] spew_collapse_repeats = false` writes every message.
+- **Warnings that are off.** The original warns when a base uses its default room and when a loadout names a hardpoint for internal equipment. Both are harmless, so the decomp writes these warnings only with `[Log] warn_missing_start_location = true` and `[Log] warn_internal_on_hardpoint = true`.
 - **String pool.** The game keeps nicknames in a pool of 1,536 KB. When it is full, the original logs `StringCache overflow! (1536 KB)` for each further name. The decomp also logs once how much of the pool the game data and the clients use, with the three clients that use most (`StringCache full: ...`).
-- **Several clients on one computer.** `allow_multiple_instances` is one of the [developer switches](developer_switches.md) in `freelancer.ini`.
+- **Several clients on one computer.** The original allows one. The decomp allows more with `allow_multiple_instances = true`, one of the [developer switches](developer_switches.md) in `freelancer.ini`.
 
 ## Checks on game data
 
@@ -334,15 +331,12 @@ The [crash offsets](crash_offsets.md) list crashes of the original by address.
 
 ## Components not built
 
-- `DebugLib.dll`: nothing in the game uses it. `dacomsrv.ini` of the decomp does not name it.
-- The parts of the list server library `gundll.dll` that the game does not use. The original's programs therefore cannot use the decomp's `gundll.dll`.
-- The encoding of local packets: in single player, client and server pass their packets by pointer.
+The game works without these parts of the original:
+
+- `DebugLib.dll`, which the original FLServer loads but does not use.
+- The functions of the list server library `gundll.dll` that the game does not call. The original's programs therefore cannot use the decomp's `gundll.dll`.
+- The encoding of packets in single player, where client and server pass them by pointer.
 
 ## Numerical differences
 
-Gameplay, physics and network code calculates in the same order as the original, but does not keep every intermediate value with the precision of an 80-bit register. In drawing and sound, the last digits can differ. No difference in play is known.
-
-- Physics: the argument of a sine, cosine or tangent is rounded to 53 bits, in the original to 64 bits.
-- Spheres of planets and suns: a vertex can differ by one rounding step.
-- Property animations of scripts: equal at the precision that the game uses.
-- Values that are not a number, other rounding modes and the switch `+X`, which makes floating-point errors end the program: results and the place where the program ends can differ.
+Results can differ from the original in the last digits, because the decomp does not keep every intermediate value with the precision of an 80-bit register. No difference in play is known.

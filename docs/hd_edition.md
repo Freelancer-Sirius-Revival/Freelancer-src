@@ -25,11 +25,11 @@ The default of each key is the value of the mod's express installation, except f
 | Remove level requirements | `[Dealer] rank_requirement = false` |
 | Keep running in the background | `[Display] draw_when_inactive = true` |
 | Advanced audio options: own sliders for interface and ambience | `[Sound] interface_volume_follows_sfx = false`, `ambience_volume_follows_music = false` |
-| Sound in the background | `[Sound] mute_when_inactive` |
+| Sound in the background | `[Sound] inactive_volume = 1` |
 | Number of sound elements | `[Sound] sound_elements_min`, `sound_elements_max` |
 | Textures and gamma | `[Graphics] low_detail_texture_size`, `texture_mip_filter`, `gamma_min` |
-| Sleep of the frame limiter | `[Graphics] frame_cap_sleep` |
-| Intro movies, online-play notice | `[Startup] play_movies`, `[MainMenu] show_online_notice` |
+| Sleep of the frame limiter | `[Graphics] frame_cap_sleep = true` |
+| No intro movies, no online-play notice | `[Startup] play_movies`, `[MainMenu] show_online_notice` |
 | Escape skips every cutscene | `[Cinematics] escape_skips_all` |
 | Chat length and history | `[Chat] input_max_chars`, `history_lines` |
 | Pulsing text | `[Interface] smooth_text_blink` |
@@ -37,9 +37,9 @@ The default of each key is the value of the mod's express installation, except f
 | Contact list | `[ContactList] range_far_limit`, `rebuild_interval` |
 | Weapon list and speed display | `[StatusPanel] refresh_interval`, `[Gauges] speed_text_max`, `cruise_speed_text_cap` |
 | Target name at once | `[TargetPanel] name_typewriter` |
-| Countermeasures with the fire weapons command | `[Countermeasure] fire_with_weapons` |
-| Explosion damage (server) | `[Damage] explosion_hull_falloff` |
-| Encrypted saves (server) | `[Saves] encrypt_saves` |
+| No countermeasures with the fire weapons command | `[Countermeasure] fire_with_weapons` |
+| Full explosion damage to the hull at every distance (server) | `[Damage] explosion_hull_falloff` |
+| Saves without encryption (server) | `[Saves] encrypt_saves` |
 
 **`jflp.dll`**
 
@@ -58,14 +58,14 @@ The default of each key is the value of the mod's express installation, except f
 | Frame rate | `[Graphics] max_fps`, `vsync` |
 | Dock distance | `[Docking] max_request_distance` |
 | [Lights per object](deviations.md#per-object-light-limit) | `[Lighting] object_light_count` |
-| Folders of saves and settings | `[Paths] user_folder`, `documents_folder`, `folders_beside_game` |
-| Screenshots | `[Paths] screenshot_folder`, `screenshot_root`, `[Screenshots] format`, `name_with_place` |
-| `Restart.fl` (server) | `[Saves] reuse_restart_file` |
-| Logs | `[Log] spew_to_console`, `spew_timestamps`, `warn_missing_start_location`, `[FLServer] log_timestamps` |
+| Folders of saves and settings | `[Paths] user_folder`, `documents_folder`, `folders_beside_game = true` |
+| Screenshots | `[Paths] screenshot_folder`, `screenshot_root`, `[Screenshots] format`, `name_with_place = true` |
+| `Restart.fl` written anew at every login (server) | `[Saves] reuse_restart_file` |
+| Logs | `[Log] spew_to_console = true`, `spew_timestamps`, `warn_missing_start_location`, `[FLServer] log_timestamps` |
 | Zoom in ship previews | `[ShipPreview] zoom_speed`, `zoom_inverse`, `zoom_min_distance`, `zoom_max_distance` |
-| Touchpad, cursor in the window | `[Mouse] touchpad_scrolling`, `confine_cursor` |
+| Touchpad, cursor in the window | `[Mouse] touchpad_scrolling = true`, `confine_cursor = true` |
 | Servers that are asked directly | `[ServerList] direct_servers` |
-| No warning about a missing MP3 codec | None. The decomp uses [any installed MP3 driver](deviations.md#windows-compatibility). |
+| No warning about a missing MP3 codec | No key. The decomp uses [any installed MP3 driver](deviations.md#windows-compatibility). |
 
 flplusplus has one multiplier for model detail, draw range and search range, the decomp a key for each. With the mod's multiplier of 15, both give a draw range of 40 km, the upper limit of flplusplus, and a search range of 150 km.
 
@@ -92,7 +92,7 @@ Planet Manhattan and Newark Station from 13 km, with the distances of Freelancer
 | Console | Console commands in single player | `[Plugins] game`, by default `console` |
 | FLHook crash_catcher | View distance and lifetime of NPCs in multiplayer (server) | `[Visibility] npc_view_distance`, `[NpcLife] persist_distance_mp` |
 
-The server reads the keys marked "(server)", in single player the local server.
+In multiplayer, only the values in the `decomp_extended.ini` of the server count for the keys marked "(server)". In single player, the game reads them.
 
 The third value of crash_catcher, `npcSpawnDistance`, has no effect in the mod: the plugin changes it after `content.dll` has read it. In the decomp it is `[SpacePop] density_radius_sp`, with the value of the original.
 
@@ -114,12 +114,12 @@ In multiplayer, the draw distances, roll in mouse flight, diagonal strafing and 
 These features are always active. [Built-in changes](deviations.md#built-in-client-and-server-changes) describes the byte patches and the display of group members, [Windows compatibility](deviations.md#windows-compatibility) the use of 4 GB of memory and display scaling.
 
 - **Mouse wheel** (Wheel Scroll): scrolls lists, infocards and the chat history.
-- **Alt+Enter** (`jflp.dll`): switches between the framed window and the [display mode](deviations.md#display-modes-and-gamma-correction) of the start.
+- **Alt+Enter** (`jflp.dll`): switches between the framed window and the borderless window or full screen ([display modes](deviations.md#display-modes-and-gamma-correction)).
 - **Servers of another version** (`jflp.dll`): the server list shows their details, but Connect is not available.
 - **Level of detail on wide screens** (`jflp.dll`): the same distances as on 4:3.
 - **Copy and paste** (FLSharp): Ctrl+C and Ctrl+V in every input box. The filter and the length limit of the box apply to pasted text. Passwords cannot be copied.
 - **Word editing** (Console): Ctrl+Left and Ctrl+Right move by a word, Ctrl+Backspace and Ctrl+Delete delete one, in every input box.
-- **Cyrillic typing** (cyrillic_chat): with a keyboard layout of code page 1251, including ₽ and ₴. It is not tested whether the stock fonts have these two signs.
+- **Cyrillic typing** (cyrillic_chat): with a keyboard layout of code page 1251, including ₽ and ₴ if the font has them.
 - **Test sounds** (FLSharp): the sliders for interface and ambience volume, which a mod can add to the options, play a test sound.
 - **Custom fonts** (flplusplus): the game loads the font files in `[FontFiles]` of `fonts.ini`, so they need no installation.
 - **Territory captions** (Territory): the arrival captions in `universe\territory.ini` of the data folder, with the name of the house.

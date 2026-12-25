@@ -4,27 +4,24 @@ This page lists the crash offsets of the original game with the function in the 
 of the crash and the decomp's response. It is for players, server operators and modders who have
 the module and hexadecimal offset from the Windows crash dialog of the original. The offsets are
 those of The Starport's Crash Offsets wiki and forum thread and of FLHook's crash catcher. Rows
-marked "Not reported" were found in the code. The offsets belong to version 1.1; those of
+marked "Not reported" were found in the code. A remark such as "Costumes are not involved" corrects
+a cause that the wiki or the thread gives. The offsets belong to version 1.1; those of
 version 1.0 say so.
 
 The decomp usually skips an invalid item and logs the file, section or ID in `FLSpew.txt`. If the
 game cannot continue, it displays an error and stops. Where the cause of a crash is unknown, a
 check only prevents the crash. The decomp also has checks at places without a known crash offset
-(see [deviations](deviations.md)).
+(see [checks on game data](deviations.md#checks-on-game-data)).
 
 The tables omit the common log prefix `<file>(<line>) : *** ERROR: `. An `<id>` is a hashed
 nickname or an object ID, printed as a number and, in some messages, followed by the nickname in
 parentheses.
 
-The [probe scenarios](../tools/harnesses/README.md) `tools/harnesses/fl_probe/scenarios/crash_*.ini`
-reproduce the cases that game data triggers during normal play. `mp_shot_off_gun.ini` reproduces
-124bd of `engbase.dll` on a server.
-
 ## common.dll
 
 | Offset | Function in the decomp | Cause | Decomp response | Log or message |
 |---|---|---|---|---|
-| af690 | `INIReader::INIReader` | FLHook allocates 1,024 bytes for an INI reader that requires 5480. The constructor writes past the allocation. | No change. The compiler determines the size of every reader the decomp allocates. | |
+| af690 | `INIReader::INIReader` | FLHook allocates 1,024 bytes for an INI reader that requires 5,480. The constructor writes past the allocation. | No change. The compiler determines the size of every reader the decomp allocates. | |
 | 5e010 | `CFuse::UnBurn` | An `ignite_fuse` chain that leads back to the same fuse with the same sub-object and time (shipped in the `li_cruiser`, `br_destroyer`, `freeport7` and battleship fuse files) makes the inner `UnBurn` erase the burn the outer call is still working on. | The outer call removes the burn before undoing its actions. The inner call then finds nothing to remove. The data is valid, so nothing is logged. | |
 | e3f9d | `p_calloc` (physics library) | The allocation fails when the 32-bit process has no address space left. | No change. | |
 | f24a0 | `IVP_VHash::RemoveElem` | The same damage as fc376: the element to remove is not in the hash, and the original writes to address 0 on purpose. | The decomp returns no element and the callers ignore it. | |
@@ -192,7 +189,7 @@ reproduce the cases that game data triggers during normal play. `mp_shot_off_gun
 
 | Offset | Function in the decomp | Cause | Decomp response | Log or message |
 |---|---|---|---|---|
-| 11163 | `CFVMeshPart::ChannelPresent` | A mesh part names mesh data that is not loaded, and its face groups are read through the missing data. | Carries on and logs once per id: the part has no geometry. | `A VMesh part names mesh data <crc>, which is not loaded; the part has no geometry` |
+| 11163 | `CFVMeshPart::ChannelPresent` | A mesh part names mesh data that is not loaded, and its face groups are read through the missing data. | Carries on and logs once per id: the part has no geometry. | `A VMesh part names mesh data <crc>, which is not loaded or does not fit; the part has no geometry` |
 
 ## engbase.dll
 
@@ -271,7 +268,7 @@ reproduce the cases that game data triggers during normal play. `mp_shot_off_gun
 | 3ff05 | none | An incompatible `d3d8.dll` wrapper damages the heap. | No change. The wrapper is external to the game. | |
 | 11689 | `CEqObj::AllocEquip`, loader `LoadEquipKey` | An `equip` or `cargo` line of a save whose archetype cannot be equipped is left out with the existing warning; no heap damage follows on the paths checked. | No change. The heap damage is not found. | `alloc_equip: Object(<owner>) cannot equip archetype <item>` |
 | 101b3 | voice and comm code | Heap damage during NPC chatter. The cause is unknown. | No change. | |
-| 109d8 | `CCliObjArchetype::AssignRootMembers` | `inherit` on equipment copies the donor's LOD list pointer, so heir and donor free the same list at shutdown. Shield generators carry LOD ranges in the shipped data. | The derived archetype receives a separate copy of the list. The data is valid, so nothing is logged. | |
+| 109d8 | `CCliObjArchetype::operator=` | `inherit` on equipment copies the donor's LOD list pointer, so heir and donor free the same list at shutdown. Shield generators carry LOD ranges in the shipped data. | The derived archetype receives a separate copy of the list. The data is valid, so nothing is logged. | |
 | 118ca | none | Heap damage with no cause stated. | No change. No tie to the game's code or data is found. | |
 | 109fb | none | Heap damage with no cause stated; it lies in the free path where a double free such as 109d8 surfaces. | No change. No data error identified. | |
 | 11669 | none | Heap damage with no cause stated. | No change. No tie to the game's code or data is found. | |

@@ -15,7 +15,7 @@ The third column says when the bug occurs:
 - `Stock game`: with the unchanged game data.
 - `Mods`: only with data that the stock game does not have.
 - `Damaged files`: only with files that are cut or changed by an error.
-- `Multiplayer`: only on a server.
+- `Multiplayer`: only in multiplayer.
 - `Edited saves`: only with saved games that were changed by hand.
 
 | ID | Bug in the original and what changes | When | Where |
@@ -118,7 +118,7 @@ The third column says when the bug occurs:
 | <span id="cb-025">CB-025</span> | The sun's glare fades over 2 s instead of 1 s in trade lanes and behind nebulae and asteroid fields, and the lens flare reacts about 1 s too late to an object in front of the sun. The keys `zone_occlusion_fade_in` and `zone_occlusion_fade_out` of `stararch.ini` now work. | Stock game | freelancer.exe, `CStarSphere::Load` |
 | <span id="cb-026">CB-026</span> | The game crashes when an object of a system has an `archetype` that does not exist. It now logs an error and goes on. | Mods, Damaged files | freelancer.exe, `PreloadObjectArchetype` |
 | <span id="cb-055">CB-055</span> | The game can crash when an object is gone before the animated light of its effect ends, for example the light of a beam weapon's bolt. The light now ends with the object. | Mods; Stock game, rare (lights of explosions) | freelancer.exe, `CGameLight::Tick` |
-| <span id="cb-070">CB-070</span> | The strip of a main menu entry that lights up and takes the click grows with the screen height, so neighbouring strips overlap at 1440 lines. It now has the same relative height at every resolution. | Stock game | freelancer.exe, `MenuNavState::EnterMainMenu` |
+| <span id="cb-070">CB-070</span> | The strip of a main menu entry that lights up and takes the click grows with the screen height, so neighbouring strips overlap at a screen height of 1,440 pixels. It now has the same relative height at every resolution. | Stock game | freelancer.exe, `MenuNavState::EnterMainMenu` |
 | <span id="cb-071">CB-071</span> | Holding the fire key on a ship with more than 32 active guns can crash the game. All guns of the ship now fire. | Mods | freelancer.exe, `CHUDCamera::Update` |
 | <span id="cb-072">CB-072</span> | After a launch, weapon group 1 is active, but the group selected on the last flight can still be the current one, so changes to the weapons overwrite that group. Group 1 is now also the current group. | Stock game | freelancer.exe, `CHUD_Status::Update` |
 | <span id="cb-073">CB-073</span> | When transition scripts are skipped, the location frame of the navigation bar flickers when a dealer opens. It no longer does. | Stock game | freelancer.exe, `CNavBar::Update` |
@@ -145,7 +145,7 @@ The third column says when the bug occurs:
 | <span id="cb-163">CB-163</span> | In windowed mode, the cursor can jump to the centre of the window when the game gets the focus or the mouse enters the window. It now stays in place. | Stock game | freelancer.exe, `Acquire` in `Mouse.cpp` |
 | <span id="cb-164">CB-164</span> | In full screen, the cursor of the first main menu starts in the top left corner. It now starts where the Windows cursor is. | Stock game | freelancer.exe, `MouseCursorToSystemCursor` |
 | <span id="cb-165">CB-165</span> | Pilot names with 24 or more characters are cut in the information window, the comm window and the dialog that demands cargo. The whole name is now shown. | Stock game | freelancer.exe, `GetShipPilotNameWhole` |
-| <span id="cb-166">CB-166</span> | When the view switches back to third person, the ship seems to jump forward and back for a frame. It no longer does at 8 or more frames per second. | Stock game | freelancer.exe, `CThirdPersonCamera::Attach` |
+| <span id="cb-166">CB-166</span> | When the view switches back to third person, the ship seems to jump forward and back for a frame. It no longer does. | Stock game | freelancer.exe, `CThirdPersonCamera::Attach` |
 | <span id="cb-167">CB-167</span> | After each launch from a base, the maneuver panel shows wrong buttons for a few frames. The buttons are now right from the first frame. | Stock game | freelancer.exe, `CHUD_Maneuvers::UpdateInactive` |
 | <span id="cb-168">CB-168</span> | The item stats flicker when the player mounts or unmounts equipment or buys the last item of a good. They no longer do. | Stock game | freelancer.exe, `CNNInventory::RefreshItemList` |
 | <span id="cb-169">CB-169</span> | The keys for the previous and next subtarget write names over the contact list when it is shown in the target panel. They now do nothing there. | Mods (`keymap.ini` with these commands) | freelancer.exe, `CHUDTarget::OnEvent` |
@@ -199,7 +199,7 @@ The third column says when the bug occurs:
 | <span id="ga-242">GA-242</span> | FLServer can crash when the operator enters `/leave`, `/invite` or `/join` in a chat window of the server. The commands now do nothing there. | Stock game, multiplayer | Server.dll, `ChatGroup_Leave`, `ChatGroup_Invite`, `ChatGroup_Join` |
 | <span id="en-206">EN-206</span> | A `.thn` scene with a path without points crashes the game. The path now stays empty. | Mods | Thorn.dll, `CSplinePath::LoadPoints` |
 | <span id="en-209">EN-209</span> | An event of a `.thn` scene that names a missing entity can act on a wrong entity when an earlier scene had one of that name. The event now finds only the entities of its own scene. | Mods | Thorn.dll, `CThornLuaLoadParser::Build` |
-| <span id="cb-209">CB-209</span> | Only the first 20 cursors of `mouse.ini` can be used, and the log does not say so. It now has a warning. | Mods | freelancer.exe, `MouseCursor::LoadCursors` |
+| <span id="cb-209">CB-209</span> | Cursors after the twentieth in `mouse.ini` are ignored without a message. They are still ignored, but the log now has a warning. | Mods | freelancer.exe, `MouseCursor::LoadCursors` |
 | <span id="cb-210">CB-210</span> | The ship's computer says nothing at a jump hole, because the game asks for a voice line that the stock files do not have. It now says "Anomaly detected" when the player discovers one. `[Hud] jump_hole_voice = false` turns this off. | Stock game | freelancer.exe, `AnnounceJumpHoleDiscovery` |
 | <span id="en-242">EN-242</span> | A `START_IK` event of a `.thn` scene without `end_effector` crashes the game. The event now has no effect. | Mods | Thorn.dll, `CThornIKEvent::Start` |
 | <span id="en-243">EN-243</span> | A row of a parameter curve in a `.thn` scene that has a time but no value adds a point with the value 0. The row is now skipped, like a row without a time. | Mods | Thorn.dll, `CreateCurveFromLua` |
