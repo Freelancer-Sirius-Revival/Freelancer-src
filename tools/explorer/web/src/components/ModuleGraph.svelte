@@ -52,6 +52,7 @@
   // foundation everything links against; inside the bands ELK layers them by dependency.
   const BANDS = [
     'Executables',
+    'Game plugins',
     'Network & RPC',
     'Game core & resources',
     'Engine & media',
@@ -59,27 +60,29 @@
   ];
   const GROUP_BAND: Record<string, number> = {
     executables: 0,
-    network: 1,
-    game: 2,
-    resources: 2,
-    engine_core: 3,
-    engine_render: 3,
-    third_party: 4,
+    plugins: 1,
+    network: 2,
+    game: 3,
+    resources: 3,
+    engine_core: 4,
+    engine_render: 4,
+    third_party: 5,
   };
+  const FOUNDATION_BAND = 5;
 
   // Proxy nodes that stand for a collapsed set of modules.
   const PROXY: Record<CollapsedSet, { id: string; band: number; label: (n: number) => string }> = {
-    resources: { id: '__group_resources__', band: 2, label: (n) => `Resource DLLs (${n})` },
-    third_party: { id: '__group_third_party__', band: 4, label: (n) => `Third-party (${n})` },
-    plugins: { id: '__group_plugins__', band: 3, label: (n) => `DACOM plugins (${n})` },
+    resources: { id: '__group_resources__', band: GROUP_BAND.resources, label: (n) => `Resource DLLs (${n})` },
+    third_party: { id: '__group_third_party__', band: GROUP_BAND.third_party, label: (n) => `Third-party (${n})` },
+    plugins: { id: '__group_plugins__', band: GROUP_BAND.engine_core, label: (n) => `DACOM plugins (${n})` },
   };
   const PROXY_IDS = new Set(Object.values(PROXY).map((p) => p.id));
 
-  // Module names are shown at the small interface text size, never below 11 px on screen.
+  // The diagram opens as wide as its panel, with module names of at least this size on screen.
   const MIN_LABEL_PX = 11;
   const MAX_INITIAL_ZOOM = 1.15;
   const PANEL_MIN_HEIGHT = 380;
-  const PANEL_MAX_HEIGHT = 760;
+  const PANEL_MAX_HEIGHT = 800;
   const VIEW_PAD = 24;
   const CONTROLS_HEIGHT = 48;
 
@@ -140,7 +143,7 @@
     const visibleNames = new Set(visibleModules.map((m) => m.name));
 
     // DACOM plugins: engine and media DLLs that no module links against and that link nothing
-    // but dacom; the executables load them at run time through DACOM.
+    // but dacom and the maths functions; the executables load them at run time through DACOM.
     const linkedAgainst = new Set<string>();
     for (const m of visibleModules) {
       for (const dep of m.dependencies) {
@@ -152,7 +155,7 @@
       m.kind === 'dll' &&
       !linkedAgainst.has(m.name) &&
       m.dependencies.some((d) => d.target === 'dacom' && isBuildDep(d.kinds)) &&
-      m.dependencies.every((d) => !isBuildDep(d.kinds) || d.target === 'dacom');
+      m.dependencies.every((d) => !isBuildDep(d.kinds) || d.target === 'dacom' || d.target === 'x86math');
 
     const members: Record<CollapsedSet, OverviewModule[]> = {
       resources: collapseResources ? visibleModules.filter((m) => m.isResource) : [],
@@ -175,7 +178,7 @@
       nodes.push({
         id: m.name,
         label: m.name,
-        band: GROUP_BAND[m.group] ?? 3,
+        band: GROUP_BAND[m.group] ?? GROUP_BAND.engine_core,
         kind: m.kind,
         isThirdParty: m.isThirdParty,
         isResource: m.isResource,
@@ -226,7 +229,7 @@
     const hasIn = new Set(edges.map((e) => e.target));
     for (const n of nodes) {
       const mod = visibleModules.find((m) => m.name === n.id);
-      if (mod?.group === 'engine_core' && !hasOut.has(n.id) && hasIn.has(n.id)) n.band = 4;
+      if (mod?.group === 'engine_core' && !hasOut.has(n.id) && hasIn.has(n.id)) n.band = FOUNDATION_BAND;
     }
 
     // A fixed input order keeps the layout the same on every load.
@@ -512,16 +515,17 @@
   }
 
   /**
-   * Initial view: the whole graph when its names stay readable, otherwise the readable zoom
-   * from the top of the graph (the executables), to be panned from there. The panel grows with
-   * the graph up to a limit.
+   * Initial view: the whole width of the graph when its names stay readable, otherwise the
+   * readable zoom from the top of the graph (the executables), to be panned from there. The
+   * panel grows with the graph up to a limit.
    */
   function initialView(core: Core) {
     if (!containerEl) return;
     const fontPx = themeSize('--fs-xs', 12);
     const readableZoom = MIN_LABEL_PX / fontPx;
     const bb = core.elements().boundingBox();
-    const wanted = bb.h * readableZoom + 2 * VIEW_PAD + CONTROLS_HEIGHT;
+    const widthZoom = Math.min((core.width() - 2 * VIEW_PAD) / bb.w, MAX_INITIAL_ZOOM);
+    const wanted = bb.h * Math.max(widthZoom, readableZoom) + 2 * VIEW_PAD + CONTROLS_HEIGHT;
     const height = Math.round(Math.max(PANEL_MIN_HEIGHT, Math.min(PANEL_MAX_HEIGHT, wanted)));
     containerEl.style.height = `${height}px`;
     core.resize();

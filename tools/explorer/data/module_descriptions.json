@@ -27,6 +27,10 @@
     "resources": {
       "label": "Resource DLLs",
       "order": 7
+    },
+    "plugins": {
+      "label": "Game plugins",
+      "order": 8
     }
   },
   "modules": {
@@ -160,6 +164,14 @@
       "group": "resources",
       "isResource": true,
       "summary": "Resource-only DLL holding the texts of the decomp's own features; the programs fall back to the built-in English texts without it. The original game's resource DLLs come from the game installation."
+    },
+    "ConsoleClient": {
+      "group": "plugins",
+      "summary": "Client part of the single player console: reads the commands typed into the chat and runs those of the game client."
+    },
+    "ConsoleServer": {
+      "group": "plugins",
+      "summary": "Server part of the single player console: commands for money, cargo, reputation, saves and the position of the ship."
     }
   }
 }

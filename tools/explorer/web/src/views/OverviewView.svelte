@@ -22,6 +22,7 @@
   // directly by one engine or game module.
   let collapseThirdParty = $state(false);
   let collapsePlugins = $state(true);
+  let showGamePlugins = $state(false);
   let hideImpliedEdges = $state(true);
   let edgeMode = $state<'build' | 'runtime' | 'all'>('build');
   let selectedModuleName = $state<string | null>(null);
@@ -88,6 +89,10 @@
       cancelled = true;
     };
   });
+
+  let graphModules = $derived(
+    showGamePlugins ? overview.modules : overview.modules.filter((m) => m.group !== 'plugins')
+  );
 
   let resourceModuleCount = $derived(overview.modules.filter((m) => m.isResource).length);
 
@@ -246,6 +251,10 @@
             <input type="checkbox" bind:checked={collapsePlugins} />
             Collapse DACOM plugins
           </label>
+          <label class="toggle" title="DLLs that the game loads through its plugin interface, such as the single player console">
+            <input type="checkbox" bind:checked={showGamePlugins} />
+            Show game plugins
+          </label>
           <label class="toggle" title="Hide a link when a longer chain of links already implies it">
             <input type="checkbox" bind:checked={hideImpliedEdges} />
             Hide implied links
@@ -259,7 +268,7 @@
       </div>
 
       <ModuleGraph
-        modules={overview.modules}
+        modules={graphModules}
         groups={overview.groups}
         {activeProcess}
         {collapseResources}
