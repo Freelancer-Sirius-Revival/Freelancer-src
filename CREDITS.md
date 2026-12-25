@@ -11,6 +11,10 @@
 - **SomeeName**: collisions of moving ships, a server hang with large messages, particles in bases
   after loading a save, colours and ship labels of the HUD, and the builds of `RP8.dll` and `RP9.dll`.
 - **Mathero11**: cargo scans by patrols.
+- **Skotty**: bug reports and fixes from their fork of the decomp: the trail warning, the reputation in
+  multiplayer, the background of the menu after a lost connection, the mouse wheel in space, places of
+  texts on wide screens, and loot that does not fit into the hold of an NPC (after adoxa's plugin
+  Check Loot Volume). The decomp has its own versions of them.
 
 ## AI models
 

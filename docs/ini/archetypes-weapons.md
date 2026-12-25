@@ -17,7 +17,7 @@ All three sections are `Launcher` records: `Root` + `Equipment` + `CAttachedEqui
 | `refire_delay` | float | 0.0 | Seconds between shots. |
 | `muzzle_velocity` | float | 0.0 | Projectile speed in m/s along the aim direction, added to the ship's velocity (`CELauncher::ComputeLaunchInfoOneBarrel`). The gun's lead calculation for unguided munitions and the range `lifetime * muzzle_velocity` of a munition without `motor` use it too. |
 | `projectile_archetype` | id (whole value) | 0 | Nickname of the projectile: a `Munition` for a `Gun`, a `Mine` for a `MineDropper`, a `CounterMeasure` for a `CounterMeasureDropper`. A launcher that names equipment of another class logs an error and has no projectile. |
-| `use_animation` | cstr (whole value) | empty | Animation script played when the launcher fires. |
+| `use_animation` | cstr (whole value) | empty | Animation of the launcher's model, played when it fires. In the decomp, an underscore before the name plays the animation of the ship or station that carries the launcher. |
 
 `MineDropper` has no other keys.
 

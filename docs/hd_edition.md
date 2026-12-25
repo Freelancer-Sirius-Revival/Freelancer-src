@@ -9,7 +9,7 @@ HD Edition changes the original programs with byte patches and plugins such as F
 | Source in HD Edition | Fixes in the decomp |
 |---|---|
 | Byte patches | GA-070, GA-074, CB-070, CB-073, CB-074 |
-| FLSharp | CB-131 to CB-143, CB-160 to CB-175, CB-190, CB-202, GA-131, GA-160 |
+| FLSharp | CB-131 to CB-143, CB-160 to CB-175, CB-190, CB-202, CO-104, GA-131, GA-160 |
 | [BC46's lighting fix](https://github.com/FLHDE/fl-lighting-bug-fix) | [Spotlight falloff](deviations.md#spotlight-falloff-in-base-interiors) |
 
 The [bug list](retail_bugs_fixed.md) describes each ID.
@@ -121,6 +121,7 @@ These features are always active. [Built-in changes](deviations.md#built-in-clie
 - **Word editing** (Console): Ctrl+Left and Ctrl+Right move by a word, Ctrl+Backspace and Ctrl+Delete delete one, in every input box.
 - **Cyrillic typing** (cyrillic_chat): with a keyboard layout of code page 1251, including ₽ and ₴ if the font has them.
 - **Test sounds** (FLSharp): the sliders for interface and ambience volume, which a mod can add to the options, play a test sound.
+- **Animations of the ship for guns** (FLSharp): an underscore before the name in `use_animation` plays the animation of the ship or station that carries the gun, for guns that are part of its model.
 - **Custom fonts** (flplusplus): the game loads the font files in `[FontFiles]` of `fonts.ini`, so they need no installation.
 - **Territory captions** (Territory): the arrival captions in `universe\territory.ini` of the data folder, with the name of the house.
 - **Folder of the saves** (flplusplus): client and FLServer write it to the log at the start. If it cannot be created, a message at the single player login names it.
@@ -139,10 +140,9 @@ These features are always active. [Built-in changes](deviations.md#built-in-clie
 | Data fixes (Jason's Freelancer Patch 1.25, the unofficial 1.4 patch, SDK/QuickFix, the mod's own) | The decomp contains no game data. |
 | Advanced Widescreen HUD | It has its own art and closed DLLs. |
 | The mod's compiled files of FLHook and its server plugins | They are built for the original programs. The decomp has a [port](../plugins/flhook/README.md) with all 15 plugins of the mod, on by default (`[Plugins] server = flhook`). |
-| MP Rep | It changes the progress of every player of a server. |
+| MP Rep: level requirements in multiplayer | They change the progress of every player of a server. The other part of the plugin, the reputation from the server at the ship dealer, is in the decomp (CB-279 in the [bug list](retail_bugs_fixed.md#cb-279)). |
 | [flplusplus THN player](https://github.com/FLHDE/flplusplus/blob/master/flplusplus/src/thnplayer.cpp) | A developer tool that shows single scenes. |
 | FLSharp: button text while multiplayer menus slide out | A text control cannot remove a label that is already drawn. |
-| FLSharp: weapon animations | It is not known which model type the engine uses as the target of the animation. |
 | Numeric Damage | Its source is not available, and it is not documented where it shows the hull and shield values. |
 | Ranks | Its source is not available, and the fields of its `ranks.ini` are not documented. |
 | Skipped EULA dialog | The decomp shows the dialog of the original. |

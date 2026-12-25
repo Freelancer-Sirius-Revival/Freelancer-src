@@ -181,7 +181,7 @@ The original offers 4:3 resolutions only. The decomp offers resolutions of any a
 - In full screen and in the framed window, Options lists the resolutions from 800×600 with the aspect ratio of the desktop, the original's five 4:3 resolutions and the active one, at most 32. For the framed window it leaves out resolutions that do not fit on the desktop.
 - Each resolution is listed once, with 32-bit colour. The original lists 16-bit colour as well.
 - Without a saved resolution, full screen starts at the desktop resolution.
-- The interface keeps its 4:3 shape and scales with the height. The status panel and the NeuroNet buttons are at the right edge, the target, contact and comm windows at the left edge.
+- The interface keeps its 4:3 shape and scales with the height. The status panel and the NeuroNet buttons are at the right edge, the target, contact and comm windows, the arrival text, the chat and the descriptions of buttons at the left edge.
 - The bars of cutscenes disappear on screens wider than 1.85:1.
 
 ![Planet Manhattan at 4:3 and 16:9 with the corner HUD windows at the screen edges](media/deviations/widescreen_pair.png)
@@ -194,7 +194,7 @@ These changes are always active. The [HD Edition page](hd_edition.md#features-wi
 
 - **Bases and cutscenes.** The original limits them to 20 or 30 fps. The decomp applies only `[Graphics] max_fps`.
 - **Planets and suns.** The original simplifies them with distance. The decomp always draws the finest mesh, so the outline does not change in steps.
-- **Mouse wheel.** It scrolls the list, infocard or chat history under the cursor. In the original it has no effect there.
+- **Mouse wheel.** It scrolls the list, infocard or chat history under the cursor, also in space, and moves the slider under the cursor. In the original it has no effect there, and in space it always sets the throttle.
 - **Load and save buttons.** They take clicks over their full width. In the original, clicks near the edges miss.
 - **Sub-target arrows.** The original shows them only for capital ships, the decomp for every ship with sub-targets.
 - **Ships filter of the contact list.** It also lists other players. The original lists them only under Important and All.
@@ -236,13 +236,14 @@ The original is silent while another window has focus. The decomp is too by defa
 
 ## Optional fixes
 
-These keys in `[Fixes]` correct bugs whose correction changes gameplay or artwork. `ammo_per_barrel` is on by default, as in HD Edition. The others are off. `npc_loot_scan_skips_unwanted`, `npc_attack_candidate_check`, `damage_reactions_without_scanner` and `turret_aim_wraparound` have not been tested in a running game.
+These keys in `[Fixes]` correct bugs whose correction changes gameplay or artwork. `ammo_per_barrel` is on by default, as in HD Edition. The others are off. `npc_loot_scan_skips_unwanted`, `npc_loot_scan_skips_oversized`, `npc_attack_candidate_check`, `damage_reactions_without_scanner` and `turret_aim_wraparound` have not been tested in a running game.
 
 | Key | Original | With the fix |
 |---|---|---|
 | `nebula_shell_untinted` | The boundary around a clear area of a nebula is invisible if the area has no tint. | The boundary is drawn without a tint. In the stock game this changes the clear areas of five nebulae in Ku02 and Ku04: inside them, whitish wisps cover the view. |
 | `nebula_cloud_dest_blend` | Nebula clouds whose texture has no alpha channel are blended in a way that depends on what was drawn before. | They are always blended the same way. The stock clouds have an alpha channel, so only mods change. |
 | `npc_loot_scan_skips_unwanted` | An NPC that collects loot stops at the first crate that it does not want or cannot take. | It checks the other crates in range too, so the player loses more loot to NPCs. |
+| `npc_loot_scan_skips_oversized` | An NPC that collects loot can choose a crate that does not fit into its hold, and stays beside it. | It skips crates of which not a single unit fits. |
 | `follow_engage_range` | Value 5 of a mission's `Follow` directive has no effect. A ship more than 400 m from its leader does not fight or evade. | The value replaces the 400 m. In mission 2 the escorts fight up to 50 km away from the player. |
 | `damage_reactions_without_scanner` | An NPC ship without a scanner reacts to any damage and does not stop. | It reacts to damage by the percentages of its pilot. All stock NPC ships have a scanner, so only mods change. |
 | `npc_attack_candidate_check` | In multiplayer, when NPCs pass over a player who already has enough attackers, the next player is not checked for the same limit. | The next player is checked too, so the attacks are spread more evenly. |

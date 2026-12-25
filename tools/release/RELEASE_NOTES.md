@@ -9,11 +9,15 @@ You need Windows 11 and an installed copy of Freelancer.
 - **Default settings of Freelancer: HD Edition 0.8.** Ships, stations and effects stay visible and detailed at a greater distance,
   NPCs in multiplayer are visible from 6.5 km, dock requests are accepted from any distance, and the ship can roll and strafe
   diagonally in mouse flight. The values of the original can be set in `decomp_extended.ini`.
-- **About 95 more bugs of the original fixed.** The most noticeable ones:
+- **About 100 more bugs of the original fixed.** The most noticeable ones:
   - Light collisions had the sound of a heavy crash, except near the centre of a system.
   - Explosions of capital ships did not push the debris apart.
   - The ship's computer did not say "Anomaly detected" when the player found a jump hole.
   - The walls of jump tunnels flickered far from the centre of a system.
+  - The barrels of guns did not move when they fired.
+  - The warning light for an attacker behind the player's ship never came on.
+  - In multiplayer the nav map showed friendly and hostile territory by the wrong reputation.
+  - After a lost connection the menu had no scene in the background.
   - Scrolling in the key map, the mission board and the objectives of the nav map had several bugs.
 - **Crashes from broken mod data fixed.** Missing entries, wrong values and damaged models, textures, sounds and scenes
   are skipped, and the log names the line or the file.
@@ -42,6 +46,7 @@ You need Windows 11 and an installed copy of Freelancer.
 
 - Ship explosions with the smoking debris that the game data defines and the original does not show:
   `[Fixes] debris_type_weights`.
+- NPCs that collect loot leave crates that do not fit into their hold: `[Fixes] npc_loot_scan_skips_oversized`.
 - In story mission 2 the escorts also fight when they are more than 400 m from the player: `[Fixes] follow_engage_range`.
 
 ### For developers

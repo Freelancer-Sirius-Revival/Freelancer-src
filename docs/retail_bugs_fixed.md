@@ -6,7 +6,7 @@ Fixes without a visible effect, such as memory leaks and wrong log lines, are no
 
 ## Fix settings
 
-All fixes are always active except the nine [optional fixes](deviations.md#optional-fixes). Their rows name the key in [`[Fixes]`](ini/decomp_extended.md#fixes) of `decomp_extended.ini` and its default. CB-210 and CB-272 can be turned off with a key in another section. A change of a key takes effect after a restart of the game or server. A key that the server reads also applies to single player.
+All fixes are always active except the ten [optional fixes](deviations.md#optional-fixes). Their rows name the key in [`[Fixes]`](ini/decomp_extended.md#fixes) of `decomp_extended.ini` and its default. CB-210 and CB-272 can be turned off with a key in another section. A change of a key takes effect after a restart of the game or server. A key that the server reads also applies to single player.
 
 ## Fixes by module
 
@@ -58,6 +58,9 @@ The third column says when the bug occurs:
 | <span id="co-099">CO-099</span> | The game or the server crashes when a ship leaves a trade lane whose entrance ring no longer exists. The event is now ignored. | Mods | Common.dll, `CDockBehavior::OnEvent` |
 | <span id="co-100">CO-100</span> | Value 5 of a mission's `Follow` directive has no effect. A ship more than 400 m from its leader does not fight or evade. With `[Fixes] follow_engage_range` (off) the value replaces the 400 m. In mission 2 the escorts then fight up to 50 km away from the player. | Stock game | Common.dll, `CFollowBehavior::OnApplyDirective` |
 | <span id="co-101">CO-101</span> | An NPC ship without a scanner reacts to any damage and does not stop. With `[Fixes] damage_reactions_without_scanner` (off) it reacts to damage by the percentages of its pilot. | Mods | Common.dll, `SystemManager::Init` |
+| <span id="co-102">CO-102</span> | An NPC that looks for loot can choose a crate of which not a single unit fits into its hold. The tractor beam refuses it, and the NPC stays beside it. With `[Fixes] npc_loot_scan_skips_oversized` (off) it skips such crates. | Stock game | Common.dll, `CLootBehavior::AcquireLootTarget` |
+| <span id="co-103">CO-103</span> | The warning light for an attacker behind the player's ship never comes on. It now blinks red beside the manoeuvre icons while a hostile NPC that has the ship as its target flies less than 500 m behind it in the same direction. | Stock game | Common.dll, `AITargetList::GetClosestTrailingShipDistance` |
+| <span id="co-104">CO-104</span> | The barrels of guns do not move when they fire, although 237 weapons of the stock game have an animation for it (`use_animation`). The barrels now slide back or turn with each shot. | Stock game | Common.dll, `AnimDB::Update` |
 | <span id="ga-002">GA-002</span> | An NPC trader that flees while its trade lane is more than 10 km away flies to a point near the centre of the system. It now flies 10 km towards the first ring of the lane. | Stock game | Content.dll, `CTradeGuide::RequestFleeDestination` |
 | <span id="ga-004">GA-004</span> | The game or server crashes when an NPC group starts on a patrol or trade path that has no usable dock for its faction. The leader now follows the path and never turns to dock. | Mods (not known for stock data) | Content.dll, `SetLeaderGuideTargets` |
 | <span id="ga-005">GA-005</span> | An internal check ends the process when `freelancer.ini` has a second `BasePop` line, or when a player leaves a base without a recorded visit. The game now goes on. With a second `BasePop`, each bar character appears twice. | Mods | Content.dll, `CBaseSupport::HandleMessage` |
@@ -227,6 +230,8 @@ The third column says when the bug occurs:
 | <span id="cb-276">CB-276</span> | After a new colour depth was not confirmed, the options still treat it as a change, and Cancel selects it again. The old colour depth is now the current one. | Stock game | freelancer.exe, `CNNPreferences::MoveVideoModeCycleToRow` |
 | <span id="cb-277">CB-277</span> | In the repair window of a ship with more than nine damaged parts, the list can be empty after scrolling down and repairing some parts, although others are still damaged. It now shows them. | Stock game | freelancer.exe, `CNNRepair::PopulateList` |
 | <span id="cb-278">CB-278</span> | At the end of a gun flash, other lights near it can be off for one frame. They now stay on. | Stock game | freelancer.exe, `LightGridRebuild` |
+| <span id="cb-279">CB-279</span> | In multiplayer the client knows only the reputation that the character's faction gives it. The political and patrol views of the nav map show friendly and hostile territory by that, and the ship dealer compares it with the reputation a ship requires. Both now use the reputation from the server, as the equipment dealer does. The ships of the stock game require none. | Multiplayer | freelancer.exe, `NNPlayerInfoOnPlayerStats` |
+| <span id="cb-280">CB-280</span> | When the connection to the server is lost in the list of characters or while a character is loading, the menu afterwards has a plain cyan or black background. It now shows the scene of the main menu again. | Multiplayer | freelancer.exe, `MenuNavState::Update` |
 | <span id="cb-240">CB-240</span> | The walls of the jump tunnel are uneven and flicker when the gate is far from the centre of its system. A point is up to 6 m out of place at 50 km and 24 m at 200 km. It is now at most 0.02 m. | Stock game | freelancer.exe, `CGateTunnel::BuildFrame` |
 | <span id="cb-241">CB-241</span> | When the camera turns by exactly 90 degrees up or down between two frames, the distant asteroids or the nebula clouds disappear until the system is loaded again. They now stay. | Stock game, very rare | freelancer.exe, `NebulaClouds::DrawClouds` |
 | <span id="en-227">EN-227</span> | A `dacom.ini` that includes itself, or has a word of 1024 or more characters or a line of more than 259 characters in `[Libraries]`, crashes the game at the start. The include and the word are now skipped, and the line is cut. | Mods | DACOM.dll, `INIDatabase::ParseFile` |
@@ -262,6 +267,10 @@ CB-025: The sun of Li01 one second after an asteroid field covers it. The glare 
 ![The stern of a Rheinland battleship from the side at full throttle: on the right the green engine smoke reaches farther behind the nozzle](media/retail_bugs_fixed/en022_engine_smoke_pair.png)
 
 EN-022: The green engine smoke of a Rheinland battleship at full throttle.
+
+![A Rheinland gun on a fighter just after a shot: on the left its barrel is fully extended, on the right the barrel has slid back into the housing](media/retail_bugs_fixed/co104_gun_barrel_pair.png)
+
+CO-104: A Flamecurse Mk I, 1/30 second after a shot.
 
 ![A two-barrel turret of a weapons platform firing, as a loop: on the left a flash appears at one barrel, on the right at both barrels](media/retail_bugs_fixed/cb142_muzzle_flash_loop.webp)
 
