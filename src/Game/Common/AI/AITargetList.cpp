@@ -449,6 +449,7 @@ IObjInspect* AITargetList::FindClosestHostileTarget(float maxClearance)
 
     std::vector<AITarget>& targets = Build();
     AITarget* const ownerElem = OwnerElementOf(m_Owner);
+    const bool ownerIsPlayer = ownerElem->Iface->IsPlayer();
 
     for (AITarget& target : targets)
     {
@@ -460,7 +461,9 @@ IObjInspect* AITargetList::FindClosestHostileTarget(float maxClearance)
         float attitude = 0.0f;
         float reverseAttitude = 0.0f;
         target.GetCachedAttitudes(&attitude, &reverseAttitude);
-        if (attitude > HOSTILE_ATTITUDE)
+        // A player is neutral to every NPC, so there the attitude of the other ship counts. The
+        // original always tests the attitude of the owner, and with HOSTILE_ATTITUDE.
+        if ((ownerIsPlayer ? reverseAttitude : attitude) > HOSTILE_ATTITUDE)
         {
             continue;
         }
