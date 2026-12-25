@@ -1,7 +1,8 @@
-// fl_probe_npc_loot_client.dll: a plugin of the game for scenario npc_loot.ini. Five seconds after
-// the player's session starts it has the server place a crate near the NPC of the test mission. It
-// logs whether the crate is gone after 20 seconds, removes one that is left, and goes on with the
-// next contents.
+// fl_probe_npc_loot_client.dll: a plugin of the game for the scenarios npc_loot.ini and
+// scene_npc_loot.ini. It has the server place the crates of fl_probe_npc_loot.txt, a file beside
+// the EXE with a line for each crate:
+//   <seconds after the start of the session> <seconds until it is removed> <equipment> <x> <y> <z>
+// When the time of a crate is over, it logs whether an NPC has taken it, and removes it if not.
 //
 // The runner builds it with cl (build_test_plugin) and stages it beside the EXE (test_plugin).
 
@@ -10,17 +11,24 @@
 
 #include <windows.h>
 #include <stdio.h>
+#include <string>
+#include <vector>
 
 DECOMP_PLUGIN_DECLARE("fl_probe_npc_loot", "");
 
 namespace
 {
-    char const* const CONTENTS[] = {"commodity_gold", "li_gun01_mark01", "commodity_alien_artifacts"};
-    constexpr int CONTENTS_COUNT = sizeof(CONTENTS) / sizeof(CONTENTS[0]);
-    constexpr float FIRST_CRATE = 5.0f;
-    constexpr float CRATE_SECONDS = 20.0f;
-    // On the path of the NPC of npc_loot/msn.ini.
-    constexpr Vector CRATE_POSITION = {-32900.0f, 150.0f, -26400.0f};
+    char const* const LIST_FILE = "fl_probe_npc_loot.txt";
+
+    struct Crate
+    {
+        float StartTime;
+        float EndTime;
+        char Contents[64];
+        Vector Position;
+        unsigned int ObjectID;
+        bool Finished;
+    };
 
     typedef int(__cdecl* CreateLootFn)(unsigned int& outID, pub::SpaceObj::LootInfo const& info);
     typedef int(__cdecl* ExistsFn)(unsigned int objID);
@@ -28,9 +36,8 @@ namespace
     typedef unsigned int(__cdecl* CreateIDFn)(char const* nickname);
 
     DecompPluginHost const* s_Host = nullptr;
+    std::vector<Crate> s_Crates;
     float s_SessionTime = 0.0f;
-    unsigned int s_CrateID = 0;
-    int s_Index = -1;
     bool s_InSession = false;
 
     template <class Function>
@@ -46,36 +53,64 @@ namespace
         s_Host->Log(s_Host->Plugin, DECOMP_LOG_NOTICE, text);
     }
 
-    void PlaceCrate(char const* contents)
+    void ReadCrates()
+    {
+        char path[MAX_PATH] = "";
+        GetModuleFileNameA(nullptr, path, MAX_PATH);
+        std::string const exePath = path;
+        std::string const listPath = exePath.substr(0, exePath.find_last_of('\\') + 1) + LIST_FILE;
+
+        FILE* file = nullptr;
+        if (fopen_s(&file, listPath.c_str(), "r") != 0)
+        {
+            Log(LIST_FILE, "not found");
+            return;
+        }
+        Crate crate = {};
+        float duration = 0.0f;
+        while (fscanf_s(file, "%f %f %63s %f %f %f", &crate.StartTime, &duration, crate.Contents,
+                        (unsigned int)sizeof(crate.Contents), &crate.Position.x, &crate.Position.y,
+                        &crate.Position.z) == 6)
+        {
+            crate.EndTime = crate.StartTime + duration;
+            s_Crates.push_back(crate);
+        }
+        fclose(file);
+    }
+
+    void PlaceCrate(Crate* crate)
     {
         CreateIDFn const createID = Export<CreateIDFn>("Common.dll", "?CreateID@@YAIPBD@Z");
         CreateLootFn const createLoot =
             Export<CreateLootFn>("Server.dll", "?CreateLoot@SpaceObj@pub@@YAHAAIABULootInfo@12@@Z");
 
-        pub::SpaceObj::LootInfo crate = {};
-        crate.SystemID = createID("Li01");
-        crate.EquipArchID = createID(contents);
-        crate.Position = CRATE_POSITION;
-        crate.Orientation = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f};
-        crate.Units = 1;
-        crate.HitPtsScale = 1.0f;
-        crate.CanAITractor = true;
-        s_CrateID = 0;
-        if (createLoot(s_CrateID, crate) != 0)
-            Log(contents, "not created");
+        pub::SpaceObj::LootInfo info = {};
+        info.SystemID = createID("Li01");
+        info.EquipArchID = createID(crate->Contents);
+        info.Position = crate->Position;
+        info.Orientation = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f};
+        info.Units = 1;
+        info.HitPtsScale = 1.0f;
+        info.CanAITractor = true;
+        if (createLoot(crate->ObjectID, info) != 0)
+        {
+            Log(crate->Contents, "not created");
+            crate->Finished = true;
+        }
     }
 
-    void FinishCrate(char const* contents)
+    void FinishCrate(Crate* crate)
     {
         ExistsFn const existsAndAlive = Export<ExistsFn>("Server.dll", "?ExistsAndAlive@SpaceObj@pub@@YAHI@Z");
         DestroyFn const destroy = Export<DestroyFn>("Server.dll", "?Destroy@SpaceObj@pub@@YAHIW4DestroyType@@@Z");
-        if (existsAndAlive(s_CrateID) != 0)
+        crate->Finished = true;
+        if (existsAndAlive(crate->ObjectID) != 0)
         {
-            Log(contents, "taken");
+            Log(crate->Contents, "taken");
             return;
         }
-        Log(contents, "left");
-        destroy(s_CrateID, DESTROY_VANISH);
+        Log(crate->Contents, "left");
+        destroy(crate->ObjectID, DESTROY_VANISH);
     }
 
     int __cdecl OnSessionStart(void* context, void* args)
@@ -86,16 +121,18 @@ namespace
 
     int __cdecl OnFrame(void* context, void* args)
     {
-        if (!s_InSession || s_Index >= CONTENTS_COUNT)
+        if (!s_InSession)
             return DECOMP_CONTINUE;
         s_SessionTime += static_cast<DecompFrameArgs const*>(args)->DeltaSeconds;
-        if (s_SessionTime < FIRST_CRATE + CRATE_SECONDS * (float)(s_Index + 1))
-            return DECOMP_CONTINUE;
-        if (s_Index >= 0)
-            FinishCrate(CONTENTS[s_Index]);
-        ++s_Index;
-        if (s_Index < CONTENTS_COUNT)
-            PlaceCrate(CONTENTS[s_Index]);
+        for (Crate& crate : s_Crates)
+        {
+            if (crate.Finished || s_SessionTime < crate.StartTime)
+                continue;
+            if (crate.ObjectID == 0)
+                PlaceCrate(&crate);
+            else if (s_SessionTime >= crate.EndTime)
+                FinishCrate(&crate);
+        }
         return DECOMP_CONTINUE;
     }
 } // namespace
@@ -105,6 +142,7 @@ int __cdecl DecompPluginAttach(DecompPluginHost const* host)
     if (host->Host != DECOMP_HOST_GAME)
         return 0;
     s_Host = host;
+    ReadCrates();
     host->RegisterHook(host->Plugin, DECOMP_CLIENT_SESSION_START, DECOMP_HOOK_AFTER, 0, OnSessionStart, nullptr);
     host->RegisterHook(host->Plugin, DECOMP_CLIENT_FRAME, DECOMP_HOOK_AFTER, 0, OnFrame, nullptr);
     return 1;

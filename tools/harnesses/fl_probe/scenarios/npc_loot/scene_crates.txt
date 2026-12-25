@@ -1,0 +1,2 @@
+4 60 commodity_alien_artifacts -32885 140 -26685
+4 60 commodity_gold -32990 140 -26700

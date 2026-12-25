@@ -15,6 +15,7 @@ symbols:
   - IBehaviorManager::ScoreCandidateBehaviors
   - IBehaviorManager::ReevaluateBehavior
   - CBuzzBehavior::OnEngage
+  - CLootBehavior::AcquireLootTarget
   - GetPilotPersonality
   - IBehaviorManager::DrawWeightedBehavior
   - TargetManager::UpdateAttackTargetOverride
@@ -29,6 +30,7 @@ This guide documents how the AI chooses the flight behaviour of an NPC ship and 
 |---|---|---|
 | Behaviour selection | none | [[IBehaviorManager::UpdateBehaviorTick]], [[IBehaviorManager::ScoreCandidateBehaviors]], [[IBehaviorManager::DrawWeightedBehavior]] |
 | State graph tables | `DATA/AI/state_graph.db`, `state_graph` in `[NPCShipArch]` | [[pub::StateGraph::LoadFromFile]] |
+| Loot | `loot_preference` in `[JobBlock]` of `pilots_population.ini`, `scan_for_cargo` in `faction_prop.ini` | [[CLootBehavior::OnEvaluateReadiness]], [[CLootBehavior::AcquireLootTarget]] |
 | Order priority | `SetPriority` in a mission `[ObjList]` | [[CObjListSetPriority::Execute]], [[CContentShipBase::SetDirectives]] |
 | Formation role | `MakeNewFormation` in a mission `[ObjList]`, `DATA/MISSIONS/formations.ini` | [[CObjListMakeNewFormation::Execute]], [[ResetFormationState]] |
 | Buzz manoeuvre | `[BuzzHeadTowardBlock]`, `[BuzzPassByBlock]` and `[Pilot]` in `pilots_population.ini` and `pilots_story.ini` | [[CBuzzBehavior::OnEngage]], [[GetPilotPersonality]] |
@@ -37,6 +39,7 @@ The behaviour code is in `Common.dll`; the order, formation and pilot code is in
 
 Differences from the original:
 
+- `[Fixes] npc_loot_preference` (default `true`): NPCs collect the loot that the game data names. In the original they leave all loot of the stock game ([GA-245](../retail_bugs_fixed.md#ga-245)).
 - `[NPC] buzz_target_types` in `decomp_extended.ini` sets the ship types of a target that `Buzz` accepts. The default, `fighter, freighter`, is the original set.
 - When float rounding places the random pick past the last interval, [[IBehaviorManager::DrawWeightedBehavior]] selects the last candidate. The original reads past the candidates of the current tick into scores of an earlier tick.
 
@@ -153,6 +156,26 @@ caption: A trigger makes both pilots hostile to the stationary player. FIGHTER (
 alt: Two Defenders start on the right. The lower ship crosses the view, leaving a cyan track. The upper ship remains in place.
 symbols: [IBehaviorManager::UpdateBehaviorTick, CBuzzBehavior::OnEvaluateReadiness]
 recipe: tools/harnesses/fl_probe/scenarios/scene_pilot_graphs.ini
+:::
+
+### Loot capture
+
+The `FIGHTER` and `TRANSPORT` tables have the weight 0.05 for `Loot` in the rows `Goto`, `Idle`, `Cruise`, `Loot` and `Follow`. The `GUNBOAT` and `CRUISER` tables have 0, so these ships take no loot.
+
+[[CLootBehavior::OnEvaluateReadiness]] reports `SELECT` when the ship has a tractor beam and room in its hold, is not in a fight and has found a crate that it wants. `Loot` then scores 1.0 and wins without a draw, although its weight is small. [[CLootBehavior::AcquireLootTarget]] chooses the nearest crate that passes both conditions:
+
+- The words of `loot_preference` in the `[JobBlock]` of the pilot name the kind of its contents: `LT_COMMODITIES`, `LT_POTIONS` (repair kits and shield batteries), `LT_EQUIPMENT`, `LT_ALL` or `LT_NONE`.
+- For a commodity, the `scan_for_cargo` lines of the ship's faction in `faction_prop.ini` name it. A faction without such lines accepts every commodity.
+
+The search ends at the first crate that fails a condition, so the ship can miss a wanted crate behind it in the list. `[Fixes] npc_loot_scan_skips_unwanted` (default `false`) skips such crates ([CO-001](../retail_bugs_fixed.md#co-001)).
+
+The capture shows a stock `li_n_li_elite_d1-3`. Its pilot `pilot_military_med` wants commodities, and the Liberty Navy scans for `commodity_alien_artifacts` and `commodity_cardamine`. The ship has a `GotoVec` order with `SetPriority = NORMAL`. A ship from the `[MsnShip]` of a mission script takes no loot until the action `Act_PilotParams = <ship>, normal_flee` gives it the job values of its pilot.
+
+:::media media/npc-ai/loot.mp4
+caption: At the first re-evaluation after the crates appear, the patrol switches from Goto to Loot, turns to the Alien Artifacts and pulls them in. Then it returns to Goto. The gold stays, because the Liberty Navy does not scan for it.
+alt: A fighter flies from right to left in front of a planet. It stops, turns, connects to a crate at the lower right with a white beam, and flies on to the left past a second crate.
+symbols: [CLootBehavior::OnEvaluateReadiness, CLootBehavior::AcquireLootTarget]
+recipe: tools/harnesses/fl_probe/scenarios/scene_npc_loot.ini
 :::
 
 ## Order priority

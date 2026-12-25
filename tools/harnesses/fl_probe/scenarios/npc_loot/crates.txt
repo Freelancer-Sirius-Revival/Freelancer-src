@@ -1,0 +1,3 @@
+5 20 commodity_gold -32900 150 -26400
+25 20 li_gun01_mark01 -32900 150 -26400
+45 20 commodity_alien_artifacts -32900 150 -26400
