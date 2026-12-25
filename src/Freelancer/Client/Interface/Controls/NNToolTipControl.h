@@ -62,6 +62,8 @@ private:
     float m_CursorStillSeconds;
     float m_DelayThreshold;       // seconds the mouse must rest
     float m_OffsetY;              // in font units, scaled by m_TextScale
+    // Decomp-only: the shift of the control's window (WidescreenHUDShiftScope.h).
+    float m_WidescreenShift;
 };
 
 // These functions do nothing before the tool tip exists.

@@ -10,6 +10,7 @@
 #include "Common/Fonts/IDsRdl.h"
 #include "Render/PixelFormat.h"
 #include "Common/Graphics/ScreenQuadState.h"
+#include "Space/HUD/WidescreenHUDShiftScope.h"
 #include "Interface/UIPage/UIPageDesc.h"
 #include "Interface/UIPage/UIScroll.h"
 #include "Common/Graphics/OpenGL.h"
@@ -638,13 +639,19 @@ void CBaseRichTextWin::EnsureSurface()
 
     Transform const& xform = Placement;
 
+    // Decomp-only: the projection leaves out the camera, so the shift of a window at the edge of a
+    // wide screen is applied here (WidescreenHUDShiftScope.h).
+    Transform shifted = Placement;
+    WidescreenHUDShearModelview(&Placement, &shifted);
+
     // Double precision: the pixel edges are truncated from these sums.
     Vector const corner0 = {0.0f, 0.0f, 0.0f};
     Vector const world0 = TransformPoint(xform, corner0);
+    Vector const view0 = TransformPoint(shifted, corner0);
     float clip0[4];
     for (int row = 0; row < 4; ++row)
-        clip0[row] = (float)((double)m[row * 4 + 2] * world0.z + m[row * 4 + 1] * world0.y +
-                             m[row * 4 + 0] * world0.x + m[row * 4 + 3]);
+        clip0[row] = (float)((double)m[row * 4 + 2] * view0.z + m[row * 4 + 1] * view0.y +
+                             m[row * 4 + 0] * view0.x + m[row * 4 + 3]);
     if (clip0[3] == 0.0f)
         return;
     double const invW0 = 1.0 / clip0[3];
@@ -653,10 +660,11 @@ void CBaseRichTextWin::EnsureSurface()
 
     Vector const corner1 = {m_NormWidth, -m_NormHeight, 0.0f};
     Vector const world1 = TransformPoint(xform, corner1);
+    Vector const view1 = TransformPoint(shifted, corner1);
     float clip1[4];
     for (int row = 0; row < 4; ++row)
-        clip1[row] = (float)((double)m[row * 4 + 2] * world1.z + m[row * 4 + 1] * world1.y +
-                             m[row * 4 + 0] * world1.x + m[row * 4 + 3]);
+        clip1[row] = (float)((double)m[row * 4 + 2] * view1.z + m[row * 4 + 1] * view1.y +
+                             m[row * 4 + 0] * view1.x + m[row * 4 + 3]);
     if (clip1[3] == 0.0f)
         return;
     double const invW1 = 1.0 / clip1[3];

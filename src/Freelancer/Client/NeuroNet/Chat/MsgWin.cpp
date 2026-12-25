@@ -55,6 +55,7 @@ void ChatPlaceMsgWinForTrade(bool tradeLayout)
 {
     if (g_ChatMsgWin == nullptr)
         return;
+    g_ChatMsgWin->SetAtScreenEdge(!tradeLayout);
     if (!tradeLayout)
     {
         Vector const position = {MSG_WIN_DEFAULT_X, MSG_WIN_DEFAULT_Y, -1.0f};
@@ -74,6 +75,7 @@ CWinfactory<CMsgWin> g_MsgWinFactory("MsgWin");
 CMsgWin::CMsgWin()
     : m_Snapshot(nullptr)
     , m_SnapshotGeneration(0)
+    , m_AtScreenEdge(true)
 {
 }
 

@@ -15,6 +15,7 @@
 #include "UIPulse.h"
 #include "Core/PerfOptions.h"
 #include "Space/Cameras/SpaceCamera.h"
+#include "Space/HUD/WidescreenHUDShiftScope.h"
 #include "Space/Letterbox.h"
 #include "Interface/Win3D.h"
 
@@ -83,6 +84,7 @@ CNNToolTipControl::CNNToolTipControl()
     , m_CursorStillSeconds(0.0f)
     , m_DelayThreshold(0.25f)
     , m_OffsetY(-42.0f)
+    , m_WidescreenShift(0.0f)
 {
     m_Hover.Reset();
     InitToolTipDefaults();
@@ -211,6 +213,7 @@ void CNNToolTipControl::Draw()
         return;
     }
 
+    WidescreenHUDShiftScope const widescreenScope(m_WidescreenShift, true);
     Win3DFlushBeforeOverlayDraw();
 
     Win3DSetDepthWrite(false);
@@ -254,6 +257,7 @@ void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
     m_Hover.HalfExtents[1] = info->HalfExtents[1];
     m_Hover.HalfExtents[2] = info->HalfExtents[2];
     m_Hover.Live = info->Live;
+    m_WidescreenShift = WidescreenHUDCurrentShift();
 
     m_BackgroundColor = s_TooltipBackgroundColour;
     m_ColorIdle = s_TooltipTextColour;
@@ -342,7 +346,7 @@ void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
         || (m_Hover.Live
             && (m_Hover.WorldPos[0] != info->WorldPos[0]
                 || m_Hover.WorldPos[1] != info->WorldPos[1]))
-        || !m_WasVisible;
+        || !m_WasVisible || m_WidescreenShift != WidescreenHUDCurrentShift();
     if (needRebuild)
     {
         if (m_GraceSeconds <= 0.0f && m_CursorStillSeconds < m_DelayThreshold)

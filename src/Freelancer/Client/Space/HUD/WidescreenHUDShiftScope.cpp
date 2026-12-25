@@ -5,10 +5,15 @@
 
 #include "Interface/Controls/ButtonMontage.h"
 #include "Interface/Controls/ButtonMover.h"
+#include "Interface/Controls/NNRolloverControl.h"
 #include "HUDComm.h"
 #include "Common/Mouse.h"
+#include "NeuroNet/Chat/MsgWin.h"
+#include "NeuroNet/Missions/NNStoryStar.h"
+#include "NeuroNet/NNArrivalText.h"
 #include "NeuroNet/NNMainButton.h"
 #include "Space/Cameras/SpaceCamera.h"
+#include "Interface/Pages/PageServerSelect.h"
 #include "Interface/Pages/TypeSelect.h"
 #include "Core/Widescreen.h"
 #include "Interface/Win3D.h"
@@ -34,6 +39,7 @@ namespace
     {
         return strcmp(object->GetName(), "SpecialModeText") == 0 ||
                strcmp(object->GetName(), "SpecialModeTextCancel") == 0 ||
+               strcmp(object->GetName(), "LootButton") == 0 ||
                strcmp(object->GetName(), "ScaledBackground") == 0;
     }
 
@@ -62,6 +68,17 @@ namespace
         return 1.0f;
     }
 
+    // object or one of its parents below root has this name.
+    bool ChainHasName(CWin3D const* object, CWin3D const* root, char const* name)
+    {
+        for (CWin3D const* walk = object; walk != nullptr && walk != root; walk = walk->GetParent())
+        {
+            if (strcmp(walk->GetName(), name) == 0)
+                return true;
+        }
+        return false;
+    }
+
     // 1 moves to the right, -1 to the left, 0 not at all.
     float CornerShare(CWin3D const* root, CWin3D const* object)
     {
@@ -71,18 +88,27 @@ namespace
             return -1.0f;
         if (dynamic_cast<CHUD_Receiver const*>(root) != nullptr)
             return -1.0f;
+        if (dynamic_cast<CNNArrivalText const*>(root) != nullptr)
+            return -1.0f;
+        if (CMsgWin const* const messages = dynamic_cast<CMsgWin const*>(root))
+            return messages->IsAtScreenEdge() ? -1.0f : 0.0f;
+        if (CNNRolloverControl const* const rollover = dynamic_cast<CNNRolloverControl const*>(root))
+            return rollover->IsAtScreenEdge() ? -1.0f : 0.0f;
         if (CNNMainButton const* const main = dynamic_cast<CNNMainButton const*>(root))
             return NeuroNetShare(main, object);
 
-        if (dynamic_cast<CTypeSelect const*>(root) == nullptr)
-            return 0.0f;
+        // The icon of the mission log flies between the middle and its button. The class of the
+        // way out derives from that of the way in, so it is tested first.
+        if (CMissionLogMoveFromNNWindow const* const out = dynamic_cast<CMissionLogMoveFromNNWindow const*>(root))
+            return 1.0f - out->GetProgress();
+        if (CMissionLogMoveToNNWindow const* const in = dynamic_cast<CMissionLogMoveToNNWindow const*>(root))
+            return in->GetProgress();
 
-        for (CWin3D const* walk = object; walk != nullptr && walk != root; walk = walk->GetParent())
-        {
-            if (strcmp(walk->GetName(), "Version") == 0)
-                return 1.0f;
-        }
-        return -1.0f;
+        if (dynamic_cast<CPageServerSelect const*>(root) != nullptr)
+            return ChainHasName(object, root, "Version") ? 1.0f : 0.0f;
+        if (dynamic_cast<CTypeSelect const*>(root) != nullptr)
+            return ChainHasName(object, root, "Version") ? 1.0f : -1.0f;
+        return 0.0f;
     }
 
     void RestoreCamera(CSpaceCamera* cam)

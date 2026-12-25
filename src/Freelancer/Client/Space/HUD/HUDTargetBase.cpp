@@ -6,6 +6,7 @@
 #include "HUDTargetBase.h"
 
 #include "Core/Player.h"
+#include "Core/Widescreen.h"
 #include "Space/Objects/ClientShipGameobj.h"
 #include "Common/Loot.h"
 #include "Common/Solar.h"
@@ -1366,7 +1367,7 @@ void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
     m_SubTargetPickEnabled = true;
 }
 
-// screenShift is in widths of the screen.
+// screenShift is in widths of the 4:3 interface.
 void CHUDTargetBase::SetViewportToHitBox(float screenShift)
 {
     Vector corner0;
@@ -1385,8 +1386,7 @@ void CHUDTargetBase::SetViewportToHitBox(float screenShift)
     int const bottom = projected[3];
 
     // The inset at the bottom also comes from the width.
-    int const* const screen = Win3DGetCamera()->Viewport;
-    double const screenWidth = screen[2] - screen[0] + 1;
+    double const screenWidth = WidescreenEquivalentSurfaceWidth();
     double const widthInset = (right - left) * 0.125;
     double const heightInset = (bottom - top) * 0.125;
     int const shiftedLeft = (int)(screenWidth * screenShift + left);

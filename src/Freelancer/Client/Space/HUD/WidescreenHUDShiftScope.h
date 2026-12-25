@@ -7,9 +7,11 @@
 // mouse, the camera of the interface is sheared: every point moves sideways by the same number of
 // pixels, whatever its depth. Drawing, text and mouse rays then agree.
 //
-// To the right: CHUD_Status and the NeuroNet buttons. To the left: CHUDTarget, CHUD_ContactList,
-// CHUD_Receiver and the column of the main menu, whose "Version" text goes to the right. The
-// captions of the flight modes and "ScaledBackground" stay in the middle.
+// To the right: CHUD_Status, the NeuroNet buttons and the "Version" text of the main menu and the
+// server list. To the left: CHUDTarget, CHUD_ContactList, CHUD_Receiver, CNNArrivalText, the
+// column of the main menu, CMsgWin except beside the trade window, and CNNRolloverControl except
+// in the menus. The captions of the flight modes, the loot button and "ScaledBackground" stay in
+// the middle. A tool tip takes the shift of its control.
 //
 // Each control sets the shift for itself, so this also works for owners that draw their children
 // themselves.

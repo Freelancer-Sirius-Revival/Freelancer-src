@@ -44,6 +44,10 @@ public:
 
     void HideRollover();
 
+    // Decomp-only: at the usual place on the left, not beside the main menu or the options
+    // (WidescreenHUDShiftScope.h).
+    bool IsAtScreenEdge() const { return m_Anchor.x == m_AnchorXSpace; }
+
 private:
     ToolTipHoverInfo m_Entry;
     std::map<int, int> m_Table;

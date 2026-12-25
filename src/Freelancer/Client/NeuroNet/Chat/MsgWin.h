@@ -26,9 +26,15 @@ public:
 
     void SetSnapshot(ChatDisplaySnapshot* value) { m_Snapshot = value; }
 
+    // Decomp-only: at the usual place on the left, not beside the trade window
+    // (WidescreenHUDShiftScope.h).
+    bool IsAtScreenEdge() const { return m_AtScreenEdge; }
+    void SetAtScreenEdge(bool value) { m_AtScreenEdge = value; }
+
 private:
     ChatDisplaySnapshot* m_Snapshot;
     int m_SnapshotGeneration;
+    bool m_AtScreenEdge;
 
 private:
     CMsgWin(CMsgWin const&) = delete;
