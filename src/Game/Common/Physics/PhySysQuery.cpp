@@ -40,6 +40,13 @@ float __cdecl PhySys::GetMass(const CObject* object)
     return object->BodyPtr->core->Mass;
 }
 
+void __cdecl PhySys::SetEffectiveMass(CObject* object, float mass)
+{
+    if (object->BodyPtr == nullptr)
+        return;
+    object->BodyPtr->core->InvMass = 1.0f / mass;
+}
+
 // Retail: 0x06284240
 void __cdecl PhySys::SetMomentOfInertia(CObject* object, const Vector& inertia)
 {

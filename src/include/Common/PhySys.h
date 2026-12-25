@@ -260,6 +260,9 @@ namespace PhySys
 
     COMMON_API void __cdecl SetMass(CObject* object, float mass);
     COMMON_API float __cdecl GetMass(const CObject* object);
+    // Changes only the inverse mass that forces and collisions use. GetMass and the inertia keep
+    // the values the body was built with. SetMass and SetMomentOfInertia undo it.
+    COMMON_API void __cdecl SetEffectiveMass(CObject* object, float mass);
     COMMON_API void __cdecl SetMomentOfInertia(CObject* object, const Vector& inertia);
     COMMON_API Vector __cdecl GetMomentOfInertia(const CObject* object);
 

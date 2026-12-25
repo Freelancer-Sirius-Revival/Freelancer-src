@@ -564,7 +564,8 @@ namespace
             RefreshLoadingProgress();
 
             PhySys::CreateParms parms;
-            parms.Mass = object->GetMass();
+            // The hull alone: CShip::GetMass adds the equipment to the mass of the new body again.
+            parms.Mass = object->CObject::GetMass();
             parms.InertiaSet = 1;
 
             Vector inertia;

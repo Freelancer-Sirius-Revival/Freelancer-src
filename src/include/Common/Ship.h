@@ -63,6 +63,8 @@ protected:
 public:
     virtual unsigned GetName() const;  // retail: get_name
     virtual int Update(float dt, unsigned flags) override;  // retail: update
+    // The hull plus the equipment that is not destroyed, for a player also the cargo.
+    virtual float GetMass() const override;
     // Starts to open the bay and returns the seconds until it is open.
     double OpenBay();  // retail: open_bay
     // isTarget: targetShip now has this ship as its target, otherwise no longer.

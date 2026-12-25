@@ -111,7 +111,8 @@ void CSrvGameObject::LeaveSystem(PhySys::CreateParms* outParms)
 
     if (outParms != nullptr)
     {
-        outParms->Mass = raw->GetMass();
+        // The hull alone: CShip::GetMass adds the equipment to the mass of the new body again.
+        outParms->Mass = raw->CObject::GetMass();
         outParms->InertiaSet = 1;
         Vector inertia;
         if (raw->BodyPtr != nullptr)

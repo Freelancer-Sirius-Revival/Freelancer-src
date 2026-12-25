@@ -31,7 +31,7 @@ This guide documents two calculations of ship flight, with the Liberty Defender 
 
 ## Top speed from thrust and linear drag
 
-[[CShip::Update]] sets the linear damping of the physics body to linear drag divided by mass. The linear drag is the hull `linear_drag`, plus the engine `linear_drag` while the engine is active (in cruise plus `CRUISE_DRAG`), multiplied by the `drag_modifier` of the ship's current zone. With forward force F the ship settles at F / drag; mass changes only the acceleration.
+[[CShip::Update]] sets the linear damping of the physics body to linear drag divided by mass. The mass is the hull `mass` plus the `mass` of the equipment and cargo ([[CShip::GetMass]]); the original [counts only the hull](../deviations.md#weapons-equipment-and-objects). The linear drag is the hull `linear_drag`, plus the engine `linear_drag` while the engine is active (in cruise plus `CRUISE_DRAG`), multiplied by the `drag_modifier` of the ship's current zone. With forward force F the ship settles at F / drag; mass changes only the acceleration.
 
 :::excerpt CShip::Update
 from: float drag = shipArch->LinearDrag;
