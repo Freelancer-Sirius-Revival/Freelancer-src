@@ -116,8 +116,7 @@ void CFLServerCommandLineInfo::ParseParam(const TCHAR* param, BOOL flag, BOOL la
     case 'H':
     case 'h':
     {
-        // rate stays uninitialised when sscanf matches nothing.
-        float rate;
+        float rate = 0.0f;
         sscanf(param + 1, "%f", &rate);
         if (!ServerControl::IsValidUpdateRate(rate))
         {
@@ -146,7 +145,8 @@ void CFLServerCommandLineInfo::ParseParam(const TCHAR* param, BOOL flag, BOOL la
     case 'C':
     case 'c':
         control.SetAutoAcceptConfig(true);
-        // Falls through.
+        return;
+
     default:
     {
         CString format;

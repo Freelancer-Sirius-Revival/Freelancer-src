@@ -136,7 +136,7 @@ void ContentPlayerStats::LoadValue(INIReader* reader)
 }
 
 // A threshold below the one before it is raised to that one. In multiplayer more thresholds
-// follow, each one eighth higher than the last.
+// follow, each one eighth higher than the last, by at least 1.
 // Retail: 0x06f49c50
 void LoadPlayerToughnessScale(INIReader* reader)
 {
@@ -170,7 +170,7 @@ void LoadPlayerToughnessScale(INIReader* reader)
 
     while (maxExperience < MULTIPLAYER_MAX_RANK_WORTH)
     {
-        maxExperience = maxExperience + (maxExperience / 8);
+        maxExperience += (std::max)(maxExperience / 8, 1);
         s_PlayerToughnessScale.push_back({maxExperience, (int)s_PlayerToughnessScale.size()});
     }
 }

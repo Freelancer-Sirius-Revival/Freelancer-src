@@ -146,8 +146,8 @@ namespace
                              DecompExtended::SIDE_CLIENT,
                              "Draw the shell of a nebula exclusion zone without exclusion_tint "
                              "untinted: whitish wisps in the exclusion zones of five Kusari "
-                             "nebulas (Ku02, Ku04). Off, as in the original, it is black and "
-                             "does not show."),
+                             "nebulae (Ku02, Ku04). Off, as in the original, it is black and does "
+                             "not show."),
     };
 
     DecompExtended::Registration s_NebulaFixKeysRegistration(NEBULA_FIX_KEYS);
@@ -1010,6 +1010,8 @@ CNebulaEffect::CNebulaEffect()
     m_DynamicLight = nullptr;
     m_FrameDelta = 0.0f;
 
+    m_BitRadius = 0.0f;
+    m_ExteriorColor = {1.0f, 1.0f, 1.0f};
     m_MinBits = 4;
     m_MaxBits = 8;
     m_BitRadiusMin = 1.0f;
@@ -1040,6 +1042,7 @@ CNebulaEffect::CNebulaEffect()
 
     m_SunBurnthroughIntensity = 0.5f;
     m_SunBurnthroughScaler = 1.75f;
+    m_FogColor = {0.0f, 0.0f, 0.0f};
     m_FogFarMin = 5000.0f;
 }
 
