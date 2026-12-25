@@ -149,6 +149,7 @@ SERVER_API int __cdecl Create(unsigned int systemID, const Vector& size, const V
                               const Matrix& orient, unsigned int typeMask, void*& outHandle)
 {
     if (s_PhantomPumpBusy) return PUB_RESULT_BUSY;
+    // These tests also refuse NaN.
     if (!(size.x > 0.0f)) return PUB_RESULT_INVALID_ARGUMENT;
     if (!(size.y > 0.0f)) return PUB_RESULT_INVALID_ARGUMENT;
     if (!(size.z > 0.0f)) return PUB_RESULT_INVALID_ARGUMENT;
@@ -164,6 +165,7 @@ SERVER_API int __cdecl Create(unsigned int systemID, float radius, const Vector&
                               unsigned int typeMask, void*& outHandle)
 {
     if (s_PhantomPumpBusy) return PUB_RESULT_BUSY;
+    // Also refuses NaN.
     if (!(radius > 0.0f)) return PUB_RESULT_INVALID_ARGUMENT;
     if (!IsSetID(systemID)) return PUB_RESULT_INVALID_ARGUMENT;
 

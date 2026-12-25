@@ -58,7 +58,7 @@ namespace AlchemyImpl
         else if (text != Buffer)
         {
             Length = (unsigned long)std::strlen(text);
-            if (!((long)Length < (long)Capacity))
+            if ((long)Length >= (long)Capacity)
             {
                 delete[] Buffer;
                 Buffer = new char[Length + 1];

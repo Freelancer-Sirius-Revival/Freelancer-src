@@ -172,7 +172,7 @@ bool PatrolPath::RegisterObject(unsigned int objectID, Vector const& position)
         double const distanceSquared = (double)offset.z * offset.z
                                      + (double)offset.y * offset.y
                                      + (double)offset.x * offset.x;
-        if (!(distanceSquared < (double)g_PatrolPathObjectDistanceSq))
+        if (distanceSquared >= (double)g_PatrolPathObjectDistanceSq)
             continue;
 
         std::vector<PatrolPathObject>::iterator found = FindPathObject(&Objects, objectID);

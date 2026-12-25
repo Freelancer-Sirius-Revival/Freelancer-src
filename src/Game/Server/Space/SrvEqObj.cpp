@@ -499,7 +499,7 @@ namespace
 // Retail: 0x06ce7350
 int CSrvEqObj::UseRepairKits(Archetype::CRepairKitArchetype const* kit, int count)
 {
-    if (!(Ceqobj()->GetRelativeHealth() < 1.0f))
+    if (Ceqobj()->GetRelativeHealth() >= 1.0f)
         return 0;
 
     DamageList damage;
@@ -529,9 +529,10 @@ int CSrvEqObj::UseShieldBatteries(Archetype::CShieldBatteryArchetype const* batt
     {
         double const relativeExact = equip->GetRelativeHealth();
         float const relative = (float)relativeExact;
+        // Also true for NaN.
         if (!(relativeExact < lowest))
             continue;
-        if (!(equip->GetMaxHitPoints() > 0.0f))
+        if (equip->GetMaxHitPoints() <= 0.0f)
             continue;
         lowest = relative;
         weakest = equip;
@@ -761,7 +762,7 @@ bool CSrvEqObj::Update(float dt)
         repair.Cause = DamageCause::WEAPON_RECOVERY;
 
         // The hull is repaired some time after the last damage.
-        if (!(Ceqobj()->GetRelativeHealth() > 0.0) &&
+        if (Ceqobj()->GetRelativeHealth() <= 0.0 &&
             (now - m_LastDamageTime) > s_WeaponsOfflineRecoveryTime)
         {
             repair.AddDamageEntry(SUBOBJ_ID_ROOT, Ceqobj()->GetMaxHitPts(),
@@ -777,7 +778,7 @@ bool CSrvEqObj::Update(float dt)
             if (!equip->IsDisabled())
                 continue;
             double const since = now - static_cast<CSrvLauncher*>(serverEquip)->LastDamageTime;
-            if (!(since > s_WeaponsOfflineRecoveryTime))
+            if (since <= s_WeaponsOfflineRecoveryTime)
                 continue;
             repair.AddDamageEntry(equip->GetID(), equip->GetMaxHitPoints(), DamageEntry::SubObjFate::NONE);
         }
@@ -1265,7 +1266,7 @@ void CSrvEqObj::DecayCargo(float elapsed)
             continue;
 
         float const amount = cargo->GetDecayDamagePerSecond() * elapsed;
-        if (!(amount > 0.0f))
+        if (amount <= 0.0f)
             continue;
 
         // A single item without hit points is destroyed. A stack stays with 0 hit points.

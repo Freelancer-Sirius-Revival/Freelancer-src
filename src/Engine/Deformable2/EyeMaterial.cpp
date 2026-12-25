@@ -818,7 +818,7 @@ namespace
     {
         float u = (float)((double)record->BoneXToU * in->x * record->PlaneDistance);
         double v = (double)in->y * record->BoneYToV * record->PlaneDistance;
-        if (!(std::fabs((double)u) > EYE_UV_DEAD_ZONE) && !(std::fabs(v) > EYE_UV_DEAD_ZONE))
+        if (std::fabs((double)u) <= EYE_UV_DEAD_ZONE && std::fabs(v) <= EYE_UV_DEAD_ZONE)
             return false;
         if (u < record->MinDu)
             u = record->MinDu;

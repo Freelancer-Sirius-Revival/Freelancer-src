@@ -1028,6 +1028,7 @@ SERVER_API int __cdecl GetEmptyPos(const unsigned int& systemIDRef, const Transf
                                    const float& startRadius, const float& clearance,
                                    const PosSelectionType& selectionType, Vector& outPos)
 {
+    // These tests also refuse NaN.
     if (!(startRadius >= 0.0f)) return PUB_RESULT_INVALID_ARGUMENT;
     if (!(clearance >= 0.0f)) return PUB_RESULT_INVALID_ARGUMENT;
     if ((unsigned int)selectionType > POS_SEL_3D_VOLUME) return PUB_RESULT_INVALID_ARGUMENT;
@@ -1355,8 +1356,9 @@ SERVER_API int __cdecl GetRelativeHealth(const unsigned int& objIDRef, float& ou
 // Retail: 0x06cfaaf0
 SERVER_API int __cdecl SetRelativeHealth(const unsigned int& objIDRef, float ratio)
 {
+    // Also refuses NaN.
     if (!(ratio >= 0.0f)) return PUB_RESULT_INVALID_ARGUMENT;
-    if (!(ratio <= 1.0f)) return PUB_RESULT_INVALID_ARGUMENT;
+    if (ratio > 1.0f) return PUB_RESULT_INVALID_ARGUMENT;
     if (objIDRef == 0) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject* const obj = Server_LookupLiveObject(objIDRef);
     if (obj == nullptr) return PUB_RESULT_NOT_FOUND;

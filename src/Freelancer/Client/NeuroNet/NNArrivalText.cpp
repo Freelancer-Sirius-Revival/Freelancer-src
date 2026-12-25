@@ -464,7 +464,7 @@ void CNNArrivalText::ShowBaseArrival(float arrivalTime)
     int const length = (int)wcslen(g_NNTextScratchB);
 
     // Typing and holding the caption end with arrivalTime.
-    if (!(arrivalTime > 0.0f))
+    if (arrivalTime <= 0.0f)
         return;
     Delay = arrivalTime - ((float)length * ARRIVAL_SECONDS_PER_CHAR + m_HoldTime);
     if (Delay < 0.0f)

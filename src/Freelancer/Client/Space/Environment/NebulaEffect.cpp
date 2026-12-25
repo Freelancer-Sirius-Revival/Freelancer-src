@@ -555,7 +555,7 @@ void CNebulaEffect::CreateDynamicLight()
 {
     // Without the lightning the pointer keeps its value.
     float const period = m_DynLightningDuration;
-    if (!(period > 0.0f))
+    if (period <= 0.0f)
         return;
 
     CGameLight* const light = new CGameLight;
@@ -691,9 +691,9 @@ void CNebulaEffect::DrawFogOverlay(CSpaceCamera* camera)
     // In full fog the overlay is drawn only once.
     if (*fadePtr < 1.0f)
         m_FullOverlayDrawn = false;
-    if (!(*fadePtr < 1.0f) && m_FullOverlayDrawn)
+    if (*fadePtr >= 1.0f && m_FullOverlayDrawn)
         drawOverlay = false;
-    else if (!(*fadePtr > 0.0f))
+    else if (*fadePtr <= 0.0f)
         drawOverlay = false;
 
     if (drawOverlay)
@@ -739,7 +739,7 @@ void CNebulaEffect::DrawFogShell(CSpaceCamera* camera)
         return;
     // Fully inside, only the overlay is visible.
     float const fade = m_InsideFade;
-    if (!(fade < 1.0f))
+    if (fade >= 1.0f)
         return;
 
     SetMaterialBatchBinOrder(1, -1);
@@ -1299,7 +1299,7 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
         bool sort = cameraCut;
         if (!sort)
             sort = m_ExclusionSortTimer > EXCLUSION_SORT_INTERVAL_SECONDS &&
-                   !(m_ExteriorOrientTimer == 0.0f);
+                   m_ExteriorOrientTimer != 0.0f;
         if (sort && m_ExclusionMgr != nullptr)
             m_ExclusionMgr->Sort(&camPos);
     }
@@ -1454,7 +1454,7 @@ void CNebulaEffect::SortExteriorBits(Vector const& camPos, Vector const& zonePos
             }
             Vector const toCur = cur->Offset - camFromZone;
             float const curDistSq = Dot(toCur, toCur);
-            if (!(prevDistSq < curDistSq))
+            if (prevDistSq >= curDistSq)
             {
                 prevCached = false;
                 continue;
@@ -1475,7 +1475,7 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
     // Fully inside they are hidden.
     if (m_ExteriorBits.empty())
         return;
-    if (!(m_InsideFade < 1.0))
+    if (m_InsideFade >= 1.0)
         return;
 
     ICamera* const cam = camera;
@@ -1523,7 +1523,7 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
 
     // The pictures at the edge are visible only from outside and with a long fog.
     float edgeFade = 1.0f;
-    if (!(fade <= 0.0f))
+    if (fade > 0.0f)
         edgeFade = 0.0f;
     else
     {

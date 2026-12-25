@@ -40,14 +40,14 @@ unsigned int CObjectList::CollectInSphere(unsigned int* outIDs, unsigned int max
         if ((typeMask & OBJ_SHIP_MASK) != 0 && wrapper->IsDestroyed())
             continue;
 
-        if (!((double)radius < 0.0))
+        if ((double)radius >= 0.0)
         {
             Vector const& position = simple->GetPosition();
             double const dx = (double)pos->x - (double)position.x;
             double const dy = (double)pos->y - (double)position.y;
             double const dz = (double)pos->z - (double)position.z;
             double const distSq = (dx * dx + dz * dz) + dy * dy;
-            if (!(distSq <= (double)radiusSq))
+            if (distSq > (double)radiusSq)
                 continue;
         }
         outIDs[count] = simple->GetID();

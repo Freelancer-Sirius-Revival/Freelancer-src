@@ -246,7 +246,7 @@ bool CEScanner::AddObj(IObjRW* obj)
 
     float const targetInterference = obj->GetScannerInterference();
     double const ownerInterference = m_Owner->GetScannerInterference();
-    if (!(ownerInterference < targetInterference))
+    if (ownerInterference >= targetInterference)
         return true;
 
     float const range = (float)(((double)SCANNER_ONE - targetInterference) *
@@ -257,7 +257,7 @@ bool CEScanner::AddObj(IObjRW* obj)
     double const dy = (double)objPos.y - ownerPos.y;
     double const dz = (double)objPos.z - ownerPos.z;
     double const distSq = (dx * dx + dz * dz) + dy * dy;
-    return !((double)range * range < distSq);
+    return (double)range * range >= distSq;
 }
 
 // Retail: 0x0629f880
@@ -299,7 +299,7 @@ CEScanner::ScanResult CEScanner::ScanCargo(CEqObj* target)
         return SCAN_TOO_FAR;
 
     float const threshold = scanner->PowerThreshold;
-    if (!(threshold <= m_Owner->GetPower()))
+    if (threshold > m_Owner->GetPower())
         return SCAN_NOT_ENOUGH_POWER;
     m_Owner->SetPower((float)((double)(m_Owner->GetPower()) - threshold));
 

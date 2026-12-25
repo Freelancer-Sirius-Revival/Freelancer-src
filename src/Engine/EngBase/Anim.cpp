@@ -563,7 +563,7 @@ namespace
             {
                 float duration = 0.0f;
                 typed->Archetype->GetDuration(&duration);
-                if (!(first == duration))
+                if (first != duration)
                     result = 1;
             }
             index += 1;

@@ -304,7 +304,7 @@ bool ZonePopulation::RollSpawnChance(SpaceObjPlacement const* placement,
     float chance = (float)(numerator / denominator);
     if (chance > 0.0f)
     {
-        if (!(chance < 1.0f))
+        if (chance >= 1.0f)
             chance = 1.0f;
     }
     else

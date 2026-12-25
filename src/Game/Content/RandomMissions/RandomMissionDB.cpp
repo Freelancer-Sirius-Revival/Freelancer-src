@@ -70,11 +70,10 @@ namespace
     DecompExtended::Registration s_RandomMissionDbKeysRegistration(RANDOM_MISSION_DB_KEYS);
 } // namespace
 
-// NaN gives the maximum.
 float __cdecl ClampRmDifficulty(double value)
 {
     double const low = (0.0 > value) ? 0.0 : value;
-    if (!(low < (double)g_RmMaxDifficulty))
+    if (low >= (double)g_RmMaxDifficulty)
         return g_RmMaxDifficulty;
     if (0.0 > value)
         return 0.0f;

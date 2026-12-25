@@ -249,7 +249,7 @@ int CMoveIdea::UpdateEngineMode(Vector const& goal, PathfindManager const* pathf
     }
 
     double const bearing = BearingAngleToPoint(m_Object, goal);
-    if (!(bearing < m_MaxThrustBearing))
+    if (bearing >= m_MaxThrustBearing)
     {
         m_SysMgr->Thrust.SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
         m_SysMgr->Thrust.SetEngineActive(!m_KillEngineOffBearing);

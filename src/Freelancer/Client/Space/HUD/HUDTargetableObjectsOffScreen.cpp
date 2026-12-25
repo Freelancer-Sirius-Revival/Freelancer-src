@@ -130,7 +130,7 @@ Vector EdgeArrowPoint(Vector const& local, float sideFraction, float topFraction
                       -EDGE_ARROW_DEPTH * sideFraction;
         // HalfFovXDeg is the angle of a 4:3 screen.
         edge *= SpaceCameraHorPlusScale(ui);
-        if (!(local.x > 0.0f))
+        if (local.x <= 0.0f)
             edge = -edge;
         arrowPos.x = (float)edge;
         arrowPos.y = (float)(slope * edge);
@@ -139,7 +139,7 @@ Vector EdgeArrowPoint(Vector const& local, float sideFraction, float topFraction
     {
         double edge = std::tan((double)ui->FovYDeg * HUD_DEGREES_TO_RADIANS) *
                       -EDGE_ARROW_DEPTH * topFraction;
-        if (!(local.y > 0.0f))
+        if (local.y <= 0.0f)
             edge = -edge;
         arrowPos.y = (float)edge;
         arrowPos.x = (float)(arrowPos.y / slope);
@@ -190,7 +190,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
     if (!isTarget)
     {
         // Of the others only hostile ones have an arrow.
-        if (!hat && !playerShip && !(attitude <= REP_HOSTILE_THRESHOLD))
+        if (!hat && !playerShip && attitude > REP_HOSTILE_THRESHOLD)
             return;
         // These never have an arrow.
         if (planet || dockingRing || jumpGate || record->OnBestPath ||

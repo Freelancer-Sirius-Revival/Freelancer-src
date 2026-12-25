@@ -491,7 +491,7 @@ void CRmVignetteMachine::MarkGroupTargets(CRmRecordList* members, CRmObjectiveMa
     // Without a target in it, a hostile group gets the "don't kill" objective, unless a kill
     // objective is active.
     CRmSpawnRecord* const first = members->Records.front();
-    if (!(first->Attitude < 0.0f))
+    if (first->Attitude >= 0.0f)
         return;
     if (map->Objectives.find(RM_OBJ_DONT_KILL_SHIPS) == map->Objectives.end())
         return;
@@ -798,7 +798,7 @@ void CRmVignetteMachine::OnPlayerShipDestroyed(ObjectDestroyedMessage const* des
     double const distanceSq = ((double)delta.x * delta.x +
                                (double)delta.z * delta.z) +
                               (double)delta.y * delta.y;
-    if (!(distanceSq < (double)RM_AREA_RANGE * RM_AREA_RANGE))
+    if (distanceSq >= (double)RM_AREA_RANGE * RM_AREA_RANGE)
         return;
     if (m_Mission->DecrementPlayerCount() > 0)
         return;
@@ -870,7 +870,7 @@ void CRmVignetteMachine::OnReturnCountdownTick()
     double const left = m_LeftAreaTime;
     int const elapsed = (int)GetContentTimeDistance(left, now);
     double const remaining = (double)g_RmReturnToBattleTime - (double)elapsed;
-    if (!(remaining > 0.0))
+    if (remaining <= 0.0)
     {
         DeleteCountdown();
         return;
@@ -1138,13 +1138,13 @@ bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
             if (!objective->GetPosition(&at))
                 continue;
             double const dx = (double)at.x - (double)old.x;
-            if (!(dx * dx <= 1.0))
+            if (dx * dx > 1.0)
                 continue;
             double const dy = (double)at.y - (double)old.y;
-            if (!(dy * dy <= 1.0))
+            if (dy * dy > 1.0)
                 continue;
             double const dz = (double)at.z - (double)old.z;
-            if (!(dz * dz <= 1.0))
+            if (dz * dz > 1.0)
                 continue;
             objective->SetPosition(center);
         }

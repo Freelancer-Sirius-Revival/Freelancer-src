@@ -352,7 +352,7 @@ LodResult CClientGameobj::SubmitDraw(CSpaceCamera* camera, LodResult cached, Tra
     {
         float scale = 0.0f;
         Archetype::GetArchLODGlobals(&scale);
-        if (!(scale <= PLAYER_KEEP_MESH_LOD_SCALE))
+        if (scale > PLAYER_KEEP_MESH_LOD_SCALE)
         {
             flags = 0;
         }

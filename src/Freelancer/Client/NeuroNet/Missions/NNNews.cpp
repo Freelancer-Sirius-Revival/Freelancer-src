@@ -534,7 +534,7 @@ void CNNNews::TickerShow(int start, float offset)
         int const index = (count + start) % (int)m_TickerText.length();
         if (count >= TICKER_VIEW_CHARS)
             break;
-        if (!(x < limit))
+        if (x >= limit)
             break;
         m_TickerView[count] = m_TickerText[index];
         x += m_TickerWidths[index];

@@ -217,7 +217,7 @@ bool CParticleEffect::Start(EffectArch* effectArch)
 
     // The generic version is for a performance level that leaves out the full one.
     float const perf = GetPerfGenericEffectPerf();
-    if (!(typeInfo->Priority < perf) || !(typeInfo->GenericPriority >= perf) ||
+    if (typeInfo->Priority >= perf || typeInfo->GenericPriority < perf ||
         effectArch->VisGeneric == nullptr)
     {
         Vis = effectArch->VisEffect;
@@ -331,7 +331,7 @@ bool CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
         return false;
 
     // Left out by the effects option.
-    if (!(Priority >= GetPerfGenericEffectPerf()))
+    if (Priority < GetPerfGenericEffectPerf())
         return (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) != 0;
 
     Vector worldPos;
@@ -550,10 +550,10 @@ bool CCameraParticles::TickDraw(float dt, CSpaceCamera* cam)
     if (!IsFadeOpaque())
     {
         // The time is over, but the screen is not white yet.
-        if (!(m_Timer > 0.0f))
+        if (m_Timer <= 0.0f)
             return true;
         m_Timer = m_Timer - dt;
-        if (!(m_Timer <= 0.0f))
+        if (m_Timer > 0.0f)
             return true;
     }
 

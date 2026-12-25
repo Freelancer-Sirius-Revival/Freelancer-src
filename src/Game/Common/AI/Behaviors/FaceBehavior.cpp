@@ -127,7 +127,7 @@ BehaviorReadiness CFaceBehavior::EvaluateAutonomousReadiness()
 
     Vector const v = sys->SelfTarget.Iface->GetVelocity();
     double const speedSq = ((double)v.z * v.z + (double)v.y * v.y) + (double)v.x * v.x;
-    if (!(speedSq > ENGINE_KILL_MIN_SPEED * ENGINE_KILL_MIN_SPEED))
+    if (speedSq <= ENGINE_KILL_MIN_SPEED * ENGINE_KILL_MIN_SPEED)
         return BEHAVIOR_READINESS_NOT_READY;
 
     return sys->DamageReactions.IsActive(DAMAGE_ENGINE_KILL_FACE)
@@ -231,7 +231,7 @@ bool CFaceBehavior::UpdateNpcEngineKillState(int& outResult)
 
     if (angle > FACE_LOCK_GATE)
     {
-        if (!(m_EngineKillStateElapsed < engineKill.EngineKillSearchTime))
+        if (m_EngineKillStateElapsed >= engineKill.EngineKillSearchTime)
         {
             outResult = BEHAVIOR_UPDATE_ABORTED;
         }
@@ -438,7 +438,7 @@ void CFaceBehavior::SetDirection(Vector const& offset)
     if (m_TargetKind != FACE_KIND_POINT)
     {
         float const magnitudeSquared = offset.x * offset.x + offset.y * offset.y + offset.z * offset.z;
-        if (m_TargetKind != FACE_KIND_OBJECT || !(magnitudeSquared > 0.0f))
+        if (m_TargetKind != FACE_KIND_OBJECT || magnitudeSquared <= 0.0f)
         {
             m_FaceAxisSet = false;
             return;
@@ -458,14 +458,14 @@ void CFaceBehavior::SetDirection(Vector const& offset)
         m_FaceAxisY = (float)(rescale * m_FaceAxisY);
     }
 
-    if (!(m_FaceAxisX > -1.0f))
+    if (m_FaceAxisX <= -1.0f)
         m_FaceAxisX = -1.0f;
-    else if (!(m_FaceAxisX < 1.0f))
+    else if (m_FaceAxisX >= 1.0f)
         m_FaceAxisX = 1.0f;
 
-    if (!(m_FaceAxisY > -1.0f))
+    if (m_FaceAxisY <= -1.0f)
         m_FaceAxisY = -1.0f;
-    else if (!(m_FaceAxisY < 1.0f))
+    else if (m_FaceAxisY >= 1.0f)
         m_FaceAxisY = 1.0f;
 }
 

@@ -501,7 +501,7 @@ namespace
         float value = 0.0f;
         if (pub::Market::GetPrice(baseID, goodID, value) != 0)
             return false;
-        if (!(value >= 0.0f) || value > CLIENT_MAX_GOOD_PRICE)
+        if (value < 0.0f || value > CLIENT_MAX_GOOD_PRICE)
             return false;
         price = (int)value;
         return true;
@@ -514,7 +514,7 @@ namespace
         if (good == nullptr)
             return 0.0;
         float value = 0.0f;
-        if (pub::Market::GetPrice(baseID, good->ID, value) != 0 || !(value > 0.0f))
+        if (pub::Market::GetPrice(baseID, good->ID, value) != 0 || value <= 0.0f)
             return 0.0;
         return (double)value;
     }
@@ -782,6 +782,7 @@ bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject
 
         double const offset = Distance(info.HitPos, victimPos);
         double const allowedOffset = radius * (1.0 + s_HitRangeMargin / 100.0) + RANGE_SLACK;
+        // Also true for a NaN position.
         if (!(offset <= allowedOffset))
             ReportMeasured(sessionID, "hit_position", "impact %.0f m from object %s, %.0f m allowed", offset,
                            FormatLogID(info.ObjectID), allowedOffset);
@@ -921,7 +922,7 @@ bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject* obj, unsigned 
     {
         double const dt = time - state->Motion.back().Time;
         // The clock of the client starts again with every ship.
-        if (!(dt > 0.0) || dt > RATE_WINDOW)
+        if (dt <= 0.0 || dt > RATE_WINDOW)
             state->Motion.clear();
     }
     if (!state->Motion.empty())
@@ -1039,7 +1040,7 @@ void ObserveHullStatus(unsigned int sessionID, float oldHealth, float newHealth)
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
         return;
-    if (!(newHealth > oldHealth + REPAIR_HEALTH_TOLERANCE))
+    if (newHealth <= oldHealth + REPAIR_HEALTH_TOLERANCE)
         return;
     if (Now() - state->LastPaymentAt <= REPAIR_PAYMENT_WINDOW)
         return;

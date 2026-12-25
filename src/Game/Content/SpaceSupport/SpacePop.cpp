@@ -332,8 +332,7 @@ namespace
         for (SystemZone* zone : nearObject)
         {
             unsigned int const density = zone->Population.GetDensity();
-            if (!((double)maxDensity >=
-                  (double)density * (double)NEAR_ZONE_DENSITY_FACTOR))
+            if ((double)maxDensity < (double)density * (double)NEAR_ZONE_DENSITY_FACTOR)
                 maxDensity = density;
         }
         float const time = (float)GetContentGameTime();
@@ -376,7 +375,7 @@ namespace
         float const time = (float)GetContentGameTime();
         for (size_t index = 0; index < zones.size() && *spawned < budget; ++index)
         {
-            if (!(shares[index] > 0.0f))
+            if (shares[index] <= 0.0f)
                 continue;
             float const target = (std::max)((float)((double)budget * (double)shares[index]), 1.0f);
             unsigned int const limit = (unsigned int)(__int64)target;
@@ -722,13 +721,13 @@ namespace
         if (sphere.SystemID != systemID)
             return false;
         double const deltaX = (double)sphere.x - (double)x;
-        if (!(deltaX * deltaX <= (double)SPHERE_POSITION_TOLERANCE_SQUARED))
+        if (deltaX * deltaX > (double)SPHERE_POSITION_TOLERANCE_SQUARED)
             return false;
         double const deltaY = (double)sphere.y - (double)y;
-        if (!(deltaY * deltaY <= (double)SPHERE_POSITION_TOLERANCE_SQUARED))
+        if (deltaY * deltaY > (double)SPHERE_POSITION_TOLERANCE_SQUARED)
             return false;
         double const deltaZ = (double)sphere.z - (double)z;
-        if (!(deltaZ * deltaZ <= (double)SPHERE_POSITION_TOLERANCE_SQUARED))
+        if (deltaZ * deltaZ > (double)SPHERE_POSITION_TOLERANCE_SQUARED)
             return false;
         double const deltaRadius = (double)sphere.Radius - (double)radius;
         return deltaRadius < SPHERE_RADIUS_TOLERANCE && deltaRadius > -SPHERE_RADIUS_TOLERANCE;

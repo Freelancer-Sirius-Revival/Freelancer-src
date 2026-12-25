@@ -115,7 +115,7 @@ void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* contac
     // 1 of dynamic_loot_difficulty hits.
     double const roll = (double)rand() * RAND_SCALE;
     double const chance = 1.0 / loot->DynamicLootDifficulty;
-    if (!(chance > roll))
+    if (chance <= roll)
         return;
 
     float const minimum = (float)loot->DynamicLootCountMin;
@@ -171,13 +171,13 @@ void CCliDynamicAsteroidGameobj::Place(Vector const* pos, float maxVelocity,
     float const z = (float)rand() * RAND_SCALE2 - 1.0f;
     // The square with the sign kept makes slow movements more frequent.
     float signedX = x * x;
-    if (!(x > 0.0f))
+    if (x <= 0.0f)
         signedX = -signedX;
     float signedY = y * y;
-    if (!(y > 0.0f))
+    if (y <= 0.0f)
         signedY = -signedY;
     float signedZ = z * z;
-    if (!(z > 0.0f))
+    if (z <= 0.0f)
         signedZ = -signedZ;
 
     Vector const target = Vector{signedX, signedY, signedZ} * maxVelocity;

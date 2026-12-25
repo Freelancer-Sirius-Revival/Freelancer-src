@@ -266,7 +266,7 @@ bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIfa
 
     double const dot = ClampCos11(DotZyx(dir, heading));
 
-    if (!(headingAlignment > 0.0f))
+    if (headingAlignment <= 0.0f)
     {
         return false;
     }
@@ -315,7 +315,7 @@ bool IsTargetCoAlignedAndBehind(AITarget* target, AITarget* reference, float cos
     Vector const refHeading{ -referenceZAgain.x, -referenceZAgain.y, -referenceZAgain.z };
     double const cosine = ClampCos11(DotZyx(direction, refHeading));
 
-    if (!(headingDot > 0.0f))
+    if (headingDot <= 0.0f)
     {
         return false;
     }
@@ -449,11 +449,12 @@ double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
     double const dist = InlineFastLength(lenSq);
 
     double maxRange = (double)radius * APPROACH_RANGE_RADII;
-    if (!(maxRange > APPROACH_MIN_RANGE))
+    if (maxRange <= APPROACH_MIN_RANGE)
         maxRange = APPROACH_MIN_RANGE;
+    // Also true for NaN.
     if (!(dist > (double)APPROACH_MIN_DISTANCE))
         return defaultResult;
-    if (!(dist < maxRange))
+    if (dist >= maxRange)
         return defaultResult;
 
     double const inv = 1.0 / std::sqrt((double)lenSqF);
@@ -469,6 +470,7 @@ double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
 
     double const turnRadiusD = (double)linearSpeed / angularSpeed;
     float const turnRadius = (float)turnRadiusD;
+    // Also true for NaN, when both speeds are 0.
     if (!(turnRadiusD > (double)APPROACH_MIN_TURN_RADIUS))
         return defaultResult;
 
@@ -489,6 +491,7 @@ double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
         (double)toLeft.x * toLeft.x);
 
     double const minCentreDist = ((double)distRight < distLeft) ? distRight : distLeft;
+    // Also true for NaN, from the infinite radius of a ship that cannot turn.
     if (!(minCentreDist < (double)turnRadius))
         return defaultResult;
 

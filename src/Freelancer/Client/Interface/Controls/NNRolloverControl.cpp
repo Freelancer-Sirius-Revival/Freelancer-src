@@ -223,7 +223,7 @@ void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
     // before.
     if (m_Entry.IDs != info->IDs || !m_WasVisible)
     {
-        if (!(m_HiddenGrace > 0.0f) && m_CursorStillSeconds < ROLLOVER_CURSOR_REST_SECONDS)
+        if (m_HiddenGrace <= 0.0f && m_CursorStillSeconds < ROLLOVER_CURSOR_REST_SECONDS)
             return;
     }
 

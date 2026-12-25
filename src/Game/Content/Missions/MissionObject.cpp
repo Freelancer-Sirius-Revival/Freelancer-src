@@ -386,7 +386,7 @@ void CMissionObject::UpdateObjectiveTimer(pub::Controller::Message messageID,
     double const sum = (double)(*static_cast<float const*>(messageParms)) +
                        (double)ObjectiveResendTimer;
     ObjectiveResendTimer = (float)sum;
-    if (!(sum >= OBJECTIVE_RESEND_INTERVAL))
+    if (sum < OBJECTIVE_RESEND_INTERVAL)
         return;
     for (auto const& [playerID, record] : Players)
     {

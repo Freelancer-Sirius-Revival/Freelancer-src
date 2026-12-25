@@ -159,7 +159,7 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
     double const dy = (double)targetPos.y - ownPos.y;
     double const dz = (double)targetPos.z - ownPos.z;
     double const distSq = (dx * dx + dz * dz) + dy * dy;
-    if (!(distSq <= s_FormationJoinRangeSq))
+    if (distSq > s_FormationJoinRangeSq)
         return EVAL_UNAVAILABLE;
 
     float attitude = 0.0f;
@@ -185,7 +185,7 @@ void CFormationBehavior::SetDirection(Vector const& dir)
 {
     double const lenSq = ((double)dir.x * dir.x + (double)dir.y * dir.y)
                          + (double)dir.z * dir.z;
-    if (!(lenSq > 0.0))
+    if (lenSq <= 0.0)
     {
         m_DirectionSet = false;
         return;
@@ -201,8 +201,8 @@ void CFormationBehavior::SetDirection(Vector const& dir)
         m_FaceAxis.x = (float)(inverse * m_FaceAxis.x);
         m_FaceAxis.y = (float)(inverse * m_FaceAxis.y);
     }
-    m_FaceAxis.x = !(m_FaceAxis.x > -1.0f) ? -1.0f : (!(m_FaceAxis.x < 1.0f) ? 1.0f : m_FaceAxis.x);
-    m_FaceAxis.y = !(m_FaceAxis.y > -1.0f) ? -1.0f : (!(m_FaceAxis.y < 1.0f) ? 1.0f : m_FaceAxis.y);
+    m_FaceAxis.x = m_FaceAxis.x <= -1.0f ? -1.0f : (m_FaceAxis.x >= 1.0f ? 1.0f : m_FaceAxis.x);
+    m_FaceAxis.y = m_FaceAxis.y <= -1.0f ? -1.0f : (m_FaceAxis.y >= 1.0f ? 1.0f : m_FaceAxis.y);
     m_FaceAxis.z = -dir.z;
 }
 
@@ -262,7 +262,7 @@ void CFormationBehavior::UpdateFollowerSteering()
         if (facing > 0.0)
         {
             double const reach = (double)m_SysMgr->SelfTarget.Radius() + standoff;
-            if (!(reach < 0.0))
+            if (reach >= 0.0)
                 clearance = reach;
         }
     }

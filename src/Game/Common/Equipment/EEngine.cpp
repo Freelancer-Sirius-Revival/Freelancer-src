@@ -197,7 +197,7 @@ bool CEEngine::Update(float dt, unsigned flags)
                 if (next >= 0.0)
                 {
                     CruiseState code = CRUISE_STATE_CHARGING;
-                    if (!(engineArch->CruiseChargeTime > 0.0f))
+                    if (engineArch->CruiseChargeTime <= 0.0f)
                         code = CRUISE_STATE_CHARGED;
                     Notify(INotify::ENGINE_CRUISE_STATE_CHANGED, &code);
                 }

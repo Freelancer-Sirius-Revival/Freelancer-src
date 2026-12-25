@@ -414,7 +414,7 @@ float AITargetList::GetClosestTrailingShipDistance()
         float attitude = 0.0f;
         float reverseAttitude = 0.0f;
         target.GetCachedAttitudes(&attitude, &reverseAttitude);
-        if (!(reverseAttitude <= HOSTILE_ATTITUDE_LOOSE))
+        if (reverseAttitude > HOSTILE_ATTITUDE_LOOSE)
         {
             continue;
         }
@@ -460,14 +460,14 @@ IObjInspect* AITargetList::FindClosestHostileTarget(float maxClearance)
         float attitude = 0.0f;
         float reverseAttitude = 0.0f;
         target.GetCachedAttitudes(&attitude, &reverseAttitude);
-        if (!(attitude <= HOSTILE_ATTITUDE))
+        if (attitude > HOSTILE_ATTITUDE)
         {
             continue;
         }
 
-        if (!(maxClearance < 0.0f))
+        if (maxClearance >= 0.0f)
         {
-            if (!(GetInterceptClearance(ownerElem, &target) < maxClearance))
+            if (GetInterceptClearance(ownerElem, &target) >= maxClearance)
             {
                 continue;
             }
@@ -662,17 +662,17 @@ bool AITargetList::HasHostileInMineCone(float maxAngle, float maxRange)
         Vector const ownFwdA{ -ownRotA.e[0][2], -ownRotA.e[1][2], -ownRotA.e[2][2] };
         double const dot = ((double)ownFwdA.z * d.z + (double)ownFwdA.y * d.y) + (double)ownFwdA.x * d.x;
         float const dotF = (float)dot;
-        if (!(dot > 0.0))
+        if (dot <= 0.0)
             continue;
 
         double const distSq = ((double)d.z * d.z + (double)d.y * d.y) + (double)d.x * d.x;
-        if (!((double)maxRange * maxRange > distSq))
+        if (distSq >= (double)maxRange * maxRange)
             continue;
 
         Vector const velocity = target.Iface->GetVelocity();
         double const speedSq = ((double)velocity.z * velocity.z + (double)velocity.y * velocity.y) +
                                (double)velocity.x * velocity.x;
-        if (!(speedSq > MINE_TARGET_MIN_SPEED_SQUARED))
+        if (speedSq <= MINE_TARGET_MIN_SPEED_SQUARED)
             continue;
 
         Matrix const& ownRotB = own->Iface->GetTransform().rotation;
@@ -681,13 +681,13 @@ bool AITargetList::HasHostileInMineCone(float maxAngle, float maxRange)
         Vector const tgtFwd{ -tgtRot.e[0][2], -tgtRot.e[1][2], -tgtRot.e[2][2] };
         double const heading = ((double)ownFwdB.z * tgtFwd.z + (double)ownFwdB.y * tgtFwd.y) +
                                (double)tgtFwd.x * ownFwdB.x;
-        if (!(heading > (double)MINE_TARGET_PARALLEL_COSINE))
+        if (heading <= (double)MINE_TARGET_PARALLEL_COSINE)
             continue;
 
         float attitude;
         float reverseAttitude;
         target.GetCachedAttitudes(&attitude, &reverseAttitude);
-        if (!(attitude <= HOSTILE_ATTITUDE))
+        if (attitude > HOSTILE_ATTITUDE)
             continue;
 
         double const ratio = (double)dotF / std::sqrt(distSq);
@@ -799,7 +799,7 @@ IObjRW* AITargetList::GetIncomingMissile() const
 bool AITargetList::HasMissileReactionTarget() const
 {
     float const best = m_MinMissileImpactTime;
-    if (!(best > 0.0f))
+    if (best <= 0.0f)
         return false;
 
     pub::AI::Personality::MissileReactionStruct const& reaction = m_Owner->PersonalityData.MissileReaction;
@@ -811,7 +811,7 @@ bool AITargetList::HasMissileReactionTarget() const
 bool AITargetList::IsMissileWithinEvadeBreakTime() const
 {
     float const best = m_MinMissileImpactTime;
-    if (!(best > 0.0f))
+    if (best <= 0.0f)
         return false;
     return best <= m_Owner->PersonalityData.MissileReaction.EvadeBreakMissileReactionTime;
 }
@@ -820,7 +820,7 @@ bool AITargetList::IsMissileWithinEvadeBreakTime() const
 bool AITargetList::IsMissileWithinEvadeSlideTime() const
 {
     float const best = m_MinMissileImpactTime;
-    if (!(best > 0.0f))
+    if (best <= 0.0f)
         return false;
     return best <= m_Owner->PersonalityData.MissileReaction.EvadeSlideMissileReactionTime;
 }
@@ -829,7 +829,7 @@ bool AITargetList::IsMissileWithinEvadeSlideTime() const
 bool AITargetList::IsMissileWithinEvadeAfterburnTime() const
 {
     float const best = m_MinMissileImpactTime;
-    if (!(best > 0.0f))
+    if (best <= 0.0f)
         return false;
     return best <= m_Owner->PersonalityData.MissileReaction.EvadeAfterburnMissileReactionTime;
 }

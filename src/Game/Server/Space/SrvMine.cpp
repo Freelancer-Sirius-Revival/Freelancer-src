@@ -85,7 +85,7 @@ void CSrvMine::Arm()
     }
     else
     {
-        if (!(arch->DetonationDist > 0.0f))
+        if (arch->DetonationDist <= 0.0f)
             return;
         radius = arch->SeekDist;
     }
@@ -116,7 +116,7 @@ bool CSrvMine::Update(float dt)
     cm->Update(dt, CObject::UPDATE_DEFAULT);
 
     // the lifetime is over
-    if (!(cm->GetLifetime() >= 0.0f))
+    if (cm->GetLifetime() < 0.0f)
     {
         Destroy(DESTROY_VANISH, 0);
     }
@@ -219,7 +219,7 @@ void CSrvMine::Deleted(CObject* obj)
 {
     Archetype::CMineArchetype const* const arch =
         static_cast<Archetype::CMineArchetype const*>(m_Object->GetArchetype());
-    if (!(arch->SeekDist > 0.0f))
+    if (arch->SeekDist <= 0.0f)
         return;
     CObject* const root = GetRoot(obj);
     if (root != nullptr && IsObjectClass(root, CObject::CLASS_SIMPLE))
@@ -259,14 +259,15 @@ void CSrvMine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
         static_cast<Archetype::CMineArchetype const*>(m_Object->GetArchetype());
     double const missing = (double)arch->TopSpeed - (double)speed;
     float delta = (float)missing;
+    // Also true for NaN, from a mine at the position of its target.
     if (!(missing > 0.0))
         return;
 
-    if (!(arch->TopSpeed > delta))
+    if (arch->TopSpeed <= delta)
         delta = arch->TopSpeed;
 
     float const dt = eventSim->delta_time;
-    if (!(arch->Acceleration == UNLIMITED_ACCELERATION))
+    if (arch->Acceleration != UNLIMITED_ACCELERATION)
     {
         double const cap = (double)arch->Acceleration * (double)dt;
         if ((double)delta > cap)

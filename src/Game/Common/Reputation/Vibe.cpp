@@ -174,7 +174,7 @@ void Reputation::Vibe::VibeValue::UpdatePlayerAffiliation()
     {
         if (relation.GroupID == Affiliation && relation.Feeling > AFFILIATION_KEEP_FEELING)
             return;
-        if (!(relation.Feeling > bestFeeling))
+        if (relation.Feeling <= bestFeeling)
             continue;
 
         if (IsStoryFaction(relation.GroupID))
@@ -557,7 +557,7 @@ VibeResult __cdecl Reputation::Vibe::SetGroupFeelingsTowards(int const& vibeID, 
         return result;
     if (v->Affiliation != NO_AFFILIATION)
     {
-        if (!(v->FindGroupFeelingOverride(v->Affiliation) <= AFFILIATION_KEEP_FEELING))
+        if (v->FindGroupFeelingOverride(v->Affiliation) > AFFILIATION_KEEP_FEELING)
             return result;
         v->Affiliation = NO_AFFILIATION;
     }

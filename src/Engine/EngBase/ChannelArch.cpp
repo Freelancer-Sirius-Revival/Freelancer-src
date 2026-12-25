@@ -83,7 +83,7 @@ Genresult DACOM_API CChannelArchetypeObject::GetDuration(float* out)
 // With a negative m_SampleRate each frame stores its own time.
 double CChannelArchetypeObject::FrameTime(unsigned long index) const
 {
-    if (!((double)m_SampleRate >= 0.0))
+    if ((double)m_SampleRate < 0.0)
     {
         float time = 0.0f;
         std::memcpy(&time, m_Frames + m_Stride * index, sizeof(time));
@@ -110,7 +110,7 @@ unsigned long CChannelArchetypeObject::FrameIndexAt(float time) const
         return mid;
     do
     {
-        if (!(FrameTime(mid) <= (double)time))
+        if (FrameTime(mid) > (double)time)
             hi = mid;
         else
             lo = mid + 1;
@@ -469,14 +469,15 @@ Genresult DACOM_API CChannelArchetypeObject::Sample(float time, const unsigned c
 {
     float duration = 0.0f;
     GetDuration(&duration);
-    if (!((double)time >= 0.0))
+    if ((double)time < 0.0)
         return GR_INVALID_PARMS;
+    // Also true when one of them is NaN.
     if (!(time <= duration))
         return GR_INVALID_PARMS;
     const unsigned long hi = FrameIndexAt(time);
     const double timeHi = FrameTime(hi);
     // The first frame can have a later time than 0. It counts from the start on.
-    if (hi == 0 || !(timeHi > (double)time))
+    if (hi == 0 || timeHi <= (double)time)
     {
         const unsigned char* payload = FramePayload(hi);
         *outB = payload;
@@ -561,9 +562,10 @@ Genresult DACOM_API CChannelArchetypeObject::CollectRange(float time0, float tim
     float duration = 0.0f;
     GetDuration(&duration);
     const float durEps = duration + CHANNEL_TIME_EPS_POS;
-    if (!(time0 >= CHANNEL_TIME_EPS_NEG) || !(time0 <= durEps))
+    // These tests also refuse NaN.
+    if (time0 < CHANNEL_TIME_EPS_NEG || !(time0 <= durEps))
         return GR_INVALID_PARMS;
-    if (!(time1 >= CHANNEL_TIME_EPS_NEG) || !(time1 <= durEps))
+    if (time1 < CHANNEL_TIME_EPS_NEG || !(time1 <= durEps))
         return GR_INVALID_PARMS;
     if (time0 == time1)
         return GR_INVALID_PARMS;
@@ -580,7 +582,7 @@ Genresult DACOM_API CChannelArchetypeObject::CollectRange(float time0, float tim
             const double frameTime = this->FrameTime((unsigned long)index);
             if (frameTime <= (double)time0)
                 start = index;
-            if (!(frameTime < (double)time1))
+            if (frameTime >= (double)time1)
                 break;
             stop = index;
         }
@@ -595,7 +597,7 @@ Genresult DACOM_API CChannelArchetypeObject::CollectRange(float time0, float tim
             const double frameTime = this->FrameTime((unsigned long)index);
             if (frameTime >= (double)time0)
                 start = index;
-            if (!(frameTime > (double)time1))
+            if (frameTime <= (double)time1)
                 break;
             stop = index;
         }
@@ -624,13 +626,14 @@ Genresult DACOM_API CChannelArchetypeObject::SamplePair(float time, const unsign
 {
     float duration = 0.0f;
     GetDuration(&duration);
-    if (!((double)time >= 0.0))
+    if ((double)time < 0.0)
         return GR_INVALID_PARMS;
+    // Also true when one of them is NaN.
     if (!(time <= duration))
         return GR_INVALID_PARMS;
     const unsigned long hi = FrameIndexAt(time);
     const double frameTime = this->FrameTime(hi);
-    if (!(frameTime > (double)time))
+    if (frameTime <= (double)time)
     {
         const unsigned char* payload = FramePayload(hi);
         *outHi = payload;

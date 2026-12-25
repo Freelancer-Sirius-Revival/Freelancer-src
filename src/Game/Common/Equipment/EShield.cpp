@@ -202,9 +202,9 @@ bool CEShield::IsFunctioning() const
 // Retail: 0x0629ca50
 bool CEShield::CanActivate() const
 {
-    if (!(Timing::GetGlobalTime() >= m_OfflineEndTime))
+    if (Timing::GetGlobalTime() < m_OfflineEndTime)
         return false;
-    if (!(GetRelativeHealth() > m_OfflineThreshold))
+    if (GetRelativeHealth() <= m_OfflineThreshold)
         return false;
     if (m_IntruderChecker != nullptr && m_IntruderChecker->IntruderCount != 0)
         return false;

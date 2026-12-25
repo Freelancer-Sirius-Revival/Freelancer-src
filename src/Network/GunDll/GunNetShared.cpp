@@ -88,7 +88,7 @@ double GunClockNow()
     double now = (double)(counter.QuadPart - g_GunTransportClock.Base.QuadPart) /
                      (double)g_GunTransportClock.Frequency.QuadPart +
                  g_GunTransportClock.Offset;
-    if (!(now - g_GunTransportClock.Last > CLOCK_CHECK_INTERVAL))
+    if (now - g_GunTransportClock.Last <= CLOCK_CHECK_INTERVAL)
         return now;
 
     const DWORD tick = timeGetTime();

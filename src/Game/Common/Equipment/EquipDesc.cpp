@@ -185,6 +185,7 @@ bool EquipDesc::IsSameStack(EquipDesc const& other) const
 // is full and the other keeps the rest.
 void EquipDesc::AddToStack(EquipDesc const& added)
 {
+    // A health of NaN counts as full.
     if (!(Health < 1.0f))
     {
         Count += added.Count;
@@ -198,7 +199,7 @@ void EquipDesc::AddToStack(EquipDesc const& added)
     {
         double const sum = (double)Health + added.Health;
         int const total = added.Count + Count;
-        if (!(sum < 1.0))
+        if (sum >= 1.0)
         {
             Count = total;
             Health = (float)(sum - 1.0);

@@ -572,7 +572,7 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 
     m_ArrivalRange = op.ArrivalRange;
     m_Move.SetArrivalRange(m_ArrivalRange);
-    if (!((double)op.MaxSpeed <= NO_SPEED_LIMIT))
+    if ((double)op.MaxSpeed > NO_SPEED_LIMIT)
         m_MaxThrottle = Behavior_GetProjectedThrottle(m_OwnerContext, op.MaxSpeed,
                                                 IObject::THRUST_EQUIP_ENGINE);
     else
@@ -615,9 +615,9 @@ namespace
 {
     float GotoClampUnit(float value)
     {
-        if (!(value > -1.0f))
+        if (value <= -1.0f)
             return -1.0f;
-        if (!(value < 1.0f))
+        if (value >= 1.0f)
             return 1.0f;
         return value;
     }

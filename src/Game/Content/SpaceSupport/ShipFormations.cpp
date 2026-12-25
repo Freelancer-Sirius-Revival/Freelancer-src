@@ -233,7 +233,7 @@ float __cdecl SetObjectAttitude(unsigned int objA, unsigned int objB, float lo, 
     if (resultA != 0 || resultB != 0)
         return result;
     result = lo;
-    if (!(lo == hi))
+    if (lo != hi)
     {
         double const random = (double)rand() * (1.0 / 32768.0);
         result = (float)(random * ((double)hi - lo) + lo);
@@ -412,9 +412,9 @@ int __cdecl CountNpcShipsNear(CSystemInfo* system, SpaceObjPlacement const* plac
         double dy = (double)placement->Position.y - position.y;
         double dz = (double)placement->Position.z - position.z;
         double distanceSquare = dz * dz + dy * dy + dx * dx;
-        if (!(distanceSquare <= radiusSquare))
+        if (distanceSquare > radiusSquare)
         {
-            if (!(coneRange > 0.0f))
+            if (coneRange <= 0.0f)
                 continue;
             Vector const v = position - placement->Position;
             float vx = v.x;
@@ -423,7 +423,7 @@ int __cdecl CountNpcShipsNear(CSystemInfo* system, SpaceObjPlacement const* plac
             float vSquare = (float)((double)vz * vz +
                                                (double)vy * vy +
                                                (double)vx * vx);
-            if (!(FastLength(vSquare) <= coneRange))
+            if (FastLength(vSquare) > coneRange)
                 continue;
             float fx = -placement->Orientation.e[0][2];
             float fy = -placement->Orientation.e[1][2];
@@ -437,7 +437,7 @@ int __cdecl CountNpcShipsNear(CSystemInfo* system, SpaceObjPlacement const* plac
             float vLength = (float)FastLength(vSquare);
             double fLength = FastLength(fSquare);
             double cosine = dot / (fLength * vLength);
-            if (!(std::cos(CONE_HALF_ANGLE_RADIANS) <= cosine))
+            if (cosine < std::cos(CONE_HALF_ANGLE_RADIANS))
                 continue;
         }
         if (classID != nullptr && !ship->HasClassID(*classID))

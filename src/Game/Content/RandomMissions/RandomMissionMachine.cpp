@@ -240,7 +240,7 @@ namespace
         double const x = at.x;
         double const y = at.y;
         double const z = at.z;
-        return !(x * x <= 1.0) || !(y * y <= 1.0) || !(z * z <= 1.0);
+        return x * x > 1.0 || y * y > 1.0 || z * z > 1.0;
     }
 } // namespace
 
@@ -1301,9 +1301,9 @@ bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player, bool* chang
         state->GetPosition(&playerPosition);
         // A player at the origin gets no path.
         bool const placed =
-            !((double)playerPosition.x * playerPosition.x <= 1.0) ||
-            !((double)playerPosition.y * playerPosition.y <= 1.0) ||
-            !((double)playerPosition.z * playerPosition.z <= 1.0);
+            (double)playerPosition.x * playerPosition.x > 1.0 ||
+            (double)playerPosition.y * playerPosition.y > 1.0 ||
+            (double)playerPosition.z * playerPosition.z > 1.0;
         if (placed)
         {
             float const range = 0.1f;
@@ -1487,7 +1487,7 @@ bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn* solar)
             pub::SpaceObj::SetInvincible(record.ObjectID, true, solar->PlayerCanDamage,
                                          solar->MaxHPLoss);
         }
-        if (!(record.Attitude == NO_ATTITUDE))
+        if (record.Attitude != NO_ATTITUDE)
         {
             std::vector<CContentPlayerState*>* players = GetMissionPlayers();
             for (CContentPlayerState* player : *players)

@@ -507,7 +507,7 @@ void CNNPlayerInfo::Draw()
     // The statistics are requested once a second.
     double const timer = GetClientFrameTimeCapped() + m_StatsRequestTimer;
     m_StatsRequestTimer = (float)timer;
-    if (!(timer > STATS_REQUEST_INTERVAL_SECONDS))
+    if (timer <= STATS_REQUEST_INTERVAL_SECONDS)
         return;
 
     m_StatsRequestTimer = (float)(timer - STATS_REQUEST_INTERVAL_SECONDS);

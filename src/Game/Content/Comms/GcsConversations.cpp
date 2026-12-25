@@ -122,7 +122,7 @@ CGcsPlayerHailConversation::CGcsPlayerHailConversation(CGcsPlayerObjectEvent con
     int playerRep = m_Player->GetReputation();
     float attitude = 0.0f;
     pub::Reputation::GetAttitude(leaderRep, playerRep, attitude);
-    if (!(attitude >= REP_HOSTILE_THRESHOLD))
+    if (attitude < REP_HOSTILE_THRESHOLD)
         return;
     CContentNpcShip* const ship = static_cast<CContentNpcShip*>(leader);
     if (!ship->IsSpacePopShip())
@@ -894,7 +894,7 @@ CGcsDockHailConversation::CGcsDockHailConversation(CGcsObjectEvent const* event)
     if (!ship->IsSpacePopShip())
         return;
 
-    if (!(attitude > REP_HOSTILE_THRESHOLD))
+    if (attitude <= REP_HOSTILE_THRESHOLD)
     {
         AddLine(new CGcsLineHaileeAngry(m_System, m_Listener, m_Speaker));
         return;

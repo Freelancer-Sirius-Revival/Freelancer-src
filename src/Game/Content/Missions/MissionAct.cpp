@@ -2739,7 +2739,7 @@ namespace
 
         Matrix headingRotation;
         MatrixSetIdentity(headingRotation);
-        if (!(heading < 0.0f) && !std::isnan(heading))
+        if (heading >= 0.0f)
         {
             float const angle = heading * DEGREES_TO_RADIANS_FLOAT;
             double const cosValue = std::cos((double)angle);

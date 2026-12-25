@@ -102,7 +102,7 @@ void CClientProjectileGameobj::PostCreateInit()
     if (effect->IsEmpty())
         return;
     float const delay = Archetype::CliProjConstEffectDelay(companion);
-    if (!(delay == 0.0f))
+    if (delay != 0.0f)
     {
         m_ConstEffectDelay = delay;
         return;
@@ -120,10 +120,10 @@ void CClientProjectileGameobj::Update(float dt)
     if (IsDead())
         return;
     CClientGameobj::Update(dt);
-    if (!(m_ConstEffectDelay >= 0.0f))
+    if (m_ConstEffectDelay < 0.0f)
         return;
     m_ConstEffectDelay = m_ConstEffectDelay - dt;
-    if (!(m_ConstEffectDelay <= 0.0f))
+    if (m_ConstEffectDelay > 0.0f)
         return;
     m_ConstEffectDelay = CONST_EFFECT_NOT_ARMED;
     Transform xform;
@@ -209,7 +209,7 @@ void CClientBeamGameobj::Update(float dt)
     if (IsExploding())
         return;
     CProjectile const* const projectile = ObjectCast<CProjectile>(m_Object, CObject::CLASS_PROJECTILE);
-    if (!(projectile->GetLifetime() >= 0.0f))
+    if (projectile->GetLifetime() < 0.0f)
         MarkForRemoval(true);
 }
 
@@ -392,7 +392,7 @@ namespace
 // Looks the nebula up once.
 void CClientProjectileGameobj::ProjectileLazyNebula()
 {
-    if (!(m_NebulaUpdateTimer == 0.0f))
+    if (m_NebulaUpdateTimer != 0.0f)
         return;
     CNebulaEffect* const nebula = StarSysFindNebula(&GetPosition(), &m_NebulaFogFactor, nullptr);
     m_CurrentNebula = nebula;

@@ -101,7 +101,7 @@ void HUDHazardWarning::Update(float deltaSeconds)
 
     double const elapsed = (double)deltaSeconds + Timer;
     Timer = (float)elapsed;
-    if (!(elapsed >= HAZARD_SAMPLE_SECONDS))
+    if (elapsed < HAZARD_SAMPLE_SECONDS)
         return;
 
     // All zones that this sphere touches.

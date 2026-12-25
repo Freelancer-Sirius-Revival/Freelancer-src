@@ -239,7 +239,7 @@ bool CSrvShip::Update(float dt)
         return true;
 
     m_DockExitTimer -= dt;
-    if (!(m_DockExitTimer <= 0.0f))
+    if (m_DockExitTimer > 0.0f)
         return true;
 
     dockedObj->EnableCollisionsR(true);
@@ -258,7 +258,7 @@ void CSrvShip::TickJettison(float dt)
         if (m_JettisonTimer == 0.0f)
             return;
         m_JettisonTimer = m_JettisonTimer - dt;
-        if (!(m_JettisonTimer <= 0.0f))
+        if (m_JettisonTimer > 0.0f)
             return;
         while (m_PendingBayCloses > 0)
         {
@@ -547,7 +547,7 @@ int CSrvShip::JettisonCargo(unsigned short equipID, int count, int sourceClient)
         return OBJ_RESULT_NOT_FOUND;
 
     unsigned int amount = (unsigned int)count;
-    if (!(amount < cargo->GetCount()))
+    if (amount >= cargo->GetCount())
         amount = cargo->GetCount();
 
     pub::Controller::CargoJettisonedMessage msg;

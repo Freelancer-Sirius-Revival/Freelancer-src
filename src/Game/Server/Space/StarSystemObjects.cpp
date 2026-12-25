@@ -723,7 +723,7 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
         Vector dir = center - blast.Position;
 
         float const lengthSq = (dir.y * dir.y + dir.z * dir.z) + dir.x * dir.x;
-        if (!(lengthSq == 0.0f))
+        if (lengthSq != 0.0f)
         {
             float const inverse = 1.0f / sqrtf(lengthSq);
             dir *= inverse;

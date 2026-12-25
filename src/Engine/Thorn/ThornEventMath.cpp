@@ -288,6 +288,6 @@ Matrix ApplyAxisRotation(const Quaternion& baseQuat4, int axisID, float deltaDeg
 bool BuildAttachLookDirection(Vector* directionOut, const Vector& target, const Vector& origin)
 {
     *directionOut = target - origin;
-    return !(directionOut->x * directionOut->x + (target.y - origin.y) * (target.y - origin.y) +
-             (target.z - origin.z) * (target.z - origin.z) <= 0.0f);
+    return directionOut->x * directionOut->x + (target.y - origin.y) * (target.y - origin.y) +
+           (target.z - origin.z) * (target.z - origin.z) > 0.0f;
 }

@@ -535,24 +535,24 @@ void RenderDisplayList::GetDimensions(CTextRenderContext& ctx, float& outWidth,
         const double curH = (double)ctx.GetPosH();
         const float curV = (float)ctx.GetPosV();
 
-        if (!(maxH > curH))
+        if (maxH <= curH)
         {
             maxH = (float)curH;
         }
-        if (!(minH < curH))
+        if (minH >= curH)
         {
             minH = (float)curH;
         }
-        if (!(maxV > curV))
+        if (maxV <= curV)
         {
             maxV = curV;
         }
-        if (!(minV < curV))
+        if (minV >= curV)
         {
             minV = curV;
         }
         const double ascent = (double)nodeSize.Ascent;
-        if (!(maxAscent > ascent))
+        if (maxAscent <= ascent)
         {
             maxAscent = (float)ascent;
         }

@@ -469,7 +469,7 @@ bool CEqObj::IsTargetable() const
 {
     if ((GetSimpleFlags() & SIMPLE_FLAG_TARGETABLE) == 0)
         return false;
-    return !(m_CloakPercent >= 1.0f);
+    return m_CloakPercent < 1.0f;
 }
 
 // Retail: 0x06262d50
@@ -906,22 +906,22 @@ void CEqObj::ComputePartBoundingSphere(long rootInstance, Transform const& rootX
 
         // The sums are rounded to float only where they are stored.
         double const candMinX = (double)childCenter.x - childExtent;
-        if (!(minX < candMinX))
+        if (minX >= candMinX)
             minX = (float)candMinX;
         double const candMaxX = (double)childCenter.x + childExtent;
-        if (!(maxX > candMaxX))
+        if (maxX <= candMaxX)
             maxX = (float)candMaxX;
         double const candMinY = (double)childCenter.y - childExtent;
-        if (!(minY < candMinY))
+        if (minY >= candMinY)
             minY = (float)candMinY;
         double const candMaxY = (double)childCenter.y + childExtent;
-        if (!(maxY > candMaxY))
+        if (maxY <= candMaxY)
             maxY = (float)candMaxY;
         double const candMinZ = (double)childCenter.z - childExtent;
-        if (!(minZ < candMinZ))
+        if (minZ >= candMinZ)
             minZ = (float)candMinZ;
         double const candMaxZ = (double)childCenter.z + childExtent;
-        if (!(maxZ > candMaxZ))
+        if (maxZ <= candMaxZ)
             maxZ = (float)candMaxZ;
     }
 
@@ -936,7 +936,7 @@ void CEqObj::ComputePartBoundingSphere(long rootInstance, Transform const& rootX
     float const spanY = (float)((double)maxY - minY);
     float const spanZ = (float)((double)maxZ - minZ);
     double maxSpan = (spanX > spanY) ? spanX : (double)spanY;
-    if (!(maxSpan > spanZ))
+    if (maxSpan <= spanZ)
         maxSpan = spanZ;
     double const halfSpan = maxSpan * 0.5;
     outRadius = (float)halfSpan;

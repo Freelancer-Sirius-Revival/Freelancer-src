@@ -336,7 +336,7 @@ void CClientShipGameobj::Notify(Event code, void* param)
             break;
         if ((group->GetCollisionGroupType() & ENGINE_GROUP_TYPE_MASK) == 0)
             break;
-        if (!(group->GetRelativeHealth() < ENGINE_CRITICAL_HEALTH))
+        if (group->GetRelativeHealth() >= ENGINE_CRITICAL_HEALTH)
             break;
         NNVoiceEnqueue(g_ShipVoiceEngineCriticalID, false);
         break;
@@ -838,7 +838,7 @@ void CClientShipGameobj::ApplyDamageList(DamageList const& damage)
     if (this == GetPlayerObjRW())
     {
         CSimple* const simple = ObjectCast<CSimple>(m_Object, CObject::CLASS_SHIP);
-        if (!(simple->GetRelativeHealth() < HULL_BREACH_HEALTH))
+        if (simple->GetRelativeHealth() >= HULL_BREACH_HEALTH)
         {
             m_HullBreachWarned = false;
             StarSysNoteDamage(this, &damage);
@@ -919,7 +919,7 @@ void CClientShipGameobj::UpdateNebula(float dt)
             period = NEBULA_PERIOD_PLAYER;
     }
 
-    if (!(m_NebulaUpdateTimer > period))
+    if (m_NebulaUpdateTimer <= period)
         return;
 
     CNebulaEffect* const hint = m_CurrentNebula;
@@ -928,7 +928,7 @@ void CClientShipGameobj::UpdateNebula(float dt)
     m_CurrentNebula = nebula;
 
     double clock = m_NebulaUpdateTimer;
-    if (!(clock > period))
+    if (clock <= period)
         return;
     do
     {
@@ -1140,7 +1140,7 @@ bool CClientEquippedObj::ShipHandleEquipUpdate(SpaceCommand const* command)
 // Retail: 0x00545cc0
 void CClientShipGameobj::PlayFireFailedSound()
 {
-    if (!(m_FireFailedCooldown <= 0.0f))
+    if (m_FireFailedCooldown > 0.0f)
         return;
 
     if (m_FireFailedSoundArch == nullptr)

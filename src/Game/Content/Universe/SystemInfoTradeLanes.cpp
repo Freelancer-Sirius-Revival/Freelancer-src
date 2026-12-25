@@ -222,6 +222,7 @@ void CSystemInfo::CollectRingCandidates(Vector const& position, unsigned int aff
             float hostileTo;
             GetHostileFactionShares(zone->GetPopulationFactions(), affiliation, &hostileFrom,
                                     &hostileTo);
+            // Also true for NaN, from factions whose weights add up to 0.
             if (!(hostileTo > 0.0f))
                 continue;
             float const weight = zone->GetTradelaneAttack();
@@ -366,12 +367,12 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int direc
         return;
 
     constexpr double LANE_ATTACK_COOLDOWN_SECONDS = 180.0;
-    if (!(GetContentGameTime() - (double)lane->LastAttackTime > LANE_ATTACK_COOLDOWN_SECONDS)
+    if (GetContentGameTime() - (double)lane->LastAttackTime <= LANE_ATTACK_COOLDOWN_SECONDS
         && lane->LastAttackTime != 0.0f)
         return;
     lane->LastAttackTime = (float)GetContentGameTime();
 
-    if (!((double)rand() * (1.0 / 32768.0) < (double)lane->MaxWeight))
+    if ((double)rand() * (1.0 / 32768.0) >= (double)lane->MaxWeight)
         return;
     if (HasDestroyedRing(*lane))
         return;

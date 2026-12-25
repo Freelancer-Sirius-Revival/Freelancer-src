@@ -71,7 +71,7 @@ public:
         BitCopy(radius, handle);
         Vector center;
         g_Services.Engine->GetInstanceExtent(instID, INSTANCE_EXTENT_SELF, &radius, &center);
-        if (!(radius <= 0.0f))
+        if (radius > 0.0f)
             return true;
 
         center = part->GetRef()->Center;

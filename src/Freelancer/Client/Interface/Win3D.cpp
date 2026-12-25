@@ -757,7 +757,7 @@ namespace
             if (depth < bestDepth)
                 continue;
             if (depth == bestDepth &&
-                !(object->Placement.translation.z > best->Placement.translation.z))
+                object->Placement.translation.z <= best->Placement.translation.z)
                 continue;
             if (HitTestWidescreen(object, ray))
             {

@@ -224,7 +224,7 @@ void CliDynamicAsteroid::UpdateSpawnAllowed(Vector const& centre,
     {
         m_SpawnAllowed = false;
     }
-    else if (m_Zone != nullptr && !(m_Zone->GetImmersion(centre) > SPAWN_IMMERSION))
+    else if (m_Zone != nullptr && m_Zone->GetImmersion(centre) <= SPAWN_IMMERSION)
     {
         m_SpawnAllowed = false;
     }
@@ -340,7 +340,7 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float,
             Vector const& pos = go->GetPosition();
             Vector const offset = pos - centre;
             distSq = (offset.z * offset.z + offset.y * offset.y) + offset.x * offset.x;
-            if (!(distSq > farSq))
+            if (distSq <= farSq)
                 fade = true;
             else
                 go->m_Placed = false;

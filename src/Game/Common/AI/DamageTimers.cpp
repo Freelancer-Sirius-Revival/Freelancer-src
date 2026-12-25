@@ -123,7 +123,7 @@ void DamageTimers::Update(float deltaTime)
     for (SustainedThresholdTimer& timer : m_Timers)
         (void)timer.Update(deltaTime, m_DamageLevel);
 
-    if (!(m_DamageLevel > 0.0f))
+    if (m_DamageLevel <= 0.0f)
         return;
 
     double const newLevel = m_DamageLevel - (double)DAMAGE_DECAY_RATE * m_MaxHealth * deltaTime;

@@ -731,7 +731,7 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
     // Removes each part whose name is the obj value of a destroyed group.
     for (CollisionGroupDesc const& groupState : groups)
     {
-        if (!(groupState.Health == 0.0f))
+        if (groupState.Health != 0.0f)
             continue;
         for (long& part : parts)
         {
@@ -753,7 +753,7 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
     summary.AnalyzeInstance(instance);
     for (CollisionGroupDesc const& groupState : groups)
     {
-        if (!(groupState.Health == 0.0f))
+        if (groupState.Health != 0.0f)
             continue;
         // A saved game can name a group that the ship does not have.
         Archetype::CollisionGroup const* const group = ship->GetGroupByID(groupState.ID);

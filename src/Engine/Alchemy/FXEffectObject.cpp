@@ -311,7 +311,7 @@ namespace AlchemyImpl
             if (child != nullptr)
             {
                 const float subtreeMax = ComputeMaxSubtreeDuration(child);
-                if (!(subtreeMax < maxDuration))
+                if (subtreeMax >= maxDuration)
                     maxDuration = subtreeMax;
             }
 

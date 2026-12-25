@@ -487,7 +487,7 @@ namespace
         if (upper <= wideValue)
             return false;
         const double lower = (double)minimum - epsilon;
-        return !(lower >= wideValue);
+        return lower < wideValue;
     }
 } // namespace
 

@@ -122,13 +122,14 @@ float ICRSplineSegment::GetTFromPoint(Vector const& point, float startT, float s
     for (;;)
     {
         float const nextT = t + stepT;
-        if (!(nextT > t))
+        if (nextT <= t)
             break;
         Vector const v = CalculateSplineVector(nextT);
         double const dx = (double)v.x - point.x;
         double const dy = (double)v.y - point.y;
         double const dz = (double)v.z - point.z;
         double const nextDistanceSq = dz * dz + dy * dy + dx * dx;
+        // Also true for NaN, so that the search ends.
         if (!(nextDistanceSq <= bestDistanceSq))
             break;
         bestDistanceSq = (float)nextDistanceSq;

@@ -76,7 +76,7 @@ namespace
     // False when the arrow is not visible.
     bool FlashAlpha(float flash, float* outAlpha)
     {
-        if (!(flash > 0.0f))
+        if (flash <= 0.0f)
         {
             return false;
         }

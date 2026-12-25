@@ -100,6 +100,7 @@ public:
         double const z = dir.z;
         double const sum = ((((x * x) * c) * b) + (((z * z) * b) * a)) + (((y * y) * c) * a);
         double const product = (a * (c * b)) * sum;
+        // Also true for NaN.
         if (!(product > MIN_ELLIPSOID_PRODUCT))
             return 0.0;
         return sqrt(product) / sum;

@@ -481,7 +481,7 @@ DockHostResponse __cdecl CheckDockPermission(std::vector<unsigned int> const& cl
             pub::SpaceObj::GetRep(dockTargetID, targetRep);
             pub::Reputation::GetAttitude(targetRep, shipRep, attitude);
         }
-        if (!(attitude > g_DockHostileAttitude))
+        if (attitude <= g_DockHostileAttitude)
         {
             *dockIndex = -1;
             if (player != nullptr)
@@ -996,7 +996,7 @@ bool __cdecl CanUseDockTarget(std::vector<unsigned int> const& classIDs, unsigne
         if (affiliation != NO_AFFILIATION)
             pub::Reputation::GetReputation(affiliation, group, attitude);
     }
-    if (!(attitude > g_DockHostileAttitude))
+    if (attitude <= g_DockHostileAttitude)
         return false;
 
     pub::SpaceObj::TerminalInfo info;

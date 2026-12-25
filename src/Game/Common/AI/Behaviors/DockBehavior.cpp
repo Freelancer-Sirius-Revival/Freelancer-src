@@ -375,7 +375,7 @@ void CDockBehavior::OnEngage()
         double const dy = (double)dockPos.y - ownerPos.y;
         double const dz = (double)dockPos.z - ownerPos.z;
         double const distSq = dx * dx + dy * dy + dz * dz;
-        if (s_DockRequestRangeSq > 0.0f && !(distSq < s_DockRequestRangeSq))
+        if (s_DockRequestRangeSq > 0.0f && distSq >= s_DockRequestRangeSq)
         {
             ObjAffectOf(m_OwnerContext)->PlayShipVoice(SHIP_VOICE_DOCK_TOO_FAR);
             nextState = DOCK_STATE_FAILED;
@@ -519,6 +519,7 @@ EvaluateResult CDockBehavior::Evaluate(unsigned int context)
 
     float health = 1.0f;
     candidate->GetStatus(health);
+    // Also true for NaN, from an archetype with 0 hit points.
     if (!(health > 0.0f))
         return EVAL_UNAVAILABLE;
 
@@ -540,7 +541,7 @@ void CDockBehavior::SetDirection(Vector const& direction)
     double const magSq = (double)direction.x * direction.x +
                          (double)direction.y * direction.y +
                          (double)direction.z * direction.z;
-    if (!(magSq == 0.0))
+    if (magSq != 0.0)
     {
         pilot->SetDirection(direction);
         return;
@@ -888,6 +889,7 @@ int CDockBehavior::UpdateState()
     {
         float health = 1.0f;
         WatchedObject(m_TargetWatcher)->GetStatus(health);
+        // Also true for NaN, from an archetype with 0 hit points.
         if (!(health > 0.0f))
             aborted = true;
     }
@@ -995,7 +997,7 @@ int CDockBehavior::UpdateState()
             EnterState(DOCK_STATE_DOCK_POINT);
             return BEHAVIOR_UPDATE_RUNNING;
         }
-        if (!(m_SplineMove.GetFaceAngle() < SPLINE_REBUILD_FACE_ANGLE))
+        if (m_SplineMove.GetFaceAngle() >= SPLINE_REBUILD_FACE_ANGLE)
         {
             BuildFinalApproachSpline();
             return BEHAVIOR_UPDATE_RUNNING;
@@ -1011,7 +1013,7 @@ int CDockBehavior::UpdateState()
         // In multiplayer the answer of the server can take longer.
         float const threshold = (!SinglePlayer() && m_OwnerContext->IsPlayer())
             ? DOCK_MP_PLAYER_WAIT_SECONDS : DOCK_WAIT_SECONDS;
-        if (!(threshold < m_DockWaitSeconds))
+        if (m_DockWaitSeconds <= threshold)
             break;
 
         OnDisengage();
@@ -1126,16 +1128,16 @@ void CDockBehavior::UpdateApproachSpeedLimits()
     FormationFollowerEnvelope envelope;
     if (m_SysMgr->FormationLeaders.ComputeFormationFollowerEnvelope(&envelope))
     {
-        if (!(linearCap < envelope.Speed))
+        if (linearCap >= envelope.Speed)
             linearCap = envelope.Speed;
-        if (!(angularCap < envelope.AngularSpeed))
+        if (angularCap >= envelope.AngularSpeed)
             angularCap = envelope.AngularSpeed;
     }
 
     if (WatchedObject(m_ProxWatcher.TargetWatcher) != nullptr)
     {
-        if (!(m_ProxWatcher.ComputeSpeedCap(m_OwnerContext, m_SysMgr, THRUST_EQUIP_ENGINE, 1.0f) >
-              (double)linearCap))
+        if (m_ProxWatcher.ComputeSpeedCap(m_OwnerContext, m_SysMgr, THRUST_EQUIP_ENGINE, 1.0f) <=
+            (double)linearCap)
         {
             linearCap = (float)m_ProxWatcher.ComputeSpeedCap(m_OwnerContext, m_SysMgr, THRUST_EQUIP_ENGINE, 1.0f);
         }

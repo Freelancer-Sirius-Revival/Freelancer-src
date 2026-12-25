@@ -351,7 +351,7 @@ int __cdecl Reputation::AffectRelation(unsigned const& fromID, unsigned const& t
     {
         // The sum is rounded to float after the limits. The save game stores the result.
         double value = (double)delta + (double)it->second;
-        if (!(value < MAX_FEELING))
+        if (value >= MAX_FEELING)
             value = MAX_FEELING;
         if (MIN_FEELING > value)
             value = MIN_FEELING;
@@ -363,7 +363,7 @@ int __cdecl Reputation::AffectRelation(unsigned const& fromID, unsigned const& t
         return -2;
 
     float value = delta;
-    if (!(value < MAX_FEELING))
+    if (value >= MAX_FEELING)
         value = MAX_FEELING;
     if (MIN_FEELING > value)
         value = MIN_FEELING;

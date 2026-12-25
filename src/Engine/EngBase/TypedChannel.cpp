@@ -311,9 +311,10 @@ unsigned long DACOM_API CTypedChannel::TimePlayable(const float* time)
         return 1;
     float duration = 0.0f;
     Archetype->GetDuration(&duration);
+    // Also true when one of them is NaN.
     if (!(*time <= duration))
         return 0;
-    if (!(*time >= 0.0f))
+    if (*time < 0.0f)
         return 0;
     return 1;
 }
@@ -389,7 +390,7 @@ unsigned long CTypedChannel::Collect(float t0, float t1, ChannelKeyBatch& batch)
     bool includeStart = true;
     for (;;)
     {
-        const bool forward = !(Rate < 0.0f);
+        const bool forward = Rate >= 0.0f;
         const bool wrap = forward ? !(t1 < duration || t1 != t1) : t1 <= 0.0f;
         const float span = forward ? (float)((double)duration - t0) : -t0;
         const float end = wrap ? (float)((double)span + t0) : t1;
@@ -407,7 +408,7 @@ unsigned long CTypedChannel::Collect(float t0, float t1, ChannelKeyBatch& batch)
         }
 
         // A duration of 0, or one too small to change the time, would never end the loop.
-        if (!(duration > 0.0f))
+        if (duration <= 0.0f)
             break;
         if ((LoopFlags & LOOP_FLAG_LOOP) != 0)
         {
@@ -465,7 +466,7 @@ void CTypedChannel::WrapLoop(float dt, float duration, float frac, unsigned long
     Matrix rebuilt;
     if (BindOut.Kind == BIND_KIND_OBJECT)
     {
-        const bool last = !(Rate < 0.0f);
+        const bool last = Rate >= 0.0f;
         const unsigned char* frameData = nullptr;
         Archetype->GetFrame(last, &frameData);
         Apply(
@@ -775,7 +776,7 @@ void CPosQuatTypedChannel::TouchMapped(Vector* outPos, Vector* outSampledPos)
     float alpha = 0.0f;
     if ((PlayFlags & CHANNEL_STATE_AT_END) != 0)
     {
-        const bool last = !((double)Rate < 0.0);
+        const bool last = (double)Rate >= 0.0;
         Archetype->GetFrame(last, &keyA);
         keyB = keyA;
     }

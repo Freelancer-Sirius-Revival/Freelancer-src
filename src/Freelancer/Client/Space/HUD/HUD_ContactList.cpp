@@ -298,7 +298,7 @@ namespace
     // Retail: 0x00540990
     bool IsLargeSolarCandidate(CClientGameobj* gameobj)
     {
-        if (!(gameobj->Cobject()->GetRadius() > g_LargeSolarRadius))
+        if (gameobj->Cobject()->GetRadius() <= g_LargeSolarRadius)
         {
             return false;
         }
@@ -1526,7 +1526,7 @@ void CHUD_ContactList::AddSolarByType(CSimple const* simple, CClientGameobj* gam
         }
         if ((typeBits & OBJ_TRADELANE_RING) != 0)
         {
-            if (!(distSq < NEAR_RANGE_SQ) || !shown)
+            if (distSq >= NEAR_RANGE_SQ || !shown)
             {
                 return;
             }
@@ -1556,7 +1556,7 @@ void CHUD_ContactList::AddSolarByType(CSimple const* simple, CClientGameobj* gam
         }
         return;
     }
-    if (!(distSq < NEAR_RANGE_SQ))
+    if (distSq >= NEAR_RANGE_SQ)
     {
         return;
     }
@@ -1815,7 +1815,7 @@ bool CHUD_ContactList::RebuildWhenDue()
 {
     double const timer = GetClientFrameTimeCapped() + m_RebuildTimer;
     m_RebuildTimer = (float)timer;
-    if (!(timer >= s_RebuildSeconds) && !m_Dirty)
+    if (timer < s_RebuildSeconds && !m_Dirty)
     {
         return false;
     }

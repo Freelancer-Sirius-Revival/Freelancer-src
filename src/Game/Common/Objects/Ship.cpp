@@ -1046,6 +1046,7 @@ float CShip::GetTimeToAccelerate(float forceOverMass, float mass, float drag,
     float const gapF = (float)gap;
 
     double const ratio = ((double)toSpeed - terminalF) / gapF;
+    // Also true for NaN, from a ship without a physics body.
     if (!(ratio > 0.0))
         return 0.0f;
     return (float)(-(std::log(ratio) * mass / drag));
@@ -1119,7 +1120,7 @@ float CShip::GetTimeToAccelerate(float throttle, float fromSpeed, float toSpeed,
         return 0.0f;
 
     float const mass = GetMass();
-    if (!(mass > MIN_ESTIMATE_MASS))
+    if (mass <= MIN_ESTIMATE_MASS)
         return 0.0f;
 
     float force = 0.0f;
@@ -1172,7 +1173,7 @@ float CShip::GetDistanceTravelled(float throttle, float fromSpeed, float time,
         throttle = -1.0f;
 
     float const mass = GetMass();
-    if (!(mass > MIN_ESTIMATE_MASS))
+    if (mass <= MIN_ESTIMATE_MASS)
         return 0.0f;
 
     float force = 0.0f;
@@ -1198,7 +1199,7 @@ float CShip::GetInitialSpeedToCoastDistance(float speed, bool stop) const
         return 0.0f;
 
     float const mass = GetMass();
-    if (!(mass > MIN_ESTIMATE_MASS))
+    if (mass <= MIN_ESTIMATE_MASS)
         return 0.0f;
 
     float force = 0.0f;
@@ -1218,13 +1219,13 @@ float CShip::GetSpeed(float throttleVal, ThrustEquipType thrustType) const
     else if (throttleVal < -1.0f)
         throttleVal = -1.0f;
 
-    if (!(GetMass() > MIN_ESTIMATE_MASS))
+    if (GetMass() <= MIN_ESTIMATE_MASS)
         return 0.0f;
 
     float force = 0.0f;
     float drag = 0.0f;
     CollectForceComponents(throttleVal, thrustType, force, drag);
-    if (!(drag > MIN_TERMINAL_SPEED_DRAG))
+    if (drag <= MIN_TERMINAL_SPEED_DRAG)
         return 0.0f;
     return force / drag;
 }
@@ -1234,18 +1235,18 @@ float CShip::GetSpeed(float throttleVal, ThrustEquipType thrustType) const
 float CShip::GetProjectedThrottle(float speed, ThrustEquipType thrustType) const
 {
     float direction = 1.0f;
-    if (!(speed > 0.0f))
+    if (speed <= 0.0f)
         direction = -1.0f;
     float force = 0.0f;
     float drag = 0.0f;
     CollectForceComponents(direction, thrustType, force, drag);
 
-    if (!(drag >= 0.0f))
+    if (drag < 0.0f)
         return 0.0f;
-    if (!(std::fabs((double)force) > (double)MIN_PROJECTION_DIVISOR))
+    if (std::fabs((double)force) <= (double)MIN_PROJECTION_DIVISOR)
         return 0.0f;
     double const result = std::fabs((double)speed) * drag / force;
-    if (!(result > 1.0))
+    if (result <= 1.0)
         return (float)result;
     return 1.0f;
 }
@@ -1259,6 +1260,7 @@ float CShip::GetProjectedAxisThrottleXY(float speed) const
     double const yawAccel = (double)(m_Steering.GetAxisSteeringTorque(YAW_AXIS, 1.0f)) / inertia.y;
     float const drag = m_AngularDragFactor * shipArch->AngularDragY;
     double const combined = std::sqrt(yawAccel * yawAccel + (double)pitchAccel * pitchAccel);
+    // Also true for NaN, from a ship without a physics body.
     if (!(std::fabs(combined) > (double)MIN_PROJECTION_DIVISOR))
         return 0.0f;
     return (float)((double)drag * speed / (combined * inertia.y));
@@ -1271,6 +1273,7 @@ float CShip::GetProjectedAxisThrottleZ(float speed) const
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     double const rollAccel = (double)(m_Steering.GetAxisSteeringTorque(ROLL_AXIS, 1.0f)) / inertia.z;
     float const drag = m_AngularDragFactor * shipArch->AngularDragZ;
+    // Also true for NaN, from a ship without a physics body.
     if (!(std::fabs(rollAccel) > (double)MIN_PROJECTION_DIVISOR))
         return 0.0f;
     return (float)((double)drag * speed / ((double)inertia.z * rollAccel));
@@ -1843,7 +1846,7 @@ void CShip::RecalculateFormationSpeed()
         if (follower != nullptr)
         {
             float const speed = follower->GetSpeed(1.0f, IObject::THRUST_EQUIP_ENGINE);
-            if (!(minSpeed < speed))
+            if (minSpeed >= speed)
                 minSpeed = speed;
         }
     }

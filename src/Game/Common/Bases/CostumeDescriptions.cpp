@@ -258,9 +258,10 @@ double DetailSwitchTable::GetSwitchDistance(float x) const
 
     for (int index = 0; index < count - 1; ++index)
     {
+        // Also true for NaN.
         if (!(rows[index].first >= x))
             continue;
-        if (!(rows[index + 1].first <= x))
+        if (rows[index + 1].first > x)
             continue;
 
         double const upperKey = rows[index].first;

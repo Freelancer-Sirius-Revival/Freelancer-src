@@ -197,7 +197,7 @@ void CClientDebrisGameobj::Update(float dt)
     m_Object->Update(dt, CObject::UPDATE_DEFAULT);
     CClientGameobj::Update(dt);
 
-    if (!(m_Remaining > 0.0f))
+    if (m_Remaining <= 0.0f)
         return;
     m_Remaining = m_Remaining - dt;
 
@@ -208,7 +208,7 @@ void CClientDebrisGameobj::Update(float dt)
             m_Remaining = 0.0f;
     }
 
-    if (!(m_Remaining <= 0.0f))
+    if (m_Remaining > 0.0f)
         return;
 
     if (method == DEBRIS_EXPLODING)

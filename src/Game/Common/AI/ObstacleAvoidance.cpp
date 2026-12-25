@@ -211,7 +211,7 @@ void ObstacleAvoidance::AgeTimers(float dt)
     for (int index = 0; index < SLOT_COUNT; ++index)
     {
         Slot& entry = Slots[index];
-        if (!(entry.Timer > 0.0f))
+        if (entry.Timer <= 0.0f)
             continue;
 
         double const left = (double)entry.Timer - dt;
@@ -306,7 +306,7 @@ ObstacleAvoidance::ProbeResult ObstacleAvoidance::ScanProbeHits(
 void ObstacleAvoidance::SteerTowardTarget(ProbeFrame const& frame, Vector const& target,
                                           bool haveTarget)
 {
-    if (!(ContactTimer < 0.0f) || !haveTarget)
+    if (ContactTimer >= 0.0f || !haveTarget)
     {
         Active = 0;
         return;
@@ -570,7 +570,7 @@ bool ObstacleAvoidance::AverageEscapeDirection(Transform const& ship, Vector& ou
     {
         Slot const& entry = Slots[index];
 
-        if (!(entry.Timer > 0.0f))
+        if (entry.Timer <= 0.0f)
         {
             continue;
         }
@@ -605,7 +605,7 @@ bool ObstacleAvoidance::AverageEscapeDirection(Transform const& ship, Vector& ou
     double const lengthSq = (double)outDirection.x * outDirection.x
                             + (double)outDirection.y * outDirection.y
                             + (double)outDirection.z * outDirection.z;
-    if (!(lengthSq > MIN_ESCAPE_LENGTH_SQUARED))
+    if (lengthSq <= MIN_ESCAPE_LENGTH_SQUARED)
     {
         return true;
     }

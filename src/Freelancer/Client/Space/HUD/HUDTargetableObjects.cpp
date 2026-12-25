@@ -879,16 +879,16 @@ void CHUDTargetableObjects::RebuildContacts()
 
         // The larger bracket wins, and with the same size the closer object.
         bool take = false;
-        if (hotObject != nullptr && !(screenRadius < m_HotScreenRadius) &&
-            !(screenRadius == m_HotScreenRadius))
+        if (hotObject != nullptr && screenRadius >= m_HotScreenRadius &&
+            screenRadius != m_HotScreenRadius)
         {
             take = true;
         }
-        else if (!(screenRadius == m_HotScreenRadius))
+        else if (screenRadius != m_HotScreenRadius)
         {
             take = true;
         }
-        else if (!(distance > hotDistance))
+        else if (distance <= hotDistance)
         {
             take = true;
         }
@@ -924,7 +924,7 @@ void CHUDTargetableObjects::PickRayContact(IObjRW* player)
         return;
     Vector rayCenter;
     float const rayRadius = rayTarget->GetPhysicalRadiusR(rayCenter);
-    if (!(LengthX87(rayCenter - player->GetPosition()) / rayRadius < RAY_PICK_MAX_RADII))
+    if (LengthX87(rayCenter - player->GetPosition()) / rayRadius >= RAY_PICK_MAX_RADII)
         return;
 
     // A part of a station counts as the station.
@@ -1006,7 +1006,7 @@ namespace
 
 bool NotBelow(double value, float limit)
 {
-    return !(value < limit);
+    return value >= limit;
 }
 
 // Finds the contacts and draws all marks. Sets the cursor and the tool tip for the object under
@@ -1151,7 +1151,7 @@ bool CHUDTargetableObjects::IsRayObjectOutOfRange(IObjRW* player)
     if (m_Scanner == nullptr)
         return false;
     float const rangeLimit = m_Scanner->GetRadarRange();
-    if (!(rangeLimit < g_DefaultRadarRange))
+    if (rangeLimit >= g_DefaultRadarRange)
         return false;
     Vector center;
     float const radius = m_RayObject->GetPhysicalRadiusR(center);
@@ -1619,7 +1619,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
 
         if (!record.PlayerShip)
             continue;
-        if (!(record.Distance < s_PlayerNameDistance))
+        if (record.Distance >= s_PlayerNameDistance)
             continue;
         Vector const point = ReticleLabelPoint(
             record.Screen.x, record.Screen.y - record.ScreenRadius - PLAYER_NAME_GAP);

@@ -70,7 +70,7 @@ int CProjectile::Update(float dt, unsigned flags)
 {
     CObject::Update(dt, flags);
     m_Lifetime -= dt;
-    if (!(m_OwnerSafeTime > 0.0f))
+    if (m_OwnerSafeTime <= 0.0f)
         return 0;
 
     m_OwnerSafeTime -= dt;
@@ -181,7 +181,7 @@ bool __cdecl CGuided::SeekerCanSee(Vector const& from, Vector const& target, Vec
     float const dz = target.z - from.z;
     double const distSq = ((double)dy * dy + (double)dz * dz) + (double)dx * dx;
     double const range = arch->SeekerRange;
-    if (!(range * range > distSq))
+    if (range * range <= distSq)
         return false;
     double const invDist = 1.0 / sqrt(distSq);
     double const dot = (dz * invDist * forward.z + dy * invDist * forward.y) + dx * invDist * forward.x;
@@ -203,7 +203,7 @@ bool CGuided::SeekerCanSee(Vector const& pos) const
 
     Archetype::CMunitionArchetype const* const mun = Munitionarch();
     double const range = mun->SeekerRange;
-    if (!(distSq < range * range))
+    if (distSq >= range * range)
         return false;
 
     if (!s_SeekerFovCheck)
@@ -269,9 +269,9 @@ bool CGuided::MotorOn() const
 {
     if (m_MotorArch == nullptr)
         return false;
-    if (!(m_SeekerElapsed >= m_MotorArch->Delay))
+    if (m_SeekerElapsed < m_MotorArch->Delay)
         return false;
-    if (!((double)m_MotorArch->Lifetime + m_MotorArch->Delay >= m_SeekerElapsed))
+    if ((double)m_MotorArch->Lifetime + m_MotorArch->Delay < m_SeekerElapsed)
         return false;
     return true;
 }
@@ -323,7 +323,7 @@ float CBeam::GetMass() const
 // Retail: 0x062ad090
 void CBeam::Move(float dt)
 {
-    if (!(GetLifetime() >= 0.0f))
+    if (GetLifetime() < 0.0f)
         return;
     if (m_Moved == 0)
     {

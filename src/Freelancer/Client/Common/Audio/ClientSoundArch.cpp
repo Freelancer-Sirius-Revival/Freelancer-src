@@ -599,7 +599,7 @@ namespace
     // Retail: 0x00429b80
     Genresult DACOM_API CSoundSource::GetPitch(float* out)
     {
-        if (m_Arch != nullptr && m_Arch->IsPitchBendable() && !(m_Pitch == 0.f))
+        if (m_Arch != nullptr && m_Arch->IsPitchBendable() && m_Pitch != 0.f)
         {
             *out = m_Pitch;
             return GR_OK;
@@ -1520,7 +1520,7 @@ namespace
         {
             ResetRange();
         }
-        else if (!(m_RangeMin < m_RangeMax) && !_isnan(m_RangeMin) && !_isnan(m_RangeMax))
+        else if (m_RangeMin >= m_RangeMax && !_isnan(m_RangeMin) && !_isnan(m_RangeMax))
         {
             IDString id;
             id.ID = m_NicknameID;

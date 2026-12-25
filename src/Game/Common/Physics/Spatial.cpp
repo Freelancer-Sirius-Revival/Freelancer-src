@@ -162,7 +162,7 @@ namespace
         float const dy = b.Position.y - a.Position.y;
         float const dz = b.Position.z - a.Position.z;
         double const distSq = ((double)dx * dx + (double)dz * dz) + (double)dy * dy;
-        if (!(distSq > MIN_EDGE_LENGTH_SQ))
+        if (distSq <= MIN_EDGE_LENGTH_SQ)
         {
             return false;
         }
@@ -290,7 +290,7 @@ namespace
                 Vector const delta = entries[second].Position - a.Position;
                 double const distSq = ((double)delta.y * delta.y + (double)delta.z * delta.z) +
                                       (double)delta.x * delta.x;
-                if (!(distSq > MIN_EDGE_LENGTH_SQ))
+                if (distSq <= MIN_EDGE_LENGTH_SQ)
                 {
                     continue;
                 }
@@ -355,7 +355,7 @@ namespace
                 float const dx = entries[index].Position.x - centroid.x;
                 double const dLen = std::sqrt(((double)dz * dz + (double)dy * dy) +
                                               (double)dx * dx);
-                if (!(dLen > MIN_CENTROID_OFFSET))
+                if (dLen <= MIN_CENTROID_OFFSET)
                     continue;
 
                 double const dInv = 1.0 / dLen;
@@ -1071,11 +1071,11 @@ void CBspPartition::Build(SpatialNode* node, std::vector<SpatialEntry> const& en
 // Retail: 0x063314c0
 int CBspPartition::QueryFrustum(Geometry::Frustum const* frustum, SpatialQueryResult* result)
 {
-    float const angle = !(frustum->angleY < frustum->angleX) ? frustum->angleY : frustum->angleX;
+    float const angle = frustum->angleY >= frustum->angleX ? frustum->angleY : frustum->angleX;
     double const half = X87Tan((double)angle * 0.5) * frustum->distance;
     float radius;
     double offset;
-    if (!((double)frustum->distance >= half))
+    if ((double)frustum->distance < half)
     {
         radius = (float)half;
         offset = frustum->distance;
@@ -1310,10 +1310,10 @@ void CBspPartition::QueryRayNode(SpatialNode* node, SpatialRay const* ray, Spati
         }
         bool crosses = false;
         float t = 0.0f;
-        if (!(den < MIN_RAY_APPROACH))
+        if (den >= MIN_RAY_APPROACH)
         {
             t = (float)(num / den);
-            crosses = !(t < 0.0f) && !(t > ray->Length);
+            crosses = t >= 0.0f && t <= ray->Length;
         }
         if (!crosses)
         {

@@ -104,6 +104,7 @@ void CECargo::Init(float healthFrac, unsigned stackCount, CacheString const& har
 // Retail: 0x06295630
 void CECargo::AddToStack(unsigned amount, float healthFrac)
 {
+    // A health of NaN counts as full.
     if (!(GetRelativeHealth() < 1.0))
     {
         m_Count += amount;
@@ -116,7 +117,7 @@ void CECargo::AddToStack(unsigned amount, float healthFrac)
             return;
         }
         healthFrac = (float)(GetRelativeHealth() + healthFrac);
-        if (!(healthFrac < 1.0f))
+        if (healthFrac >= 1.0f)
         {
             m_Count += amount;
             healthFrac -= 1.0f;

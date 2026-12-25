@@ -304,7 +304,7 @@ void CMissionNagDist::OnHeartbeat(CContentPlayerState* player)
     double const deltaZ = (double)Position.z - (double)here.z;
     double const distSq = deltaZ * deltaZ + deltaY * deltaY + deltaX * deltaX;
     double const range = (double)Distance;
-    if (!(range * range < distSq))
+    if (distSq <= range * range)
         return;
     player->GetPosition(&LastPosition);
     Armed = true;
@@ -344,8 +344,8 @@ void CMissionNagDist::OnTimerExpired(pub::Controller::TimerExpired const& timer,
     double const lastDist = sqrt((double)lastZ * lastZ +
                                  (double)lastY * lastY +
                                  (double)lastX * lastX);
-    if (!(lastDist - hereDist < (double)Threshold) ||
-        !(hereDist > (double)Distance))
+    if (lastDist - hereDist >= (double)Threshold ||
+        hereDist <= (double)Distance)
     {
         TimerID = 0;
         Armed = false;

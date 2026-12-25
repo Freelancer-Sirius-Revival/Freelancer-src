@@ -1156,7 +1156,7 @@ bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
             space->CumulativeTime = (float)(
                 (long long)(unsigned int)picked);
         }
-        if (!(m_ElapsedTime >= space->CumulativeTime))
+        if (m_ElapsedTime < space->CumulativeTime)
         {
             m_ElapsedTime = m_ElapsedTime + *static_cast<float const*>(messageParms);
         }

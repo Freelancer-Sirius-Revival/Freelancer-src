@@ -93,7 +93,7 @@ namespace AlchemyImpl
             return false;
         }
 
-        while (index < last && !(time < keys.At(index + 1).Time))
+        while (index < last && time >= keys.At(index + 1).Time)
             ++index;
         if (index == last)
         {
@@ -856,7 +856,7 @@ namespace AlchemyImpl
     {
         const int count = (int)m_Keys.size();
         int index = 0;
-        while (index < count && !(key.Time <= m_Keys[index].Time))
+        while (index < count && key.Time > m_Keys[index].Time)
             ++index;
         m_Keys.insert(m_Keys.begin() + index, key);
         return index;
@@ -996,7 +996,7 @@ namespace AlchemyImpl
 
         const int remaining = (int)m_Keys.size();
         int insert = 0;
-        while (insert < remaining && !(newTime <= m_Keys[insert].Time))
+        while (insert < remaining && newTime > m_Keys[insert].Time)
             ++insert;
         m_Keys.insert(m_Keys.begin() + insert, moved);
         return insert;
@@ -1210,7 +1210,7 @@ namespace AlchemyImpl
                     matchesDefault = false;
                     break;
                 }
-                if (!(value == s_ChannelDefaults[index]))
+                if (value != s_ChannelDefaults[index])
                 {
                     entry->Release();
                     matchesDefault = false;

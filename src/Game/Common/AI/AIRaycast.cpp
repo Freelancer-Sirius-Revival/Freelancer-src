@@ -167,7 +167,7 @@ namespace
         }
         else // the ray is parallel to the side
         {
-            if (!(numer <= 0.0f))
+            if (numer > 0.0f)
                 return false;
         }
         return true;
@@ -183,6 +183,7 @@ bool RaySphereIntersect(Vector const& rayOrigin, Vector const& rayDir, Vector co
     double const lz = (double)sphereCenter.z - rayOrigin.z;
     float const b = (float)((lz * rayDir.z + ly * rayDir.y) + lx * rayDir.x);
     double const disc = ((double)b * b - ((lx * lx + lz * lz) + ly * ly)) + (double)radius * radius;
+    // Also true for NaN, from a ray between two equal points.
     if (!(disc >= 0.0))
         return false;
 
@@ -192,7 +193,7 @@ bool RaySphereIntersect(Vector const& rayOrigin, Vector const& rayDir, Vector co
 
     if (t0 < 0.0f)
     {
-        if (!(t1 >= 0.0f))
+        if (t1 < 0.0f)
             return false;
         if (outT)
             *outT = t1;
@@ -352,7 +353,7 @@ bool RayTransformedBoxNearestHit(Vector const& rayOrigin, Vector const& rayDir,
     double const dist0Sq = (d0Z * d0Z + d0Y * d0Y) + d0X * d0X;
     double const dist1Sq = ((double)d1Z * d1Z + d1Y * d1Y) + d1X * d1X;
 
-    *outPoint = !(dist1Sq > dist0Sq) ? hitPoints[1] : hitPoints[0];
+    *outPoint = dist1Sq <= dist0Sq ? hitPoints[1] : hitPoints[0];
     return true;
 }
 
@@ -383,7 +384,7 @@ void BuildPerpendicularBasis(Vector* out1, Vector* out2, Vector* dir, bool alrea
         dir->z = (float)(invLen * dir->z);
     }
 
-    if (!(std::fabs(dir->y) <= std::fabs(dir->x)))
+    if (std::fabs(dir->y) > std::fabs(dir->x))
     {
         double const scale = FastInvSqrtX87((float)((double)dir->y * dir->y + (double)dir->z * dir->z));
         out1->x = 0.0f;
@@ -441,7 +442,7 @@ int RaySegmentCapsuleIntersect(Vector const& rayOrigin, Vector const& rayDir, fl
     if (std::fabs(d3) >= CAPSULE_PARALLEL_COSINE)
     {
         double const disc = (radiusSqExact - (double)o1 * o1) - (double)o2 * o2;
-        if (!(disc >= 0.0))
+        if (disc < 0.0)
             return 0;
         double const sqrtDisc = std::sqrt(disc);
         outT[0] = (float)(-((o3 + sqrtDisc) * invDirLen));
@@ -573,7 +574,7 @@ bool RaySegmentCapsuleFirstHit(Vector const& rayOrigin, Vector const& rayDir, fl
     int validCount = 0;
     for (int i = 0; i < hitCount; ++i)
     {
-        if (!(ts[i] >= 0.0f))
+        if (ts[i] < 0.0f)
             continue;
 
         float const t = ts[i];
@@ -597,11 +598,11 @@ bool PointInCapsule(Vector const& point, float radius, Vector const& segStart, V
 
     double const dotExact = (oz * segDir.z + oy * segDir.y) + ox * segDir.x;
     float const dot = (float)dotExact;
-    if (!(dotExact <= 0.0))
+    if (dotExact > 0.0)
     {
         float const segLenSq = (float)(((double)segDir.x * segDir.x + (double)segDir.y * segDir.y) +
                                        (double)segDir.z * segDir.z);
-        if (!(dot >= segLenSq))
+        if (dot < segLenSq)
         {
             double const t = (double)dot / segLenSq;
             ox -= (float)(t * segDir.x);
@@ -672,7 +673,7 @@ bool SweptSphereCollisionTime(float radiusA, Vector const& a0, Vector const& a1,
         double const root1 = (-(double)b - sqrtDisc) * invTwoA;
         float const t = (root2 > root1) ? (float)root1 : root2;
         *outT = t;
-        return !(t < 0.0f);
+        return t >= 0.0f;
     }
 
     *outT = NO_COLLISION_TIME;

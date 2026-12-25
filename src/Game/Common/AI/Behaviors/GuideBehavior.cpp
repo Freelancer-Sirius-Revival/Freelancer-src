@@ -220,7 +220,7 @@ bool CGuideBehavior::RefreshGuideDestination()
 
 bool CGuideBehavior::SampleEscortProgress(IObjRW* escort, Vector const& escortPos, float dist)
 {
-    if (!(m_SampleElapsed > m_SampleInterval))
+    if (m_SampleElapsed <= m_SampleInterval)
     {
         m_SampleElapsed = m_SampleElapsed + m_DeltaTime;
         return false;
@@ -290,6 +290,7 @@ void CGuideBehavior::EvaluateGotoEvents(IObjRW* escort, AITarget* self, float cl
 
     bool const madeProgress = (m_ProgressDelta > m_ProgressHighThreshold);
     bool const withinEscortRange = (clearance < m_EscortMaxClearance);
+    // Also true for NaN, when both ships are at the same point.
     bool const withinRangeOrUnordered = !(clearance >= m_EscortMaxClearance);
 
     if (madeProgress)
@@ -402,10 +403,10 @@ int CGuideBehavior::OnUpdate()
 
     if (!skipRadialTermination)
     {
-        if (!(GetSignedRadialClearanceToPoint(self, m_GuideDestination) <= m_ArrivalRadius))
+        if (GetSignedRadialClearanceToPoint(self, m_GuideDestination) > m_ArrivalRadius)
             return BEHAVIOR_UPDATE_RUNNING;
     }
-    if (!(GetInterceptClearanceOfIface(self, escort) <= m_GotoOp.TetherNearRange))
+    if (GetInterceptClearanceOfIface(self, escort) > m_GotoOp.TetherNearRange)
         return BEHAVIOR_UPDATE_RUNNING;
 
     m_DirectiveAccepted = false;

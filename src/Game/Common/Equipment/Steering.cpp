@@ -260,7 +260,7 @@ void CNudgeEngine::SetNudgeVec(Vector const& vec)
 
     double const len = sqrt(((double)vec.z * vec.z + (double)vec.y * vec.y) + (double)vec.x * vec.x);
     m_CurrentNudge = vec;
-    if (!(len > 1.0))
+    if (len <= 1.0)
         return;
 
     double const inv = 1.0 / len;
@@ -345,7 +345,7 @@ void CStrafeEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
     // The difference is rounded to float once.
     double const cost = (double)m_OwnerShip->Shiparch()->StrafePowerUsage * eventSim->delta_time;
     double const pool = m_OwnerShip->GetThrustPower();
-    if (!(cost <= pool))
+    if (cost > pool)
     {
         m_CurrentStrafe = STRAFE_NONE;
         return;

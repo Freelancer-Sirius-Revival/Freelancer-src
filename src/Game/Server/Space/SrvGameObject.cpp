@@ -210,7 +210,7 @@ int GetExplosionBandAt(ExplosionDamageEvent const& blast, double distance)
     float const middle = outer * EXPLOSION_MIDDLE_RADIUS_SQUARED_SCALE;
     float const inner = outer * EXPLOSION_INNER_RADIUS_SQUARED_SCALE;
 
-    if (!(distance > 0.0))
+    if (distance <= 0.0)
         distance = 0.0;
     if (distance < inner)
         return EXPLOSION_FULL_DAMAGE_BAND;
@@ -246,10 +246,10 @@ void CSrvGameObject::SetOffExplosion(Archetype::Explosion const* explosion, Dama
                                      unsigned int inflictorID, char const* skipCollisionGroup)
 {
     constexpr double THRESHOLD = 0.0001;
-    if (explosion == nullptr || !(explosion->Radius > THRESHOLD))
+    if (explosion == nullptr || explosion->Radius <= THRESHOLD)
         return;
-    if (!(explosion->Impulse > THRESHOLD) && !(explosion->HullDamage > THRESHOLD) &&
-        !(explosion->EnergyDamage > THRESHOLD))
+    if (explosion->Impulse <= THRESHOLD && explosion->HullDamage <= THRESHOLD &&
+        explosion->EnergyDamage <= THRESHOLD)
         return;
 
     ExplosionDamageEvent blast;
@@ -365,6 +365,7 @@ void CSrvGameObject::GetDamageList(DamageList& out, float statusCeiling) const
     CSimple* const simple = Csimple();
     if (simple == nullptr)
         return;
+    // Also true for NaN, from an archetype with 0 hit points.
     if (!(simple->GetRelativeHealth() < statusCeiling))
         return;
     out.AddDamageEntry(SUBOBJ_ID_ROOT, simple->GetHitPts(),

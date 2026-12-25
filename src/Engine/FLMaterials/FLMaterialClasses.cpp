@@ -1010,7 +1010,7 @@ Genresult DACOM_API CHUDIconMaterial::Bind(MaterialSubmitContext* context)
         }
     }
     m_Pipeline->SetMaterial(&m_Material);
-    if (!((double)(GetDiffuseAlpha()) < OPAQUE_ALPHA) && !m_AlphaBlend)
+    if ((double)(GetDiffuseAlpha()) >= OPAQUE_ALPHA && !m_AlphaBlend)
         PipelineApplyRsTable(m_Pipeline, RS_LIT_OPAQUE);
     else
         PipelineApplyRsTable(m_Pipeline, RS_LIT_BLEND);

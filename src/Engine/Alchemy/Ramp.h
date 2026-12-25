@@ -61,7 +61,7 @@ namespace AlchemyImpl
         int Insert(float time, ValueType value)
         {
             int index = 0;
-            while (index < Count() && !(time < m_Keys[index].Time))
+            while (index < Count() && time >= m_Keys[index].Time)
                 ++index;
             m_Keys.insert(m_Keys.begin() + index, {time, std::move(value)});
             return index;

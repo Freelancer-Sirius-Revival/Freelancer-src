@@ -259,7 +259,7 @@ namespace
                     }
                     const float rowH = (float)((double)pixH * (double)scaleY * vSpan);
 
-                    if (!(uSpan == 0.0f))
+                    if (uSpan != 0.0f)
                     {
                         if (m_DrawTile != nullptr)
                         {

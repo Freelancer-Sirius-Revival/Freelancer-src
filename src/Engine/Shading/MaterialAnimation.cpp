@@ -99,7 +99,7 @@ namespace
         float length = 0.0f;
         for (unsigned long index = 0; index < block.Count; ++index)
         {
-            if (!(block.Deltas[index].Duration >= 0.0f))
+            if (block.Deltas[index].Duration < 0.0f)
                 return false;
             length += block.Deltas[index].Duration;
         }
@@ -222,7 +222,7 @@ void DACOM_API CImaInstance::ResetTime()
 // dt is in seconds. After the last step the animation starts again.
 void DACOM_API CImaInstance::Tick(float dt)
 {
-    if (m_Data == nullptr || !(dt > 0.0f))
+    if (m_Data == nullptr || dt <= 0.0f)
         return;
     MaKeyBlock* block = GetKeyBlock();
     if (block->Count == 0)

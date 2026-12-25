@@ -888,7 +888,7 @@ void CPageServerSelect::SlideOut()
     m_SlideT = m_SlideT - GetClientFrameTimeCapped() * SLIDE_SPEED;
     PlaceControls(m_SlideT);
 
-    if (!(m_SlideT <= SLIDE_OUT_HIDDEN))
+    if (m_SlideT > SLIDE_OUT_HIDDEN)
         return;
 
     for (CUITextMsgButton* button : GetButtons())

@@ -114,14 +114,14 @@ namespace
 
     float SquareUnlessLessOrEqual(float value)
     {
-        if (!(value <= 0.0f))
+        if (value > 0.0f)
             return value * value;
         return value;
     }
 
     float SquareUnlessLess(float value)
     {
-        if (!(value < 0.0f))
+        if (value >= 0.0f)
             return value * value;
         return value;
     }
@@ -559,7 +559,7 @@ bool CCndDistCircle::Matches(pub::Controller::Message /*eventID*/, void const* /
         double const dy = (double)position.y - m_LastPosition.y;
         double const dz = (double)position.z - m_LastPosition.z;
         double const denom = dy * m_Normal.y + dz * m_Normal.z + dx * m_Normal.x;
-        if (!(denom == 0.0))
+        if (denom != 0.0)
         {
             double const crossingFraction =
                 ((double)position.y * m_Normal.y + (double)position.z * m_Normal.z +
@@ -1560,7 +1560,7 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
 
     double const elapsed =
         (double)m_Mission->GetElapsedTime() - (double)m_DelayStart;
-    return !(elapsed < m_Delay);
+    return elapsed >= m_Delay;
 }
 
 // Retail: 0x06ec3530
@@ -2192,28 +2192,23 @@ bool CCndTetherBroke::Matches(pub::Controller::Message /*eventID*/, void const* 
         m_ElapsedBeyond = 0.0f;
         return false;
     }
-    if (!(m_DistanceSq <= distanceSq))
+    if (distanceSq < m_DistanceSq)
         return false;
     double const now = m_Mission->GetElapsedTime();
     // The first check has no previous time.
     float timeStep = 0.0f;
-    if (!(m_LastCheckTime == 0.0f))
+    if (m_LastCheckTime != 0.0f)
         timeStep = (float)(now - m_LastCheckTime);
     m_LastCheckTime = (float)now;
     double distanceSqChange = 0.0;
-    if (!(m_LastDistanceSq == 0.0f))
+    if (m_LastDistanceSq != 0.0f)
         distanceSqChange = (double)distanceSq - m_LastDistanceSq;
     m_LastDistanceSq = distanceSq;
-    if (!(m_InnerDistanceSq <= distanceSq))
-    {
-        if (!(m_InnerDistanceSq > distanceSq))
-            return false;
-        if (!(distanceSqChange >= 0.0))
-            return false;
-    }
+    if (distanceSq < m_InnerDistanceSq && distanceSqChange < 0.0)
+        return false;
     double const accumulated = (double)timeStep + m_ElapsedBeyond;
     m_ElapsedBeyond = (float)accumulated;
-    return !(accumulated < m_BreakDuration);
+    return accumulated >= m_BreakDuration;
 }
 
 // Retail: 0x06f242e0
@@ -2307,7 +2302,7 @@ bool CCndTimer::Matches(pub::Controller::Message /*eventID*/, void const* eventP
     float const* delta = static_cast<float const*>(eventParms);
     if (delta != nullptr)
         m_Elapsed = m_Elapsed + *delta;
-    return !(m_Elapsed < m_Duration);
+    return m_Elapsed >= m_Duration;
 }
 
 // Retail: 0x06ec1650

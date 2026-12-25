@@ -147,7 +147,7 @@ double ProximityWatcher::ComputeSpeedCap(IObjRW* ownerContext, SystemManager* sy
             zoneSpeed = 0.0;
     }
 
-    return !(zoneSpeed > (double)ownerSpeed) ? zoneSpeed : (double)ownerSpeed;
+    return zoneSpeed <= (double)ownerSpeed ? zoneSpeed : (double)ownerSpeed;
 }
 
 // A change from outside to the near zone in one tick reports TETHER_ENTER_FAR.

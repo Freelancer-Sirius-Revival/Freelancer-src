@@ -361,7 +361,7 @@ namespace
         CollectPhantomLoot(rank, &phantoms);
         for (PhantomLoot const* loot : phantoms)
         {
-            if (!((double)rand() * (double)(1.0f / 32768.0f) < (double)loot->PercentChance))
+            if ((double)rand() * (double)(1.0f / 32768.0f) >= (double)loot->PercentChance)
                 continue;
             EquipDesc desc;
             desc.SetArchID(loot->Nickname.ID);

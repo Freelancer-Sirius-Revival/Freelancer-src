@@ -113,7 +113,7 @@ bool AsteroidMesh::Upload(VertexMemoryLock& outLock) const
 void AsteroidMesh::Draw(VertexMemoryLock const& lock, D3DMATERIAL8 const& material, bool& blending) const
 {
     IRenderPipeline* const pipe = DALib::g_Pipeline;
-    if (!(material.Diffuse.a < 1.0f))
+    if (material.Diffuse.a >= 1.0f)
     {
         BillboardApplyRenderStates(pipe, RS_ASTEROID_OPAQUE);
         pipe->SetRenderState(D3DRS_ALPHAREF, ASTEROID_ALPHA_REF_OPAQUE);

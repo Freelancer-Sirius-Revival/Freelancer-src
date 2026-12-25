@@ -69,7 +69,7 @@ float __cdecl Collision::CalcCollisionDamage(unsigned typeID, Vector const& norm
     const double relVelY = (double)relVel.y;
     const double relVelZ = (double)relVel.z;
     const double len = sqrt((relVelX * relVelX + relVelY * relVelY) + relVelZ * relVelZ);
-    if (!(len > 0.0))
+    if (len <= 0.0)
     {
         return 0.0f;
     }

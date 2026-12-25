@@ -1055,7 +1055,7 @@ void CRichTextEditWin::UpdateIMEBox()
     rect.right = m_ScreenRect[2];
     rect.bottom = m_ScreenRect[3];
     int bufferSize = m_MaxLength;
-    if (!(bufferSize > 0))
+    if (bufferSize <= 0)
         bufferSize = IME_DEFAULT_INPUT_CHARS;
     m_IMEBox->SetInputBufferSize((DWORD)bufferSize);
     m_IMEBox->Resize(&rect);

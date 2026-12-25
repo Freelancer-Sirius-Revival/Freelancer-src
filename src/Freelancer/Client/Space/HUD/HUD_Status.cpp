@@ -1105,7 +1105,7 @@ void CHUD_Status::RefreshCountsAndRows()
     }
     double const sum = GetClientFrameTimeCapped() + m_RefreshTimer;
     m_RefreshTimer = (float)sum;
-    if (!(sum > s_RefreshSeconds))
+    if (sum <= s_RefreshSeconds)
     {
         return;
     }

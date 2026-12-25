@@ -150,7 +150,7 @@ void CPageAccountSelect::Destroy()
 // Retail: 0x00572cc0
 void CPageAccountSelect::Update()
 {
-    if (!(m_SlideT > SLIDE_IN_END) && !m_Leaving)
+    if (m_SlideT <= SLIDE_IN_END && !m_Leaving)
     {
         double dt = GetClientFrameTimeCapped();
         if (dt > SLIDE_IN_MAX_FRAME_SECONDS)

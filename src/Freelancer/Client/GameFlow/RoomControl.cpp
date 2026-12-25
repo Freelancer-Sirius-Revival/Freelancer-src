@@ -1360,7 +1360,7 @@ namespace
     // Returns the material for drawing with an environment map, or null.
     void* ApplyEnvironmentMap(CRoomObject* object)
     {
-        if (!object->EnvMap || !(GetPerfOptionSlot(PERF_SLOT_USE_ENVIRONMENT_MAPS) > 0.0f))
+        if (!object->EnvMap || GetPerfOptionSlot(PERF_SLOT_USE_ENVIRONMENT_MAPS) <= 0.0f)
             return nullptr;
         Microsoft::WRL::ComPtr<IFLAppearance> const appearance = QueryAppearance();
         if (appearance == nullptr)

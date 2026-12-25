@@ -453,7 +453,7 @@ void CJumpInAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
     double const elapsed = (double)m_JumpElapsed + eventSim->delta_time;
     m_JumpElapsed = (float)elapsed;
 
-    if (!(elapsed >= m_JumpDuration))
+    if (elapsed < m_JumpDuration)
     {
         double const timeLeft = ((double)m_JumpDuration - elapsed) / m_JumpDuration;
         double distanceFraction = timeLeft * timeLeft;

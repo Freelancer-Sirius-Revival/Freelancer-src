@@ -77,6 +77,7 @@ void CSrvEqObj::GetDamageList(DamageList& out, float statusCeiling) const
             continue;
         }
 
+        // Also true for NaN.
         if (!(equip->GetRelativeHealth() < statusCeiling))
             continue;
 
@@ -87,6 +88,7 @@ void CSrvEqObj::GetDamageList(DamageList& out, float statusCeiling) const
     ArchGrpTraverser groups;
     while (ArchGroup* const group = owner->GetArchGroups().Traverse(groups))
     {
+        // Also true for NaN, from a group whose archetype has 0 hit points.
         if (!(group->GetRelativeHealth() < statusCeiling))
             continue;
 
@@ -740,7 +742,7 @@ bool CSrvEqObj::DamageShield(CEShield* shield, float damage, DamageList& out)
     if (IsDamageBlocked(out))
     {
         float const maxLoss = GetMaxHPLoss();
-        if (!(maxLoss > 0.0f))
+        if (maxLoss <= 0.0f)
         {
             newHitPts = current;
         }
@@ -785,7 +787,7 @@ void CSrvEqObj::DestroyGroup(ArchGroup* group, DamageEntry::SubObjFate fate, Dam
 
     // An empty group is recorded again only with another fate.
     float const hitPts = group->GetHitPoints();
-    if (!(hitPts > 0.0f) && !(hitPts != hitPts) && group->GetFate() == fate)
+    if (hitPts <= 0.0f && group->GetFate() == fate)
         return;
 
     if (group->DestroysParent())
@@ -810,7 +812,7 @@ bool CSrvEqObj::DamageGroup(ArchGroup* group, float damage, DamageList& out)
         return false;
     if (group->IsDead())
         return false;
-    if (!(group->GetHitPoints() > 0.0f) && !(group->GetHitPoints() != group->GetHitPoints()))
+    if (group->GetHitPoints() <= 0.0f)
         return false;
 
     unsigned short const groupID = group->GetID();
@@ -863,7 +865,7 @@ bool CSrvEqObj::DamageGroup(ArchGroup* group, float damage, DamageList& out)
         // A burning death fuse protects the group from causes below DAMAGE_CAUSE_WORLD_END.
         bool const fuseHolds = IsDeathFuseBurning() && (int)out.Cause < DAMAGE_CAUSE_WORLD_END;
 
-        if (!(newHitPts > 0.0f) && !fuseHolds)
+        if (newHitPts <= 0.0f && !fuseHolds)
         {
             DestroyGroup(group, DamageEntry::SubObjFate::SEPARATED, out, true);
             destroyed = true;
@@ -1060,17 +1062,17 @@ void CSrvEqObj::SweepFuses(std::vector<Archetype::GroupFuse> const& list, FReadH
     {
         if (readHitPts() > after)
         {
-            if (!(readHitPts() > groupFuse.HitPointThreshold))
+            if (readHitPts() <= groupFuse.HitPointThreshold)
                 continue;
-            if (!(groupFuse.HitPointThreshold >= after))
+            if (groupFuse.HitPointThreshold < after)
                 continue;
             LightFuse(inflictorID, groupFuse.Fuse, subObjID, groupFuse.StartOffset, FUSE_KEEP_LIFETIME);
         }
         else
         {
-            if (!(groupFuse.HitPointThreshold < after))
+            if (groupFuse.HitPointThreshold >= after)
                 continue;
-            if (!(readHitPts() <= groupFuse.HitPointThreshold))
+            if (readHitPts() > groupFuse.HitPointThreshold)
                 continue;
             UnlightFuse(groupFuse.Fuse, subObjID, groupFuse.StartOffset);
         }

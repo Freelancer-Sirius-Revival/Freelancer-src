@@ -146,7 +146,7 @@ void CDeadReckonedVector::AddSample(Vector const& pos, double timestamp)
                            (double)d2.y * d1.y;
 
         // A sharp turn (dot above 0) gets no curve.
-        if (!(dot > 0.0))
+        if (dot <= 0.0)
         {
             if (dot < NEAR_STRAIGHT_DOT)
             {

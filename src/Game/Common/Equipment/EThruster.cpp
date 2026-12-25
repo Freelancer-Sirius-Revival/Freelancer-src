@@ -81,7 +81,7 @@ void CEThruster::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<
     Archetype::CThrusterArchetype const* thrustArch = ThrusterArch();
     double const cost = (double)thrustArch->PowerUsage * (double)eventSim->delta_time;
     double const pool = ship->GetThrustPower();
-    if (!(cost <= pool))
+    if (cost > pool)
     {
         Notify(INotify::NOT_ENOUGH_POWER, nullptr);
         return;

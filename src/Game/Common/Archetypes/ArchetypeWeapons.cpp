@@ -179,7 +179,7 @@ namespace Archetype
             double const maxRaw = reader.ValueNum(1);
             AzimuthMax = (float)maxRaw;
             double delta = maxRaw - AzimuthMin;
-            if (!(delta < 0.0) && !(delta > MAX_GUN_SPAN_DEGREES) && !(delta < MIN_GUN_SPAN_DEGREES))
+            if (delta >= 0.0 && delta <= MAX_GUN_SPAN_DEGREES && delta >= MIN_GUN_SPAN_DEGREES)
                 AzimuthValid = true;
             return true;
         }
@@ -190,7 +190,7 @@ namespace Archetype
             double const maxRaw = reader.ValueNum(1);
             ElevationMax = (float)maxRaw;
             double delta = maxRaw - ElevationMin;
-            if (!(delta < 0.0) && !(delta > MAX_GUN_SPAN_DEGREES) && !(delta < MIN_GUN_SPAN_DEGREES))
+            if (delta >= 0.0 && delta <= MAX_GUN_SPAN_DEGREES && delta >= MIN_GUN_SPAN_DEGREES)
                 ElevationValid = true;
             return true;
         }

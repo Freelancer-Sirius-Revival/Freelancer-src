@@ -544,7 +544,7 @@ void CMissionScript::MovePlayer(Vector const& position, float radiusSq)
     double const distanceSq = (double)deltaY * deltaY
                               + (double)deltaZ * deltaZ
                               + (double)deltaX * deltaX;
-    if (!(distanceSq > (double)radiusSq))
+    if (distanceSq <= (double)radiusSq)
         return;
     Vector currentPosition;
     Matrix currentOrientation;

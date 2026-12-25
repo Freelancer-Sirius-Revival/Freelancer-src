@@ -93,7 +93,7 @@ float const CEGun::TARGET_POINT_VALID_TIME = 2.0f;
 double CEGun::CJointChannel::AbsDelta() const
 {
     double delta = fabs((double)m_Current - m_Desired);
-    if (m_Limited != 0 || !(PI_FLOAT < delta))
+    if (m_Limited != 0 || delta <= PI_FLOAT)
         return delta;
     // The short way around is 2 pi - delta. Freelancer 1.1 uses pi - delta, a negative value that
     // is within every angle.
@@ -301,6 +301,7 @@ FireResult CEGun::CanFire(Vector const& target) const
     Vector dir = GetBarrelDirWS(0);
     double const dot = (double)norm.z * dir.z + (double)norm.y * dir.y + (double)norm.x * dir.x;
     double const coneCos = X87Cos((double)coneAngle);
+    // Also true for NaN, from a target at the muzzle.
     if (!(coneCos < dot))
         return FIRE_MUZZLE_CONE;
 
@@ -381,7 +382,7 @@ void CEGun::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
         return;
 
     double const remaining = (double)munition->TimeToLock - m_LockElapsed;
-    if (!(remaining <= 0.0))
+    if (remaining > 0.0)
         return;
 
     CSimple* const locked = DecodeLockWatchable(m_LockWatcher.Target());
@@ -457,11 +458,11 @@ bool CEGun::Update(float dt, unsigned flags)
 
     if (DecodeLockWatchable(m_LockWatcher.Target()) == nullptr)
         return true;
-    if (!(MunitionArch()->TimeToLock > 0.0f))
+    if (MunitionArch()->TimeToLock <= 0.0f)
         return true;
 
     bool increment = false;
-    if (!IsMovable() || !(TARGET_POINT_VALID_TIME < m_TargetPointAge))
+    if (!IsMovable() || m_TargetPointAge <= TARGET_POINT_VALID_TIME)
     {
         Vector lead;
         if (ComputeTgtLeadPosition(lead) && CanSeeTargetPoint(lead, SEE_TARGET_ANGLE))
@@ -718,9 +719,9 @@ namespace
             loX -= twoPi;
         while (hi < 0.0)
             hi += twoPi;
-        if (!(loX <= (double)value))
+        if (loX > (double)value)
             return false;
-        if (!((double)value <= hi))
+        if ((double)value > hi)
             return false;
         return true;
     }
@@ -778,7 +779,7 @@ bool CEGun::ComputeTimeToTgt(Vector const& relPos, Vector const& relVel, float s
                         (double)relPos.y * relPos.y +
                         (double)relPos.z * relPos.z;
     double const disc = dot * dot - pos2 * vel2;
-    if (!(disc >= 0.0))
+    if (disc < 0.0)
         return false;
     double const root = sqrt(disc);
     double const inv = 1.0 / vel2;

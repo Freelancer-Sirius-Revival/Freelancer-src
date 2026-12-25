@@ -64,7 +64,7 @@ unsigned int CopyBoundedString(char* dst, unsigned int size, char const* src)
     if (src == nullptr)
         return 0;
     unsigned int length = (unsigned int)strlen(src);
-    if (!(length < size))
+    if (length >= size)
         length = size - 1;
     memcpy(dst, src, length);
     dst[length] = '\0';
@@ -182,7 +182,7 @@ public:
     {
         float feeling = 0.0f;
         ::Reputation::GetFeelingsTowards(*otherGroupID, m_GroupID, feeling);
-        if (!(feeling < 1.0))
+        if (feeling >= 1.0)
             feeling = FULL_FEELING_REPLACEMENT;
         ::Reputation::Relation entry;
         entry.GroupID = *otherGroupID;
@@ -690,7 +690,7 @@ bool PlayerData::SaveGame(char const* name, wchar_t const* description, unsigned
                 break;
             }
             ++seed;
-            if (!(attempt < MAX_SAVE_NAME_ATTEMPTS))
+            if (attempt >= MAX_SAVE_NAME_ATTEMPTS)
                 break;
         }
     }
@@ -889,6 +889,7 @@ namespace
     {
         for (CollisionGroupDesc const& damage : groups)
         {
+            // Also leaves out NaN, which a client can send.
             if (!lastBase && !(damage.Health < 1.0f))
                 continue;
             Archetype::CollisionGroup const* group = ship->GetGroupByID(damage.ID);

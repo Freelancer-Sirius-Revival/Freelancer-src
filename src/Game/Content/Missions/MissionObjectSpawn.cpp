@@ -118,7 +118,7 @@ void CMissionObject::ResolveShipPlacement(MissionShipGroup const& group, float r
     if (GetPlayerState() == nullptr)
         return;
     CSystemInfo* const playerSystem = PlayerState->GetSystemRecord();
-    if (playerSystem == nullptr || !(radius > 0.0f))
+    if (playerSystem == nullptr || radius <= 0.0f)
         return;
 
     unsigned int const systemID = playerSystem->GetSystemID();

@@ -345,6 +345,7 @@ void SystemManagerGunGroupManager::ComputeLeadFirePosition(Vector* outPos, IObjR
     // Always drawn, so that the sequence of random numbers stays the same.
     Vector const randVec = RandomVector(1.0f);
 
+    // Also true for NaN, from a negative accuracy power and a cone angle of 0.
     if (!(spread > MIN_AIM_SPREAD_ANGLE))
     {
         *outPos = leadPos;
@@ -468,7 +469,7 @@ void SystemManagerGunGroupManager::FireMissiles()
     {
         GunGroupSlot& slot = m_Guns[index];
 
-        if (!(slot.Phase >= 0.0f))
+        if (slot.Phase < 0.0f)
             continue;
         if (slot.FireTick == 0)
             continue;
@@ -498,7 +499,7 @@ void SystemManagerGunGroupManager::FireMissiles()
         }
         else if (kind == GunGroupSlot::KIND_CRUISE_DISRUPTOR)
         {
-            if (!(m_CruiseHeldTime > sys->PersonalityData.MissileParams.AntiCruiseMissilePreFireDelay))
+            if (m_CruiseHeldTime <= sys->PersonalityData.MissileParams.AntiCruiseMissilePreFireDelay)
                 continue;
 
             Vector const& targetPos = CurrentTarget()->GetPosition();
@@ -508,9 +509,9 @@ void SystemManagerGunGroupManager::FireMissiles()
             double const dz = (double)targetPos.z - ownPos.z;
             double const dist = InlineFastLength((dz * dz + dy * dy) + dx * dx);
 
-            if (!(dist > sys->PersonalityData.MissileParams.AntiCruiseMissileMinDistance))
+            if (dist <= sys->PersonalityData.MissileParams.AntiCruiseMissileMinDistance)
                 continue;
-            if (!(dist < sys->PersonalityData.MissileParams.AntiCruiseMissileMaxDistance))
+            if (dist >= sys->PersonalityData.MissileParams.AntiCruiseMissileMaxDistance)
                 continue;
         }
         else
@@ -549,7 +550,7 @@ void SystemManagerGunGroupManager::DropMines()
     Vector const velocity = sys->SelfTarget.Iface->GetVelocity();
     double const speed = std::sqrt(((double)velocity.z * velocity.z + (double)velocity.y * velocity.y) +
                                    (double)velocity.x * velocity.x);
-    if (!(speed > MINE_DROP_MIN_SPEED))
+    if (speed <= MINE_DROP_MIN_SPEED)
         return;
 
     if (!aggressive &&
@@ -566,7 +567,7 @@ void SystemManagerGunGroupManager::DropMines()
 
         if (!aggressive)
         {
-            if (!(slot.Phase >= 0.0f))
+            if (slot.Phase < 0.0f)
                 continue;
             if (slot.FireTick == 0)
                 continue;
@@ -852,7 +853,7 @@ void CmDropperWatcher::Update(float dt)
         return;
     }
 
-    if (!(Timer < cmParams.CountermeasureUnactiveTime))
+    if (Timer >= cmParams.CountermeasureUnactiveTime)
         return;
 
     IObjRW* const obj = sys->OwnerObject();

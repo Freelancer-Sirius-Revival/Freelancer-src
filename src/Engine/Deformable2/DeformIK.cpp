@@ -185,7 +185,7 @@ namespace
 
     bool SvdSignC0(float value)
     {
-        return !((double)value >= 0.0);
+        return (double)value < 0.0;
     }
 
     double SvdNegSignOf(double value, bool signNegative)
@@ -512,7 +512,7 @@ bool SvdMatrix::SvdCmp(float* a, float* singularValues, float* v)
         HouseholderRow(s, i, &g, &scale);
         const float rowNorm = (float)(std::fabs((double)singularValues[i]) +
                                       std::fabs((double)s.SuperDiagonal[i]));
-        if (!(s.Norm > rowNorm))
+        if (s.Norm <= rowNorm)
             s.Norm = rowNorm;
     }
 
@@ -890,7 +890,7 @@ namespace
             float altPitch;
             float altRoll;
             IkEulerExtract(&altYaw, &altPitch, &altRoll, mat, true);
-            if (!(IkEulerOutOfRange(bone, altYaw, altPitch, altRoll) > score))
+            if (IkEulerOutOfRange(bone, altYaw, altPitch, altRoll) <= score)
             {
                 yaw = altYaw;
                 pitch = altPitch;
@@ -948,7 +948,7 @@ namespace
         const double m3 = (double)mat->e[1][0];
         const double m6 = (double)mat->e[2][0];
         const double hyp = std::sqrt(m0 * m0 + m3 * m3);
-        if (!(hyp > (double)IK_GIMBAL_EPS))
+        if (hyp <= (double)IK_GIMBAL_EPS)
         {
             if (alt)
             {
@@ -1000,6 +1000,7 @@ namespace
     void IkQuatExp(Quaternion* out, const Vector* axis)
     {
         const double len = IkLen3(axis);
+        // Also true for NaN.
         if (!(len > IK_EXP_EPS))
         {
             *out = {1.0f, 0.0f, 0.0f, 0.0f};
@@ -1022,7 +1023,7 @@ namespace
                            (double)quatA->x * quatB->x +
                            (double)quatA->w * quatB->w;
         Quaternion useB;
-        if (!(dot >= 0.0))
+        if (dot < 0.0)
         {
             useB.w = -quatB->w;
             useB.x = -quatB->x;
@@ -1354,9 +1355,10 @@ bool CIkEvent::SolveRound(IkDlsFrame* frame)
         const double sum = IkDlsResidual(&frame->Error, &frame->Achieved, frame->TaskDim);
         errDelta = (float)(sum - (double)prevErr);
         prevErr = (float)sum;
+        // Also true for NaN, which would never end the loop.
         if (!(sum > IK_RESIDUAL_SQUARED_TOLERANCE))
             break;
-        if (!((double)errDelta < -IK_MIN_ERROR_REDUCTION))
+        if ((double)errDelta >= -IK_MIN_ERROR_REDUCTION)
             break;
     }
 
@@ -1368,7 +1370,7 @@ bool CIkEvent::SolveRound(IkDlsFrame* frame)
         frame->Alpha = remainF;
     if (std::fabs((double)frame->Accum - 1.0) <= IK_PROGRESS_TOLERANCE)
         return false;
-    return !(errDelta >= 0.0f);
+    return errDelta < 0.0f;
 }
 
 // Helpers local to this file.

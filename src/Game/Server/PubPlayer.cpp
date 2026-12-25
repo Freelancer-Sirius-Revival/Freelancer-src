@@ -201,9 +201,9 @@ SERVER_API int __cdecl AddCargo(const unsigned int& playerID, const unsigned int
                      unsigned int quantity, float health, bool missionFlag)
 {
     if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
-    // These tests also refuse NaN.
+    // Also refuses NaN.
     if (!(health >= 0.0f)) return PUB_RESULT_INVALID_ARGUMENT;
-    if (!(health <= 1.0f)) return PUB_RESULT_INVALID_ARGUMENT;
+    if (health > 1.0f) return PUB_RESULT_INVALID_ARGUMENT;
     PlayerSlot* player = &g_Players[playerID];
 
     if (player->ShipObjectID != 0)

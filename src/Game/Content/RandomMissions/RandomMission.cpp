@@ -358,7 +358,7 @@ void CRandomMissionLoader::CollectZonesInRange(unsigned int /*playerID*/, CSyste
                                                Vector const& position, float range,
                                                std::vector<unsigned int>* outZones)
 {
-    if (!(range > 0.0f))
+    if (range <= 0.0f)
         return;
     CollectMissionZones(system, position, range * s_RmZoneRangeScale, outZones);
 }
@@ -371,7 +371,7 @@ void CRandomMissionLoader::CollectZonesAlongTradeLanes(unsigned int playerID,
                                                        Vector const& position, float range,
                                                        std::vector<unsigned int>* outZones)
 {
-    if (!(range > TRADE_LANE_RANGE_COST))
+    if (range <= TRADE_LANE_RANGE_COST)
         return;
 
     std::vector<TradeLane*> lanes;
@@ -407,11 +407,11 @@ void CRandomMissionLoader::CollectZonesAlongTradeLanes(unsigned int playerID,
             exit = start;
         }
 
-        if (!(distance > 0.0f))
+        if (distance <= 0.0f)
             continue;
         double const remaining = (double)range -
                                  (double)distance / s_RmZoneRangeScale - TRADE_LANE_RANGE_COST;
-        if (!(remaining > 0.0))
+        if (remaining <= 0.0)
             continue;
 
         double const exitRangeExact = remaining - ZONE_SEARCH_RANGE_COST;
@@ -430,7 +430,7 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
                                                     Vector const& position, float range,
                                                     std::vector<unsigned int>* outZones)
 {
-    if (!(range > JUMP_RANGE_COST))
+    if (range <= JUMP_RANGE_COST)
         return;
 
     // Marks an arrival point that was not found.
@@ -452,7 +452,7 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
             std::sqrt((double)dz * dz + (double)dy * dy +
                       (double)dx * dx);
         float const distance = (float)distanceExact;
-        if (!(distanceExact > 0.0))
+        if (distanceExact <= 0.0)
             continue;
         if (jumpPreference != FACTION_JUMP_ANY && (int)jumpPreference != (int)jump.Type)
             continue;
@@ -460,7 +460,7 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
         double const remainingExact = (double)range -
                                       (double)distance / s_RmZoneRangeScale - JUMP_RANGE_COST;
         float const remaining = (float)remainingExact;
-        if (!(remainingExact > 0.0))
+        if (remainingExact <= 0.0)
             continue;
 
         if (IsContentGateLocked(playerID, jump.GotoObject))

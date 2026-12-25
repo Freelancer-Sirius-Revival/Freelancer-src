@@ -559,7 +559,7 @@ namespace
     // Only for a ship with hull damage.
     void QueueDamageReport(ObjectDamagedMessage const& damaged)
     {
-        if (!(damaged.Damage > 0.0f))
+        if (damaged.Damage <= 0.0f)
             return;
         DamageCause const cause = damaged.Cause;
         if (cause < DamageCause::GUN ||
@@ -573,7 +573,7 @@ namespace
             return;
         float health = 0.0f;
         pub::SpaceObj::GetRelativeHealth(damaged.ObjID, health);
-        if (!(health < 1.0f))
+        if (health >= 1.0f)
             return;
         RecordGcsComm(GCS_EVENT_DAMAGED, system, damaged.InflictorID, damaged.ObjID);
         CGcsCombatDamageEvent event;
@@ -802,7 +802,7 @@ namespace
             Vector otherPosition;
             other->GetShipObject()->GetPosition(&otherPosition);
             Vector difference = otherPosition - speakerPosition;
-            if (!(FidgetLengthSquared(difference) < (double)g_GcsFidgetRangeSquared))
+            if (FidgetLengthSquared(difference) >= (double)g_GcsFidgetRangeSquared)
                 continue;
             handled->push_back(other);
         }

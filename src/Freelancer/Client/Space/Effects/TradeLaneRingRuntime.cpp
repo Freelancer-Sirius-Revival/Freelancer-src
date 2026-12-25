@@ -536,7 +536,7 @@ bool TradeLaneRingRuntime::UpdateRingGlow(CClientGameobj* nearestApproach, float
     }
 
     float const glow = UpdateGlow(dt, &probe.translation, probeShip);
-    if (ShipIDs.empty() && !(glow > TRADE_LANE_GLOW_ALIVE))
+    if (ShipIDs.empty() && glow <= TRADE_LANE_GLOW_ALIVE)
         return false;
     NotifyGlowScale(glow);
     return true;

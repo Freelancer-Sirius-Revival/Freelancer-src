@@ -107,7 +107,7 @@ unsigned int GetIDsStringW(unsigned int ids, wchar_t* dest, int destChars)
         return length;
 
     unsigned int count = (unsigned int)(destChars - 1);
-    if (!(count < length))
+    if (count >= length)
         count = length;
     wcsncpy(dest, reinterpret_cast<wchar_t const*>(cursor + 1), count);
     dest[count] = L'\0';
@@ -133,7 +133,7 @@ unsigned int GetIDsStringWWithRawFallback(unsigned int ids, wchar_t* dest, int d
     // The text starts after the byte-order mark.
     unsigned int count = rawWordCount - 1;
     unsigned int const room = (unsigned int)(destChars - 1);
-    if (!(count < room))
+    if (count >= room)
         count = room;
     memcpy(dest, rawData + 1, count * sizeof(wchar_t));
     dest[count] = L'\0';

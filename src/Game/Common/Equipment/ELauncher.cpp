@@ -318,7 +318,7 @@ bool CELauncher::PowerNeedsMet() const
 void CELauncher::DrawPower(int barrelCount)
 {
     double const cost = (double)barrelCount * LauncherArch()->PowerUsage;
-    if (!(cost > 0.0))
+    if (cost <= 0.0)
         return;
     double next = (double)(m_Owner->GetPower()) - cost;
     if (0.0 > next)

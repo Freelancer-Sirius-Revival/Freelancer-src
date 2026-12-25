@@ -512,11 +512,11 @@ void IBehaviorManager::SetTurnSensitivity(float sensitivity)
 {
     // Stores 1 minus the sensitivity.
     m_TurnSensitivity = sensitivity;
-    if (!(m_TurnSensitivity > 0.0f))
+    if (m_TurnSensitivity <= 0.0f)
     {
         m_TurnSensitivity = 0.0f;
     }
-    else if (!(m_TurnSensitivity < MAX_TURN_SENSITIVITY))
+    else if (m_TurnSensitivity >= MAX_TURN_SENSITIVITY)
     {
         m_TurnSensitivity = MAX_TURN_SENSITIVITY;
     }
@@ -699,7 +699,7 @@ void IBehaviorManager::UpdateNotificationQueue(float dt)
     for (auto it = m_NotificationQueue.begin(); it != m_NotificationQueue.end();)
     {
         it->Timer -= dt;
-        if (!(it->Timer <= 0.0f))
+        if (it->Timer > 0.0f)
         {
             ++it;
             continue;
@@ -974,7 +974,7 @@ bool IBehaviorManager::AdvanceBehaviorTimers(float dt)
     m_ReevaluateTimer = (float)elapsed;
     m_BehaviorDeltaTime = dt + m_BehaviorDeltaTime;
     m_ElapsedTime = dt + m_ElapsedTime;
-    if (!(elapsed >= BEHAVIOR_REEVALUATION_PERIOD))
+    if (elapsed < BEHAVIOR_REEVALUATION_PERIOD)
         return false;
     m_ReevaluateTimer = (float)std::fmod((double)m_ReevaluateTimer, (double)BEHAVIOR_REEVALUATION_PERIOD);
     return true;
@@ -1117,7 +1117,7 @@ int IBehaviorManager::ScoreCandidateBehaviors(int& preferredBehavior)
         else if (verdict >= BEHAVIOR_READINESS_NOT_READY && verdict <= BEHAVIOR_READINESS_DONE)
             continue;
 
-        if (!(weight > 0.0f))
+        if (weight <= 0.0f)
             continue;
 
         m_BehaviorScores[scoreCount].Weight = weight;
@@ -1144,7 +1144,7 @@ int IBehaviorManager::DrawWeightedBehavior(int scoreCount)
 
     // Rounding can put the number above the last sum.
     int picked = 0;
-    while (picked < scoreCount - 1 && !(m_BehaviorScores[picked].Weight > pick))
+    while (picked < scoreCount - 1 && m_BehaviorScores[picked].Weight <= pick)
         ++picked;
     int const chosen = m_BehaviorScores[picked].BehaviorIndex;
 
@@ -1192,7 +1192,7 @@ void IBehaviorManager::RelevelShipUpDirection()
         return;
 
     Matrix const& rotation = OwnerObject()->GetTransform().rotation;
-    if (!(LEVEL_CAMERA_THRESHOLD > std::fabs((double)rotation.e[1][2])))
+    if (std::fabs((double)rotation.e[1][2]) >= LEVEL_CAMERA_THRESHOLD)
         return;
 
     // CheckSteeringGate reads m_LevelCameraFlag, which must be off here.

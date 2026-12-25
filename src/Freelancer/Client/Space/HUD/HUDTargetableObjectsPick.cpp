@@ -424,7 +424,7 @@ IObjRW* CHUDTargetableObjects::FindHostileContactNearCursor()
         double const dx = cursorFracX - ((double)record.Screen.x - halfWidth) / width;
         double const dy = cursorFracY - ((double)record.Screen.y - halfHeight) / height;
         double const r = record.ScreenRadius / width;
-        if (!(r * r + HOSTILE_PICK_SLACK_SQ > dy * dy + dx * dx))
+        if (r * r + HOSTILE_PICK_SLACK_SQ <= dy * dy + dx * dx)
             continue;
 
         if (record.Distance < bestDistance)

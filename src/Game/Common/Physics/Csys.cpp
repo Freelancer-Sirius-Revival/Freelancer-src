@@ -164,7 +164,7 @@ Matrix __cdecl LookMatrix(Vector const& direction)
 
     double sideX;
     double sideY;
-    if (!(fabs((double)lookX) < NEAR_ZERO_COMPONENT) || !(fabs((double)lookY) < NEAR_ZERO_COMPONENT))
+    if (fabs((double)lookX) >= NEAR_ZERO_COMPONENT || fabs((double)lookY) >= NEAR_ZERO_COMPONENT)
     {
         sideX = -(double)lookX;
         sideY = lookY;
@@ -230,7 +230,7 @@ Matrix __cdecl LookMatrixYup(Vector const& direction)
     const double lz = lookZ;
     double refX;
     double refZ;
-    if (!(fabs(lx) < NEAR_ZERO_COMPONENT) || !(fabs(lz) < NEAR_ZERO_COMPONENT))
+    if (fabs(lx) >= NEAR_ZERO_COMPONENT || fabs(lz) >= NEAR_ZERO_COMPONENT)
     {
         refX = -lx;
         refZ = lz;

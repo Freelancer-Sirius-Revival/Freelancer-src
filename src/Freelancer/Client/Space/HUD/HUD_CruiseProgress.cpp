@@ -169,7 +169,7 @@ void CHUD_CruiseProgress::Draw()
         return;
     }
 
-    if (!(ratio < 1.0f))
+    if (ratio >= 1.0f)
         return;
 
     text->SetCachedDraw(true, !m_Charging);

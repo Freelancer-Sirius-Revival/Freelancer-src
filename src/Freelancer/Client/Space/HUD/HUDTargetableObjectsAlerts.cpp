@@ -263,10 +263,10 @@ void CHUDTargetableObjects::UpdateAimPoint()
         double const dx = cursorFracX - ((double)marker.LeadScreen.x - halfWidth) / width;
         double const dy = cursorFracY - ((double)marker.LeadScreen.y - halfHeight) / height;
         double const screenDistSq = dy * dy + dx * dx;
-        if (!(screenDistSq < screenLimitSq))
+        if (screenDistSq >= screenLimitSq)
             continue;
         double const depthSq = LengthSquaredX87(marker.LeadWorld - *camera->GetPosition());
-        if (!(depthSq < bestDepthSq))
+        if (depthSq >= bestDepthSq)
             continue;
         bestScreenDistSq = (float)screenDistSq;
         bestDepthSq = (float)depthSq;
@@ -322,7 +322,7 @@ bool CHUDTargetableObjects::LatchRayTargetAttitude(IObjRW* player)
         return false;
     double const speedSq = LengthSquaredX87(rayTarget->GetVelocity());
     CSimple const* const simple = static_cast<CSimple const*>(rayTarget);
-    if (!(speedSq < SLOW_RAY_TARGET_SPEED_SQ) ||
+    if (speedSq >= SLOW_RAY_TARGET_SPEED_SQ ||
         (simple->GetType() & (OBJ_SHIP_MASK | OBJ_SOLAR_NO_WAYPOINT_MASK | OBJ_LOOT)) == 0)
     {
         return false;
@@ -345,7 +345,7 @@ void CHUDTargetableObjects::UpdateMissileAlert()
     m_MissileBlinkTimer = (float)timer;
     if (!NotBelow(timer, MISSILE_BLINK_MIN_PERIOD))
         return;
-    if (!(timer < m_MissileBlinkPeriod))
+    if (timer >= m_MissileBlinkPeriod)
     {
         m_MissileBlinkOn = !m_MissileBlinkOn;
         m_MissileBlinkTimer = 0.0f;
@@ -374,7 +374,7 @@ void CHUDTargetableObjects::UpdateMissileAlert()
             if (player->GetID() != missileTarget->GetID())
                 continue;
             double const distanceSq = LengthSquaredX87(player->GetPosition() - missile->GetPosition());
-            if (!(distanceSq < nearestSq))
+            if (distanceSq >= nearestSq)
                 continue;
             nearestSq = (float)distanceSq;
             any = true;
@@ -416,7 +416,7 @@ void CHUDTargetableObjects::UpdateTrailAlert()
     m_TrailBlinkTimer = (float)timer;
     if (!NotBelow(timer, TRAIL_BLINK_PERIOD))
         return;
-    if (!(timer < m_TrailBlinkPeriod))
+    if (timer >= m_TrailBlinkPeriod)
     {
         m_TrailBlinkTimer = 0.0f;
         m_TrailBlinkPeriod = TRAIL_BLINK_PERIOD;

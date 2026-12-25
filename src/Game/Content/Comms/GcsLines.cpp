@@ -977,7 +977,7 @@ CGcsLineDockHail::CGcsLineDockHail(CSystemInfo* system, unsigned int speaker,
         return;
     CContentShipBase* const ship = static_cast<CContentShipBase*>(System->FindShip(Listener));
 
-    if (!(attitude > REP_HOSTILE_THRESHOLD))
+    if (attitude <= REP_HOSTILE_THRESHOLD)
     {
         BeginText(4);
         PushText("gcs_dockhail_dock_incoming+");

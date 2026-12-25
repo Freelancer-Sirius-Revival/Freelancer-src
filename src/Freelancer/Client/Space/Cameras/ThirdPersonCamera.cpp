@@ -135,7 +135,7 @@ namespace
         if (IsLetterboxVisible())
             return false;
         const float frameTime = (float)GetClientFrameTimeCapped();
-        if (!(frameTime <= SWITCH_OFFSET_MAX_FRAME_TIME))
+        if (frameTime > SWITCH_OFFSET_MAX_FRAME_TIME)
             return false;
 
         Vector local = {0.0f, 0.0f, 0.0f};

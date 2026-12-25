@@ -1095,7 +1095,7 @@ void CStarSphere::Draw(CSpaceCamera* cam, float /*dt*/)
         return;
 
     UpdateZoneOcclusion(cam);
-    if (!(m_ZoneOcclusion < 1.0f))
+    if (m_ZoneOcclusion >= 1.0f)
         return;
 
     Vector const localPos = m_Owner->GetPosition();
@@ -1180,10 +1180,10 @@ void CStarSphere::DrawFlare(CSpaceCamera* cam, float dt)
     if (g_SunEffectQuality <= 0.0f)
         return;
     float const faded = (float)(s_FlareScale - m_ZoneOcclusion) * dt;
-    if (!(faded * m_Intensity > 0.0f))
+    if (faded * m_Intensity <= 0.0f)
         return;
     // Behind the camera.
-    if (!(m_ViewPos.z < 0.0f))
+    if (m_ViewPos.z >= 0.0f)
         return;
 
     Win3DEnable(WIN3D_BLEND);

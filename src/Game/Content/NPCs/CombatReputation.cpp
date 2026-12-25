@@ -287,7 +287,7 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
         return;
     }
 
-    if (!(slot->Hostility > HOSTILITY_WARN_LEVEL))
+    if (slot->Hostility <= HOSTILITY_WARN_LEVEL)
         return;
     if (slot->Warned)
         return;
@@ -445,10 +445,10 @@ namespace
         float const rivalToAlly = rival.Attitudes[allyIndex];
         if (rival.Affiliation == NO_AFFILIATION)
         {
-            if (!(allyToRival <= REP_HOSTILE_THRESHOLD))
+            if (allyToRival > REP_HOSTILE_THRESHOLD)
                 return;
         }
-        else if (!(rivalToAlly <= REP_HOSTILE_THRESHOLD))
+        else if (rivalToAlly > REP_HOSTILE_THRESHOLD)
             return;
 
         bool const likesAlly = towardAlly >= s_AllyAttitude;
@@ -481,14 +481,14 @@ namespace
             if (likesRival || towardRival >= s_AllyHostilityImmuneAttitude)
                 return;
             // Together with the test above, only an attitude of exactly -0.6 passes.
-            if (!(towardRival <= REP_HOSTILE_THRESHOLD))
+            if (towardRival > REP_HOSTILE_THRESHOLD)
                 return;
             TurnHostile(system, observer, rival, ally);
         }
         else
         {
             if (towardAlly >= s_AllyHostilityImmuneAttitude ||
-                !(towardAlly <= REP_HOSTILE_THRESHOLD))
+                towardAlly > REP_HOSTILE_THRESHOLD)
                 return;
             TurnHostile(system, observer, ally, ally);
         }

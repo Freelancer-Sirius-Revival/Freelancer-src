@@ -205,7 +205,7 @@ void __cdecl LoadNpcRankToDifficulty(INIReader* reader)
 unsigned int __cdecl RmDifficultyToMoney(float difficulty)
 {
     std::map<float, int>::iterator hi = g_RmDiff2Money.begin();
-    while (hi != g_RmDiff2Money.end() && !(hi->first > difficulty))
+    while (hi != g_RmDiff2Money.end() && hi->first <= difficulty)
         ++hi;
 
     if (hi == g_RmDiff2Money.end())
@@ -773,7 +773,7 @@ void RmCommSequence::Parse(INIReader* reader)
         if (MaxDelay > MAX_GLOBAL_DELAY)
         {
             MaxDelay = MAX_GLOBAL_DELAY;
-            if (!(MinDelay < MAX_GLOBAL_DELAY))
+            if (MinDelay >= MAX_GLOBAL_DELAY)
                 MinDelay = MAX_GLOBAL_DELAY;
         }
     }
@@ -1488,7 +1488,7 @@ namespace
 
         double const d = (double)difficulty;
         double mapped = 0.0;
-        if (!(d < logThreshold))
+        if (d >= logThreshold)
             mapped = std::log(d) * logScale + logOffset;
         else
             mapped = d * linearScale + (d * d * d * cubeScale - d * d * squareScale) - cubicOffset;
@@ -1530,7 +1530,7 @@ void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, unsigned
         std::vector<float> const& diffs = g_RmNpcRankToDifficulty[level];
         for (unsigned int index = 0; index < diffs.size(); ++index)
         {
-            if (!(diffs[index] > difficulty))
+            if (diffs[index] <= difficulty)
                 continue;
 
             if (index == 0)
@@ -1912,7 +1912,7 @@ bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, RefHandle<CR
         (double)((int)m_HostileShipsAfter30S +
                             (int)m_HostileShipsAtInstallation) +
         (double)(int)m_HostileWaves * 0.5;
-    if (!(1.0 <= divisor))
+    if (divisor < 1.0)
         divisor = 1.0;
     float const hostileShare =
         (float)((double)HOSTILE_SHIPS_DIFFICULTY_SHARE / divisor * query->Difficulty);
@@ -2101,6 +2101,7 @@ namespace
                     float const fractionCap = 0.999f;
                     float fraction = (scaled - arch->DifficultyMin) /
                                      (arch->DifficultyMax - arch->DifficultyMin);
+                    // Also true for NaN, from equal difficulty limits.
                     if (!(fraction < fractionCap))
                         fraction = fractionCap;
                     int const pilotIndex = (int)(
@@ -2582,9 +2583,9 @@ bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, RefHandle<CR
         return false;
     if (query->Reward <= 0)
         return false;
-    if (!(query->RepReward > 0.0f))
+    if (query->RepReward <= 0.0f)
         return false;
-    if (!(query->RepHit < 0.0f))
+    if (query->RepHit >= 0.0f)
         return false;
     if (query->OfferBase == 0)
         return false;

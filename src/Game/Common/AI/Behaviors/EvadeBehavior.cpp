@@ -325,7 +325,7 @@ int CEvadeBehavior::OnUpdate()
     }
     else
     {
-        if (!((double)m_BreakTime + m_DodgeTime > m_Elapsed))
+        if (m_Elapsed >= (double)m_BreakTime + m_DodgeTime)
             return BEHAVIOR_UPDATE_FINISHED;
         m_EvadeMode = EVADE_MODE_BREAK;
     }

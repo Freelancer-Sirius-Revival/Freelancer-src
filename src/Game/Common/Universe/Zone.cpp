@@ -54,17 +54,18 @@ namespace
         double const r = sphere.radius;
         float const disc = (float)(b * b - (c0 - r * r) * a);
 
+        // Also true for NaN.
         if (!(disc >= 0.0f))
             return false;
 
-        if (!(disc > 0.0f))
+        if (disc <= 0.0f)
         {
-            // The line touches the sphere.
+            // The line touches the sphere, or start and end are the same point and t is NaN.
             double const t = -(b / a);
             float const roundedT = (float)t;
             if (!(t >= 0.0))
                 return false;
-            if (!(roundedT <= 1.0f))
+            if (roundedT > 1.0f)
                 return false;
             float const offsetZ = d.z * roundedT;
             out.x = (float)((double)d.x * roundedT + segment.Start.x);
@@ -172,9 +173,9 @@ namespace
             return false;
         double const t = (double)num / dirY;
         float const roundedT = (float)t;
-        if (!(t > 0.0))
+        if (t <= 0.0)
             return false;
-        if (!(roundedT < tBest))
+        if (roundedT >= tBest)
             return false;
         float const offsetX = dxF * roundedT;
         double const x = (double)localStart.x + offsetX;
@@ -224,9 +225,9 @@ namespace
             radiusSq > radialSq)
             tBest = capT;
 
-        if (!(tBest >= 0.0f))
+        if (tBest < 0.0f)
             return false;
-        if (!(tBest <= 1.0f))
+        if (tBest > 1.0f)
             return false;
         WriteClipPoint(segment, tBest, out);
         return true;
@@ -275,9 +276,9 @@ namespace
             radialSq < outerSq && radialSq > innerSq)
             tBest = capT;
 
-        if (!(tBest >= 0.0f))
+        if (tBest < 0.0f)
             return false;
-        if (!(tBest <= 1.0f))
+        if (tBest > 1.0f)
             return false;
         WriteClipPoint(segment, tBest, out);
         return true;
@@ -402,7 +403,7 @@ namespace
             }
         }
 
-        if (!(tBest <= 1.0f))
+        if (tBest > 1.0f)
             return false;
         WriteClipPoint(segment, tBest, out);
         return true;
@@ -513,7 +514,7 @@ namespace
 {
     bool IsInCylinder(Vector const& size, Vector const& local, double height, float margin)
     {
-        if (!((double)size.y * 0.5 >= height - margin))
+        if ((double)size.y * 0.5 < height - margin)
             return false;
         double const radialSq = (double)local.x * local.x + (double)local.z * local.z;
         double const reach = ((double)margin + margin + size.x) * size.x + (double)margin * margin;
@@ -522,7 +523,7 @@ namespace
 
     bool IsInRing(Vector const& size, Vector const& local, double height, float margin)
     {
-        if (!((double)size.z * 0.5 >= height - margin))
+        if ((double)size.z * 0.5 < height - margin)
             return false;
         float const inner = (float)(sqrt((double)size.y * size.y + ((double)size.z * size.z) * 0.25));
         double const radialSq = (double)local.x * local.x + (double)local.z * local.z;
@@ -559,7 +560,7 @@ long CZone::GetMeshHandle() const
 // Retail: 0x06339100
 float CZone::GetRadius() const
 {
-    if (!(m_CachedRadius < 0.0f))
+    if (m_CachedRadius >= 0.0f)
         return m_CachedRadius;
 
     double const x = m_Size.x;
@@ -628,7 +629,7 @@ bool CZone::InZone(Vector const& point, float margin) const
         return true;
 
     double const reach = (double)(GetRadius()) + margin;
-    if (!(distSqF < reach * reach))
+    if (distSqF >= reach * reach)
         return false;
 
     switch (m_Shape)
@@ -641,7 +642,7 @@ bool CZone::InZone(Vector const& point, float margin) const
         float const length = (float)(sqrt((double)distSqF));
         double const inv = 1.0 / length;
         Vector const dir = {(float)(dx * inv), (float)(dy * inv), (float)(dz * inv)};
-        if (!((GetRadiusAlong(dir) + margin) >= length))
+        if (GetRadiusAlong(dir) + margin < length)
             return false;
         return true;
     }
@@ -658,7 +659,7 @@ bool CZone::InZone(Vector const& point, float margin) const
                        (double)diff.z * diff.z;
         if (!outside)
             value = -value;
-        if (!(value < (double)margin * margin))
+        if (value >= (double)margin * margin)
             return false;
         return true;
     }
@@ -697,7 +698,7 @@ bool CZone::InZoneXZ(Vector const& point, float margin) const
         return true;
 
     double const reach = (double)(GetRadius()) + margin;
-    if (!(distSqF < reach * reach))
+    if (distSqF >= reach * reach)
         return false;
 
     switch (m_Shape)
@@ -710,7 +711,7 @@ bool CZone::InZoneXZ(Vector const& point, float margin) const
         float const length = (float)(sqrt((double)distSqF));
         double const inv = 1.0 / length;
         Vector const dir = {(float)(dx * inv), (float)(dy * inv), (float)(inv * dz)};
-        if (!((GetRadiusAlong(dir) + margin) >= length))
+        if (GetRadiusAlong(dir) + margin < length)
             return false;
         return true;
     }
@@ -727,7 +728,7 @@ bool CZone::InZoneXZ(Vector const& point, float margin) const
                        (double)diff.x * diff.x;
         if (!outside)
             value = -value;
-        if (!(value < (double)margin * margin))
+        if (value >= (double)margin * margin)
             return false;
         return true;
     }
@@ -847,7 +848,7 @@ double CZone::GetRadiusAlong(Vector const& direction) const
         double const absZ = fabs((double)local.z);
         float const alongZ = (absZ > MIN_AXIS_COMPONENT) ? (float)(m_Size.z / absZ) : NO_LIMIT_RADIUS;
         double smallest = (alongX < alongY) ? (double)alongX : alongY;
-        if (!(smallest < alongZ))
+        if (smallest >= alongZ)
             smallest = alongZ;
         return smallest * 0.5;
     }
@@ -893,7 +894,7 @@ Vector CZone::GetSurfacePoint(Vector const& point) const
         rim = {(float)(rim.x * scale), (float)(0.0f * scale), (float)(rim.z * scale)};
         Vector tube = local - rim;
         double const tubeLength = VecLength(tube);
-        if (!(tubeLength < MIN_DIRECTION_LENGTH))
+        if (tubeLength >= MIN_DIRECTION_LENGTH)
         {
             double const inv = 1.0 / tubeLength;
             tube = {(float)(tube.x * inv), (float)(tube.y * inv), (float)(inv * tube.z)};
@@ -938,7 +939,7 @@ double CZone::ClassifyPoint(Vector const& point) const
         double const tubeLength = sqrt(((double)tube.y * tube.y + (double)tube.z * tube.z) +
                                        (double)tube.x * tube.x);
         lengthF = (float)tubeLength;
-        if (!(tubeLength < MIN_DIRECTION_LENGTH))
+        if (tubeLength >= MIN_DIRECTION_LENGTH)
             tube *= (float)(1.0 / tubeLength);
         radius = RingSurfaceScale(m_Size, tube);
     }
@@ -955,6 +956,7 @@ double CZone::ClassifyPoint(Vector const& point) const
         radius = GetRadiusAlong(delta);
     }
 
+    // Also true for NaN, from a point on the axis of a ring.
     if (!(radius > MIN_CLASSIFY_RADIUS))
         return 0.0;
     return lengthF / radius;

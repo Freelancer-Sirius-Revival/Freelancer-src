@@ -300,8 +300,8 @@ void ThrustManager::SetNudgeDirection(Vector const& worldDir)
     double const deltaX = (double)nudge.x - current.x;
     double const deltaY = (double)nudge.y - current.y;
     double const deltaZ = (double)nudge.z - current.z;
-    if (!(deltaX * deltaX <= THRUST_CHANGE_EPSILON) || !(deltaY * deltaY <= THRUST_CHANGE_EPSILON) ||
-        !(deltaZ * deltaZ <= THRUST_CHANGE_EPSILON))
+    if (deltaX * deltaX > THRUST_CHANGE_EPSILON || deltaY * deltaY > THRUST_CHANGE_EPSILON ||
+        deltaZ * deltaZ > THRUST_CHANGE_EPSILON)
     {
         ObjAffectOf(Owner->OwnerObject())->SetNudgeVec(nudge);
     }

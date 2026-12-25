@@ -111,7 +111,7 @@ bool CCliEquipLight::Init(Archetype::ICliObj* companion)
     if (m_HasShine)
         DALib::g_TextureLib->GetTextureFrame(shine->Texture, 0, &m_TexFrame);
 
-    if (!(view->Intensity > 0.0f))
+    if (view->Intensity <= 0.0f)
         return true;
 
     if (m_BlinkRate != 0.0f)

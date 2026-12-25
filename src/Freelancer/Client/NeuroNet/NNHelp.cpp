@@ -266,7 +266,7 @@ namespace
             Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(arch);
             CGoodInfo const* const info = GoodList::FindByArchetype(arch);
             float const price = ClientMarketGetPrice(&market, info->ID);
-            if (!(price <= info->GoodBuyPrice))
+            if (price > info->GoodBuyPrice)
                 continue;
             AppendPricedItem(card, (unsigned)equip->IDsName, price);
             ++listed;
@@ -289,7 +289,7 @@ namespace
             Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(good->ArchID);
             CGoodInfo const* const info = GoodList::FindByArchetype(good->ArchID);
             float const price = ClientMarketGetPrice(&market, info->ID);
-            if (!(price >= info->GoodSellPrice))
+            if (price < info->GoodSellPrice)
                 continue;
             AppendPricedItem(card, (unsigned)equip->IDsName, price);
             ++listed;
@@ -480,7 +480,7 @@ namespace
         float shieldCur = 0.0f;
         HUDSampleShieldHitPoints(const_cast<CEqObj*>(static_cast<CEqObj const*>(simple)),
                                  &shieldMax, &shieldCur, nullptr);
-        if (!(shieldMax > 0.0f))
+        if (shieldMax <= 0.0f)
             return;
         int const shield = (int)((double)shieldCur / shieldMax * 100.0);
         AddLineText(IDS_SHIELD);

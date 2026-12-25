@@ -193,18 +193,18 @@ namespace
                 return SPHERE_OUTSIDE;
 
             int rank = SPHERE_INSIDE;
-            if (!(((double)radius + cz) < -(double)zNear))
+            if (((double)radius + cz) >= -(double)zNear)
                 rank = SPHERE_STRADDLING;
             if (((double)radius + cz) < -(double)zFar)
                 return SPHERE_OUTSIDE;
-            if (!(((double)radius - zFar) < cz))
+            if (((double)radius - zFar) >= cz)
                 rank = SPHERE_STRADDLING;
 
             const double sumX = std::fabs((double)cx) * m_SidePlaneX.x
                 + (double)cz * m_SidePlaneX.z;
             if (sumX > radius)
                 return SPHERE_OUTSIDE;
-            if (!(sumX < -radius))
+            if (sumX >= -radius)
                 rank = SPHERE_STRADDLING;
 
             const double sumY = std::fabs((double)cy) * m_SidePlaneY.y
@@ -865,7 +865,7 @@ namespace
                     if (alpha > 1.0)
                         alpha = 1.0;
                 }
-                if (!(alpha > 0.0))
+                if (alpha <= 0.0)
                     continue;
                 const int colorByte = (int)((alpha * alpha) * SHADOW_COLOR_SCALE);
                 writer.ColorValue = ((unsigned long)colorByte << COLOR_ALPHA_SHIFT) | COLOR_RGB_WHITE;

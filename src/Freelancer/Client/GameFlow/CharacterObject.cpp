@@ -644,7 +644,7 @@ void CCharacterObject::PickLods(ICamera* camera)
         int index = 0;
         for (index = 0; index < count; ++index)
         {
-            if (!(m_LOD.SwitchDistances[part][index] < adjusted))
+            if (m_LOD.SwitchDistances[part][index] >= adjusted)
                 break;
         }
         if (index < count)

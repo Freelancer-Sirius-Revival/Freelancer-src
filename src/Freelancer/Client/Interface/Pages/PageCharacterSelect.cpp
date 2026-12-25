@@ -752,7 +752,7 @@ void CPageCharacterSelect::SlideIn()
 void CPageCharacterSelect::SlideOut()
 {
     m_SlideT = m_SlideT - GetClientFrameTimeCapped() * SLIDE_OUT_SPEED;
-    if (!(m_SlideT > SLIDE_OUT_HIDDEN))
+    if (m_SlideT <= SLIDE_OUT_HIDDEN)
     {
         FinishLeave();
         return;

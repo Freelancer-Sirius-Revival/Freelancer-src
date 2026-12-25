@@ -181,7 +181,7 @@ bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, P
         }
     }
 
-    if (!(version == SUR_VERSION))
+    if (version != SUR_VERSION)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s uses old format, must be rebuilt to version %f.  Non-ignorable.",
               __FILE__, __LINE__, surPath, (double)SUR_VERSION);

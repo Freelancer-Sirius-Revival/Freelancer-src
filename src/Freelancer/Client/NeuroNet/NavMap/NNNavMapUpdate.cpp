@@ -1208,8 +1208,8 @@ bool CNNNavMap::UpdateMarkers()
             Vector pos;
             float heading = 0.0f;
             PlayerMapPosition(&pos, &heading, m_SystemScale);
-            if (!(pos.x == m_PlayerItem->Position.x) || !(pos.y == m_PlayerItem->Position.y) ||
-                !(pos.z == m_PlayerItem->Position.z) || !(m_PlayerItem->Heading == heading))
+            if (pos.x != m_PlayerItem->Position.x || pos.y != m_PlayerItem->Position.y ||
+                pos.z != m_PlayerItem->Position.z || m_PlayerItem->Heading != heading)
             {
                 m_PlayerItem->Position = pos;
                 m_PlayerItem->Heading = heading;

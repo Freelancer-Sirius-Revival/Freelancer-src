@@ -247,7 +247,7 @@ namespace
             wchar_t* end = nullptr;
             long const value = wcstol(scan, &end, 10);
             // Not a number.
-            if (!(end > scan))
+            if (end <= scan)
             {
                 break;
             }
@@ -1391,7 +1391,7 @@ void CHUD_Receiver::UpdateInactive()
 void CHUD_Receiver::Update()
 {
     if (m_PlayerChannel.m_Window.IsDrawn() &&
-        (!(GetPerfOptionSlot(PERF_SLOT_DYNAMIC_COMM_HEAD) > 0.0f) || m_PlayerChannel.m_NoPortrait))
+        (GetPerfOptionSlot(PERF_SLOT_DYNAMIC_COMM_HEAD) <= 0.0f || m_PlayerChannel.m_NoPortrait))
     {
         m_LowEndCommButton->ShowAndActivate();
     }
@@ -1626,7 +1626,7 @@ bool CHUD_Receiver::SetDistanceAttenuation(CommMessage* msg, CObject* sender, IO
         (float)(LengthX87(sender->GetPosition() - listener->GetPosition()) - sender->GetRadius());
     if (IsPlayerObjRwID(msg->Receiver))
     {
-        msg->Attenuation = !(g_CommPlayerFarDist > distance) ? g_CommPlayerFarDistAtten : 0.0f;
+        msg->Attenuation = distance >= g_CommPlayerFarDist ? g_CommPlayerFarDistAtten : 0.0f;
         return true;
     }
 

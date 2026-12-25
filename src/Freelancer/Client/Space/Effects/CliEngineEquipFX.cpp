@@ -61,11 +61,11 @@ namespace
             return throttle * maxFX;
 
         float const elapsed = engine->GetCruiseChargeTimeElapsed();
-        if (!(elapsed > 0.0f))
+        if (elapsed <= 0.0f)
             return throttle * maxFX;
 
         float const charge = engine->EngineArch()->CruiseChargeTime;
-        if (!(charge > 0.0f))
+        if (charge <= 0.0f)
             return throttle;
 
         return throttle * maxFX + elapsed / charge * (ENGINE_FX_FULL - maxFX);
@@ -579,7 +579,7 @@ void CCliEngineEquipFX::UpdateRumble(ISoundSource* rumble)
 
         // [AUDIO] at 2: never above 1.
         float ratio = speed / m_RumbleReferenceSpeed;
-        if (GetGameOption(GAME_OPT_AUDIO_GROUP) == 2 && !(ratio < ENGINE_FX_FULL))
+        if (GetGameOption(GAME_OPT_AUDIO_GROUP) == 2 && ratio >= ENGINE_FX_FULL)
             ratio = ENGINE_FX_FULL;
 
         Archetype::CCliEngineArchetype const* const ranges = static_cast<Archetype::CCliEngineArchetype const*>(

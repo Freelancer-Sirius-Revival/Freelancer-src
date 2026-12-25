@@ -1269,7 +1269,7 @@ void CHUDTarget::DropInvalidTarget()
     CObject const* const object = gameobj->Cobject();
     bool clear = false;
     if (object != nullptr && IsObjectClass(object, CObject::CLASS_SHIP) &&
-        !(static_cast<CEqObj const*>(object)->GetCloakPercentage() < FULLY_CLOAKED_PERCENTAGE))
+        static_cast<CEqObj const*>(object)->GetCloakPercentage() >= FULLY_CLOAKED_PERCENTAGE)
     {
         clear = true;
     }
@@ -1723,7 +1723,7 @@ void CHUDTarget::OpenScanner()
 void CHUDTarget::UpdateButtons(bool full)
 {
     m_LabelRefreshTimer = (float)(GetClientFrameTimeCapped() + m_LabelRefreshTimer);
-    if (!(m_LabelRefreshTimer > LABEL_REFRESH_SECONDS))
+    if (m_LabelRefreshTimer <= LABEL_REFRESH_SECONDS)
     {
         return;
     }
@@ -1797,7 +1797,7 @@ void CHUDTarget::UpdateRankLine(CShip const* viewShip)
     {
         m_Rank = m_ShownRank;
     }
-    if (!(m_Rank == m_ShownRank))
+    if (m_Rank != m_ShownRank)
     {
         m_ShownRank = m_Rank;
         GetIDsStringWWithRawFallback(IDS_TARGET_LEVEL, RANK_LINE, g_NNTextScratchCapacity);

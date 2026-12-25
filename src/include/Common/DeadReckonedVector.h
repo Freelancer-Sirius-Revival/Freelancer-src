@@ -51,7 +51,7 @@ public:
         double const y = m_ProjectedPosition.y;
         double const z = m_ProjectedPosition.z;
         double const len = sqrt((x * x + y * y) + z * z);
-        if (!(len > DEAD_RECKONED_MIN_LENGTH))
+        if (len <= DEAD_RECKONED_MIN_LENGTH)
             return;
 
         double const invLen = 1.0 / len;
@@ -66,7 +66,7 @@ public:
         double const y = m_TrackedPosition.y;
         double const z = m_TrackedPosition.z;
         double const len = sqrt((x * x + y * y) + z * z);
-        if (!(len > DEAD_RECKONED_MIN_LENGTH))
+        if (len <= DEAD_RECKONED_MIN_LENGTH)
             return;
 
         double const invLen = 1.0 / len;

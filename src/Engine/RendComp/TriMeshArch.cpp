@@ -1249,6 +1249,7 @@ int CTriMeshArch::GetSphere(Vector* outCenter, float* outRadius)
             const double distanceSquared = (double)deltaY * deltaY +
                                            (double)deltaZ * deltaZ +
                                            (double)deltaX * deltaX;
+            // Also true for NaN, from a damaged vertex.
             if (!(distanceSquared > (double)radiusSquared))
                 continue;
             const double distance = std::sqrt(distanceSquared);

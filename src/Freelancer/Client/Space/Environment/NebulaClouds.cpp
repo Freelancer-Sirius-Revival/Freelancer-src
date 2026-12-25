@@ -335,7 +335,7 @@ void NebulaClouds::RegenExcluded(Exclusion::CNebulaExclusionZoneMgr* exclusionMg
 
         Universe::IZoneImmersion const* const zone = m_Owner;
         if (zone == nullptr ||
-            !(zone->GetImmersion(puff->Position) > 0.0))
+            zone->GetImmersion(puff->Position) <= 0.0)
         {
             puff->Active = false;
             puff->Hidden = true;

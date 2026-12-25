@@ -33,6 +33,7 @@
 #include "Common/DecompExtended.h"
 #include "Decomp/BitCast.h"
 #include <windows.h>
+#include <cmath>
 #include <vector>
 #include <map>
 #include <list>
@@ -703,7 +704,7 @@ void IServerImpl::JettisonCargo(unsigned int playerID, const JettisonCargoInfo& 
 void IServerImpl::FireWeapon(unsigned int playerID, const FireWeaponInfo& info)
 {
     CSrvGameObject* const ship = FindOwnLiveShip(playerID, info.ObjectID);
-    if (ship == nullptr)
+    if (ship == nullptr || !std::isfinite(Dot(info.TargetPos, info.TargetPos)))
         return;
     g_Players[playerID].TerminateTrade();
     static_cast<IObjAffect*>(ship)->FireWeapons(info.Hardpoints.data(),

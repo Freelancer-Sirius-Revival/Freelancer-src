@@ -141,7 +141,7 @@ int CStrafeBehavior::OnEvaluateReadiness(float elapsedTime)
                 double const speedSq =
                     ((double)velocity.x * velocity.x + (double)velocity.y * velocity.y) +
                     (double)velocity.z * velocity.z;
-                if (!(speedSq > MAX_STRAFE_TARGET_SPEED * MAX_STRAFE_TARGET_SPEED))
+                if (speedSq <= MAX_STRAFE_TARGET_SPEED * MAX_STRAFE_TARGET_SPEED)
                 {
                     result = BEHAVIOR_READINESS_WEIGHTED;
                 }

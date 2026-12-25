@@ -271,14 +271,14 @@ void CUITable::Update()
     m_Hovered = false;
     m_DragArmed = false;
     m_Dragging = false;
-    if (!(local.x >= 0.0f))
+    if (local.x < 0.0f)
         return;
-    if (!(local.x < m_Width))
+    if (local.x >= m_Width)
         return;
-    if (!(local.y <= 0.0f))
+    if (local.y > 0.0f)
         return;
     float const bottom = -m_Height;
-    if (!(local.y > bottom))
+    if (local.y <= bottom)
         return;
 
     if (m_ColumnsResizable)
@@ -286,7 +286,7 @@ void CUITable::Update()
         for (unsigned i = 1; i < m_ColumnEdges.size(); ++i)
         {
             float const edge = m_ColumnEdges[i];
-            if (!(m_GrabDistance > fabs((double)local.x - edge)))
+            if (fabs((double)local.x - edge) >= m_GrabDistance)
                 continue;
 
             SetCursor(m_ColumnResizeCursor);
@@ -313,7 +313,7 @@ void CUITable::Update()
             m_DragArmed = true;
             return;
         }
-        if (!(local.y <= edge) || !(local.y > next))
+        if (local.y > edge || local.y <= next)
         {
             ++i;
             continue;
@@ -404,13 +404,13 @@ bool CUITable::MouseEvent(Win3DMouseEvent const* event)
 bool CUITable::HitTest(Vector const* ray)
 {
     Vector const local = RayToLocal(ray);
-    if (!(local.x >= 0.0f))
+    if (local.x < 0.0f)
         return false;
-    if (!(local.x < m_Width))
+    if (local.x >= m_Width)
         return false;
-    if (!(local.y <= 0.0f))
+    if (local.y > 0.0f)
         return false;
-    if (!(-m_Height < local.y))
+    if (local.y <= -m_Height)
         return false;
     return true;
 }

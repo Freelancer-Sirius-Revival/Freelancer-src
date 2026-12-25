@@ -858,6 +858,7 @@ bool EquipManager::VerifyListSync(EquipDescList const& other) const
             return false;
         double const healthDiff =
             fabs((double)desc.Health - equip->GetRelativeHealth());
+        // Also true for NaN.
         if (!(healthDiff < HEALTH_SYNC_TOLERANCE))
             return false;
     }

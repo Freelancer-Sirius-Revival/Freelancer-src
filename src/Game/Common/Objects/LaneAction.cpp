@@ -249,7 +249,7 @@ void CLaneAction::ProjectOntoSegment(LaneRingTransform const& a, LaneRingTransfo
     float const segLen = (float)segLenUnrounded;
 
     // Both rings are at the same place.
-    if (!(segLenUnrounded > MIN_RING_SEGMENT_LENGTH))
+    if (segLenUnrounded <= MIN_RING_SEGMENT_LENGTH)
     {
         *outProgress = 0.0f;
         outResult->translation = a.Pos;

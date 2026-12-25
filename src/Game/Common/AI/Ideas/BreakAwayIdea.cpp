@@ -124,7 +124,7 @@ void CBreakAwayIdea::DrawBreakFrame()
 
 int CBreakAwayIdea::UpdateReverseBreak(float deltaTime)
 {
-    if (!(m_AttemptReverseElapsed < m_AttemptReverseTime))
+    if (m_AttemptReverseElapsed >= m_AttemptReverseTime)
     {
         m_AttemptReverseElapsed = 0.0f;
         m_ReverseHoldElapsed = 0.0f;
@@ -138,7 +138,7 @@ int CBreakAwayIdea::UpdateReverseBreak(float deltaTime)
     {
         double const waited = (double)deltaTime + m_ReverseHoldElapsed;
         m_ReverseHoldElapsed = (float)waited;
-        if (!(waited > m_ReverseHoldTime))
+        if (waited <= m_ReverseHoldTime)
             return IDEA_RESULT_RUNNING;
         m_ReverseHoldElapsed = 0.0f;
         return IDEA_RESULT_DONE;
@@ -296,7 +296,7 @@ int CBreakAwayIdea::EvaluateBreakAwayClearance()
 
     if (!m_Reversing)
     {
-        if (!(clearance < m_ReverseDistance))
+        if (clearance >= m_ReverseDistance)
             return REVERSE_NOT_READY;
 
         bool const astern = IsPointOutsideHeadingCone(ObjInspectOf(watched)->GetPosition(),

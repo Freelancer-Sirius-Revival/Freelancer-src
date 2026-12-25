@@ -558,7 +558,7 @@ bool DACOM_API CSpaceCamera::Project(float* outX, float* outY, float* outZ, cons
     Vector const local = InverseTransformPoint(WorldXform, *world);
 
     // A point exactly on the near plane is projected.
-    if (!(-ZNear >= local.z))
+    if (local.z > -ZNear)
         return false;
 
     // The rounding of the coordinates decides the pixel.

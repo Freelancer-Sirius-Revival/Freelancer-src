@@ -202,12 +202,12 @@ bool CSrvLoot::UpdateDecay(float dt)
         (double)static_cast<Archetype::CCommodityArchetype const*>(Cloot()->ContentsArch())
                                 ->GetDecayPerSecond() *
         (double)dt;
-    if (!(decay > 0.0))
+    if (decay <= 0.0)
         return true;
 
     double const newAccum = decay + (double)m_DecayAccum;
     m_DecayAccum = (float)newAccum;
-    if (!(newAccum > (double)Cloot()->ContentsArch()->HitPts))
+    if (newAccum <= (double)Cloot()->ContentsArch()->HitPts)
         return true;
 
     if (Cloot()->GetUnits() == 1)
@@ -244,7 +244,7 @@ void CSrvLoot::SplitStack()
     unsigned int remaining = Cloot()->GetUnits();
     unsigned int const perContainer =
         (unsigned int)Cloot()->ContentsArch()->UnitsPerContainer;
-    if (!(perContainer < remaining))
+    if (perContainer >= remaining)
         return;
 
     std::vector<FLootRecord> records;

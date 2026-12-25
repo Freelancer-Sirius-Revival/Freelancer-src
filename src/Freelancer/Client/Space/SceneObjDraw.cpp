@@ -327,7 +327,7 @@ void CGameCamera::SelectFieldControllers()
         }
 
         // Outside: the nearest nebula controls the scene.
-        if (!(score < s_FieldBestScore))
+        if (score >= s_FieldBestScore)
         {
             PushNebulaZItem(score, field);
             continue;

@@ -280,7 +280,7 @@ bool EffectLODSizes::RowBlend(ICamera* cam, float distance, float radius, float*
         radius / distance * cam->GetZNear() * (float)cam->GetXScaleOverNear();
 
     // Too small to be drawn.
-    if (!(screenSize > MinScreenSize))
+    if (screenSize <= MinScreenSize)
     {
         *outBlend = 0.0f;
         return false;

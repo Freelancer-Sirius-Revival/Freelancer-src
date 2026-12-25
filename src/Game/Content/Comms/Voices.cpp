@@ -60,7 +60,7 @@ int __cdecl LoadVoiceLines(INIReader* reader)
             }
 
             // A line of duration -1.0 is left out.
-            if (!(duration == -1.0))
+            if (duration != -1.0)
             {
                 VoiceLine line;
                 line.VoiceID = voiceID;

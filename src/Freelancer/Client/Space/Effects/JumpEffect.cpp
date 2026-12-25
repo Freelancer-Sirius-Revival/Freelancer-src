@@ -140,7 +140,7 @@ void JumpGateEffect::Update(float dt)
         JumpGateRingFX& ringFX = Rings[ring];
         if (ringFX.Created)
             continue;
-        if (!(Clock > ringFX.CreateTime))
+        if (Clock <= ringFX.CreateTime)
             continue;
         ringFX.Created = true;
 
@@ -671,7 +671,7 @@ void JumpShipEffect::Update(float dt)
     // KillTimeBeforeDone seconds before the end of the jump.
     if (TunnelEffectKilled)
         return;
-    if (!(Clock > JumpInTime - KillTimeBeforeDone))
+    if (Clock <= JumpInTime - KillTimeBeforeDone)
         return;
 
     TunnelFX.StopAndClear();

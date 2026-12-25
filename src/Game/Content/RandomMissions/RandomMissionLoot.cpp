@@ -144,9 +144,9 @@ void __cdecl LoadRmLootInfo(INIReader* reader)
                     continue;
 
                 g_RmBonusLootDropChance = reader->GetValueFloat(0);
-                if (!(g_RmBonusLootDropChance > 0.0f))
+                if (g_RmBonusLootDropChance <= 0.0f)
                     g_RmBonusLootDropChance = 0.0f;
-                else if (!(g_RmBonusLootDropChance < 1.0f))
+                else if (g_RmBonusLootDropChance >= 1.0f)
                     g_RmBonusLootDropChance = 1.0f;
             }
         }
@@ -313,15 +313,15 @@ void __cdecl LoadKillableSolars(INIReader* reader)
             continue;
         if (entry.ArchetypeID == 0 || entry.LoadoutID == 0)
             continue;
-        if (!(entry.HitpointsMin > 0.0f))
+        if (entry.HitpointsMin <= 0.0f)
             continue;
-        if (!(entry.HitpointsMax >= entry.HitpointsMin))
+        if (entry.HitpointsMax < entry.HitpointsMin)
             continue;
-        if (!(entry.DifficultyMin >= 0.0f))
+        if (entry.DifficultyMin < 0.0f)
             continue;
-        if (!(entry.DifficultyMin <= entry.DifficultyMax))
+        if (entry.DifficultyMin > entry.DifficultyMax)
             continue;
-        if (!(entry.DifficultyMax <= g_RmMaxDifficulty))
+        if (entry.DifficultyMax > g_RmMaxDifficulty)
             continue;
 
         // The hit points must not exceed those of the archetype.
@@ -355,9 +355,9 @@ RmKillableSolar* __cdecl PickKillableSolar(unsigned int faction, RmSolarType sol
             continue;
         if (entry.SolarType != solarType)
             continue;
-        if (!(entry.DifficultyMin <= difficulty))
+        if (entry.DifficultyMin > difficulty)
             continue;
-        if (!(difficulty <= entry.DifficultyMax))
+        if (difficulty > entry.DifficultyMax)
             continue;
         if ((entry.ZoneTypeMask | zoneTypeMask) != zoneTypeMask)
             continue;

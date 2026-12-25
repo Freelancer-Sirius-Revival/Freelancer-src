@@ -787,7 +787,7 @@ double CSystemInfo::GetNpcShipLifeRate(CContentNpcShip* ship)
         return NPC_REFILL_LIFETIME;
 
     // -1 when no player has a ship in this system.
-    if (!(distanceSq > persistDistance * persistDistance))
+    if (distanceSq <= persistDistance * persistDistance)
         return NPC_MAX_DECAY_RATE;
 
     // One second more for each 100 m.
@@ -890,10 +890,10 @@ void CSystemInfo::UpdateNpcShipLives(float deltaTime)
             RefillNpcLife(ship);
             continue;
         }
-        if (!(ship->LifeTime >= 0.0f))
+        if (ship->LifeTime < 0.0f)
             continue;
         ship->LifeTime = (float)((double)ship->LifeTime - (float)elapsedLife);
-        if (!(ship->LifeTime < 0.0f))
+        if (ship->LifeTime >= 0.0f)
             continue;
         ship->LifeTime = 0.0f;
 
@@ -1115,7 +1115,7 @@ bool __cdecl IsPointInViewCone(Vector const& point, SpaceObjPlacement const* vie
                           + deltaX * deltaX;
     float const storedLengthSq = (float)lengthSq;
 
-    if (!(FastLength(lengthSq) <= maxDistance))
+    if (FastLength(lengthSq) > maxDistance)
         return false;
 
     // The view direction is the negative z axis.

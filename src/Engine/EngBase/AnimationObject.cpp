@@ -716,7 +716,7 @@ Genresult DACOM_API CAnimationChannelFacet::GetMapped(unsigned long key, bool* o
     CTypedChannel* typed = animation->FindTypedChannel(key);
     if (typed == nullptr)
         return GR_INVALID_PARMS;
-    *out = !(typed->Rate < 0.0f);
+    *out = typed->Rate >= 0.0f;
     return GR_OK;
 }
 

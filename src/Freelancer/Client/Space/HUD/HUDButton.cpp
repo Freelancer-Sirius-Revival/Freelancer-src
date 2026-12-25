@@ -82,13 +82,13 @@ bool CWinButton::HitTest(Vector const*)
     GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
     float const y = (float)cursorY;
     float const x = (float)cursorX;
-    if (!(x >= rect[0]))
+    if (x < rect[0])
         return false;
-    if (!(x <= rect[2]))
+    if (x > rect[2])
         return false;
-    if (!(y >= rect[1]))
+    if (y < rect[1])
         return false;
-    if (!(y <= rect[3]))
+    if (y > rect[3])
         return false;
     return true;
 }

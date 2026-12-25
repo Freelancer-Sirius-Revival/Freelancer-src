@@ -266,7 +266,7 @@ namespace Archetype
             for (LODNode* node = lodHead; node != nullptr; node = node->Next)
             {
                 int i = 0;
-                for (; i < MAX_LOD_RANGES && !(blendSource[i] < 0.0f); ++i)
+                for (; i < MAX_LOD_RANGES && blendSource[i] >= 0.0f; ++i)
                     node->Ranges[i] = blendSource[i];
                 node->Ranges[i] = LOD_RANGES_END;
             }

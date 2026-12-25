@@ -331,7 +331,7 @@ void CSolar::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
         ((double)angularVelocity.x * angularVelocity.x +
          (double)angularVelocity.y * angularVelocity.y) +
         (double)angularVelocity.z * angularVelocity.z;
-    if (!(spinSq > 0.0))
+    if (spinSq <= 0.0)
     {
         phy.PhysicalUnmoveable = 1;
         phy.LinearDamping = 1.0e6f;
@@ -429,7 +429,7 @@ void CSolar::UpdateSystemGate(float dt)
             return;
 
         case GATE_ANIM_OPENING:
-            if (!(m_GateAnimTimer > GATE_OPEN_SECONDS))
+            if (m_GateAnimTimer <= GATE_OPEN_SECONDS)
             {
                 if (m_GateAnim.Index != NO_ANIM_SCRIPT)
                     m_GateAnim.Play(0);
@@ -456,7 +456,7 @@ void CSolar::UpdateSystemGate(float dt)
         return;
 
     case GATE_ANIM_WAIT_TO_CLOSE:
-        if (!(m_GateAnimTimer <= 0.0f))
+        if (m_GateAnimTimer > 0.0f)
             return;
         if (m_GateAnim.Index != NO_ANIM_SCRIPT)
             m_GateAnim.Play(PLAY_FLAG_REVERSE);
@@ -774,7 +774,7 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
 // Retail: 0x062b7990
 float CSolar::GetAtmosphereImmersion(Vector const& pos) const
 {
-    if (!(m_AtmosphereRange > 0.0f))
+    if (m_AtmosphereRange <= 0.0f)
         return 0.0f;
 
     Vector const& worldPos = GetPosition();

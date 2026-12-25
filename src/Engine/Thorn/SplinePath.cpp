@@ -854,7 +854,7 @@ namespace
         } while (true);
 
         // A t at a sample belongs to the interval before it.
-        if (!(*t > table[index]))
+        if (*t <= table[index])
             --index;
         const float* interval = table + index;
         fraction = (float)(((double)*t - interval[0]) / ((double)interval[1] - interval[0]));

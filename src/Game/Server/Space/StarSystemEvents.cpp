@@ -781,6 +781,7 @@ void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int
         {
             double remaining = (double)cl->GetContentsHitPts() -
                                (double)lootObj->GetDecayAccum();
+            // Also true for NaN.
             if (!(remaining > 0.0))
                 remaining = 0.0;
             health = (float)(remaining / (double)contents->HitPts);

@@ -62,7 +62,7 @@ void ConvertCompactLightToD3d(const ThornLightProps* source, D3DLight8* target)
         {
             target->Type = THORN_LIGHT_SPOT;
             double theta = cutoff * (double)DEGREES_TO_RADIANS_FLOAT;
-            if (!(theta < LIGHT_PI_DOUBLE))
+            if (theta >= LIGHT_PI_DOUBLE)
                 theta = LIGHT_PI_DOUBLE;
             target->Theta = (float)theta;
             const float phi = theta * CUTOFF_WIDEN < PI_FLOAT

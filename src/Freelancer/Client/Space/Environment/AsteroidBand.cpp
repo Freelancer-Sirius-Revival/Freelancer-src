@@ -390,7 +390,7 @@ void AsteroidBand::DrawPiece(int pieceIndex)
                 ColorRGB const& colorA = DrawnSide(*partA, cullMode, alphaA);
                 ColorRGB const& colorB = DrawnSide(*partB, cullMode, alphaB);
 
-                if (!(alphaA < BAND_MIN_DRAW_ALPHA) || !(alphaB < BAND_MIN_DRAW_ALPHA))
+                if (alphaA >= BAND_MIN_DRAW_ALPHA || alphaB >= BAND_MIN_DRAW_ALPHA)
                 {
                     if (maxAlpha < alphaA)
                         alphaA = maxAlpha;

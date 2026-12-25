@@ -627,6 +627,7 @@ void __cdecl PhySys::GenerateCollisions(CBeam* beam)
     double const lengthX87 = sqrt((deltaZExact * delta.z + (double)delta.x * delta.x) +
                                   (double)delta.y * delta.y);
     float const length = (float)lengthX87;
+    // Also true for NaN, from a shot at its own muzzle.
     if (!(lengthX87 > MIN_BEAM_TRACE_LENGTH))
         return;
 

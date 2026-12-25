@@ -150,7 +150,7 @@ namespace
         if (player == nullptr)
             return 1.0f;
         float const distance = Length(waypoint->GetPosition() - player->GetPosition());
-        if (!(distance > WAYPOINT_SCALE_START_DISTANCE))
+        if (distance <= WAYPOINT_SCALE_START_DISTANCE)
             return 1.0f;
         return std::min<float>(distance * WAYPOINT_SCALE_PER_METRE, WAYPOINT_MAX_SCALE);
     }

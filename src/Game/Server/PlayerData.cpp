@@ -326,7 +326,7 @@ bool PlayerData::CheckPositionBound(Vector const* position)
     double const y = position->y;
     double const z = position->z;
     double const distSq = x * x + y * y + z * z;
-    if (!(distSq > s_MaxDistanceFromOriginSq))
+    if (distSq <= s_MaxDistanceFromOriginSq)
         return true;
     shipObj->Destroy(DESTROY_FUSE, ShipObjectID);
     return false;

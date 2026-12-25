@@ -281,7 +281,7 @@ void TargetManager::UpdateCommitTimer(float dt)
         return;
     double const sum = (double)dt + m_CommitTimer;
     m_CommitTimer = (float)sum;
-    if (!(sum > DRIFT_COMMIT_TIME))
+    if (sum <= DRIFT_COMMIT_TIME)
         return;
 
     m_CommitTimer = 0.0f;
@@ -364,7 +364,7 @@ pub::AI::ScanResponse TargetManager::GetScanResponse()
     float const threshold = pub::AI::Personality::GetToughnessRatio(
         m_Owner->PersonalityData.JobParams.LootFleeThreshold);
 
-    if (!(ratio >= (double)threshold))
+    if (ratio < (double)threshold)
         return pub::AI::SCAN_RESP_FRIENDLY;
     return pub::AI::SCAN_RESP_NONE;
 }
@@ -657,7 +657,7 @@ bool TargetManager::EndCombatOnDrift(Vector const& selfPos)
     double const dist = CmnAiSteer::InlineFastLength(
         ((double)dx * dx + (double)dz * dz) + (double)dy * dy);
 
-    if (!(dist >= (double)m_Owner->PersonalityData.JobParams.CombatDriftDistance))
+    if (dist < (double)m_Owner->PersonalityData.JobParams.CombatDriftDistance)
         return false;
 
     pub::AI::CContentCallback* const listener = m_Owner->Owner->GetContentCbPtr();
@@ -691,7 +691,7 @@ float TargetManager::HostileAttitudeLimit(std::vector<AITarget>& targets, Vector
         float reverseAttitude = 0.0f;
         target.GetCachedAttitudes(&attitude, &reverseAttitude);
 
-        if (!(attitude <= MAX_HOSTILE_ATTITUDE))
+        if (attitude > MAX_HOSTILE_ATTITUDE)
         {
             continue;
         }
@@ -783,7 +783,7 @@ bool TargetManager::IsAttackCandidate(AITarget* cand, CandidateScan const& scan,
     float candAttitude = 0.0f;
     float candReverseAttitude = 0.0f;
     cand->GetCachedAttitudes(&candAttitude, &candReverseAttitude);
-    if (!(candAttitude <= scan.HostileThreshold))
+    if (candAttitude > scan.HostileThreshold)
     {
         return false;
     }
@@ -793,7 +793,7 @@ bool TargetManager::IsAttackCandidate(AITarget* cand, CandidateScan const& scan,
     double const cdy = (double)candPos.y - scan.SelfPos.y;
     double const cdz = (double)candPos.z - scan.SelfPos.z;
     double const candDist = CmnAiSteer::InlineFastLength((cdz * cdz + cdy * cdy) + cdx * cdx);
-    if (!(candDist < TargetingRangeLimit(job.RangeThreshold)))
+    if (candDist >= TargetingRangeLimit(job.RangeThreshold))
     {
         return false;
     }

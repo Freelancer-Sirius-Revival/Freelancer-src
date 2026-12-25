@@ -171,7 +171,7 @@ namespace
 unsigned int SrvAsteroid_CopyBounded(char* dst, unsigned int size, char const* src)
 {
     unsigned int length = (unsigned int)strlen(src);
-    if (!(length < size))
+    if (length >= size)
         length = size - 1;
     memcpy(dst, src, length);
     dst[length] = '\0';

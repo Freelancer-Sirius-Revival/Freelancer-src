@@ -169,7 +169,7 @@ float WidescreenHUDShiftPixelsFor(CWin3D const* object)
         return 0.0f;
     // Half of the width beside the 4:3 interface, in whole pixels.
     double const spare = (g_RenderSurfaceWidth - WidescreenEquivalentSurfaceWidth()) * 0.5;
-    if (!(spare >= 1.0))
+    if (spare < 1.0)
         return 0.0f;
     return (float)floor(share * floor(spare) + 0.5);
 }

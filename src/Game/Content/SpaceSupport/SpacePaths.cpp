@@ -647,7 +647,7 @@ void __cdecl FindEntryRing(TradeLaneRing* out, Vector const& position,
         double const targetSide = ((nz * target->z + ny * target->y) + nx * target->x) + offset;
         double const positionSide =
             ((nz * position.z + ny * position.y) + nx * position.x) + offset;
-        if (!(targetSide * positionSide < 0.0))
+        if (targetSide * positionSide >= 0.0)
             continue;
         if (distance < crossingDistance || crossingDistance == -1.0f)
         {
@@ -679,7 +679,7 @@ namespace
     {
         legs->clear();
         double const rangeValue = range;
-        if (!(rangeValue * rangeValue < LengthSquaredZyx(from - to)))
+        if (LengthSquaredZyx(from - to) <= rangeValue * rangeValue)
             return false;
         legs->push_back(MakeFreeLeg(from, to));
         return true;

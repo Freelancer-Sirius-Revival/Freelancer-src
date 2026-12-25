@@ -270,7 +270,7 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
     double const sumD = (double)dt + (double)m_ScanTimer;
     float const newTimer = (float)sumD;
     m_ScanTimer = newTimer;
-    if (!(sumD > (double)m_ScanPeriod))
+    if (sumD <= (double)m_ScanPeriod)
         return;
 
     m_ScanTimer = (float)std::fmod((double)newTimer, (double)m_ScanPeriod);
@@ -341,7 +341,7 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
             float attitude = 0.0f;
             float reverse = 0.0f;
             target.GetCachedAttitudes(&attitude, &reverse);
-            if (!(attitude <= HOSTILE_ATTITUDE))
+            if (attitude > HOSTILE_ATTITUDE)
                 continue;
 
             anyHostile = true;
@@ -386,7 +386,7 @@ namespace
         }
 
         float const period = slot.FireInterval;
-        if (!(period > 0.0f))
+        if (period <= 0.0f)
         {
             slot.FireTick = 1;
         }
@@ -430,7 +430,7 @@ void SystemManagerGunGroupManager::UpdateTimers(float dt)
             }
         }
 
-        if (!(age > LINE_OF_FIRE_MAX_AGE))
+        if (age <= LINE_OF_FIRE_MAX_AGE)
             continue;
 
         slot = LauncherFireCacheSlot();

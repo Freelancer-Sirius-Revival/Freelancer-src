@@ -350,7 +350,7 @@ bool PathfindManager::SelectAvoidancePoint(Vector* outPoint, float* outScale, Av
             }
         }
 
-        // A point near the origin of the system counts as none.
+        // A point near the origin of the system counts as none, and so does one with a NaN.
         *outSource = AVOID_SOURCE_REACTION;
         double const lengthSq = (double)outPoint->x * outPoint->x
                                 + (double)outPoint->y * outPoint->y
@@ -598,13 +598,13 @@ bool PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
 
     if (m_Zone.Invert == 0)
     {
-        if (!(boundaryDistance > 0.0f))
+        if (boundaryDistance <= 0.0f)
             return false;
         *outDir = dir;
         return true;
     }
 
-    if (!(boundaryDistance < 0.0f))
+    if (boundaryDistance >= 0.0f)
         return false;
     *outDir = -dir;
     return true;
@@ -740,7 +740,7 @@ namespace
             Vector const shipForward{ -ship.rotation.e[0][2], -ship.rotation.e[1][2], -ship.rotation.e[2][2] };
             double const facingDot = ((double)shipForward.z * shipToPointDirection.z + (double)shipForward.y * shipToPointDirection.y) +
                                      (double)shipForward.x * shipToPointDirection.x;
-            if (!(facingDot < NUDGE_FACING_COSINE))
+            if (facingDot >= NUDGE_FACING_COSINE)
                 return PathfindManager::OBSTACLE_PHASE_TOO_CLOSE;
         }
 
@@ -755,7 +755,7 @@ namespace
         // Near point the ship flies straight to it.
         Vector const shipToPoint = Sub(point, shipPosition);
         float const targetDistanceSq = (float)LenSqZyx(shipToPoint);
-        if (!(FastInvSqrtNewton(targetDistanceSq) * targetDistanceSq > NUDGE_KEEP_DESTINATION_RANGE))
+        if (FastInvSqrtNewton(targetDistanceSq) * targetDistanceSq <= NUDGE_KEEP_DESTINATION_RANGE)
         {
             *outPoint = point;
             return PathfindManager::OBSTACLE_PHASE_COMMITTED;
@@ -1116,7 +1116,7 @@ void PathfindManager::UpdateHeadingBlend(float dt)
         double const newTimer = (double)timer - dt;
         float const localTimer = (float)newTimer;
         timer = localTimer;
-        if (!(newTimer < 0.0) && m_BlendEnabled)
+        if (newTimer >= 0.0 && m_BlendEnabled)
         {
             Vector const& targetPos = m_TargetPosition;
             double const DX = (double)targetPos.x - shipXform->translation.x;

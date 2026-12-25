@@ -106,7 +106,7 @@ namespace
                 continue;
             if (record->SystemID != GetPlayerStarSystemID())
                 continue;
-            if (!(Distance(player->GetPosition(), record->Pos) < s_InactiveReachedDistance))
+            if (Distance(player->GetPosition(), record->Pos) >= s_InactiveReachedDistance)
                 continue;
 
             QueueWaypointVoice(VOICE_OBJECTIVE_REACHED);

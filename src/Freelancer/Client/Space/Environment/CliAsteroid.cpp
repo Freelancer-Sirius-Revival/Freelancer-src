@@ -1096,7 +1096,7 @@ void CliAsteroid::DrawCubes(CSpaceCamera* cam)
                     Dot(sideY > 0.0f ? topNormal : bottomNormal, delta) < 0.0f)
                     continue;
 
-                if (!(Zone->GetImmersion(cubePos) > MIN_CUBE_IMMERSION))
+                if (Zone->GetImmersion(cubePos) <= MIN_CUBE_IMMERSION)
                     continue;
 
                 float freq = 0.0f;

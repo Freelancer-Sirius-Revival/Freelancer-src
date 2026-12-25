@@ -150,12 +150,12 @@ bool CSrvRepairDroid::Update(float dt)
         return true;
 
     m_RepairTimer = dt + m_RepairTimer;
-    if (!(m_RepairTimer > REPAIR_INTERVAL_SECONDS))
+    if (m_RepairTimer <= REPAIR_INTERVAL_SECONDS)
         return true;
 
     // the target is gone or intact
     float relative = 0.0f;
-    if (!droid->GetOwner()->GetSubObjRelativeHealth(m_TargetID, relative) || !(relative < 1.0f))
+    if (!droid->GetOwner()->GetSubObjRelativeHealth(m_TargetID, relative) || relative >= 1.0f)
     {
         m_TargetID = SUBOBJ_ID_NONE;
         m_RepairTimer = 0.0f;

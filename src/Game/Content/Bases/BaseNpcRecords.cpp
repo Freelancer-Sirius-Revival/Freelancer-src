@@ -80,7 +80,7 @@ bool BaseNpcBribe::IsOffered(CContentPlayerStateBase const* player) const
 // Retail: 0x06ed3f90
 bool BaseNpcKnow::IsOffered(CContentPlayerState const* player, float feeling) const
 {
-    if (!(feeling >= g_BaseNpcRepThresholds[RepLevel]))
+    if (feeling < g_BaseNpcRepThresholds[RepLevel])
         return false;
     return player->FindRumor((unsigned int)InfoIDs) == 0;
 }
@@ -121,7 +121,7 @@ int BaseNpcRumor::GetWeight(CContentPlayerState const* player, float feeling) co
     int stage = (int)player->GetMissionNumber();
     if (stage < FromStage || stage > ToStage)
         return 0;
-    if (!(feeling >= g_BaseNpcRepThresholds[RepLevel]))
+    if (feeling < g_BaseNpcRepThresholds[RepLevel])
         return 0;
     if (player->FindRumor((unsigned int)IDs[0]) >= 1)
         return 0;

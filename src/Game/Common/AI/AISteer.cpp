@@ -197,7 +197,7 @@ bool BuildPerpendicularFrame(Vector const& direction, Matrix* outFrame, float do
         dot = 1.0;
     else if (dot < -1.0)
         dot = -1.0;
-    if (!((double)dotThreshold > std::fabs(dot)))
+    if (std::fabs(dot) >= (double)dotThreshold)
         return false;
 
     Vector right;
@@ -447,7 +447,7 @@ Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector com
         else
         {
             zFactor = BANK_BLEND_PLATEAU;
-            if (!((double)angleY < (double)HALF_PI_FLOAT))
+            if ((double)angleY >= (double)HALF_PI_FLOAT)
                 zFactor = 1.0f;
         }
     }
@@ -526,7 +526,7 @@ namespace
     float GetBankAngle(IObjInspect* ship, float rollScale)
     {
         double const absRollScale = std::fabs((double)rollScale);
-        if (!(absRollScale > (double)MIN_ROLL_SCALE))
+        if (absRollScale <= (double)MIN_ROLL_SCALE)
             return 0.0f;
 
         float throttle = 0.0f;
@@ -584,7 +584,7 @@ namespace
         double const stopAngle =
             (double)(ship->GetAngularDistanceTravelled(0.0f, angularSpeed, COAST_TIME)) +
             ROLL_BLEND_ANGLE_PAD;
-        if (!((double)remainingAngle < stopAngle))
+        if ((double)remainingAngle >= stopAngle)
             return 1.0;
         double const share = (double)remainingAngle / stopAngle;
         double const strength = share * share;
@@ -640,7 +640,7 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
     Vector bankLocal = bankVector;
     if (mode != BANK_VECTOR_LOCAL)
     {
-        if (!(DotXZY(wantedZ, shipZ) < (double)BANK_WORLD_ALIGNED_COSINE))
+        if (DotXZY(wantedZ, shipZ) >= (double)BANK_WORLD_ALIGNED_COSINE)
             return false;
         bankLocal = InverseRotateVector(shipFrame, bankVector);
     }
@@ -648,8 +648,8 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
     // An NPC does not bank for a target below it. A player does.
     bool steer = false;
     float const targetAlign = (float)(std::fabs(DotXZY(shipZ, targetDir)));
-    if (!(targetAlign > STEER_ALIGNED_COSINE))
-        steer = !(DotXZY(MatrixColumn1(shipFrame), targetDir) < 0.0) || ship->IsPlayer();
+    if (targetAlign <= STEER_ALIGNED_COSINE)
+        steer = DotXZY(MatrixColumn1(shipFrame), targetDir) >= 0.0 || ship->IsPlayer();
 
     Matrix newFrame = workingFrame;
     if (steer)
@@ -760,7 +760,7 @@ Vector TurnHelper::GetAngularThrottle(Matrix const& a, Matrix const& b, float* o
     if (std::fabs((double)localAxis.z) > TURN_AXIS_Z_SNAP)
     {
         scaled.z = 1.0f;
-        if (!((double)localAxis.z > 0.0))
+        if ((double)localAxis.z <= 0.0)
             scaled.z = -1.0f;
     }
 

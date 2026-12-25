@@ -231,7 +231,7 @@ void CMatchThrottle2Idea::UpdateNudgeMatch(IObjRW* watched)
     double const nudgeLenD = std::sqrt(((double)nudge.z * nudge.z + (double)nudge.y * nudge.y) +
                                        (double)nudge.x * nudge.x);
     float const nudgeLen = (float)nudgeLenD;
-    if (!(nudgeLenD > MIN_NUDGE_LENGTH))
+    if (nudgeLenD <= MIN_NUDGE_LENGTH)
     {
         Vector const zero{ 0.0f, 0.0f, 0.0f };
         m_SysMgr->Thrust.SetNudgeDirection(zero);
@@ -303,7 +303,7 @@ int CMatchThrottle2Idea::Update(float deltaTime)
     float throttle;
     double const facing = ((double)ownFwd.x * watchedFwd.x + (double)ownFwd.z * watchedFwd.z) +
                           (double)ownFwd.y * watchedFwd.y;
-    if (!(facing > 0.0) && !(m_Distance > 0.0f))
+    if (facing <= 0.0 && m_Distance <= 0.0f)
     {
         throttle = 1.0f;
     }

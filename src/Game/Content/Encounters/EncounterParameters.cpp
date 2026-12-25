@@ -426,7 +426,7 @@ bool EncounterParameters::Load(INIReader* reader)
     float weightSum = 0.0f;
     for (EncounterPermutation const& choice : m_Permutations)
         weightSum += choice.Weight;
-    if (!(weightSum > 0.0f))
+    if (weightSum <= 0.0f)
     {
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: %s: the [Creation] permutation weights add up to %g; the "
@@ -740,7 +740,7 @@ bool EncounterParameters::IsFactionWelcome(CContentPlayerShip* playerShip, unsig
     if (playerShip->GetCalmSince() == NEVER_IN_COMBAT)
         return true;
     double const elapsed = GetContentGameTime() - playerShip->GetCalmSince();
-    return elapsed > 0.0 && !((float)elapsed < population.ReliefTime);
+    return elapsed > 0.0 && (float)elapsed >= population.ReliefTime;
 }
 
 // Helpers local to this file.

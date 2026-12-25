@@ -388,7 +388,7 @@ void CNNInventory::Update()
     if (GetPlayerShipArchetypeID() == 0 && m_InventoryScroll != nullptr)
         m_InventoryScroll->SetScrollRange(0, 0);
 
-    if (!(m_JettisonCooldown > 0.0f))
+    if (m_JettisonCooldown <= 0.0f)
         return;
 
     double const remaining = m_JettisonCooldown - GetClientFrameTimeCapped();
@@ -593,7 +593,7 @@ void CNNInventory::MoveDealerItem(EquipDesc* desc, Archetype::CShipArchetype con
     Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc->ArchID);
     if (arch == nullptr)
         return;
-    if (!(arch->Volume > 0.0f))
+    if (arch->Volume <= 0.0f)
         return;
     int fit = (int)((double)free / arch->Volume);
     if (fit > mount)
@@ -3248,7 +3248,7 @@ void CNNInventory::UpdateSelectionControls(ItemListState const& rows)
                 lootable = arch->Lootable;
         }
         m_JettisonButton->SetEnabled(m_SelectedIndex != NO_ROW && !equipped &&
-                                     !(m_JettisonCooldown > 0.0f) && !mission && lootable &&
+                                     m_JettisonCooldown <= 0.0f && !mission && lootable &&
                                      rows.Selected != &m_EmptyAmmoStandIn);
     }
 }

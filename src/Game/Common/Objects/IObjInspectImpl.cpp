@@ -815,7 +815,7 @@ int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, unsigned short const&
             throttle = -1.0f;
         else
             throttle = param;
-        if (!(throttle == param))
+        if (throttle != param)
             return -4;
         floatVal = static_cast<CEEngine*>(found)->GetPowerDraw(throttle);
         outVal.Value = floatVal;

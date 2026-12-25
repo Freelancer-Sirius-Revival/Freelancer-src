@@ -275,7 +275,7 @@ namespace
     {
         if (zone == nullptr || maxDistance == NO_ZONE_DISTANCE_LIMIT)
             return true;
-        return !(pub::Zone::GetDistance(zone->ZoneID, position) > maxDistance);
+        return pub::Zone::GetDistance(zone->ZoneID, position) <= maxDistance;
     }
 
     // Always true while the solar detection is off.
@@ -544,9 +544,9 @@ namespace
             lanes.erase(std::remove_if(lanes.begin(), lanes.end(),
                                        [zone](std::vector<TradeLaneRing> const& lane)
                                        {
-                                           return !(pub::Zone::ClassifyPoint(
-                                                        zone->ZoneID, lane.front().Position) >
-                                                    (float)ZONE_CLASSIFY_INSIDE);
+                                           return pub::Zone::ClassifyPoint(
+                                                      zone->ZoneID, lane.front().Position) <=
+                                                  (float)ZONE_CLASSIFY_INSIDE;
                                        }),
                         lanes.end());
         }
@@ -594,11 +594,11 @@ namespace
             // The time is negative when no ship has left the lane yet.
             float const leaveTime = (float)system->GetTimeSinceLaneLeave(direction, *outRingID);
             bool const isCoolingDown =
-                nearLaneEnd && !(leaveTime >= LANE_END_COOLDOWN) && !(leaveTime < 0.0f);
+                nearLaneEnd && leaveTime < LANE_END_COOLDOWN && leaveTime >= 0.0f;
             float shipDistance = 0.0f;
             bool const hasTraffic =
                 system->GetLaneShipDistance(direction, *outRingID, axisPoint, &shipDistance) &&
-                !(std::fabs((double)shipDistance) > LANE_TRAFFIC_CLEARANCE);
+                std::fabs((double)shipDistance) <= LANE_TRAFFIC_CLEARANCE;
             if (hasTraffic || isCoolingDown)
             {
                 lanes.erase(lane);

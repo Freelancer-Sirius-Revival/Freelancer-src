@@ -542,7 +542,7 @@ float AsteroidField::NearFieldFraction(Vector const& pos, float dist)
     if (m_Zone == nullptr)
         return 1.0f;
 
-    if (!(dist > 0.0f))
+    if (dist <= 0.0f)
         dist = (float)((double)(m_FillDist + m_CubeSize) * (double)NEAR_FIELD_DEFAULT_DISTANCE_SCALE);
 
     Vector const& center = m_Zone->GetPos();
@@ -564,6 +564,7 @@ float AsteroidField::NearFieldFraction(Vector const& pos, float dist)
     dir.z = (float)(delta.z * invLen);
     double const excess = (double)len - (double)m_Zone->GetRadiusAlong(dir);
 
+    // Also true for NaN, from a position at the centre of the zone.
     if (!(excess <= (double)dist))
         return 0.0f;
     return (float)(1.0 - excess / (double)dist);
@@ -651,7 +652,7 @@ void AsteroidField::PopulateAsteroidsInternal(Vector const& pos, Vector const& c
     Vector delta = pos - candidate;
     double distSq = (double)delta.z * delta.z + (double)delta.y * delta.y;
     distSq += (double)delta.x * delta.x;
-    if (!(distSq < (double)distSqThreshold))
+    if (distSq >= (double)distSqThreshold)
         return;
 
     // m_Zone is set: PopulateAsteroids tests it.

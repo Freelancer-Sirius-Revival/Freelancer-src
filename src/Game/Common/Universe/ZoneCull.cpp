@@ -200,7 +200,7 @@ int ZoneEllipsoid::PlaneSide(CullPlane const& plane) const
     double const extent = ((double)spread.z * plane.Normal.z +
                            (double)spread.x * plane.Normal.x) +
                           (double)spread.y * plane.Normal.y;
-    if (!(extent <= dist * dist))
+    if (extent > dist * dist)
         return PLANE_SIDE_STRADDLE;
     if (dist < 0.0f)
         return PLANE_SIDE_BEHIND;
@@ -490,7 +490,7 @@ bool __cdecl SphereCull(Geometry::Sphere const& sphere, Universe::IZone const* z
     if (zone->GetShape() == Universe::ZONE_SHAPE_ELLIPSOID)
     {
         ZoneEllipsoid const ellipsoid = CullEllipsoid(*zone);
-        return !(ellipsoid.SignedDistance(sphere.center) < radius);
+        return ellipsoid.SignedDistance(sphere.center) >= radius;
     }
 
     if (zone->GetShape() == Universe::ZONE_SHAPE_BOX)
@@ -504,7 +504,7 @@ bool __cdecl SphereCull(Geometry::Sphere const& sphere, Universe::IZone const* z
         frame.dim[0] = half.x;
         frame.dim[1] = half.y;
         frame.dim[2] = half.z;
-        return !(frame.BoxSignedDistanceSq(sphere.center) < radius * radius);
+        return frame.BoxSignedDistanceSq(sphere.center) >= radius * radius;
     }
 
     if (zone->GetShape() == Universe::ZONE_SHAPE_CYLINDER)
@@ -528,7 +528,7 @@ bool __cdecl SphereCull(Geometry::Sphere const& sphere, Universe::IZone const* z
         double value = VecLengthSq(diff);
         if (!outside)
             value = -value;
-        return !(value < radius * radius);
+        return value >= radius * radius;
     }
 
     float const zoneRadius = zone->GetRadius();
@@ -538,5 +538,5 @@ bool __cdecl SphereCull(Geometry::Sphere const& sphere, Universe::IZone const* z
     double const dz = (double)sphere.center.z - zonePos.z;
     double const reach = (double)zoneRadius + sphere.radius;
     double const sum = (dx * dx + dz * dz) + dy * dy;
-    return !(reach * reach > sum);
+    return reach * reach <= sum;
 }

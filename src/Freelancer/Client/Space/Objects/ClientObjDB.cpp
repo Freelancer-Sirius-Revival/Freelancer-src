@@ -627,7 +627,7 @@ void ClientObjDB_ProcessCollisions()
     {
         CObject* const obj = go->GetObject();
         CBeam* const beam = ObjectCast<CBeam>(obj, CObject::CLASS_BEAM);
-        if (!(beam->GetLifetime() >= 0.0f))
+        if (beam->GetLifetime() < 0.0f)
             continue;
         if (go->IsDead())
             continue;
@@ -689,7 +689,7 @@ namespace
         float const drag = (arch->AngularDragX + arch->AngularDragY) / 2.0f;
         float const torque = (arch->SteeringTorqueX + arch->SteeringTorqueY) / 2.0f;
         float const radius = ship->GetRadius();
-        if (!(drag > 0.0f) || !(torque > 0.0f) || !(radius > 0.0f))
+        if (drag <= 0.0f || torque <= 0.0f || radius <= 0.0f)
             return MAX_TURN_THRESHOLD;
         float const maxTurnSpeed = torque / drag * RADIANS_TO_DEGREES_FLOAT;
         float const threshold = 15.0f * sqrtf(maxTurnSpeed) / sqrtf(radius);

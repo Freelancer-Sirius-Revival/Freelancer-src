@@ -98,13 +98,14 @@ namespace
         const ThornMath::HermiteKnot* right;
         if (knot->t > t)
         {
-            while (knot > begin && !(knot->t < t))
+            while (knot > begin && knot->t >= t)
                 --knot;
             left = knot;
             right = knot + 1;
         }
         else
         {
+            // Runs to the end for NaN, so that left is not before the first knot.
             while (knot <= last && !(knot->t > t))
                 ++knot;
             left = knot - 1;
@@ -419,7 +420,7 @@ namespace
         void InsertKnot(const ThornMath::HermiteKnot& knot)
         {
             std::vector<ThornMath::HermiteKnot>::iterator position = m_Knots.begin();
-            while (position != m_Knots.end() && !(knot.t <= position->t))
+            while (position != m_Knots.end() && knot.t > position->t)
                 ++position;
             m_Knots.insert(position, knot);
         }

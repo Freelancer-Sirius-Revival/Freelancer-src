@@ -153,7 +153,7 @@ int CSplineMoveIdea::Update(float deltaTime)
     double const speed = std::sqrt(((double)velocity.y * velocity.y + (double)velocity.z * velocity.z) +
                                    (double)velocity.x * velocity.x);
     Vector travelDir;
-    if (!(speed < STOPPED_SPEED))
+    if (speed >= STOPPED_SPEED)
     {
         VecNormalize3(&velocity, &travelDir);
     }
@@ -185,7 +185,7 @@ int CSplineMoveIdea::Update(float deltaTime)
         double const deltaLen = std::sqrt(((double)delta.y * delta.y + (double)delta.z * delta.z) +
                                           (double)delta.x * delta.x);
         double coastScale = 1.0f;
-        if (!(deltaLen < MIN_LOOKAHEAD_DELTA))
+        if (deltaLen >= MIN_LOOKAHEAD_DELTA)
         {
             // Slower before a curve.
             Vector normDelta;
@@ -204,7 +204,7 @@ int CSplineMoveIdea::Update(float deltaTime)
         m_Move.EnterCruiseMode();
     }
 
-    if (!(throttle < envelope.Throttle))
+    if (throttle >= envelope.Throttle)
         throttle = envelope.Throttle;
     if (throttle > m_BankBlendCap)
         throttle = m_BankBlendCap;
@@ -220,7 +220,7 @@ int CSplineMoveIdea::Update(float deltaTime)
     int const moveResult = m_Move.Update(deltaTime);
 
     // After the end the ship points from P2 to P3.
-    if (!((double)lookaheadT < 1.0))
+    if ((double)lookaheadT >= 1.0)
     {
         Vector const chord{ m_Spline->P3.x - m_Spline->P2.x, m_Spline->P3.y - m_Spline->P2.y, m_Spline->P3.z - m_Spline->P2.z };
         m_Face.SetDirection(chord);
@@ -231,7 +231,7 @@ int CSplineMoveIdea::Update(float deltaTime)
     }
     (void)m_Face.Update(deltaTime);
 
-    if (moveResult != IDEA_RESULT_DONE && !((double)shipT > 1.0))
+    if (moveResult != IDEA_RESULT_DONE && (double)shipT <= 1.0)
         return IDEA_RESULT_RUNNING;
 
     // A point just before P2. The rounding of x and y before the sum reaches the physics.

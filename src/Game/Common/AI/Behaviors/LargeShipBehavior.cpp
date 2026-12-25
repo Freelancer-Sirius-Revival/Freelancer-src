@@ -101,7 +101,7 @@ namespace
             float reverseAttitude = 0.0f;
             candidate.GetCachedAttitudes(&attitude, &reverseAttitude);
 
-            if (!(attitude <= g_BehaviorHostileAttitude))
+            if (attitude > g_BehaviorHostileAttitude)
                 continue;
 
             Vector const& pos = candidate.Iface->GetTransform().translation;
@@ -145,7 +145,7 @@ void CLargeShipBehavior::ChooseAvoidanceGoal(SystemManager* sys, std::vector<AIT
         double const distSq = ((double)delta.x * delta.x
                                + (double)delta.z * delta.z)
                             + (double)delta.y * delta.y;
-        if (!(CmnAiSteer::InlineFastLength(distSq) < NEARBY_SHIP_RANGE))
+        if (CmnAiSteer::InlineFastLength(distSq) >= NEARBY_SHIP_RANGE)
             continue;
 
         ++nearbyCount;

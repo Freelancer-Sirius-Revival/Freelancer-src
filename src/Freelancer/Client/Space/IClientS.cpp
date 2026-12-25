@@ -415,7 +415,7 @@ void IClientImpl::SendServerCreateSolar(unsigned int /*clientID*/, const CSolarC
     double const reach = (double)playerRadius + solarRadius;
     float const reachStored = (float)reach;
     double const distanceSq = dz * dz + dy * dy + dx * dx;
-    if (!(reach * reach > distanceSq))
+    if (distanceSq >= reach * reach)
     {
         return;
     }

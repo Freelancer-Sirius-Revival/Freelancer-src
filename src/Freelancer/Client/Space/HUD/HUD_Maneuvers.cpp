@@ -610,7 +610,7 @@ void CHUD_Maneuvers::UpdateInactive()
 // Retail: 0x004d85c0
 void CHUD_Maneuvers::Update()
 {
-    if (!(m_ThrottleRate == 0.0f))
+    if (m_ThrottleRate != 0.0f)
     {
         float const throttle =
             (float)(GetClientFrameTimeCapped() * m_ThrottleRate + GetLastPlayerThrottle());
@@ -635,7 +635,7 @@ void CHUD_Maneuvers::Draw()
         return;
 
     // Without autohide_maneuver_bar the bar is always drawn, otherwise only under the mouse.
-    if (!(FindPerfOption("autohide_maneuver_bar")->Applied > 0.999))
+    if (FindPerfOption("autohide_maneuver_bar")->Applied <= 0.999)
     {
         CWinControl::Draw();
         return;
@@ -1064,7 +1064,7 @@ bool CHUD_Maneuvers::IsTargetTradeLaneDisrupted()
     float curShield = 0.0f;
     HUDSampleShieldHitPoints(const_cast<CEqObj*>(static_cast<CEqObj const*>(object)), &maxShield,
                              &curShield, nullptr);
-    return !(curShield > 0.0f);
+    return curShield <= 0.0f;
 }
 
 // Variables local to this file.

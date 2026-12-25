@@ -288,7 +288,7 @@ int CLaunchBehavior::OnUpdate()
         if (tickResult != IDEA_RESULT_DONE)
         {
             double const dot = (wayOut.z * delta2Z + wayOut.y * delta2Y) + wayOut.x * delta2X;
-            if (!(dot > 0.0))
+            if (dot <= 0.0)
                 return BEHAVIOR_UPDATE_BUSY;
         }
 

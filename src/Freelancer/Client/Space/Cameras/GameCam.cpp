@@ -609,7 +609,7 @@ namespace
             double distSq = dz * dz + dy * dy;
             distSq = distSq + dx * dx;
             const double rangeSq = (double)radarRange * radarRange;
-            if (!(rangeSq > distSq))
+            if (distSq >= rangeSq)
                 continue;
 
             // A ship gets one check, also when its affiliation is unknown.
@@ -822,8 +822,8 @@ namespace
         const double diffX = (double)steer.x - s_LastSentSteer.x;
         const double diffY = (double)steer.y - s_LastSentSteer.y;
         const double diffZ = (double)steer.z - s_LastSentSteer.z;
-        if (!(diffX * diffX <= SEND_THRESHOLD_SQ) || !(diffY * diffY <= SEND_THRESHOLD_SQ) ||
-            !(diffZ * diffZ <= SEND_THRESHOLD_SQ))
+        if (diffX * diffX > SEND_THRESHOLD_SQ || diffY * diffY > SEND_THRESHOLD_SQ ||
+            diffZ * diffZ > SEND_THRESHOLD_SQ)
         {
             SetPlayerBehaviorDirectionGated(-steer.y, -steer.x, -steer.z);
             s_LastSentSteer = steer;

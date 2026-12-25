@@ -227,7 +227,7 @@ void CEffectBase::Kill()
 
 bool CEffectBase::IsBehindCamera(ICamera* camera, Vector const& viewPos, float radius)
 {
-    return !(camera->GetZNear() < -viewPos.z + radius);
+    return camera->GetZNear() >= -viewPos.z + radius;
 }
 
 bool CEffectBase::IsTooFar(Vector const& viewPos, float radius, float perf) const
@@ -236,14 +236,14 @@ bool CEffectBase::IsTooFar(Vector const& viewPos, float radius, float perf) cons
     float const pbubbleNear = typeInfo->PbubbleNear * g_EffectDistanceScale;
     float const pbubbleFar = typeInfo->PbubbleFar * g_EffectDistanceScale;
     float const limit = (pbubbleFar - pbubbleNear) * (1.0f - perf) + pbubbleNear;
-    return !(limit > -viewPos.z - radius);
+    return -viewPos.z - radius >= limit;
 }
 
 bool CEffectBase::IsBesideView(CSpaceCamera* cam, Vector const& viewPos, float radius)
 {
     float const distX = fabsf(viewPos.x) * cam->PlaneX.x + viewPos.z * cam->PlaneX.z;
     float const distY = fabsf(viewPos.y) * cam->PlaneY.y + viewPos.z * cam->PlaneY.z;
-    return !(distX <= radius) || !(distY <= radius);
+    return distX > radius || distY > radius;
 }
 
 // Retail: 0x004f7ef0

@@ -390,7 +390,7 @@ int CBuzzBehavior::HeadAway(AITarget* self, AITarget& target)
 
     double const elapsed = (double)m_DeltaTime + (double)m_HeadAwayElapsed;
     m_HeadAwayElapsed = (float)elapsed;
-    if (!(elapsed < (double)m_MaxTimeToHeadAway))
+    if (elapsed >= (double)m_MaxTimeToHeadAway)
         return BEHAVIOR_UPDATE_FINISHED;
     return BEHAVIOR_UPDATE_RUNNING;
 }

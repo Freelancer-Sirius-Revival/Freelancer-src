@@ -856,7 +856,7 @@ int DACOM_API CRenderManager::GetArchetypeLODRange(ArchetypeIndex id, int index,
 int DACOM_API CRenderManager::SetArchetypeLODRange(ArchetypeIndex id, int index, float nearDistance,
                                                    float farDistance)
 {
-    if (!(nearDistance <= farDistance))
+    if (nearDistance > farDistance)
         return -1;
     FLODSet* set = FindSet(id);
     if (set == nullptr || index >= set->LODCount)

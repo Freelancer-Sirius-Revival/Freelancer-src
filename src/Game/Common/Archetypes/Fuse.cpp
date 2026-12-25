@@ -229,7 +229,7 @@ bool CFuse::ReadFuseValues(INIReader& reader)
     }
 
     // Without a lifetime above 0 the burn position is undefined or moves backwards.
-    if (!(m_LifetimeSec > 0.0f))
+    if (m_LifetimeSec <= 0.0f)
     {
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: %s: [fuse] %s has the lifetime %g, which is not above 0; the "
@@ -261,9 +261,9 @@ bool CFuse::IsSpent() const
 // Retail: 0x062bdd30
 bool CFuse::IsSpentAt(float t) const
 {
-    if (!(t >= 0.0f))
+    if (t < 0.0f)
         return false;
-    if (!(t <= 1.0f))
+    if (t > 1.0f)
         return false;
     for (FuseBurn const& burn : m_Burns)
     {
@@ -333,7 +333,7 @@ bool CFuse::UnBurn(unsigned short subObjID, float atTIn)
     // inner call then finds no burn.
     for (std::list<FuseBurn>::iterator it = m_Burns.begin(); it != m_Burns.end(); ++it)
     {
-        if (it->SubObjID != subObjID || !(it->IgniteT == atTIn))
+        if (it->SubObjID != subObjID || it->IgniteT != atTIn)
             continue;
 
         FuseBurn const burn = *it;

@@ -156,11 +156,11 @@ namespace
 
     bool ScrollInsideBox(float x, float y, float width, float height)
     {
-        if (!(x >= 0.0f))
+        if (x < 0.0f)
             return false;
-        if (!(x < width))
+        if (x >= width)
             return false;
-        if (!(y <= 0.0f))
+        if (y > 0.0f)
             return false;
         return -height < y;
     }

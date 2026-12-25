@@ -400,7 +400,7 @@ namespace
     bool PhySys_Vec3Normize(Vector& v)
     {
         double const quadLen = ((double)v.x * v.x + (double)v.y * v.y) + (double)v.z * v.z;
-        if (!(quadLen >= MIN_NORMIZE_LENGTH_SQ))
+        if (quadLen < MIN_NORMIZE_LENGTH_SQ)
             return false;
         double const inv = 1.0 / sqrt(quadLen);
         v.x = (float)(inv * v.x);
@@ -509,7 +509,7 @@ namespace
             {
                 float const oldTF = tf;
                 tf = 0.0f;
-                if (!(oldTF < 0.0f))
+                if (oldTF >= 0.0f)
                     tf = 1.0f;
             }
 

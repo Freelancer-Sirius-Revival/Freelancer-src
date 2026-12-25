@@ -399,7 +399,7 @@ void CZone::ReadZoneValues(INIReader& reader)
             // The test uses the value before the rounding to float.
             double const unrounded = reader.GetValueFloat(0);
             float const value = (float)unrounded;
-            if (s_AllowDragModifierBelowOne ? !(unrounded > 0.0) : unrounded < 1.0)
+            if (s_AllowDragModifierBelowOne ? unrounded <= 0.0 : unrounded < 1.0)
             {
                 char const* const fileName = reader.GetFileName();
                 IDString zoneID;

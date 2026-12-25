@@ -504,7 +504,7 @@ void TexturePlayback::Advance(float milliseconds)
         double clamped = *duration;
         if (next < *duration)
             clamped = next;
-        if (!(clamped > zero))
+        if (clamped <= zero)
             clamped = zero;
         seconds = (float)clamped;
         break;

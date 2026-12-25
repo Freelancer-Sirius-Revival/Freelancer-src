@@ -187,7 +187,7 @@ bool CPatrolRoute::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
     double const lengthSquared =
         ((double)delta.y * delta.y + (double)delta.z * delta.z) +
         (double)delta.x * delta.x;
-    if (!(lengthSquared > g_GuideLaneEntryRangeSquared))
+    if (lengthSquared <= g_GuideLaneEntryRangeSquared)
     {
         outPosition = point;
     }
@@ -475,12 +475,12 @@ bool CCargoScanRoute::FindScanTarget()
             maxAttitude = props->Legality == FACTION_LEGALITY_UNLAWFUL ? UNLAWFUL_SCAN_MAX_PLAYER_ATTITUDE
                                                                          : 1.0f;
         }
-        if (!(attitude >= minAttitude))
+        if (attitude < minAttitude)
             continue;
-        if (!(attitude <= maxAttitude))
+        if (attitude > maxAttitude)
             continue;
         double const roll = (double)std::rand() * (1.0 / 32768.0);
-        if (!(roll < m_ScanChance))
+        if (roll >= m_ScanChance)
             continue;
 
         first->MarkScanTarget();
@@ -793,7 +793,7 @@ bool CCargoScanRoute::RunStep(float deltaSeconds)
         double const dy = (double)shipPosition.y - targetPosition.y;
         double const dz = (double)shipPosition.z - targetPosition.z;
         double const distance = std::sqrt((dx * dx + dz * dz) + dy * dy);
-        if (!((double)m_ScanRange > distance))
+        if (distance >= (double)m_ScanRange)
             return false;
         m_State = m_State == SCAN_CLOSING_IN ? SCAN_IN_RANGE : SCAN_SCANNING;
         return true;
@@ -828,11 +828,11 @@ bool CCargoScanRoute::RunStep(float deltaSeconds)
     case SCAN_TRACTORING:
     case SCAN_COLLECTING:
     {
-        if (!(m_LootTimer > 0.0f))
+        if (m_LootTimer <= 0.0f)
             return false;
         double const left = (double)m_LootTimer - deltaSeconds;
         m_LootTimer = (float)left;
-        if (!(left <= 0.0))
+        if (left > 0.0)
             return false;
         m_LootTimer = -1.0f;
         if (m_LootIDs.empty())

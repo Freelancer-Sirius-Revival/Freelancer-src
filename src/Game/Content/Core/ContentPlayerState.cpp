@@ -898,7 +898,7 @@ void CContentPlayerShip::UpdateHostileContacts(float deltaTime)
         double distanceSquare = (double)delta.y * delta.y +
                                 (double)delta.z * delta.z +
                                 (double)delta.x * delta.x;
-        if (!(distanceSquare <= HOSTILE_CONTACT_RANGE_SQUARED))
+        if (distanceSquare > HOSTILE_CONTACT_RANGE_SQUARED)
             continue;
 
         std::list<HostileContact>::iterator const contact = std::find_if(

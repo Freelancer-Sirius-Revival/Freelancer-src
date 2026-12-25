@@ -473,7 +473,7 @@ void CMeshArchetype::FitBoundSphere()
     sum.z = points[maxZ * 3 + 2] + points[minZ * 3 + 2];
     m_SphereCenter = {sum.x * 0.5f, sum.y * 0.5f, sum.z * 0.5f};
     float extent = (dx > dy) ? dx : dy;
-    if (!(extent > dz))
+    if (extent <= dz)
         extent = dz;
     const double radius = (double)extent * 0.5;
     m_SphereRadius = (float)radius;

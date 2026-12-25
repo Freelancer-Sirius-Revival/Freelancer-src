@@ -109,7 +109,7 @@ void IVP_Controller_Golem::reset_time(IVP_Time delta)
         TargetPositionTime[0] -= 1.0f;
         offset = (double)TargetPositionTime[1] + 1.0;
         TargetPositionTime[1] = (float)offset;
-    } while (!(offset >= 0.0));
+    } while (offset < 0.0);
 }
 
 // Also wakes the core.
@@ -244,11 +244,11 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
         for (int axis = 2; axis >= 0; --axis)
         {
             double const axisForce = fabs((double)Core->Mass * delta.k[axis] * iDtSquared);
-            if (!(axisForce >= MaxTranslationForce.k[axis]))
+            if (axisForce < MaxTranslationForce.k[axis])
                 continue;
 
             double clamped = (double)Core->InvMass * dt * dt * MaxTranslationForce.k[axis];
-            if (!(delta.k[axis] >= 0.0f))
+            if (delta.k[axis] < 0.0f)
                 clamped = -clamped;
             delta.k[axis] = (float)clamped;
         }
@@ -312,11 +312,11 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
         for (int axis = 2; axis >= 0; --axis)
         {
             double const axisTorque = (double)iDt * rotInertiaAxis[axis] * rotDelta[axis];
-            if (!(fabs(axisTorque) >= MaxTorque.k[axis]))
+            if (fabs(axisTorque) < MaxTorque.k[axis])
                 continue;
 
             double clamped = (double)invRotInertiaAxis[axis] * dt * MaxTorque.k[axis];
-            if (!(axisTorque >= 0.0))
+            if (axisTorque < 0.0)
                 clamped = -clamped;
             rotDelta[axis] = (float)clamped;
         }
@@ -414,7 +414,7 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
     // The test uses the unrounded value, because a tiny negative one becomes 0 as a float.
     double excessExact = (double)hull.Pool.PoolMinKey - hull.OuterValueAtNextPsi;
     float excess = (float)excessExact;
-    while (!(excessExact >= 0.0))
+    while (excessExact < 0.0)
     {
         // An empty pool has no listener to call.
         if (hull.Pool.PoolLiveIndex == 0xffff)
@@ -431,7 +431,7 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
         excess = (float)excessExact;
     }
 
-    if (!((double)(int32_t)hull.TimeOfNextReset >= (double)hull.LastEditTimeHi))
+    if ((double)(int32_t)hull.TimeOfNextReset < (double)hull.LastEditTimeHi)
     {
         hull.DrainAndShift();
         hull.TimeOfNextReset = (uint32_t)(int32_t)((double)hull.LastEditTimeHi + HULL_RESET_INTERVAL);

@@ -98,7 +98,7 @@ namespace
         double const lengthSquared =
             ((double)toward.z * toward.z + (double)toward.y * toward.y) +
             (double)toward.x * toward.x;
-        if (!(lengthSquared > WANDER_ZONE_STEP * WANDER_ZONE_STEP))
+        if (lengthSquared <= WANDER_ZONE_STEP * WANDER_ZONE_STEP)
             return target;
 
         double const inverse = 1.0 / std::sqrt(lengthSquared);
@@ -679,7 +679,7 @@ bool CTradeGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinat
     float const dx = (float)((double)ringPosition.x - shipPosition.x);
     double const lengthSquared =
         ((double)dx * dx + (double)dy * dy) + dz * dz;
-    if (!(lengthSquared > g_GuideLaneEntryRangeSquared))
+    if (lengthSquared <= g_GuideLaneEntryRangeSquared)
     {
         outType = pub::AI::CContentCallback::FLEE_DEST_DOCK;
         outParam = first.ObjectA;
@@ -761,7 +761,7 @@ bool CWanderGuide::PickFreePoint(Vector const& shipPosition, Vector* outPoint)
         used.push_back(index);
 
         Vector const& point = points[index];
-        if (m_Zone != nullptr && !(pub::Zone::ClassifyPoint(*m_Zone, point) < WANDER_ZONE_EDGE))
+        if (m_Zone != nullptr && pub::Zone::ClassifyPoint(*m_Zone, point) >= WANDER_ZONE_EDGE)
             continue;
         if (IsSegmentClear(shipPosition, point, m_Ship->GetSystem()))
         {

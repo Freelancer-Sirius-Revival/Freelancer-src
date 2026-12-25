@@ -568,6 +568,7 @@ Vector __cdecl RandomSphereConstrainedRange(Vector const& dir, float minAngle, f
     float const dotStored = (float)dot;
 
     Vector result;
+    // Also true for NaN, from a dir that was normalised from a zero vector.
     if (!(dot < RAND_ALIGNED_DOT))
     {
         result = spun;
@@ -610,7 +611,7 @@ char* __cdecl SafeStrcpy(char* dest, int size, char const* src)
 char* __cdecl SafeStrcat(char* dest, int size, char const* src)
 {
     int const length = (int)strlen(dest);
-    if (!(length < size))
+    if (length >= size)
         return nullptr;
 
     char* const result = strncat(dest, src, (size_t)(size - length));
@@ -1019,7 +1020,7 @@ long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, f
     Transform const cameraXform = camera->GetTransform();
     Vector const view = InverseTransformPoint(cameraXform, center);
 
-    if (!(-(double)(camera->GetZNear()) >= (double)view.z))
+    if (-(double)(camera->GetZNear()) < (double)view.z)
         return 0;
     outDepth = -view.z;
 
@@ -1064,10 +1065,10 @@ long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, f
     outRadius = (float)screenRadius;
 
     int const halfWidth = (viewport[VIEWPORT_RIGHT] - viewport[VIEWPORT_LEFT] + 1) >> 1;
-    if (!((double)halfWidth + screenRadius > (double)deltaX))
+    if ((double)halfWidth + screenRadius <= (double)deltaX)
         return 0;
     int const halfHeight = (viewport[VIEWPORT_BOTTOM] - viewport[VIEWPORT_TOP] + 1) >> 1;
-    if (!((double)deltaY < (double)halfHeight + screenRadius))
+    if ((double)deltaY >= (double)halfHeight + screenRadius)
         return 0;
     return 1;
 }

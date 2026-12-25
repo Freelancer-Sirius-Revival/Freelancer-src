@@ -315,7 +315,7 @@ void CTypeSelect::Update()
     }
 
     bool const slideIn = (m_AnimTime <= SLIDE_IN_END) && !m_Animating;
-    if (!(m_AnimTime <= SLIDE_IN_END) && !m_Animating)
+    if (m_AnimTime > SLIDE_IN_END && !m_Animating)
         return;
 
     if (slideIn)
@@ -327,7 +327,7 @@ void CTypeSelect::Update()
         for (unsigned index = 0; index < BUTTON_COUNT; ++index)
             PlaceColumnButton(index);
 
-        if (!(m_AnimTime > SLIDE_IN_SWISH_FROM))
+        if (m_AnimTime <= SLIDE_IN_SWISH_FROM)
             return;
         if (m_AnimTime < SLIDE_IN_SWISH_TO)
             PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
@@ -341,7 +341,7 @@ void CTypeSelect::Update()
     if (m_AnimTime < SLIDE_OUT_SWISH_FROM && m_AnimTime > SLIDE_OUT_SWISH_TO)
         PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
 
-    if (!(m_AnimTime <= SLIDE_OUT_HIDDEN))
+    if (m_AnimTime > SLIDE_OUT_HIDDEN)
         return;
     ++m_Phase;
     for (unsigned index = 0; index < BUTTON_COUNT; ++index)

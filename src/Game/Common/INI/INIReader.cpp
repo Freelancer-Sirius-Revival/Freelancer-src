@@ -113,7 +113,7 @@ namespace
                       __FILE__, __LINE__, original);
                 break;
             }
-            if (!(frac > 0.0))
+            if (frac <= 0.0)
             {
                 value = value * base + digit;
             }
@@ -545,12 +545,12 @@ bool INIReader::IsEnd() const
     {
         unsigned int const table = m_Bini.m_FileHeader->StringTableOffset;
         if (m_Bini.GetView() != nullptr)
-            return !(m_Bini.GetCursor() < table);
-        return !(0 < table);
+            return m_Bini.GetCursor() >= table;
+        return table == 0;
     }
     if (m_Text.GetView() != nullptr)
-        return !(m_Text.GetCursor() < m_Text.GetFileLength());
-    return !(0 < m_Text.GetFileLength());
+        return m_Text.GetCursor() >= m_Text.GetFileLength();
+    return m_Text.GetFileLength() == 0;
 }
 
 // A section whose name starts with ';' is skipped.
@@ -601,7 +601,7 @@ bool INIReader::ReadBiniHeader()
 
     m_Bini.m_Block = nullptr;
     m_Bini.m_Value = nullptr;
-    if (!(m_Bini.Tell() < m_Bini.m_FileHeader->StringTableOffset))
+    if (m_Bini.Tell() >= m_Bini.m_FileHeader->StringTableOffset)
         return false;
 
     unsigned int got = BINI_BLOCK_BYTES;
@@ -672,7 +672,7 @@ bool INIReader::ReadValue()
         return ReadTextValue();
 
     // Before the first section and after the last one there is no block.
-    if (m_Bini.m_Block == nullptr || !(m_Bini.m_ValueIndex < m_Bini.m_Block->ValueCount))
+    if (m_Bini.m_Block == nullptr || m_Bini.m_ValueIndex >= m_Bini.m_Block->ValueCount)
         return false;
 
     unsigned int got = BINI_VALUE_BYTES;
@@ -820,7 +820,7 @@ bool INIReader::GetValueBool(unsigned int index)
         case BINI_PARAM_INT:
             return param->IntValue != 0;
         case BINI_PARAM_FLOAT:
-            return !(param->FloatValue == 0.0);
+            return param->FloatValue != 0.0;
         case BINI_PARAM_STRING:
         {
             char const* const field = m_Bini.String(param->StringOffset);

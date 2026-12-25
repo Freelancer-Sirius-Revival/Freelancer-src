@@ -472,7 +472,7 @@ void CPlanetRing::DrawClouds(CSpaceCamera* camera)
 {
     if (!m_Loaded)
         return;
-    if (!(m_Visibility > ZERO))
+    if (m_Visibility <= ZERO)
         return;
     for (NebulaClouds& clouds : m_Clouds)
         clouds.DrawClouds(camera, nullptr);
@@ -678,7 +678,7 @@ void CPlanetRing::Load(char const* iniPath,
 
     // The option for texture detail is low.
     PerfOption const* const highDetail = FindPerfOptionByIDs(IDS_TEXTURE_DETAIL);
-    if (highDetail != nullptr && !(highDetail->Applied >= MIN_DETAIL_TEXTURE_OPTION))
+    if (highDetail != nullptr && highDetail->Applied < MIN_DETAIL_TEXTURE_OPTION)
         m_DetailShape = nullptr;
 
     DropUnsupportedShapes();

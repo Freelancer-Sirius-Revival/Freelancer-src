@@ -518,7 +518,7 @@ unsigned int CStarSystem::ScanObjects(unsigned int* outIDs, unsigned int maxCoun
         return count;
 
     // The spatial partition needs a radius.
-    if (!(radius > 0.0f))
+    if (radius <= 0.0f)
     {
         count += m_Solars.CollectInSphere(outIDs + count, maxCount - count, pos, radius, typeMask);
         return count;

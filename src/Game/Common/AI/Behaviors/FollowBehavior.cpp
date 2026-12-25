@@ -203,7 +203,7 @@ void CFollowBehavior::UpdateFollowerSteering()
     double const offX = m_FollowOffset.x;
     double const offY = m_FollowOffset.y;
     double const offZ = m_FollowOffset.z;
-    bool const hasOffset = !(offX * offX <= 0.0) || !(offY * offY <= 0.0) || !(offZ * offZ <= 0.0);
+    bool const hasOffset = offX * offX > 0.0 || offY * offY > 0.0 || offZ * offZ > 0.0;
 
     Vector targetPoint;
 
@@ -237,7 +237,7 @@ void CFollowBehavior::UpdateFollowerSteering()
 
         double const clearance = GetInterceptClearanceOfIface(
             &m_SysMgr->SelfTarget, WatchedObject(m_LeadWatcher));
-        if (!(clearance < (double)m_OffsetDistance + OFFSET_FACE_MARGIN))
+        if (clearance >= (double)m_OffsetDistance + OFFSET_FACE_MARGIN)
         {
             m_Face.SetPosition(targetPoint);
         }

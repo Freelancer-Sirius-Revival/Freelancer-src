@@ -1136,7 +1136,7 @@ int CClientEquippedObj::UseItem(unsigned short equipID, unsigned count, int sour
     if (classType == Archetype::A_CLASS_REPAIR_KIT)
     {
         CEqObj* const hull = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
-        if (!(hull->GetRelativeHealth() < 1.0f))
+        if (hull->GetRelativeHealth() >= 1.0f)
             return 0;
     }
     else if (classType == Archetype::A_CLASS_SHIELD_BATTERY)
@@ -1148,7 +1148,7 @@ int CClientEquippedObj::UseItem(unsigned short equipID, unsigned count, int sour
             CEquip* const shield = owner->GetEquipManager().Traverse(walk);
             if (shield == nullptr)
                 return 0;
-            if (!(shield->GetRelativeHealth() < 1.0f))
+            if (shield->GetRelativeHealth() >= 1.0f)
                 continue;
             if (shield->GetMaxHitPoints() > 0.0f)
                 break;

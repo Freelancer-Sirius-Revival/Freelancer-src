@@ -1731,23 +1731,23 @@ namespace Archetype
         CCliObjArchetype::Redefine(donor);
 
         CCliTradeLaneArchetype* src = static_cast<CCliTradeLaneArchetype*>(donor);
-        if (!(src->SpinMax == SpinMax))
+        if (src->SpinMax != SpinMax)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %f: 'spin_max' changed to %f.", __FILE__, __LINE__, SpinMax, src->SpinMax);
             SpinMax = src->SpinMax;
         }
-        if (!(src->SpinAccel == SpinAccel))
+        if (src->SpinAccel != SpinAccel)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %f: 'spin_accel' changed to %f.", __FILE__, __LINE__, SpinAccel, src->SpinAccel);
             SpinAccel = src->SpinAccel;
         }
-        if (!(src->SecsBeforeEnter == SecsBeforeEnter))
+        if (src->SecsBeforeEnter != SecsBeforeEnter)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %f: 'secs_before_enter' changed to %f.",
                   __FILE__, __LINE__, SecsBeforeEnter, src->SecsBeforeEnter);
             SecsBeforeEnter = src->SecsBeforeEnter;
         }
-        if (!(src->SecsBeforeSplash == SecsBeforeSplash))
+        if (src->SecsBeforeSplash != SecsBeforeSplash)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %f: 'secs_before_splash' changed to %f.",
                   __FILE__, __LINE__, SecsBeforeSplash, src->SecsBeforeSplash);

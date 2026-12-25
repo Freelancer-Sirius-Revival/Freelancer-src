@@ -214,13 +214,13 @@ namespace
         RefreshHoveredHotspot();
 
         // Shows the cursor again when no black bars, no fade and no camera movement are left.
-        if (!(GetLetterboxTarget() == 0.0f))
+        if (GetLetterboxTarget() != 0.0f)
             return;
-        if (!(GetLetterboxAmount() == 0.0f))
+        if (GetLetterboxAmount() != 0.0f)
             return;
-        if (!(GetFadeTarget() == 0.0f))
+        if (GetFadeTarget() != 0.0f)
             return;
-        if (!(GetFadeLevel() == 0.0f))
+        if (GetFadeLevel() != 0.0f)
             return;
         CRoomRuntime* const runtime = GetClientCurrentLocationRuntime();
         if (runtime == nullptr)
@@ -237,7 +237,7 @@ namespace
     ClientState UpdateGameflowBaseFrame()
     {
         double dt = GetClientFrameTimeCapped();
-        if (!(GetClientFrameCount() > s_GameflowHoldUntilFrame))
+        if (GetClientFrameCount() <= s_GameflowHoldUntilFrame)
             dt = 0.0;
 
         // The server does not run: the room stands still.

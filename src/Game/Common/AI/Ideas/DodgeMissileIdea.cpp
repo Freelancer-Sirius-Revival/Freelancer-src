@@ -82,7 +82,7 @@ int CDodgeMissileIdea::Update(float /*deltaTime*/)
         double const headOnDot = (double)dir.z * fwd.z
                                + (double)dir.y * fwd.y
                                + (double)dir.x * fwd.x;
-        if (!(std::fabs(headOnDot) > HEAD_ON_COSINE))
+        if (std::fabs(headOnDot) <= HEAD_ON_COSINE)
         {
             return IDEA_RESULT_RUNNING;
         }
@@ -117,7 +117,7 @@ int CDodgeMissileIdea::Update(float /*deltaTime*/)
 
         Matrix const& rot2 = owner->GetTransform().rotation;
         Vector axis{ 0.0f, 0.0f, 0.0f };
-        if (!(std::fabs(headOnDot) < HEAD_ON_COSINE))
+        if (std::fabs(headOnDot) >= HEAD_ON_COSINE)
         {
             axis.x = rot2.e[0][1];
             axis.y = rot2.e[1][1];

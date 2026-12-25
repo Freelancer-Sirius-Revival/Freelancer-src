@@ -366,7 +366,7 @@ bool HUDSpherePick::Test(InstanceIndex instance, float slack)
     float const cosine = HUDRaySphereClosest(&Origin, &Dir, &center, radius, &rayPoint,
                                              &surfacePoint, xform);
 
-    if (!(cosine > PICK_MIN_COSINE))
+    if (cosine <= PICK_MIN_COSINE)
     {
         return hit;
     }
@@ -375,11 +375,11 @@ bool HUDSpherePick::Test(InstanceIndex instance, float slack)
     float const dy = rayPoint.y - surfacePoint.y;
     float const dz = rayPoint.z - surfacePoint.z;
     float const gap = sqrtf(dx * dx + dz * dz + dy * dy);
-    if (!(gap <= slack))
+    if (gap > slack)
     {
         return hit;
     }
-    if (HitCount != 0 && !(key < BestKey))
+    if (HitCount != 0 && key >= BestKey)
     {
         return hit;
     }
@@ -436,7 +436,7 @@ ColorRGBA8 HUDDamageColor(float damage)
         return g_HUDChromeColorRGBA;
     if (damage < DAMAGE_MEDIUM)
         return {0xff, 0x80, 0x40, 0xff};
-    if (!(damage > DAMAGE_HEAVY))
+    if (damage <= DAMAGE_HEAVY)
         return {0xff, 0x40, 0x40, 0xff};
 
     float const phase = NNUIPulsePhaseNorm();

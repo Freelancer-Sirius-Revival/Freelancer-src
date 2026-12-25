@@ -314,7 +314,7 @@ bool CAsteroidExclusionZoneMgr::IsCliasteroidExcluded(const Vector& pos, float* 
             return false;
         if (zone->ZonePtr->GetImmersion(pos) != 0.0f)
         {
-            if (!(zone->EmptyCubeFrequency >= 0.0f))
+            if (zone->EmptyCubeFrequency < 0.0f)
                 return true;
             *outFrequency = zone->EmptyCubeFrequency;
         }
@@ -331,7 +331,7 @@ bool CAsteroidExclusionZoneMgr::IsCmnasteroidExcluded(const Vector& pos, float* 
     {
         if (zone->ZonePtr->GetImmersion(pos) != 0.0f)
         {
-            if (!(zone->EmptyCubeFrequency >= 0.0f))
+            if (zone->EmptyCubeFrequency < 0.0f)
                 return true;
             *outFrequency = zone->EmptyCubeFrequency;
         }
@@ -352,7 +352,7 @@ bool CAsteroidExclusionZoneMgr::IsBillboardExcluded(const Vector& pos, float* ou
             continue;
         }
         float const density = zone->BillboardCount;
-        if (found || !(density > 0.0f))
+        if (found || density <= 0.0f)
             continue;
         if (zone->ZonePtr->GetImmersion(pos) != 0.0f)
         {
@@ -410,7 +410,7 @@ void CNebulaExclusionZoneMgr::push_back(Universe::IZone const* zone, Universe::I
 {
     m_Zones.push_back(new NebulaExclusionZone());
     bool const inside = back()->SetZone(zone, parent);
-    if (!(zone->GetEdgeFraction() > 0.0f))
+    if (zone->GetEdgeFraction() <= 0.0f)
     {
         g_Fdump(FDUMP_ERROR,
             "%s(%d) : *** ERROR: DATA ERROR: edge fraction must be added to exclusion zone %u inorder for transitions to work",

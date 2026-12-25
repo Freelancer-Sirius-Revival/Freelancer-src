@@ -200,7 +200,7 @@ bool CBeamEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
 
     // The detail of the effects is too low for the priority of beams.
     float const perf = GetPerfGenericEffectPerf();
-    if (!(Priority >= perf))
+    if (Priority < perf)
     {
         CEffectBase::Kill();
         return m_Visible;
@@ -233,16 +233,16 @@ bool CBeamEffect::TickDraw(float dt, CSpaceCamera* cam)
         return true;
 
     // The first tick.
-    if (!(m_Age >= 0.0f))
+    if (m_Age < 0.0f)
         m_Age = 0.0f;
     else
         m_Age = m_Age + dt;
 
-    if (!(m_FadeTimeLeft > 0.0f))
+    if (m_FadeTimeLeft <= 0.0f)
         return true;
 
     m_FadeTimeLeft = m_FadeTimeLeft - dt;
-    if (!(m_FadeTimeLeft <= 0.0f))
+    if (m_FadeTimeLeft > 0.0f)
         return true;
 
     CEffectBase::Kill();

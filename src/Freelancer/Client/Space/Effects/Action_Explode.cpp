@@ -104,7 +104,7 @@ void CAction_Explode::FlashDamageIndicator() const
     float const dx = m_Pos.x - playerCenter.x;
     float const dy = m_Pos.y - playerCenter.y;
     float const dz = m_Pos.z - playerCenter.z;
-    if (!(reach * reach > dx * dx + dz * dz + dy * dy))
+    if (reach * reach <= dx * dx + dz * dz + dy * dy)
         return;
     CHUD_DamageIndicator* const indicator = GetHUDDamageIndicator();
     if (indicator != nullptr)
@@ -131,7 +131,7 @@ CAction_Explode* CAction_Explode::Create(Archetype::Explosion* arch, CClientGame
 bool CAction_Explode::LifetimeEndedThisTick() const
 {
     // Only in the tick in which the lifetime ends.
-    if (!(m_Lifetime <= 0.0f))
+    if (m_Lifetime > 0.0f)
         return false;
     if (m_PrevElapsed == EXPLODE_NOT_UPDATED)
         return true;
@@ -141,9 +141,9 @@ bool CAction_Explode::LifetimeEndedThisTick() const
 bool CAction_Explode::DelayReachedThisTick(float delay) const
 {
     // A negative delay means the end of the lifetime.
-    if (!(delay >= 0.0f))
+    if (delay < 0.0f)
         return LifetimeEndedThisTick();
-    if (!(m_PrevElapsed < delay))
+    if (m_PrevElapsed >= delay)
         return false;
     return m_Elapsed >= delay;
 }
@@ -181,14 +181,14 @@ bool CAction_Explode::Update(float dt)
         SpawnInnardsDebris();
 
     if (!LifetimeEndedThisTick())
-        return !(m_Lifetime <= 0.0f);
+        return m_Lifetime > 0.0f;
 
     if (m_Arch->Process != Archetype::Explosion::PROCESS_NONE)
         m_Gameobj->MarkForRemoval(true);
     if (m_Arch->Process == Archetype::Explosion::PROCESS_SHATTER)
         Shatter();
 
-    return !(m_Lifetime <= 0.0f);
+    return m_Lifetime > 0.0f;
 }
 
 // Retail: 0x005366a0
@@ -201,7 +201,7 @@ void CAction_Explode::ApplyImpulse(CClientGameobj* target)
     float const dx = center.x - m_Pos.x;
     float const dy = center.y - m_Pos.y;
     float const dz = center.z - m_Pos.z;
-    if (!(radius * radius > dz * dz + dy * dy + dx * dx))
+    if (radius * radius <= dz * dz + dy * dy + dx * dx)
         return;
 
     // An object exactly at the centre flies in a random direction.
@@ -233,7 +233,7 @@ void CAction_Explode::Shatter()
     for (CObject* const piece : pieces)
     {
         Vector radiusCenter;
-        if (!(piece->GetPhysicalRadiusR(radiusCenter) > 0.0f))
+        if (piece->GetPhysicalRadiusR(radiusCenter) <= 0.0f)
         {
             piece->Release();
             continue;

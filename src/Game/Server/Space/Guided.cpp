@@ -83,7 +83,7 @@ void CSrvGuided::Arm()
 
     Archetype::CMunitionArchetype const* const arch =
         static_cast<Archetype::CMunitionArchetype const*>(m_Object->GetArchetype());
-    if (!(arch->DetonationDistSq > 0.0f))
+    if (arch->DetonationDistSq <= 0.0f)
         return;
 
     PhySys::PhantomParms parms;
@@ -114,8 +114,7 @@ bool CSrvGuided::Update(float dt)
     CGuided* const cg = Cguided();
     cg->Update(dt, CObject::UPDATE_DEFAULT);
 
-    // also NaN
-    if (!(cg->GetLifetime() >= 0.0f))
+    if (cg->GetLifetime() < 0.0f)
     {
         Destroy(DESTROY_FUSE, 0);
         return !IsDestroyed();
@@ -304,7 +303,7 @@ void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
         ((double)nose.z * (double)velocity.z +
          (double)nose.y * (double)velocity.y) +
         (double)velocity.x * (double)nose.x;
-    if (!(along > 0.0))
+    if (along <= 0.0)
         return;
 
     float const speed = (float)std::sqrt(
@@ -420,10 +419,10 @@ void CSrvGuided::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<
     Archetype::MotorData const* const motor = cg->GetMotorArch();
     if (motor == nullptr)
         return;
-    if (!(cg->GetSeekerElapsed() >= motor->Delay))
+    if (cg->GetSeekerElapsed() < motor->Delay)
         return;
     double const burnEnd = (double)motor->Lifetime + (double)motor->Delay;
-    if (!(burnEnd >= (double)cg->GetSeekerElapsed()))
+    if (burnEnd < (double)cg->GetSeekerElapsed())
         return;
 
     Archetype::MotorData const* const motor2 = Cguided()->GetMotorArch();
@@ -507,8 +506,7 @@ bool CSrvBullet::Update(float dt)
     CBeam* const cb = Cbeam();
     cb->Update(dt, CObject::UPDATE_DEFAULT);
 
-    // also NaN
-    if (!(cb->GetLifetime() >= 0.0f))
+    if (cb->GetLifetime() < 0.0f)
         Destroy(DESTROY_VANISH, 0);
 
     return !IsDestroyed();

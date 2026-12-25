@@ -367,7 +367,7 @@ void CMissionObject::SnapshotMissionObjects()
             SnapshotEncounterShip(npc);
             continue;
         }
-        if (!(npc->Longevity == NO_LONGEVITY))
+        if (npc->Longevity != NO_LONGEVITY)
             continue;
         unsigned int const formationRef = npc->GetFormationID();
         if (formationRef == NO_FORMATION_ID)

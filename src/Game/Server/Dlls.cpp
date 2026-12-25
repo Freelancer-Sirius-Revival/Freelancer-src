@@ -176,14 +176,14 @@ namespace
     // controller.
     void UpdateControllerHeartbeat(LoadedController& controller, float dt)
     {
-        if (!(controller.HeartbeatPeriod >= 0.0f))
+        if (controller.HeartbeatPeriod < 0.0f)
             return;
 
         // The sum must not be rounded for the test.
         double const elapsed = (double)dt + (double)controller.HeartbeatAccum;
         controller.HeartbeatAccum = (float)elapsed;
         double const period = (double)controller.HeartbeatPeriod;
-        if (!(elapsed >= period))
+        if (elapsed < period)
             return;
 
         float heartbeatSeconds = (float)(floor(elapsed / period) * period);
@@ -279,7 +279,7 @@ void Server_LoadInitialDlls(const char* iniPath)
         static void Copy(char* dst, unsigned int size, const char* src)
         {
             unsigned int len = (unsigned int)strlen(src);
-            if (!(len < size)) len = size - 1;
+            if (len >= size) len = size - 1;
             memcpy(dst, src, len);
             dst[len] = '\0';
         }

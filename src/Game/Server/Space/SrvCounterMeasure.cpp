@@ -62,8 +62,7 @@ bool CSrvCounterMeasure::Update(float dt)
     CCounterMeasure* const cm = Ccountermeasure();
     cm->Update(dt, CObject::UPDATE_DEFAULT);
 
-    // also NaN
-    if (!(cm->GetLifetime() >= 0.0f))
+    if (cm->GetLifetime() < 0.0f)
         Destroy(DESTROY_VANISH, 0);
 
     return !IsDestroyed();

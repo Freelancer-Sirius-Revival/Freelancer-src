@@ -32,6 +32,8 @@
 #include "ServerPlugins.h"
 #include <windows.h>
 #include <mmsystem.h>
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdarg>
 #include <cstdlib>
@@ -364,6 +366,14 @@ namespace
     {
         return SinglePlayer() || g_Players[sessionID].EnteredBaseID != 0;
     }
+
+    // A damaged packet can contain infinity or NaN. The request is then ignored.
+    template <typename List>
+    bool HasFiniteHealth(List const& items)
+    {
+        return std::all_of(items.begin(), items.end(),
+                           [](auto const& item) { return std::isfinite(item.Health); });
+    }
 } // namespace
 
 // Retail: 0x06d17300
@@ -376,7 +386,7 @@ void IServerImpl::ReqShipArch(unsigned int archID, unsigned int sessionID)
 // Retail: 0x06d17340
 void IServerImpl::ReqHullStatus(float hullStatus, unsigned int sessionID)
 {
-    if (!g_Players.IsValid(sessionID)) return;
+    if (!g_Players.IsValid(sessionID) || !std::isfinite(hullStatus)) return;
     if (!CanChangeShip(sessionID)) return;
     if (!IsSetID(g_Players[sessionID].CurrentBase)) return;
     if (hullStatus < 0.0f) hullStatus = 0.0f;
@@ -386,13 +396,13 @@ void IServerImpl::ReqHullStatus(float hullStatus, unsigned int sessionID)
 // Retail: 0x06d173e0
 void IServerImpl::ReqCollisionGroups(const std::list<CollisionGroupDesc>& groups, unsigned int sessionID)
 {
-    if (!CanChangeShip(sessionID)) return;
+    if (!CanChangeShip(sessionID) || !HasFiniteHealth(groups)) return;
     g_Players[sessionID].SetCollisionGroups(groups);
 }
 // Retail: 0x06d17420
 void IServerImpl::ReqEquipment(const EquipDescList& equipment, unsigned int sessionID)
 {
-    if (!CanChangeShip(sessionID)) return;
+    if (!CanChangeShip(sessionID) || !HasFiniteHealth(equipment)) return;
     g_Players[sessionID].LoadEquipment(equipment);
 }
 
@@ -408,7 +418,7 @@ void IServerImpl::ReqCargo(const EquipDescList& cargo, unsigned int sessionID)
 void IServerImpl::ReqAddItem(unsigned int archID, const char* hardpoint, int count, float health,
                     bool mounted, unsigned int sessionID)
 {
-    if (!CanChangeShip(sessionID)) return;
+    if (!CanChangeShip(sessionID) || !std::isfinite(health)) return;
     CacheString hp;
     hp.Value = StringAlloc(hardpoint, false);
     unsigned short const equipID = g_Players[sessionID].AddEquipment(archID, hp, count, health, mounted,
@@ -427,7 +437,7 @@ void IServerImpl::ReqRemoveItem(unsigned short equipID, int count, unsigned int 
 void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, int count, float health,
                        bool mounted, unsigned int sessionID)
 {
-    if (!CanChangeShip(sessionID)) return;
+    if (!CanChangeShip(sessionID) || !std::isfinite(health)) return;
     CacheString hp;
     hp.Value = StringAlloc(hardpoint, false);
     g_Players[sessionID].ModifyEquipment(equipID, hp, count, health, mounted);
@@ -700,7 +710,7 @@ void IServerImpl::ReqDifficultyScale(float scale, unsigned int sessionID)
     if (!player) return;
     // NaN becomes 0.
     if (!(scale > 0.0f)) scale = 0.0f;
-    if (!(scale < MAX_DIFFICULTY_SCALE)) scale = MAX_DIFFICULTY_SCALE;
+    if (scale >= MAX_DIFFICULTY_SCALE) scale = MAX_DIFFICULTY_SCALE;
     player->DifficultyScale = scale;
 }
 // Retail: 0x06d453d0

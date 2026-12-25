@@ -158,7 +158,7 @@ float CSimple::GetScannerInterference() const
         if (modifier > 0.0f)
             result = modifier * m_ZoneImmersion;
     }
-    if (!(result < 1.0f))
+    if (result >= 1.0f)
         return 1.0f;
     return result;
 }
@@ -216,10 +216,10 @@ void CSimple::Init(CreateParms const& parms)
     {
         m_HitPts = GetArchetype()->HitPts;
     }
-    else if (!(parms.HitPts < 0.0f))
+    else if (parms.HitPts >= 0.0f)
     {
         float const archMax = GetArchetype()->HitPts;
-        if (!(archMax < parms.HitPts))
+        if (archMax >= parms.HitPts)
         {
             m_HitPts = parms.HitPts;
         }

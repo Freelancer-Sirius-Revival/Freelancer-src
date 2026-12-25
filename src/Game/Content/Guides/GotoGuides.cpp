@@ -287,7 +287,7 @@ bool CGotoGuide::FindLaneEntryNearTarget()
     float const dz = targetPosition.z - entry.Position.z;
     double const lengthSquared =
         ((double)dz * dz + (double)dy * dy) + (double)dx * dx;
-    if (!(LANE_ENTRY_NEAR_TARGET_RANGE * LANE_ENTRY_NEAR_TARGET_RANGE > lengthSquared))
+    if (lengthSquared >= LANE_ENTRY_NEAR_TARGET_RANGE * LANE_ENTRY_NEAR_TARGET_RANGE)
         return false;
     m_Waypoint = entry.Position;
     return true;
@@ -457,7 +457,7 @@ void CGotoGuide::UpdateApproach(NNPathLeg const& leg, double approachSquared)
     double const distanceSquared =
         ((double)delta.x * delta.x + (double)delta.z * delta.z) +
         (double)delta.y * delta.y;
-    if (!(approachSquared > distanceSquared))
+    if (distanceSquared >= approachSquared)
     {
         if (FindLegPointNearTarget())
             SetState(GOTO_FOLLOW_PATH);
@@ -498,7 +498,7 @@ void CGotoGuide::UpdateWait(float deltaSeconds, NNPathLeg const& leg)
         m_NagCount = 0;
         SetState(GOTO_FOLLOW_PATH);
     }
-    else if (!(m_Timer < NAG_INTERVAL_SECONDS))
+    else if (m_Timer >= NAG_INTERVAL_SECONDS)
     {
         m_Timer = 0.0f;
         if (m_NagCount < MAX_NAG_COUNT)

@@ -984,7 +984,7 @@ void CDeformInstance::SelectLODs(float dt, const int* lodIDs)
         m_TimeUntilSkin = -1.0f;
     const double remaining = (double)m_TimeUntilSkin - (double)dt;
     m_TimeUntilSkin = (float)remaining;
-    if (!(remaining < 0.0) && remaining != 0.0)
+    if (remaining > 0.0)
         return;
     m_TimeUntilSkin = g_DeformRate;
     int part = 0;
@@ -1163,7 +1163,7 @@ bool CDeformInstance::GetBoundSphere(float* outRadius, Vector* outCenter) const
             bestRadius = radius;
         index += 1;
     }
-    if (!(bestRadius > 0.0f))
+    if (bestRadius <= 0.0f)
         return false;
     *outCenter = firstCenter;
     *outRadius = bestRadius;

@@ -731,14 +731,14 @@ void CUIFastTable::Update()
     m_Hovered = false;
     m_DragArmed = false;
     m_Dragging = false;
-    if (!(local.x >= 0.0f))
+    if (local.x < 0.0f)
         return;
-    if (!(local.x < m_Width))
+    if (local.x >= m_Width)
         return;
-    if (!(local.y <= 0.0f))
+    if (local.y > 0.0f)
         return;
     float const bottom = -m_Height;
-    if (!(local.y > bottom))
+    if (local.y <= bottom)
         return;
 
     float const* const colData = m_ColEdges.data();
@@ -1090,13 +1090,13 @@ bool CUIFastTable::MouseEvent(Win3DMouseEvent const* event)
 bool CUIFastTable::HitTest(Vector const* ray)
 {
     Vector const local = RayToLocal(ray);
-    if (!(local.x >= 0.0f))
+    if (local.x < 0.0f)
         return false;
-    if (!(local.x < m_Width))
+    if (local.x >= m_Width)
         return false;
-    if (!(local.y <= 0.0f))
+    if (local.y > 0.0f)
         return false;
-    if (!(-m_Height < local.y))
+    if (local.y <= -m_Height)
         return false;
     return true;
 }

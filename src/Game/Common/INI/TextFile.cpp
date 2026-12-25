@@ -118,7 +118,7 @@ unsigned int FileMap::Tell() const
 // Retail: 0x062629f0
 bool FileMap::Eof() const
 {
-    return !(m_Cursor < m_Size);
+    return m_Cursor >= m_Size;
 }
 
 // Retail: 0x062629e0

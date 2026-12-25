@@ -83,7 +83,7 @@ bool CAction_Land::Update(float dt)
         return true;
 
     // Without a docking camera the landing ends at once.
-    if (!m_NoDockingCamera && !(m_Elapsed >= LAND_SECONDS))
+    if (!m_NoDockingCamera && m_Elapsed < LAND_SECONDS)
         return true;
 
     // The action stays in the list in both cases.
@@ -106,7 +106,7 @@ void CAction_Land::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vecto
     // Only a landing with a docking camera moves the ship.
     if (m_NoDockingCamera)
         return;
-    if (!(m_Elapsed < LAND_SECONDS))
+    if (m_Elapsed >= LAND_SECONDS)
         return;
 
     float runSpeed = m_Elapsed * LAND_ACCELERATION + m_Speed;

@@ -127,7 +127,7 @@ void CPhysicalSystem::event_object_frozen(IVP_Environment_Object_Notify_Event* e
 // Retail: 0x0628c410
 void CPhysicalSystem::event_pre_collision(IVP_Event_Collision* event)
 {
-    if (!((double)(event->d_time_since_last_collision) > PhySys::g_MinTimeBetweenCollisions))
+    if ((double)(event->d_time_since_last_collision) <= PhySys::g_MinTimeBetweenCollisions)
         return;
 
     IVP_Contact_Situation* const situation = event->contact_situation;

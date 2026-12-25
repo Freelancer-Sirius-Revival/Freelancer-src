@@ -291,9 +291,9 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
                 {
                     if (!rock.Visible)
                         continue;
-                    if (!(rock.Alpha < 1.0f))
+                    if (rock.Alpha >= 1.0f)
                         continue;
-                    if (!(rock.Alpha > ROCK_MIN_ALPHA))
+                    if (rock.Alpha <= ROCK_MIN_ALPHA)
                         continue;
                     ++drawn;
                     if (drawn > deferred)

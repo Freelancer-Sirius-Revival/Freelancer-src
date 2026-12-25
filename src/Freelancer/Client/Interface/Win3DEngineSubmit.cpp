@@ -61,11 +61,11 @@ namespace
         if (dirA == 0.0f)
             return false;
         float const t = -(originA / dirA);
-        if (!(t > 0.0f))
+        if (t <= 0.0f)
             return false;
-        if (!(std::fabs(originB + dirB * t) < halfB))
+        if (std::fabs(originB + dirB * t) >= halfB)
             return false;
-        if (!(std::fabs(originC + dirC * t) < halfC))
+        if (std::fabs(originC + dirC * t) >= halfC)
             return false;
         return true;
     }

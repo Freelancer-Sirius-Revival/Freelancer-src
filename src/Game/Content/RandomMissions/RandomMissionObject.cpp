@@ -60,9 +60,9 @@ namespace
     // False at the origin, where a player without a position is.
     bool RmHasPosition(Vector const& position)
     {
-        return !(position.x * position.x <= RM_POSITION_AXIS_SQ) ||
-               !(position.y * position.y <= RM_POSITION_AXIS_SQ) ||
-               !(position.z * position.z <= RM_POSITION_AXIS_SQ);
+        return position.x * position.x > RM_POSITION_AXIS_SQ ||
+               position.y * position.y > RM_POSITION_AXIS_SQ ||
+               position.z * position.z > RM_POSITION_AXIS_SQ;
     }
 
     pub::Audio::Tryptich RmMissionMusic(char const* nickname)
@@ -423,7 +423,7 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
         double const distanceSq = (double)deltaY * deltaY +
                                   (double)deltaZ * deltaZ +
                                   (double)deltaX * deltaX;
-        if (!(distanceSq <= RM_PATH_REACH_SQ))
+        if (distanceSq > RM_PATH_REACH_SQ)
             return *changed;
         list->PopFront();
         *changed = true;
@@ -651,7 +651,7 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
             count = true;
         if (count && m_ElapsedTime != FLAG_TIME_OVER)
         {
-            if (!(m_ElapsedTime >= m_Data->FlagTime))
+            if (m_ElapsedTime < m_Data->FlagTime)
             {
                 m_ElapsedTime += *static_cast<float const*>(controller->DataPtr);
             }

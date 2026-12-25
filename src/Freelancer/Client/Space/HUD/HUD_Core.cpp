@@ -181,7 +181,7 @@ namespace
             HUDSampleShieldHitPoints(static_cast<CEqObj*>(base->Cobject()), &shieldMax, &shieldCur,
                                      nullptr);
         }
-        if (!(shieldMax > 0.0f))
+        if (shieldMax <= 0.0f)
         {
             return 0.0f;
         }
@@ -432,7 +432,7 @@ void CHUD_Core::Draw()
     CShip* const ship = static_cast<CShip*>(object);
 
     float powerRatio = 0.0f;
-    if (!(ship->GetMaxPower() <= 0.0f))
+    if (ship->GetMaxPower() > 0.0f)
     {
         powerRatio = ship->GetPower() / ship->GetMaxPower();
     }
@@ -475,7 +475,7 @@ void CHUD_Core::Draw()
     }
 
     double thrustRatio = 0.0;
-    if (!(ship->GetMaxThrustPower() <= 0.0f))
+    if (ship->GetMaxThrustPower() > 0.0f)
     {
         thrustRatio = (double)ship->GetThrustPower() / ship->GetMaxThrustPower();
     }

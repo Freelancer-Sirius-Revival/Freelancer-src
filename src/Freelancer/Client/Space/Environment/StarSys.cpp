@@ -750,7 +750,7 @@ void StarSphereApplyDetail(float value)
         return;
     }
     g_StarSphereBackground.DesiredQuality = STAR_SPHERE_QUALITY_NEBULAE;
-    if (!(value > STAR_SPHERE_NEBULAE_DETAIL))
+    if (value <= STAR_SPHERE_NEBULAE_DETAIL)
         g_StarSphereBackground.DesiredQuality = STAR_SPHERE_QUALITY_OFF;
 }
 
@@ -1260,7 +1260,7 @@ AttitudeClass GetAttitudeClass(IObjInspect const* target, IObjInspect const* vie
             return ATTITUDE_NEUTRAL;
         return ATTITUDE_HOSTILE;
     }
-    if (!(attitude >= ATTITUDE_FRIENDLY_LIMIT))
+    if (attitude < ATTITUDE_FRIENDLY_LIMIT)
         return ATTITUDE_NEUTRAL;
     return ATTITUDE_FRIENDLY;
 }
