@@ -162,6 +162,7 @@
 {"Fixes", "nebula_shell_untinted"},
 {"Fixes", "follow_engage_range"},
 {"Fixes", "npc_loot_scan_skips_unwanted"},
+{"Fixes", "npc_loot_scan_skips_oversized"},
 {"Fixes", "damage_reactions_without_scanner"},
 {"Fixes", "npc_attack_candidate_check"},
 {"Fixes", "debris_type_weights"},

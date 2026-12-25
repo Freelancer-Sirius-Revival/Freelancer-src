@@ -91,6 +91,8 @@ namespace
 
     // [Fixes] npc_loot_scan_skips_unwanted.
     bool s_FixNpcLootScanSkipsUnwanted = false;
+    // [Fixes] npc_loot_scan_skips_oversized.
+    bool s_FixNpcLootScanSkipsOversized = false;
 
     const DecompExtended::Key LOOT_KEYS[] = {
         DecompExtended::Bool("Fixes", "npc_loot_scan_skips_unwanted",
@@ -99,6 +101,11 @@ namespace
                              "take, so it collects all wanted crates in range and the player "
                              "loses more loot. Off, as in the original, it stops at the first "
                              "such crate."),
+        DecompExtended::Bool("Fixes", "npc_loot_scan_skips_oversized",
+                             &s_FixNpcLootScanSkipsOversized, false, DecompExtended::SIDE_SERVER,
+                             "An NPC looking for loot skips crates of which not a single unit "
+                             "fits into its free hold. Off, as in the original, it can choose "
+                             "such a crate, cannot pull it in and stays beside it."),
     };
 
     DecompExtended::Registration s_LootKeysRegistration(LOOT_KEYS);
@@ -133,6 +140,13 @@ namespace
         }
 
         return loot->GetUnits() != 0;
+    }
+
+    // The tractor beam refuses a crate with the same test (CETractor::VerifyTarget).
+    bool FitsIntoHold(CLoot const* loot, SystemManager* sys)
+    {
+        CShip const* const ship = ObjectCast<CShip>(sys->OwnerObject()->Cobject(), CObject::CLASS_SHIP);
+        return ship->GetCargoHoldRemaining() >= loot->ContentsArch()->Volume;
     }
 } // namespace
 
@@ -271,8 +285,11 @@ bool CLootBehavior::AcquireLootTarget()
         if ((candidateType & OBJ_LOOT) == 0)
             continue;
 
-        // Freelancer 1.1 ends the search at the first loot that the pilot does not want.
         CLoot const* const loot = ObjectCast<CLoot>(candidate->Cobject(), CObject::CLASS_LOOT);
+        if (s_FixNpcLootScanSkipsOversized && !FitsIntoHold(loot, sys))
+            continue;
+
+        // Freelancer 1.1 ends the search at the first loot that the pilot does not want.
         if (!IsWantedLoot(candidate, loot, job))
         {
             if (!skipUnwanted)
