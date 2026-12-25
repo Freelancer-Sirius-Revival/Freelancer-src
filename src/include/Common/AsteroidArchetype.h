@@ -26,7 +26,7 @@ namespace Archetype
         float RechargeTime;
     };
 
-    // A dynamic asteroid.
+    // A dynamic asteroid. HitPts is 0 by default.
     struct COMMON_API CDynamicAsteroidArchetype : public CRootArchetype  // retail: DynamicAsteroid
     {
     public:

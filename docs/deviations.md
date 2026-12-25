@@ -366,6 +366,10 @@ Some details differ from the plugin. The plugin launches a moored ship from the 
 
 - **Ship and equipment stats.** At the ship dealer, the original shows no scroll bar for the stats, so long stats are cut off. In the info card of a selected ship or item, the stats and their values each have a scroll bar, and the one of the stats covers the values. Now one scroll bar beside the values scrolls both columns, as adoxa's Scroller plugin does. The mouse wheel works over either column.
 
+### Weapons, equipment and objects
+
+- **Dynamic asteroids.** The original ignores `hit_pts` and `mass` of `[DynamicAsteroid]`: every projectile hit destroys the drifting rock, and its mass is always 1. Both values now have an effect, as in adoxa's DynAstEx plugin, but without the plugin's random variance of 10%. A hit takes the munition's `hull_damage` off, and the asteroid explodes at 0. Without `hit_pts` the first hit still destroys it. Collisions with these asteroids still do no damage.
+
 ## Components not built
 
 The game works without these parts of the original:

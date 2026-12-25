@@ -108,6 +108,8 @@ Source: [ArchetypeMisc.cpp](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp).
 | `detect_radius` | float | 25.0 | Radius in metres within which a mine detects ships. |
 | `explosion_offset` | float | 0.0 | Distance in metres of the explosion effect from the centre of the mine. |
 | `recharge_time` | float | 1000.0 | Seconds until a mine can explode again. |
+| `hit_pts` (in `[DynamicAsteroid]`) | float | 0.0 | Hit points, restored each time the client places the asteroid. A projectile hit takes the munition's `hull_damage` off; at 0 the asteroid explodes, so without the key the first hit destroys it. |
+| `mass` (in `[DynamicAsteroid]`) | float | 1.0 | Mass of the physics body. |
 
 ## `[CollisionGroup]` (after `[Ship]` or `[Solar]`)
 

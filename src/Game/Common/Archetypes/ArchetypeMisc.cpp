@@ -82,6 +82,8 @@ namespace Archetype
         : CRootArchetype(companion)
     {
         ObjectType = OBJ_DYNAMIC_ASTEROID;
+        // Without hit_pts the first projectile destroys the asteroid.
+        HitPts = 0.0f;
     }
 
     // Retail: 0x062fa0b0

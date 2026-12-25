@@ -119,10 +119,12 @@ void CDynamicAsteroid::Init(const CreateParms& parms)
     InitPhysics(parms.Velocity, parms.AngularVelocity, parms.SystemID);
 }
 
+// The original always uses mass 1.
 // Retail: 0x062a2a90
 void CDynamicAsteroid::InitPhysics(const Vector& velocity, const Vector& angularVelocity, unsigned systemID)
 {
     PhySys::CreateParms phy;
+    phy.Mass = DynamicAsteroidArch()->Mass;
     phy.LinearDamping = 0.00001f;
     phy.AngularDamping = {0.0f, 0.0f, 0.0f};
     phy.SystemID = systemID;

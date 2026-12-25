@@ -292,6 +292,7 @@ void CliDynamicAsteroid::PlaceInSlot(int index, const Vector& centre)
 
     StartEffect(m_Slots[index]);
 
+    m_Slots[index]->ResetHealth();
     m_Slots[index]->m_Placed = true;
     m_Slots[index]->m_Active = true;
 }
