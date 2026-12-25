@@ -153,16 +153,18 @@ bool MainMenuEntryShown(MenuState command)
 // game in the server list.
 CWin3D* CreateMenuVersionText(CWin3D* parent)
 {
-    const float VERSION_BOX_WIDTH = 0.25f;
+    // The box ends just inside the top right corner of a 4:3 screen (x 0.513, y 0.385) and reaches left
+    // to the logo. A longer text grows to the left; what does not fit goes on in the next line.
+    const float VERSION_BOX_WIDTH = 0.42f;
     const float VERSION_BOX_HEIGHT = 0.03f;
-    const Vector versionPos = {0.32f, -0.35f, -1.0f};
+    const Vector versionPos = {0.508f - VERSION_BOX_WIDTH, 0.38f, -1.0f};
 
     CNNTextControl* const versionText =
         static_cast<CNNTextControl*>(WinFactoryCreate("Version", "TextControl", parent, nullptr));
     if (versionText == nullptr)
         return nullptr;
     versionText->Init("Normal", &versionPos, nullptr, VERSION_BOX_WIDTH, VERSION_BOX_HEIGHT, NO_TEXT,
-                      FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+                      FONT_ALIGN_END, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
     wchar_t format[0x100];
     GetIDsStringWWithRawFallback((unsigned)s_VersionFormatIds, format, _countof(format));
