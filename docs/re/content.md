@@ -18,7 +18,7 @@ Server creates the controllers named in `[Initial SP DLLs]` or `[Initial MP DLLs
 | `SpaceSupport` | `NORMAL` | 1 s | Gates, docks, launches, trade lanes, NPC ships, reputation changes in combat |
 | `BaseSupport` | `NORMAL` | none | Conversations, news and offers in bases |
 | `StoryLauncher` | `BELOW_NORMAL` | none | Single player only. Creates `Story` when the player logs in. |
-| `SpacePop` | `LOWEST` | 3 s | Random encounters |
+| `SpacePop` | `LOWEST` | 3 s ([`[SpacePop] heartbeat_interval`](../ini/decomp_extended.md)) | Random encounters |
 | `BasePop` | `LOWEST` | none | Room characters without a fixed place |
 | `Story` | `NORMAL` | 5 s | The campaign: creates the controller of the current mission and the next one after it |
 | `Mission_01a`, `Mission_01b`, `Mission_02` to `Mission_13` | `ABOVE_NORMAL`, `NORMAL` after a load | 1/30 s | Story missions |
@@ -29,7 +29,7 @@ The initial lists name the first six. `StoryLauncher` creates `Story`, and missi
 
 ## Messages
 
-`pub::Controller::Message` in `src/include/Server/Controller.h` lists all messages with sender, payload and the mission condition that they fire. The payload records are in `ControllerMessages.h` and `GameObjectEvents.h` beside it. Values below `0x1000` are from Server, the others from Content.
+`pub::Controller::Message` in `src/include/Server/Controller.h` lists all messages with sender, payload and the mission condition that they fire. The payload records are in `ControllerMessages.h` and `GameObjectEvents.h` beside it. Values below `0x1000` are messages of Server, some of which Content sends too. The others are only from Content.
 
 - `pub::Controller::_SendMessage` calls the receiver directly. An ID without value bits means all controllers, in the order of their priority.
 - `HEARTBEAT` has the elapsed time in seconds. `SetHeartbeatInterval` sets the interval; a negative one turns it off.
@@ -38,7 +38,7 @@ The initial lists name the first six. `StoryLauncher` creates `Story`, and missi
 ## Adding a controller
 
 1. Derive a class from `IDLL` and handle the messages you need in `HandleMessage`. Ignore the others.
-2. Write a create function and add it with its name to `FACTORIES` in `src/Game/Content/Core/Content.cpp`. The number of names is checked there.
+2. Write a create function and add it with its name to `FACTORIES` in `src/Game/Content/Core/Content.cpp`. Raise the number of names in the `static_assert` below the table.
 3. Add a `DLL` line to both initial lists of `freelancer.ini`, or create the controller with `pub::Controller::Create`.
 
 Another DLL can also provide controllers, if it exports `CreateInstance` and `DestroyInstance`. A [story mission](../architecture/mission-scripting.md#campaign-order-in-contentdll) needs further entries.

@@ -45,4 +45,4 @@ The collisions of a call are in `GetCollisions` until the next call.
 | `ivp_compact_builder` | Builders for hulls |
 | `ivp_utility` | Hashes, vectors, memory, active values |
 
-The code has the class names of the library. The friction solver is in `ivp_physics/ivp_great_matrix.*`. [Deviations](../deviations.md), [fixed bugs](../retail_bugs_fixed.md) and [kept bugs](../retail_bugs_kept.md) list the differences from the original.
+The classes have the names of the library. The friction solver is in `ivp_physics/ivp_friction_solver.*`, the equation solver that it uses in `ivp_great_matrix.*`. [Deviations](../deviations.md), [fixed bugs](../retail_bugs_fixed.md) and [kept bugs](../retail_bugs_kept.md) list the differences from the original.

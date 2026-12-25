@@ -36,9 +36,10 @@ events = {
 | first element of an event | seconds; the native start time is whole milliseconds |
 | `duration` in event properties | seconds; the native duration is whole milliseconds |
 | `start_time` of a SCENE/SUB_SCENE entity | seconds; the native value is milliseconds |
-| `pcurve_period`, IDs, types and flags | numbers, not multiplied by 1000 |
+| `start_time` of `START_SOUND` and `START_SUB_SCENE` | milliseconds |
+| `pcurve_period` | milliseconds; the curve repeats after this time. Without it the curve runs once over the duration of the event |
 
-The first element schedules the event. Some event types also define a `start_time` property with its own conversion rules. Thorn traverses the tables with `foreach` and assigns native entity handles and event IDs independently of the Lua keys.
+The first element schedules the event. Thorn traverses the tables with `foreach` and assigns native entity handles and event IDs independently of the Lua keys.
 
 ## Entities
 
@@ -136,9 +137,9 @@ Common properties: `duration`, `flags`, `event_flags`, `param_curve`, `pcurve_pe
 | 18 | `START_FLR_HEIGHT_ANIM` | `floor_height`, `target_part`, `target_type` directly in the event properties |
 | 19 | `SUBTITLE` | `strid` |
 
-The loader converts `START_PATH_ANIMATION` to `ATTACH_ENTITY` if the **secondary** entity has type 1–8. For a camera following a path, put the camera first and the `MOTION_PATH` (type 11) second. The generic `START = 23` becomes `START_SOUND` for SOUND and `START_MOTION` for the other types. `PROPERTY_ANIM = 0` does not denote this generic START.
+The loader converts `START_PATH_ANIMATION` to `ATTACH_ENTITY` if the **secondary** entity has type 1–8. For a camera following a path, put the camera first and the `MOTION_PATH` (type 11) second. The generic `START = 23` becomes `START_SOUND` for SOUND and `START_MOTION` for the other types.
 
-In the event's `spatialprops`, `pos`, `axisrot = {angle, axis}`, `q_orient = {x,y,z,w}` and a three-column `orient` are allowed. When `q_orient` is present the matrix `orient` is not read. The targets use `ROOT = 0`, `HARDPOINT = 1`, `PART = 2`.
+In the event's `spatialprops`, `pos`, `axisrot = {angle, axis}`, `q_orient = {w,x,y,z}` and a three-column `orient` are allowed. When `q_orient` is present the matrix `orient` is not read. The targets use `ROOT = 0`, `HARDPOINT = 1`, `PART = 2`.
 
 ## Axes and flags
 
@@ -154,20 +155,18 @@ Axes: `X_AXIS = 0`, `Y_AXIS = 1`, `Z_AXIS = 2`, `NEG_X_AXIS = 3`, `NEG_Y_AXIS = 
 | `POSITION`, `PATH_POSITION`, `ORIENTATION`, `LOOK_AT` | 2, 2, 4, 8 | spatial/path/attach events |
 | `ENTITY_RELATIVE`, `PARENT_CHILD`, `ORIENTATION_RELATIVE` | 32, 64, 128 | path/attach |
 
-Other registered values: `ADD_PATH = 6`, `LOOKAT_ENTITY = 8`, `STOP = 21`, `STOP_IK = 22`. The meaning of a mask value depends on the context. Names that share a number are not interchangeable.
+Other registered values: `PROPERTY_ANIM = 0`, `ADD_PATH = 6`, `LOOKAT_ENTITY = 8`, `STOP = 21`, `STOP_IK = 22`. The meaning of a mask value depends on the context. Names that share a number are not interchangeable.
 
 ## Curves and paths
 
 ```lua
 param_curve = {
     CLSID = "CatmullRomPCurve",
-    points = { {a, b, c, d}, {a2, b2, c2, d2} }
+    points = { {0, 0, 0, 0}, {1, 1, 0, 0} }
 }
 ```
 
-Each point contains four unnamed numbers. The meaning of the last two is not known. Set `CLSID` to the registered DACOM factory name.
-
-Curve factory names: `CatmullRomPCurve`, `ThornParamCurve`, `LinearPCurve`, `ThornLPCurve`, `SmoothPCurve`, `StepPCurve`, `RampUpPCurve`, `RampDownPCurve`, `BumpOutPCurve`, `BumpInPCurve`, `FreeFormPCurve`.
+Each point is `{ time, value, incoming tangent, outgoing tangent }`, with a time from 0 to 1. Only `FreeFormPCurve` uses the tangents. `CLSID` is one of the [curve names](thorn.md#curves-and-paths).
 
 For MOTION_PATH an explicitly given `path_type` selects the factory; `path_data` is loaded through its `IPersistString`. Without `path_type`, `CV_CRSplinePath` is selected and `control_pts = {{x,y,z}, ...}` are passed to the spline interface. With `path_type`, `control_pts` is not read. For an orientation path the factory `CV_CROrientationSplinePath` exists; the `path_data` format is determined by the selected object.
 
@@ -179,7 +178,5 @@ For MOTION_PATH an explicitly given `path_type` selects the factory; `path_data`
 - An entity camera uses `hvaspect`/`nearplane`/`farplane`; a camera event uses `aspect`/`near`/`far`.
 - `percent1`/`percent2` are aliases on load; saving writes `start_percent`/`stop_percent`.
 - `ik_id` is read when loading IK but is not written to the scene text.
-- `userprops` is saved from the same native string collection that the property read and write operations use.
-- Diagnostic long event names, for example `START_LIGHT_PROPERTY_ANIM`, are not registered as Lua globals. Scripts use the short names from the table above.
 
 The schema reader is in [ThornLuaLoadParser.cpp](../../src/Engine/Thorn/ThornLuaLoadParser.cpp), the text writer in [ThornSceneSave.cpp](../../src/Engine/Thorn/ThornSceneSave.cpp).

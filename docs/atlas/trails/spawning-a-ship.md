@@ -89,7 +89,7 @@ to: packet->GroupID
 
 ## Client packet decoding
 
-On the client, [[HandleServerCreateShip]] in remoteserver.dll decodes the packet into a [[CShipCreateInfo]], sets the reputation group's names and attitude, then calls the game's `IClient`.
+On the client, remoteserver.dll decodes the packet. [[HandleServerCreateShip]] copies it to a [[CShipCreateInfo]], sets the reputation group's names and attitude, then calls the game's `IClient`.
 
 :::excerpt HandleServerCreateShip
 from: CShipCreateInfo createInfo;

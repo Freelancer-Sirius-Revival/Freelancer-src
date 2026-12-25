@@ -18,7 +18,7 @@ The number of sounds at the same time depends on the free hardware buffers and o
 
 ## SoundStreamer
 
-`CreateStream` opens a WAV file. A worker thread wakes every 40 ms and fills each stream that has less than 0.12 s of sound left, the emptiest first. The streams are used by the client and the worker, so `SoundStreamer.cpp` accesses the lists only inside its critical section.
+`CreateStream` opens a WAV file. A worker thread wakes every 40 ms and fills each stream that has less than 0.12 s of sound left. Of the other streams, it also fills the one with the least sound left. The streams are used by the client and the worker, so `SoundStreamer.cpp` locks `m_Lock` before it accesses the lists.
 
 A stopped or finished stream can be started again. The handle is valid until `DestroyStream`.
 
@@ -29,7 +29,7 @@ Both libraries read RIFF WAVE files. The chunks `fmt ` and `data` are required.
 | Chunk | Effect |
 |---|---|
 | `fact` | Length in samples. The sound ends there |
-| `trim` | Number of samples that are cut from the start, for the delay of an MP3 encoder |
+| `trim` | Number of samples that are cut from the start, for the delay of an MP3 encoder. The streamer ignores a `trim` after `fmt `, `data` and `fact` |
 
 Uncompressed files are played directly. Other formats, such as MP3 in a WAV file, are decoded by the audio codecs of Windows (ACM). For MP3, both libraries first look for the codec `Fraunhofer IIS MPEG Layer-3 Codec`, which Windows contains. The client logs the name of a file that cannot be opened.
 

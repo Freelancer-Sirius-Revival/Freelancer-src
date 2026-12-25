@@ -13,7 +13,7 @@ Each `[Trigger]` has one condition. [[Trigger::Load]] reads the `Cnd_` key and i
 - [[CCndBaseExit]] (station): detects departure from a specific base or any base.
 - [[CCndCargoScanned]] (cargo): matches one labelled object scanning the cargo of another.
 - [[CCndCharSelect]] (pilot): matches the player selecting a character in a room of a base.
-- [[CCndCmpToPlane]] (math): tests which side of a plane the ship is on.
+- [[CCndCmpToPlane]] (math): tests on which side of a plane a labelled ship is.
 - [[CCndCommComplete]] (sound): matches the end of a comm, optionally from a labelled sender.
 - [[CCndDestroyed]] (gun): counts destroyed objects with a given label. Filters by cause and optionally by killer.
 - [[CCndDistCircle]] (lane): matches a labelled object crossing the plane of a ring object inside its radius.
@@ -25,7 +25,7 @@ Each `[Trigger]` has one condition. [[Trigger::Load]] reads the `Cnd_` key and i
 - [[CCndHealthDec]] (shield): fires when an object's health falls below a threshold, optionally requiring a specific attacker.
 - [[CCndInSpace]] (ship): tests whether the player is in space or docked.
 - [[CCndInTradelane]] (lane): tests whether a ship is travelling in a trade lane.
-- [[CCndInZone]] (atlas): tests if an object is inside or outside a named zone or any zone with specified properties.
+- [[CCndInZone]] (atlas): tests whether a labelled ship is inside or outside the zones of one kind, such as nebulae or exclusion zones.
 - [[CCndJumpgateAct]] (dock): matches the activation of a named jump gate.
 - [[CCndJumpInComplete]] (dock): matches the player arriving in a system after a jump, or in any system.
 - [[CCndLaunchComplete]] (dock): matches a labelled ship finishing its launch, optionally from a named base.
@@ -36,12 +36,12 @@ Each `[Trigger]` has one condition. [[Trigger::Load]] reads the `Cnd_` key and i
 - [[CCndNpcSystemEnter]] (fleet): fires shortly after all listed ships enter a system. The system ID is optional. Saves retain progress.
 - [[CCndNpcSystemExit]] (fleet): fires after all listed ships leave a system. The system ID is optional. Saves retain progress.
 - [[CCndPlayerLaunch]] (dock): matches the player launching from a base.
-- [[CCndPlayerManeuver]] (thruster): tests a player maneuver, optionally against a labelled target. `inverse` reverses the test.
+- [[CCndPlayerManeuver]] (thruster): tests a player manoeuvre, optionally against a labelled target. `inverse` reverses the test.
 - [[CCndPopUpDialog]] (ui): matches the player pressing one button of a pop-up dialog.
 - [[CCndProjHit]] (missile): counts hits on a single target, optionally from a specific shooter.
 - [[CCndProjHitShipToLbl]] (missile): counts hits across a labelled group, optionally from a specific shooter.
 - [[CCndRTCDone]] (render): matches the end of a named real-time cutscene.
-- [[CCndRumorHeard]] (pilot): matches the player hearing a rumor from a character in a room of a base.
+- [[CCndRumorHeard]] (pilot): matches the player hearing a rumour from a character in a room of a base.
 - [[CCndSpaceEnter]] (ship): matches the player entering space in a system, or in any system.
 - [[CCndSpaceExit]] (ship): matches the player leaving space in a system, or in any system.
 - [[CCndSystemEnter]] (atlas): matches the player entering a system, optionally coming from a given one.

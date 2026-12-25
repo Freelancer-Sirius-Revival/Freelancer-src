@@ -25,4 +25,4 @@ Content.dll runs the campaign through a series of mission controllers. For each 
 ## Data files
 - DATA/MISSIONS/M01A/m01a.ini [Trigger] [MsnShip] [ObjList] [NPC] [Dialog] [NNObjective]: the script of the first story mission.
 - DATA/MISSIONS/specific_npc.ini [NPC]: named characters of the story.
-- DATA/MISSIONS/news.ini [NewsItem]: news items that the story unlocks.
+- DATA/MISSIONS/news.ini [NewsItem]: the news of the bases, with the story chapters in which each item is shown.

@@ -17,7 +17,7 @@ to: break;
 
 ## Active gun selection
 
-[[CHUDCamera::Update]] checks the input flag each frame and calls [[FireHeldWeapons]] while the key is held. The first frame passes a null list, which selects all active launchers. Later frames include only active guns with unguided ammunition, so holding the key does not exhaust the missile supply.
+[[CHUDCamera::Update]] checks the input flag each frame and calls [[FireHeldWeapons]] while the key is held. The first frame passes a null list, which selects all active launchers except countermeasure droppers. Later frames include only active guns with unguided ammunition, so holding the key does not exhaust the missile supply. With `[Controls] held_fire_launches_missiles = true` they also include the missile launchers.
 
 :::excerpt FireHeldWeapons
 from: if \(s_HUDFireChanged\)
@@ -94,7 +94,7 @@ to: SPMunitionCollision\(info
 
 ## Server damage list
 
-[[Server::IServerImpl::SPMunitionCollision]] checks the report through [[AntiCheat::AcceptMunitionCollision]]. [[CStarSystem::MunitionCollision]] converts an accepted report to a [[MunitionImpact]] and records the cause and source in a [[DamageList]], from which the target calculates and applies the damage.
+[[Server::IServerImpl::SPMunitionCollision]] checks the report through [[AntiCheat::AcceptMunitionCollision]]. [[CStarSystem::MunitionCollision]] converts an accepted report to a [[MunitionImpact]] and records the cause and source in a [[DamageList]]. The target adds the damage to this list and applies it.
 
 :::excerpt CStarSystem::MunitionCollision
 from: MunitionImpact impact;

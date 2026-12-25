@@ -33,7 +33,7 @@ to: return true;
 
 ## Ship and child sections
 
-[[Archetype::LoadShips]] creates an [[Archetype::CShipArchetype]] for each `[Ship]` section and, on the client, a companion object from the factory. Subsequent `[CollisionGroup]`, `[LOD]`, `[Simple]` and `[Explosion]` sections belong to that ship.
+[[Archetype::LoadShips]] creates an [[Archetype::CShipArchetype]] for each `[Ship]` section and, on the client, a companion object from the factory. Subsequent `[CollisionGroup]` and `[LOD]` sections belong to that ship. `[Simple]` and `[Explosion]` sections define archetypes of their own.
 
 :::excerpt Archetype::LoadShips
 from: if \(reader.IsHeader\("Ship"\)\)

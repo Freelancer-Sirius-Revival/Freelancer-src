@@ -65,6 +65,6 @@ A script names a curve by its component name (`CLSID`):
 | `BumpInPCurve` | The reverse of `BumpOutPCurve` |
 | `FreeFormPCurve` | Keys with their own tangents |
 
-`LinearPCurve` is registered twice, and DACOM creates the variant registered last. `ThornParamCurve` and `ThornLPCurve` do not allow negative values.
+`ThornParamCurve` and `ThornLPCurve` never fall: a key with a value below 0 or below that of the key before it gets the higher of the two.
 
 `CV_CRSplinePath` is a path of positions, `CV_CROrientationSplinePath` one of positions and orientations. Both are Catmull-Rom splines. A path is stored in a script as a string (`IPersistString`).

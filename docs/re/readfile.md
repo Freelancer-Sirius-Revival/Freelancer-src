@@ -15,7 +15,7 @@
 - `OpenByDesc` opens a file for `Read`, `GetSize` and `Seek`. Handle 0 is the file system itself.
 - `OpenNode` changes the current folder of an archive. `OpenNode("..")` goes back to the parent. Every successful `OpenNode` needs one `OpenNode("..")`, because other code uses the same object.
 - `CreateInstance` on an archive gives an object of its own for a folder. It keeps the archive open.
-- Only `MEM` can write. The buffer grows in steps of 64 KB.
+- Only `MEM` can write. Its own buffer grows as needed. A buffer of the caller does not grow, and data that does not fit is cut.
 - An archive is mapped into memory and read in place. `MapFileView` gives a pointer into this mapping, which is valid as long as the archive is open.
 
 `SearchPath` has a list of folders separated by `;`. `CreateInstance` tries them from left to right and returns the first success.

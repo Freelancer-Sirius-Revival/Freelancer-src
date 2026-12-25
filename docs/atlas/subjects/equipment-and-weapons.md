@@ -22,7 +22,7 @@ The ship's [[EquipManager]] stores each item as a [[CEquip]] instance created fr
 - Common: the equipment classes in `src/Game/Common/Equipment` and their archetypes in `src/Game/Common/Archetypes`.
 - Server: the server equipment listeners in [[src/Game/Server/Space/ServerEquip.cpp]].
 - Freelancer: the effect wrappers in [[src/Freelancer/Client/Space/Effects/ClientEquipFX.cpp]] and [[src/Freelancer/Client/Space/Effects/CliLauncher.cpp]].
-- RemoteClient: shared packet codecs for equipment records.
+- RemoteClient: the packet codecs for equipment records, which it shares with RemoteServer ([[src/Network/RemoteCommon/EquipmentCodecs.cpp]]).
 
 ## Data files
 - DATA/EQUIPMENT/weapon_equip.ini [Gun] [Munition] [Motor] [MineDropper] [CloakingDevice]: guns, their rounds, missile motors, mine droppers and cloaks.

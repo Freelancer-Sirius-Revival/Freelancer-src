@@ -30,7 +30,7 @@ NeuroNet windows, HUD panels and menu widgets derive from [[CWinControl]]. Each 
 - [[CHUD_Core]] (hud): the gauges: power, shield and hull bars, speed and thrust.
 - [[CHUD_CruiseProgress]] (cruise): the cruise charge under the crosshair.
 - [[CHUD_DamageIndicator]] (shield): the edge sprites that flash on the side a hit came from.
-- [[CHUD_Maneuvers]] (hud): the maneuver bar and its key commands.
+- [[CHUD_Maneuvers]] (hud): the manoeuvre bar and its key commands.
 - [[CHUD_Waypoint]] (mission): the waypoint solar the player flies to.
 - [[CLoadingProgressBar]] (ui): the progress bar of the loading screen.
 - [[CMissionLogMoveToNNWindow]] (mission): the story-star icon sliding to the mission log button.

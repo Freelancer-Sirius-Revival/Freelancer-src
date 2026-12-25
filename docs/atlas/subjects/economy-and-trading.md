@@ -24,7 +24,7 @@ guides: [netcode-authority, engine-and-light-upgrades]
 - Content: base characters and mission vendors in bars.
 
 ## Data files
-- DATA/EQUIPMENT/goods.ini [Good]: commodities and ship packages. Equipment goods use separate `*_good.ini` files.
+- DATA/EQUIPMENT/goods.ini [Good]: commodities, cargo of random missions, ship hulls and ship packages. The goods for equipment are in the `*_good.ini` files.
 - DATA/EQUIPMENT/market_commodities.ini [BaseGood]: local buy and sell lists and price multipliers.
 - DATA/EQUIPMENT/market_misc.ini [BaseGood]: equipment each base buys and sells.
 - DATA/EQUIPMENT/market_ships.ini [BaseGood]: the ships each base sells.

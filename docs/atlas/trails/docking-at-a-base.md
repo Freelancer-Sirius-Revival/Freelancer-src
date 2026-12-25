@@ -8,7 +8,7 @@ Players and NPCs share the same docking behaviour. Content.dll assigns a port th
 
 ## Dock directive
 
-For `BEHAVIOR_DOCK`, [[CHUD_Maneuvers::RequestManeuver]] stores the target ID in the directive for the player's behaviour manager and, when the ship has a target, sends the maneuver to the server through `SetManeuver`.
+For `BEHAVIOR_DOCK`, [[CHUD_Maneuvers::RequestManeuver]] stores the target ID in the directive for the player's behaviour manager and, when the ship has a target, sends the manoeuvre to the server through `SetManeuver`.
 
 :::excerpt CHUD_Maneuvers::RequestManeuver
 from: case BEHAVIOR_DOCK:
@@ -33,7 +33,7 @@ to: this\);
 
 ## Server controller message
 
-[[Server::IServerImpl::RequestEvent]] accepts only the sender's own ship. [[CSrvShip::RequestEvent]] marks the dock as in use and dispatches a `DOCK_REQUEST` message to the controllers of Content.dll.
+[[Server::IServerImpl::RequestEvent]] accepts only the sender's own ship. [[CSrvShip::RequestEvent]] ignores the request while an earlier one is open. Otherwise it dispatches a `DOCK_REQUEST` message to the controllers of Content.dll.
 
 :::excerpt CSrvShip::RequestEvent
 from: if \(requestType == REQUEST_EVENT_DOCK\)
@@ -76,7 +76,7 @@ to: EnterState\(DOCK_STATE_APPROACH\);
 
 ## Docking timeout
 
-At the final point the behaviour waits for the server to confirm docking and, without confirmation within 3 s (10 s for a player's ship in multiplayer), cancels the request and starts a new approach. At a mooring point the maneuver ends at once.
+At the final point the behaviour waits for the server to confirm docking and, without confirmation within 3 s (10 s for a player's ship in multiplayer), cancels the request and starts a new approach. At a mooring point the manoeuvre ends at once.
 
 :::excerpt CDockBehavior::UpdateState
 from: case DOCK_STATE_WAIT_FOR_DOCK:

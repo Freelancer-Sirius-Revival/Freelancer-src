@@ -11,7 +11,7 @@ subjects: [random-missions-and-population]
 - [[CMessageHandler]] (network): registers with the router and sends immediate or delayed messages.
 - [[CRmOfferComponent]] (mission): stores dialogue and objectives for one stage and identifies each line's speaker and listener.
 - [[CRmShipComponent]] (ship): the hostile and friendly ship groups of an offer, with their objective position.
-- [[CRmTargetShipComponent]] (gun): sets a time, ship count or health threshold for ending the assassination encounter.
+- [[CRmTargetShipComponent]] (gun): the target ships and the groups that fight with them, and the time, ship count or ship health that ends the target battle.
 - [[CRmSolarComponent]] (station): the solars of an offer, with their objective position.
 - [[CStateMachineMessageHandler]] (ai): a state machine that receives messages as state events.
 - [[CRmSubMachine]] (mission): stores the ID of the runtime machine it reports to.

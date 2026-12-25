@@ -40,17 +40,10 @@ Freelancer Patch or Freelancer: HD Edition replaces them, the game displays the 
 - **Release archive.** Installing the release in `EXE` leaves the eight DLLs in place. The archive
   excludes them.
 
-**Text differences between versions**
-
-- The mission log shows the waypoint hint after the objective of 101 story mission steps,
-  because the objective's text in the original's `resources.dll` ends in the placeholder `%M`,
-  which the log replaces with the waypoint's text (`FormatFmtStrMadLib`,
-  `src/Freelancer/Client/NeuroNet/Missions/NNStoryStar.cpp`). DLLs made from the texts of Jason's
-  Freelancer Patch lack the placeholder, so the log shows only the objective.
-- The original's DLLs hold the news item with the headline 15263 and the text 15264
-  (`resources.dll`) and the bar rumour 131460 (`misctext.dll`); DLLs made from the texts of
-  Jason's Freelancer Patch lack these entries. The stock data lists no base for the news item,
-  so no base shows it.
+The objectives of 101 story mission steps in the original `resources.dll` end in the placeholder
+`%M`, which the mission log replaces with the text of the waypoint (`FormatFmtStrMadLib`,
+`src/Freelancer/Client/NeuroNet/Missions/NNStoryStar.cpp`). The DLLs of Jason's Freelancer Patch
+lack the placeholder, so the log shows only the objective.
 
 If `resources.dll` is missing, both programs stop at startup and display the file name,
 expected folder and setup instructions. `FLServer.exe` also requires `serverresources.dll`
@@ -61,7 +54,7 @@ If a DLL fails to load, its text stays blank and the client logs the failure.
 
 `src/Game/Resources/DecompResources/DecompResources.rc` holds the texts of the decomp's own
 features, such as the extra equipment stats, the zone captions, the dealers' reputation message
-and the decomp's version in the main menu. The project builds the DLL with no entry point into
+and the decomp's version in the main menu. The project builds the DLL into
 `bin\`, `bin_debug\` and `binasan\`. The shared property sheet
 `src/Game/Resources/ResourceDll.props` sets the resource compiler to UTF-8 (`rc.exe /c65001`),
 so a script holds characters outside ASCII directly.
@@ -104,7 +97,7 @@ To add a string, assign the next ID in `DecompStrings.h` and add the same ID and
 ### Adding a translation
 
 A translation is a further `LANGUAGE` block in `DecompResources.rc` with a string table of the
-same ids:
+same IDs:
 
 ```
 LANGUAGE LANG_GERMAN, SUBLANG_GERMAN

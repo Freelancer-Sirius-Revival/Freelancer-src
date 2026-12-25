@@ -8,7 +8,7 @@ A trade lane connects a series of rings. The ship uses its normal docking behavi
 
 ## Lane access request
 
-At a trade lane ring, [[CDockBehavior::UpdateState]] requests `REQUEST_EVENT_TRADELANE` and supplies the next ring's ID as the second argument.
+At a trade lane ring, [[CDockBehavior::UpdateState]] requests `REQUEST_EVENT_TRADELANE` and supplies the next ring's ID as the second object ID.
 
 :::excerpt CDockBehavior::UpdateState
 from: RequestEventType requestType = REQUEST_EVENT_DOCK;
@@ -76,6 +76,13 @@ from: IObjRW\* const traveller = TradelaneObj\(\);
 to: m_EntryPathPos = traveller->GetPosition\(\);
 :::
 
+## Entry replication
+
+[[Server::IServerImpl::GoTradelane]] checks ship ownership, records lane travel for anti-cheat checks and notifies players who can see the ship.
+
+:::excerpt Server::IServerImpl::GoTradelane
+:::
+
 ## NPC formation placement
 
 For an NPC formation that spawns in transit, [[PlaceOnTradeLane]] places the leader on the first segment at the distance from the first ring that `[NpcSpawn] tradelane_arrival_offset` sets (3,750 m by default), or at the ring in zones ahead of the player.
@@ -83,13 +90,6 @@ For an NPC formation that spawns in transit, [[PlaceOnTradeLane]] places the lea
 :::excerpt PlaceOnTradeLane
 from: float const offset =
 to: leader\.Directives\.emplace_front\(tradeLane\);
-:::
-
-## Entry replication
-
-[[Server::IServerImpl::GoTradelane]] checks ship ownership, records lane travel for anti-cheat checks and notifies players who can see the ship.
-
-:::excerpt Server::IServerImpl::GoTradelane
 :::
 
 ## Ring-to-ring movement

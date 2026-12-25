@@ -49,13 +49,15 @@ A property starts with a uint16. 0 ends the node. Otherwise the low 15 bits are 
 
 In version 1.0, the kinds 0x100 to 0x102 mean 0x200 to 0x202, and these have one curve without mode, number and parameter.
 
-A property that the node class does not have is skipped. The loader does not know the length of an unknown kind, so all data after it is read wrongly. The modes of a curve are listed in `Ramp.h`, the kinds in `NodePropertySet.h`.
+No node class has a property of the kinds 0x100 to 0x102. Version 1.1 uses them only within the kinds 0x200 to 0x202.
+
+The loader skips a property that the node class does not have, except one of the kinds 0x100 to 0x102, 0x105 and 0x201. It does not read the value of such a property or of an unknown kind, so all data after it is read wrongly. The modes of a curve are listed in `Ramp.h`, the kinds in `NodePropertySet.h`.
 
 ## Rules for the code
 
 - All Alchemy objects share one mesh factory, one effect library and one node library (`CFXRuntime`). The references are borrowed, so the caller must unbind them before it destroys an object.
 - A callback of `EnumerateArchetypes` must not change the library.
-- A name returned by a library is valid until the library creates the next one.
+- The name that `MakeUniqueName` returns is valid until the next call.
 - Particles are stored in pools, one per kind of appearance (`AppearancePool.h`). A particle must release its objects before it returns to the pool.
-- An appearance draws between `BeginDraw` and `EndDraw`, which save and restore the render states.
+- An appearance draws between `BeginDraw` and `EndDraw`. `EndDraw` restores the render states, but not the texture stage states.
 - Without a mesh factory a mesh appearance creates no particles.

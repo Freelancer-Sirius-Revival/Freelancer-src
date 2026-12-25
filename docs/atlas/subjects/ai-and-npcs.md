@@ -14,7 +14,7 @@ guides: [npc-ai, mission-scripting]
 - [[CDockBehavior]]: docking and trade lane entry.
 - [[SystemManager]]: shared targeting, gun groups, thrust and formation state.
 - [[TargetManager]]: picks the attack target from the candidates.
-- [[PathfindManager]]: tracks the route and obstacles for one ship.
+- [[PathfindManager]]: steers one ship around obstacles and keeps it in its assigned zone.
 - [[pub::StateGraph::LoadFromFile]]: reads transition weights from `state_graph.db`.
 
 ## Modules

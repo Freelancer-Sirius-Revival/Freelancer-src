@@ -9,9 +9,9 @@ Common.dll allocates each [[CObject]] from a per-class heap and looks it up by I
 
 ## Classes
 - [[CObject]] (class): manages the engine instance, archetype, transform, physics body and per-class heaps.
-- [[CDynamicAsteroid]] (physics): animated or scripted asteroid scenery, with no data of its own.
+- [[CDynamicAsteroid]] (physics): an asteroid that flies freely near the camera, with no data of its own.
 - [[CEquipmentObj]] (gun): a bare object for the mesh of a mounted gun.
-- [[CSimple]] (physics): adds the id, hit points, owner player, current zone and the creation of the physics body.
+- [[CSimple]] (physics): adds the ID, hit points, owner player, current zone and the creation of the physics body.
 - [[CAsteroid]] (physics): a static asteroid spawned in one cube of an asteroid field.
 - [[CEqObj]] (station): adds equipment, collision groups, cargo, docking, fuses and the behaviour interface.
 - [[CShip]] (ship): adds the body's controller, steering, thrust power, formation and target watchers and the trade lane state.

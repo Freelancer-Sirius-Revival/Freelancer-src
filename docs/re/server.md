@@ -25,7 +25,7 @@ A call becomes a packet, an object derived from `CDAPacket` (`src/include/RPC/Pa
 | 2 | Server to client | 81 | `FLPACKET_SERVER_...` |
 | 3 | Client to server | 60 | `FLPACKET_CLIENT_...` |
 
-A packet with an unknown channel or opcode is dropped.
+[Packet compatibility](packet_format_quirks.md#1-all-packets) describes what the client and the server do with an unknown ID.
 
 ### In single player
 
@@ -45,7 +45,7 @@ The original game must understand each packet, so do not change a codec. [Packet
 2. Register the class in `src/Network/RemoteCommon/PacketRegistry.cpp`.
 3. Add the packet to the table of the channel. Write a `Fill` and a deliver function unless the packet only passes on one argument.
 4. Write the encoder and the decoder in `RemoteCommon`. The decoder must check each length and count against the received size.
-5. Send it only to a program that supports it. The original drops unknown packets.
+5. Send it only to a program that supports it. The server disconnects a client that sends an unknown packet, and a client cannot read the packets behind an unknown one in the same message.
 
 ## Sending on the server
 

@@ -14,7 +14,7 @@ subjects: [missions-and-story]
 - [[CActAddRTC]] (render): starts a real-time cutscene and adds it to the mission.
 - [[CActAdjAcct]] (economy): adjusts the player's credits. Negative amounts deduct credits.
 - [[CActAdjHealth]] (shield): changes the relative health of every object with a label, kept between 0 and 1.
-- [[CActCallThorn]] (effect): runs a Thorn script on an object or at a position.
+- [[CActCallThorn]] (effect): runs a Thorn script on a labelled object.
 - [[CActChangeState]] (mission): sets the mission's desired state, succeed or fail, with its text.
 - [[CActCloak]] (effect): cloaks or decloaks every object with a label.
 - [[CActDeactTrig]] (mission): deactivates another trigger of the mission.
@@ -25,19 +25,19 @@ subjects: [missions-and-story]
 - [[CActDisableTradelane]] (lane): shuts a trade lane ring down by draining its shields.
 - [[CActDockRequest]] (dock): makes the first player's ship request docking at an object.
 - [[CActEnableEnc]] (fleet): turns a `[MsnRandEnc]` encounter of the mission on.
-- [[CActEnableManeuver]] (thruster): allows or forbids one maneuver of the player's ship.
+- [[CActEnableManeuver]] (thruster): allows or forbids one manoeuvre of the player's ship.
 - [[CActEtherComm]] (sound): sends a comm without a sender object to a labelled ship.
 - [[CActForceLand]] (dock): lands the player on a base.
 - [[CActGcsClamp]] (sound): limits or restores ambient NPC radio chatter (GCS).
 - [[CActGiveMb]] (ai): gives a mission NPC a `[MetaBehavior]`.
 - [[CActGiveNNObjs]] (mission): renumbers the mission objectives.
 - [[CActGiveObjList]] (ai): gives a mission NPC, or the player, an `[ObjList]` of directives.
-- [[CActHostileClamp]] (fleet): when enabled, skips ambient encounters with factions whose standing is -0.6 or lower in single player.
+- [[CActHostileClamp]] (fleet): stops or allows random encounters with factions whose reputation with the player is -0.6 or lower.
 - [[CActInvulnerable]] (shield): toggles invulnerability for the player, a labelled group or a named system object.
 - [[CActJumper]] (dock): sets whether the mission NPCs of a label follow the player through jump gates.
 - [[CActLightFuse]] (effect): lights a fuse on a labelled object.
 - [[CActLockDock]] (dock): locks or unlocks a gate for the player or for everyone.
-- [[CActLockManeuvers]] (thruster): locks or unlocks the maneuvers of the player's ship.
+- [[CActLockManeuvers]] (thruster): locks or unlocks the manoeuvres of the player's ship.
 - [[CActMarkObj]] (hud): marks or unmarks objects for the player.
 - [[CActMovePlayer]] (ship): moves the player within a specified radius of a point.
 - [[CActNNIDs]] (mission): displays text as an objective or a mission history entry.

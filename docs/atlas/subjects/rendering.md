@@ -29,5 +29,5 @@ freelancer.exe selects visible objects and sets the draw order. [[EngBase::CEngi
 - Deformable2: character mesh deformation.
 
 ## Data files
-- DATA/FX/effect_types.ini [EffectType]: draw order by effect type.
+- DATA/FX/effect_types.ini [EffectType]: size, priority and update rules of each effect type.
 - DATA/SOLAR/stararch.ini [star] [star_glow] [lens_flare]: the stars and their glows.

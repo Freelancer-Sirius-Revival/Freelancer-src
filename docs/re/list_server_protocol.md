@@ -216,7 +216,7 @@ The client code establishes which responses it accepts. The following details of
 
 ## gundll.dll in the game
 
-`src/Network/GunDll` holds the library, `src/include/GunDll/GunDll.h` its interfaces and `Protocol.h` the names and codes. `CGunWrapper` (`src/Engine/DALib/GunWrapper.cpp`) loads the library from the program's folder and creates the connection object. Once the status is 2 it asks for `IGunHost`, which registers a server, and `IGunBrowser`, which requests the list.
+`src/Network/GunDll` holds the library, `src/include/GunDll/GunDll.h` its interfaces and `Protocol.h` the names and codes. `CGunWrapper` (`src/Engine/DALib/GunWrapper.cpp`) loads the library and creates the connection object. Once the status is 2 it asks for `IGunHost`, which registers a server, and `IGunBrowser`, which requests the list.
 
 | Status | Meaning |
 |---|---|

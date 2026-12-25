@@ -15,7 +15,7 @@ Each [[CStarSystem]] wraps its shared [[CObject]] instances in server objects. T
 - [[CSrvLoot]] (loot): handles commodity decay, expiry when no player is nearby and splitting overfilled cargo pods.
 - [[CSrvProjectile]] (missile): base class for projectile wrappers, with no extra fields.
 - [[CSrvCounterMeasure]] (missile): adds the pass that diverts other owners' guided missiles in range onto the countermeasure.
-- [[CSrvMine]] (missile): adds a proximity phantom that triggers on a hostile ship and, for a seeking mine, the acceleration towards it.
+- [[CSrvMine]] (missile): adds a volume that detects ships and solars. A seeking mine accelerates towards the nearest one. The owner is safe for a time after the launch.
 - [[CSrvMunition]] (missile): base class for bullets and guided missiles, with no extra fields.
 - [[CSrvBullet]] (gun): a gun round, with its own update, hits and collision.
 - [[CSrvGuided]] (missile): adds the motor as a physics controller, the seek towards the target, a proximity phantom and retargeting.

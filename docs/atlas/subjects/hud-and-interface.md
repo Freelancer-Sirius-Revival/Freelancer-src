@@ -13,7 +13,7 @@ The client builds menus, base screens, dealers and the nav map from a tree of [[
 - [[CHUDItem]]: the base of the in-flight HUD elements.
 - [[CHUD_Status]]: displays the weapon list, repair kit and battery counts.
 - [[CHUDTargetableObjects]]: the overlay of target brackets, the aim point and alerts.
-- [[CHUD_Maneuvers]]: the maneuver bar and its key commands.
+- [[CHUD_Maneuvers]]: the manoeuvre bar and its key commands.
 - [[CEventHandler]]: registration and dispatch of key commands and input events.
 - [[CNNNavMap]]: NeuroNet nav map.
 - [[CWinFactory]]: creates a control by class name.

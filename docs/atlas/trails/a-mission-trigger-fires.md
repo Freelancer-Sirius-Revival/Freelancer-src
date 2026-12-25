@@ -26,7 +26,7 @@ to: m_InitiallyActive.insert
 
 ## Condition and action class lookup
 
-[[Trigger::Load]] looks up `Act_` and `Cnd_` keys in two tables. Each `Act_` key appends an action, and a `Cnd_` key replaces the current condition and adds its message types, so of two conditions only the last is tested.
+[[Trigger::Load]] looks up `Act_` and `Cnd_` keys in two tables. Each `Act_` key appends an action, and a `Cnd_` key replaces the current condition and its message types, so of two conditions only the last is tested.
 
 :::excerpt Trigger::Load
 from: for \(int index = 0; index < \(int\)\(sizeof\(CND_FACTORY\)
@@ -87,7 +87,7 @@ Most conditions compare an ID in the message with the ID from the script. `Cnd_B
 
 ## Mission ship spawning
 
-`Act_SpawnShip` looks up a mission ship group by name, restores its hit points and applies the specified objective list, position and name. [[CMissionObject::SpawnMissionShipGroup]] then creates the ships.
+`Act_SpawnShip` looks up a mission ship group by name, restores its hit points and applies the specified objective list, position and orientation. [[CMissionObject::SpawnMissionShipGroup]] then creates the ships.
 
 :::excerpt CActSpawnShip::Execute
 :::

@@ -26,9 +26,9 @@ External equipment uses a hardpoint. Attached items also have their own model. I
 - [[CEArmor]] (shield): scales hull hit points using `hit_pts_scale` from the armour archetype.
 - [[CECargo]] (cargo): a stack of a commodity or item in the hold.
 - [[CEEngine]] (engine): a physics controller that applies thrust each step, with cruise.
-- [[CEInternalFX]] (effect): an internal effect, such as the ambient effects of asteroid fields.
+- [[CEInternalFX]] (effect): a looping sound or an animation of the owner, such as the rumble of a station.
 - [[CEPower]] (engine): recharges the ship's power and thrust capacitor.
 - [[CERepairDroid]] (class): a repair droid with hit points of its own.
 - [[CEScanner]] (ai): stores nearby contacts and the last cargo scan.
 - [[CETractor]] (loot): assigns one tractor arm to each towed item.
-- [[CETradeLaneEquip]] (lane): the equipment that lets a ship use trade lanes.
+- [[CETradeLaneEquip]] (lane): the equipment of a trade lane ring, which defines the effects of a ship in the lane.

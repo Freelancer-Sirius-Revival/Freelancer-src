@@ -12,7 +12,7 @@ The client calls [[IServer]] and the server calls [[IClient]]. In single player,
 - [[IClient]]: server messages to the client.
 - [[Server::IServerImpl]]: handles login, character selection, base visits, trade and flight requests.
 - [[CStarSystem]]: updates objects and players in one system.
-- [[CObserver::Update]]: selects create, update and destroy messages within each client's bandwidth budget.
+- [[CObserver::Update]]: selects create, position and damage messages within each client's bandwidth budget.
 - [[CClientImpl]]: RemoteClient.dll's IClient, which encodes server calls as packets.
 - [[CFireWeaponPacket]]: example of a packed multiplayer packet codec.
 - [[PlayerDB]]: the connected players, their accounts and characters.
@@ -29,4 +29,4 @@ The client calls [[IServer]] and the server calls [[IClient]]. In single player,
 
 ## Data files
 - DATA/UNIVERSE/universe.ini [system]: the systems the server loads.
-- EXE/freelancer.ini [Initial MP DLLs] [Initial SP DLLs]: the network DLLs each mode loads.
+- EXE/freelancer.ini [Initial MP DLLs] [Initial SP DLLs]: the controllers, such as those of Content.dll, that the server loads in each mode.

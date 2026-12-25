@@ -20,7 +20,7 @@ A type name lists the colours and textures of the material: `Dc` and `Dt` are th
 
 | DLL | Types |
 |---|---|
-| `Shading.dll` | `DcDt`, `DcDtEc`, `DcDtOcOt`, `DcDtEcOcOt`, `EcEt`, `BtDetailMapMaterial`, `Nebula`, each also with `Two`; `DcDtEt`, `AtmosphereMaterial`, `NullMaterial`, `LightMap`, `DetailMapMaterial`, `DetailMap2Dm1Msk2PassMaterial`, `IllumDetailMapMaterial`, `Masked2DetailMapMaterial` |
+| `Shading.dll` | `DcDt`, `DcDtEc`, `DcDtOcOt`, `DcDtEcOcOt`, `EcEt`, `Nebula`, each also with `Two`; `BtDetailMapMaterial`, `BtDetailMapTwoMaterial`, `DcDtEt`, `AtmosphereMaterial`, `NullMaterial`, `LightMap`, `DetailMapMaterial`, `DetailMap2Dm1Msk2PassMaterial`, `IllumDetailMapMaterial`, `Masked2DetailMapMaterial` |
 | `flmaterials.dll` | `NomadMaterial`, `NomadMaterialNoBendy`, `HUDIconMaterial`, `HUDAnimMaterial`, `ColorizeMaterial`, `CloakMaterial`, `WireMaterial`, `WireMaterial2`, `ExclusionZoneMaterial`, `GlassMaterial`, `HighGlassMaterial`, `GFGlassMaterial`, `EnvMapMaterial`, `BackdropMaterial`, `StarsphereMaterial`, `ShadowMaterial`, `EngineGlowMaterial`, `VisibleCounterMaterial`, `PlanetWaterMaterial` |
 | `Deformable2.dll` | `EyeMaterial` |
 

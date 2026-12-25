@@ -36,7 +36,7 @@ The CRC of the mesh name identifies a mesh in the cache. The cache holds no refe
 1. EngBase moves the bones and calls `CBoneRuntime::JointChanged` for each change.
 2. Before drawing, each point is transformed by its bones and weights. This is done on the CPU.
 3. The result is copied to a vertex buffer for each vertex of the point.
-4. Each group is drawn with its material. `EyeMaterial` gets the bone in `MaterialSubmitContext::MaterialContext` and moves the texture. `[MaterialMap]` selects it for materials whose names start with `eye`.
+4. Each group is drawn with its material. `EyeMaterial` gets the bone in `MaterialSubmitContext::MaterialContext` and moves the texture. `BindEyeMaterials` registers it with the material library for material names that match `^eye*`, that is, that start with `ey`.
 
 [`DeformRate`](../ini/engine-dacom.md#11-deformable) limits how often the points are transformed.
 
