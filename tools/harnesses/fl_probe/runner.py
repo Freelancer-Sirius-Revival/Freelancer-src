@@ -1599,7 +1599,9 @@ def stage_bin_files(repo_bin: Path, staging_bin: Path, same_source: bool,
 def stage_plugin_folder(repo_bin: Path, staging_bin: Path) -> None:
     """The DLLs and PDBs of bin/plugins (FLHook's own plugins) into the staged bin/plugins; a
     staged DLL or PDB that bin/plugins no longer has is removed. Other files of the staged folder
-    (a test's DLL is removed after its run) stay."""
+    (a test's DLL is removed after its run) stay. The settings that the plugins of an earlier run
+    wrote (bin/config) are removed, so each run starts with the defaults or its own files."""
+    shutil.rmtree(staging_bin / "config", ignore_errors=True)
     source = repo_bin / "plugins"
     target = staging_bin / "plugins"
     wanted = {entry.name.lower(): entry for entry in source.iterdir()

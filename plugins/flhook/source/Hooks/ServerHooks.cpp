@@ -327,6 +327,7 @@ void Startup__InnerAfter()
 	Console::ConInfo("FLHook Ready");
 	Console::ConInfo("This port of FLHook exists only for feature parity, and no further work on FLHook is planned. "
 	                 "For new server extensions use a framework that is better integrated into the open-source game.");
+	Console::ConInfo("Type help for the list of admin commands.");
 
 	CoreGlobals::i()->flhookReady = true;
 }

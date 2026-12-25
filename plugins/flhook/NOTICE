@@ -73,6 +73,7 @@ include/Features/TempBan.hpp
   - #pragma once.
 include/Tools/Utils.hpp
   - GetFLServerHwnd looks for the window of the process instead of reading FLServer's memory.
+  - WriteProcMem, ReadProcMem and PatchCallAddr (memory patches) removed.
   - Bug fix: with a multibyte code page wstos read past the end of its buffer.
 include/Tools/Structs.hpp
   - BaseInfo and DataMarketItem removed with CoreGlobals::allBases.
@@ -93,8 +94,8 @@ source/Global.hpp
     and IEngineHook (damage, death, docking, call signs), StartResolver and StopResolver;
     DisconnectPacketSent returns the delay.
   - Removed: the asm entry points of damage and death, IServerImplEntries, DetourSendComm, the
-    addresses of FLServer and its DLLs, the macros of the server and client calls, and the
-    declarations of functions the port does not have.
+    addresses of FLServer and its DLLs, the macros of the server and client calls, DebugTools
+    (a hook of CreateID) and the declarations of functions the port does not have.
 source/FLHook.cpp
   - Removed: DllMain, the st6 allocator definitions, the exception filter, the loading of the
     plugin libraries and pcre2, DataManager, character and personality loading, the patching of
@@ -127,7 +128,7 @@ source/Features/Logging.cpp
 include/Tools/Macros.hpp, include/Tools/Typedefs.hpp
   - The macros and types for addresses in FLServer and its DLLs removed.
 source/Hooks/ServerHooks.cpp (see Source)
-  - The notice about the purpose of the port behind "FLHook Ready".
+  - The notice about the purpose of the port behind "FLHook Ready", and a line that names the command help.
   - The memory-patched IServerImpl wrappers replaced by the handlers of the decomp's hooks;
     SubmitChat keeps a stack of the lines in progress so that its after-hooks match its
     before-hooks; a line FLHook handled itself runs no after-hooks of FLHook's plugins.
@@ -321,6 +322,8 @@ include/Tools/Serialization/Serializer.hpp
   - A save writes <file>.tmp first and then replaces the file.
 source/CCmds.cpp
   - New command rehash (right settings): FLHook's documentation names the right, the fork has no command.
+  - help lists the admin commands the admin has the right for. It was empty in the fork. The plugins
+    condata, misc_commands and rename add theirs (FLHook__AdminCommand__Help).
   - The decomp's names for the player database and the base; shutdown walks the players by client id.
   - Bug fix: shutdown accepted any right instead of superadmin.
   - Bug fix: tempban answered before it checked the right, and kicked the player a second time.
@@ -466,7 +469,7 @@ plugins/crash_catcher/CrashCatcher.cpp, CrashCatcher.h
     FLServer.exe 1b0a0: the correction of a negative or long frame time removed, not replaced.
   - npcVisibilityDistance and npcPersistDistance set the server's [Visibility] npc_view_distance and
     [NpcLife] persist_distance_mp from the first timer on, when Content.dll is loaded; 0 leaves the
-    server's value.
+    server's value. Both are 0 by default instead of 6500, which is the server's own default.
   - npcSpawnDistance stays in the file without an effect, as in the fork.
   - The time of the save belongs to the character: another character with the same client id is not
     saved.

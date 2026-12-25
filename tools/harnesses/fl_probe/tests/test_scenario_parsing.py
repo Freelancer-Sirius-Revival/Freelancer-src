@@ -360,9 +360,12 @@ class TestPluginStagingTest(unittest.TestCase):
             (staging_bin / "plugins").mkdir(parents=True)
             (staging_bin / "plugins" / "old.dll").write_bytes(b"old")
             (staging_bin / "plugins" / "notes.txt").write_bytes(b"txt")
+            (staging_bin / "config").mkdir()
+            (staging_bin / "config" / "afk.json").write_bytes(b"{}")
             runner.stage_plugin_folder(repo_bin, staging_bin)
             self.assertEqual(sorted(entry.name for entry in (staging_bin / "plugins").iterdir()),
                              ["afk.dll", "afk.pdb", "notes.txt"])
+            self.assertFalse((staging_bin / "config").exists())
 
 
 if __name__ == "__main__":

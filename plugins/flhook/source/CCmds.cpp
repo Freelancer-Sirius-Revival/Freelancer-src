@@ -960,9 +960,91 @@ void CCmds::CmdRehash()
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+// Decomp port: the list of the command help.
+namespace
+{
+	struct AdminCommand
+	{
+		CCMDS_RIGHTS right;
+		std::string_view usage;
+		std::string_view description;
+		bool inGameOnly = false; // needs the character of the admin
+	};
+
+	// The commands of ExecuteCommandString, by right.
+	constexpr AdminCommand ADMIN_COMMANDS[] = {
+		{RIGHT_OTHER, "getplayers", "Lists the players with client id, address, ping, base and system."},
+		{RIGHT_OTHER, "getplayerinfo <player>", "The same for one player."},
+		{RIGHT_OTHER, "xgetplayers", "Like getplayers, in another layout."},
+		{RIGHT_OTHER, "xgetplayerinfo <player>", "Like getplayerinfo, in another layout."},
+		{RIGHT_OTHER, "getplayerids", "Lists the names and client ids of the players."},
+		{RIGHT_OTHER, "getclientid <player>", "Shows the client id of a player."},
+		{RIGHT_OTHER, "isonserver <player>", "Shows whether the account of a character is logged in."},
+		{RIGHT_OTHER, "getgroupmembers <player>", "Lists the group of a player."},
+		{RIGHT_OTHER, "getaccountdirname <player>", "Shows the account folder of a character."},
+		{RIGHT_OTHER, "getcharfilename <player>", "Shows the file name of a character."},
+		{RIGHT_OTHER, "savechar <player>", "Saves the character of a player."},
+		{RIGHT_OTHER, "moneyfixlist", "Lists the client ids of players with a pending money correction."},
+		{RIGHT_OTHER, "serverinfo", "Shows server load, NPC spawning and uptime."},
+		{RIGHT_MSG, "msg <player> <text>", "Sends a message to a player."},
+		{RIGHT_MSG, "msgs <system> <text>", "Sends a message to a system."},
+		{RIGHT_MSG, "msgu <text>", "Sends a message to all players."},
+		{RIGHT_MSG, "fmsg <player> <xml>", "Like msg, with formatted text."},
+		{RIGHT_MSG, "fmsgs <system> <xml>", "Like msgs, with formatted text."},
+		{RIGHT_MSG, "fmsgu <xml>", "Like msgu, with formatted text."},
+		{RIGHT_KICKBAN, "kick <player> [reason]", "Kicks a player."},
+		{RIGHT_KICKBAN, "ban <player>", "Bans the account of a player."},
+		{RIGHT_KICKBAN, "tempban <player> <minutes>", "Bans the account of a player for some time."},
+		{RIGHT_KICKBAN, "unban <player>", "Ends the ban of an account."},
+		{RIGHT_BEAMKILL, "beam <player> <base>", "Moves a player to a base."},
+		{RIGHT_BEAMKILL, "kill <player>", "Destroys the ship of a player."},
+		{RIGHT_CASH, "getcash <player>", "Shows the money of a character."},
+		{RIGHT_CASH, "setcash <player> <amount>", "Sets the money of a character."},
+		{RIGHT_CASH, "addcash <player> <amount>", "Adds money to a character."},
+		{RIGHT_REPUTATION, "getrep <player> <faction>", "Shows the reputation of a player with a faction."},
+		{RIGHT_REPUTATION, "setrep <player> <faction> <value>", "Sets the reputation of a player with a faction, -1 to 1."},
+		{RIGHT_REPUTATION, "resetrep <player>", "Sets the reputations of a player to those of a new character."},
+		{RIGHT_CARGO, "enumcargo <player>", "Lists the cargo of a player with its ids."},
+		{RIGHT_CARGO, "addcargo <player> <good> <count> [1]", "Adds cargo, with 1 as mission cargo."},
+		{RIGHT_CARGO, "removecargo <player> <id> <count>", "Removes cargo by its id."},
+		{RIGHT_CHARACTERS, "rename <player> <name>", "Renames a character."},
+		{RIGHT_CHARACTERS, "deletechar <player>", "Deletes a character."},
+		{RIGHT_CHARACTERS, "readcharfile <player>", "Shows the character file."},
+		{RIGHT_CHARACTERS, "writecharfile <player> <text>", "Writes the character file of a player in the game; \\n in the text starts a new line."},
+		{RIGHT_SETTINGS, "rehash", "Reads FLHook.json again."},
+		{RIGHT_SETTINGS, "getreservedslot <player>", "Shows whether an account may use the reserved slots."},
+		{RIGHT_SETTINGS, "setreservedslot <player> <0|1>", "Lets an account use the reserved slots of a full server."},
+		{RIGHT_PLUGINS, "listplugins", "Lists the loaded plugins with their short names."},
+		{RIGHT_PLUGINS, "loadplugins", "Loads all plugins of the folder plugins."},
+		{RIGHT_PLUGINS, "loadplugin <file>", "Loads a plugin."},
+		{RIGHT_PLUGINS, "reloadplugin <short name>", "Unloads a plugin and loads it again."},
+		{RIGHT_PLUGINS, "unloadplugin <short name>", "Unloads a plugin."},
+		{RIGHT_SUPERADMIN, "getadmin <player>", "Shows the admin rights of an account."},
+		{RIGHT_SUPERADMIN, "setadmin <player> <rights>", "Sets the admin rights of an account."},
+		{RIGHT_SUPERADMIN, "deladmin <player>", "Removes the admin rights of an account."},
+		{RIGHT_SUPERADMIN, "shutdown", "Saves and kicks all players and closes the server."},
+		{RIGHT_SUPERADMIN, "chase <player>", "Moves your ship to a player in the same system.", true},
+		{RIGHT_SUPERADMIN, "move <x> <y> <z>", "Moves your ship to a position in its system.", true},
+		{RIGHT_SUPERADMIN, "pull <player>", "Shows a position near the ship of a player.", true},
+	};
+} // namespace
+
+/** Lists the commands the admin has the right for, then those of the plugins. */
 void CCmds::CmdHelp()
 {
-	// TODO: Reimplement
+	for (const auto& command : ADMIN_COMMANDS)
+	{
+		const bool allowed = (command.right & ~rights) == 0;
+		if (allowed && (!command.inGameOnly || IsPlayer()))
+			Print(std::format("{} - {}", command.usage, command.description));
+	}
+
+	CallPluginsAfter(HookedCall::FLHook__AdminCommand__Help, this);
+
+	Print("Commands with <player> also take a client id after $ (kick$ 3) or a part of the name after & (kick& tre).");
+	if (IsPlayer())
+		Print("With ! they are for yourself (savechar!), with ? for your target (kick?).");
+	Print("OK");
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////

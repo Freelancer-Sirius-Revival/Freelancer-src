@@ -3,7 +3,7 @@
  * @author Cannon (Ported by Laz 2022)
  * @defgroup CrashCatcher Crash Catcher
  * @brief
- * This plugin saves characters after they tractor or jettison cargo and sets two distances of NPCs. The crashes of
+ * This plugin saves characters after they tractor or jettison cargo and can set two distances of NPCs. The crashes of
  * FLServer that it caught are fixed in the decomp (docs/crash_offsets.md).
  *
  * @paragraph cmds Player Commands
@@ -15,8 +15,8 @@
  * @paragraph configuration Configuration
  * @code
  * {
- *     "npcVisibilityDistance": 6500.0,
- *     "npcPersistDistance": 6500.0,
+ *     "npcVisibilityDistance": 0.0,
+ *     "npcPersistDistance": 0.0,
  *     "npcSpawnDistance": 6500.0
  * }
  * @endcode

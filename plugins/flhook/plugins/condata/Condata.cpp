@@ -408,6 +408,14 @@ namespace Plugins::ConData
 	}
 
 	/** @ingroup Condata
+	 * @brief Admin help command callback.
+	 */
+	void CmdHelp(CCmds* cmds)
+	{
+		cmds->Print("getstats - Lists packet loss, lag and ping fluctuation of the players.");
+	}
+
+	/** @ingroup Condata
 	 * @brief Process admin commands.
 	 */
 	bool ExecuteCommandString(CCmds* classptr, const std::wstring& command)
@@ -515,6 +523,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->emplaceHook(HookedCall::FLHook__TimerCheckKick, &TimerCheckKick);
 	pi->emplaceHook(HookedCall::IServerImpl__SPObjUpdate, &SPObjUpdate);
 	pi->emplaceHook(HookedCall::IServerImpl__PlayerLaunch, &PlayerLaunch);
+	pi->emplaceHook(HookedCall::FLHook__AdminCommand__Help, &CmdHelp, HookStep::After);
 	pi->emplaceHook(HookedCall::FLHook__AdminCommand__Process, &ExecuteCommandString);
 
 	// Register plugin for IPC

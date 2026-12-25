@@ -35,24 +35,6 @@ inline void SwapBytes(void* ptr, uint iLen)
 	}
 }
 
-inline void WriteProcMem(void* pAddress, const void* pMem, int iSize)
-{
-	HANDLE hProc = OpenProcess(PROCESS_VM_OPERATION | PROCESS_VM_WRITE | PROCESS_VM_READ, FALSE, GetCurrentProcessId());
-	DWORD dwOld;
-	VirtualProtectEx(hProc, pAddress, iSize, PAGE_EXECUTE_READWRITE, &dwOld);
-	WriteProcessMemory(hProc, pAddress, pMem, iSize, 0);
-	CloseHandle(hProc);
-}
-
-inline void ReadProcMem(void* pAddress, void* pMem, int iSize)
-{
-	HANDLE hProc = OpenProcess(PROCESS_VM_OPERATION | PROCESS_VM_WRITE | PROCESS_VM_READ, FALSE, GetCurrentProcessId());
-	DWORD dwOld;
-	VirtualProtectEx(hProc, pAddress, iSize, PAGE_EXECUTE_READWRITE, &dwOld);
-	ReadProcessMemory(hProc, pAddress, pMem, iSize, 0);
-	CloseHandle(hProc);
-}
-
 inline int ToInt(const std::wstring& wscStr)
 {
 	return wcstol(wscStr.c_str(), nullptr, 10);
@@ -287,17 +269,6 @@ std::wstring ToMoneyStr(T cash)
 inline float ToFloat(const std::wstring& string)
 {
 	return wcstof(string.c_str(), nullptr);
-}
-
-inline FARPROC PatchCallAddr(char* mod, DWORD installAddress, const char* hookFunction)
-{
-	DWORD dwRelAddr;
-	ReadProcMem(mod + installAddress + 1, &dwRelAddr, 4);
-
-	DWORD dwOffset = (DWORD)hookFunction - (DWORD)(mod + installAddress + 5);
-	WriteProcMem(mod + installAddress + 1, &dwOffset, 4);
-
-	return (FARPROC)(mod + dwRelAddr + installAddress + 5);
 }
 
 inline std::wstring ToLower(std::wstring string)

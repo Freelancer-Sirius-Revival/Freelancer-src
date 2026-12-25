@@ -12,15 +12,15 @@ writes a notice about this to its console and the log at every start.
 
 ## What runs
 
-- FLHook starts when the server attaches the plugin. It reads `FLHook.json` beside the EXE (and
+- FLHook starts with the server, whose console then has the line `Plugin flhook: INFO: FLHook Ready`. It reads `FLHook.json` beside the EXE (and
   writes it with every setting the first time), writes its logs under `logs/`, and loads every DLL
   in `plugins/`. The list `plugins` in the section `plugins` of `FLHook.json` names DLLs that it leaves
   out. With `"loadAllPlugins": false` it loads only the DLLs of this list.
 - A JSON file that cannot be read counts as missing, with an `ERR` line in the log. The first
   save of the file keeps the unreadable one as `<file>.unreadable`.
 - Its console window opens as in HD Edition. `"consoleWindow": false` in the `general` section of
-  `FLHook.json` keeps it closed. Each console line also goes to the server's log
-  (`FLSpew.txt`, `Plugin flhook: <line>`). Closing the window or Ctrl+C in it shuts the server down like
+  `FLHook.json` keeps it closed. Each of its lines is also in the console of FLServer's own window, as
+  `Plugin flhook: <line>`. Closing the window or Ctrl+C in it shuts the server down like
   its main window. Windows ends the process after five seconds, so close the main window of a full
   server.
 - Chat: FLHook gets every chat line before the server (`SUBMIT_CHAT`), runs its user commands (`/help`
@@ -32,15 +32,17 @@ writes a notice about this to its console and the log at every start.
   the socket. In the game a player needs the file `flhookadmin.ini` in the account's folder, with
   `rights = ...` in the section `[admin]` (`.setadmin <player> <rights>` writes it). FLHook checks the
   right at every command. This file and the server's own admin flag of an account are separate.
+  `help` lists the commands the admin has the right for.
   `rehash` (right `settings`) reads `FLHook.json` again.
 - The socket is off by default (`"activated": true` in the section `socket` turns it on). It listens on
   every address of the machine, or only on the one in `bindAddress`, for example `127.0.0.1`. Set your
   own `passRightsMap` first: with FLHook's published default password the socket opens only on an
   address of the machine itself (`127.x.x.x`). The ports `port`
-  and `wPort` send passwords unencrypted.
+  and `wPort` send passwords unencrypted. `ePort` and `eWPort` encrypt with `encryptionKey`, whose
+  default is published too, so set your own.
 - Timers of the section `general`: `antiBaseIdle` and `antiCharMenuIdle` (seconds in a base or in the
-  character menu until a player is kicked), `antiF1` (delay before the change to the
-  character menu), `disconnectDelay` (a ship stays in space this many milliseconds after its connection is lost; the account cannot log in again
+  character menu until a player is kicked), `antiF1` (milliseconds that a ship stays in space after
+  its player chooses the character menu), `disconnectDelay` (a ship stays in space this many milliseconds after its connection is lost; the account cannot log in again
   until then), `disableNPCSpawns` (from this server load in milliseconds on, no
   random NPC encounters appear; `[SpacePop] random_encounters`).
 - Temporary bans (`tempban <player> <minutes>`): the account is refused at the login until the time is
@@ -52,14 +54,16 @@ writes a notice about this to its console and the log at every start.
   jump, target, equipment, cruise, trade lane, cargo, trade) before and after the server, and can
   refuse them. FLHook's event lines (`login`, `baseenter`, `launch`, `kill` and others) go to
   the socket connections in event mode, with `debugMode` also to the log.
-- Damage: no damage from or to a player in the first `antiDockKill` milliseconds after a launch,
-  none between players in `noPVPSystems`, `changeCruiseDisruptorBehaviour`,
-  `torpMissileBaseDamageMultiplier`, and the `basedestroy` event.
+- Damage: players cause each other no damage in the first `antiDockKill` milliseconds after a launch
+  of one of them, and none in the systems of `noPVPSystems`. `torpMissileBaseDamageMultiplier` changes the hull damage of
+  missiles and torpedoes to objects other than ships. With `changeCruiseDisruptorBehaviour`, a player's cruise
+  disruptor disrupts another player's ship only while its cruise engine is on. FLHook sends the event line
+  `basedestroy` when a player destroys a station, docking ring or weapons platform.
 - Death: FLHook's death message replaces the server's while `dieMsg` is on.
 - Docking: `dockingMessages` tells the players within 15 km when a ship may dock.
 - Call signs: NPCs call each player by a random formation and numbers and by the player's faction
   (`callsign` section).
-- The helpers for FLHook's plugins that read and change players: money, cargo, equipment, reputation,
+- FLHook's helper functions for its plugins work: money, cargo, equipment, reputation,
   rank, ship value, groups, targets, beam, kill, and those for ships, bases and coordinates. Money,
   rank and value also work for a character who is offline.
 - Only plugins compiled for this port load. FLHook refuses each DLL in `plugins/` that imports
@@ -89,7 +93,7 @@ with the default values at its first start.
 | `bountyhunt` | Credits for destroying a player. The killer gets them, the victim when the time is over, the initiator when the victim leaves the game or the server ends. The credits go to the name of the character: after a rename or deletion they are lost, and the log names the amount. | `/bountyhunt <player> <credits> [minutes]`, `/bountyhuntid <id> <credits> [minutes]` |
 | `cash_manager` | A bank for each account. With the identifier and the password of a bank another account can withdraw from it. The banks are in `banks.sqlite` in the server's user folder. | `/bank deposit`, `withdraw`, `transfer`, `identifier`, `password`, `info`, `transactions`; `/bank` alone explains them |
 | `condata` | Ping, packet loss and lag of every player. It can kick and ban for an hour above a limit; all limits are off by default. Its `kick` replaces FLHook's: it takes effect at once and tells the player no reason. | `/ping`; admin: `getstats`, `kick` |
-| `crash_catcher` | Saves a character 60 seconds after it jettisons or tractors cargo, and sets two distances of NPCs. The crashes it caught in the original game are fixed in the decomp. | none |
+| `crash_catcher` | Saves a character 60 seconds after it jettisons or tractors cargo. Its `npcVisibilityDistance` and `npcPersistDistance` replace `[Visibility] npc_view_distance` and `[NpcLife] persist_distance_mp` of `decomp_extended.ini`, if they are not 0 (the default). The crashes it caught in the original game are fixed in the decomp. | none |
 | `kill_tracker` | Counts the players a character has destroyed (`num_kills` of the character file) and tells the system about kill streaks and milestones. The kills of NPC ships and the message about the most damage are off by default. | `/kills [player]` |
 | `mark` | Puts targets into the important contacts, for the player or the group. Marks stay after a launch or jump, until the object is gone. | `/mark`, `/unmark`, `/unmarkall`, `/groupmark`, `/groupunmark`, `/ignoregroupmarks on\|off` |
 | `message` | Private messages; one to a character that is offline becomes mail. Preset messages (`enableSetMessage`), banners, time stamps. A line with a word of `swearWords` is dropped, the third one gives a temporary ban. | `/pm <player>`, `/pm$ <id>`, `/r` (last sender), `/t` (last target), `/lastpm`, `/fm <tag>`, `/me`, `/do`, `/time`, `/set chattime on\|off`, `/setmsg`, `/showmsgs`, `/0` to `/9` |
@@ -128,19 +132,18 @@ FLHook is on by default, as in HD Edition, and has the settings of HD Edition. T
 server =
 ```
 
-Players and operators notice these settings of `FLHook.json`, which the first start writes:
+## Settings that change the game for players
+
+These settings of `FLHook.json`, which the first start writes, are active by default:
 
 | Setting | Default | Effect |
 |---|---|---|
 | `antiBaseIdle` | 7200 | A player is kicked 2 hours after landing on a base. 0: never. |
 | `antiCharMenuIdle` | 600 | A player is kicked after 10 minutes in the character menu. 0: never. |
-| `antiDockKill` | 4000 | A ship takes no damage from players and causes none in the first 4 seconds after a launch. |
+| `antiDockKill` | 4000 | A player's ship takes no damage from other players and causes them none in the first 4 seconds after a launch. 0: off. |
 | `dieMsg` | true | FLHook's death messages replace those of the server. |
 | `dockingMessages` | true | Players within 15 km get a message when a ship may dock. |
 | `consoleWindow` | true | The server opens a second window for FLHook's admin commands. |
-
-The log gets `Plugin: flhook_server.dll attached (API 1.1, host
-DEDICATED_SERVER)` and, once FLHook has started, `Plugin flhook: INFO: FLHook Ready`.
 
 ## Building
 
@@ -181,6 +184,85 @@ The port compiles with C++20 and the decomp's compiler settings (`src/Directory.
   `HkClientServerInterface.cpp`; `source/Hooks/ServerCalls.cpp` those of a client's calls;
   `HkIEngine*.cpp` and `source/Hooks/SendComm.cpp` those of damage, death, docking and call signs.
 - `NOTICE` lists the changes to each of FLHook's files, with the parts that were removed.
+
+### Examples
+
+The original FLHook changes the running server: it writes the addresses of its functions into the
+memory of FLServer's DLLs. The decomp's server calls its plugins itself, and FLHook registers for
+these calls. The code of `src/` contains no part of FLHook.
+
+**Damage.** FLHook replaced an entry of `server.dll` by an assembler function:
+
+```cpp
+// original FLHook
+{ 0x6D641EC, &Naked__AddDamageEntry, 4, 0, false },
+
+__declspec(naked) void Naked__AddDamageEntry()
+{
+    __asm {
+        push [esp+0Ch]
+        push [esp+0Ch]
+        push [esp+0Ch]
+        push ecx
+        call AddDamageEntry
+        mov eax, [esp]
+        add esp, 10h
+        jmp eax
+    }
+}
+
+// this port, port/DecompHost.cpp
+Register(DECOMP_SERVER_DAMAGE_ENTRY, DECOMP_HOOK_BEFORE, OnDamageEntryBefore)
+```
+
+The server asks its plugins at that place (`src/Game/Server/Space/SrvGameObject.cpp`). They can
+change the new hit points or refuse the damage:
+
+```cpp
+// before
+damage.AddDamageEntry(SUBOBJ_ID_ROOT, newHitPts, DamageEntry::SubObjFate::NONE);
+
+// now
+if (!ServerPluginsAddDamageEntry(*this, damage, SUBOBJ_ID_ROOT, current, newHitPts))
+    return false;
+```
+
+**Calls of a client.** Login, launch, trade and the other calls that FLHook uses have the same form
+(`src/Game/Server/ServerPluginCalls.cpp`). Without a plugin they only do what they did before:
+
+```cpp
+void BaseEnter(unsigned int baseID, unsigned int sessionID) override
+{
+    CClientCall const call(DECOMP_SERVER_BASE_ENTER, sessionID, baseID, 0, 0, nullptr);
+    if (!call.IsRefused())
+        IServerImpl::BaseEnter(baseID, sessionID);
+}
+```
+
+**Renaming a character.** FLHook copied the character file, deleted the character, logged in a player
+that does not exist, created a new character and replaced its file by the copy, in about 100 lines. The
+server now has a function for it, which keeps the old character if a step fails:
+
+```cpp
+// original FLHook
+Players.DeleteCharacterFromName(str);
+Players.login(logindata, MaxClientId + 1);
+newcharinfo.iDunno[7] = 1058642330;
+// 11 more fields
+Server.CreateNewCharacter(newcharinfo, MaxClientId + 1);
+
+// this port, source/Helpers/Player.cpp
+if (!DecompApi::Server().MoveCharacter(oldCharName.c_str(), wscNewCharname.c_str(), nullptr))
+    return cpp::fail(Error::UnknownError);
+```
+
+**Names.** `port/GameTypes.hpp` gives the decomp's types the names of FLHook's headers, so most of
+FLHook's code is unchanged:
+
+```cpp
+using CHAT_ID = ChatID;
+using INI_Reader = INIReader;
+```
 
 ## Not ported
 

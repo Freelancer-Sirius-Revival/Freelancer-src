@@ -390,6 +390,13 @@ namespace Plugins::MiscCommands
 		return;
 	}
 
+	/** Admin help command callback */
+	void CmdHelp(CCmds* cmds)
+	{
+		if (cmds->IsPlayer() && cmds->rights == RIGHT_SUPERADMIN)
+			cmds->Print("smiteall [die] - Turns off the shields of all players within 15 km; die also destroys their ships.");
+	}
+
 	bool ExecuteCommandString(CCmds* cmds, const std::wstring& cmd)
 	{
 		if (!cmds->IsPlayer())
@@ -427,6 +434,7 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->returnCode(&global->returncode);
 	pi->versionMajor(PluginMajorVersion::VERSION_04);
 	pi->versionMinor(PluginMinorVersion::VERSION_00);
+	pi->emplaceHook(HookedCall::FLHook__AdminCommand__Help, &CmdHelp, HookStep::After);
 	pi->emplaceHook(HookedCall::FLHook__AdminCommand__Process, &ExecuteCommandString);
 	pi->emplaceHook(HookedCall::FLHook__ClearClientInfo, &ClearClientInfo, HookStep::After);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);

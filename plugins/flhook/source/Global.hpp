@@ -318,16 +318,3 @@ bool CallPluginsOther(HookedCall target, HookStep step, Args&&... args)
 }
 
 using ExportPluginInfoT = void (*)(PluginInfo*);
-
-class DebugTools : public Singleton<DebugTools>
-{
-	static std::map<std::string, uint> hashMap;
-
-	std::allocator<BYTE> allocator;
-
-	static uint CreateIdDetour(const char* str);
-
-  public:
-	DebugTools() = default;
-	void Init();
-};

@@ -938,12 +938,15 @@ namespace Plugins::Rename
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	/** Admin help command callback */
-	void CmdHelp(CCmds* classptr)
+	void CmdHelp(CCmds* cmds)
 	{
-		classptr->Print("setaccmovecode <charname> <code>");
-		classptr->Print("showtags");
-		classptr->Print("addtag <tag> <password>");
-		classptr->Print("droptag <tag> <password>");
+		if (cmds->rights != RIGHT_SUPERADMIN)
+			return;
+
+		cmds->Print("setaccmovecode <player> <code> - Sets the code for /movechar for the characters of an account.");
+		cmds->Print("showtags - Lists the name tags with their passwords.");
+		cmds->Print("addtag <tag> <password> <description> - Protects a name tag.");
+		cmds->Print("droptag <tag> - Removes the protection of a name tag.");
 	}
 
 	bool ExecuteCommandString(CCmds* cmds, const std::wstring& cmd)
@@ -1015,5 +1018,6 @@ extern "C" EXPORT void ExportPluginInfo(PluginInfo* pi)
 	pi->emplaceHook(HookedCall::IServerImpl__CreateNewCharacter, &CreateNewCharacter);
 	pi->emplaceHook(HookedCall::IServerImpl__DestroyCharacter, &DeleteCharacter);
 	pi->emplaceHook(HookedCall::FLHook__LoadSettings, &LoadSettings, HookStep::After);
+	pi->emplaceHook(HookedCall::FLHook__AdminCommand__Help, &CmdHelp, HookStep::After);
 	pi->emplaceHook(HookedCall::FLHook__AdminCommand__Process, &ExecuteCommandString);
 }
