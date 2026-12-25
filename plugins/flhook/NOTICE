@@ -108,6 +108,7 @@ source/FLHook.cpp
     std::runtime_error; they catch std::runtime_error.
   - The sockets bind to bindAddress. With the default password in passRightsMap they open only on an
     address of the machine itself.
+  - A warning at the start when ePort or eWPort is open and encryptionKey has its default value.
   - The lock of the console's command list is not held while a command runs; the console thread waits
     100 ms when there is no input and takes only the characters it has read.
   - Bug fix: the encryption context was cleared with the size of a pointer.

@@ -39,7 +39,8 @@ writes a notice about this to its console and the log at every start.
   own `passRightsMap` first: with FLHook's published default password the socket opens only on an
   address of the machine itself (`127.x.x.x`). The ports `port`
   and `wPort` send passwords unencrypted. `ePort` and `eWPort` encrypt with `encryptionKey`, whose
-  default is published too, so set your own.
+  default is published too, so set your own. FLHook warns at the start when one of the two is open
+  with the default.
 - Timers of the section `general`: `antiBaseIdle` and `antiCharMenuIdle` (seconds in a base or in the
   character menu until a player is kicked), `antiF1` (milliseconds that a ship stays in space after
   its player chooses the character menu), `disconnectDelay` (a ship stays in space this many milliseconds after its connection is lost; the account cannot log in again

@@ -209,6 +209,13 @@ bool MayOpenSocket(const FLHookConfig::Socket& socket)
 	return false;
 }
 
+// Decomp port: with FLHook's default key everybody can decrypt the connections of ePort and eWPort.
+void WarnOfDefaultEncryptionKey(const FLHookConfig::Socket& socket)
+{
+	if ((socket.ePort > 0 || socket.eWPort > 0) && socket.encryptionKey == FLHookConfig::Socket().encryptionKey)
+		Console::ConWarn("socket: encryptionKey in FLHook.json still has the default value, so ePort and eWPort do not protect passwords");
+}
+
 bool FLHookInit()
 {
 	bool bInitHookExports = false;
@@ -224,6 +231,7 @@ bool FLHookInit()
 
 		if (config->socket.activated && MayOpenSocket(config->socket))
 		{ // listen to socket
+			WarnOfDefaultEncryptionKey(config->socket);
 			WSADATA wsa;
 			WSAStartup(MAKEWORD(2, 0), &wsa);
 			in_addr bindAddress;

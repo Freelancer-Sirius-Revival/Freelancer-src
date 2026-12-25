@@ -34,6 +34,8 @@ You need Windows 11 and an installed copy of Freelancer.
   FLHook writes the death messages, and players are kicked after 2 hours in a base or 10 minutes in the character menu. The settings
   are in `FLHook.json`. An empty `server =` under `[Plugins]` in `decomp_extended.ini` turns FLHook off.
 - `help` in FLHook's console window lists the admin commands.
+- FLHook warns at the start when its encrypted socket ports are open and `encryptionKey` in `FLHook.json` still has the published
+  default value.
 - `docs/crash_offsets.md` lists the 169 crash addresses known to the community and what the decomp does at each of them.
 - The server rejects damaged packets and packets with impossible values, also from modified clients.
 - The server could hang after a long time because it ran out of reputation IDs. This is fixed.
