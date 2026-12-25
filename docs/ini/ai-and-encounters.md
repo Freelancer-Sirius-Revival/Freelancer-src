@@ -168,7 +168,7 @@ Read by `LoadGunBlock`, `LoadMineBlock` and `LoadMissileBlock`.
 | | `auto_turret_interval_time` | float | 0 | Seconds between two shots of an auto-turret gun inside a burst, times a factor 0.75 to 1.25 drawn per gun. |
 | | `auto_turret_burst_interval_time` | float | 1.0 | Seconds a burst of an auto-turret gun lasts. |
 | | `auto_turret_no_burst_interval_time` | float | 0 | Seconds of the pause between two bursts of an auto-turret gun. |
-| | `fire_style` | string | `MULTIPLE` | `MULTIPLE` stores 0; **any other text stores 1** (`SINGLE` is the documented word). `MULTIPLE` fires every ready forward gun; `SINGLE` stops after the first ready gun in range (`UpdateGunFireState`). |
+| | `fire_style` | string | `MULTIPLE` | `MULTIPLE`, or `SINGLE` for **any other text**. `MULTIPLE` fires every ready forward gun; `SINGLE` stops after the first ready gun in range. |
 | `[MineBlock]` | `mine_launch_interval` | float | 0 | Not used. Mine droppers use `missile_launch_interval_time`. |
 | | `mine_launch_cone_angle` | float deg | 22.5 | Half-angle of the cone behind the ship: a hostile ship inside it, within `mine_launch_range`, faster than 10 m/s and on a heading within 18 degrees of this ship's, makes the ship drop mines while it flies faster than 20 m/s (`HasHostileInMineCone`). |
 | | `mine_launch_range` | float | 400 | Metres: the length of that cone. |
@@ -216,7 +216,7 @@ Each `_percent` key of `[DamageReactionBlock]` and `[FormationBlock]` is a thres
 
 Read by `LoadFormationBlock`.
 
-A follower whose `[JobBlock]` sets `force_attack_formation` holds formation, and its evade, buzz, trail, strafe and engine-kill behaviours stay inactive, while its force-attack state is set and the force-attack cycle is in its active part ([`FollowerDirectiveGateA`](../../src/Game/Common/AI/SystemManagerFormationLeader.cpp)). The force-attack state starts as the job's `force_attack_formation`. A **break-apart** clears it on every follower of the ship's formation leader and sets it again after the given delay. A delay of 0 or less leaves it cleared. A **regroup** sets it on those followers at once.
+A follower whose `[JobBlock]` sets `force_attack_formation` holds formation, and its evade, buzz, trail, strafe and engine-kill behaviours stay inactive, while its force-attack state is set and the force-attack cycle is in its active part ([`FormationLeaderState::MustHoldFormation`](../../src/Game/Common/AI/SystemManagerFormationLeader.cpp)). The force-attack state starts as the job's `force_attack_formation`. A **break-apart** clears it on every follower of the ship's formation leader and sets it again after the given delay. A delay of 0 or less leaves it cleared. A **regroup** sets it on those followers at once.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -256,7 +256,7 @@ Where a toughness word sets a threshold, `EASIEST` to `HARDEST` select 0.15, 0.3
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `loot_preference` | string | none (0) | Substring tests on the whole text: contains `LT_ALL` -> 7; else contains `LT_NONE` -> 0; else the OR of `LT_COMMODITIES` (1), `LT_EQUIPMENT` (2), `LT_POTIONS` (4). |
+| `loot_preference` | string | none (0) | Loot that the ship collects with its tractor beam. `LT_COMMODITIES`: commodities, only the `scan_for_cargo` goods if its faction has any. `LT_POTIONS`: repair kits and shield batteries. `LT_EQUIPMENT`: other equipment, which the other two words also allow. `LT_ALL`: all three. `LT_NONE`: no loot. The words can be combined and are *exact*, in upper case. Lower-case words, which some stock blocks use, select no loot. |
 | `loot_flee_threshold` | toughness word | EQUAL (2) | When a patrol scans the NPC's contraband and the hostile share is at or above the threshold, the NPC jettisons the cargo. Below it, the scan turns hostile (`TargetManager::GetScanResponse`). |
 | `flee_scene_threat_style` | toughness word | HARD (3) | The ship flees while the hostile share is above the threshold (`CFleeBehavior::OnEvaluateReadiness`). |
 | `flee_when_hull_damaged_percent` | float | 0 | Fraction 0..1: the ship flees when (hull + shield) / (maximum hull + maximum shield) is below this value. |
@@ -266,11 +266,11 @@ Where a toughness word sets a threshold, `EASIEST` to `HARDEST` select 0.15, 0.3
 | `target_toughness_preference` | toughness word | EQUAL (2) | Not used. |
 | `wait_for_leader_target` | trueFalse | false | When true, a follower picks no target while its leader has none. |
 | `maximum_leader_target_distance` | float | 5000 | Metres: a follower skips targets farther than this from its leader. |
-| `combat_drift_distance` | - | - | Recognised, value discarded. |
-| `attack_order` | list of ship class words | one record `ANYTHING`, range 5000, all weapon types | Separators: space, comma, tab. Replaces the default list. Each known word adds a record with range 5000 and all weapon types. The word `ANYTHING` adds **two** records (as in the original). Unknown words are skipped. |
-| `attack_preference` | repeated: class word, range, weapons | see `attack_order` | Value 0 ship class word, value 1 float range, value 2 text containing any of `GUNS` (1), `GUIDED` (2), `UNGUIDED` (4), `TORPEDO` (8), tested on the upper-cased text. `UNGUIDED` also contains `GUIDED`, so it sets both bits 2 and 4. The n-th occurrence fills record n; at most 12 records. An unknown class word leaves that record as it was; the list is always terminated after the record just processed. |
+| `combat_drift_distance` | - | - | Not used. The distance is always 10,000 m. |
+| `attack_order` | list of ship class words | one record `ANYTHING`, range 5000, all weapon types | Separators: space, comma, tab. The classes that the ship attacks. The first entry with a target in range decides. Replaces the default list. Each known word adds an entry with a range of 5,000 m and all weapon types. `ANYTHING` takes two of the 12 entries. Unknown words are skipped. |
+| `attack_preference` | repeated: class word, range, weapons | see `attack_order` | The same list with a range and weapon types for each entry; if a block has both keys, each writes from the first entry on. Value 0 ship class word, value 1 range in metres, value 2 the weapons to use, a text containing any of `GUNS` (1), `GUIDED` (2), `UNGUIDED` (4), `TORPEDO` (8), tested on the upper-cased text. `UNGUIDED` also contains `GUIDED`, so it sets both bits 2 and 4. The n-th occurrence fills record n; at most 12 records. An unknown class word leaves that record as it was; the list is always terminated after the record just processed. |
 | `attack_subtarget_order` | list of words | - | Not used. |
-| `field_targeting` | string | `ALWAYS` (3) | `NEVER` (0), `LOW_DENSITY` (1), `HIGH_DENSITY` (2), `ALWAYS` (3); any other text -> 1. |
+| `field_targeting` | string | `ALWAYS` (3) | The densest asteroid field or nebula in which the ship picks targets: `NEVER` (0, only outside of fields), `LOW_DENSITY` (1), `HIGH_DENSITY` (2), `ALWAYS` (3). Any other text reads as `LOW_DENSITY`. |
 | `force_attack_formation` | trueFalse | false | An explicit value overrides the pilot's setting. Omitting the key preserves it. |
 | `allow_player_targeting` | trueFalse | true | When false, the ship does not pick a player ship as target. |
 
@@ -280,7 +280,7 @@ A pilot needs a `nickname`. The loader keeps the first pilot with each `CreateID
 
 | Key | Type | Meaning |
 |---|---|---|
-| `nickname` | id | Pilot id; the key other tables use (`pilot` in NPC ship archetypes, mission and random-encounter files, solar NPC objects). |
+| `nickname` | id | Pilot id; the key other tables use (`pilot` in NPC ship archetypes, mission files and solar NPC objects). |
 | `inherit` | id | Put this before any overrides. `LoadPilot` copies each non-empty block reference from an already loaded parent, including `job_id`. A parent defined after the pilot supplies no references. |
 | `evade_dodge_id`, `evade_break_id`, `buzz_head_toward_id`, `buzz_pass_by_id`, `trail_id`, `strafe_id`, `engine_kill_id`, `repair_id`, `gun_id`, `mine_id`, `missile_id`, `damage_reaction_id`, `missile_reaction_id`, `countermeasure_id`, `formation_id`, `job_id` | id | Nickname of the block of that kind. A reference to a block that does not exist is ignored when the personality is built (the default block stays). |
 
@@ -295,7 +295,7 @@ A pilot needs a `nickname`. The loader keeps the first pilot with each `CreateID
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `nickname` | id | none | Formation id, referenced by `formation` in encounter files and random-encounter sections. |
-| `pos` | 3 floats (x, y, z) | none | One ship slot. Repeat the key once per slot; slots keep file order and index. |
+| `pos` | 3 floats (x, y, z) | none | One ship slot, in metres relative to the formation. Repeat the key once per slot; slots keep file order. The first slot is the leader's. |
 | `pl_pos` | 3 floats (x, y, z) | none | A slot reserved for the player. Shares the slot list with `pos` (the order of the two keys fixes the slot indices). |
 
 Example (synthetic):
@@ -314,7 +314,7 @@ pos = 60, 0, -40
 
 A zone selects a spawn with [`encounter = id, level, chance`](systems-and-bases.md#34-zone-sections-systemzoneenumeratorcpp-and-zonepopulationcpp). In the system file, the second line of [`[EncounterParameters]`](systems-and-bases.md#31-encounterparameters) gives the path relative to the data folder. `EncounterParameters::Load` in [EncounterParameters.cpp](../../src/Game/Content/Encounters/EncounterParameters.cpp) parses the file once per entry.
 
-Include at least one `[EncounterFormation]` section. Without one, the loader logs an error and the encounter spawns nothing. The original reads outside an empty array.
+Include at least one `[EncounterFormation]` section. Without one, the loader logs an error and the encounter spawns nothing.
 
 ### 3.1 `[EncounterFormation]`
 
@@ -322,23 +322,21 @@ Define one section per possible formation. `EncounterFormation::ParseSection` pr
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `ship_by_class` | int min, int max, id class, [int offset] | - | Adds a ship line that is filled from a class of NPC ships. Value 0 minimum count, value 1 maximum count (both read unconditionally, a missing one is 0), value 2 class id: either the nickname of a `[ShipClass]` in `missions\shipclasses.ini` (an NPC ship archetype fits if one of that class's `member` ids is in its `npc_class` list) or directly an `npc_class` word of an archetype (or a mission property of its ship in `shiparch.ini`); see [random-missions.md](random-missions.md), value 3 optional difficulty offset (0 if absent). When the encounter is bound to a zone with level L the class `diff<N>` is added to the line, with `N = max(1, L + offset)`; an archetype fits a line only if it satisfies **every** class of the line, so the `npc_class` of an archetype needs the matching `diff<N>` word. |
+| `ship_by_class` | int min, int max, id class, [int offset] | - | Adds a ship line that is filled from a class of NPC ships. Value 0 minimum count, value 1 maximum count (both read unconditionally, a missing one is 0), value 2 class id: the nickname of a `[ShipClass]` in `missions\shipclasses.ini` (an NPC ship archetype fits if one of that class's `member` ids is in its `npc_class` list) or directly an `npc_class` word of an archetype (or a mission property of its ship in `shiparch.ini`); see [`shipclasses.ini`](random-missions.md#shipclassesini). Value 3 optional difficulty offset (0 if absent). Give the first ship line of a formation a minimum of at least 1: its first ship is the leader, and without it the formation does not spawn. When the encounter is bound to a zone with level L the class `diff<N>` is added to the line, with `N = max(1, L + offset)`; an archetype fits a line only if it satisfies **every** class of the line, so the `npc_class` of an archetype needs the matching `diff<N>` word. |
 | `ship_by_npc_arch` | int min, int max, id arch | - | Adds a ship line that names one `[NPCShipArch]` nickname directly (section 6). |
-| `make_class` | list of ids | - | All values are added (duplicates ignored) to the last ship line's extra class list (accepted as additional classes of the line). Ignored if no ship line precedes. |
-| `pilot` | - | - | Recognised and ignored. |
+| `make_class` | list of ids | - | Classes given to the ships of the last ship line in addition to their own. The density restrictions of zones count the ships in these classes too. The key does not affect which archetype is chosen. Ignored if no ship line precedes. |
+| `pilot` | - | - | Not used. |
 | `pilot_job` | id | empty | Job (a `[JobBlock]` nickname) for the last ship line; ignored if no ship line precedes. |
 | `formation` | id | empty | Formation from `formations.ini`. Taken only while neither `formation` nor `formation_by_class` has been set (first one wins). |
-| `formation_by_class` | id | empty | Same rule, mutually exclusive with `formation`. |
+| `formation_by_class` | id | empty | Formation class. The faction of the ships selects the formation with its [`formation`](#51-missionsfaction_propini---factionprops) line for this class. Taken only while neither key has been set. |
 | `behavior` | string | 0 | Exact (case-sensitive) words: `nothing` (1), `trade` (2), `patrol_path` (3), `wander` (4), `goto_guide` (5), `dock_guide` (6), `patrol_guide` (7, no guide: the ship only follows its directives). Any other non-empty text -> 1; absent -> 0. Parsed in [Guides.cpp](../../src/Game/Content/Guides/Guides.cpp). |
-| `arrival` | list of words | all places allowed | Resets the arrival mask to "none", then each word sets a place: `all`, `tradelane`, `object_all`, `object_docking_ring`, `object_capital`, `object_jump_gate`, `object_station`, `cruise`, `buzz`. A leading `-` makes that word clear instead of set (so it only matters after `all` or `object_all`). Unknown words are ignored; words are cut at 49 characters. |
+| `arrival` | list of words | all places allowed | Places where the formation can appear, described in [NPC spawning on arrival](../architecture/npc-population.md#npc-spawning-on-arrival). Each word allows a place: `all`, `tradelane`, `object_all`, `object_docking_ring`, `object_capital`, `object_jump_gate`, `object_station`, `cruise`, `buzz`. A leading `-` makes that word clear instead of set (so it only matters after `all` or `object_all`). Unknown words are ignored; `behavior = patrol_path` needs `cruise`: with another place the formation does not spawn. |
 | `longevity` | int | 24 | Lifetime of the ships in seconds; an encounter ship starts with twice the value. -1: the ships do not expire. See [NPC lifetimes and despawning](../architecture/npc-population.md#npc-lifetimes-and-despawning). |
-| `allow_simultaneous_creation` | string | `true` | Exact lower-case `yes`/`true` -> true, `no`/`false` -> false, other text leaves the default. |
-| `zone_creation_distance` | int | 1500 | Stored as a double. |
-| `times_to_create` | `infinite` or int | infinite (-1) | Exact `infinite`, otherwise `atoi`. |
-| `feeling_to_formation` | string, int | mask 7, value -1 | Value 0: `friendly` (mask 1), `hostile` (4), `same` (8), `any` (7); other text leaves the mask. Value 1: int feeling value. Only the first occurrence is evaluated; after it, the other `feeling_*` keys are ignored. |
-| `feeling_to_local`, `feeling_to_group`, `explicit_group` | - | - | Recognised (until `feeling_to_formation` has been read) but only reset the feeling value to -1; their values are not used. |
-
-`group_reroll_frequency` (`synch`, `every`, `once`) exists in the parser, but the only call site never passes that key, so the branch is unreachable and the reroll mode stays `every`.
+| `allow_simultaneous_creation` | string | `true` | `false`: the formation does not spawn again while ships of an earlier spawn exist. Exact lower-case `yes`/`true` or `no`/`false`; other text leaves the default. |
+| `zone_creation_distance` | int | 1500 | Metres that the spawn point may lie outside of the zone. |
+| `times_to_create` | `infinite` or int | `infinite` | How often the formation can spawn until the encounter is rerolled (`permutation`, section 3.2). `infinite` is *exact*. |
+| `feeling_to_formation` | string, int | none | Limits the factions of this formation by their feeling towards the faction of another formation of the file. Value 0 (*exact*): `friendly`, `hostile`, `same` (the same faction) or `any`; other text reads as `any`. Value 1: index of the other `[EncounterFormation]`, starting at 0. A line with an unknown index is ignored with an error line. Only the first line counts. |
+| `feeling_to_local`, `feeling_to_group`, `explicit_group`, `group_reroll_frequency` | - | - | Not used. |
 
 ### 3.2 `[Creation]`
 
@@ -346,7 +344,7 @@ Read by `EncounterParameters::ParseCreation`.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `permutation` | string, int weight, [int reroll interval] | see below | Repeatable. Value 0 is a list of formation indices (0-based position of the `[EncounterFormation]` section in the file) separated by blanks or `+`; a `*` after an index marks that formation as starred (created whenever the zone refreshes). Example `0 + 1* + 2`. Value 1 is the selection weight, read as an **int**. Value 2 (optional int) sets the encounter's reroll interval; the last one given wins. Any character other than blank, `+`, digit or `*` starts a new number. An index without a formation is left out with an error line. |
+| `permutation` | string, int weight, [int reroll interval] | see below | Repeatable. Value 0 is a list of formation indices (0-based position of the `[EncounterFormation]` section in the file) separated by blanks or `+`; a `*` after an index marks that formation as starred (created whenever the zone refreshes). Example `0 + 1* + 2`. Value 1 is the selection weight, read as an **int**. Value 2 (optional int) sets the encounter's reroll interval; the last one given wins. Any character other than blank, `+`, digit or `*` starts a new number. An index without a formation is left out with an error line. Of the formations without a star, only the first that can spawn does. |
 
 If the file has no `permutation` key, one permutation containing every formation (indices 0..n-1, none starred) with weight 1 is created.
 
@@ -354,26 +352,23 @@ If the file has no `permutation` key, one permutation containing every formation
 
 ## 4. Random encounters
 
-A random encounter is a scripted ambush ([RandomEncounters.cpp](../../src/Game/Content/Encounters/RandomEncounters.cpp)). `CRandEncPopulator` decides from the controller messages when the ambush spawns, and `CRandEncParams` holds the formations and spawn values. [Missions](missions.md) store the settings in `[MsnRandEnc]` and saves use `[RandomEncounter]`.
+A random encounter is a scripted ambush ([RandomEncounters.cpp](../../src/Game/Content/Encounters/RandomEncounters.cpp)). [Missions](missions.md#msnrandenc) store the settings in `[MsnRandEnc]` and saves use `[RandomEncounter]`.
 
 The mission loader reads `nickname` and `encounter_type`. The type selects either a trade lane ambush (`TL_Attack`, case-insensitive) or an open-space ambush (`SP_Attack`). Unknown types leave the previous objects unchanged.
-
-The populator rereads the section into the parameter object, then restores the reader position so the mission loader can continue. The same objects write these keys to the save file.
 
 ### 4.1 Keys shared by `TL_Attack` and `SP_Attack`
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `target_ship_name` | string | empty | Mission-object name of the ship the encounter targets (at most 47 characters). Empty means the player's ship. |
-| `attacker_rep_name` | string | -1 | Reputation group nickname of the attackers. |
+| `attacker_rep_name` | string | drawn | Reputation group nickname of the attackers. Without it, a faction of the zone that is hostile to the player and has fitting ships is drawn. If there is none, no attack takes place. |
 | `attacker_rep` | int | -1 | Same as a raw group id (saved games). The last of the two keys wins. |
-| `pilot` | id | none | Pilot personality nickname for the attackers (section 1). |
-| `pilot_id` | int | none | Same as a raw id. |
+| `pilot`, `pilot_id` | id, int | none | No effect. The attackers use the `pilot` of their `[NPCShipArch]` (section 6.1). |
 | `label` | id | none | Repeatable; each value is hashed and added to the label list of the created ships. |
 | `formation` | id nickname, float, int, int, then pairs (class id, float) | - | Repeatable. Value 0 is both the entry's nickname and the `formations.ini` formation. Value 1 float formation weight. Values 2 and 3 are the minimum and maximum ship count. From value 4 on, pairs `ship class id, weight`; a class that is unknown or empty is skipped. In `TL_Attack`, a pair whose weight is missing is also skipped. |
 | `orientation` | float deg, [float] | 90 deg, 2500 | Value 0 spawn angle in degrees, optional value 1 spawn distance. |
 | `radius` | float | 7 | Clearance radius for the spawn point (truncated to int); 0 or less skips the check. |
-| `num_forms` | int min, int max | 0, 0 | Number of formations to create; the count for this activation is drawn immediately with `rand()` between min and max inclusive. |
+| `num_forms` | int min, int max | 1, 3 | Minimum and maximum number of formations, inclusive. 0 selects the default. |
 
 ### 4.2 `TL_Attack` only (trade lane ambush)
 
@@ -381,7 +376,7 @@ Read by `CRandEncTLPopulator::Parse`.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `target_tradelane_name` | string | 0 | Nickname of the ring object to attack. |
+| `target_tradelane_name` | string | drawn | Nickname of the ring object to attack. Without it, a ring ahead of the player is drawn. |
 | `target_tradelane` | int | 0 | Same as a raw object id. |
 | `tl_attack_chance` | int | 20 | Percent chance; sets both the working value and the value restored on `reset`. |
 | `tl_attack_chance_read_in` | int | 20 | Sets only the restore value. |
@@ -393,8 +388,8 @@ Read by `CRandEncSPPopulator::Parse`.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `activation_type` | string, then floats | `time`, 180 to 300 s | Only the first accepted line counts. `location, x, y, z, range`: triggers when the target is within that range (the range is stored squared, as int; default 2500). `time, minSeconds, maxSeconds`: value 1 is the lower and value 2 the upper bound; the trigger time is picked with `rand()` between the two truncated values. Other words are ignored. Without the key, the first activation check behaves as `time` with bounds 180 and 300 seconds. |
-| `formation_position` | 3 floats | none | Repeatable fixed position (weight 1.0) for the formation. |
+| `activation_type` | string, then floats | `time`, 180 to 300 s | Only the first accepted line counts. `location, x, y, z, range`: triggers when the target is within that range in metres (default 2500). `time, minSeconds, maxSeconds`: triggers after a random time between the two bounds. Other words are ignored. |
+| `formation_position` | 3 floats | none | No effect. `orientation` and `radius` set the spawn point. |
 | `arrival_obj` | int or string | 0 | If `atoi` of the text is non-zero the number is used as an object id, otherwise the text is a nickname. Dock target for the spawned ships. |
 
 ---
@@ -412,25 +407,25 @@ Read in [FactionProps.cpp](../../src/Game/Content/NPCs/FactionProps.cpp).
 | `affiliation` | string | group 0 | Reputation group nickname of the faction. Also fetches the group's short name for the name tables. Not validated against the groups. |
 | `scan_announce` | bool | true | A patrol of the faction announces a cargo scan by voice and reports when it found nothing. |
 | `scan_chance` | float | 1.0 | Probability (0 to 1) that a patrol of the faction scans the cargo of a ship it may scan. |
-| `scan_for_cargo` | string good nickname, int level | - | Repeatable. Value 0 is a good (hashed to an archetype id), value 1 is `0`, `1` or `2` (anything else is stored as 0). An identical pair is not added twice. A line with an unknown good is left out with an error line. |
-| `formation` | id, id | - | Repeatable map entry `CreateID(value 0) -> CreateID(value 1)`; a repeated key keeps its first value. |
+| `scan_for_cargo` | string good nickname, int level | - | Repeatable. Value 0 is a good (hashed to an archetype id), value 1 its priority `0`, `1` or `2` (anything else is stored as 0): a patrol demands the good with the highest priority that it finds, of equal ones the one that takes the most space. A faction without this key scans no cargo. An identical pair is not added twice. A line with an unknown good is left out with an error line. |
+| `formation` | id, id | - | Repeatable. Value 0 is a formation class, named by `formation_by_class` of the encounter files (section 3.1), value 1 the formation of `formations.ini` that the faction flies for it. The first line of a class counts. A line with an unknown formation is left out with an error line. |
 | `npc_ship` | id | - | Repeatable; an `[NPCShipArch]` nickname (section 6) the faction may fly. |
 | `msg_id_prefix` | string | empty | Name of the faction's voice lines. NPC messages that name the faction play the line with this name, and the short form appends `_short` (`[Comm] short_faction_suffix`). |
-| `mc_costume` | string | 0 | Costume nickname for the faction's bar characters (`GetCostumeID`). |
+| `mc_costume` | string | 0 | Costume nickname of the character that the faction shows in the comms of its random missions. |
 | `space_costume` | string head, string body, accessories... | - | Repeatable. Value 0 head body part, value 1 body part, values 2.. accessory nicknames. |
 | `voice` | string | - | Repeatable voice nickname (`GetVoiceID`). |
-| `jump_preference` | string | any (0) | Exact `jumpgate` (1) or `jumphole` (2); any other text -> any. |
-| `assassinate_target` | id | - | Repeatable. |
-| `Legality` | string | unset | `lawful` or `unlawful`; sets the faction's legality name ids. |
-| `nickname_plurality` | string | `singular` | `singular` or `plural`; other text leaves the default. |
+| `jump_preference` | string | any (0) | Exact `jumpgate` (1) or `jumphole` (2); any other text -> any. The kind of jump that random missions of the faction use when they lead through other systems. |
+| `assassinate_target` | id | - | Not used. |
+| `Legality` | string | unset | `lawful` or `unlawful`. Selects the word for the faction's formations in comms (patrol or raiders) and limits its random missions to zones of the same lawfulness. |
+| `nickname_plurality` | string | `singular` | `singular` or `plural`: the grammatical number of the faction name in the texts of mission offers. Other text leaves the default. |
 | `firstname_male`, `firstname_female`, `lastname`, `formation_desig`, `large_ship_names` | int first, [int last] | empty | Repeatable ranges of consecutive resource ids; a missing second value repeats the first. Each key keeps its own list; the counts add up. |
-| `firstname` | - | - | Recognised and ignored. |
+| `firstname` | - | - | Not used. |
 | `large_ship_desig` | int | 0 | Resource id of the word in the names of the faction's large ships, used with the ship type and a name from `large_ship_names`. |
 | `rank_desig` | 5 ints | 0 | Values 0–2 are the designation ids for three rank bands, values 3 and 4 the two rank thresholds (rank below threshold 3 uses designation 0, below threshold 4 designation 1, otherwise designation 2). |
 
 ### 5.2 `equipment\commodities_per_faction.ini` - `[FactionGood]`
 
-Read by `CFactionProps::LoadFactionGoods`.
+Goods that the traders of a faction carry. Read by `CFactionProps::LoadFactionGoods`.
 
 | Key | Type | Meaning |
 |---|---|---|
@@ -445,7 +440,7 @@ A missing file leaves the table empty. The loader keeps the first section for ea
 |---|---|---|
 | `group` | string | Reputation group nickname the effects apply to. A section without it is stored under group -1. |
 | `empathy_rate` | string group, float rate | Repeatable. When the player's reputation with `group` changes by D, the reputation with the named group changes by `D * rate`. |
-| `event` | string, float | Per-event rate. Value 0 (exact words, case-insensitive): `object_destruction`, `random_mission_success`, `random_mission_failure`, `random_mission_abortion`; other words are ignored. Value 1 the rate. |
+| `event` | string, float | Change of the player's reputation with `group` when the player destroys one of its ships or objects (`object_destruction`), or completes, fails or aborts one of its random missions (`random_mission_success`, `random_mission_failure`, `random_mission_abortion`). Value 1 is the change. Other words are ignored. |
 
 ---
 
@@ -477,7 +472,7 @@ Keys of an `[Object]` in a system file can make a solar object an NPC with a pil
 
 ## 7. Loot: `missions\lootprops.ini`
 
-`LoadLootProps` in [LootProps.cpp](../../src/Game/Content/Bases/LootProps.cpp) reads `[mLootProps]` sections first. `LoadPhantomLoot` then reads `[PhantomLoot]` sections. Each list preserves file order and returns the first matching ID.
+`LoadLootProps` in [LootProps.cpp](../../src/Game/Content/Bases/LootProps.cpp) reads `[mLootProps]` sections first. `LoadPhantomLoot` then reads `[PhantomLoot]` sections. The first `[mLootProps]` section of a nickname counts.
 
 ### 7.1 `[mLootProps]`
 
@@ -490,11 +485,11 @@ Describes how many units of a good drop from a destroyed NPC. A good without its
 
 ### 7.2 `[PhantomLoot]`
 
-Extra loot added to ships whose reputation rank falls in a range (see the same function in `SpaceSupport.cpp`).
+Extra loot of destroyed NPC ships whose reputation rank is in a range. Every section whose range fits is drawn on its own. Ships of the Nomads drop none unless [`[Loot] phantom_loot_excludes_nomads`](decomp_extended.md#loot) is off.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `nickname` | id | none | ID of the dropped item (used as the archetype id). |
 | `toughness_range` | int, int | 0, 0 | Inclusive range of the ship's reputation rank that qualifies; a maximum of `-1` means no upper limit. |
 | `percent_chance` | float | 0 | Chance in percent (stored divided by 100). |
-| `num_to_drop` | int, int | 0, 0 | Minimum and maximum count (`min + rand() * (max - min + 1) / 32768`). |
+| `num_to_drop` | int, int | 0, 0 | Minimum and maximum count, inclusive. |

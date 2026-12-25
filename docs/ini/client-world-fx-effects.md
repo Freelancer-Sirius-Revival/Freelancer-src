@@ -23,18 +23,18 @@ The loaders log nothing for a file they cannot open. See [notation](client-world
 |---|---|---|
 | `[Effect]` | `LoadEffectSection` | An effect archetype: one nickname for a visual effect, a sound and a light animation, referenced by weapons, engines, explosions and fuses. |
 | `[VisEffect]` | `VisEffectLoadSection` | A particle/alchemy visual effect and its texture libraries. |
-| `[BeamSpear]`, `[BeamBolt]` | `LoadBeamSection` | Beam appearance (projectile streaks). |
+| `[BeamSpear]`, `[BeamBolt]` | `BeamEffectLoadSection` | Beam appearance (projectile streaks). |
 | `[EffectType]` | `LoadEffectTypeSection` ([EffectTypes.cpp](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp)) | Overrides built-in per-type parameters (priority, LOD, radius, ...). |
 | `[EffectLOD]` | `LoadEffectLODSection` | Screen-size thresholds for the LOD classes. |
 
 ### 1.1 `[Effect]`
 
-`EffectArch::ParseValue` in [EffectArch.cpp](../../src/Freelancer/Client/Common/Graphics/EffectArch.cpp). The registry is keyed by `nickname`. A nickname that already exists logs "[Effect] nickname = %s value is not unique. Aborted second version." and the second section is discarded (the reload/merge path is never selected by the data loader). Unknown keys are ignored without a message. `nickname` has no special position, but an effect without one is registered under id 0.
+`EffectArch::ParseValue` in [EffectArch.cpp](../../src/Freelancer/Client/Common/Graphics/EffectArch.cpp). The registry is keyed by `nickname`. A nickname that already exists logs "[Effect] nickname = %s value is not unique. Aborted second version." and the second section is discarded. Unknown keys are ignored without a message. `nickname` has no special position, but an effect without one is registered under id 0.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `nickname` | id (`str`) | 0 | Registry key. |
-| `effect_type` | str (whole value), exact match | `EFT_NONE` (index 0) | One of the built-in type names in the table below, compared with a **case-sensitive** `strcmp`. A line with an unknown name is left out with an error line. When the type's `run_time` is negative, bit 0 of the effect's flags is set (cleared otherwise). |
+| `effect_type` | str (whole value), exact match | `EFT_NONE` (index 0) | One of the built-in type names in the table below, compared with a **case-sensitive** `strcmp`. A line with an unknown name is left out with an error line. If the type's `run_time` is negative, the effect runs until it is stopped. |
 | `vis_effect` | str (whole value) | none | Nickname of an already loaded `[VisEffect]`. A miss logs "[Effect] %s couldn't find [VisEffect] %s." |
 | `vis_generic` | str (whole value) | none | Second `[VisEffect]`, the "generic" variant: it replaces `vis_effect` when the generic-effects performance level is above the type's `priority` but not above its `generic_priority` ([ParticleEffect.cpp](../../src/Freelancer/Client/Space/Effects/ParticleEffect.cpp)). Same lookup and message as `vis_effect`. |
 | `vis_beam` | str (whole value) | none | Nickname of an already loaded `[BeamSpear]`/`[BeamBolt]`. A miss logs "[Effect] %s couldn't find [VisBeam] %s." |
@@ -68,13 +68,13 @@ lgt_radius = 12
 |---|---|---|---|
 | `nickname` | str (whole value) | - | Entry key (case-insensitive). |
 | `effect_crc` | int (`atoi`) | 0 | Case-sensitive Alchemy hash of the effect name inside the ALE. [CreateAlchemyNodes](../../src/Freelancer/Client/Space/Effects/ParticleEffect.cpp) uses the 32-bit pattern, including for negative INI values. |
-| `has_alpha` | bool | false | Read and stored; no code uses it. |
+| `has_alpha` | bool | false | Not used. |
 | `alchemy` | str (whole value), max 259 chars | empty | Path of the alchemy effect library (`.ale`) that contains the effect. |
 | `textures` | str (whole value) | - | One texture-library name per key; repeatable, the names are kept in order. Each is resolved when the effect is first loaded; one that cannot be loaded logs "[VisEffect] ...: Failed to load texture library: %s. Removing from txm list." and is dropped. |
 
 ### 1.3 `[BeamSpear]` and `[BeamBolt]`
 
-Both headers use `LoadBeamSection`; the header decides the kind (`BeamSpear` = 0, `BeamBolt` = 1). Keys before the first `nickname` are dropped; a nickname that already exists (case-insensitive) updates the existing entry. All numeric fields start at 1.0, the two texture modes at 0. When the section ends, the values are corrected: `tip_length` is raised to at least `core_width`; `tail_length` to at least `core_width` for a spear and at least `sec_core_width` for a bolt; `head_width` to at least `core_width`; `head_brightness` and `trail_brightness` are clamped to `0.01..1.0`. Unknown keys are ignored.
+Both headers use `BeamEffectLoadSection`; the header decides the kind. Keys before the first `nickname` are dropped; a nickname that already exists (case-insensitive) updates the existing entry. All numeric fields start at 1.0, the two texture modes at 0. When the section ends, the values are corrected: `tip_length` is raised to at least `core_width`; `tail_length` to at least `core_width` for a spear and at least `sec_core_width` for a bolt; `head_width` to at least `core_width`; `head_brightness` and `trail_brightness` are clamped to `0.01..1.0`. Unknown keys are ignored.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -103,7 +103,7 @@ Both headers use `LoadBeamSection`; the header decides the kind (`BeamSpear` = 0
 
 ## 2. Light animations: `fx\lightanim.ini`
 
-`LightAnimationLoad` in [GameLight.cpp](../../src/Freelancer/Client/Common/Graphics/GameLight.cpp). Each `[LightAnim]` section is one animation; other headers are skipped. Animations are looked up by name (case-insensitive) from the launcher key `light_anim` ([client-world-fx-archetypes.md](client-world-fx-archetypes.md)) and by `lgt_effect` of `[Effect]`. A section without frames is still registered.
+`LightAnimationLoad` in [GameLight.cpp](../../src/Freelancer/Client/Common/Graphics/GameLight.cpp). Each `[LightAnim]` section is one animation; other headers are skipped. Animations are looked up by name (case-insensitive) from the launcher key `light_anim` ([client-world-fx-archetypes.md](client-world-fx-archetypes.md)) and by `lgt_effect` of `[Effect]`. A section without `frame`, or with a single frame whose time is above 0, is left out with an error line.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -141,8 +141,8 @@ Read by `CGateTunnel::ReadTunnelSection`.
 | `min_radius` | float | 50 | Lower bound of the random ring radius per control point. |
 | `max_radius` | float | 50 | Upper bound. |
 | `far_radius_factor` | float | 1.0 | The radius is blended towards `radius * factor` with distance. |
-| `min_speed` | float | 3e-5 | Travel speed at time 0. |
-| `max_speed` | float | 0.06 | Speed reached after `time_to_max_speed`. |
+| `min_speed` | float | 3e-5 | Travel speed at time 0, as the share of the tunnel length per second. |
+| `max_speed` | float | 0.06 | Speed reached after `time_to_max_speed`, in the same unit. |
 | `time_to_max_speed` | float | 8 | Seconds to accelerate from `min_speed` to `max_speed`. |
 | `num_t_steps` | float | 200 | Subdivisions along the tunnel length. |
 | `num_s_steps` | float | 12 | Segments around the circumference. |
@@ -159,7 +159,7 @@ Read by `CGateTunnel::ReadLayerSection`.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `color` | int x3 (0..255, /255) | `0.5, 0.5, 0.5` | Base colour of the layer. `CGateTunnel` adds the tunnel's random `min_rgb`..`max_rgb` offset and multiplies the sum by a random brightness of 0.5..1 per control point. |
+| `color` | int x3 (0..255, /255) | half brightness (0.5 after /255) | Base colour of the layer. `CGateTunnel` adds the tunnel's random `min_rgb`..`max_rgb` offset and multiplies the sum by a random brightness of 0.5..1 per control point. |
 | `near_alpha` | float | 1.0 | Alpha at the near end of the drawn tunnel. The alpha is interpolated to `far_alpha` along the tunnel and then cubed. |
 | `far_alpha` | float | 0 | Alpha at the far end of the drawn tunnel, cubed like `near_alpha`. |
 | `radius_factor` | float | 1.0 | Multiplier of the tunnel radius for this layer. |
@@ -211,7 +211,7 @@ A descriptor has up to five glow rings, each created at its own time. `JumpEffec
 | `jump_ambient` | byte x3 | `0, 0, 0` | Ambient RGB during the jump (low 8 bits of the truncated value). |
 | `jump_background_color` | byte x3 | `0, 0, 0` | Background RGB during the jump. |
 
-The ring count of a descriptor is the smallest of the three counters (effects, hardpoints, create times). Any other key logs the warning "UNKNOWN jumpeffect parameter". The per-key defaults above are zero in the decomp. In the first section the original leaves them uninitialised.
+The ring count of a descriptor is the smallest of the three counters (effects, hardpoints, create times). Any other key logs the warning "UNKNOWN jumpeffect parameter".
 
 ### 4.2 `[JumpShipEffect]`
 
@@ -279,7 +279,7 @@ Starts a particle effect fixed to the camera.
 
 ### 5.4 `[start_effect]`
 
-Place `pos_offset` and `ori_offset` after the `hardpoint` they modify. The loader warns and skips offsets before the first hardpoint. When the effect starts, the client searches the list from a random index and uses the first hardpoint it finds. Use `ROOT` (case-insensitive) or omit `hardpoint` to start at the host's origin.
+Place `pos_offset` and `ori_offset` after the `hardpoint` they modify. Offsets before the first hardpoint are ignored. When the effect starts, the client searches the list from a random index and uses the first hardpoint it finds. Use `ROOT` (case-insensitive) or omit `hardpoint` to start at the host's origin.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -287,11 +287,11 @@ Place `pos_offset` and `ori_offset` after the `hardpoint` they modify. The loade
 | `attached` | bool | false | `true`: the effect follows the host; `false`: it is placed in the world once and moves with the host's velocity. |
 | `hardpoint` | cstr | - | Adds a hardpoint candidate (repeatable). |
 | `pos_offset` | float x3 | `0, 0, 0` | Offset of the last hardpoint, rotated by the hardpoint orientation. |
-| `ori_offset` | float x3 (degrees) | identity | Orientation of the last hardpoint entry. Value 2 is applied first as a rotation about the Y axis, then value 0 rotates matrix rows 1 and 2, then value 1 rows 0 and 1. Not validated. |
+| `ori_offset` | float x3 (degrees) | identity | Orientation of the last hardpoint entry: the angles about the X, Z and Y axis, in this order. The rotation about Y is applied first, then X, then Z. |
 
 ### 5.5 `[impulse]`
 
-Read by client and server. Pushes nearby objects away from a point of the host and, on the server, damages them. The client does nothing unless `radius` and `force` are both above 0.0001. The server runs it as an [explosion](archetypes-and-equipment.md#explosion-equipment-solar-ship-and-explosion-files) with this `radius`, `impulse` and `hull_damage`.
+Read by client and server. The server pushes and damages nearby objects, the client pushes nearby debris away from a point of the host. The client does nothing unless `radius` and `force` are both above 0.0001. The server runs it as an [explosion](archetypes-and-equipment.md#explosion-equipment-solar-ship-and-explosion-files) with this `radius`, `impulse` and `hull_damage`.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|

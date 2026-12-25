@@ -26,7 +26,7 @@ The option names of `PerfOptions.ini` are case-sensitive. On this page a *number
 
 The key map is two files with the same format: the base map `interface\KeyMap.ini` (shipped, defines every command and its default keys) and the user map `UserKeyMap.ini` (written by the in-game Key page, replaces the key bindings of the base map). Sources: [KeyMap.cpp](../../src/Freelancer/Client/Interface/KeyMap.cpp), constants in [KeyMap.h](../../src/Freelancer/Client/Interface/KeyMap.h), name table [KeyMapNicknames.inc](../../src/Freelancer/Client/Interface/KeyMapNicknames.inc).
 
-Loading order: on the first request for an accelerator group the base map is loaded with `fatal = true` (a missing base map is a fatal error), then the user map is loaded on top of it. Group names requested by the code: `IDR_ALWAYS_PRESENT`, `IDR_COCKPIT`, `IDR_SPACE` (string literals in `Main.cpp`, `GameCam.cpp`, `SpaceApp.cpp`).
+Loading order: on the first request for an accelerator group the base map is loaded (a missing base map is a fatal error), then the user map on top of it. Group names requested by the code: `IDR_ALWAYS_PRESENT`, `IDR_COCKPIT`, `IDR_SPACE` (string literals in `Main.cpp`, `GameCam.cpp`, `SpaceApp.cpp`).
 
 ### 1.1 Header line
 
@@ -59,7 +59,7 @@ Parsed by `ParseKeyValue`; the same parser is used for the user map.
 |---|---|
 | `"c` (a double quote followed by one character) | virtual-key code = character code of the second character, **not** converted to upper case (so `"a` is code 97, not `A`) |
 | starts with `0` (`0x41`, `041`, `0`) | parsed as **hexadecimal** with `sscanf("%X")`; a parse failure drops the binding |
-| anything else | decimal integer (`MsvcrtAtoi`); a value outside `-8 ... 255` only logs `invalid KeyMap key value`, and the binding is still stored |
+| anything else | decimal integer; a value outside `-8 ... 255` only logs `invalid KeyMap key value`, and the binding is still stored |
 
 Codes `0 ... 255` are Windows virtual-key codes. Negative codes are mouse events: `-1` ... `-8` = mouse button index 0 ... 7, `-9` = mouse-wheel notch ([Mouse.cpp](../../src/Freelancer/Client/Common/Mouse.cpp)).
 
@@ -165,12 +165,12 @@ Read by `CNNPreferences::LoadKeyList`: the three row lists are cleared, then the
 
 | Section | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `[Group]` | `group_num` | int | `-1` | Group slot the following rows belong to. The group captions have the slots `0 ... 2` (rows of a group outside this range are left out). Group `1` gets a fixed caption row first. |
-| `[Group]` | `name` | int | none | String-resource id of the group's tab caption, stored in the slot given by `group_num` (so `group_num` must come first; a `name` before it, or with a group number outside `0 ... 2`, is ignored). |
+| `[Group]` | `group_num` | int | `-1` | Group of the following rows, `0 ... 2`. Rows of any other group are left out. Rows before the first `[Group]` belong to group `0`. Group `1` starts with a fixed row for the left mouse button. |
+| `[Group]` | `name` | int | none | Not used. The captions of the groups are fixed. |
 | `[Key]` (repeated, one row each) | `id` | string | `-1` | A `[KeyCmd]` nickname from the key map, or the text `-1` for an empty spacer row. A name not found in the key map leaves the row empty. The row is added to the group set by the most recent `[Group]`. |
-| `[Key]` | `name` | int | none | Read and discarded (the label is the key map's `ids_name`). |
+| `[Key]` | `name` | int | none | Not used. The label is the `ids_name` of the key map. |
 
-Rows are only added when the group number is `0 ... 3`. The row of the command with internal id `0x14` (`USER_PAUSE`) is shown non-editable when it has a label (see `AddKeyRow`).
+The row of `USER_PAUSE` cannot be edited.
 
 ### 2.2 `optlist.ini`
 
@@ -188,7 +188,7 @@ Each section is padded with blank rows to 15 rows when it has 14 or fewer `optio
 
 | Param | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| 0 | int | `-1` | String-resource id of the row caption. The loader also matches it against the *IDS* column of the [performance options table](#32-performance-option-keys) to select the option the row sets. Two ids are special: `0x536` (screen resolution selector) and `0x767` (graphics preset slider). |
+| 0 | int | `-1` | String-resource id of the row caption. The loader also matches it against the *IDS* column of the [performance options table](#32-performance-option-keys) to select the option the row sets. Two ids are special: `0x536` (1334, screen resolution selector) and `0x767` (1895, graphics preset slider). The file gives the ids as decimal numbers. |
 | 1 | int | `-1` | String-resource id of the rollover help text. |
 | 2 | int | `-1` | Default value of the row (`-1` = none). Its meaning depends on the row: for a slider it is a percentage (`0 ... 100`); for a toggle it is on when `> 0.999` (the stock file uses both `1` and `100`); for the difficulty row (`0x57f`) it is the step index `0 ... 3` (the option value is `step * 0.5`). Not validated. The first-run seeding walk stores `Default * 0.01` in the matching performance option whatever the kind, and the row cascade of the same call overwrites it through the row's own setter (see [First-run seeding](#33-first-run-seeding)). |
 | 3 | bool | `0` | `1` = slider, `0` = on/off toggle. |
@@ -265,11 +265,11 @@ The `IDS` column is the string-resource id that `optlist.ini` rows use to refer 
 | `Asteroids` | 0x57c | Asteroid-field detail `0 ... 1` (`CliAsteroidApplyGlobalDetail`, [CliAsteroid.cpp](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp)): each field's rock fill distance is multiplied by `0.65 + 0.35 * v` (times `distance_scale`), the billboard count by `0.25 + 0.75 * v`, and the dynamic asteroid count by `0.5 + 0.5 * v` (`CliAsteroid::ApplyDetail`) |
 | `space_dust_detail` | 0x57a | Space-dust detail (default `1.0`): zone dust is drawn when `v > 0.75`, and the system dust intensity is interpolated between its zero-detail and full-detail values by `v` ([SpaceDust.cpp](../../src/Freelancer/Client/Space/Environment/SpaceDust.cpp)) |
 | `star_sphere` | 0x57b | Background layers drawn (`StarSphereApplyDetail`, [StarSys.cpp](../../src/Freelancer/Client/Space/Environment/StarSys.cpp)): `v > 0.75` the nebulae and complex-stars layers, `> 0.5` the nebulae and basic-stars layers, `> 0.001` the nebulae layer only, otherwise none |
-| `AtmosphereMaterialConfig` | 0x5c9 | Material-library global record 1 is enabled when `v > 0.999` |
-| `HUDAnimConfig` | 0x65e | Material-library global record 4 is enabled when `v > 0.999` |
-| `level_of_detail` | 0x5d5 | `v < 0.75` selects the "low" mode; the LOD scale is `v * 2/3 + 0.5` (low) or `(v - 0.75) * 4 + 1` |
+| `AtmosphereMaterialConfig` | 0x5c9 | The atmosphere of planets is drawn when `v > 0.999` |
+| `HUDAnimConfig` | 0x65e | The materials of the HUD are animated when `v > 0.999` |
+| `level_of_detail` | 0x5d5 | Factor on the [`LODranges`](client-world-fx-archetypes.md#1-lod-section) of models: `v * 2/3 + 0.5` below `0.75`, otherwise `(v - 0.75) * 4 + 1`. Below `0.75` the most detailed levels given by `MinSpecLOD` are not drawn |
 | `use_environment_maps` | 0x657 | Kept only when `v > 0` **and** the video device reports environment-map ability. Otherwise forced to `0`. While the kept value is above 0, space objects whose archetype names an environment map and room meshes with `EnvMap` are drawn with it ([GameObj.cpp](../../src/Freelancer/Client/Space/Objects/GameObj.cpp), [RoomControl.cpp](../../src/Freelancer/Client/GameFlow/RoomControl.cpp)) |
-| `high_detail_textures` | 0x658 | Thresholds on `v`: `> 0.6` (and enough video memory) high-detail textures, `> 0.5` pipeline state 4, `> 0.4` / `> 0.3` material-library records 0 / 2 |
+| `high_detail_textures` | 0x658 | Thresholds on `v`: `> 0.6` (and enough video memory) full-size textures, `> 0.5` 32-bit textures, `> 0.4` detail textures, `> 0.3` emissive textures |
 | `sound_max_dist_scale` | 0x77a | Multiplies the maximum distance of every sound source (`range` max of its archetype) ([ClientSoundArch.cpp](../../src/Freelancer/Client/Common/Audio/ClientSoundArch.cpp)) |
 | `sound_level_of_detail` | 0x77b | Sound LOD level `floor(2 * (1 - v))`. At level 0 every sound archetype plays itself. At level 1 or 2 it plays its first or second LOD link instead, and a link of `NONE` silences it (`CClientSoundArch::ResolveLOD`) |
 | `USE_3D_SOUNDS` | 0x77e | Values below `1.0` create sound archetypes as panned 2D sounds instead of 3D sounds. Read when a sound archetype is loaded |
@@ -278,16 +278,16 @@ The `IDS` column is the string-resource id that `optlist.ini` rows use to refer 
 | `audio_sfx` | 0x538 | Effects volume. The same conversion, added to every sound-effect source |
 | `audio_interface` | 0x583 | Interface-sound volume. The same conversion, added to every interface source outside space (interface sources are muted in space) |
 | `audio_voice` | 0x581 | Voice volume. The same conversion, added to every voice source |
-| `rtc_performance` | 0x656 | Passed to `RtcSlider::SetSlider` (real-time-cutscene performance). The value is compared with the thresholds of the `[RtcSlider]` file: a `set` entry is on when the value is at least its threshold, a `set_less` entry when it is below. The `fps_20_cap` and `fps_30_cap` entries select the frame cap that `RtcSlider::GetFpsCap` returns ([RTCSlider.cpp](../../src/Game/Common/Core/RTCSlider.cpp)) |
-| `general_graphics` | - | Stored as an integer (`ftol`). Follows the graphics preset slider. The Options screen shows the preset slider at `v * 100` ([NNPreferences.cpp](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp)) |
+| `rtc_performance` | 0x656 | Passed to `RtcSlider::SetSlider` (real-time-cutscene performance). The value is compared with the thresholds of the `[RtcSlider]` file: a `set` entry is on when the value is at least its threshold, a `set_less` entry when it is below. The `fps_20_cap` and `fps_30_cap` entries have no effect: [`[Graphics] max_fps`](decomp_extended.md#graphics) limits the frame rate ([RTCSlider.cpp](../../src/Game/Common/Core/RTCSlider.cpp)) |
+| `general_graphics` | - | Follows the graphics preset slider. The Options screen shows the preset slider at `v * 100` ([NNPreferences.cpp](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp)) |
 | `advanced_graphics` | - | Flag: `v != 0`. Only written (as 0). No code reads it |
-| `default_graphics` | - | Stored as an integer (`ftol`). Machine-probe result (see below). *Defaults* on the Options screen sets the preset slider to `v * 100` |
+| `default_graphics` | - | Machine-probe result (see below). *Defaults* on the Options screen sets the preset slider to `v * 100` |
 | `skip_transition_scripts` | 0x5d7 | `1.0` enables TRANSITION SCRIPTS in Options. Values below `0.5` skip eligible transition scripts and room camera movements by jumping to the final frame. |
 | `enable_tooltips` | 0x578 | Tooltips are shown when `v >= 0.999` (default on) ([NNToolTipControl.cpp](../../src/Freelancer/Client/Interface/Controls/NNToolTipControl.cpp)) |
 | `enable_rollover` | 0x579 | Rollover help is shown when `v >= 0.999` (default on) ([NNRolloverControl.cpp](../../src/Freelancer/Client/Interface/Controls/NNRolloverControl.cpp)) |
 | `cockpit` | 0x5da | `v > 0.999` draws the cockpit mesh in the first-person view and adds head lag and roll ([FirstPersonCamera.cpp](../../src/Freelancer/Client/Space/Cameras/FirstPersonCamera.cpp)) |
 | `USE_DYNAMIC_COMM_HEAD` | 0x631 | `v > 0` shows the animated speaker head in the comm window ([HUDComm.cpp](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp)) |
-| `DIFFICULTY_SCALE` | 0x57f | Stored (difficulty slot 6). The Options row is a four-step selector, `step * 0.5`: 0 "God Mode" (0.0), 1 "Easy" (0.5), 2 "Average" (1.0), 3 "Hard" (1.5). The stock screen never shows the row: a page shows rows 0..13 of its section and this row is index 18 of `[Video]`. In single player the value is sent to the server after login (`ReqDifficultyScale`), which clamps it to `0 ... 2` and multiplies by it the damage the player's own ship takes (hull, equipment, shield, collision groups, energy drain); damage dealt by the player, NPC behaviour, loot and rewards are not affected. Multiplayer sends nothing |
+| `DIFFICULTY_SCALE` | 0x57f | The Options row is a four-step selector, `step * 0.5`: 0 "God Mode" (0.0), 1 "Easy" (0.5), 2 "Average" (1.0), 3 "Hard" (1.5). The stock screen never shows the row: a page shows rows 0..13 of its section and this row is index 18 of `[Video]`. In single player the value is sent to the server after login (`ReqDifficultyScale`), which clamps it to `0 ... 2` and multiplies by it the damage the player's own ship takes (hull, equipment, shield, collision groups, energy drain); damage dealt by the player, NPC behaviour, loot and rewards are not affected. Multiplayer sends nothing |
 | `autohide_maneuver_bar` | 0x613 | `v > 0.999` draws the maneuver bar only while the mouse is over its frame or tab ([HUD_Maneuvers.cpp](../../src/Freelancer/Client/Space/HUD/HUD_Maneuvers.cpp)) |
 | `max_submitted_sounds` | 0x687 | Voice budget `int(v * 100 + 0.5)`. The `optlist.ini` default (32) has no effect on a first run: the row has the preset range `0,100`, so the graphics preset sets the option to the probe level (100 voices at level 1.0). The mixer clamps the budget to `8 ... 0x80` |
 
@@ -353,7 +353,7 @@ A font that cannot be created logs `failed to create FONT font <nickname>` and i
 
 ## 6. Mouse cursors: `mouse.ini`
 
-Fixed name `mouse.ini`, relative to Data. The same file is loaded twice: as a shape database (`[Texture]`/`[Shape]` sections, see [client-audio-misc.md](client-audio-misc.md#5-shape-databases-texture-and-shape)) and by `LoadCursors` ([Mouse.cpp](../../src/Freelancer/Client/Common/Mouse.cpp)) for the `[Cursor]` sections. At most **20** cursors are kept; further `[Cursor]` sections are parsed but not stored. Cursor names are looked up case-insensitively; the code looks up `DEFAULT` (the cursor most recently set as default), `Arrow`, `Cross`, `Stretch`, `fire`, `fire_friendly`, `fire_neutral`, `friendly`, `hostile`, `neutral`. A cursor that does not exist logs `missing cursor`.
+Fixed name `mouse.ini`, relative to Data. The same file is loaded twice: as a shape database (`[Texture]`/`[Shape]` sections, see [client-audio-misc.md](client-audio-misc.md#5-shape-databases-texture-and-shape)) and by `LoadCursors` ([Mouse.cpp](../../src/Freelancer/Client/Common/Mouse.cpp)) for the `[Cursor]` sections. At most **20** cursors are kept; further `[Cursor]` sections are ignored with a warning. Cursor names are looked up case-insensitively; the code looks up `DEFAULT` (the cursor most recently set as default), `Arrow`, `Cross`, `Stretch`, `fire`, `fire_friendly`, `fire_neutral`, `friendly`, `hostile`, `neutral`. A cursor that does not exist logs `missing cursor`.
 
 `[Cursor]` (repeated). Keys that come **before** `nickname` in a section are skipped, and a section without `nickname` is dropped, so write `nickname` first.
 
@@ -362,7 +362,7 @@ Fixed name `mouse.ini`, relative to Data. The same file is loaded twice: as a sh
 | `nickname` | string | none | Cursor name. |
 | `shape` | string (<=23 chars) | empty | Name of a shape from the `[Shape]` entries of the same file. |
 | `hotspot` | number, number | `0, 0` | Offset of the click point in pixels. |
-| `blend` | number -> int | `1` | Blend mode: `0` = alpha blending off; `1 ... 5` choose one of five source/destination blend-factor pairs; any other value uses the default pair. |
+| `blend` | number -> int | `1` | How the image is blended with the screen (source factor / destination factor): `0` = no blending, `1` = one / one, `2` = one / inverse source colour, `3` = source alpha / one, `4` = source alpha / inverse source alpha (normal transparency), `5` = source alpha / inverse source colour. |
 | `color` | number ×4 | `255,255,255,255` | R, G, B, A, each clamped to `0 ... 255`; an alpha of `0` is replaced by `255`. |
 | `anim` | string, number, number | none | `anim = <format>, <frames>, <fps>`: animated cursor. The format is a `printf`-style shape-name template taking the frame number; the shape is replaced each frame. The frame index is `int(time * fps) % frames`; an `fps` of `0` freezes it on frame 0. A frame count below 1 logs an error and counts as 1. |
 | `angle` | number | `0` | Rotation of the cursor image about the hotspot, in radians. A non-zero `spin` replaces it every frame. |
@@ -390,8 +390,8 @@ An unknown section name logs `Unknown camera type?` and the section is skipped. 
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `fovx` | number | camera-specific | **Full** horizontal field of view in degrees; the code halves it. Recomputes the vertical field for the current aspect ratio. |
-| `fovy` | number | camera-specific | **Full** vertical field of view in degrees (halved by the code); the horizontal angle follows from the aspect ratio. |
+| `fovx` | number | `70` (game cameras), `54.432` (`[WinCamera]`) | **Full** horizontal field of view in degrees on a 4:3 screen. A wider screen shows more at the sides. |
+| `fovy` | number | from `fovx` | **Full** vertical field of view in degrees. It replaces `fovx`; the last of the two keys counts. |
 | `znear` | number | `3` (game cameras), `0.1` (`[WinCamera]`) | Distance in metres from the camera to the near clipping plane. Geometry closer than this is not drawn. The cockpit mesh is drawn with its own near plane of `0.05` m. |
 | `zfar` | number | `250000` (game cameras), `1000` (`[WinCamera]`) | Distance in metres from the camera to the far clipping plane. In the game cameras the space scene draw replaces it every frame with the draw range + 1,000 m, so the value has no visible effect there. |
 
@@ -407,7 +407,7 @@ The client-side ship archetype key `cockpit = <path>` ([CliArch.cpp](../../src/F
 |---|---|---|---|---|
 | `[Cockpit]` | `mesh` | string | empty | Cockpit model. An empty value loads no mesh. If the model contains a part whose name contains `cam`, that part supplies the head position and orientation. |
 | `[Cockpit]` | `material_library` | string | empty | Material library for the cockpit mesh. |
-| `[Cockpit]` | `head_turn` | number, number | `30, 25` | Ignored. The original stores the two angles and no code uses them; the decomp does not read the key. |
+| `[Cockpit]` | `head_turn` | number, number | `30, 25` | Not used. |
 
 After loading, the field of view of the cockpit camera must be 4:3 (`tan(half fovx) / tan(half fovy)` within 0.05 of 1.333) or `cockpit aspect ... is not PC-compatible?` is logged (warning only).
 
@@ -441,10 +441,5 @@ After loading, the field of view of the cockpit camera must be 4:3 (`tan(half fo
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `TgaPath` | string (<=63 chars) | empty | Directory/prefix of the intro images. |
-| `ScreenType` | string (<=63) | empty | Accepted; the value is not kept. |
-| `ScreenExit` | string (<=63) | empty | Accepted; the value is not kept. |
-| `ScreenReset` | string (<=63) | empty | Accepted; the value is not kept. |
-| `Screen1` ... `Screen4` | string (<=63) | empty | Accepted; the values are not kept. |
+| `ScreenType`, `ScreenExit`, `ScreenReset`, `Screen1` ... `Screen4` | - | - | Not used. |
 | `bDrawScripts` | bool | `true` | `true`/`1`/`false`/`0`. `true` loads an intro base (`Intro<n>_Base`, picked at random after loading) behind the main menu and runs its scripts; `false` shows the main menu without it. |
-
-Any other key logs `unknown ini parameter`. A key that is absent keeps its previous value, so the file can be loaded more than once.

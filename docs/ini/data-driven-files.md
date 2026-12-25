@@ -39,7 +39,7 @@ The code contains the paths of these files. No key names them, so a mod can chan
 | Read by | Files |
 |---|---|
 | Client, [interface](client-ui-config.md) | `mouse.ini`, `cameras.ini`; in `interface\`: `KeyMap.ini`, `keylist.ini`, `optlist.ini`, `Rollover.ini`, `InfocardMap.ini`, `KnowledgeMap.ini`, `ButtonMontage.ini`, `ButtonTextures.ini`, `baseside\navbar.ini`, `UI\UITextures.ini`, `NeuroNet\NavMap\NewNavMap\NavMapTextures.ini` |
-| Client, [space and sound](client-audio-misc.md) | `solar\StarArch.ini`, `fx\lightanim.ini`, `Universe\MissionCreatedSolars.ini`, `audio\SoundCFG.ini`. Not in the stock game: `cockpits\cockpit.ini` (for a ship without the key `cockpit`), `universe\territory.ini` ([territory captions](../hd_edition.md)) |
+| Client, [space and sound](client-audio-misc.md) | `solar\StarArch.ini`, `fx\lightanim.ini`, `Universe\MissionCreatedSolars.ini`, `audio\SoundCFG.ini`. Not in the stock game: `cockpits\cockpit.ini` (for a ship without the key `cockpit`), `universe\territory.ini` ([territory captions](../hd_edition.md#features-without-a-key)) |
 | Client and server | `AI\state_graph.db` |
 | Content.dll, [NPCs](ai-and-encounters.md) | in `missions\`: `pilots_population.ini`, `pilots_story.ini`, `npcships.ini`, `npcships_test.ini`, `formations.ini`, `faction_prop.ini`, `empathy.ini`, `lootprops.ini`, `PTough.ini`; `equipment\commodities_per_faction.ini` |
 | Content.dll, [bases and voices](systems-and-bases.md) | in `missions\`: `mBases.ini`, `news.ini`, `voice_properties.ini`; `scripts\gcs\genericScripts.ini`, `scripts\GCS\GCSExcl.ini`; in `audio\`: `voices_space_male.ini`, `voices_space_female.ini`, `voices_recognizable.ini` |
@@ -49,7 +49,7 @@ The code contains the paths of these files. No key names them, so a mod can chan
 
 `Content.dll` also opens `ships\shiparch.ini` and `Universe\universe.ini` by these paths, even if `[Data]` names other files for `ships` and `universe`.
 
-Files with a fixed name beside the EXE: `freelancer.ini`, `DACOM.INI` (client), `DACOMsrv.ini` (server), `NewCharacter.fl`, `MPNewCharacter.fl` and `NewPlayer.fl`. In the user folder: `PerfOptions.ini`, `UserKeyMap.ini` and `FLServer.cfg`.
+Files with a fixed name beside the EXE: `freelancer.ini`, `SrvLocal-freelancer.ini` (server, optional), `DACOM.INI` (client), `DACOMsrv.ini` (server), `NewCharacter.fl`, `MPNewCharacter.fl` and `NewPlayer.fl`. [`decomp_extended.ini`](decomp_extended.md) can be in the data folder, beside the EXE or in both. In the user folder: `PerfOptions.ini`, `UserKeyMap.ini` and `FLServer.cfg`.
 
 ## Fixed-name files that are generated at runtime
 
@@ -57,12 +57,12 @@ When Content.dll rebuilds the system route tables, it writes `systems_shortest_p
 
 ## Files with no reader in the source
 
-The decomp has no reader for `concave.ini`, `MISSIONS\factionsets.ini`, `MISSIONS\mshipprops.ini` or `INTERFACE\HUD\hudtarget.ini`. The original [`freelancer.ini`](freelancer-ini.md) lists `concave.ini`, but whether the original executable reads these files is unknown.
+Changes to `concave.ini`, `MISSIONS\factionsets.ini`, `MISSIONS\mshipprops.ini` and `INTERFACE\HUD\hudtarget.ini` have no effect, because the decomp does not read these files. The original [`freelancer.ini`](freelancer-ini.md) lists `concave.ini`.
 
 ## Modules without INI files and non-INI formats
 
-* Engine and support libraries without any INI access: `ximage`, `x86math`, `ReadFile`, `SoundStreamer`, `flmaterials`, `Thorn`, `IVP`, `qhull`, `zlib`, `imeui`, `movie`, `Editor`.
-* Networking: `RemoteClient`, `RemoteServer`, `RemoteCommon` and `rpclocal` take their settings from the `SStartupInfo` structure the client or server fills in, not from files.
+* Engine and support libraries without any INI access: `ximage`, `x86math`, `ReadFile`, `SoundStreamer`, `flmaterials`, `Thorn`, `IVP`, `qhull`, `zlib`, `imeui`, `movie`.
+* Networking: `RemoteClient`, `RemoteServer`, `RemoteCommon` and `rpclocal` read no INI file of their own. The client or server passes them the port and the number of players in `StartupInfo`. `RemoteClient` and `RemoteServer` also have keys in [`decomp_extended.ini`](decomp_extended.md#connections).
 * `luaprofile.dll` implements the `IProfileParser` interface over Lua globals; it does not parse INI text.
 * The Win32 profile functions (`GetPrivateProfileString` and relatives) are used only by the list server ([ServerSettings.cpp](../../src/ListServer/ServerSettings.cpp)), which has its own INI file.
 * `bin\flconfigdatabase.txt` (hardware-quirk list of the render pipeline) is not an INI file.

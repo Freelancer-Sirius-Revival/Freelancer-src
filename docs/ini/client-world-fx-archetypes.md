@@ -19,10 +19,10 @@ The companion class is chosen by the section kind (`CCliObjFactoryArchetype::Cre
 |---|---|---|
 | `[Ship]` | `CCliShipArchetype` | section 3 |
 | `[Solar]` | `CCliSolarArchetype` | section 4 |
-| `[Asteroid]`, `[AsteroidMine]` | `FCliAsteroid` | none (generic keys only) |
+| `[Asteroid]`, `[AsteroidMine]` | `CCliAsteroidArchetype` | none (generic keys only) |
 | `[DynamicAsteroid]` | `CCliDynamicAsteroidArchetype` | section 5 |
 | `[Engine]` | `CCliEngineArchetype` | section 6 |
-| `[Shield]` | `FCliEQShield` | none |
+| `[Shield]` | `CCliEQShieldArchetype` | none |
 | `[ShieldGenerator]` | `CCliShieldGeneratorArchetype` | section 7 |
 | `[Thruster]` | `CCliEQThrusterArchetype` | section 8 |
 | `[Gun]` | `CCliGunArchetype` (a launcher) | section 9 |
@@ -43,11 +43,11 @@ The companion class is chosen by the section kind (`CCliObjFactoryArchetype::Cre
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `obj` | str (whole value) | - | Starts a new LOD node for the sub-object with this name (its CRC-32 is stored). **Only the last `obj` of a block is kept**; earlier nodes of the same block are dropped. `LODranges` before the first `obj` apply to an anonymous node (CRC 0). |
-| `LODranges` | up to 8 floats | - | Camera distances at which each successive LOD level of the model is used; the list is closed with -1 internally. At the end of a `[LOD]` block a node whose first range is negative is discarded. Fewer than three values set `MinSpecLOD` to 0. |
-| `MinSpecLOD` | int | 1 | LOD level capped on minimum-spec machines; applies to the current node, so it must follow `obj`/`LODranges`. Ignored when there is no node yet. |
+| `obj` | str (whole value) | - | Name of the part of the model that the block applies to; `Root` is the root part. Write one `obj` per block, before the other keys. **Only the last `obj` of a block counts**. |
+| `LODranges` | up to 8 floats | - | Camera distances in metres at the standard view angle of 70 degrees on a 4:3 screen, before the factor below. A wider screen does not change them, and a narrower view angle (zoom) increases them. The first level is drawn from value 0 to value 1, the second from value 1 to value 2, and so on, so a model with n levels needs n + 1 values. Beyond the last value the part is not drawn. A block whose first value is negative is ignored. Fewer than three values set `MinSpecLOD` to 0. |
+| `MinSpecLOD` | int | 1 | Number of most detailed levels that are not drawn while the option [`level_of_detail`](client-ui-config.md#32-performance-option-keys) is below 0.75. Write it after `LODranges`. |
 
-`LODranges` and `MinSpecLOD` are also accepted directly inside a record (section 2) and then apply to the record's default node.
+`LODranges` and `MinSpecLOD` are also accepted directly inside a record (section 2) and then apply to all parts without a `[LOD]` block.
 
 The decomp [multiplies each `LODranges` value](../../src/Freelancer/Client/Common/Graphics/ArchLod.cpp) by [`[Graphics] lod_range_scale`](decomp_extended.md#graphics) before applying the detail slider. With the default factor of `15`, the ship below starts with distances of `0, 600, 1800, 6000` metres. Its turret uses `0, 900, 3000` metres.
 
@@ -68,9 +68,9 @@ MinSpecLOD = 1
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `material_library` | str (whole value), optional int `[2]` | none | Adds a material library (path) to load for the model; repeatable. If a third parameter is present it is read as the library id (otherwise -1), but the **whole value text, commas included,** is still used as the path. |
+| `material_library` | str (whole value), optional int `[2]` | none | Path of a material library to load for the model; repeatable. Write only the path: the whole value, commas included, is used as the path. A third parameter is also read as the largest texture size while high detail textures are off, but the path is then wrong. |
 | `LODranges`, `MinSpecLOD` | see section 1 | - | Same as in a `[LOD]` block. |
-| `distance_render` | float | -1 | Stored (and copied by `inherit`), but no code in `src/` reads it back. Not validated. |
+| `distance_render` | float | -1 | Not used. |
 | `envmap_material` | str (whole value) | empty | Name of the environment-map material; a non-empty value enables environment mapping for the model ([ObjectShip.cpp](../../src/Freelancer/Client/GameFlow/ObjectShip.cpp)). |
 | `surface_hit_effects` | float, then ids (`str[1..]`) | - | `surface_hit_effects = <threshold>, <effect>, <effect>, ...`: one record per key (repeatable). The effects are `[Effect]` nicknames. List thresholds in ascending order. The client uses collision damage or the incoming munition's `hull_damage` to find the last threshold at or below that damage. It plays one random effect from that record, or none if the damage falls below the first threshold ([CliArch.cpp](../../src/Freelancer/Client/Common/CliArch.cpp), [GameObj.cpp](../../src/Freelancer/Client/Space/Objects/GameObj.cpp)). |
 
@@ -99,10 +99,10 @@ MinSpecLOD = 1
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `shape_name` | str (whole value), max 31 chars | `DEFAULT_TEXTURE` | Name of the nav-map shape used for this solar. |
-| `infocard_ids` | int | 0 | Read and stored; no code uses it. The reader also accepts `ids_info` for the same field, but Common consumes `ids_info` first, so it does not reach this code. |
+| `infocard_ids` | int | 0 | Not used. |
 | `open_sound` | id (`str`) | empty | Sound when the object (a door/gate) opens. |
 | `close_sound` | id (`str`) | empty | Sound when it closes. |
-| `animated_textures` | bool | false | Read and stored; no code uses it. |
+| `animated_textures` | bool | false | Not used. |
 
 ## 5. `[DynamicAsteroid]`
 
@@ -114,7 +114,7 @@ MinSpecLOD = 1
 
 ## 6. `[Engine]`
 
-`CCliEngineArchetype::Read`. All `*_sound` values are sound nicknames and all `*_effect` values are `[Effect]` nicknames. The three `*_range` keys take two integers `low, high`; if `low` is greater than `high` the reader logs "<key> out of order!" and sets `high` to `low`.
+`CCliEngineArchetype::Read`. All `*_sound` values are sound nicknames and all `*_effect` values are `[Effect]` nicknames. The three `*_range` keys take two integers `low, high`; if `low` is greater than `high`, `high` is set to `low`.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -147,7 +147,7 @@ MinSpecLOD = 1
 | `shield_collapse_particle` | id (`str`) | empty | `[Effect]` nickname played when the shield collapses. |
 | `shield_collapse_sound` | id (`str`) | empty | Sound on collapse. |
 | `shield_rebuilt_sound` | id (`str`) | empty | Sound when the shield is rebuilt. |
-| `shield_hit_effects` | float, then ids (`str[1..]`) | - | Same shape and selection rule as `surface_hit_effects` (section 2): `<threshold>, <effect>, ...`, one record per key, repeatable; played when the shield is hit (the compared value is supplied by the shield-hit code). |
+| `shield_hit_effects` | float, then ids (`str[1..]`) | - | Same shape and selection rule as `surface_hit_effects` (section 2): `<threshold>, <effect>, ...`, one record per key, repeatable; played when the shield is hit. The threshold is compared with the shield damage of the munition or with the collision damage. |
 
 ## 8. `[Thruster]`
 
@@ -208,14 +208,13 @@ MinSpecLOD = 1
 
 ## 13. `[InternalFX]`
 
-`CCliInternalFXArchetype::Read`. Unlike `[Engine]`, the cone values are floats.
+`CCliInternalFXArchetype::Read`.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `use_sound` | id (`str`) | empty | Sound played when the equipment is used. |
-| `inside_sound_cone` | float | 360 | Read and stored; no code uses it. |
-| `outside_sound_cone` | float | 360 | Read and stored; no code uses it. |
-| `outside_cone_attenuation` | float | 0 | Read and stored; no code uses it. |
+| `use_sound` | id (`str`) | empty | Looping sound at the object that has the equipment. |
+| `inside_sound_cone`, `outside_sound_cone` | float | 360 | Not used. |
+| `outside_cone_attenuation` | float | 0 | Not used. |
 
 ## 14. `[RepairDroid]`
 
@@ -231,10 +230,11 @@ MinSpecLOD = 1
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `tl_player_enter`, `tl_player_travel`, `tl_player_splash`, `tl_player_exit`, `tl_player_disrupt` | id (`str`) | empty | Effects (or sounds) for the player in a lane: enter, travel, splash, exit, disrupt. |
+| `tl_player_enter`, `tl_player_travel`, `tl_player_splash`, `tl_player_exit`, `tl_player_disrupt` | id (`str`) | empty | Effects (or sounds) for the player in a lane: enter, travel, splash, exit, disrupt. Without one, the `tl_ship_*` effect of the same name is used. |
 | `tl_ship_enter`, `tl_ship_travel`, `tl_ship_splash`, `tl_ship_exit`, `tl_ship_disrupt` | id (`str`) | empty | The same for other ships. |
-| `tl_ring_active`, `tl_ring_shield`, `tl_ring_tube` | id (`str`) | empty | Effects of the lane ring (active, shield, tube). |
-| `tl_ring_active_start`, `tl_ring_active_loop`, `tl_ring_active_end` | id (`str`) | empty | Ring activation start, loop and end (effect or sound nicknames; the loader does not distinguish them). |
+| `tl_ring_active` | id (`str`) | empty | Effect at the ring while a ship on the lane approaches it. |
+| `tl_ring_shield`, `tl_ring_tube` | id (`str`) | empty | Effects of the shield and of the tube of the lane ring. |
+| `tl_ring_active_start`, `tl_ring_active_loop`, `tl_ring_active_end` | id (`str`) | empty | Not used. |
 | `secs_before_enter` | float | 1.0 | The ring plays the enter effect on a ship when the ship's time to the ring, distance divided by speed, falls below this many seconds. For the player's ship this applies only once it rides the lane ([TradeLaneRingRuntime.cpp](../../src/Freelancer/Client/Space/Effects/TradeLaneRingRuntime.cpp)). |
 | `secs_before_exit` | float | 1.0 | The last ring of the lane plays the exit effects on a riding ship when its time to the ring falls below this many seconds. |
 | `secs_before_splash` | float | 1.0 | A ring that has a next ring plays the splash effect on a riding ship when its time to the ring falls below this many seconds. |

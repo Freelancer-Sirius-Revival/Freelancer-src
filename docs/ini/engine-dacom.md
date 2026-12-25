@@ -1,6 +1,6 @@
 # DACOM.INI / dacomsrv.ini: engine configuration
 
-DACOM uses `DACOM.INI` on the client and `dacomsrv.ini` on the server to load DLLs and initialise engine components. **Edit the copies in `bin\`.** The build runs `src/copy_dev_ini.py` to generate the `bin_debug\` and `binasan\` copies, replacing absolute paths to `bin\` with the output directory.
+DACOM uses `DACOM.INI` on the client and `dacomsrv.ini` on the server to load DLLs and initialise engine components. In a game installation both files are in `EXE\`. **In the repository, edit the copies in `bin\`.** The build runs `src/copy_dev_ini.py` to generate the `bin_debug\` and `binasan\` copies, replacing absolute paths to `bin\` with the output directory.
 
 **Startup paths**
 
@@ -37,10 +37,7 @@ Source files: [DACOM.cpp](../../src/Engine/DACOM/DACOM.cpp), [INIParser.cpp](../
 
 * The parser sorts sections by name and keeps duplicates in parse order. `OpenSection` returns the **first** match, even if it comes from an earlier `@include`.
 * `ReadLine(section, index, buffer, size)` returns one line by zero-based index as `key = value` or a bare key. Lines retain file order and duplicates.
-* `GetString(section, key, buffer, size)` copies the **first** matching value and returns its length. Matching ignores case. Missing keys, bare keys and empty values (`Key =`) all return 0.
-
-* `OpenSection` returns a section only when its flags argument is 3 (every caller passes 3).
-* A second, private interface `IProfileParser2` (load from memory, enumerate sections and keys) exists inside `dacom.dll`; it is used only by `SetINIConfig` with flag 2 (the argument is then the INI text itself). The repository's `luaprofile.dll` is an alternative `IProfileParser` implementation (section 14).
+* `GetString(section, key, buffer, size)` copies the **first** matching value and returns its length. Matching ignores case. Missing keys, bare keys and empty values (`Key =`) all return 0, and the module uses the default of the key.
 
 ### 1.1 The "numeric value" parser shared by the engine modules
 
@@ -177,7 +174,7 @@ Each value is stored in the pipeline-state slot of that id. When `TEXTURE_ALLOW_
 
 ### 8.3 Device ability overrides (honoured only when the key is present)
 
-These keys override the capabilities derived from the Direct3D device caps (and from the MGSDB database). Each is read **only if the key exists** in the section; absent keys leave the detected value untouched. The value is a INI integer. Table and ability index: [RP9.cpp](../../src/Engine/RP9/RP9.cpp).
+These keys override the capabilities derived from the Direct3D device caps (and from the MGSDB database). Each is read **only if the key exists** in the section; absent keys leave the detected value untouched. The value is an INI integer. Table and ability index: [RP9.cpp](../../src/Engine/RP9/RP9.cpp).
 
 `DEVICE_GEOMETRY` (4), `TEXTURE_SQUARE_ONLY` (5), `TEXTURE_MAX_WIDTH` (6), `TEXTURE_MAX_HEIGHT` (7), `TEXTURE_CUBEMAPS` (8), `DEPTH_BIAS` (9), `FOG_VERTEX` (10), `FOG_PIXEL` (11), `FOG_RANGE` (12), `FOG_W` (13), `RASTER_ANTIALIASEDGES` (14), `DEVICE_SUPPORT_LEVEL` (15), `TEXTURE_TRILINEAR` (16), `DEVICE_BAD_MODE` (17), `DEVICE_BAD_4444` (18). Meaning of the numbers beyond "0 = off / non-zero = on or a limit" is not validated.
 
@@ -314,8 +311,8 @@ Read in the `CTextureLibrary` startup ([TextureLibrary.cpp](../../src/Engine/Sha
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `TEXTURE_LOD_LOAD` | int | 1 | Texture level-of-detail load mode (generic slot 0). |
-| `TEXTURE_LOD_LOAD_MIN` | int | 0 | Smallest LOD edge to load (generic slot 4), for example 128. |
+| `TEXTURE_LOD_LOAD` | int | 1 | Texture level-of-detail load mode. |
+| `TEXTURE_LOD_LOAD_MIN` | int | 0 | Smallest LOD edge to load, for example 128. |
 
 ### 12.5 `[TextureFormatMaps]` (optional)
 

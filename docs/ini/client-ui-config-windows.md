@@ -44,7 +44,7 @@ tooltip = 1234
 * The loader skips the keys before the first `class_name` of a section, so `class_name` must come first. It selects a registered factory, and the created control parses the remaining lines (section 2).
 * Class names are **case-sensitive**. A section with an unknown or missing `class_name` creates no child and logs nothing. The separate `[NavBar]` section (section 3) uses this behaviour.
 
-Registered `class_name` values (`WINFACTORY` statics): `BlockingDialog`, `ButtonControl`, `CargoBarControl`, `ChatControl`, `ChatTextInputDisplay`, `EditControl`, `MissionLogMoveFromNNWindow`, `MissionLogMoveToNNWindow`, `MissionObjectiveWindow`, `MsgWin`, `NN_ArrivalText`, `NN_CommodityByBase`, `NN_Confirm`, `NN_Dealer`, `NN_Error`, `NN_Exit`, `NN_GroupControl`, `NN_Help`, `NN_Inventory`, `NN_LoadSave`, `NN_MainButton`, `NN_MissionVendor`, `NN_NetworkOperation`, `NN_News`, `NN_OfferDialog`, `NN_Pause`, `NN_PlayerInfo`, `NN_Preferences`, `NN_Prompt`, `NN_Repair`, `NN_Scanner`, `NN_ShipTrader`, `NN_Trade`, `NavBar`, `NeuroNetMissionMessage`, `NeuroNetNavMap`, `NeuroNetStoryStar`, `RichTextButtonControl`, `RichTextEditWin`, `RichTextWin`, `RichTextWireButtonControl`, `Rollover`, `ScrollControl`, `ServerFilterDialog`, `ShipViewControl`, `StaticControl`, `TextControl`, `ToggleButtonControl`, `ToolTip`, `UICycle`, `UIFastTable`, `UIListBox`, `UIRichTextWin`, `UIScroll`, `UIScrollTable`, `UIShipViewControl`, `UIStaticText`, `UITable`, `UITextEdit`, `UITextMsgButton`, `UIWinDeform`, `UIWinObject`, `WinControl`, `WireButtonControl`, `WireStaticControl` (each is a `WINFACTORY<T>` static, see [WinFactory.h](../../src/Freelancer/Client/Interface/WinFactory.h); the case-sensitive lookup is `WinFactoryCreate` in [WinFactory.cpp](../../src/Freelancer/Client/Interface/WinFactory.cpp)).
+Registered `class_name` values: `BlockingDialog`, `ButtonControl`, `CargoBarControl`, `ChatControl`, `ChatTextInputDisplay`, `EditControl`, `MissionLogMoveFromNNWindow`, `MissionLogMoveToNNWindow`, `MissionObjectiveWindow`, `MsgWin`, `NN_ArrivalText`, `NN_CommodityByBase`, `NN_Confirm`, `NN_Dealer`, `NN_Error`, `NN_Exit`, `NN_GroupControl`, `NN_Help`, `NN_Inventory`, `NN_LoadSave`, `NN_MainButton`, `NN_MissionVendor`, `NN_NetworkOperation`, `NN_News`, `NN_OfferDialog`, `NN_Pause`, `NN_PlayerInfo`, `NN_Preferences`, `NN_Prompt`, `NN_Repair`, `NN_Scanner`, `NN_ShipTrader`, `NN_Trade`, `NavBar`, `NeuroNetMissionMessage`, `NeuroNetNavMap`, `NeuroNetStoryStar`, `RichTextButtonControl`, `RichTextEditWin`, `RichTextWin`, `RichTextWireButtonControl`, `Rollover`, `ScrollControl`, `ServerFilterDialog`, `ShipViewControl`, `StaticControl`, `TextControl`, `ToggleButtonControl`, `ToolTip`, `UICycle`, `UIFastTable`, `UIListBox`, `UIRichTextWin`, `UIScroll`, `UIScrollTable`, `UIShipViewControl`, `UIStaticText`, `UITable`, `UITextEdit`, `UITextMsgButton`, `UIWinDeform`, `UIWinObject`, `WinControl`, `WireButtonControl`, `WireStaticControl` (`CWinfactory<T>` in [WinFactory.h](../../src/Freelancer/Client/Interface/WinFactory.h)).
 
 Only the classes in section 2 read additional keys. Other classes build their contents in code and ignore the rest of the section.
 
@@ -55,7 +55,7 @@ Only the classes in section 2 read additional keys. Other classes build their co
 | `mesh` | string | none | 3D model (`.3db`/`.cmp`) of the window frame. |
 | `offset` | vector | `0, 0, 0` | Position of the window relative to its parent. |
 | `mouse_size` | vector | `0, 0, 0` | Half-extents of the mouse hit box. |
-| `no_z_enable` | flag | off | Stored; no code reads it for a window frame (only `StaticControl` uses it, section 2.2). |
+| `no_z_enable` | flag | off | Not used in `[BaseFrame]`. |
 | `z_order` | number -> unsigned | Win3D default (unchanged) | Draw layer. Not validated. |
 | `tooltip` | number -> int | `0` | String-resource id of the hover tooltip; `0` = none. |
 | `behavior`, `subcontrol`, `class_name` | - | - | No effect in `[BaseFrame]`: `behavior` and `subcontrol` are recognised and skipped, `class_name` is not tested there. |
@@ -82,7 +82,7 @@ All three use the same parser ([NNButtonControl.cpp](../../src/Freelancer/Client
 | `no_mesh_render` | flag | off | Do not draw the model (the montage icon or code draws instead). |
 | `action_button` | flag | off | A selected button (or one lit while pressed) draws its body in `[Interface] action_button_selected_colour` of [decomp_extended.ini](decomp_extended.md) instead of `button_selected_colour`. |
 | `no_color_change` | flag | off | Draws the button body white in every state; the glow keeps its state colours. |
-| `no_z_enable` | flag | off | Stored; no code reads it for a button. |
+| `no_z_enable` | flag | off | Not used. |
 | `tooltip` | number -> int | `0` | String-resource id of the tooltip. |
 | `tooltip2` | number -> int | `0` | Second tooltip id (alternate state). |
 
@@ -102,11 +102,11 @@ All three use the same parser ([NNButtonControl.cpp](../../src/Freelancer/Client
 | `no_wire_render` | flag | off | Do not draw the wireframe. |
 | `no_coloring` | flag | off | Do not apply the HUD colour tint. |
 | `render_to_window` | flag | off | Render the model into the window's own viewport. |
-| `no_clear_render` | flag | **on** | Stored; no code reads it. |
+| `no_clear_render` | flag | on | Not used. |
 | `force_radius` | number | `0` | When non-zero, the model is drawn scaled by `force_radius / model radius`. |
-| `rotation_speed` | number | `0` | Yaw change per second while `enable_rotation` is set; `0` turns the rotation update off. |
+| `rotation_speed` | number | `0` | Yaw change in **radians** per second while `enable_rotation` is set; `0` turns the rotation update off. |
 | `enable_rotation` | flag | off | When set (and `rotation_speed` is non-zero), the yaw advances by `rotation_speed` times the frame time; when not set, the model returns to `starting_yaw_pitch_roll`. |
-| `starting_yaw_pitch_roll` | number ×3 | `0, 0, 0` | Initial orientation: yaw, pitch, roll (units as consumed by the rotation code; not validated). |
+| `starting_yaw_pitch_roll` | number ×3 | `0, 0, 0` | Initial orientation: yaw, pitch, roll in **radians**. |
 
 ### 2.3 `TextControl` and `EditControl`
 
@@ -119,8 +119,8 @@ All three use the same parser ([NNButtonControl.cpp](../../src/Freelancer/Client
 | `hardpoint` | string | none | See above. |
 | `width` | number | `0` | Text box width. |
 | `height` | number | `0` | Text box height. |
-| `font_scale` | - | - | Recognised and skipped (no effect). |
-| `stringID` | number -> int | none | String-resource id of the displayed text. |
+| `font_scale` | - | - | Not used. |
+| `stringID` | number -> int | none | String-resource id of the displayed text. Write it after `font`, `offset` and `width`, which set its layout. |
 | `justification` | number -> int | `0` | Horizontal alignment: `1` = centre, `2` = right, anything else = left. |
 | `tooltip` | number -> int | `0` | Tooltip string-resource id; a non-zero value also makes the text box hoverable. |
 
@@ -140,7 +140,7 @@ All three use the same parser ([NNButtonControl.cpp](../../src/Freelancer/Client
 | `max_range` | number -> int | `0` | Highest value. |
 | `page_size` | number -> int | `1` | Value step for a page click. |
 | `slider_behavior` | flag | off | A click on the back plate starts a thumb drag at the cursor instead of paging, and the mouse wheel does not scroll. |
-| `no_z_enable` | flag | off | Stored; no code reads it for a scroll bar. |
+| `no_z_enable` | flag | off | Not used. |
 
 ### 2.5 `CargoBarControl`
 
@@ -164,15 +164,13 @@ All three use the same parser ([NNButtonControl.cpp](../../src/Freelancer/Client
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `rot_speed` | vector | `0, 0, 0` | Rotation speed per axis. |
+| `rot_speed` | vector | `0, 0, 0` | Rotation speed in degrees per second: yaw, pitch, roll. |
 | `offset` | vector | `0, 0, 0` | View offset. |
-| `object_ypr` | vector | identity orientation | Initial yaw, pitch, roll of the ship. Units as consumed by the orientation builder; not validated. |
+| `object_ypr` | vector | `0, 0, 0` | Initial yaw, pitch, roll of the ship in degrees. |
 | `viewSize` | vector | `0, 0, 0` | Size of the preview area. |
 | `hardpoint` | string | none | See above. |
-| `show_rect` | flag | - | Read and ignored. |
-| `show_wireframe` | flag | - | Read and ignored. |
-| `rect_color` | number ×4 | - | R, G, B, A, each `0 ... 1`. Read and ignored. |
-| `wire_color` | number ×4 | - | R, G, B, A, each `0 ... 1`. Read and ignored. |
+| `show_rect`, `show_wireframe` | flag | - | Not used. |
+| `rect_color`, `wire_color` | number ×4 | - | Not used. |
 
 ---
 
@@ -196,7 +194,7 @@ Read by `ReadHUDSection` in [HUD.cpp](../../src/Freelancer/Client/Space/HUD/HUD.
 |---|---|---|---|
 | `shapes` | string | none | Shape database (`[Texture]`/`[Shape]` file, see [client-audio-misc.md](client-audio-misc.md#5-shape-databases-texture-and-shape)) holding the HUD textures, relative to Data. |
 | `static_txm` | string | none | Texture used for the HUD static/noise overlay. |
-| `static_blend` | number -> int | `2` | Blend mode id of the static overlay. Not validated. |
+| `static_blend` | number -> int | `2` | Blend mode of the static overlay (source factor / destination factor): `1` = source alpha / inverse source alpha, `2` = source alpha / one, `3` = source colour / inverse source alpha, `4` = source colour / one, `5` = one / inverse source alpha, `6` = one / one at half brightness, `7` = no blending. |
 
 ### 4.2 Element sections
 
@@ -229,24 +227,24 @@ A section name that no element accepts logs `HUD - unknown INI entry` and is ski
 |---|---|---|---|
 | `corner` | string | none | Model of the comm-window corner frame; tinted with the HUD colour. |
 | `btn_pos` | vector | `0, 0, -2` | Position of the comm button. |
-| `win_pos` | vector | `0.3, 0.3, -1` | Window position. Parsed, but the first channel's window position is afterwards overwritten with a fixed `-1.068, 0.65, -2.392`, so the key has no effect there. |
+| `win_pos` | vector | - | No effect. The window position is fixed. |
 | `win_size` | number, number | `0.2, 0.2` | Window width and height. |
 | `fly_time` | number | none | No effect. The window opens and closes at once. |
 | `static` | flag | on | Show the static/noise overlay on the portrait. |
 | `speaker_offset` | - | - | Obsolete: logs a warning that names the two keys below; the value is not read. |
 | `male_speaker_offset` | vector | `0, 0, 0` | Position of a male speaker's head model. |
 | `female_speaker_offset` | vector | `0, 0, 0` | Position of a female speaker's head model. |
-| `speaker_rotate` | number ×3 | zero rotation | Euler angles of the speaker model (units as consumed by `EulerMatrix`; not validated). |
+| `speaker_rotate` | number ×3 | zero rotation | Euler angles of the speaker model in degrees, about the x, y and z axis. |
 | `video_fovx` | number | camera default | **Half** horizontal field of view, in degrees, of the speaker-portrait camera (`fovx` in `cameras.ini` is the *full* angle). |
 | `backdrop` | string | none | Texture drawn behind the speaker. |
 
 ### 4.5 `[Maneuvers]`
 
-[HUD_Maneuvers.cpp](../../src/Freelancer/Client/Space/HUD/HUD_Maneuvers.cpp). One `maneuver` line per button, in order.
+[HUD_Maneuvers.cpp](../../src/Freelancer/Client/Space/HUD/HUD_Maneuvers.cpp). One `maneuver` line per button, in order. The bar has four buttons: further lines are ignored, and missing lines give buttons without a function and a warning in the log.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `maneuver` | **repeated**; 5 positional parameters | none | `maneuver = <name>, <tooltip ids>, <ids2>, <mesh>, <gray mesh>`: `name`: behaviour name (resolved to a behaviour id by `BehaviorTypes::GetBehaviorID`; names `Dock`, `Goto`, `Formation`, `FreeFlight` (case-insensitive) additionally bind the button to a fixed command, others have no command); `tooltip ids`, `ids2`: string-resource ids (numbers); `mesh`: model of the enabled button; `gray mesh`: model of the disabled button. Both mesh strings are also looked up (case-insensitive) in `ButtonMontage.ini` (section 5.4). Not validated. |
+| `maneuver` | **repeated**; 5 positional parameters | none | `maneuver = <name>, <tooltip ids>, <ids2>, <mesh>, <gray mesh>`: `name`: behaviour name (resolved to a behaviour id by `BehaviorTypes::GetBehaviorID`; names `Dock`, `Goto`, `Formation`, `FreeFlight` (case-insensitive) additionally bind the button to a fixed command, others have no command); `tooltip ids`: string-resource id (number); `ids2`: not used; `mesh`: model of the enabled button; `gray mesh`: model of the disabled button. Both mesh strings are also looked up (case-insensitive) in `ButtonMontage.ini` (section 5.4). Not validated. |
 
 ### 4.6 `[Steer]`
 
@@ -295,7 +293,7 @@ Within each `[Montage]` section the keys are processed in order:
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `size` | int | `0` | Tile edge in pixels of the 256-pixel atlas page; tiles per row = `256 / size` (4 if `size <= 0`). Resets the tile cursor to the page origin. Selects the shape: `32` -> `Montage32`, `64` -> `Montage64`. |
+| `size` | int | `0` | Tile edge in pixels of the 256-pixel atlas page; tiles per row = `256 / size` (4 if `size <= 0`). Resets the tile cursor to the page origin. Selects the shape: `32` -> `Montage32`, `64` -> `Montage64`. With another size the icons are not drawn, unless `texture` is `2` or `3`. |
 | `texture` | int | `0` | Atlas selector: `2` -> `HUD_targetingelement`, `3` -> `HUD_talkelement` (tile step fixed at `0.5`); any other value picks the shape by `size`. |
-| `num_pages` | int | - | Read and discarded. |
-| *any other key* | `<anything> [, scale]` | - | The **key name is a tile name**: it is matched (case-insensitively) against the button's `mesh` string (or a maneuver's mesh strings). Tiles are assigned to atlas cells in file order, left to right then top to bottom (a page wraps back to the start after the last row). The first parameter is ignored; the optional second parameter is the icon scale (default `0`). |
+| `num_pages` | int | - | Not used. |
+| *any other key* | `<anything> [, scale]` | - | The **key name is a tile name**: it is matched (case-insensitively) against the button's `mesh` string (or a maneuver's mesh strings). Tiles are assigned to atlas cells in file order, left to right then top to bottom (a page wraps back to the start after the last row). The first tile of a name counts. The first parameter is not used; the optional second parameter is the icon scale. With `0`, the default, the icon takes the size of the button's model. |

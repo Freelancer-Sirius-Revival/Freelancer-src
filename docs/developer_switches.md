@@ -12,7 +12,7 @@ option = INVERSE MOUSE, 1
 option = HUD, 0
 ```
 
-The client writes each enabled switch to `%LOCALAPPDATA%\Freelancer\FLSpew.txt`, for example `Developer: nav_map_teleport is on`. The exception is `allow_multiple_instances`, which is read before the log is opened. FLServer writes to its console.
+The client writes each enabled switch to `%LOCALAPPDATA%\Freelancer\FLSpew.txt`, for example `Developer: nav_map_teleport is on`. The exception is `allow_multiple_instances`, which is read before the log is opened. FLServer logs only `missions_cannot_fail`, in its console.
 
 ## Keys
 
@@ -44,13 +44,13 @@ Use `option = DISABLE_COLLIDE` on a server of another operator only with permiss
 - Names are not case-sensitive. Spaces and brackets are part of the name.
 - A value is a decimal integer. The last line of a name applies.
 - An unknown name or a missing value gives a warning in `FLSpew.txt`, and the line is ignored.
-- A name in brackets is a group. The value 0 turns off the whole group.
+- A name in brackets is a group. The value 0 turns off the whole group, except for `[AUDIO]` and `[PLAYER]` (see the table).
 
 | Name | Default | Effect |
 |---|---|---|
 | `[INTERFACE]` | 1 | 0: no interface controls, no HUD, no mouse cursor, no text windows. |
 | `TEXT` | 1 | 0: font strings off. |
-| `NEURONET` | 2 | 0: NeuroNet controls off. Only 0 is tested. |
+| `NEURONET` | 2 | 0: NeuroNet controls off. Any other value: on. |
 | `HUD` | 1 | 0: no gauges, contact rows, target brackets and cruise bar (for screenshots). The corner panels, the weapon list and the NeuroNet buttons stay until `[INTERFACE]` is also 0. |
 | `SHIP WIRES` | 1 | 0: ship wireframes off, the target view as well. |
 | `TARGET WINDOW LOCK` | 0 | 1: the target view looks at the target in the target's own frame instead of along the player's line of sight. |
@@ -60,7 +60,7 @@ Use `option = DISABLE_COLLIDE` on a server of another operator only with permiss
 | `DRAW STATIC CONTROLS` | 1 | 0: static controls off. |
 | `DRAW SCROLL BAR CONTROLS` | 1 | 0: scroll bars off. |
 | `INVERSE MOUSE` | 0 | 1: mouse flight with the vertical axis inverted. The stock Controls screen has no such option. |
-| `LIGHTING` | 2 | 0: flat lighting. Only 0 is tested. |
+| `LIGHTING` | 2 | 0: flat lighting. Any other value: normal lighting. |
 | `[BACKGROUND]` | 1 | 0: stars, background and space dust off. |
 | `STARS` | 1 | 0: star sphere off. |
 | `[OBJECTS]` | 1 | 0: ships, characters, solars and other objects off. |
@@ -81,9 +81,9 @@ Use `option = DISABLE_COLLIDE` on a server of another operator only with permiss
 | `TRADE_LANES` | 1 | 0: trade lane effect off. |
 | `SHADOWS` | 1 | 0: room shadows off. |
 | `ASTEROID_EXT` | 2 | 0: bands and billboards of asteroid fields off. 1: without billboards. 2: all. |
-| `[AUDIO]` | 1 | 0: pitch bend off, and the number of sounds at once is 128 instead of `max_submitted_sounds`. |
+| `[AUDIO]` | 1 | 0: pitch bend off, and the number of sounds at once is 128 instead of `max_submitted_sounds`. 2: the engine rumble is highest at the top speed with thrusters. |
 | `PITCH_BEND_SOUNDS` | 1 | 0: engine pitch bend off. |
-| `[PLAYER]` | 0 | Tested together with `AUTO_AIM`. |
+| `[PLAYER]` | 0 | Must be above 0 for `AUTO_AIM`. No effect on its own. |
 | `AUTO_AIM` | 0 | 5, with `[PLAYER]` above 0: the aim point does not snap onto a lead marker under the cursor. |
 | `DISABLE_COLLIDE` | 0 | Not 0: collisions of the player's own ship off on this client, see [collisions of the player's ship](architecture/dormant-features.md#collisions-of-the-players-ship-disable_collide). |
 | `SURFACE_HIT_EFFECTS` | 1 | 0: surface hit effects off. |

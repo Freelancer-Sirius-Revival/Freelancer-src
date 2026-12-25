@@ -33,14 +33,14 @@ A section without `nickname` (or whose nickname is empty) is skipped with `Sound
 |---|---|---|---|
 | `nickname` | nickname | none | Name of the sound archetype; the hash is the lookup key (also kept as text). |
 | `file` | string | none | Audio file passed to the sound manager. A later `file` in the same section replaces the earlier one. Not validated here (a missing file is only reported when the sound is loaded). |
-| `attenuation` | number -> int | `0` | Attenuation level, stored as a signed byte. The loader checks it afterwards: values above `0` are clamped to `0`, values below `-96` to `-96`, with a warning `attenuation out of valid range (0, -96)`. `0` is full volume. |
+| `attenuation` | number -> int | `0` | Attenuation in decibels, from `-96` to `0` (full volume). Values outside this range are limited to it with the warning `attenuation out of valid range (0, -96)`; values below `-128` or above `127` give a wrong result. |
 | `range` | number [, number] | `-1, -1` (unset) | Audible distance: `range = <min>[, <max>]`. If `max` is omitted it is `min * 30`. A negative `min` resets both to `-1` (unset). A warning `invalid range` is logged when `min >= max`. |
 | `persistent` | string | not persistent | `space` or `gameflow` (case-insensitive): keep the loaded sound across the space / game-flow phase. Any other value logs `unknown 'persistent' value` and is ignored. |
 | `type` | string | `normal` | Volume category: `normal`, `interface`, `voice`, `music`, `ambience` (case-insensitive; the spelling is `ambience`). The category selects which user volume (`audio_sfx`, `audio_interface`, `audio_voice`, `audio_music`, `audio_ambient` in `PerfOptions.ini`) applies. Other values log `unknown 'type' value`. |
 | `streamer` | bool | `false` | Stream the file instead of loading it. |
 | `is_2d` | bool | `false` | Play as a non-positional (2D) sound. |
 | `pitch_bendable` | bool | `false` | Allow Doppler/engine pitch bending of the sound. |
-| `crv_pitch` | number -> int | off | Enables random pitch variation: each play picks an integer offset in `-N ... +N` (`N` = the value, stored as a signed byte, so only `1 ... 127` have an effect; `0` or negative = no variation). |
+| `crv_pitch` | number -> int | off | Random pitch variation in percent: each time the sound plays, its pitch changes by a whole number between `-N` and `+N` (`N` from `1` to `127`; `0` or negative = no variation). Also turns `pitch_bendable` on. |
 | `lod1` | nickname | none | Nickname of another sound archetype used as the lower-detail variant; sets **both** LOD slots. Not validated (an unknown name is resolved at play time). |
 | `lod2` | nickname | none | Second LOD slot only. |
 
@@ -62,7 +62,7 @@ Read by `CVoiceProfile::ReadVoiceSection`.
 | `extend` | string (<=127 chars) | none | Name of an existing profile. When present, **this `[Voice]` section does not create a profile**: the following `[Sound]` sections are added to the named profile instead (an unknown name means the following sections are rejected with `[Sound] listed outside [Voice] block`). |
 | `script` | string, **repeated** | none | A script name appended to the profile's script list. |
 
-Other keys log `Voice (...) has invalid parameter`. A profile whose nickname is already registered is dropped (the first definition wins). For a new profile the loader looks for `<Data>\audio\<nickname>.utf`; when that file exists, the loader takes the audio of every message from it by message id and ignores the per-message `file` keys below.
+Other keys log `Voice (...) has invalid parameter`. A profile whose nickname is already registered is dropped together with the `[Sound]` sections that follow it (the first definition wins). For a new profile the loader looks for `<Data>\audio\<nickname>.utf`; when that file exists, the loader takes the audio of every message from it by message id and ignores the per-message `file` keys below.
 
 ### 2.2 `[Sound]` / `[VoiceSound]` (inside a profile)
 
@@ -123,7 +123,7 @@ Overrides the built-in parameters of one effect type. The built-in values (table
 | `visibility` | string | per type | `EXIST_OFFSCREEN` keeps the effect alive off screen; any other word sets the flag off. |
 | `update` | string | per type | `UPDATE_OFFSCREEN` keeps updating off screen; any other word sets the flag off. |
 | `run_time` | number | per type | Run time in seconds; table entries use `-1` for continuous effects (a negative value sets a flag on the effect archetype, see [EffectTypes.h](../../src/Freelancer/Client/Space/Effects/EffectTypes.h)). |
-| `fps` | number | per type (`5`) | Update rate of the effect. |
+| `fps` | number | - | No effect. |
 | `pbubble` | number, number | per type | Near and far distance (both multiplied by the effect distance scale). The per-frame visibility test of particle and beam effects passes only while the distance to the effect's near edge is below `near + (far - near) * generic_effect_perf`. A warning `pbubble ranges backwards` is logged when far < near (the values are still stored). |
 
 Any other key logs `EffectType (...) has unknown parameter`.
@@ -143,55 +143,55 @@ Any other key logs `EffectType (...) has unknown parameter`.
 
 `[EffectType]` overrides the defaults in [`g_EffectTypeTable`](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp).
 
-| Type | priority | generic | LOD type | radius | visibility | update | run_time | fps | pbubble |
-|---|---|---|---|---|---|---|---|---|---|
-| `EFT_NONE` | 0 | 0 | EFT_LOD_NONE | 10 | - | - | 15 | 5 | 100, 500 |
-| `EFT_EXPLOSION_SMALL` | 1 | 0.5 | EFT_LOD_SMALL | 10 | - | - | 15 | 5 | 100, 500 |
-| `EFT_EXPLOSION_MEDIUM` | 1 | 0.5 | EFT_LOD_MEDIUM | 50 | EXIST_OFFSCREEN | UPDATE_OFFSCREEN | 15 | 5 | 100, 500 |
-| `EFT_EXPLOSION_LARGE` | 1 | 0.5 | EFT_LOD_LARGE | 100 | EXIST_OFFSCREEN | UPDATE_OFFSCREEN | 15 | 5 | 100, 500 |
-| `EFT_EXPLOSION_DEBRIS` | 0 | 0 | EFT_LOD_SMALL | 10 | - | - | 15 | 5 | 100, 500 |
-| `EFT_EXPLOSION_SHIP` | 1 | 0.5 | EFT_LOD_MEDIUM | 50 | - | - | 15 | 5 | 100, 500 |
-| `EFT_EXPLOSION_MISSILE` | 0 | 0 | EFT_LOD_SMALL_DISTANT | 7.5 | - | - | 15 | 5 | 100, 500 |
-| `EFT_EXPLOSION_MINE` | 0 | 0 | EFT_LOD_SMALL_DISTANT | 7.5 | - | - | 15 | 5 | 100, 500 |
-| `EFT_MUZZLE_FLASH` | 0 | 0 | EFT_LOD_SMALL_DISTANT | 5 | - | - | 15 | 5 | 100, 500 |
-| `EFT_MUZZLE_LARGE_FLASH` | 1 | 0.5 | EFT_LOD_SMALL_DISTANT | 7.5 | - | - | 15 | 5 | 100, 500 |
-| `EFT_MISSILE_DRIVE` | 0.5 | 0.5 | EFT_LOD_WEAPON | 100 | EXIST_OFFSCREEN | - | -1 | 5 | 100, 500 |
-| `EFT_WEAPON_PROJ` | 1 | 0.5 | EFT_LOD_WEAPON | 15 | EXIST_OFFSCREEN | - | -1 | 5 | 100, 500 |
-| `EFT_WEAPON_LARGE_PROJ` | 1 | 0.5 | EFT_LOD_LARGE | 50 | EXIST_OFFSCREEN | - | -1 | 5 | 100, 500 |
-| `EFT_WEAPON_IMPACT` | 0.5 | 0.5 | EFT_LOD_SMALL_DISTANT | 7.5 | - | - | 15 | 5 | 100, 500 |
-| `EFT_WEAPON_LARGE_IMPACT` | 1 | 0.5 | EFT_LOD_MEDIUM | 20 | - | - | 15 | 5 | 100, 500 |
-| `EFT_WEAPON_COUNTER_MEASURE` | 1 | 0.5 | EFT_LOD_SMALL_DISTANT | 7.5 | - | - | 15 | 5 | 100, 500 |
-| `EFT_WEAPON_MINE` | 1 | 0.5 | EFT_LOD_MEDIUM | 20 | - | - | 15 | 5 | 100, 500 |
-| `EFT_DAMAGE_HULL` | 0.5 | 0.5 | EFT_LOD_SMALL_DISTANT | 7.5 | - | - | 15 | 5 | 100, 500 |
-| `EFT_DAMAGE_LARGE_SHIELD` | 1 | 0.5 | EFT_LOD_LARGE | 100 | - | - | 15 | 5 | 100, 500 |
-| `EFT_DAMAGE_SHIELD` | 0.5 | 0.5 | EFT_LOD_SMALL | 5 | - | - | 15 | 5 | 100, 500 |
-| `EFT_DAMAGE_CRUISE` | 0.5 | 0.5 | EFT_LOD_SMALL_DISTANT | 7.5 | - | - | 15 | 5 | 100, 500 |
-| `EFT_DAMAGE_SMOKE` | 0.5 | 0.5 | EFT_LOD_MEDIUM | 20 | EXIST_OFFSCREEN | - | -1 | 5 | 100, 500 |
-| `EFT_DAMAGE_LARGE_SMOKE` | 0.5 | 0.5 | EFT_LOD_LARGE | 20 | EXIST_OFFSCREEN | - | -1 | 5 | 100, 500 |
-| `EFT_DEBRIS_TRAIL` | 0.5 | 0.5 | EFT_LOD_SMALL | 5 | EXIST_OFFSCREEN | - | -1 | 5 | 100, 500 |
-| `EFT_ENGINE_CONTRAIL` | 0 | 0 | EFT_LOD_SMALL | 5 | EXIST_OFFSCREEN | UPDATE_OFFSCREEN | -1 | 5 | 100, 500 |
-| `EFT_ENGINE_TRAIL` | 1 | 0.5 | EFT_LOD_TRAIL | 100 | EXIST_OFFSCREEN | UPDATE_OFFSCREEN | -1 | 5 | 100, 500 |
-| `EFT_ENGINE_LARGE_TRAIL` | 1 | 0.5 | EFT_LOD_TRAIL | 100 | EXIST_OFFSCREEN | UPDATE_OFFSCREEN | -1 | 5 | 500, 2000 |
-| `EFT_ENGINE_FIRE` | 0.5 | 0.5 | EFT_LOD_SMALL_DISTANT | 7.5 | EXIST_OFFSCREEN | - | -1 | 5 | 100, 500 |
-| `EFT_ENGINE_LARGE_FIRE` | 0.5 | 0.5 | EFT_LOD_SMALL_DISTANT | 25 | EXIST_OFFSCREEN | - | -1 | 5 | 250, 1000 |
-| `EFT_ENGINE_THRUSTER` | 0 | 0 | EFT_LOD_SMALL_DISTANT | 7.5 | EXIST_OFFSCREEN | - | -1 | 5 | 100, 500 |
-| `EFT_EQUIP_CLOAK` | 1 | 0.5 | EFT_LOD_SMALL | 5 | - | - | -1 | 5 | 100, 500 |
-| `EFT_EQUIP_LARGE_CLOAK` | 1 | 0.5 | EFT_LOD_MEDIUM | 100 | - | - | -1 | 5 | 500, 1500 |
-| `EFT_EQUIP_ATTACHED` | 1 | 0.5 | EFT_LOD_LARGE | 100 | EXIST_OFFSCREEN | - | -1 | 5 | 100, 500 |
-| `EFT_EQUIP_ATTACHED_LARGE` | 1 | 0.5 | EFT_LOD_LARGE | 500 | EXIST_OFFSCREEN | - | -1 | 5 | 1000, 5000 |
-| `EFT_EQUIP_ATTACHED_INSANELY_LARGE` | 1 | 0.5 | EFT_LOD_LARGE | 500 | EXIST_OFFSCREEN | - | -1 | 5 | 1000, 5000 |
-| `EFT_MISC_DUST` | 0.5 | 0.5 | EFT_LOD_NONE | 500 | EXIST_OFFSCREEN | UPDATE_OFFSCREEN | -1 | 5 | 100, 500 |
-| `EFT_MOTION_DUST` | 1 | 1 | EFT_LOD_NONE | 500 | EXIST_OFFSCREEN | UPDATE_OFFSCREEN | -1 | 5 | 100, 500 |
-| `EFT_JUMP_EFFECTS` | 1 | 0.5 | EFT_LOD_NONE | 0 | EXIST_OFFSCREEN | UPDATE_OFFSCREEN | -1 | 5 | 100, 500 |
-| `EFT_JUMP_GATE_EFFECTS` | 1 | 0.5 | EFT_LOD_NONE | 0 | EXIST_OFFSCREEN | UPDATE_OFFSCREEN | -1 | 5 | 1000, 2500 |
-| `EFT_LANE_ACTIVE` | 0.5 | 0.5 | EFT_LOD_NONE | 50 | EXIST_OFFSCREEN | - | -1 | 5 | 100, 500 |
-| `EFT_LANE_TUBE` | 1 | 0.5 | EFT_LOD_NONE | 50 | EXIST_OFFSCREEN | - | -1 | 5 | 100, 500 |
-| `EFT_LANE_SHIP` | 0.5 | 0.5 | EFT_LOD_MEDIUM | 50 | - | - | 15 | 5 | 100, 500 |
-| `EFT_LANE_SHIP_TRAVEL` | 0.5 | 0.5 | EFT_LOD_MEDIUM | 50 | EXIST_OFFSCREEN | - | -1 | 5 | 100, 500 |
-| `EFT_CUSTOM_EFFECTS` | 0 | 0 | EFT_LOD_LARGE | -1 | - | - | 15 | 5 | 100, 500 |
-| `EFT_CODE_PROJ_EFFECT` | 1 | 0.5 | EFT_LOD_WEAPON | 15 | EXIST_OFFSCREEN | - | -1 | 5 | 100, 500 |
-| `EFT_TRACTORBEAM` | 1 | 1 | EFT_LOD_NONE | -1 | EXIST_OFFSCREEN | UPDATE_OFFSCREEN | -1 | 5 | 100, 500 |
-| `EFT_FLASHLIGHT` | 1 | 1 | EFT_LOD_NONE | -1 | EXIST_OFFSCREEN | - | -1 | 5 | 100, 500 |
+| Type | priority | generic | LOD type | radius | visibility | update | run_time | pbubble |
+|---|---|---|---|---|---|---|---|---|
+| `EFT_NONE` | 0 | 0 | EFT_LOD_NONE | 10 | - | - | 15 | 100, 500 |
+| `EFT_EXPLOSION_SMALL` | 1 | 0.5 | EFT_LOD_SMALL | 10 | - | - | 15 | 100, 500 |
+| `EFT_EXPLOSION_MEDIUM` | 1 | 0.5 | EFT_LOD_MEDIUM | 50 | EXIST_OFFSCREEN | UPDATE_OFFSCREEN | 15 | 100, 500 |
+| `EFT_EXPLOSION_LARGE` | 1 | 0.5 | EFT_LOD_LARGE | 100 | EXIST_OFFSCREEN | UPDATE_OFFSCREEN | 15 | 100, 500 |
+| `EFT_EXPLOSION_DEBRIS` | 0 | 0 | EFT_LOD_SMALL | 10 | - | - | 15 | 100, 500 |
+| `EFT_EXPLOSION_SHIP` | 1 | 0.5 | EFT_LOD_MEDIUM | 50 | - | - | 15 | 100, 500 |
+| `EFT_EXPLOSION_MISSILE` | 0 | 0 | EFT_LOD_SMALL_DISTANT | 7.5 | - | - | 15 | 100, 500 |
+| `EFT_EXPLOSION_MINE` | 0 | 0 | EFT_LOD_SMALL_DISTANT | 7.5 | - | - | 15 | 100, 500 |
+| `EFT_MUZZLE_FLASH` | 0 | 0 | EFT_LOD_SMALL_DISTANT | 5 | - | - | 15 | 100, 500 |
+| `EFT_MUZZLE_LARGE_FLASH` | 1 | 0.5 | EFT_LOD_SMALL_DISTANT | 7.5 | - | - | 15 | 100, 500 |
+| `EFT_MISSILE_DRIVE` | 0.5 | 0.5 | EFT_LOD_WEAPON | 100 | EXIST_OFFSCREEN | - | -1 | 100, 500 |
+| `EFT_WEAPON_PROJ` | 1 | 0.5 | EFT_LOD_WEAPON | 15 | EXIST_OFFSCREEN | - | -1 | 100, 500 |
+| `EFT_WEAPON_LARGE_PROJ` | 1 | 0.5 | EFT_LOD_LARGE | 50 | EXIST_OFFSCREEN | - | -1 | 100, 500 |
+| `EFT_WEAPON_IMPACT` | 0.5 | 0.5 | EFT_LOD_SMALL_DISTANT | 7.5 | - | - | 15 | 100, 500 |
+| `EFT_WEAPON_LARGE_IMPACT` | 1 | 0.5 | EFT_LOD_MEDIUM | 20 | - | - | 15 | 100, 500 |
+| `EFT_WEAPON_COUNTER_MEASURE` | 1 | 0.5 | EFT_LOD_SMALL_DISTANT | 7.5 | - | - | 15 | 100, 500 |
+| `EFT_WEAPON_MINE` | 1 | 0.5 | EFT_LOD_MEDIUM | 20 | - | - | 15 | 100, 500 |
+| `EFT_DAMAGE_HULL` | 0.5 | 0.5 | EFT_LOD_SMALL_DISTANT | 7.5 | - | - | 15 | 100, 500 |
+| `EFT_DAMAGE_LARGE_SHIELD` | 1 | 0.5 | EFT_LOD_LARGE | 100 | - | - | 15 | 100, 500 |
+| `EFT_DAMAGE_SHIELD` | 0.5 | 0.5 | EFT_LOD_SMALL | 5 | - | - | 15 | 100, 500 |
+| `EFT_DAMAGE_CRUISE` | 0.5 | 0.5 | EFT_LOD_SMALL_DISTANT | 7.5 | - | - | 15 | 100, 500 |
+| `EFT_DAMAGE_SMOKE` | 0.5 | 0.5 | EFT_LOD_MEDIUM | 20 | EXIST_OFFSCREEN | - | -1 | 100, 500 |
+| `EFT_DAMAGE_LARGE_SMOKE` | 0.5 | 0.5 | EFT_LOD_LARGE | 20 | EXIST_OFFSCREEN | - | -1 | 100, 500 |
+| `EFT_DEBRIS_TRAIL` | 0.5 | 0.5 | EFT_LOD_SMALL | 5 | EXIST_OFFSCREEN | - | -1 | 100, 500 |
+| `EFT_ENGINE_CONTRAIL` | 0 | 0 | EFT_LOD_SMALL | 5 | EXIST_OFFSCREEN | UPDATE_OFFSCREEN | -1 | 100, 500 |
+| `EFT_ENGINE_TRAIL` | 1 | 0.5 | EFT_LOD_TRAIL | 100 | EXIST_OFFSCREEN | UPDATE_OFFSCREEN | -1 | 100, 500 |
+| `EFT_ENGINE_LARGE_TRAIL` | 1 | 0.5 | EFT_LOD_TRAIL | 100 | EXIST_OFFSCREEN | UPDATE_OFFSCREEN | -1 | 500, 2000 |
+| `EFT_ENGINE_FIRE` | 0.5 | 0.5 | EFT_LOD_SMALL_DISTANT | 7.5 | EXIST_OFFSCREEN | - | -1 | 100, 500 |
+| `EFT_ENGINE_LARGE_FIRE` | 0.5 | 0.5 | EFT_LOD_SMALL_DISTANT | 25 | EXIST_OFFSCREEN | - | -1 | 250, 1000 |
+| `EFT_ENGINE_THRUSTER` | 0 | 0 | EFT_LOD_SMALL_DISTANT | 7.5 | EXIST_OFFSCREEN | - | -1 | 100, 500 |
+| `EFT_EQUIP_CLOAK` | 1 | 0.5 | EFT_LOD_SMALL | 5 | - | - | -1 | 100, 500 |
+| `EFT_EQUIP_LARGE_CLOAK` | 1 | 0.5 | EFT_LOD_MEDIUM | 100 | - | - | -1 | 500, 1500 |
+| `EFT_EQUIP_ATTACHED` | 1 | 0.5 | EFT_LOD_LARGE | 100 | EXIST_OFFSCREEN | - | -1 | 100, 500 |
+| `EFT_EQUIP_ATTACHED_LARGE` | 1 | 0.5 | EFT_LOD_LARGE | 500 | EXIST_OFFSCREEN | - | -1 | 1000, 5000 |
+| `EFT_EQUIP_ATTACHED_INSANELY_LARGE` | 1 | 0.5 | EFT_LOD_LARGE | 500 | EXIST_OFFSCREEN | - | -1 | 1000, 5000 |
+| `EFT_MISC_DUST` | 0.5 | 0.5 | EFT_LOD_NONE | 500 | EXIST_OFFSCREEN | UPDATE_OFFSCREEN | -1 | 100, 500 |
+| `EFT_MOTION_DUST` | 1 | 1 | EFT_LOD_NONE | 500 | EXIST_OFFSCREEN | UPDATE_OFFSCREEN | -1 | 100, 500 |
+| `EFT_JUMP_EFFECTS` | 1 | 0.5 | EFT_LOD_NONE | 0 | EXIST_OFFSCREEN | UPDATE_OFFSCREEN | -1 | 100, 500 |
+| `EFT_JUMP_GATE_EFFECTS` | 1 | 0.5 | EFT_LOD_NONE | 0 | EXIST_OFFSCREEN | UPDATE_OFFSCREEN | -1 | 1000, 2500 |
+| `EFT_LANE_ACTIVE` | 0.5 | 0.5 | EFT_LOD_NONE | 50 | EXIST_OFFSCREEN | - | -1 | 100, 500 |
+| `EFT_LANE_TUBE` | 1 | 0.5 | EFT_LOD_NONE | 50 | EXIST_OFFSCREEN | - | -1 | 100, 500 |
+| `EFT_LANE_SHIP` | 0.5 | 0.5 | EFT_LOD_MEDIUM | 50 | - | - | 15 | 100, 500 |
+| `EFT_LANE_SHIP_TRAVEL` | 0.5 | 0.5 | EFT_LOD_MEDIUM | 50 | EXIST_OFFSCREEN | - | -1 | 100, 500 |
+| `EFT_CUSTOM_EFFECTS` | 0 | 0 | EFT_LOD_LARGE | -1 | - | - | 15 | 100, 500 |
+| `EFT_CODE_PROJ_EFFECT` | 1 | 0.5 | EFT_LOD_WEAPON | 15 | EXIST_OFFSCREEN | - | -1 | 100, 500 |
+| `EFT_TRACTORBEAM` | 1 | 1 | EFT_LOD_NONE | -1 | EXIST_OFFSCREEN | UPDATE_OFFSCREEN | -1 | 100, 500 |
+| `EFT_FLASHLIGHT` | 1 | 1 | EFT_LOD_NONE | -1 | EXIST_OFFSCREEN | - | -1 | 100, 500 |
 
 ---
 
@@ -199,7 +199,7 @@ Any other key logs `EffectType (...) has unknown parameter`.
 
 A *shape database* assigns names to rectangular regions of a texture. The UI, HUD, cursors, star glows and visual effects use these regions. [ShapeDB::Load(path, baseDir)](../../src/Freelancer/Client/Common/Graphics/ShapeDB.cpp) resolves paths against the supplied base directory, or uses the path unchanged if none is supplied. A failed load logs `unable to load ShapeDB file`.
 
-Shape names are case-insensitive and limited to 23 characters. Duplicate names trigger `shape name already found` and keep the first definition. A missing shape triggers `missing shape` when the game requests it.
+Shape names are case-insensitive and limited to 23 characters. Duplicate names trigger `shape name already found` and keep the first definition. A missing shape logs `unable to find shape` when the game requests it.
 
 | File | Named by |
 |---|---|
@@ -231,11 +231,11 @@ Read by `ShapeDB::ReadTextureSection`.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `file` | string | none | Texture archive (`.txm`) to load; the path goes to the data file system. An empty value, or the same name as the previous `file` (case-insensitive), is ignored. If the archive cannot be opened the game logs `file not found`. All archives loaded by one call are released again at the end of the load, so the textures stay only as long as shapes reference them. Resets the current texture. |
+| `file` | string | none | Texture archive (`.txm`) to load; the path goes to the data file system. An empty value, or the same name as the previous `file` (case-insensitive), is ignored. If the archive cannot be opened the game logs `file not found`. After `file`, select a texture again with `texture_name`. |
 | `name` or `texture_name` (synonyms) | string | none | Selects the texture by name inside the loaded archives (CRC-32 of the name). A texture that is not found logs `missing texture`; the current texture is then empty. Logs `shape definition never followed texture` if the previous texture selection was not followed by a shape. |
 | `shape_name` | string (<=23 chars) | none | Starts a new shape on the current texture (it covers the whole texture until a `dim` follows). Error `'shape_name' field must be preceeded by valid 'texture_name' field` without a current texture. |
-| `tex_shape` | string | none | Shortcut: selects the texture of that name **and** creates a shape of the same name covering the whole texture. A missing texture is skipped. |
-| `dim` | 4 to 8 numbers | none | `dim = x, y, w, h [, ul_u, ul_v, lr_u, lr_v]`: sets the rectangle of the shape just started by `shape_name` (see 5.3). The first four values are required; the last four read as `0` when omitted. A `dim` without a preceding `shape_name` logs an error and is ignored; it ends the shape (a second `dim` needs a new `shape_name`). |
+| `tex_shape` | string | none | Creates a shape with the name of this texture that covers the whole texture. The texture is not selected for the following lines. A missing texture is skipped. |
+| `dim` | 4 numbers | none | `dim = x, y, w, h`: sets the rectangle of the shape just started by `shape_name` (see 5.3). All four values are required; further values have no effect. A `dim` without a preceding `shape_name` logs an error and is ignored; it ends the shape (a second `dim` needs a new `shape_name`). |
 
 Any other key logs `unknown [Shape] parameter` (the message says `[Shape]` even inside `[Texture]`) and is ignored.
 
@@ -250,9 +250,8 @@ Read by `ShapeDB::ReadShapeSection`.
 | `name` or `shape_name` | string (<=23 chars) | none (required) | Shape name. A section without a name logs `no shape name was specified`. |
 | `x`, `y` | number | `0` | Top-left corner of the rectangle. |
 | `w`, `h` | number | `0` | Size of the rectangle. |
-| `upper_left` | number, number | `-1, -1` | Corner of the inner (content) area, same units as `x`/`y`; a negative component means "use the rectangle's edge". |
-| `lower_right` | number, number | `-1, -1` | Opposite corner of the inner area; `1` is added to each component (the values are inclusive pixel coordinates). |
-| `dim` | 8 numbers | - | Sets `x, y, w, h, upper_left (2), lower_right (2)` at once; **no** `+1` is applied to the `lower_right` pair, and omitted values read as `0`. |
+| `upper_left`, `lower_right` | number, number | - | No effect. |
+| `dim` | 4 numbers | - | Sets `x`, `y`, `w` and `h` at once. Omitted values are `0`; further values have no effect. |
 
 Any other key logs `unknown shape parameter`.
 
@@ -263,13 +262,12 @@ Applied by `TexShape::SetRect` to every shape:
 * `x`, `y`: if both are `<= 1` they are taken as fractions of the texture size and multiplied by the texture width/height; otherwise they are texel positions.
 * `w`, `h`: if either is `0`, **both** become the full texture size. If both are `<= 1` (and non-zero) they are fractions of the texture size; otherwise texels.
 * The texture coordinates are inset by `0.01` texel on every edge so that neighbouring shapes in an atlas do not bleed.
-* `upper_left` / `lower_right`: a negative component is replaced by the corresponding edge of the rectangle; they define the inner area from which the shape's scale and centre offset are computed.
 
 ---
 
 ## 6. Debris (`[Debris]`)
 
-`[Data] debris = <file>`; loaded by `LoadDebrisArchFile` ([Debris.cpp](../../src/Freelancer/Client/Space/Objects/Debris.cpp)); only `[Debris]` sections are read, each parsed by `ReadDebrisArch`. A file that cannot be opened logs `Failed to open debris file`. A section without `nickname` is dropped. When a nickname already exists, the **first** definition is kept and the later one is discarded (the log text `First overwritten with second` is misleading).
+`[Data] debris = <file>`; loaded by `LoadDebrisArchFile` ([Debris.cpp](../../src/Freelancer/Client/Space/Objects/Debris.cpp)); only `[Debris]` sections are read, each parsed by `ReadDebrisArch`. A file that cannot be opened logs `Failed to open debris file`. A section without `nickname` is dropped. When a nickname already exists, the **first** definition is kept and the later one is discarded with an error line.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -315,7 +313,14 @@ Fixed name, relative to the Data path; loaded once, on first use ([MissionCreate
 | `ids_info` | number -> int | none | String-resource id of the infocard. |
 | `pos` | number ×3 | none | System position `x, y, z`. |
 
-Each record requires `base`, `ids_info` and `pos` in any order. Repeat all three for another base in the same section. Incomplete records do not carry over to the next section. A lookup returns the first matching base.
+Each record requires `base`, `ids_info` and `pos` in any order. Repeat all three for another base in the same section. If a base occurs more than once, the first record is used.
+
+`[MissionCreatedNonDockableSolar]` (repeated section) gives the info-card text of a mission solar that has no base. The stock file has no such section.
+
+| Key | Type | Default | Meaning / allowed values |
+|---|---|---|---|
+| `nickname` | nickname | none | Nickname of the `[MsnSolar]`. |
+| `ids_info` | number -> int | none | String-resource id of the infocard. |
 
 ---
 
@@ -335,14 +340,12 @@ Read by `CPlanetRing::ParseExteriorSection`.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `color` | number ×3 | previous value | R, G, B of the ring, each `0 ... 255` (divided by 255). |
+| `color` | number ×3 | `255, 255, 255` | R, G, B of the ring, each `0 ... 255` (divided by 255). |
 | `shape` | string | none | Shape (from the `[TexturePanels]` databases) used for the ring. An unknown name logs `shape ... not found for rings`. |
-| `detail_shape` | string | none | Optional second shape drawn as detail over the first. |
-| `detail_tile` | number, number | previous value | Tiling of the detail shape; the second value is truncated to an integer. |
+| `detail_shape` | string | none | Optional second shape drawn as detail over the first. It is left out when the texture detail option of the game is low. |
+| `detail_tile` | number, number | `10, 2` | Tiling of the detail shape across and along the ring; the second value is truncated to an integer. |
 | `opacity` | number | `1.0` | Ring opacity. |
-| `thickness_edge` | number | `0.1` | Stored; no code reads it. |
-| `inner_edge` | number | `0.1` | Stored; no code reads it. |
-| `outer_edge` | number | `0.1` | Stored; no code reads it. |
+| `thickness_edge`, `inner_edge`, `outer_edge` | number | - | No effect. |
 | `num_segments` | number -> int | `32` | Number of segments around the ring (the mesh has `2 * num_segments` vertices). With `0` or less the ring is not drawn. |
 | `transition_dist` | number | `150` | Width of the fade band above and below the ring zone, outside its outer radius and inside its inner radius, over which a point's immersion falls from 1 to 0; the camera's immersion sets the visibility of the ring's cloud layers. |
 

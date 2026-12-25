@@ -214,8 +214,8 @@ Read by `LoadNewsItems` ([BaseSupport.cpp](../../src/Game/Content/Bases/BaseSupp
 |---|---|---|---|
 | `base` | string | none | Repeatable; base nickname (`GetBaseID`) the item is shown at; duplicates ignored. |
 | `rank` | string, string | all stages | First and last mission-stage name (as for `rumor`) between which the item is shown. An unknown name keeps the previous stage value. |
-| `breaking` | flag | off | Presence alone sets the "breaking" flag; no value is read. |
-| `autoselect` | flag | off | Presence alone sets the "autoselect" flag. |
+| `breaking` | flag | off | The headline is also in the moving text line of the base, and the news window lists the item before items without `breaking`. The key needs no value. |
+| `autoselect` | flag | off | The news window lists the item first. It opens with the first item selected. The key needs no value. |
 | `icon` | string | category 0 | `critical` (1), `world` (2), `mission` (3), `system` (4), `faction` (5), `universe` (6); other text leaves the category. |
 | `category` | int | none | Resource ID of the item's category text (first value only). Stored and sent to the client. The news window does not show it. |
 | `headline` | int | none | Resource ID of the headline shown in the news window's list. |

@@ -4,9 +4,9 @@
 
 **File locations**
 
-- The client always reads `Freelancer.ini` from the working directory and gives the path to the in-process server of single player.
+- The client reads the `freelancer.ini` beside `freelancer.exe` and gives the path to the in-process server of single player.
 - The dedicated server reads `freelancer.ini` and `SrvLocal-freelancer.ini` beside `FLServer.exe` using the same reader.
-- Edit `bin\freelancer.ini` in this repository. Debug and ASan builds copy it to their output folders.
+- Edit `bin\freelancer.ini` in this repository. Debug and DebugASan builds copy it to their output folders.
 
 See [INI parsing](parsers.md) for the text format.
 
@@ -14,7 +14,7 @@ See [INI parsing](parsers.md) for the text format.
 
 | Section | Read by | Notes |
 |---|---|---|
-| `[Freelancer]` | client `DisplaySettings::LoadStartupConfig` ([Config.cpp](../../src/Freelancer/Client/Core/Config.cpp)) and `CLoginMgr::LoadConfig` ([LoginMgr.cpp](../../src/Freelancer/Client/Network/LoginMgr.cpp)), FLServer `CFLServerApp::ReadFreelancerINI` ([FLServerApp.cpp](../../src/FLServer/FLServerApp.cpp)), server `Server_ReadWorldIni` ([IServerImpl.cpp](../../src/Game/Server/IServerImpl.cpp)) | see the column "Read by" below |
+| `[Freelancer]` | client `DisplaySettings::LoadStartupConfig` ([Config.cpp](../../src/Freelancer/Client/Core/Config.cpp)) and `CLoginMgr::LoadConfig` ([LoginMgr.cpp](../../src/Freelancer/Client/Network/LoginMgr.cpp)), FLServer `CFLServerApp::ReadFreelancerINI` ([FLServerApp.cpp](../../src/FLServer/FLServerApp.cpp)), server `Server_ReadWorldINI` ([IServerImpl.cpp](../../src/Game/Server/IServerImpl.cpp)) | see the column "Read by" below |
 | `[Startup]` | client `DisplaySettings::LoadStartupConfig` | intro movies |
 | `[ListServer]` | client `CLoginMgr::LoadConfig`, FLServer `ReadFreelancerINI` | list server address |
 | `[Login]` | client `CLoginMgr::LoadConfig` | optional auto-login values |
@@ -203,7 +203,7 @@ log = $Text, 65536, 5
 log = $Text, 'c'
 ```
 
-The repository copy uses `path = .` in both DLL sections. The original uses `..\dlls\bin`. The decomp also sets `hostname` to a community list server and adds a first `[Error]` channel that records all messages in `freelancer_messages.log`. It omits `[;Display]`, `fonts_dir`, `concave`, `stars` and the commented milestone snapshots.
+The repository copy uses `path = .` in both DLL sections. The original uses `..\dlls\bin`. The decomp also sets `hostname` to a community list server and adds a first `[Error]` channel that records all messages in `freelancer_messages.log`. It omits `[;Display]`, `fonts_dir`, `concave` and `stars`.
 
 ## Command line of freelancer.exe
 

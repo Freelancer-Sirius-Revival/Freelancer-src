@@ -1,10 +1,10 @@
 # Story progress and mission state in single-player saves
 
-`Content.dll` saves story progress, active missions, random missions and player state in the single-player `.fl` file. Each controller writes its own sections and reads them back on load. See [save files and initial world state](saves-and-initial-world.md) for the file format and the `[Player]`, `[Group]` and `[Time]` sections that the server and common code write.
+`Content.dll` saves story progress, active missions, random missions and player state in the `.fl` file. The multiplayer character file has only the section `[mPlayer]` of this page. All other sections occur in single-player saves. See [save files and initial world state](saves-and-initial-world.md) for the file format and the `[Player]`, `[Group]` and `[Time]` sections that the server and common code write.
 
 ## File locations and loading order
 
-Each controller scans the [save file](saves-and-initial-world.md) independently. During `PLAYER_SAVE` the controllers receive a `FILE*` only in single player. During `PLAYER_LOAD` each controller rewinds the shared [`INIReader`](parsers.md), reads its sections and restores the previous position.
+The story, the active mission, the random mission and the player state each read the whole [save file](saves-and-initial-world.md) for their own sections. The order of these groups in the file does not matter. The order within a mission does, as noted below.
 
 ## `[StoryInfo]`
 
@@ -12,11 +12,11 @@ Written by `CStory::OnSave` and read by `CStory::OnLoad` ([Story.cpp](../../src/
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `ship_bought` | 0 | bool (`true`/`false`) | false | Set when the player buys a ship in story stages 15 to 22 or accepts Mission 7. The first such purchase sets the reputation with `[Story] ship_purchase_reputation_group` when `[Story] ship_purchase_sets_reputation` is true. |
+| `ship_bought` | 0 | bool (`true`/`false`) | false | Set when the player buys a ship in story stages 15 to 22 or accepts Mission 7. Settings named `[Story]` on this page are in [decomp_extended.ini](decomp_extended.md). The first such purchase sets the reputation with `[Story] ship_purchase_reputation_group` when `[Story] ship_purchase_sets_reputation` is true. |
 | `Mission` | 0: controller name<br>1: path (only `GenericMission`) | str | `No_Mission` | Name of the story mission controller to create on load; put this key before `MissionNum`: `Mission_01a`, `Mission_01b`, `Mission_02` .. `Mission_13`, `GenericMission`, or `No_Mission` (no mission). For `GenericMission` value 1 is the mission script path (see [missions.md](missions.md#file-locations-and-loading-order)). **The writer emits only value 0**, so a saved `GenericMission` loses its path (see [loading a custom mission](../architecture/mission-scripting.md#loading-a-custom-mission-from-a-save)). An unknown name leaves the mission without a controller. |
 | `MissionNum` | 0: story stage number | int | 0 | Current story stage (0..42; see [stage names](missions-support.md#story-stage-names)). Reading this key sends `PLAYER_LOAD` and `MISSION_START` to the story mission. Written only if a mission is active or the stage is not 0. |
 | `delta_worth` | 0 | float | -1.0 | Absolute net worth target (cash plus assets) for the next story mission (`-1` = none). |
-| `debug` | 0 | bool | false | Story debug flag. Read and written back; no other code uses it. |
+| `debug` | 0 | bool | false | No effect. |
 
 Written format: `[StoryInfo]`, `ship_bought = true|false`, then `Mission = <name>`, `MissionNum = <n>` and `delta_worth = <float>` when a mission is active or the stage is not 0, then `debug = 0|1`.
 
@@ -28,7 +28,7 @@ Only these two story missions write a section of their own ([StoryMissions.cpp](
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `MissionStateNum` | 0 | int | - | The mission's state (`FAIL`/`SUCCEED`/`NO_STATE` codes). In `Mission_01a` it is written only after the player entered the first base and, on load, sets the current and previous state and re-sends objectives unless it is 3. In `Mission_01b` it is read after the script re-creates the post-acceptance state. |
+| `MissionStateNum` | 0 | int | - | The mission's state: 0 = failed, 1 = succeeded, 2 = no state, 3 = start of `Mission_01a`, 4 = start of `Mission_01b`. `[Mission01aSave]` is written only after the player has entered `Li01_01_Base`. |
 
 ## `[mPlayer]`
 
@@ -39,9 +39,9 @@ The state of the player in Content ([ContentPlayerState.cpp](../../src/Game/Cont
 | `locked_gate` | 0: gate id | uint | none | Registers a gate lock for this player (repeatable). |
 | `vnpc` | 0..3 | uint | none | A virtual NPC record `base id, npc id, talk count, mission state` (read as four unsigned numbers; the writer appends `; <base nickname>, <npc name>` as a comment after the numbers). |
 | `rumor` | 0, 1 | uint | none | A rumor the player has heard: rumor id and count. |
-| `can_dock` | 0 | bool | per-state default | Player docking allowed (`Act_PlayerCanDock`). |
+| `can_dock` | 0 | bool | true | Player docking allowed (`Act_PlayerCanDock`). |
 | `dock_exception` | 0: object id | uint | none | Exception to `can_dock` (repeatable). |
-| `can_tl` | 0 | bool | per-state default | Trade lanes allowed (`Act_PlayerCanTradelane`). |
+| `can_tl` | 0 | bool | true | Trade lanes allowed (`Act_PlayerCanTradelane`). |
 | `tlr_exception` | 0, 1: ring ids | uint | none | Exception pair (repeatable). |
 | `ship_type_killed` | 0: ship type id, 1: count | uint, int | none | Kill statistic per ship archetype (repeatable). |
 | `rm_completed` / `rm_aborted` / `rm_failed` | 0: random-mission type (0..255), 1: count | uchar, int | none | Random-mission statistics per mission type (repeatable). |
@@ -60,7 +60,7 @@ Written by `SaveContentGateLocks` and read by `LoadContentGateLocks` ([GateLocks
 | `locked_gate` | 0: gate id | uint | none | Gate or jump hole locked for every player (repeatable). The value is the hash of its nickname as a decimal number. |
 | `npc_locked_gate` | 0: gate id | uint | none | Gate or jump hole locked for the NPCs of the background population (repeatable). |
 
-The initial world uses the same section. A save contains it only when at least one lock exists; locks of a single player are not saved.
+The initial world uses the same section. A save contains it only when at least one lock exists. Locks that apply to one player are saved as `[mPlayer] locked_gate`.
 
 ## `[MissionState]` and the script's state
 
@@ -74,25 +74,25 @@ Written by `CMissionScript::SaveMissionState` and read by `LoadMissionState`, bo
 | `scan_clamp` | 0 | bool | - | Scan clamp: while set, patrol cargo-scan routes pick no scan target (`CCargoScanRoute::FindScanTarget`). Set when the player accepts the mission offer and cleared when the mission ends. |
 | `gcs_clamp` | 0 | bool | - | GCS clamp. |
 | `random_pop` | 0 | bool | - | Random population enabled. |
-| `hostile_clamp` | 0 | bool | - | Hostile clamp (written with a trailing space: `hostile_clamp = false `). |
+| `hostile_clamp` | 0 | bool | - | `false` while `Act_HostileClamp = true` is in effect. |
 | `msn_offer` | 0: string id | int | - | Mission offer text id; applied only when non-zero. |
 | `msn_title` | 0: string id | int | - | Mission title text id; applied only when non-zero. |
-| `nnpath` | 0: travel string id, 1: target string id, 2,3,4: x,y,z, 5: label, 6: system id | int, int, float, str, uint | - | The active NN path (`Act_NNPath`); written only while active. Hides all objectives when read. Value 5 is applied when non-empty. |
+| `nnpath` | 0: travel string id, 1: target string id, 2,3,4: x,y,z, 5: object name, 6: system id | int, int, float, str, uint | - | The active NN path (`Act_NNPath`); written only while active. Hides all objectives when read. Value 5 is applied when non-empty. |
 | `rtc` | 0: script path, 1: repeatable | str (127), bool | - | One line per unfinished RTC script. On load the first `rtc` line releases any scripts the mission constructor started. The loader then queues each saved script from the beginning with its repeatable flag. |
 | `ambi_scene` | 0: path, 1: room id, 2: base id | str, uint, uint | - | An ambient scene started by `Act_AddAmbient`. |
-| `friendly_fire_excused` | 0: label | str (47) | - | A label from `Act_DisableFriendlyFire` (repeatable). |
+| `friendly_fire_excused` | 0: object name | str (47) | - | A name from `Act_DisableFriendlyFire` (repeatable). |
 | `story_cue` | - | int | - | Always written as 0 and not read. |
 
 Place `[NNObjective]` sections after `[MissionState]`. The loader clears the objective list and reads only objectives that follow this header. Use the [mission script format](missions.md#nnobjective) with numeric `nickname` and `state` values.
 
 ### `[TriggerSave]`
 
-One section per active trigger, or a single section when `Act_Save` is pending.
+One section per active trigger. A save made by `Act_Save` has a single section with the trigger of that action. It contains no `rtc`, `ambi_scene`, `friendly_fire_excused` or condition state.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
 | `trigger` | 0: trigger id (numeric `CreateID`) | uint | - | The first `trigger` line clears the triggers active at script startup. After loading, the game activates each saved trigger. Its condition's `Load` function reads the remaining lines in the section. |
-| *condition state* | see [missions-conditions.md](missions-conditions.md) | | | One line written by the active condition: `Cnd_Timer = <elapsed>`, `Cnd_Destroyed = <count>`, `Cnd_DistShip = <timer>, <distance>`, `Cnd_DistVec = ...`, `Cnd_DistVecLbl = <timer>`, `Cnd_LootAcquired = <count>`, `Cnd_ProjHit = <count>`, `Cnd_ProjHitShipToLbl = <count>`, `Cnd_TetherBroke = <a>, <b>`, `Cnd_NPCSystemEnter = <label>,<id>, ...`, `Cnd_NPCSystemExit = ...`. Conditions not listed write nothing. |
+| *condition state* | see [missions-conditions.md](missions-conditions.md) | | | One line written by the active condition: `Cnd_Timer = <elapsed>`, `Cnd_Destroyed = <count>`, `Cnd_DistShip = <timer>, <last distance squared>`, `Cnd_DistVec = ...`, `Cnd_DistVecLbl = <timer>`, `Cnd_LootAcquired = <count>`, `Cnd_ProjHit = <count>`, `Cnd_ProjHitShipToLbl = <count>`, `Cnd_TetherBroke = <accumulated seconds>, <last distance squared>`, `Cnd_NPCSystemEnter = <label>,<id>, ...`, `Cnd_NPCSystemExit = ...`. Conditions not listed write nothing. |
 
 The [integer parser](parsers.md#parameters-and-getters) preserves the 32-bit pattern of decimal trigger IDs above `INT_MAX`.
 
@@ -122,7 +122,7 @@ The [integer parser](parsers.md#parameters-and-getters) preserves the 32-bit pat
 | | `names` | 0...: names, then `END` | str (47) | Up to 32 ship names, terminated by `END`. |
 | `[MsnSolarSave]` | `solar_name` | 0 | str (47) | A spawned `[MsnSolar]` to respawn (repeatable). |
 | `[MarkObj]` | `name` | 0 | str (47) | An object marked by `Act_MarkObj` (repeatable). |
-| `[Invulnerables]` | `invulnerable` | 0: name, 1: duration, 2: flag | str, float, bool | Written `name, %f, 0\|1`. |
+| `[Invulnerables]` | `invulnerable` | 0: name, 1: largest part of the hull that the object can lose, 2: players can damage it | str, float, bool | An object made invulnerable by `Act_Invulnerable` (repeatable). |
 | `[Decloaked]` | `decloaked` | 0 | str (47) | A decloaked object name (written as `decloaked= name`). |
 | `[MsnVibeInfo]` | `vibe` | 0: name A or `empty`, 1: name B or `empty`, 2: rep A, 3: rep B, 4: attitude | str, str, int, int, float | One attitude relation between two parties; `empty` means the party is a reputation group (rep A / rep B) instead of an object. |
 | `[RandomEncounter]` | `nickname`, `enabled` (bool, NPC count), `encounter_type` and the encounter parameter keys | | | `SaveRandEncs` writes `nickname = <name>`, `enabled = <0\|1>, <count>` and the [encounter parameters](ai-and-encounters.md). `LoadRandEncsSave` applies `enabled` to all matching `[MsnRandEnc]` entries except `RandomMission`. Only `RandomMission` creates a new encounter from `encounter_type` (`TL_Attack` or `SP_Attack`, case-sensitive). The loader warns and skips other type values. |

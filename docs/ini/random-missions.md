@@ -27,7 +27,7 @@ Maps an NPC rank to a list of difficulty values (one per formation size).
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `NPCRank` (in `[RankAndFormationSizeToDifficulty]`) | 0: NPC rank<br>1...: difficulty per formation size | int<br>float | - | The parser stops at the first empty value. Repeating a rank appends values to its existing list. |
+| `NPCRank` (in `[RankAndFormationSizeToDifficulty]`) | 0: NPC rank<br>1...: difficulty per formation size | int<br>float | - | Value 1 is the difficulty of one ship of this rank, value 2 that of two ships, and so on. The parser stops at the first empty value. Repeating a rank appends values to its existing list. |
 
 ## `Diff2Money.ini`
 
@@ -61,7 +61,7 @@ Named groups of solar objects (stations, defensive turrets, ...) placed around a
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
 | `nickname` | 0 | id | 0 | Formation id; a duplicate keeps the first formation. |
-| `type` | 0 | str | - | The original recognised `big_solar_formation`, `battle_background_formation`, `defensive_outpost_formation` and `loot_group_formation`. The loader reads the string, but formation selection ignores it. |
+| `type` | 0 | str | - | No effect. |
 | `pos` | 0: `mandatory` or `optional`<br>1: solar type<br>2,3,4: x,y,z<br>5..8: quaternion W,X,Y,Z (optional) | str<br>str<br>float | - | One solar slot (repeatable, in order). Solar type is one of `big_solar` (0), `defensive_solar` (1), `killable_neutral` (2), `background_solar` (3). **An unknown word in value 0 or 1 reuses the value of the previous `pos` line** (the first line in the file starts with 0 / 0). The quaternion is normalised; without it the slot has identity orientation. `0, 0, 0, 0` logs an error and gives the identity. |
 
 ## `KillableSolars.ini`
@@ -76,10 +76,10 @@ Killable solar objects the generator may place, selected by faction, solar type,
 | `faction` | 0...: faction nicknames or `all` | str | none | Factions that may use this solar; `all` (case-insensitive, value 0) = any. **Required** (an empty list without `all` drops the entry). |
 | `archetype` | 0 | nick | 0 | Solar archetype. **Required** (0 drops the entry). |
 | `loadout` | 0 | str | 0 | Loadout. **Required**. |
-| `hitpoints` | 0: min<br>1: max (optional) | int | 0 | Hit-point range; max defaults to min. Must satisfy `0 < min <= max` or the entry is dropped; values above the archetype's maximum are replaced by that maximum. |
-| `difficulty` | 0: min<br>1: max | float | 0, 0 | Mission difficulty range; must satisfy `0 <= min <= max <= 100` or the entry is dropped. |
-| `only_allowed_in_zone_type` | 0...: `rock`, `debris`, `ice`, `lava`, `crystal` | str | 0 (any zone) | Restricts the entry to zones of these kinds (flags 0x40, 0x80, 0x100, 0x200, 0x800). A trailing `all` is compared but has no effect; unknown words are ignored. |
-| `pilot_choices` | 0 | int | 1 | Number of pilot variants. |
+| `hitpoints` | 0: min<br>1: max (optional) | int | 0 | Hit-point range; max defaults to min. Must satisfy `0 < min <= max` or the entry is dropped. If max is above the hit points of the archetype, both values become the hit points of the archetype. |
+| `difficulty` | 0: min<br>1: max | float | 0, 0 | Mission difficulty range; must satisfy `0 <= min <= max` with max at most `[RandomMission] max_difficulty` of [decomp_extended.ini](decomp_extended.md#randommission) (default 100), or the entry is dropped. |
+| `only_allowed_in_zone_type` | 0...: `rock`, `debris`, `ice`, `lava`, `crystal` | str | 0 (any zone) | Restricts the entry to positions in zones that have **every** listed property. Unknown words are ignored. |
+| `pilot_choices` | 0 | int | 1 | The pilot is one of the first `pilot_choices` entries of `pilot_rm_solar_easiest`, `pilot_rm_solar_easy`, `pilot_rm_solar_hard`, `pilot_rm_solar_hardest`. Values outside 1 to 4 are limited with an error line. |
 
 A duplicate `nickname` keeps the first entry that passed validation.
 
@@ -101,7 +101,7 @@ The loader keeps incomplete records.
 
 [`CRandomMissionGenerator::Load`](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp) builds the tree from the following sections.
 
-Every header creates one node. `[DecisionNode]`, `[DocumentationNode]` and `[DataNode]` read the keys below. Any other header still inserts an empty default node keyed by `node_id` -1. Nodes are stored by `node_id`, and a repeated id keeps the first node.
+Each `[DecisionNode]`, `[DocumentationNode]` and `[DataNode]` section creates one node; the three names have the same meaning. A repeated `node_id` keeps the first node.
 
 After reading the nodes, the generator builds the tree.
 
@@ -115,21 +115,29 @@ After reading the nodes, the generator builds the tree.
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
 | `node_id` | 0 | int | -1 | ID of the node (key of the table). |
-| `child_node` | 0 | int | none | ID of a child node. Repeatable; a decision node has two children (the first is followed for a `T` decision in a tree path, the second for `F`). The probability of the first child is `1 / child count` (the "first child chance" is not readable from the INI). |
+| `child_node` | 0 | int | none | ID of a child node. Repeatable; a decision node has two children. The probability of the first child is `1 / child count`. |
 | `implemented` | 0 | bool | true | `false` disables the node and its subtree. |
-| `nickname`, `documentation` | 0 | id | empty | Node name (both keys set the same field). The generator recognises the names `random_mission`, `destroy_solars_mission`, `assassinate_mission`, `destroy_ships_mission` and `loot_item_mission` (compared by `CreateID`) as the mission-type markers when it walks a path; other names are only documentation. |
-| `weight` | 0 | float | 1.0 | Relative weight when choosing a path through this node. A missing or zero weight becomes 1.0. |
-| `difficulty` | 0: min<br>1: max | float | 0, 0 | Mission difficulty window the node applies to. |
-| `offer_group` | 0...: faction nicknames, or `all` | str | none | Factions that may offer missions through this node. `all` (value 0, case-insensitive) = every reputation group. Duplicates removed. |
-| `hostile_group` | 0...: faction nicknames, or `all` | str | none | Factions the NPCs of the mission may belong to. |
-| `allowable_zone_types` | 0...: `open`, `field`, `exclusion` | str | all three (7) | Zone kinds usable for the battle (flags 1, 2, 4). If the key is present the set is rebuilt from the listed words only (unknown words ignored; a key with no valid word leaves 0). |
-| `offer_text` | see below | | | Offer description fragments (repeatable). |
+| `nickname`, `documentation` | 0 | id | empty | Node name (both keys set the same field). Names listed in [node names](#node-names) select the parts of the mission. Other names have no effect. |
+| `weight` | 0 | float | 1.0 | Relative weight when the generator chooses a leaf. Only the weights of leaves count. 0 becomes 1.0. |
+| `difficulty` | 0: min<br>1: max | float | 0, 0 | The generator adds the minimums and the maximums of all nodes on a path. It uses the path only for mission difficulties between the two sums. |
+| `offer_group` | 0...: faction nicknames, or `all` | str | none | Factions that may offer missions through this node. `all` (value 0, case-insensitive) = every reputation group. A leaf without the offering faction is never chosen; any other node without this key allows every faction. |
+| `hostile_group` | 0...: faction nicknames, or `all` | str | none | Factions the NPCs of the mission may belong to. A leaf without the hostile faction is never chosen. Has no effect in other nodes. |
+| `allowable_zone_types` | 0...: `open`, `field`, `exclusion` | str | all three | Kinds of zone usable for the battle. If the key is present, only the listed kinds are allowed; without a valid word none is. |
+| `offer_text` | see below | | | Texts of the offer (repeatable). If a node has several lines, one is chosen at random. |
 | `objective_text` | see below | | | Per-objective texts (repeatable). |
 | `failure_text` | 0: string id<br>1...: parameter names | int<br>str | 0 | Text shown when the mission fails. |
 | `reward_text` | 0: string id<br>1...: parameter names | int<br>str | 0 | Text for the reward. |
 | `comm_sequence` | see below | | | Scripted radio chatter (repeatable). |
 
 Any other key in a node section is ignored.
+
+### Node names
+
+A name selects its part of the mission only when the path continues with the first child of that node.
+
+* `random_mission` is the name of the root. Below it, `destroy_solars_mission` and `assassinate_mission` select the type of the mission. `destroy_ships_mission` and `loot_item_mission` are recognised but give no offer.
+* Below `destroy_solars_mission`: `big_solar`, `pk_big_solar`, `defensive_solars`, `pk_defensive_solars`, `cavalry`, `hostile_ships`, `pk_hostile_ships`, `hostile_ships_at_installation`, `hostile_ships_after_30_s`, `hostile_waves`, `friendly_ships`, `friendly_ships_at_installation`, `friendly_ships_after_30_s`, `friendly_waves`.
+* Below `assassinate_mission`: `assassinate_ship`, `assassinate_solar`, `target_drops_critical_loot`, `bring_back_loot`, `tractor_in_loot`, `destroy_loot`, `target_spawns_with_wave`, `pre_battle`, `target_spawns_at_pre_battle`, `pre_battle_non_target_wave`, `pre_battle_wave_runs`, `pk_pre_battle_wave`, `target_runs_to_main_battle`, `main_battle`, `defensive_solars_at_main_battle`, `target_spawns_at_main_battle`, `main_battle_non_target_wave`, `wave_just_after_main_battle_starts`, `continuous_reenforcements`, `pk_all_ships`, `pre_battle_wave_1`, `pre_battle_wave_2`, `main_battle_wave_1`, `main_battle_wave_2`, `friendly_ships_at_main_battle`, `friendly_ships_after_30_s`, `friendly_ships_come_in_to_whoop_up`.
 
 ### Text parameters
 
@@ -158,7 +166,7 @@ In `failure_text`, `reward_text` and `objective_text`, an unknown parameter repe
 
 ### `objective_text`
 
-`objective_text = <objective>, <string id>, PARAM, ...` uses a [case-insensitive objective name](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp). A line with an unknown name is stored under a key that no objective uses, so its text is never shown. If an objective repeats, the last line's string ID replaces the earlier one and its parameters are appended to the earlier parameters.
+`objective_text = <objective>, <string id>, PARAM, ...` uses a [case-insensitive objective name](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp). A line with an unknown name has no effect. If an objective repeats, the last line's string ID replaces the earlier one and its parameters are appended to the earlier parameters.
 
 | ID | Objective | ID | Objective |
 |---|---|---|---|
@@ -179,7 +187,7 @@ In `failure_text`, `reward_text` and `objective_text`, an unknown parameter repe
 |---|---|---|---|
 | 0 | str | `NONE` (0) | Trigger (case-insensitive): `NONE` 0, `IN_SPACE_IN_SYSTEM` 1, `IN_SPACE_NOT_IN_SYSTEM` 2, `PLAYER_IN_PRE_BATTLE_SPAWN_RANGE` 3, `SUCCESS_KILLED_ALL_GOING_TO_MAIN` 4, `SUCCESS_NOT_KILLED_ALL_GOING_TO_MAIN` 5, `PLAYER_IN_MAIN_BATTLE_SOLAR_SPAWN_RANGE` 6, `PLAYER_IN_MAIN_BATTLE_SHIP_SPAWN_RANGE` 7, `FIRST_FRIENDLY_SPAWN` 8, `FIRST_DEFENSIVE_SHIP_SPAWN` 9, `FIRST_BIG_SHIP_SPAWN` 10, `LEFT_COMBAT_AREA` 11, `REENTERED_COMBAT_AREA` 12, `GLOBAL_SUCCESS` 13, `GLOBAL_FAIL_COMBAT_RANGE` 14, `GLOBAL_FAIL_DESTROYED_CRITICAL_LOOT` 15, `GLOBAL_FAIL_OTHER` 16. An unknown word keeps the default. |
 | 1 | str | `BASE` (1) | Receiver: `NONE` 0, `BASE` 1, `BIG_SOLAR` 2, `BIG_SHIP` 3, `DEFENSIVE_SHIP` 4, `FRIENDLY_SHIP` 5, `PLAYER` 6, `ALL_PLAYERS` 7, `PLAYERS_IN_RANGE` 8, `PLAYERS_OUT_OF_RANGE` 9, `PLAYERS_IN_SYSTEM` 10, `PLAYERS_OUT_OF_SYSTEM` 11. |
-| 2 | float | 0 | Read and discarded. |
+| 2 | float | 0 | No effect. |
 | 3, 4 | float | 0, 0 | Minimum and maximum delay in seconds. For the four `GLOBAL_*` triggers a maximum above 5.0 is cut to 5.0 and then the minimum is also set to 5.0 if it is not below 5.0. |
 | 5... | str, str | - | Pairs `speaker, text`: speaker is a receiver word from the table above (unknown = `BASE`); text is a string kept up to 63 characters (a literal comm line name). Pairs are read until the first empty value. |
 
@@ -203,13 +211,13 @@ A second pass over [ship archetypes](archetypes-ships-solars-asteroids.md) reads
 
 ## `RankDiff.ini`
 
-In single player, the [job board](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp) and [NPCs offering work](../../src/Game/Content/Bases/GenericScripts.cpp) use the same [story stage lookup](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp). A job's difficulty depends on the story stage and the range allowed by the base. The NPC compares the offer with the stage difficulty when choosing a line of dialogue.
+In single player, the [job board](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp) and [NPCs offering work](../../src/Game/Content/Bases/GenericScripts.cpp) use the same [story stage lookup](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp). A job's difficulty depends on the story stage and the range allowed by the base. The NPC compares the offer with the stage difficulty when choosing a line of dialogue. In multiplayer the file has no effect: the difficulty is a random value in the range of the base, see `[RandomMission] mp_even_difficulty` in [decomp_extended.ini](decomp_extended.md#randommission).
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `rank_diff` (in `[RankDiffDB]`) | 0: story stage name<br>1: difficulty | str<br>float | none | Use a [story stage name](missions-support.md#story-stage-names). A line with an unknown name is left out with an error line. The game limits the difficulty to 0 through `[RandomMission] max_difficulty` (default 100) and sorts entries by stage. |
+| `rank_diff` (in `[RankDiffDB]`) | 0: story stage name<br>1: difficulty | str<br>float | none | Use a [story stage name](missions-support.md#story-stage-names). A line with an unknown name is left out with an error line. The game limits the difficulty to the range from 0 to `[RandomMission] max_difficulty` (default 100) and sorts entries by stage. |
 
-A missing stage uses the nearest lower entry. Stages below the first entry use that entry. The game scales the stage difficulty down and up by a factor of `1.3689^3` before applying the vendor's limits.
+A missing stage uses the nearest lower entry. Stages below the first entry use that entry. Without any entry the difficulty is 0 and an error line is written. The game scales the stage difficulty down and up by a factor of `1.3689^3` before applying the vendor's limits.
 
 For example, the stock `FreeTime_05_06` entry sets the difficulty to 0.657737 at stage 18. That value stays in effect through Mission 6 and Mission 7 until `FreeTime_07_08` at stage 24.
 
@@ -219,7 +227,7 @@ The random-mission controller (`DestroyMission`) saves itself with `[RandomMissi
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `type` | 0: controller name | str (up to 60 chars) | - | Written `DestroyMission`. The section is only processed through its `type` line; the value is used as the controller name for `pub::Controller::Create` (matched with `stricmp` against the Content controller table; `DestroyMission` is the only random-mission controller), while the data is always loaded as destroy-mission data. |
+| `type` | 0: controller name | str (up to 60 chars) | - | Always `DestroyMission` (any case). A section without this line is ignored. |
 | `offer_group` | 0 | int | -1 | Offering faction (reputation group id). |
 | `offer_base` | 0 | uint | 0 | Base that offered the mission. |
 | `offer_ids` | 0 | int | 0 | Offer string id. |
@@ -230,8 +238,8 @@ The random-mission controller (`DestroyMission`) saves itself with `[RandomMissi
 | `jump_pref` | 0 | int | 0 | Route preference passed to the jump-route search (gate/hole preference). |
 | `enemy_group` | 0 | uint | `0xFFFFFFFF` | Hostile faction. |
 | `dest_sys` | 0 | uint | 0 | Destination system id. |
-| `objective_pos` | 0,1,2 | **int** | 0,0,0 | Objective position; written as `%g,%g,%g` but read back with `GetValueInt`, so fractions are truncated. |
+| `objective_pos` | 0,1,2 | **int** | 0,0,0 | Objective position; fractions are cut off on load. |
 | `objective_zone` | 0 | uint | 0 | Zone id; added to the global list of used objective zones. |
 | `random_seed` | 0 | uint | 0 | Seed used to re-create the same vignette. |
 
-The loader takes the first matching key on each line and ignores unknown keys. The generator also has a `tree_path = T/F string` reader and writer (`CRmTreePath::Load`/`Save`, [RandomMissionGen.cpp](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp)), but nothing in the decomp calls them, so `tree_path` does not occur in saves. The game writes this section only in single player and only when the mission's first state machine allows saving.
+The loader takes the first matching key on each line and ignores unknown keys. The game writes this section only in single player.

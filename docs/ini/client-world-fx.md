@@ -28,7 +28,7 @@ Both header spellings run the same code.
 | `space_color` | byte x3 (`float[0..2]`) | `0, 0, 64` | RGB clear colour of space. |
 | `space_farclip` | float | 41000 (`[Space] default_draw_range` + 1000) | Far clip distance. Values below 1000 are raised to 1000; the draw range becomes the value minus 1000. |
 
-The defaults for the far clip are re-applied (`SpaceResetFarClip`) at the start of every system load. The same section is also parsed by Common and Content (see [world-data.md](world-data.md)).
+The same section is also parsed by Common and Content (see [world-data.md](world-data.md)).
 
 ### 1.2 `[Music]`
 
@@ -48,7 +48,7 @@ Pins archetypes and sounds so they are resident before the player arrives. The s
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `snd` | id (`str`) | - | Sound nickname to preload (client sound archetype). |
-| `voice` | id (`str[0]`), id (`str[1]`) | - | `voice = <voice nickname>, <message nickname>`. A voice that does not exist logs "Voice %u is invalid"; a message that does not exist in that voice logs "Voice message %u is invalid for voice %u". |
+| `voice` | id (`str[0]`), id (`str[1]`) | - | `voice = <voice nickname>, <message nickname>`. A voice that does not exist logs "Voice %s is invalid"; a message that does not exist in that voice logs "Voice message %s is invalid for voice %s". |
 | `ship` | id (`str`) | - | Ship archetype nickname. |
 | `equipment` | id (`str`) | - | Equipment archetype nickname. |
 | `simple` | id (`str`) | - | Simple (explosion/debris) archetype nickname. |
@@ -83,7 +83,7 @@ The [star sphere detail setting](../../src/Freelancer/Client/Space/Environment/S
 | Above 0.5 through 0.75 | Basic stars and nebulae |
 | Above 0.75 | Complex stars and nebulae |
 
-The renderer draws basic stars first, then complex stars, then nebulae. When game option 0x19 (`[BACKGROUND]`) or 0x1a (`STARS`) is 0, `StarSphereDraw` draws no layer.
+The renderer draws basic stars first, then complex stars, then nebulae. When the game option `GAME_OPT_BACKGROUND_GROUP` or `GAME_OPT_STARS` is 0, `StarSphereDraw` draws no layer.
 
 ### 1.6 `[Dust]`
 
@@ -97,7 +97,7 @@ Each `[LightSource]` section creates one game light, reads its keys with `CEngin
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `type` | enum, one word | none (-1) | `AMBIENT`, `POINT`, `CONE` or `DIRECTIONAL` (case-insensitive; internal ids -2, 1, 2, 3). Anything else logs the error "invalid [LightSource] type = '%s'" and sets type -1. Set it before `pos`/`direction`: those keys behave differently per type. |
+| `type` | enum, one word | none (-1) | `AMBIENT`, `POINT`, `CONE` or `DIRECTIONAL` (case-insensitive). No key sets the angle of a `CONE` light, which stays 0, so use `POINT` or `DIRECTIONAL`. Anything else logs the error "invalid [LightSource] type = '%s'" and sets type -1. Set it before `pos`/`direction`: those keys behave differently per type. |
 | `pos` | number x3 | `0, 0, 0` | Light position. The Z axis is negated for the Direct3D copy; for `DIRECTIONAL` lights only the stored position changes. |
 | `range` | number | 0 | `Range` in metres of the Direct3D light: a point or cone light does not light vertices farther away than this. |
 | `color` | number x3 | `1, 1, 1` | RGB in 0..255; clamped to 0..255 per channel and stored in whole 1/255 steps. |
@@ -126,14 +126,14 @@ The client reads the visual keys `ring`, `burn_color`, `dock_script`, `jump_effe
 | `file` | str (whole value), max 255 chars | empty | Asteroid field INI (section 3), data-path relative. |
 | `zone` | str (whole value), max 63 chars | empty | Nickname of the zone of this system that the field fills. The last `file` and the last `zone` of the section are used, so one section creates exactly one field. |
 
-The first `[Asteroids]` section of a load also loads Common's asteroid data for the system (`CmnAsteroid::Load`). A zone that does not exist logs the error "AsteroidField (%s) linked to missing Zone (%s)" and the field is not loaded. The server and Common read the same section ([server.md](server.md), [world-data.md](world-data.md)).
+A zone that does not exist logs the error "AsteroidField (%s) linked to missing Zone (%s)" and the field is not loaded. The server and Common read the same section ([server.md](server.md), [world-data.md](world-data.md)).
 
 ### 1.11 `[Nebula]`
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `file` | str (whole value), max 255 chars | - | Nebula INI (section 4), data-path relative. Every `file` key creates a new nebula object; if a section contains several, only the last one is loaded (the earlier ones are dropped without being freed). No `file` key means nothing is loaded. |
-| `zone` | str (whole value), max 63 chars | empty | Nickname of the zone that bounds the nebula (last occurrence wins). A missing zone logs the error "Nebula linked to missing Zone (%s)"; the loader then continues without a guard. |
+| `file` | str (whole value), max 255 chars | - | Nebula INI (section 4), data-path relative. The last `file` of the section counts. A section without `file` has no effect. |
+| `zone` | str (whole value), max 63 chars | empty | Nickname of the zone that bounds the nebula (last occurrence wins). If the system has no such zone, the nebula is left out with an error line. |
 
 Example (synthetic):
 
@@ -182,7 +182,7 @@ Used for both `star_glow` and `star_center`. Colours are plain floats (0..1), no
 | `scale` | float | 1.0 | Size multiplier (times the star radius). |
 | `inner_color` | float x3 | `1, 1, 1` | Colour at the centre of the billboard. |
 | `outer_color` | float x3 | `1, 1, 1` | Colour at the rim. |
-| `alpha` | float | 1.0 | Read and stored; no code uses it. The billboard alpha is 1 in the normal draw and `[NebulaLight] sun_burnthrough_intensity` * inside fade through a nebula (`StarGlowDesc::DrawBillboard`). |
+| `alpha` | float | 1.0 | Not used. The billboard alpha is 1 in the normal draw and `[NebulaLight] sun_burnthrough_intensity` * inside fade through a nebula (`StarGlowDesc::DrawBillboard`). |
 
 ### 2.3 `[lens_glow]`
 
@@ -203,19 +203,19 @@ Used for both `star_glow` and `star_center`. Colours are plain floats (0..1), no
 
 ### 2.4 `[lens_flare]`
 
-[StarSphere.cpp](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp). The previous bead list is freed when the block is looked up, even if the lookup then fails.
+[StarSphere.cpp](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp).
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `nickname` | str (whole value) | - | Record key. |
-| `bead` | float x6 | - | One flare bead per key (repeatable). The six numbers are stored unchanged; the code does not name them. |
+| `bead` | float x6 | - | One flare bead per key (repeatable). Value 0: position on the line from the star (0) through the screen centre. Value 1: half the size of the bead as a factor of the star's on-screen radius. Values 2–4: red, green, blue (0..1). Value 5: alpha (0..1). |
 | `min_radius` | float | 5.0 | Lower limit in pixels of the star's on-screen radius from which the bead sizes are computed. A distant star keeps flare beads of at least this base size. |
 | `max_radius` | float | 800 | Upper limit in pixels of the same radius, so the beads stop growing as the star comes closer. Not validated (a value below `min_radius` makes `max_radius` win). |
 | `shape` | str (whole value), max 31 chars | empty | Shape name of the bead texture. |
 
 ### 2.5 `[spines]`
 
-[StarSphere.cpp](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp). The spine list is freed when the block is looked up.
+[StarSphere.cpp](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp).
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -224,7 +224,7 @@ Used for both `star_glow` and `star_center`. Colours are plain floats (0..1), no
 | `shape` | str (whole value), max 31 chars | empty | Shape name. |
 | `min_radius` | float | 1.0 | Lower limit in pixels of the star's on-screen radius from which the spine lengths and widths are computed. |
 | `max_radius` | float | 1000 | Upper limit in pixels of the same radius, so the spines stop growing as the star comes closer. Not validated (a value below `min_radius` makes `max_radius` win). |
-| `spine` | float x9 | - | One spine per key (repeatable), nine numbers stored in order (not named in the code). The spines are spread evenly around a circle in file order (angle `2*pi*index/count`). |
+| `spine` | float x9 | - | One spine per key (repeatable). Values 0 and 1: length and width as factors of the star's on-screen radius. Values 2–4: red, green, blue (0..1) at the star. Values 5–7: the same at the tip. Value 8: alpha (0..1). The spines are spread evenly around a circle in file order (angle `2*pi*index/count`). |
 
 Example (synthetic):
 
@@ -294,7 +294,7 @@ A band is a ring of "spoke" meshes around the zone. `[Band]` (at most one is mea
 | `fade` | float x4 | `1500, 2500, 100000, 130000` | Four distances a, b, c, d, **in units of the band `height`** (they are multiplied by it). A spoke is invisible nearer than `a`, fades in between `a` and `b`, is fully visible from `b` to `c`, fades out between `c` and `d` and is invisible beyond `d`. Not validated (ascending order is assumed). |
 | `vert_increase` | float, truncated to int | 1 | Multiplier of the number of ring points; values below 1 are raised to 1. |
 | `render_parts` | float, truncated to int | 1 | Number of parts the ring is split into for drawing; values below 1 are raised to 1 and the value is limited to half the number of ring points. |
-| `cull_mode` | float, truncated to int | 0 | Culling mode of the band mesh (passed through; the accepted numbers are not checked). |
+| `cull_mode` | float, truncated to int | 0 | Sides of the band mesh that are not drawn: 0 none, 1 the back, 2 the front. |
 | `ambient_intensity` | float | 1.0 | Multiplier of the ambient part of the band's lighting: the system ambient colour plus `ambient_increase`, times the tinted `ambient_color`, plus the ambient of nearby directional lights. Light from the directional lights is not scaled. The lit colour is capped at 1 per channel. Not validated. |
 | `zone` (`[ExclusionBand]` only) | str (whole value) | field zone | Zone nickname of the exclusion zone this band surrounds; repeatable, the last valid one wins. An unknown zone logs "Exband (exclusion zone band) linked to missing Zone (%s)". |
 
@@ -373,8 +373,8 @@ size = 300, 800
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `bit_radius` | float | unset | Half-width in metres of an exterior bit, a quad facing the camera. Each bit gets 1 ± `bit_radius_random_variation` times it, scaled down to 0.707 at Nebula detail 0 (`Rebuild`). A bit nearer to the camera than its half-width fades out (`DrawExteriorBits`). The key also sets the inward shift of `move_bit_percent`. |
-| `color` | float x3 (/255) | unset | Colour that multiplies the texture of every exterior bit (`DrawExteriorBits`). The fill sheets use `[Fog] color` instead. |
+| `bit_radius` | float | 0 (no bits are drawn) | Half-width in metres of an exterior bit, a quad facing the camera. Each bit gets 1 ± `bit_radius_random_variation` times it, scaled down to 0.707 at Nebula detail 0 (`Rebuild`). A bit nearer to the camera than its half-width fades out (`DrawExteriorBits`). The key also sets the inward shift of `move_bit_percent`. |
+| `color` | float x3 (/255) | 255, 255, 255 | Colour that multiplies the texture of every exterior bit (`DrawExteriorBits`). The fill sheets use `[Fog] color` instead. |
 | `shape` | str (whole value) | - | Adds one shape (shape-library name). At most eight are kept, further `shape` keys are ignored. All bits use the texture of the first shape, each with the texture rectangle of its own shape (`DrawExteriorBits`). A shape that is not found logs an error, and the nebula then has no exterior bits, as it has without any `shape` key (`Rebuild`). |
 | `shape_weights` | float, one parameter per shape read so far | all 1.0 | Relative selection weight of each shape, normalised to sum 1 (`Rebuild`). Must come after the `shape` keys. |
 | `fill_shape` | str (whole value) | none | Texture of two fill sheets through the zone centre, coloured with `[Fog] color`. One sheet spans 1.15 times the longer horizontal zone extent, the other 1.15 times the vertical extent, and each turns about its axis to face the camera and fades out when viewed along that axis (`DrawFillSheets`). The sheets are drawn while the camera's inside fade is below 1. Without the key, or with a name that is not found, no sheets are drawn. |
@@ -383,40 +383,40 @@ size = 300, 800
 | `max_bits` | float, truncated to int | 8 | Number of bits in the middle ring, and in the only ring when `plane_slices` is 1. |
 | `bit_radius_random_variation` | float | 0 | Relative random size variation v: each bit's half-width is a uniform 1 - v to 1 + v times `bit_radius` (`Rebuild`). Clamped to `0..0.9999`. |
 | `equator_bias` | float | stored 0 (equivalent to `equator_bias = 1`) | Pulls the rings towards the equator: ring i points along a direction with height `(2(i+1)/(plane_slices+1) - 1) × (1 - equator_bias)`, so 0 spreads the rings from pole to pole and 1 puts all of them on the equator (`Rebuild`). Not validated. |
-| `move_bit_percent` | float | 0.75 | Every bit is moved `move_bit_percent × bit_radius` metres from the zone surface towards the zone centre (`BitShrink`). Not validated. |
+| `move_bit_percent` | float | 0.75 | Every bit is moved `move_bit_percent × bit_radius` metres from the zone surface towards the zone centre. Not validated. |
 | `opacity` | float | 0.75 | Alpha 0..1 of the exterior bits, lowered by the Nebula detail option (to half at detail 0). The bits fade out while the camera's inside fade rises from 0.5 to 1 (`DrawExteriorBits`). |
 
 ### 4.3 `[Clouds]`
 
-`NebulaClouds::ParseINI`. All defaults are re-applied at the start of every `[Clouds]` section. The switch key `disable_lightning_flash` is a float truncated to int, 0 = off.
+`NebulaClouds::ParseINI`. All defaults are re-applied at the start of every `[Clouds]` section.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `puff_count` | float, truncated to int | 0 | Number of puffs in the layer, times `0.5 + 0.5 ×` the Nebula detail option and rounded (`RebuildBits`). While the camera's inside fade f is below 0.3, at most f / 0.3 of them are shown (`NebulaClouds::Update`). |
 | `puff_radius` | float | 50 | Half-width in metres of a puff quad. Each puff gets 0.8 to 1.2 times it, scaled down to 0.707 at Nebula detail 0 (`NebulaCloudPuff::Fill`). It also widens the layer's sphere to `max_distance/2 + puff_radius`. |
-| `puff_colora`, `puff_colorb` | float x3 (/255) | unset | The two colours puffs are blended between: each puff takes a random colour between them, which multiplies the texture (`NebulaCloudPuff::Fill`). **Both spellings fill the next free slot in file order**: the first key read becomes colour 1 (and also seeds colour 2), the second becomes colour 2, further ones are ignored. |
+| `puff_colora`, `puff_colorb` | float x3 (/255) | `1, 1, 1` | The two colours puffs are blended between: each puff takes a random colour between them, which multiplies the texture (`NebulaCloudPuff::Fill`). **Both spellings fill the next free slot in file order**: the first key read becomes colour 1 (and also seeds colour 2), the second becomes colour 2, further ones are ignored. |
 | `puff_shape` | str (whole value) | - | Adds one puff shape, at most eight. Later keys are ignored. All puffs use the texture of the first shape, each with the texture rectangle of its own shape (`DrawClouds`). A shape that is not found logs "Texture Shape (%s) not found for [Clouds] in file (%s)": a missing first shape (or no `puff_shape` key) hides the layer, a missing later shape hides the puffs that pick it. |
 | `puff_weights` | float, one parameter per shape read so far | all 1.0 | Selection weights, normalised to sum 1 after the section. Must come after the `puff_shape` keys. |
-| `puff_opacity` | (value ignored) | - | Recognised but ignored. |
+| `puff_opacity` | - | - | Not used. |
 | `puff_max_alpha` | float | 0.75 | Alpha 0..1 of a puff once the camera's inside fade reaches 0.1. Below that it scales linearly. `near_fade_distance` and a fade towards the far edge of the layer sphere (from 0.7 of its radius) reduce it further, and a puff below alpha 0.02 is not drawn (`DrawClouds`). |
 | `puff_drift` | float | 0 | Maximum puff speed in m/s: each puff moves with a random velocity inside a sphere of this radius, drawn again when the puff respawns (`NebulaClouds::Update`). |
-| `lightning_shape` | str[0..3] (four shape names) | null shapes | Four shape names, each up to 31 characters. A miss stores null. Read and stored. No code uses them. |
-| `lightning_color` | float x3 (/255) | unset | Colour added to a puff while it flashes, times a random flicker 0..1 and `lightning_intensity`, clamped at 1 per channel (`PuffDiffuse`). |
-| `lightning_gap` | float | unset | Pause before a puff's first flash and between its flashes: a random 0.8 to 1.5 times `lightning_gap` seconds, drawn for each puff (`NebulaClouds::Update`). |
+| `lightning_shape` | str[0..3] | - | Not used. |
+| `lightning_color` | float x3 (/255) | `1, 1, 1` | Colour added to a puff while it flashes, times a random flicker 0..1 and `lightning_intensity`, clamped at 1 per channel (`PuffDiffuse`). |
+| `lightning_gap` | float | 0 | Pause before a puff's first flash and between its flashes: a random 0.8 to 1.5 times `lightning_gap` seconds, drawn for each puff (`NebulaClouds::Update`). |
 | `lightning_duration` | float | 0 | Seconds a puff flashes. 0 or less turns the cloud lightning off. |
-| `lightning_size` | float | 1.0 | Read and stored; no code uses it. |
-| `llight_range` | float | 0 | Ignored. The original stores it, and it enters only a nearest-distance value that no code reads; the decomp does not read the key. |
-| `llight_color` | float x3 (/255) | unset | Ignored. The original stores it and no code uses it; the decomp does not read the key. |
+| `lightning_size` | float | 1.0 | Not used. |
+| `llight_range` | float | 0 | Not used. |
+| `llight_color` | float x3 (/255) | unset | Not used. |
 | `lightning_intensity` | float | 1.0 | Multiplier of `lightning_color` in a flash. 0 or less turns the flash colour off (`PuffDiffuse`). |
 | `max_distance` | float | 1500 | Size in metres of the layer sphere, which has the radius R = `max_distance/2 + puff_radius` and a centre at least R ahead of the camera (`NebulaClouds::Update`). Puffs that leave the sphere are hidden and respawn on its surface. Puffs on the far side fade out between 0.7 R and R from the centre (`DrawClouds`). |
 | `near_fade_distance` | float x2 | `50, 100` | Two depths in metres along the view direction: a puff nearer than the first is hidden, between the two it fades in (`DrawClouds`). If the second is smaller they are swapped and the warning "near_fade_distances are flipped" is logged. A first value above 0 also moves the centre of the layer sphere further ahead of the camera (`NebulaClouds::ParseINI`). |
-| `no_cloud_blend` | switch | off | Ignored. The original stores it and no code uses it; the decomp does not read the key. |
-| `zwrite_clouds` | switch | off | Ignored. The original stores it and no code uses it; the decomp does not read the key. `DrawClouds` always draws with depth writes off. |
-| `disable_clouds` | switch | off | Ignored. The original stores it and no code uses it; the decomp does not read the key. |
-| `disable_wisps` | switch | off | Ignored. The original stores it and no code uses it; the decomp does not read the key. |
+| `no_cloud_blend` | switch | off | Not used. |
+| `zwrite_clouds` | switch | off | Not used. |
+| `disable_clouds` | switch | off | Not used. |
+| `disable_wisps` | switch | off | Not used. |
 | `disable_lightning_flash` | switch | off | Non-zero stops puffs from taking `lightning_color` while they flash (`PuffDiffuse`). |
-| `disable_lightning_bolts` | switch | off | Ignored. The original stores it and no code uses it; the decomp does not read the key. |
-| `disable_batcher` | switch | off | Ignored. The original stores it and no code uses it; the decomp does not read the key. |
+| `disable_lightning_bolts` | switch | off | Not used. |
+| `disable_batcher` | switch | off | Not used. |
 
 ### 4.4 `[Fog]`
 
@@ -426,18 +426,16 @@ size = 300, 800
 |---|---|---|---|
 | `distance` | float | 10000 | Length in metres of the fog range: inside the zone the fog ends `near + distance` from the camera, and the camera's inside fade (its depth below the zone surface divided by `near + distance`) reaches 1 at that depth (`CNebulaEffect::Update`). An object less deep than `distance` gets a longer fog end, divided by the square of its depth / `distance` (`FogFactor`), and its ambient reaches `[NebulaLight] ambient` at that depth. With the camera deeper than `distance`, the far clip becomes the fog end + 500 m, at least 5,000 m and at most the normal far clip with `[Space] clamp_field_far_plane` of [decomp_extended.ini](decomp_extended.md#space) (`FogFarClamp`). |
 | `near` | float | 0 | Distance in metres from the camera to the fog start inside the zone. Outside, the fog starts at the camera's distance from the zone surface plus `near`. |
-| `color` | float x3 (/255) | unset | Fog colour of objects, each channel capped at 1.0 (effects fade to black instead). Also the colour of the fill sheets, of the screen overlay whose alpha is the inside fade (`DrawFogOverlay`) and of the clear colour while the camera is fully inside (with `[BackgroundLightning]` added). |
+| `color` | float x3 (/255) | 0, 0, 0 | Fog colour of objects, each channel capped at 1.0 (effects fade to black instead). Also the colour of the fill sheets, of the screen overlay whose alpha is the inside fade (`DrawFogOverlay`) and of the clear colour while the camera is fully inside (with `[BackgroundLightning]` added). |
 
 ### 4.5 `[Lightning]`
 
-Whole-nebula lightning (`NebulaLightning::LoadINI`). The section draws nothing: no code loads the bolt texture, builds the bolts or advances the countdown, and `NebulaLightning::Draw` returns while the countdown is negative or the texture is null ([dormant features](../architecture/dormant-features.md)). The loader assigns no defaults: keys that are absent keep whatever the object held. In the original, a `gap` of 0 or less or no `gap` key crashes the client when the camera enters the nebula (XS-009 in [retail_bugs_fixed.md](../retail_bugs_fixed.md#xs-009)). No stock nebula file has the section.
+The section has no effect ([dormant features](../architecture/dormant-features.md)). In the original, a `gap` of 0 or less or no `gap` key crashes the client when the camera enters the nebula (XS-009 in [retail_bugs_fixed.md](../retail_bugs_fixed.md#xs-009)). No stock nebula file has the section.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `gap` | float | unset | Sets the countdown once, to -0.8 to -1.5 times `gap` seconds. The key has no visible effect: the countdown never changes and the texture is never loaded. |
-| `color` | float x3 (/255) | unset | Read and stored. Only `NebulaLightning::Draw` uses it, which draws nothing (see the section text). |
-| `size` | float | unset | Read and stored; no code uses it. |
-| `duration` | float | unset | Read and stored; no code uses it. |
+| `gap`, `size`, `duration` | float | - | No effect. |
+| `color` | float x3 (/255) | - | No effect. |
 
 ### 4.6 `[BackgroundLightning]`
 
