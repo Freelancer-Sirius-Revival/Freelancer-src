@@ -59,8 +59,8 @@ You need Windows 11 and an installed copy of Freelancer.
 | Functions with more than 200 lines | 106 | 0 |
 | Longest function | 1,085 lines | 196 lines |
 
-Numbered parameters and fields have names, hand-written lists are standard containers, records are typed, and long functions are
-split. Three examples:
+Numbered parameters and fields have names, hand-written lists are standard containers, records are typed, long functions are
+split, and pointers that are only read are `const`. Three examples:
 
 An NPC fires all its guns after heavy damage:
 
