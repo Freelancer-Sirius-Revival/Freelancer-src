@@ -231,6 +231,9 @@ bool Win3DDispatchKey(HUDCmdRecord const* record);
 CWin3D* Win3DPick(Vector const* ray);
 // Only capture and the windows below it.
 CWin3D* Win3DPickWithin(CWin3D* capture, Vector const* ray);
+// Gives the wheel movement of this frame to the window under the mouse, or to the control that has
+// captured the mouse. Returns false when nothing uses it.
+bool Win3DWheelUnderMouse();
 // Sends the message to all windows until one handles it.
 bool Win3DBroadcast(unsigned msg, unsigned value, unsigned extra);
 void Win3DSetHover(CWin3D* object);

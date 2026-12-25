@@ -59,8 +59,10 @@ public:
     bool SetPage(float page);
     // Change per click on an arrow.
     bool SetStep(float step);
-    // Negative lines scroll toward the minimum.
+    // Negative lines scroll toward the minimum. The parent is informed as by a click on an arrow.
     void ScrollByWheel(int lines);
+    // How far the left edge is to the right of the point under the ray.
+    float GetOffsetFrom(Vector const* ray) const { return -RayToLocal(ray).x; }
     void SetSize(float width, float height);
     // Does not update m_InverseLayout.
     void SetScrollOffset(Vector const* offset);
@@ -74,6 +76,7 @@ public:
     float GetValue() const { return m_Value; }
     // Has no effect before the next Relayout.
     void SetHorizontal(bool horizontal) { m_Horizontal = horizontal; }
+    bool IsHorizontal() const { return m_Horizontal; }
 
 protected:
     // The arrow that is held down.

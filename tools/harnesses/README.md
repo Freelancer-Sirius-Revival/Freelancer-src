@@ -408,6 +408,7 @@ Steps run in the order of their numbers. Every step can have `info`, its line in
 | `type_text` | `text` for the control with the key focus, `char_frames` per character (2). Click a name field first. `{objective}` and `{destination}` stand for the positions of the last `mission_objectives`. |
 | `mouse_move` | `from` (the cursor), `to`, `seconds`, `frames`, `curve`: `smoothstep` or `linear` (`smoothstep`), `coords`: `auto`, `norm` (0 to 1) or `pixel` (`auto`). |
 | `mouse_down`, `mouse_up` | `button`: `left`, `right`, `middle`; `pos`. |
+| `mouse_wheel` | `notches` (1), negative towards the player. |
 | `mouse_click` | `button`, `frames` held (2), `pos`, a selector or `character`: a person in a room of a base, by the string id of `individual_name`. With a selector or `character`: `timeout` (30 s), `settle`: wait until the control stands still (`true`), `if_absent = skip`: no failure when it does not appear, `absent_if = <control>`: ends the step without a click when that control is shown. |
 | `wait_control` | A selector, `state`: `present` or `absent` (`present`), `timeout` (30 s), `retry_from`: step to go back to after the time limit, at most `retries` times (5). |
 | `dump_controls` | Logs all interface objects, or those of a selector, with name, class, parent, text and screen point. |

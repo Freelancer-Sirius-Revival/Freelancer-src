@@ -403,6 +403,8 @@ bool CUIScroll::SetValue(float value)
 
 void CUIScroll::ScrollByWheel(int lines)
 {
+    if (!m_Active)
+        return;
     float const step = (m_Step > 0.0f) ? m_Step : 1.0f;
     float const before = m_Value;
     m_Value += lines * step;
@@ -411,6 +413,8 @@ void CUIScroll::ScrollByWheel(int lines)
         return;
     Relayout();
     NotifyParent();
+    // Ends the test sound of a volume slider.
+    TellParent(WIN_NOTIFY_RELEASE);
 }
 
 // Retail: 0x00595de0

@@ -372,6 +372,7 @@ enum class StepAction {
     MouseUp,
     MouseClick,
     MouseMove,
+    MouseWheel,
     WaitEvent,
     DumpControls,
     WaitControl,
@@ -1448,6 +1449,7 @@ void ServerSideTick();
 
 // input_and_window.cpp
 extern CRITICAL_SECTION g_InputLock;
+extern LONG g_VirtWheel;
 extern bool g_InputLockInitialized;
 void TestAudioFocus();
 extern int g_VirtMouseX;

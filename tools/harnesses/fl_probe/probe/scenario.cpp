@@ -178,6 +178,7 @@ bool IsInputAction(StepAction act) {
     case StepAction::MouseUp:
     case StepAction::MouseClick:
     case StepAction::MouseMove:
+    case StepAction::MouseWheel:
     case StepAction::DumpControls:
     case StepAction::WaitControl:
     case StepAction::TypeText:
@@ -596,6 +597,7 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
                 else if (act == "mouse_up") curStep->action = StepAction::MouseUp;
                 else if (act == "mouse_click") curStep->action = StepAction::MouseClick;
                 else if (act == "mouse_move") curStep->action = StepAction::MouseMove;
+                else if (act == "mouse_wheel") curStep->action = StepAction::MouseWheel;
                 else if (act == "wait_event") curStep->action = StepAction::WaitEvent;
                 else if (act == "dump_controls") curStep->action = StepAction::DumpControls;
                 else if (act == "wait_control") curStep->action = StepAction::WaitControl;

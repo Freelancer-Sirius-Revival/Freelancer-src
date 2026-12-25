@@ -18,6 +18,7 @@
 #include "Interface/KeyMap.h"
 #include "Space/HUD/HUDTarget.h"
 #include "Common/Mouse.h"
+#include "Interface/Win3D.h"
 #include "Space/PlayerBehavior.h"
 #include "X86Math/X86Math.h"
 
@@ -311,6 +312,8 @@ bool CTurretCamera::OnEvent(unsigned msgID)
     {
         int const wheel = GetClientMouseWheel();
         if (wheel == 0)
+            return true;
+        if (MouseIsArrowCursor() && Win3DWheelUnderMouse())
             return true;
         bool const outward = (wheel > 0) != s_WheelZoomInverse;
         m_Tether.z = ZoomedTetherDistance(m_Tether.z, outward, HUDCommandRecord()->Modifiers);

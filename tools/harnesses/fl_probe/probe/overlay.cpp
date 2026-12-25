@@ -147,6 +147,7 @@ std::string DescribeStep(const ProbeStep& step) {
     case StepAction::MouseClick:
         return step.hasSelector ? "click " + DescribeSelector(step) : "click";
     case StepAction::MouseMove: return "move the mouse";
+    case StepAction::MouseWheel: return "turn the mouse wheel";
     case StepAction::WaitEvent:
         return "wait for " + step.eventName + (step.eventCount > 1 ? " (" + std::to_string(step.eventCount) + " times)" : "");
     case StepAction::DumpControls: return "list the interface controls";

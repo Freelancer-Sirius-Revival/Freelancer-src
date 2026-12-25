@@ -147,7 +147,8 @@ public:
         EnterCriticalSection(&g_InputLock);
         state->lX = g_VirtNudgeX;
         state->lY = g_VirtNudgeY;
-        state->lZ = 0;
+        state->lZ = g_VirtWheel;
+        g_VirtWheel = 0;
         g_VirtNudgeX = 0;
         g_VirtNudgeY = 0;
         const size_t btnCap = (cbData >= sizeof(DIMOUSESTATE2)) ? 8 : 4;
@@ -586,6 +587,9 @@ void TestAudioFocus() {
 
 int g_VirtMouseX = 800;
 int g_VirtMouseY = 450;
+
+// Turns of the mouse wheel that the game has not read yet, in the units of DirectInput.
+LONG g_VirtWheel = 0;
 
 // ---------------------------------------------------------------------------
 // Input isolation (input_isolation = true)

@@ -493,6 +493,9 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
 
     case USER_WHEEL:
     {
+        // Decomp-only: over a list with a scroll bar the wheel scrolls.
+        if (MouseIsArrowCursor() && Win3DWheelUnderMouse())
+            return true;
         int const wheel = GetClientMouseWheel();
         if (wheel < 0)
         {

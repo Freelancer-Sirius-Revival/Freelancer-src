@@ -154,6 +154,7 @@ const char* StepActionName(StepAction action) {
     case StepAction::MouseDown: return "mouse_down";
     case StepAction::MouseUp: return "mouse_up";
     case StepAction::MouseClick: return "mouse_click";
+    case StepAction::MouseWheel: return "mouse_wheel";
     case StepAction::MouseMove: return "mouse_move";
     case StepAction::WaitEvent: return "wait_event";
     case StepAction::DumpControls: return "dump_controls";
@@ -547,6 +548,20 @@ void AdvanceScenarioPreSwap(void* pipeline) {
             std::snprintf(msg, sizeof(msg),
                           "\"event\":\"mouse_down\",\"step\":%d,\"button\":%d,\"x\":%d,\"y\":%d,\"frame\":%d",
                           step.order, step.mouseButton, g_VirtMouseX, g_VirtMouseY, g_TotalFrames);
+            WriteLogLine(msg);
+            ++g_StepIndex;
+            BeginCurrentStep();
+            continue;
+        }
+
+        if (step.action == StepAction::MouseWheel) {
+            const int notches = std::atoi(StepValue(step, "notches", "1").c_str());
+            EnterCriticalSection(&g_InputLock);
+            g_VirtWheel += notches * WHEEL_DELTA;
+            LeaveCriticalSection(&g_InputLock);
+            char msg[160];
+            std::snprintf(msg, sizeof(msg), "\"event\":\"mouse_wheel\",\"step\":%d,\"notches\":%d,\"frame\":%d",
+                          step.order, notches, g_TotalFrames);
             WriteLogLine(msg);
             ++g_StepIndex;
             BeginCurrentStep();

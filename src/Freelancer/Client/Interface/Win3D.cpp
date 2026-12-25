@@ -76,15 +76,24 @@ namespace
     // For one notch of the wheel.
     constexpr int WHEEL_SCROLL_LINES = 2;
 
-    // Scrolls the first visible scroll bar beside object or beside one of its parents. Returns
-    // false when there is none.
+    // Scrolls object when it is a scroll bar or slider, otherwise the vertical bar beside object or
+    // beside one of its parents. Returns false when there is none.
     bool ScrollListUnderWheel(CWin3D* object, int wheel)
     {
         if (wheel == 0)
             return false;
         int const lines = (wheel > 0) ? -WHEEL_SCROLL_LINES : WHEEL_SCROLL_LINES;
+        if (object->ClassName != nullptr && strcmp(object->ClassName, "UIScroll") == 0)
+        {
+            static_cast<CUIScroll*>(object)->ScrollByWheel(lines);
+            return true;
+        }
         for (CWin3D* level = object; level != nullptr; level = level->GetParent())
         {
+            // A bar is at the right side of its list: of several bars, the nearest one to the right
+            // of the mouse scrolls.
+            CUIScroll* nearest = nullptr;
+            float nearestX = 0.0f;
             for (CWin3D* child = level->GetChildHead(); child != nullptr;
                  child = child->GetNextSibling())
             {
@@ -93,11 +102,22 @@ namespace
                 if (strcmp(child->ClassName, "ScrollControl") == 0 &&
                     static_cast<CScrollControl*>(child)->ScrollByWheel(lines))
                     return true;
-                if (strcmp(child->ClassName, "UIScroll") == 0)
+                if (strcmp(child->ClassName, "UIScroll") != 0)
+                    continue;
+                CUIScroll* const bar = static_cast<CUIScroll*>(child);
+                if (bar->IsHorizontal())
+                    continue;
+                float const x = bar->GetOffsetFrom(&s_MouseRay);
+                if (nearest == nullptr || (x >= 0.0f && (x < nearestX || nearestX < 0.0f)))
                 {
-                    static_cast<CUIScroll*>(child)->ScrollByWheel(lines);
-                    return true;
+                    nearest = bar;
+                    nearestX = x;
                 }
+            }
+            if (nearest != nullptr)
+            {
+                nearest->ScrollByWheel(lines);
+                return true;
             }
         }
         return false;
@@ -1149,14 +1169,7 @@ namespace
 
         if (msgID == USER_WHEEL)
         {
-            if (s_CaptureHead != nullptr)
-                return WheelWidescreen(s_CaptureHead, GetClientMouseWheel()) ||
-                       ScrollListUnderWheel(s_CaptureHead, GetClientMouseWheel());
-            CWin3D* const picked = Win3DPick(&s_MouseRay);
-            if (picked == nullptr)
-                return false;
-            return WheelWidescreen(picked, GetClientMouseWheel()) ||
-                   ScrollListUnderWheel(picked, GetClientMouseWheel());
+            return Win3DWheelUnderMouse();
         }
 
         if (msgID == USER_MOVE)
@@ -1167,3 +1180,10 @@ namespace
 
     CWin3DInputHandler s_Win3DInputHandler;
 } // namespace
+
+bool Win3DWheelUnderMouse()
+{
+    CWin3D* const target = s_CaptureHead != nullptr ? s_CaptureHead : Win3DPick(&s_MouseRay);
+    int const wheel = GetClientMouseWheel();
+    return target != nullptr && (WheelWidescreen(target, wheel) || ScrollListUnderWheel(target, wheel));
+}
