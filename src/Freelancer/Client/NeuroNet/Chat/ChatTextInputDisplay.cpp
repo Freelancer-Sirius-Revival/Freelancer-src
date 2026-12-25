@@ -62,8 +62,8 @@ namespace
                            DecompExtended::SIDE_CLIENT,
                            "Ctrl+Up and Ctrl+Down in the chat input line step through this "
                            "session's sent lines of two or more characters that start with the "
-                           "text left of the cursor. Off, they switch the chat target like Up "
-                           "and Down."),
+                           "text left of the cursor. Off, as in the original, they switch the "
+                           "chat target like Up and Down."),
     };
 
     DecompExtended::Registration s_ChatInputKeysRegistration(CHAT_INPUT_KEYS);

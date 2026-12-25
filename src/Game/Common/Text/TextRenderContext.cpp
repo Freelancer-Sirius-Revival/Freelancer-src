@@ -300,8 +300,9 @@ namespace
     const DecompExtended::Key FONT_KEYS[] = {
         DecompExtended::Text("Fonts", "default_face", s_DefaultFontFace, "Vibrocentric",
                            DecompExtended::SIDE_CLIENT,
-                           "Font face of the text styles that fonts.ini does not set, in the "
-                           "two of every four styles that do not use Arial Unicode MS."),
+                           "Font face of the text styles 2, 3, 6, 7, 10, 11 and so on, if "
+                           "fonts.ini does not set them. The other styles that fonts.ini does not "
+                           "set use Arial Unicode MS."),
     };
 
     DecompExtended::Registration s_FontKeysRegistration(FONT_KEYS, ApplyDefaultStandardFonts);

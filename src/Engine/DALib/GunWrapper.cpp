@@ -92,8 +92,8 @@ IGunConnection::ConnectStatus CGunWrapper::GetStatus()
     return m_Status;
 }
 
-// Gets the host and browser interfaces once connected. A failed connection is tried again after
-// RECONNECT_DELAY_MS.
+// Gets the host and browser interfaces once connected. A failed connection is tried again, after
+// RECONNECT_DELAY_MS if the last attempt failed at once.
 // Retail: 0x065c5b50
 void CGunWrapper::Update()
 {

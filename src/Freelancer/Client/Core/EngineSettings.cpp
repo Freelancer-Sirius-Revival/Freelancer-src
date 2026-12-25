@@ -121,21 +121,23 @@ namespace
                            TEXTURE_FILTER_ANISOTROPIC, TEXTURE_FILTER_NAMES,
                            DecompExtended::SIDE_CLIENT,
                            "Default filter for magnified textures; materials that set their own "
-                           "keep it. A card without anisotropic filtering uses linear."),
+                           "keep it. A card without anisotropic filtering uses linear. Original: "
+                           "linear."),
         DecompExtended::Enum("Graphics", "texture_min_filter", &s_TextureMinFilter,
                            TEXTURE_FILTER_ANISOTROPIC, TEXTURE_FILTER_NAMES,
                            DecompExtended::SIDE_CLIENT,
                            "Default filter for minified textures; materials that set their own "
-                           "keep it. A card without anisotropic filtering uses linear."),
+                           "keep it. A card without anisotropic filtering uses linear. Original: "
+                           "linear."),
         DecompExtended::Enum("Graphics", "texture_mip_filter", &g_RenderMipFilter,
                            TEXTURE_FILTER_LINEAR, MIP_FILTER_NAMES, DecompExtended::SIDE_CLIENT,
-                           "Filter between mipmap levels (linear: trilinear filtering; point: "
-                           "the nearest level)."),
+                           "Filter between mipmap levels (linear: trilinear filtering; point: the "
+                           "nearest level). Original: point."),
         DecompExtended::Int("Graphics", "max_anisotropy", &s_MaxAnisotropy, DEFAULT_MAX_ANISOTROPY,
                           DecompExtended::SIDE_CLIENT, "",
                           "Default degree of anisotropic filtering; takes effect with an "
                           "anisotropic filter. A value above the card's maximum uses that "
-                          "maximum.")
+                          "maximum. Original: 1.")
             .Range(1.0, 16.0),
         DecompExtended::Bool("Log", "stream_source_errors", &s_LogStreamSourceErrors, true,
                            DecompExtended::SIDE_CLIENT,
@@ -149,10 +151,10 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Int("Graphics", "multisample_count", &s_MultiSampleCount, 4,
                           DecompExtended::SIDE_CLIENT, "samples per pixel",
-                          "Anti-aliasing samples per pixel (2, 4, 8 or 16 on most cards); 0 or 1 "
-                          "for none. If the card does not offer the count, the game logs it and "
-                          "uses the next lower one it offers. Applied when the display mode is "
-                          "set.")
+                          "Anti-aliasing samples per pixel (2, 4, 8 or 16 on most cards); 0 (the "
+                          "original) or 1 for none. If the card does not offer the count, the "
+                          "game logs it and uses the next lower one it offers. Applied when the "
+                          "display mode is set.")
             .Range(0.0, 16.0),
         DecompExtended::Bool("Graphics", "vsync", &s_VSync, true, DecompExtended::SIDE_CLIENT,
                            "Frames are shown on the monitor's vertical blank. false shows each "

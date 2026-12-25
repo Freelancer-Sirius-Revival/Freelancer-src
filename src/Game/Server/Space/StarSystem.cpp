@@ -62,10 +62,10 @@ namespace
     const DecompExtended::Key STAR_SYSTEM_KEYS[] = {
         DecompExtended::Float("Server", "object_update_radius", &s_ObjectUpdateRadius, DEFAULT_OBJECT_UPDATE_RADIUS,
                             DecompExtended::SIDE_SERVER, "m",
-                            "Distance from a player ship within which the server updates objects "
-                            "(AI, solar guns, fuses, timers) and docking solars at any distance. "
-                            "One scan holds 2048 objects; a larger radius in a crowded system "
-                            "can drop some.")
+                            "Distance from a player ship within which the server updates solars "
+                            "(guns, fuses, timers). Docking solars and, while a player is in the "
+                            "system, NPC ships are updated at any distance. One scan holds 2048 "
+                            "solars; a larger radius in a crowded system can drop some.")
             .AtLeast(0.0),
     };
 

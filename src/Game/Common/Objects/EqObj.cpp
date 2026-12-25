@@ -45,7 +45,8 @@ namespace
                            "zones."),
         DecompExtended::Bool("Log", "warn_internal_on_hardpoint", &s_WarnInternalOnHardpoint, false,
                            DecompExtended::SIDE_BOTH,
-                           "Warn when the game ignores a hardpoint on internal equipment."),
+                           "Warn, as the original does, when the game ignores a hardpoint on "
+                           "internal equipment."),
     };
 
     DecompExtended::Registration s_EqObjKeysRegistration(EQOBJ_KEYS);

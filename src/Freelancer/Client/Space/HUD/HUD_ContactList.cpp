@@ -113,7 +113,7 @@ namespace
         DecompExtended::Float("ContactList", "rebuild_interval", &s_RebuildSeconds, 1.5f,
                             DecompExtended::SIDE_CLIENT, "s",
                             "Time between two rebuilds of the contact list (which objects it "
-                            "lists, their order and range); 0 rebuilds every frame.")
+                            "lists, their order and range); 0 rebuilds every frame. Original: 3.")
             .AtLeast(0.0),
         DecompExtended::Float("ContactList", "solar_range", &s_SolarQueryRadius, 14000.0f,
                             DecompExtended::SIDE_CLIENT, "m",
@@ -133,7 +133,8 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Int("ContactList", "range_far_limit", &s_RangeFarLimit, 999999,
                           DecompExtended::SIDE_CLIENT, "m",
-                          "Replace the numeric distance with 'Far' at this range.")
+                          "Distance from which the contact list shows 'Far' instead of the "
+                          "number. Original: 99999.")
             .AtLeast(0.0),
         DecompExtended::Bool("ContactList", "important_shows_ships", &s_ImportantShowsShips, true,
                            DecompExtended::SIDE_CLIENT,

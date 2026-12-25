@@ -1,5 +1,5 @@
-// The streaming sound component: plays music and voice-over from WAV and MP3 files through ACM
-// decoding into a DirectSound buffer that a worker thread keeps filled.
+// The streaming sound component: plays music and voice-over from WAV files, also with MP3 data,
+// through ACM decoding into a DirectSound buffer that a worker thread keeps filled.
 //
 // CSoundStreamer implements IStreamer2: device start-up and the
 // worker thread that pumps the streams; each stream is a StreamingSound (StreamingSound.cpp). If

@@ -74,9 +74,11 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Double("AntiCheat", "hit_range_margin", &s_HitRangeMargin, DEFAULT_MARGIN_PERCENT,
                              DecompExtended::SIDE_SERVER, "percent",
-                             "Distance from the shooting ship to the hit object beyond the gun's "
-                             "range, and of the reported impact point from the hit object beyond "
-                             "its radius, before the hit is logged (plus 100 m for lag).")
+                             "Tolerance of two checks of a reported hit: the distance from the "
+                             "shooting ship to the hit object against the range of the gun, and "
+                             "the distance from the impact point to the hit object against its "
+                             "radius. The server allows another 100 m for lag before it logs the "
+                             "hit.")
             .AtLeast(0.0),
         DecompExtended::Double("AntiCheat", "mining_rate_margin", &s_MiningRateMargin, DEFAULT_MARGIN_PERCENT,
                              DecompExtended::SIDE_SERVER, "percent",
@@ -85,9 +87,9 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Double("AntiCheat", "speed_margin", &s_SpeedMargin, DEFAULT_MARGIN_PERCENT,
                              DecompExtended::SIDE_SERVER, "percent",
-                             "Tolerance above cruise speed for the two-second "
-                             "average. The server skips trade lanes and the first "
-                             "few seconds after a launch, jump or lane exit.")
+                             "Tolerance above cruise speed for the average speed of a ship over "
+                             "two seconds. The server skips trade lanes and the first few seconds "
+                             "after a launch, jump or lane exit.")
             .AtLeast(0.0),
         DecompExtended::Double("AntiCheat", "teleport_margin", &s_TeleportMargin, DEFAULT_MARGIN_PERCENT,
                              DecompExtended::SIDE_SERVER, "percent",

@@ -80,9 +80,9 @@ namespace
             .Range(0.0, (double)(INT_MAX / 2)),
         DecompExtended::Bool("Saves", "reuse_restart_file", &s_ReuseRestartFile, false,
                            DecompExtended::SIDE_SERVER,
-                           "Single player loads the existing Restart.fl at login. Off: the old "
-                           "Restart.fl is skipped and written anew from the new-game template "
-                           "at every login."),
+                           "Single player loads the existing Restart.fl at login, as in the "
+                           "original. Off: the old Restart.fl is skipped and written anew from "
+                           "the new-game template at every login."),
         DecompExtended::Text("Saves", "restart_file_name", g_RestartFileName, "Restart",
                            DecompExtended::SIDE_SERVER,
                            "Name, without .fl, of the save in each account folder that a new "

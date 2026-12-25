@@ -47,9 +47,9 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Bool("Damage", "explosion_hull_falloff", &s_ExplosionHullFalloff, false,
                            DecompExtended::SIDE_SERVER,
-                           "Explosion damage to the hull falls off with distance in three "
-                           "steps. Off: every object the blast reaches takes the full hull "
-                           "damage; shields, equipment and power keep the falloff."),
+                           "Explosion damage to the hull falls off with distance in three steps, "
+                           "as in the original. Off: every object the blast reaches takes the "
+                           "full hull damage; shields, equipment and power keep the falloff."),
         DecompExtended::Bool("Damage", "energy_damage_drains_power", &s_EnergyDamageDrainsPower,
                            true, DecompExtended::SIDE_SERVER,
                            "Energy damage of munitions and explosions drains the target's "

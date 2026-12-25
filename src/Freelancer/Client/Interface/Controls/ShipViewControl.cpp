@@ -59,9 +59,9 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Float("ShipPreview", "zoom_speed", &s_PreviewZoomSpeed, 3.0f,
                             DecompExtended::SIDE_CLIENT, "m per wheel notch",
-                            "Camera movement per wheel notch in dealer "
-                            "and inventory ship previews. Set to 0 "
-                            "to let the interface handle scrolling.")
+                            "Distance the mouse wheel moves the camera per notch in the ship "
+                            "previews of dealers and inventory. At 0, as in the original, the "
+                            "wheel does not move it.")
             .AtLeast(0.0),
         DecompExtended::Bool("ShipPreview", "zoom_inverse", &s_PreviewZoomInverse, false,
                            DecompExtended::SIDE_CLIENT,

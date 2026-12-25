@@ -734,9 +734,9 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Float("NpcLife", "persist_distance_mp", &s_NpcPersistDistanceMp, 6500.0f,
                             DecompExtended::SIDE_SERVER, "m",
-                            "In multiplayer, NPC lifetimes stop counting "
-                            "down within this radius of any player. Outside "
-                            "it, the countdown accelerates with distance.")
+                            "In multiplayer, NPC lifetimes stop counting down within this radius "
+                            "of any player. Outside it, the countdown accelerates with distance. "
+                            "Original: 2500.")
             .AtLeast(0.0),
         DecompExtended::Float("NpcLife", "lane_end_persist_distance_sp",
                             &s_NpcLaneEndPersistDistanceSp, 4000.0f, DecompExtended::SIDE_SERVER,

@@ -49,7 +49,7 @@ namespace
         DecompExtended::Bool("FLServer", "log_timestamps", &s_LogTimestamps, true,
                            DecompExtended::SIDE_SERVER,
                            "Prefix each line of FLServer's console and of its log file with the "
-                           "local date and time."),
+                           "local date and time. The original writes no time."),
     };
 
     DecompExtended::Registration s_ServerLogKeysRegistration(SERVER_LOG_KEYS);

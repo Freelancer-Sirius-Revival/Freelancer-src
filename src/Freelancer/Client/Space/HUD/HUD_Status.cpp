@@ -113,7 +113,7 @@ namespace
         DecompExtended::Float("StatusPanel", "refresh_interval", &s_RefreshSeconds, 0.1f,
                             DecompExtended::SIDE_CLIENT, "s",
                             "Time between two refreshes of the weapon list and the panel's "
-                            "states; 0 refreshes every frame.")
+                            "states; 0 refreshes every frame. Original: 1.")
             .AtLeast(0.0),
         DecompExtended::Float("StatusPanel", "animation_time", &s_AnimationSeconds, 0.3f,
                             DecompExtended::SIDE_CLIENT, "s",
@@ -165,17 +165,19 @@ namespace
                            DecompExtended::SIDE_CLIENT,
                            "In flight, only Assign Weapon Group saves a selection; toggling a "
                            "weapon clears the yellow group indicator and Activate Weapon Group "
-                           "restores the saved selection. Off, toggling edits the selected "
-                           "group."),
+                           "restores the saved selection. Off, as in the original, toggling edits "
+                           "the selected group."),
         DecompExtended::Bool("StatusPanel", "show_weapon_groups", &s_ShowWeaponGroups, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Show one group number per weapon. Yellow marks the active group. "
-                           "Otherwise show the most recently used group in grey."),
+                           "Show a group number to the left of each weapon: yellow if the weapon "
+                           "is in the active group, otherwise grey with the most recently used "
+                           "group that contains it. The original shows none."),
         DecompExtended::Bool("StatusPanel", "show_refire_delay", &s_ShowRefireDelay, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Show a countdown after the ammunition count for delays of "
-                           "at least one second. For example, 12--3.5 means 12 rounds "
-                           "and 3.5 seconds remaining. Updates follow refresh_interval."),
+                           "Show a countdown after the ammunition count for delays of at least "
+                           "one second. For example, 12--3.5 means 12 rounds and 3.5 seconds "
+                           "remaining. The original shows only the ammunition. Updates follow "
+                           "refresh_interval."),
     };
 
     DecompExtended::Registration s_StatusKeysRegistration(STATUS_KEYS);

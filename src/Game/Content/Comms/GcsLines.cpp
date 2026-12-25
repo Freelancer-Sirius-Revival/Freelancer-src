@@ -83,8 +83,8 @@ namespace
                            DecompExtended::SIDE_SERVER,
                            "Faction in the call sign NPCs use for every player: a nickname of "
                            "faction_prop.ini such as li_n_grp, player for the "
-                           "short_faction_fallback line (Freelancer), or empty for the player's "
-                           "affiliation."),
+                           "short_faction_fallback line (Freelancer), or empty, as in the "
+                           "original, for the player's affiliation."),
         DecompExtended::Int("Comm", "player_formation", &s_PlayerFormation, 1,
                           DecompExtended::SIDE_SERVER, "formation designation",
                           "Formation designation in the player's call sign: the number NN of "
@@ -93,8 +93,8 @@ namespace
             .Range(1.0, 99.0),
         DecompExtended::Int("Comm", "player_number", &s_PlayerNumber, 1,
                           DecompExtended::SIDE_SERVER, "number",
-                          "First number of the player's call sign (Alpha 1-1); -1 takes it from "
-                          "the player's id (1 to 20).")
+                          "First number of the player's call sign (Alpha 1-1); -1, as in the "
+                          "original, takes it from the player's ID (1 to 20).")
             .Range(-1.0, 20.0),
         DecompExtended::Int("Comm", "player_second_number", &s_PlayerSecondNumber, 1,
                           DecompExtended::SIDE_SERVER, "number",

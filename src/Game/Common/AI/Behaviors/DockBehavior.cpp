@@ -93,12 +93,12 @@ namespace
             .AtLeast(1.0),
         DecompExtended::Bool("Docking", "ignore_freighters", &s_DockIgnoresFreighters, true,
                            DecompExtended::SIDE_CLIENT,
-                           "The Dock maneuver is not offered with a freighter targeted; false "
+                           "The Dock manoeuvre is not offered with a freighter targeted; false "
                            "offers it for a freighter that has dock hardpoints."),
         DecompExtended::Bool("Docking", "ignore_capital_ships", &s_DockIgnoresCapitalShips, true,
                            DecompExtended::SIDE_CLIENT,
-                           "The Dock maneuver is not offered with a capital ship targeted; "
-                           "false offers it for a capital ship that has dock hardpoints."),
+                           "The Dock manoeuvre is not offered with a capital ship targeted; false "
+                           "offers it for a capital ship that has dock hardpoints."),
     };
 
     DecompExtended::Registration s_DockKeysRegistration(DOCK_KEYS);

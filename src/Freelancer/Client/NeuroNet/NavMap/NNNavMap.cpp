@@ -207,12 +207,14 @@ namespace
                             "y of the system or universe name under the map."),
         DecompExtended::Float("NavMap", "label_top_limit", &g_NavMapSettings.LabelTopLimit, -0.198f,
                             DecompExtended::SIDE_CLIENT, "screen units",
-                            "Top bound for object name labels on the map: a label whose y is "
-                            "greater than minus this value is left out."),
+                            "Upper edge for object names on the map, with the sign reversed "
+                            "(-0.198: y = 0.198). A name whose top is above it is moved a few "
+                            "pixels or left out."),
         DecompExtended::Float("NavMap", "label_bottom_limit", &g_NavMapSettings.LabelBottomLimit,
                             0.192f, DecompExtended::SIDE_CLIENT, "screen units",
-                            "Hide map labels that extend below the map. The client "
-                            "compares label height minus its y coordinate with this limit."),
+                            "Lower edge for object names on the map, with the sign reversed "
+                            "(0.192: y = -0.192). A name whose bottom is below it is moved a few "
+                            "pixels or left out."),
         DecompExtended::Double("NavMap", "universe_map_stretch_x",
                              &g_NavMapSettings.UniverseStretchX, 1.175,
                              DecompExtended::SIDE_CLIENT, "factor",
@@ -293,8 +295,8 @@ namespace
         DecompExtended::Float("NavMap", "group_position_poll_interval",
                             &g_NavMapSettings.GroupPollSeconds, 1.0f,
                             DecompExtended::SIDE_CLIENT, "s",
-                            "Interval between requests for group members' "
-                            "positions while the multiplayer nav map is open.")
+                            "Interval between requests for group members' positions while the "
+                            "multiplayer nav map is open. Original: 30.")
             .AtLeast(1.0),
         DecompExtended::Enum("NavMap", "universe_star_tint", &s_UniverseStarTint,
                            NAV_MAP_STAR_TINT_RANDOM, STAR_TINT_NAMES, DecompExtended::SIDE_CLIENT,
@@ -304,7 +306,7 @@ namespace
         DecompExtended::IntList("NavMap", "filter_tooltip_ids", s_FilterTooltipIds, nullptr,
                               "1235, 1236, 1313, 1358, 1359, 967", DecompExtended::SIDE_CLIENT,
                               "string id",
-                              "Tool tips of the nav map's filter buttons, 6 values: physical, "
+                              "Tooltips of the nav map's filter buttons, 6 values: physical, "
                               "political, patrol paths, legend, mineable zones, known bases.")
             .Range(0.0, 1048575.0),
     };

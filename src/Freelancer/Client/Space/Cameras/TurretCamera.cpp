@@ -77,19 +77,20 @@ namespace
     const DecompExtended::Key TURRET_ZOOM_KEYS[] = {
         DecompExtended::Bool("TurretView", "wheel_zoom", &s_WheelZoom, true,
                            DecompExtended::SIDE_CLIENT,
-                           "The mouse wheel moves the turret camera (down: nearer, up: farther) "
-                           "instead of the throttle; closing the view resets it. Step: factor "
+                           "The mouse wheel moves the turret camera nearer or farther "
+                           "(wheel_zoom_inverse sets the direction); closing the view resets it. "
+                           "Off, as in the original, the wheel sets the throttle. Step: factor "
                            "1.5 up to 5000 m, 1.1 beyond; Shift 10000 m, Ctrl 1000 m, Alt 100 m, "
-                           "Shift+Ctrl 10 m, Ctrl+Alt 1 m. Multiplayer advantage: a view from "
-                           "far away."),
+                           "Shift+Ctrl 10 m, Ctrl+Alt 1 m. Multiplayer advantage: a view from far "
+                           "away."),
         DecompExtended::Float("TurretView", "wheel_zoom_max_distance", &s_WheelZoomMaxDistance,
                             1000.0f, DecompExtended::SIDE_CLIENT, "m",
                             "Maximum distance behind the ship when wheel_zoom is enabled.")
             .AtLeast(0.0),
         DecompExtended::Bool("TurretView", "wheel_zoom_inverse", &s_WheelZoomInverse, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Reverses the wheel_zoom directions: wheel up moves the camera "
-                           "nearer."),
+                           "Direction of wheel_zoom. true: wheel up moves the camera nearer. "
+                           "false: wheel up moves it farther."),
     };
 
     DecompExtended::Registration s_TurretZoomKeysRegistration(TURRET_ZOOM_KEYS);

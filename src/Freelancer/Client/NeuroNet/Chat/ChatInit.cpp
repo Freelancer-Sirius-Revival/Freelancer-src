@@ -66,7 +66,7 @@ namespace
         DecompExtended::Int("Chat", "history_lines", &s_ChatHistoryLines, 127,
                           DecompExtended::SIDE_CLIENT, "messages",
                           "Number of messages in the chat history; a new message replaces the "
-                          "oldest. All entries are allocated at startup.")
+                          "oldest. Original: 32.")
             .Range(1.0, 1024.0),
         DecompExtended::Int("Chat", "recent_lines", &s_ChatRecentLines, 33,
                           DecompExtended::SIDE_CLIENT, "messages",
@@ -97,8 +97,7 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Int("Chat", "input_max_chars", &s_ChatInputMaxChars, 127,
                           DecompExtended::SIDE_CLIENT, "characters",
-                          "Maximum characters per chat message. The server stores the "
-                          "sender's name and message together in a 1024-byte buffer.")
+                          "Maximum characters per chat message. Original: 80.")
             .Range(1.0, 400.0),
     };
 

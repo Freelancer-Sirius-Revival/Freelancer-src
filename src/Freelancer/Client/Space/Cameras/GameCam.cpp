@@ -441,9 +441,9 @@ namespace
     const DecompExtended::Key ZONE_NAME_KEYS[] = {
         DecompExtended::Bool("ArrivalText", "show_zone_names", &s_ShowZoneNames, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Show 'Entering <zone>' or 'Leaving <zone>' "
-                           "for named zones such as nebulae and asteroid "
-                           "fields. The client checks once per second."),
+                           "Show 'Entering <zone>' or 'Leaving <zone>' for named zones such as "
+                           "nebulae and asteroid fields. The client checks once per second. The "
+                           "original has no such captions."),
         DecompExtended::Bool("ArrivalText", "zone_names_caps", &s_ZoneNamesCaps, true,
                            DecompExtended::SIDE_CLIENT,
                            "The show_zone_names captions are in capitals, as the system arrival "

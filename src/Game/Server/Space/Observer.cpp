@@ -705,7 +705,7 @@ namespace
                             DEFAULT_NPC_VIEW_DISTANCE,
                             DecompExtended::SIDE_SERVER, "m",
                             "Distance within which a multiplayer client sees an object no player "
-                            "owns (NPC ships, solars, loot).")
+                            "owns (NPC ships, solars, loot). Original: 2500.")
             .AtLeast(0.0)
             .Squared(),
         DecompExtended::Float("Visibility", "player_view_distance", &s_ViewRadiusSqStranger,

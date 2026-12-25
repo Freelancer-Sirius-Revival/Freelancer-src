@@ -30,9 +30,10 @@ namespace
     const DecompExtended::Key SOLAR_KEYS[] = {
         DecompExtended::Float("JumpGate", "arrival_distance_behind", &s_ArrivalDistanceBehind,
                             350.0f, DecompExtended::SIDE_SERVER, "m",
-                            "Distance behind a jump gate or jump hole at which a ship arriving "
-                            "through it appears. Too small a value places ships inside the "
-                            "gate's hull.")
+                            "Distance from a jump gate or jump hole at which a ship arriving "
+                            "through it appears, on the side that the gate faces (in stock "
+                            "systems towards the centre of the system). Too small a value places "
+                            "ships inside the gate's hull.")
             .AtLeast(0.0),
         DecompExtended::Double("JumpGate", "arrival_ring_radius", &s_ArrivalRingRadius, 500.0,
                              DecompExtended::SIDE_SERVER, "m",
@@ -153,7 +154,7 @@ void CSrvSolar::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& 
     ReportHitWithoutDamage(out);
 }
 
-// At a jump gate or jump hole a random place on a ring behind it. At an airlock gate its own
+// At a jump gate or jump hole a random place on a ring in front of it. At an airlock gate its own
 // place, turned by 180 degrees.
 // Retail: 0x06d03070
 void CSrvSolar::ChooseSystemArrivalLocation(CSrvGameObject* arriving, Vector& outPos, Matrix& outOrient)

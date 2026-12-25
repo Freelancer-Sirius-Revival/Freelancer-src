@@ -79,8 +79,8 @@ namespace
         DecompExtended::Double("Graphics", "gamma_min", &s_GammaMin, 0.75, DecompExtended::SIDE_CLIENT,
                              "gamma",
                              "Display gamma with the gamma slider of the options at its lowest "
-                             "setting; the slider adds 0 to 1. Takes effect in full screen and "
-                             "in a window.")
+                             "setting; the slider adds 0 to 1. Takes effect in full screen and in "
+                             "a window. Original: 1.")
             .AtLeast(0.1),
         DecompExtended::Enum("Display", "window_frame", &g_GameWindowedStyle,
                            WINDOW_FRAME_TITLE_BAR, WINDOW_FRAME_NAMES, DecompExtended::SIDE_CLIENT,

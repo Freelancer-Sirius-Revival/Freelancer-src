@@ -102,8 +102,8 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Bool("TargetPanel", "name_typewriter", &s_NameTypewriter, false,
                            DecompExtended::SIDE_CLIENT,
-                           "Reveal target and sub-target names one character every "
-                           "20 ms. Disable to display full names immediately."),
+                           "Target and sub-target names appear one character every 20 ms, as in "
+                           "the original. Off, the full name appears at once."),
         DecompExtended::Float("TargetPanel", "animation_time", &s_PanelAnimationSeconds, 0.3f,
                             DecompExtended::SIDE_CLIENT, "s",
                             "Length of the target panel's minimise and maximise animation.")
@@ -128,13 +128,15 @@ namespace
         DecompExtended::Bool("Controls", "radio_key_hails", &s_RadioKeyHails, true,
                            DecompExtended::SIDE_CLIENT,
                            "The USER_RADIO key of keymap.ini (P in the stock file) hails the "
-                           "target ship like the comm button of the target panel. To list the "
-                           "key in the controls options, add USER_RADIO to keylist.ini."),
+                           "target ship like the comm button of the target panel. Off, as in the "
+                           "original, the key has no effect. To list the key in the controls "
+                           "options, add USER_RADIO to keylist.ini."),
         DecompExtended::Bool("TargetPanel", "switch_to_target_toggles_top_down",
                            &s_SwitchToTargetTogglesTopDown, true, DecompExtended::SIDE_CLIENT,
                            "The switch-to-target key and button switch between the rear and "
                            "top-down view while the expanded panel shows the target (always with "
-                           "always_show_wireframe). [Developer] TARGET WINDOW LOCK in "
+                           "always_show_wireframe). Off, as in the original, they only bring the "
+                           "target into the expanded panel. [Developer] TARGET WINDOW LOCK in "
                            "freelancer.ini sets the first view."),
     };
 

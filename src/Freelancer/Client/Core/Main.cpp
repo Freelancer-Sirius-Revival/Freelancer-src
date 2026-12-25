@@ -113,11 +113,13 @@ namespace
         DecompExtended::Bool("Log", "spew_collapse_repeats", &s_SpewCollapseRepeats, true,
                            DecompExtended::SIDE_CLIENT,
                            "Summarise repeated messages or pairs in FLSpew.txt and the optional "
-                           "console. Errors and fatal messages always appear in full."),
+                           "console. Errors and fatal messages always appear in full. The "
+                           "original writes every message."),
         DecompExtended::Bool("Log", "spew_timestamps", &s_SpewTimestamps, true,
                            DecompExtended::SIDE_CLIENT,
                            "Prefix each client log message in FLSpew.txt and the optional console "
-                           "with the local date and time, including milliseconds."),
+                           "with the local date and time, including milliseconds. The original "
+                           "writes no time."),
         DecompExtended::Bool("Log", "spew_to_console", &s_SpewToConsole, false,
                            DecompExtended::SIDE_CLIENT,
                            "The game opens a console window at start and writes its log lines "
@@ -132,9 +134,10 @@ namespace
     const DecompExtended::Key DIRECT_SERVER_KEYS[] = {
         DecompExtended::Text("ServerList", "direct_servers", s_DirectServers, "127.0.0.1:2302",
                            DecompExtended::SIDE_CLIENT,
-                           "Comma-separated host:port entries to query directly "
-                           "whenever the multiplayer server browser starts. The "
-                           "-s command-line switch specifies a single server.")
+                           "Comma-separated host:port entries that the client asks directly each "
+                           "time the multiplayer server list opens, in addition to the list "
+                           "server and the local network. Original: empty. The -s command-line "
+                           "switch adds one server.")
             .List(),
     };
 

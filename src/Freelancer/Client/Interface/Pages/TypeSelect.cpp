@@ -51,7 +51,8 @@ namespace
         DecompExtended::Bool("MainMenu", "show_online_notice", &s_ShowOnlineNotice, false,
                            DecompExtended::SIDE_CLIENT,
                            "MULTIPLAYER in the main menu shows the online-play notice until it "
-                           "has been accepted once per run; false skips the notice."),
+                           "has been accepted once per run, as in the original; false skips the "
+                           "notice."),
         DecompExtended::Enum("MainMenu", "multiplayer_server_list", &s_ServerList, SERVER_LIST_ASK,
                            SERVER_LIST_NAMES, DecompExtended::SIDE_CLIENT,
                            "Server list MULTIPLAYER opens: ask (the LAN or INTERNET prompt), lan "

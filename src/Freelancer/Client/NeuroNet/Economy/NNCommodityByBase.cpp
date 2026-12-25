@@ -89,9 +89,9 @@ namespace
                               "261159, 261166, 261160, 60225, 60223, 196842, 196690, 196764, "
                               "196765, 196799",
                               DecompExtended::SIDE_CLIENT, "string id",
-                              "Bases, by the string id of their name, that a commodity's info "
-                              "card and trade route window leave out; bases without a name are "
-                              "always left out. Up to 64 values.")
+                              "Bases, by the string ID of their name, that a commodity's infocard "
+                              "and trade route window leave out; bases without a name are always "
+                              "left out. Up to 64 values.")
             .Range(0.0, 1048575.0),
     };
 

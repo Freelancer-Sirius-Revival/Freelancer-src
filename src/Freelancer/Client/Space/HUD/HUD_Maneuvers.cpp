@@ -165,9 +165,9 @@ namespace
         DecompExtended::Bool("Controls", "diagonal_strafe", &s_DiagonalStrafe, true,
                              DecompExtended::SIDE_CLIENT,
                              "A left or right strafe key held with an up or down one strafes "
-                             "diagonally with the force of one strafe. Off, the last key pressed "
-                             "decides. Multiplayer advantage: the stock game has no diagonal "
-                             "strafe."),
+                             "diagonally with the force of one strafe. Off, as in the original, "
+                             "the last key pressed decides. Multiplayer advantage: diagonal "
+                             "strafing."),
     };
 
     DecompExtended::Registration s_ManeuverKeysRegistration(MANEUVER_KEYS);

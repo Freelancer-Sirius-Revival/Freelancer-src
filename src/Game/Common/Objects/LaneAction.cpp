@@ -60,9 +60,9 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Double("TradeLane", "exit_ramp_factor", &s_LaneExitRampFactor, 0.4,
                              DecompExtended::SIDE_BOTH, "factor",
-                             "Braking after leaving the lane. Each second the ship loses its "
-                             "speed at the start of braking minus this factor times its target "
-                             "speed. Higher values slow the ship more gradually.")
+                             "Braking after leaving the lane. Each second the speed falls by the "
+                             "speed at the start of braking minus this factor times the target "
+                             "speed, so higher values slow the ship more gradually.")
             .Range(0.0, 1.0),
     };
 

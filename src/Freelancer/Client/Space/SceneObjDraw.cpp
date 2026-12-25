@@ -141,30 +141,29 @@ namespace
                             DEFAULT_DRAW_RANGE, DecompExtended::SIDE_CLIENT, "m",
                             "Draw distance of ships and small solars in systems without "
                             "space_farclip; the far plane of the camera is 1000 m behind it. "
-                            "Multiplayer advantage: ships drawn farther away.")
+                            "Original: 20000. Multiplayer advantage: ships drawn farther away.")
             .AtLeast(0.0),
         DecompExtended::Float("Space", "object_query_range", &s_ObjDBFillRange,
                             DEFAULT_OBJECT_QUERY_RANGE,
                             DecompExtended::SIDE_CLIENT, "m",
-                            "Search radius around the camera for "
-                            "small solars to draw each frame. Ships, "
-                            "projectiles, loot and debris are not "
-                            "limited by it.")
+                            "Search radius around the camera for small solars to draw each frame. "
+                            "Ships, projectiles, loot and debris are not limited by it. Original: "
+                            "10000.")
             .AtLeast(0.0),
         DecompExtended::Float("Space", "distant_far_plane", &g_DistantFarPlane,
                             DEFAULT_DISTANT_FAR_PLANE,
                             DecompExtended::SIDE_CLIENT, "m",
-                            "Far plane for distant solars, the star sphere and asteroid bands, "
-                            "also used to pick the detail level of distant solars. The far clip "
-                            "still limits other objects. Multiplayer advantage: these are drawn "
-                            "farther away.")
+                            "Far plane for distant solars, the star sphere, asteroid bands and "
+                            "the outside of nebulae, also used to pick the detail level of "
+                            "distant solars. The far clip still limits other objects. "
+                            "Multiplayer advantage: these are drawn farther away.")
             .AtLeast(1000.0),
         DecompExtended::Bool("Space", "clamp_field_far_plane", &s_ClampFieldFarPlane, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Limit the fog distance deep inside a nebula "
-                           "to the system's far clip. Disabling this "
-                           "can increase visibility. Multiplayer "
-                           "servers must enforce their own limits."),
+                           "Inside a nebula, objects are drawn at most as far as elsewhere in the "
+                           "system. Off, the end of the nebula's fog sets the distance, which can "
+                           "be farther. Multiplayer advantage when off: a farther view inside "
+                           "nebulae."),
     };
 
     DecompExtended::Registration s_SceneDrawKeysRegistration(SCENE_DRAW_KEYS);
@@ -482,7 +481,7 @@ namespace
                           "Maximum lights per object, at most what the graphics device supports "
                           "(8 on most). The client takes nearby system and effect lights by "
                           "range, longest first, so the light of shots and explosions is dropped "
-                          "first.")
+                          "first. Original: 4.")
             .Range(1.0, MAX_OBJECT_LIGHTS),
     };
 

@@ -51,9 +51,9 @@ namespace
     const DecompExtended::Key EQUIPPED_OBJ_KEYS[] = {
         DecompExtended::Bool("Countermeasure", "fire_with_weapons", &s_FireCountermeasuresWithWeapons,
                            false, DecompExtended::SIDE_CLIENT,
-                           "The fire weapons command also drops countermeasures from every "
-                           "active countermeasure dropper. Off, only the countermeasure command "
-                           "drops them."),
+                           "The fire weapons command also drops countermeasures from every active "
+                           "countermeasure dropper, as in the original. Off, only the "
+                           "countermeasure command drops them."),
     };
 
     DecompExtended::Registration s_EquippedObjKeysRegistration(EQUIPPED_OBJ_KEYS);

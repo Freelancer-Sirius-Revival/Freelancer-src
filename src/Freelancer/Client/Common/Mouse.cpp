@@ -97,7 +97,8 @@ namespace
                            true, DecompExtended::SIDE_CLIENT,
                            "In a window the game's cursor is not drawn while it is outside the "
                            "window, and the Windows cursor is shown only outside it, which stops "
-                           "it flickering at the window's edges."),
+                           "it flickering at the window's edges. Off, as in the original, the "
+                           "game's cursor is drawn there too."),
     };
 
     DecompExtended::Registration s_MouseWindowKeysRegistration(MOUSE_WINDOW_KEYS);

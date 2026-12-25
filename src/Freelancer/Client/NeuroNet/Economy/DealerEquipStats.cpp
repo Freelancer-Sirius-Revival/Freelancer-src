@@ -40,9 +40,10 @@ namespace
                            "them out."),
         DecompExtended::Bool("Inventory", "extra_equipment_stats", &s_ExtraEquipmentStats, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Those infocards also list values of power plants, engines, scanners, "
-                           "tractor beams and armour. Items with a non-breaking space in the "
-                           "name show n/a. The text is English in every language version."),
+                           "With equipment_stats on, the infocards also list values of power "
+                           "plants, engines, scanners, tractor beams and armour; the original "
+                           "does not. Items with a non-breaking space in the name show n/a. The "
+                           "text is English in every language version."),
     };
 
     DecompExtended::Registration s_EquipmentStatKeysRegistration(EQUIPMENT_STAT_KEYS);

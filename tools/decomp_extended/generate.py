@@ -423,9 +423,10 @@ def doc_text(keys):
         "",
         "This page lists the settings of `decomp_extended.ini`: values that Freelancer 1.1 "
         "hardcodes, such as distances, speeds and time limits, and options that the decomp adds. "
-        "A missing key has the default listed below. See [differences from the "
-        "original](../deviations.md#defaults-that-differ-from-the-original) for changed defaults, "
-        "including display mode and object lighting.",
+        "A missing key has the default listed below. Where a default differs from the original, "
+        "the description gives the value or behaviour of the original. [Differences from the "
+        "original](../deviations.md#defaults-that-differ-from-the-original) lists these "
+        "defaults together.",
         "",
         "**File locations and overrides**",
         "",
@@ -434,15 +435,18 @@ def doc_text(keys):
         "`DATA`. To override one setting, uncomment the key in the [local "
         "template](../../bin/decomp_extended.ini) and edit its value.",
         "",
-        "To change the filename, set `decomp_extended = <name or path>` under `[Data]` in "
+        "To change the file name, set `decomp_extended = <name or path>` under `[Data]` in "
         "`freelancer.ini`. A relative path uses both folders in the same order. An absolute path "
         "loads only that file. Set the value to `none` or leave it empty to skip both files.",
         "",
         "**Syntax and validation**",
         "",
-        "Names are case-insensitive. If a key appears more than once, the last entry wins. The "
-        "game logs unknown keys, invalid types and out-of-range values once via `g_Fdump`. Invalid "
-        "entries leave the previous value or default in effect.",
+        "Restart the game or the server after editing.",
+        "",
+        "Names are case-insensitive. If a key appears more than once, the last entry wins. An "
+        "unknown key, a value of the wrong type or a value out of range is ignored and logged. "
+        "The log also gives the full paths of the files read. The client's log is "
+        "`%LOCALAPPDATA%\\Freelancer\\FLSpew.txt`, FLServer writes to its console.",
         "",
         "- Enter numbers (`int`, `float`) in the units shown in the table.",
         "- Use `true` or `false` for `bool` and unquoted text for `text`.",
@@ -451,24 +455,19 @@ def doc_text(keys):
         "- For `enum`, choose one name from the Range column. For `flags`, enter comma-separated "
         "names or leave the value empty.",
         "- For `int list`, separate whole numbers with commas.",
+        "- *Screen units* measure the interface: a 4:3 screen is 1.03 units wide and 0.77 high. "
+        "x points right and y up from the centre.",
+        "- A *string ID* is the number of a text in the resource DLLs.",
         "",
         "**Client and server settings**",
         "",
-        "The *Read by* column identifies which process uses the setting. For *must match* "
-        "entries, set the same value on the client and the server.",
+        "The *Read by* column says which program uses the setting: *client* is the game, "
+        "*server* is FLServer. In single player the game also does the work of the server, so "
+        "it uses the server settings of its own files. With *client and server*, each program "
+        "uses its own value. With *must match*, set the same value on both.",
         "",
         "*Multiplayer advantage* in a description names what the setting can give a player over "
-        "others. The server does not check these settings; a server that forbids one needs a "
-        "check of its own.",
-        "",
-        "Restart after editing. The client reads settings immediately after `[Freelancer] data "
-        "path`, before it creates the window, loads engine DLLs or applies performance options. "
-        "The server reads settings after opening the data folder. DLLs loaded later receive their "
-        "values at load time.",
-        "",
-        "The startup log lists the full paths of loaded files or reports that no file was found. "
-        "Errors identify the affected file. Early messages appear once logging starts (`[Error]` "
-        "in `freelancer.ini` on the client, server startup on FLServer).",
+        "others. The server does not check these settings.",
         "",
         "`tools/decomp_extended/generate.py` builds this reference, the template and "
         "`src/Game/Common/Core/DecompExtendedNames.inc` from the [key "
@@ -500,7 +499,7 @@ def template_text(keys):
     lines = [
         "; Uncomment a key and edit its value to override the default. Restart to apply changes.",
         "; The game reads DATA first, then applies overrides from the file beside the executable.",
-        "; To change the filename or disable loading (none), set decomp_extended under [Data]",
+        "; To change the file name or disable loading (none), set decomp_extended under [Data]",
         "; in freelancer.ini. See docs\\ini\\decomp_extended.md for the full settings reference.",
         "; Multiplayer advantage: what the setting can give a player over others. The server",
         "; does not check these settings.",

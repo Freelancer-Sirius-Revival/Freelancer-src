@@ -150,9 +150,9 @@ namespace
                            &g_DealerShowsReputationRequirement, true,
                            DecompExtended::SIDE_CLIENT,
                            "When the player's reputation is too low for a good or ship, the "
-                           "dealers show the reputation it requires (-100 to 100) instead of "
-                           "reputation_too_low_ids. The text is English in every language "
-                           "version."),
+                           "dealers show the reputation it requires (-100 to 100). Off, as in the "
+                           "original, they show the message reputation_too_low_ids. The text is "
+                           "English in every language version."),
         DecompExtended::Bool("EquipmentDealer", "require_capable_hardpoint",
                            &s_RequireCapableHardpoint, true, DecompExtended::SIDE_CLIENT,
                            "Grey out and reject items without a compatible "

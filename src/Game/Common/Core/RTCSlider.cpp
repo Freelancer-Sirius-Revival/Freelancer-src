@@ -21,7 +21,7 @@ extern "C"
 // Helpers local to this file.
 namespace
 {
-    // Used when neither fps_20_cap nor fps_30_cap is on.
+    // The limit in space, in bases and in cutscenes.
     float s_DefaultFpsCap = 200.0f;
     const float FPS_CAP30 = 30.0f;
     const float FPS_CAP20 = 20.0f;
@@ -29,9 +29,10 @@ namespace
     const DecompExtended::Key FPS_KEYS[] = {
         DecompExtended::Float("Graphics", "max_fps", &s_DefaultFpsCap, 200.0f,
                             DecompExtended::SIDE_CLIENT, "frames per second",
-                            "Frame-rate limit of the client while neither of the performance "
-                            "settings fps_20_cap and fps_30_cap (rtcslider.ini) is in force. The "
-                            "client waits between frames until 1/max_fps seconds have passed.")
+                            "Frame-rate limit of the client, in space, in bases and in cutscenes. "
+                            "The original limits bases and cutscenes to 20 or 30 fps (fps_20_cap "
+                            "and fps_30_cap in rtcslider.ini); the decomp ignores these two "
+                            "settings.")
             .AtLeast(1.0),
     };
 

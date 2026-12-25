@@ -48,10 +48,10 @@ namespace Archetype
             DecompExtended::Float("Graphics", "lod_range_scale", &s_LODRangeScale, 15.0f,
                                 DecompExtended::SIDE_CLIENT, "factor",
                                 "Factor on all LODranges distances of ships, solars and "
-                                "equipment, applied at load. Above 1 detailed models stay "
-                                "visible farther away. If the detail slider would raise a last "
-                                "range from below to above 15000 m, all ranges are capped at "
-                                "15000 m.")
+                                "equipment, applied at load. Above 1 detailed models stay visible "
+                                "farther away. If the detail slider would raise a last range from "
+                                "below to above 15000 m, all ranges are capped at 15000 m. "
+                                "Original: 1.")
                 .AtLeast(0.0),
         };
 

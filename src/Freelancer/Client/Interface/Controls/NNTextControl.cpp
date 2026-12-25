@@ -52,9 +52,9 @@ namespace
                            "and target names appear letter by letter."),
         DecompExtended::Bool("Interface", "smooth_text_blink", &s_SmoothTextBlink, true,
                            DecompExtended::SIDE_CLIENT,
-                           "A blinking text (such as the highlighted buttons of the menus) "
-                           "pulses smoothly like the other highlighted controls instead of "
-                           "switching between two colours every second."),
+                           "A blinking text (such as the highlighted buttons of the menus) pulses "
+                           "smoothly like the other highlighted controls. Off, as in the "
+                           "original, it switches between two colours every second."),
     };
 
     DecompExtended::Registration s_TextControlKeysRegistration(TEXT_CONTROL_KEYS);

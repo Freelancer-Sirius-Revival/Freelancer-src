@@ -171,12 +171,12 @@ namespace
         DecompExtended::Int("Sound", "sound_elements_min", &s_SoundElementsMin, 32,
                           DecompExtended::SIDE_CLIENT, "sounds",
                           "Lowest setting of the total sound elements slider. The mixer plays at "
-                          "least 8 and at most 128 sounds.")
+                          "least 8 and at most 128 sounds. Original: 8.")
             .Range(8.0, 128.0),
         DecompExtended::Int("Sound", "sound_elements_max", &s_SoundElementsMax, 120,
                           DecompExtended::SIDE_CLIENT, "sounds",
-                          "Highest setting of the total sound elements slider. The mixer plays "
-                          "at least 8 and at most 128 sounds.")
+                          "Highest setting of the total sound elements slider. The mixer plays at "
+                          "least 8 and at most 128 sounds. Original: 32.")
             .Range(8.0, 128.0),
     };
 

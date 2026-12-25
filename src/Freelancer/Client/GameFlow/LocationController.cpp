@@ -266,8 +266,8 @@ namespace
     const DecompExtended::Key LOCATION_KEYS[] = {
         DecompExtended::Bool("Log", "warn_missing_start_location", &s_WarnMissingStartLocation,
                            false, DecompExtended::SIDE_CLIENT,
-                           "Warn when the local server supplies no start room and the client "
-                           "uses the base's default room."),
+                           "Warn, as the original does, when the local server supplies no start "
+                           "room and the client uses the base's default room."),
     };
 
     DecompExtended::Registration s_LocationKeysRegistration(LOCATION_KEYS);

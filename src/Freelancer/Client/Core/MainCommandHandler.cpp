@@ -63,11 +63,11 @@ namespace
     const DecompExtended::Key SCREEN_SHOT_KEYS[] = {
         DecompExtended::Enum("Screenshots", "format", &s_ScreenShotFormat, SCREEN_SHOT_FORMAT_PNG,
                              SCREEN_SHOT_FORMAT_NAMES, DecompExtended::SIDE_CLIENT,
-                             "File format of the screen shots: bmp, png or jpg."),
+                             "File format of the screenshots: bmp (the original), png or jpg."),
         DecompExtended::Bool("Screenshots", "name_with_place", &s_ScreenShotNameWithPlace, false,
                              DecompExtended::SIDE_CLIENT,
-                             "The file name of a screen shot includes the player's ship, base "
-                             "and system after the number (screen12 - Patriot - Manhattan - New "
+                             "The file name of a screenshot includes the player's ship, base and "
+                             "system after the number (screen12 - Patriot - Manhattan - New "
                              "York); false names it screen12 only."),
     };
 

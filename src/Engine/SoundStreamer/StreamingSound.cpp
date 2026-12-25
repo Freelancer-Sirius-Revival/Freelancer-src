@@ -1,5 +1,5 @@
-// StreamingSound: plays one WAV or MP3 file. It decodes the file part by part into a DirectSound
-// buffer that is used as a ring.
+// StreamingSound: plays one WAV file, whose data can be MP3. It decodes the file part by part into
+// a DirectSound buffer that is used as a ring.
 //
 // Retail: SoundStreamer.dll, Src\SoundStreamer\NewStream.cpp.
 
