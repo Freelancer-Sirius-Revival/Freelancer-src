@@ -9,6 +9,9 @@
 
 class INIReader;
 
+// [Fixes] npc_loot_preference.
+extern bool g_FixNpcLootPreference;
+
 // Reads all sections. Always true.
 bool __cdecl LoadPilotPersonalities(INIReader* reader);
 

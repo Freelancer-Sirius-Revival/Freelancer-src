@@ -373,7 +373,7 @@ public:
         int32_t  FieldTargetingMode;            // a FieldTargeting
         int32_t  LootPreferenceMask;            // LootPreference bits
         int32_t  LootFleeThreshold;
-        // The goods that a pirate wants, "scan_for_cargo".
+        // The only commodities that the ship collects, "scan_for_cargo" of its faction. All if there are none.
         int32_t  ScanForCargoCount;
         uint32_t ScanForCargo[16];
         int32_t  FleeSceneThreatStyle;

@@ -152,6 +152,7 @@ In multiplayer, only the values in the `decomp_extended.ini` of the server count
 |---|---|---|
 | Explosion damage to the hull | Falls off with distance in three steps. | Full damage to every object that the blast reaches. `[Damage] explosion_hull_falloff = true` |
 | Ammunition of launchers with several barrels | One round per shot. | One round per projectile ([GA-132](retail_bugs_fixed.md#ga-132)). `[Fixes] ammo_per_barrel = false` |
+| Loot that NPCs collect | None in the stock game. | The loot that the game data names ([GA-245](retail_bugs_fixed.md#ga-245)): patrols, scouts, traders and scavengers take all loot, attackers nanobots and shield batteries, freighters commodities, escorts and transports none. A faction with a list of goods takes only these commodities, for example police and navy Cardamine and Alien Artifacts. Ships of story missions take no loot, and no NPC takes the loot that belongs to a mission. `[Fixes] npc_loot_preference = false` |
 | Distance at which a multiplayer client sees NPC ships, solars and loot | 2,500 m. | 6,500 m. `[Visibility] npc_view_distance = 2500` |
 | Distance to a player within which NPC ships do not expire, in multiplayer | 2,500 m. | 6,500 m. `[NpcLife] persist_distance_mp = 2500` |
 | Call sign that NPCs give the player | Faction of the player, formation Alpha and a number from the player's ID. | Freelancer Alpha 1-1. `[Comm] player_faction =` (empty), `player_number = -1` |
@@ -236,12 +237,13 @@ The original is silent while another window has focus. The decomp is too by defa
 
 ## Optional fixes
 
-These keys in `[Fixes]` correct bugs whose correction changes gameplay or artwork. `ammo_per_barrel` is on by default, as in HD Edition. The others are off. `npc_loot_scan_skips_unwanted`, `npc_loot_scan_skips_oversized`, `npc_attack_candidate_check`, `damage_reactions_without_scanner` and `turret_aim_wraparound` have not been tested in a running game.
+These keys in `[Fixes]` correct bugs whose correction changes gameplay or artwork. `ammo_per_barrel`, as in HD Edition, and `npc_loot_preference` are on by default. The others are off. `npc_loot_scan_skips_unwanted`, `npc_loot_scan_skips_oversized`, `npc_attack_candidate_check`, `damage_reactions_without_scanner` and `turret_aim_wraparound` have not been tested in a running game.
 
 | Key | Original | With the fix |
 |---|---|---|
 | `nebula_shell_untinted` | The boundary around a clear area of a nebula is invisible if the area has no tint. | The boundary is drawn without a tint. In the stock game this changes the clear areas of five nebulae in Ku02 and Ku04: inside them, whitish wisps cover the view. |
 | `nebula_cloud_dest_blend` | Nebula clouds whose texture has no alpha channel are blended in a way that depends on what was drawn before. | They are always blended the same way. The stock clouds have an alpha channel, so only mods change. |
+| `npc_loot_preference` | NPCs collect no loot in the stock game, because `loot_preference` counts only in upper case. | NPCs collect the loot that their pilot and their faction name. |
 | `npc_loot_scan_skips_unwanted` | An NPC that collects loot stops at the first crate that it does not want or cannot take. | It checks the other crates in range too, so the player loses more loot to NPCs. |
 | `npc_loot_scan_skips_oversized` | An NPC that collects loot can choose a crate that does not fit into its hold, and stays beside it. | It skips crates of which not a single unit fits. |
 | `follow_engage_range` | Value 5 of a mission's `Follow` directive has no effect. A ship more than 400 m from its leader does not fight or evade. | The value replaces the 400 m. In mission 2 the escorts fight up to 50 km away from the player. |

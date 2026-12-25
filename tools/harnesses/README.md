@@ -601,6 +601,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `quick_space.ini` | The game starts, loads a save into Li01 space, draws and exits clean. |
 | `crash_*.ini` | Data and save errors of `docs/crash_offsets.md`, one or more per file: the decomp logs the expected message or shows a fatal error. A build without the guards faults. |
 | `regress_*.ini` | Regression runs in single player: flight, lane traffic, combat, launch, trade, repair, story, hostility between factions, an attack in a trade lane, cargo scans of a patrol, orders of a mission script. |
+| `npc_loot.ini` | An NPC takes the crate that its pilot and its faction want and leaves two others (GA-245). |
 | `s302_*.ini` | Guide, GotoVec and trade lane directives of NPCs (S3-02, GA-053). |
 | `rm_*.ini`, `pop_sphere_system.ini` | Random mission offers and their zones, population exclusion spheres (GA-054, GA-055). |
 | `rm_save_load.ini` | A mission of a person in a bar: launch, load of the autosave, the mission starts again and is finished. |

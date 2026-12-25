@@ -138,6 +138,10 @@ namespace
             if ((job.LootPreferenceMask & pub::AI::Personality::JobStruct::LOOT_PREF_POTIONS) == 0)
                 return false;
         }
+        else if ((job.LootPreferenceMask & pub::AI::Personality::JobStruct::LOOT_PREF_EQUIPMENT) == 0)
+        {
+            return false;
+        }
 
         return loot->GetUnits() != 0;
     }
@@ -201,7 +205,7 @@ void CLootBehavior::OnDisengage()
     CBehavior::OnDisengage();
 }
 
-// Only after a fight.
+// Not during a fight.
 // Retail: 0x062ce6b0
 int CLootBehavior::OnEvaluateReadiness(float elapsedTime)
 {

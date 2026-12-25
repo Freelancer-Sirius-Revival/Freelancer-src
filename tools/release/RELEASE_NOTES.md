@@ -12,6 +12,9 @@ You need Windows 11 and an installed copy of Freelancer.
 - **About 100 more bugs of the original fixed.** The most noticeable ones:
   - Light collisions had the sound of a heavy crash, except near the centre of a system.
   - Explosions of capital ships did not push the debris apart.
+  - NPCs left all loot behind, although the game data names the loot that they want. Patrols now collect it, police and navy take
+    only contraband of the commodities, and attackers take nanobots and shield batteries. `[Fixes] npc_loot_preference = false`
+    turns this off.
   - The ship's computer did not say "Anomaly detected" when the player found a jump hole.
   - The walls of jump tunnels flickered far from the centre of a system.
   - The barrels of guns did not move when they fired.

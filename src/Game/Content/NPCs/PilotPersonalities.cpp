@@ -5,6 +5,7 @@
 #include "PilotPersonalities.h"
 
 #include "Core/StaticIDs.h"
+#include "Common/DecompExtended.h"
 #include "Common/INIReader.h"
 #include "DACOM/DACOM.h"
 
@@ -14,9 +15,24 @@
 #include <string>
 #include <utility>
 
+bool g_FixNpcLootPreference = true;
+
 // Types and helpers local to this file.
 namespace
 {
+    const DecompExtended::Key PILOT_KEYS[] = {
+        DecompExtended::Bool("Fixes", "npc_loot_preference",
+                             &g_FixNpcLootPreference, true, DecompExtended::SIDE_SERVER,
+                             "NPCs collect the loot that loot_preference of their pilot names, of the "
+                             "commodities only the scan_for_cargo goods of their faction if it has "
+                             "any. Off, as in the original, only words in upper case count, every "
+                             "pilot that wants any loot also takes equipment, and the goods of the "
+                             "faction do not count. The stock files name loot in lower case, so NPCs "
+                             "then collect nothing."),
+    };
+
+    DecompExtended::Registration s_PilotKeysRegistration(PILOT_KEYS);
+
     typedef pub::AI::Personality Personality;
 
     // The blocks of a [Pilot], by nickname.
@@ -686,6 +702,32 @@ namespace
         records[index + 1].ShipClass = JobStruct::ATTACK_CLASS_END;
     }
 
+    // The words are searched as parts of the text.
+    int32_t ParseLootPreference(char const* value)
+    {
+        std::string text = value;
+        if (g_FixNpcLootPreference)
+            _strupr(text.data());
+
+        if (std::strstr(text.c_str(), "LT_ALL") != nullptr)
+            return JobStruct::LOOT_PREF_ALL;
+        if (std::strstr(text.c_str(), "LT_NONE") != nullptr)
+            return 0;
+
+        int32_t flags = 0;
+        if (std::strstr(text.c_str(), "LT_COMMODITIES") != nullptr)
+            flags |= JobStruct::LOOT_PREF_COMMODITIES;
+        if (std::strstr(text.c_str(), "LT_EQUIPMENT") != nullptr)
+            flags |= JobStruct::LOOT_PREF_EQUIPMENT;
+        if (std::strstr(text.c_str(), "LT_POTIONS") != nullptr)
+            flags |= JobStruct::LOOT_PREF_POTIONS;
+
+        // In Freelancer 1.1 LT_COMMODITIES and LT_POTIONS include equipment.
+        if (!g_FixNpcLootPreference && flags != 0)
+            flags |= JobStruct::LOOT_PREF_EQUIPMENT;
+        return flags;
+    }
+
     // attack_order and attack_preference fill the same list, each from its start.
     // Retail: 0x06f3c190
     void LoadJobBlock(INIReader* reader, Personality::JobStruct* out, IDString* outNickname)
@@ -696,23 +738,7 @@ namespace
             if (reader->IsValue("nickname"))
                 outNickname->ID = CreateID(reader->GetValueString());
             else if (reader->IsValue("loot_preference"))
-            {
-                char const* text = reader->GetValueString();
-                out->LootPreferenceMask = 0;
-                if (std::strstr(text, "LT_ALL") != nullptr)
-                    out->LootPreferenceMask = Personality::JobStruct::LOOT_PREF_ALL;
-                else if (std::strstr(text, "LT_NONE") != nullptr)
-                    out->LootPreferenceMask = 0;
-                else
-                {
-                    unsigned int flags = std::strstr(text, "LT_COMMODITIES") != nullptr ? Personality::JobStruct::LOOT_PREF_COMMODITIES : 0u;
-                    if (std::strstr(text, "LT_EQUIPMENT") != nullptr)
-                        flags |= Personality::JobStruct::LOOT_PREF_EQUIPMENT;
-                    if (std::strstr(text, "LT_POTIONS") != nullptr)
-                        flags |= Personality::JobStruct::LOOT_PREF_POTIONS;
-                    out->LootPreferenceMask = (int32_t)flags;
-                }
-            }
+                out->LootPreferenceMask = ParseLootPreference(reader->GetValueString());
             else if (reader->IsValue("loot_flee_threshold"))
                 out->LootFleeThreshold = ParseToughness(reader->GetValueString());
             else if (reader->IsValue("flee_scene_threat_style"))

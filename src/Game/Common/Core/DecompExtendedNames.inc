@@ -167,6 +167,7 @@
 {"Fixes", "npc_attack_candidate_check"},
 {"Fixes", "debris_type_weights"},
 {"Fixes", "turret_aim_wraparound"},
+{"Fixes", "npc_loot_preference"},
 {"Fixes", "ammo_per_barrel"},
 {"FLServer", "log_timestamps"},
 {"FLServer", "legal_notice_ids"},

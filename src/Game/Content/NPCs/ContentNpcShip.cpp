@@ -27,6 +27,7 @@
 #include "Server/Controller.h"
 
 #include <algorithm>
+#include <iterator>
 
 // Constants and helpers local to this file.
 namespace
@@ -162,11 +163,16 @@ CContentNpcShip::CContentNpcShip(ContentNpcShipParams const* params)
 
     pub::SpaceObj::Create(SpaceObjID, info);
 
+    m_Personality = params->PilotPersonality;
+    if (g_FixNpcLootPreference)
+    {
+        pub::AI::Personality::JobStruct& job = m_Personality.JobParams;
+        job.ScanForCargoCount = GetScanForCargo(job.ScanForCargo, (int)std::size(job.ScanForCargo));
+    }
+
     pub::AI::CSetPersonalityParams personalize;
     personalize.ValueSet = 1;
-    personalize.Value = params->PilotPersonality;
-
-    m_Personality = params->PilotPersonality;
+    personalize.Value = m_Personality;
 
     int stateGraph = params->StateGraph;
     if (stateGraph == -1)
