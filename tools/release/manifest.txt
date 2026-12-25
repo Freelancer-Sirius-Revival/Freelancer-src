@@ -100,6 +100,7 @@ docs/media/retail_bugs_fixed/cb141_waypoint_name_pair.png  docs/media/retail_bug
 docs/media/retail_bugs_fixed/cb142_muzzle_flash_loop.webp  docs/media/retail_bugs_fixed/cb142_muzzle_flash_loop.webp
 docs/media/retail_bugs_fixed/cb177_nebula_shell_pair.png  docs/media/retail_bugs_fixed/cb177_nebula_shell_pair.png
 docs/media/retail_bugs_fixed/cb272_dreadnought_plates_loop.webp  docs/media/retail_bugs_fixed/cb272_dreadnought_plates_loop.webp
+docs/media/retail_bugs_fixed/co104_gun_barrel_loop.webp  docs/media/retail_bugs_fixed/co104_gun_barrel_loop.webp
 docs/media/retail_bugs_fixed/co104_gun_barrel_pair.png  docs/media/retail_bugs_fixed/co104_gun_barrel_pair.png
 docs/media/retail_bugs_fixed/en022_engine_smoke_pair.png  docs/media/retail_bugs_fixed/en022_engine_smoke_pair.png
 docs/media/retail_bugs_fixed/ga073_platform_turrets_pair.png  docs/media/retail_bugs_fixed/ga073_platform_turrets_pair.png

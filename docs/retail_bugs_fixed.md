@@ -273,6 +273,10 @@ EN-022: The green engine smoke of a Rheinland battleship at full throttle.
 
 CO-104: A Flamecurse Mk I, 1/30 second after a shot.
 
+![The same gun firing, as a loop: on the left the barrel stands still, on the right it slides back into the housing and out again](media/retail_bugs_fixed/co104_gun_barrel_loop.webp)
+
+CO-104: One shot of the Flamecurse Mk I, at one third of the speed.
+
 ![A two-barrel turret of a weapons platform firing, as a loop: on the left a flash appears at one barrel, on the right at both barrels](media/retail_bugs_fixed/cb142_muzzle_flash_loop.webp)
 
 CB-142: A turret of a stock weapons platform, two bursts at one third of the speed.
