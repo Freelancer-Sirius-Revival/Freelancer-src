@@ -393,7 +393,8 @@ bool CNNInventory::FillItemRow(int* counter, const ItemRow& item)
     const unsigned row = (unsigned)(*counter - m_FirstRow);
     if (row < NN_INVENTORY_ROWS)
     {
-        const ItemRowControls& controls = m_Rows[row];
+        ItemRowControls& controls = m_Rows[row];
+        controls.Fixed = archID != NO_ARCHETYPE_ID && NNIsFixedEquipment(archID);
         SetItemName(row, archID, selected, transfer);
 
         SetItemQuantity(row, item, good, selected);
@@ -494,7 +495,7 @@ void CNNInventory::UpdateRowVisibility(int count)
                 if (!IsShipDealer())
                     controls.MountToggle->Disable();
             }
-            else if (!IsPlayerDocked())
+            else if (!IsPlayerDocked() || controls.Fixed)
             {
                 controls.MountToggle->Disable();
             }

@@ -139,22 +139,20 @@ const GameArchetypeID SHIELD_BATTERY_ARCH_ID = (GameArchetypeID)CreateID("ge_s_b
 
 const VoiceLineID NN_VOICE_INSUFFICIENT_CARGO_SPACE_ID = (VoiceLineID)CreateID("insufficient_cargo_space");
 
-// Items without a name or a good are not listed, nor at a base with a price of 0.
+bool NNIsFixedEquipment(GameArchetypeID archID)
+{
+    const CGoodInfo* const good = GoodList::FindByArchetype(archID);
+    return good != nullptr && good->Price == 0.0f;
+}
+
+// Items without a name or a good are not listed. The original also hides items with a market price
+// of 0 while docked.
 // Retail: 0x0047e460
 NNItemFilter NNItemFilterMode(GameArchetypeID archID)
 {
     const Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(archID);
     if (arch == nullptr || arch->IDsName == 0)
         return NN_FILTER_NONE;
-
-    const UniverseBaseID baseID = GetClientLocationCurrentBase();
-    if (baseID != NO_BASE_ID)
-    {
-        const ClientMarket* const market = GetClientLocationBaseMarket(baseID);
-        if (market != nullptr &&
-            ClientMarketGetPrice(market, Arch2Good(archID)) == 0.0f)
-            return NN_FILTER_NONE;
-    }
 
     if (GoodList::FindByID(Arch2Good(archID)) == nullptr)
         return NN_FILTER_NONE;
@@ -1088,11 +1086,22 @@ void CNNInventory::ToggleInternalItem(EquipDesc* item, bool state)
         return;
     }
 
-    // Only one internal item of a class can be equipped.
+    // Only one internal item of a class can be equipped. Fixed equipment keeps its place, so it is
+    // equipped instead of item.
     const Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(item->ArchID);
     if (arch != nullptr)
     {
         const Archetype::AClassType aClassType = arch->GetClassType();
+        for (EquipDesc& other : m_Ship.Loadout)
+        {
+            const Archetype::CEquipmentArchetype* const otherArch = Archetype::GetEquipment(other.ArchID);
+            if (otherArch != nullptr && otherArch->GetClassType() == aClassType &&
+                NNIsFixedEquipment(other.ArchID))
+            {
+                item = &other;
+                break;
+            }
+        }
         for (EquipDesc& other : m_Ship.Loadout)
         {
             if (&other == item)

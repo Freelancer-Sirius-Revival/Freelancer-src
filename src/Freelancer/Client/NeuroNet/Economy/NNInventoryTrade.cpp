@@ -141,7 +141,7 @@ void CNNInventory::TransferEquipmentFromDealer()
     if (baseID != NO_BASE_ID)
         market = GetClientLocationBaseMarket(baseID);
 
-    // An ID of 0 leaves the item on the old ship.
+    // An ID of 0 leaves the item on the old ship, such as fixed equipment.
     std::list<EquipDesc>::const_iterator sourceIt = source.begin();
     for (int index = 0; index < count; ++index, ++sourceIt)
     {
@@ -155,7 +155,7 @@ void CNNInventory::TransferEquipmentFromDealer()
         const TradeGoodID goodID = Arch2Good(sourceIt->ArchID);
         const Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(sourceIt->ArchID);
         if (goodID == NO_GOOD_ID || arch == nullptr
-            || DealerClassStaysOnOldShip((int)arch->GetClassType()))
+            || DealerClassStaysOnOldShip((int)arch->GetClassType()) || NNIsFixedEquipment(sourceIt->ArchID))
         {
             record.ID = 0;
             record.Price = 0.0f;
