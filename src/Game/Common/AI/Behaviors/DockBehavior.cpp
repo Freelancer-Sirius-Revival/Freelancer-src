@@ -21,6 +21,9 @@
 #include <cstdlib>
 #include "AI/AISteerInternal.h"
 
+// Whether players dock at and launch from mooring points.
+bool g_PlayersUseMoors = false;
+
 namespace
 {
     // In (m/s) squared. A ship does not dock with a target that moves faster.
@@ -99,6 +102,15 @@ namespace
                            DecompExtended::SIDE_CLIENT,
                            "The Dock manoeuvre is not offered with a capital ship targeted; false "
                            "offers it for a capital ship that has dock hardpoints."),
+        DecompExtended::Bool("Docking", "players_use_moors", &g_PlayersUseMoors, false,
+                           DecompExtended::SIDE_BOTH,
+                           "The original has mooring points only for NPCs: a player's ship that "
+                           "moors stays in space. On, it lands at the base like at a berth and "
+                           "launches from a mooring point again, and the Dock manoeuvre is "
+                           "offered for objects that have only mooring points. A player's ship "
+                           "moors when its mission_property in shiparch.ini is "
+                           "can_use_med_moors or can_use_large_moors without can_use_berths; no "
+                           "ship on sale in the stock game has one."),
     };
 
     DecompExtended::Registration s_DockKeysRegistration(DOCK_KEYS);

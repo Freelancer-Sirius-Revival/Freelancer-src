@@ -343,7 +343,8 @@ public:
     void CreateServerEquip(unsigned short equipID);
     void ProcessDockQueue();
     bool IsShipQueued(unsigned int shipID) const;
-    // Whether the ship has a landing port and has reached its docking sphere.
+    // Whether the ship has a landing port (for a player's ship with [Docking] players_use_moors
+    // also a mooring point) and has reached its docking sphere.
     bool IsShipReadyToLand(unsigned int shipID) const;
     // Whether the hardpoint HpMount of the ship is inside.
     bool InDockingSphere(const CSrvGameObject* shipObj, int port) const;

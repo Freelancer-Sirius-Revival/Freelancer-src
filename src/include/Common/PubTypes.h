@@ -49,6 +49,12 @@ enum TerminalType  // retail: TERMINAL_TYPE
     TERM_AIRLOCK = 8,
 };
 
+// Whether a docking sphere of this type is a mooring point.
+constexpr bool IsMooringTerminal(unsigned int type)
+{
+    return type == TERM_MOOR_SMALL || type == TERM_MOOR_MEDIUM || type == TERM_MOOR_LARGE;
+}
+
 // The key formation_exit_mode of a pilot's [FormationBlock].
 enum FormationExitMode
 {

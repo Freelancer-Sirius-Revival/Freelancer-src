@@ -136,6 +136,7 @@
 {"Docking", "bay_approach_speed"},
 {"Docking", "ignore_freighters"},
 {"Docking", "ignore_capital_ships"},
+{"Docking", "players_use_moors"},
 {"Docking", "hostile_attitude"},
 {"Docking", "jump_gates_ignore_reputation"},
 {"Docking", "jump_holes_ignore_reputation"},

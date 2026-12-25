@@ -744,8 +744,16 @@ namespace
         if (!GetShipMissionProperties(shipArchID, &classIDs))
             return;
         int dockIndex = pub::SinglePlayer() ? 0 : -1;
-        if (ChooseDockTerminal(classIDs, request.DockTargetID, nullptr, &dockIndex) ==
-            DOCK_HOST_RESPONSE_PROCEED)
+        int response = ChooseDockTerminal(classIDs, request.DockTargetID, nullptr, &dockIndex);
+        // Terminal 0 is a berth at most stations. With [Docking] players_use_moors a ship that it
+        // does not fit gets any terminal that does, as in multiplayer.
+        if (g_PlayersUseMoors && pub::SinglePlayer() &&
+            response == DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL)
+        {
+            dockIndex = -1;
+            response = ChooseDockTerminal(classIDs, request.DockTargetID, nullptr, &dockIndex);
+        }
+        if (response == DOCK_HOST_RESPONSE_PROCEED)
             pub::ReportFreeTerminal(dockIndex);
     }
 

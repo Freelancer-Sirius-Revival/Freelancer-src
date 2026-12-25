@@ -27,11 +27,6 @@ namespace
                                           OBJ_CAPITAL | OBJ_MINING;
     const float JUMP_IN_DELAY = 2.0f;
 
-    bool IsMooringTerminal(unsigned int type)
-    {
-        return type == TERM_MOOR_SMALL || type == TERM_MOOR_MEDIUM || type == TERM_MOOR_LARGE;
-    }
-
     // For a ship that does not exist yet.
     const unsigned int LAUNCH_NO_SHIP_ID = 0;
 

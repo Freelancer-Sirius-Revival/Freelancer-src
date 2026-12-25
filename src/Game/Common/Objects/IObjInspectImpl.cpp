@@ -1066,6 +1066,8 @@ bool IObjInspectImpl::HasDockHardpoints() const
         const unsigned type = sphere.Type;
         if (type == TERM_BERTH || type == TERM_RING || type == TERM_JUMP)
             return true;
+        if (g_PlayersUseMoors && IsMooringTerminal(type))
+            return true;
     }
     return false;
 }

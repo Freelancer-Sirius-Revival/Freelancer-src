@@ -16,6 +16,7 @@ The economy, AI, save format and multiplayer protocol are the same as in the ori
 - [Windows compatibility](#windows-compatibility)
 - [Logs and testing](#logs-and-testing)
 - [Checks on game data](#checks-on-game-data)
+- [Sirius Revival additions](#sirius-revival-additions)
 - [Components not built](#components-not-built)
 - [Numerical differences](#numerical-differences)
 
@@ -341,6 +342,25 @@ These are errors that a mod can contain:
 | `.sph` | `Sides` missing | The sphere is not drawn. | yes |
 
 The [crash offsets](crash_offsets.md) list crashes of the original by address.
+
+## Sirius Revival additions
+
+These features are not in the original nor in the decomp this version is based on. Those without a key are always active.
+
+### Mooring points for players
+
+Stations and mooring fixtures have mooring points for transports and capital ships, but in the original only NPCs can use them. A player's ship that moors stays in space.
+
+`[Docking] players_use_moors = true` in `decomp_extended.ini` lets a player's ship land at the base when it moors, with the behaviour of adoxa's Moors plugin. In multiplayer, set the key on both the client and the server. The default is `false`.
+
+- A ship uses moors when its `mission_property` in `shiparch.ini` is `can_use_med_moors` or `can_use_large_moors` and it has no `can_use_berths`. No ship on sale in the stock game does, so the key has a use only in mods.
+- The Dock manoeuvre is offered for objects that have only mooring points, such as mooring fixtures. The station still refuses a ship that fits none of its terminals.
+- At a base with several dockable objects the ship launches from the first one that has a free terminal for it. At a planet a moored ship leaves from the mooring fixture and not from the docking ring.
+- The ship launches facing the moor, backs out and turns around, as NPCs do. The original ends a player's launch after 15 s, so a slow ship hands back control before the turn is complete.
+- Mooring needs a base: at a mooring point of an object without one the ship stays in space.
+- In multiplayer, other players see a ship that has moored disappear, because its player is in the base.
+
+Some details differ from the plugin. The plugin launches a moored ship from the last dockable object of the base, whether or not that has a mooring point, and does not test for a base. In single player, ships that use berths still launch from the first berth, where the plugin picks a random one. The launch direction is exact at tilted stations too. Small mooring points follow the same rule as medium and large ones.
 
 ## Components not built
 

@@ -329,8 +329,54 @@ CSrvGameObject* Server_LookupLiveObject(unsigned int flid)
     return obj;
 }
 
-// After a base: a docking ring or a free terminal of it, or else a point outside of the base. A
-// base without an object in the system gives the origin.
+// Helpers local to this file.
+namespace
+{
+    // Asks Content for a free terminal of the solar that takes the player's ship.
+    int RequestFreeTerminal(unsigned int playerID, unsigned int solarID)
+    {
+        g_ReportedFreeTerminal = pub::AI::NO_DOCK_PORT;
+        pub::Controller::FreeTerminalRequestMessage msg;
+        msg.DockTargetID = solarID;
+        msg.PlayerID = playerID;
+        Server_ControllerDispatch(0, pub::Controller::Message::FREE_TERMINAL_REQUEST, &msg);
+        return g_ReportedFreeTerminal;
+    }
+
+    // The solar of the base a player's ship launches from: the first one. With [Docking]
+    // players_use_moors it is the first one that has a free terminal for the ship, so a ship that
+    // moors leaves a planet from its mooring fixture and not from its docking ring.
+    CSrvGameObject* ChooseLaunchSolar(const std::list<CSrvGameObject*>& solars,
+                                      unsigned int playerID)
+    {
+        if (g_PlayersUseMoors && solars.size() > 1)
+        {
+            for (CSrvGameObject* const solar : solars)
+            {
+                if (RequestFreeTerminal(playerID, solar->GetID()) != pub::AI::NO_DOCK_PORT)
+                    return solar;
+            }
+        }
+        return solars.front();
+    }
+
+    // CEqObj::LaunchPos turns the ship away from the dock. A moored ship faces the moor and backs
+    // out (CLaunchBehavior), so with [Docking] players_use_moors its orientation is turned back
+    // about its own Y axis, to that of the hardpoint, which NPCs launch with too.
+    void FaceMoor(const CEqObj* dock, int terminal, Matrix& orient)
+    {
+        if (!g_PlayersUseMoors || !IsMooringTerminal(dock->Eqobjarch()->DockingSpheres[terminal].Type))
+            return;
+        for (int row = 0; row < 3; ++row)
+        {
+            orient.e[row][0] = -orient.e[row][0];
+            orient.e[row][2] = -orient.e[row][2];
+        }
+    }
+} // namespace
+
+// After a base: a docking ring or a free terminal of it (ChooseLaunchSolar), or else a point
+// outside of the base. A base without an object in the system gives the origin.
 //
 // Otherwise: the starting ring, or else the initial position of the player.
 //
@@ -406,7 +452,7 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
         }
         else
         {
-            const CSrvGameObject* const ring = rings.front();
+            const CSrvGameObject* const ring = ChooseLaunchSolar(rings, playerID);
             *outObjID = ring->GetID();
             if ((ring->GetTypeBits() & OBJ_DOCKING_RING) != 0)
             {
@@ -414,19 +460,15 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
             }
             else
             {
-                g_ReportedFreeTerminal = pub::AI::NO_DOCK_PORT;
-                pub::Controller::FreeTerminalRequestMessage msg;
-                msg.DockTargetID = *outObjID;
-                msg.PlayerID = playerID;
-                Server_ControllerDispatch(0, pub::Controller::Message::FREE_TERMINAL_REQUEST, &msg);
-                const int reported = g_ReportedFreeTerminal;
+                const int reported = RequestFreeTerminal(playerID, *outObjID);
                 *outKind = (reported == pub::AI::NO_DOCK_PORT) ? FIRST_LAUNCH_PORT : reported;
             }
 
             const CObject* const ringRaw = ring->GetCObject();
             const CEqObj* const ringEq = ObjectCast<CEqObj>(ringRaw, CObject::CLASS_EQ_OBJ);
             Matrix launchOrient;
-            ringEq->LaunchPos(*outPos, launchOrient, *outKind);
+            if (ringEq->LaunchPos(*outPos, launchOrient, *outKind))
+                FaceMoor(ringEq, *outKind, launchOrient);
 
             *outOrient = MatrixToQuaternion(launchOrient);
         }
@@ -450,7 +492,8 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
                 ? Archetype::DOCKING_RING_LAUNCH_PORT : FIRST_LAUNCH_PORT;
             *outKind = kind;
             Matrix launchOrient;
-            solar->LaunchPos(*outPos, launchOrient, kind);
+            if (solar->LaunchPos(*outPos, launchOrient, kind))
+                FaceMoor(solar, kind, launchOrient);
 
             *outOrient = MatrixToQuaternion(launchOrient);
             return;

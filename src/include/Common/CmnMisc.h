@@ -77,6 +77,9 @@ COMMON_API _GUID* __cdecl ParseGUID(const char* text, _GUID* out);
 extern bool g_SinglePlayer;
 #endif
 COMMON_API extern bool g_PlayerTrailAvailable; // retail: PlayerTrailAvailable
+// Whether players dock at and launch from mooring points ([Docking] players_use_moors of
+// decomp_extended.ini). Defined in DockBehavior.cpp; Server and Content read it too.
+COMMON_API extern bool g_PlayersUseMoors;
 
 COMMON_API extern IDString g_DeathCommFuse;  // retail: DEATH_COMM_FUSE
 COMMON_API extern IDString g_FireFailedSound;  // retail: FIRE_FAILED_SOUND

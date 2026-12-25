@@ -207,7 +207,7 @@ A second pass over [ship archetypes](archetypes-ships-solars-asteroids.md) reads
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
 | `nickname` | 0 | str | 0 | Ship archetype (`pub::GetShipID`). |
-| `mission_property` | 0 | str | none | `can_use_berths`, `can_use_med_moors` (stored as the medium-moors property) or `can_use_large_moors` (case-insensitive); other words are ignored. Repeatable; each property is stored once. Kind of dock at which the generator can spawn the ship. |
+| `mission_property` | 0 | str | none | `can_use_berths`, `can_use_med_moors` (stored as the medium-moors property) or `can_use_large_moors` (case-insensitive); other words are ignored. Repeatable; each property is stored once. Kind of dock at which the generator can spawn the ship and at which it may dock. Players land at moors only with [`[Docking] players_use_moors`](decomp_extended.md#docking). |
 
 ## `RankDiff.ini`
 

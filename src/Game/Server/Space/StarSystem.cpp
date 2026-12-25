@@ -726,7 +726,11 @@ void CStarSystem::ProcessDockQueue()
                 targetID = dockTarget->GetID();
         }
 
-        if (entry.Land)
+        // A mooring request leaves the ship in space. With [Docking] players_use_moors a player's
+        // ship lands instead, if the moor belongs to a base.
+        const bool lands = entry.Land || (g_PlayersUseMoors && entry.BaseID != 0 &&
+                                          obj->Csimple()->GetOwnerPlayer() != 0);
+        if (lands)
         {
             for (CObserver& view : m_Players)
             {
@@ -739,10 +743,10 @@ void CStarSystem::ProcessDockQueue()
         event.ShipID = obj->GetID();
         event.BaseID = entry.BaseID;
         event.TargetID = targetID;
-        event.Land = entry.Land;
+        event.Land = lands;
         Server_ControllerDispatch(0, pub::Controller::Message::DOCK_EVENT, &event);
 
-        if (!entry.Land)
+        if (!lands)
             continue;
         const unsigned int owner = obj->Csimple()->GetOwnerPlayer();
         if (owner == 0)
