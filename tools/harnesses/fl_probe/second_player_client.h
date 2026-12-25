@@ -32,9 +32,9 @@ public:
     void Shutdown() override {}
     int Update() override { return 1; }
     void DisconnectClient(unsigned int clientID) override {}
-    unsigned int GetSendQSize(unsigned int clientID) override { return 0; }
-    unsigned int GetSendQBytes(unsigned int clientID) override { return 0; }
-    double GetLinkSaturation(unsigned int clientID) override { return 0.0; }
+    unsigned int GetSendQSize(unsigned int clientID) const override { return 0; }
+    unsigned int GetSendQBytes(unsigned int clientID) const override { return 0; }
+    double GetLinkSaturation(unsigned int clientID) const override { return 0.0; }
     void SendServerSetShipArch(unsigned int clientID, unsigned int shipArchID) override {}
     void SendServerSetHullStatus(unsigned int clientID, float hullStatus) override {}
     void SendServerSetCollisionGroups(unsigned int clientID,
