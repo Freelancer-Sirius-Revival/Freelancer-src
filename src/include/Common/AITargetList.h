@@ -84,8 +84,8 @@ public:
     // The docking ring of a planet. Null for none.
     IObjRW* FindObjectDockingAtBase(IObjInspect const* baseIface) const;
 
-    // The distance of the nearest hostile ship that is behind the owner and has it as its target,
-    // but not a player. FLT_MAX for none.
+    // The distance of the nearest ship that is hostile to the owner, is behind it and has it as its
+    // target, but not a player. FLT_MAX for none.
     float GetClosestTrailingShipDistance();
 
     // The nearest hostile ship within 100,000 metres, or null. maxClearance limits the distance

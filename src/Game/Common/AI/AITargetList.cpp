@@ -410,10 +410,11 @@ float AITargetList::GetClosestTrailingShipDistance()
             continue;
         }
 
+        // The attitude of the other ship. A player is neutral to every NPC.
         float attitude = 0.0f;
         float reverseAttitude = 0.0f;
         target.GetCachedAttitudes(&attitude, &reverseAttitude);
-        if (!(attitude <= HOSTILE_ATTITUDE_LOOSE))
+        if (!(reverseAttitude <= HOSTILE_ATTITUDE_LOOSE))
         {
             continue;
         }
