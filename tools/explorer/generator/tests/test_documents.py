@@ -11,6 +11,18 @@ from tools.explorer.generator.documents import document_files, write_documents
 REPOSITORY = Path(__file__).resolve().parents[4]
 
 
+def heading_ids(page):
+    """The section names of a guide, made as guide-headings.ts makes them."""
+    text = re.sub(r"(?ms)^ *(```|~~~).*?^ *\1", "", page.read_text(encoding="utf-8-sig"))
+    ids = []
+    for heading in re.findall(r"(?m)^#{1,6} +(.+?)\s*$", text):
+        heading = re.sub(r"\[+([^\]|]+)(?:\|[^\]]*)?\]+(?:\([^)]*\))?", r"\1", heading)
+        base = re.sub(r"[^a-z0-9]+", "-", heading.lower()).strip("-") or "section"
+        ids.append(base)
+        ids.append(f"{base}-{ids.count(base)}")
+    return ids
+
+
 class RepositoryLinkTests(unittest.TestCase):
     def test_every_linked_document_has_a_page(self):
         guides = sorted((REPOSITORY / "docs/architecture").glob("*.md"))
@@ -21,6 +33,21 @@ class RepositoryLinkTests(unittest.TestCase):
             for link in re.findall(r"\]\(([^)\s#:]+\.md)(?:#[^)\s]*)?\)", text):
                 if (page.parent / link).resolve() not in pages:
                     missing.append(f"{page.relative_to(REPOSITORY).as_posix()}: {link}")
+        self.assertEqual(missing, [])
+
+    def test_every_link_to_a_page_of_the_website_has_a_target(self):
+        folders = {"guide": "architecture", "atlas": "atlas/subjects", "trail": "atlas/trails", "tree": "atlas/trees",
+                   "module": "atlas/modules"}
+        missing = []
+        for page in sorted([*(REPOSITORY / "docs").rglob("*.md"), *REPOSITORY.glob("*.md")]):
+            text = re.sub(r"(?ms)^ *(```|~~~).*?^ *\1", "", page.read_text(encoding="utf-8-sig"))
+            text = re.sub(r"`[^`\n]*`", "code", text)
+            for kind, slug, section in re.findall(r"\]\(#/(\w+)/([^)\s?]+)(?:\?section=([^)\s&]+))?[^)]*\)", text):
+                if kind not in folders:
+                    continue
+                target = REPOSITORY / "docs" / folders[kind] / f"{slug}.md"
+                if not target.is_file() or section and section not in heading_ids(target):
+                    missing.append(f"{page.relative_to(REPOSITORY).as_posix()}: #/{kind}/{slug} {section}")
         self.assertEqual(missing, [])
 
 
