@@ -157,6 +157,14 @@ namespace
 
     bool s_ServerSelectActive = false;
 
+    // 0 when the base does not exist.
+    unsigned PickIntroBase()
+    {
+        char baseNickname[0x20];
+        sprintf(baseNickname, "Intro%d_Base", PickIntroBaseNumber());
+        return Universe::GetBaseID(baseNickname);
+    }
+
     // LoadLocationBase reads the no-server-notify flag, so it is cleared last.
     void LeaveIntroBase()
     {
@@ -507,6 +515,39 @@ void MenuNavState::ReturnFromGame()
     }
 }
 
+// The no-server-notify flag comes first: LoadLocationBase must not contact the server or look up the
+// player's system, which is not set yet.
+void MenuNavState::EnterIntroBase(unsigned baseID)
+{
+    SetClientLocationNoServerNotify(true);
+    MouseSetCursor("Arrow", true);
+    SetClientMouseCursorDrawFlag(true);
+    LoadingScreenSettled = false;
+    ScriptTimeRemainder = 0.0f;
+    SetClientAudioMode(CLIENT_AUDIO_MODE_RTC);
+    SetFadeImmediate(1.0f);
+    SetFadeTarget(0.0f, 1.0f / GetFadeDuration());
+    g_GFScriptManager.RegisterEvents();
+    ResetClientLocationController();
+    EnterClientLocationBase(baseID);
+    CNavBar::DestroyBar();
+}
+
+// The intro base is left before a character is loaded. Freelancer 1.1 does not enter it again when
+// the connection is lost during that time, and the list of servers has a black background.
+void MenuNavState::RestoreIntroBase()
+{
+    if (ActivePage == nullptr || CurrentState == MENU_STATE_IN_GAME ||
+        !GetIntroConfigState()->DrawScripts || GetClientLocationCurrentBase() != 0)
+        return;
+    unsigned const baseID = PickIntroBase();
+    if (baseID == 0)
+        return;
+    // A character that is loaded again has not entered an intro base.
+    s_IntroModeLatch = INTRO_MODE_NONE;
+    EnterIntroBase(baseID);
+}
+
 // A frame that enters a state only updates the sound.
 // Retail: 0x00573eb0
 ClientState MenuNavState::Update(float deltaSeconds)
@@ -534,6 +575,8 @@ ClientState MenuNavState::Update(float deltaSeconds)
         EnterState(CurrentState);
         RefreshLoadingProgress();
     }
+    if (didEnter)
+        RestoreIntroBase();
 
     ClientState const transitionCode = PollState();
 
@@ -786,28 +829,10 @@ namespace
             m_Nav.ActivePage = nullptr;
             m_Nav.LogoImage.Load(GetIntroConfigState()->Logo);
 
-            // The no-server-notify flag comes first: LoadLocationBase must not contact the server
-            // or look up the player's system, which is not set yet.
             if (!GetIntroConfigState()->DrawScripts || latch == INTRO_MODE_RELOAD_CHARACTER)
                 return true;
 
-            int const introNumber = PickIntroBaseNumber();
-            SetClientLocationNoServerNotify(true);
-            char baseNickname[0x20];
-            sprintf(baseNickname, "Intro%d_Base", introNumber);
-            unsigned const baseID = Universe::GetBaseID(baseNickname);
-
-            MouseSetCursor("Arrow", true);
-            SetClientMouseCursorDrawFlag(true);
-            m_Nav.LoadingScreenSettled = false;
-            m_Nav.ScriptTimeRemainder = 0.0f;
-            SetClientAudioMode(CLIENT_AUDIO_MODE_RTC);
-            SetFadeImmediate(1.0f);
-            SetFadeTarget(0.0f, 1.0f / GetFadeDuration());
-            g_GFScriptManager.RegisterEvents();
-            ResetClientLocationController();
-            EnterClientLocationBase(baseID);
-            CNavBar::DestroyBar();
+            m_Nav.EnterIntroBase(PickIntroBase());
             return true;
         }
 
@@ -823,6 +848,11 @@ namespace
             GetPageAccountSelect().Destroy();
             GetPageOptions().Destroy();
             m_Nav.LogoImage.Release();
+            // Freelancer 1.1 stays in the intro base when the connection is lost at the list of
+            // characters. The next menu then enters the base a second time, its script does not
+            // run, and there is no scene behind the menu.
+            if (GetClientLocationCurrentBase() != 0)
+                LeaveIntroBase();
         }
 
         ClientState Update(float deltaSeconds) override

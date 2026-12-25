@@ -79,12 +79,16 @@ struct MenuNavState
 
     void ReleaseActivePage();
 
+    // The scene behind the menu.
+    void EnterIntroBase(unsigned baseID);
+
 private:
     void EnterMainMenu();
     void EnterLogin();
     void EnterGame();
     void EnterSingleCharacterSelect();
     void ReturnFromGame();
+    void RestoreIntroBase();
 
     // Takes the result of the active page. Returns as Update does.
     ClientState PollState();
