@@ -387,6 +387,7 @@ public:
     unsigned long DACOM_API RegisterHandle(unsigned long key) override;
     unsigned long DACOM_API HasHandle(unsigned long key, bool* out) override;
     unsigned long DACOM_API UnregisterHandle(unsigned long key) override;
+    InstanceIndex DACOM_API GetPlaybackRoot(unsigned long playbackID) override;
 
     Genresult DACOM_API Initialize() override;
     bool DACOM_API Eval(unsigned long playbackID, Vector* outSampledPos, unsigned long flags,

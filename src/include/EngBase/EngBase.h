@@ -313,6 +313,8 @@ struct IAnimation2 : IDAComponent
     virtual unsigned long DACOM_API HasHandle(unsigned long key, bool* out) = 0;
     // 0, or 0xffffffff for an unknown key.
     virtual unsigned long DACOM_API UnregisterHandle(unsigned long key) = 0;
+    // The instance that PlayScript got, or INVALID_INSTANCE_INDEX for an unknown playback.
+    virtual InstanceIndex DACOM_API GetPlaybackRoot(unsigned long playbackID) = 0;
 };
 
 using CIAnimation = IAnimation2;

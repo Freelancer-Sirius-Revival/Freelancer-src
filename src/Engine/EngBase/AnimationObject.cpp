@@ -463,6 +463,13 @@ bool DACOM_API CAnimationObject::GetPlaybackRootHeight(unsigned long playbackID,
     return true;
 }
 
+// Decomp-only.
+InstanceIndex DACOM_API CAnimationObject::GetPlaybackRoot(unsigned long playbackID)
+{
+    AnimPlayback const* const playback = FindPlayback(playbackID);
+    return playback != nullptr ? ToIndex(playback->Root) : INVALID_INSTANCE_INDEX;
+}
+
 unsigned long DACOM_API CAnimationObject::FindObject(unsigned long playbackID, const ChannelBinding* binding)
 {
     AnimPlayback* playback = FindPlayback(playbackID);

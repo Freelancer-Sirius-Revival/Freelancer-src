@@ -743,18 +743,27 @@ CCliLauncherFX::CCliLauncherFX(CEquip* equip, CClientGameobj* host)
     , m_MuzzleEffect(nullptr)
     , m_DefaultEffectArch(nullptr)
 {
-    // use_animation
+    // use_animation. A name with a leading underscore is an animation of the ship or station, for guns
+    // that are a part of its model.
     CELauncher* const launch = LaunchEquip();
     Archetype::CLauncherArchetype const* const launchArch =
         static_cast<Archetype::CLauncherArchetype const*>(launch->EquipArch());
     char const* const useAnimation = launchArch->UseAnimation.Value;
     if (useAnimation[0] != '\0')
     {
-        int const scriptIndex = launchArch->AnimIndex;
-        long const rootIndex = launch->GetRootIndex();
-        m_AnimJointIndex.Value = (int)DALib::g_Anim->PlayScript(
-            AsOpaqueDword(scriptIndex), rootIndex,
-            useAnimation, nullptr, nullptr);
+        if (useAnimation[0] == '_')
+        {
+            CEqObj const* const owner = launch->GetOwner();
+            m_AnimJointIndex.Value = (int)DALib::g_Anim->PlayScript(
+                AsOpaqueDword(owner->GetArchetype()->GetScriptIndex()), owner->GetIndex(),
+                useAnimation + 1, nullptr, nullptr);
+        }
+        else
+        {
+            m_AnimJointIndex.Value = (int)DALib::g_Anim->PlayScript(
+                AsOpaqueDword(launchArch->AnimIndex), launch->GetRootIndex(),
+                useAnimation, nullptr, nullptr);
+        }
     }
 
     // dry_fire_sound

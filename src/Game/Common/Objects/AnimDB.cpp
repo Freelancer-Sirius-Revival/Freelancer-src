@@ -22,11 +22,12 @@
 namespace AnimDB
 {
 
-// The objects that an animation moves. Root is the topmost object of the instance tree.
-
+// The objects that an animation moves. Root is the topmost object of the instance tree, for a gun its
+// ship. PlaybackRoot is the instance that plays the script, for a gun the gun itself.
 struct AnimSub
 {
     CObject* Root = nullptr;
+    InstanceIndex PlaybackRoot = INVALID_INSTANCE_INDEX;
     std::list<CObject*> Members;
 };
 
@@ -124,6 +125,7 @@ COMMON_API void __cdecl Add(int playbackID)
     if (lastInstance != nullptr)
     {
         entry.Root = GetRoot(lastInstance);
+        entry.PlaybackRoot = DALib::g_Anim->GetPlaybackRoot((unsigned long)playbackID);
     }
     else
     {
@@ -176,20 +178,17 @@ static void CollectInstanceChildren(CObject* obj, long instanceID, std::vector<C
 void __cdecl Update(float dt)
 {
     // Physics needs only the objects whose root has a body. Each instance is advanced once per
-    // frame.
-
+    // frame. Freelancer 1.1 advances only the scripts of the topmost objects, and guns never move.
+    std::vector<InstanceIndex> advanced;
     std::vector<int> seenIDs;
     std::vector<AnimSub*> subs;
 
     for (PlayMap::value_type& playback : s_PlayMap)
     {
         AnimSub& sub = playback.second;
-        int const instanceID = sub.Root->GetIndex();
-        if (InsertUnique(seenIDs, instanceID).second)
-        {
-            // MixerWalk takes the instance, although its parameter is called playbackID.
-            DALib::g_Anim->MixerWalk((unsigned long)instanceID, dt);
-        }
+        if (InsertUnique(advanced, sub.PlaybackRoot).second)
+            DALib::g_Anim->MixerWalk((unsigned long)sub.PlaybackRoot, dt);
+        InsertUnique(seenIDs, (int)sub.Root->GetIndex());
         if (sub.Root->BodyPtr != nullptr)
             subs.push_back(&sub);
     }
