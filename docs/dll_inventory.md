@@ -43,13 +43,15 @@ The solution builds every module with a source folder into `bin\`. The programs 
 | DLL | Purpose | Sources |
 |-----|------|-----------|
 | `freelancer.exe` | game client: menu, space, bases, interface | `src/Freelancer` |
-| `Content.dll` | missions, NPC population, base characters. In a game installation the original is in `DLLS/BIN/`; `bin\freelancer.ini` loads it from `bin\` (`path = .`) | `src/Game/Content` |
+| `Content.dll` | missions, NPC population, base characters. The original file is in `DLLS\BIN`; the decomp's `freelancer.ini` (`path = .`) loads the file beside the program instead | `src/Game/Content` |
 | `Server.dll` | server side of the world, also in single player | `src/Game/Server` |
 | `rpclocal.dll` | connection between client and `Server.dll` in single player | `src/Network/RPCLocal` |
 | `remoteserver.dll`, `RemoteClient.dll` | multiplayer connection: the first in the client, the second in the server | `src/Network/RemoteServer`, `src/Network/RemoteClient`, `src/Network/RemoteCommon` |
 | `FLServer.exe` | dedicated server | `src/FLServer` |
-| `gundll.dll` | registration with a list server and the server list of the client ([protocol](re/list_server_protocol.md)). Both programs load it from their own folder. | `src/Network/GunDll` |
+| `gundll.dll` | registration with a list server and the server list of the client ([protocol](re/list_server_protocol.md)) | `src/Network/GunDll` |
 | `listserver.exe` | [list server](listserver.md), not part of the original | `src/ListServer` |
+| `console_client.dll`, `console_server.dll` | single player console, a [plugin](plugins.md), not part of the original | `plugins/console` |
+| `flhook_server.dll` | [FLHook](../plugins/flhook/README.md), a plugin of the dedicated server, not part of the original. It has its own solution. | `plugins/flhook` |
 
 ## Resource DLLs
 

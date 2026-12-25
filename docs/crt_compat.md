@@ -40,9 +40,6 @@ calls another function, such as `strtoul`, the decomp calls the same.
   `MsvcrtNumericVsnprintf` does this for one `%.Nf` with a literal suffix and N up to 100. Other formats
   use the legacy options of UCRT and can differ.
 
-The helpers gave the original results for all tested values: 2 million random strings for `atoi`,
-20,025 for `atof`, 300,009 Lua numbers and 2,988,419 HUD numbers.
-
 ## Known differences
 
 | Case | Original | UCRT |

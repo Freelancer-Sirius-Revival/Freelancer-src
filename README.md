@@ -8,6 +8,10 @@ The [documentation](docs/README.md) covers configuration, modding and developmen
 read online, together with the source code and the guides, at
 <https://chaosgrid.github.io/Freelancer-Decomp>.
 
+To play without building the programs, download the archive of the
+[latest release](https://github.com/chaosgrid/Freelancer-Decomp/releases) and follow its `README.txt`.
+The sections below describe the build from source.
+
 ## Repository layout
 
 ```
@@ -48,6 +52,9 @@ msbuild src\Freelancer.sln -t:Build -p:Configuration=Release -p:Platform=Win32
 | Debug | `bin_debug\` |
 | DebugASan | `binasan\` (with AddressSanitizer) |
 
+`FLServer.exe` loads FLHook by default. [FLHook has its own solution](plugins/flhook/README.md#building),
+`plugins\flhook\FLHook.sln`, which is built after this one. Without it the server runs and logs a warning.
+
 Edit the configuration files in `bin\`. These are `DACOM.INI`, `dacomsrv.ini`,
 `freelancer.ini`, `flconfigdatabase.txt`, `NewPlayer.fl`, `MPNewCharacter.fl` and the
 `decomp_extended.ini` template. Debug and DebugASan builds copy them to their output folders
@@ -74,12 +81,9 @@ They also load `EBUEula.dll` from the repository or installation root for the li
 The solution builds [DecompResources.dll](docs/re/resources.md) for new interface text.
 If the DLL is missing, the programs display the built-in English text.
 
-The solution builds the list server library `gundll.dll` from `src\Network\GunDll` into
-`bin\`. The original `gundll.dll` is not used.
-
-The solution builds the optional [list server](docs/listserver.md) `listserver.exe` from
-`src\ListServer`. Dedicated servers register with it so players can find them in the
-multiplayer browser.
+Dedicated servers register with a list server, so that players find them in the multiplayer
+browser. `freelancer.ini` names the community list server `gun.fllistserver.com`. To run your own,
+use [`listserver.exe`](docs/listserver.md), which the solution also builds.
 
 ## Differences from the original
 
@@ -111,7 +115,8 @@ template and change its value. Keys missing from both files use the built-in def
 
 ## Compatibility
 
-- The decomp client can join an original Freelancer server.
+- The decomp client can join an original Freelancer server, and an original client can join a
+  decomp server.
 - Data mods can supply INI files, models, textures and sounds.
 - [Binary plugins and patches](docs/dll_inventory.md) that depend on the original code
   addresses or exported names are incompatible. This includes FLHook plugins compiled for the

@@ -12,13 +12,12 @@ them. The decomp rejects malformed packets and commands for another player's shi
 calculates transaction amounts when it has enough information.
 
 The decomp's checks log suspicious reports with the character name and account ID. They
-do not automatically kick or ban players. Administrators can review the log and use FLServer's
-Accounts dialog to kick or ban a player. The [original cheat detector](#original-cheat-detector)
+do not kick or ban players. Administrators can review the log and kick or ban a player with FLServer's
+Accounts dialog or the admin commands of [FLHook](../plugins/flhook/README.md), which FLServer loads by default. The [original cheat detector](#original-cheat-detector)
 disconnects players who fail a check when the server saves their character.
 
 A client that sends too many messages is [disconnected](#pending-connections-and-login-timeouts).
-Automated moderation requires separate tools. The packet format is unchanged,
-so the original client can connect. Report checks, server-side transaction calculations and
+The packet format is unchanged, so the original client can connect. Report checks, server-side transaction calculations and
 connection limits apply only in multiplayer.
 
 ## Packet validation
@@ -250,7 +249,7 @@ Checks for impossible reports, transaction calculations and docking rules are al
 ## Log contents and locations
 
 The server writes its log to the `FLServer.exe` console and, when started with `-l<file>`, to that
-file. The original server also appends error and fatal messages to `c:\fl-server-errors.log`.
+file. As in the original, it also appends error and fatal messages to `c:\fl-server-errors.log`.
 The `LOG:` entries below count as errors.
 
 | Line | Written when | Limit |
@@ -262,6 +261,7 @@ The `LOG:` entries below count as errors.
 | `Connections: connect from A refused: blocked`, `... refused: max_pending_per_address`, `... refused: max_connections_per_address` | The server refuses a connection | Up to 20 connection events per second. A separate line counts suppressed events each second. |
 | `Connections: connection from A closed: no login within S s`, `... closed: pending limit, oldest of the address with the most` | A pending connection closed | As above |
 | `Connections: address A blocked for S s after K connections without login`, `address A unblocked` | A block starts or ends | As above |
+| `Client <id> is disconnected: more than <n> messages per second for 10 seconds ([Connections] max_messages_per_second)` | A client sends too many messages | Once; the client is disconnected. |
 
 `A` is the IPv4 address or IPv6 /64 prefix used for connection limits.
 
@@ -275,8 +275,8 @@ to a single byte, so each entry stays on one line.
 
 ## Security limitations
 
-- Traffic: the server processes packets from logged-in clients without a rate limit.
-  DirectPlay handles its own frames inside the system's `dpnet.dll`.
+- Traffic: `max_messages_per_second` is an average over 10 seconds, so a client can send up to ten
+  times as many messages in a burst. The limit does not count the messages of DirectPlay itself, which `dpnet.dll` handles.
 - Inventory and movement: the server relies on the docked client's inventory and repair
   reports, subject to the [original detector](#original-cheat-detector) and [cash checks](#cash).
   It logs unusual speeds and position changes without correcting the ship's position.

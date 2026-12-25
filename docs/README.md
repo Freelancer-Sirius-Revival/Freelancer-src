@@ -27,6 +27,7 @@ These pages, the guides and the source code can be read online in the Code Explo
 | Find a module in the source tree | [DLL inventory](dll_inventory.md) |
 | Identify a third-party library or its replacement | [Third-party dependencies](third_party.md) |
 | Contribute code | [Code style and contribution rules](code_style.md) |
+| Test a change in the running game | [Test scenarios and commands](../tools/harnesses/README.md) |
 | Call another module | [Cross-DLL interfaces](cross_dll_protocol.md) |
 | Compare the current C runtime with the 2003 version | [C runtime compatibility](crt_compat.md) |
 

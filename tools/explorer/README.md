@@ -13,8 +13,9 @@ The Explorer built from the `master` branch is online at
 Double-click `tools/explorer/open.bat`. On first launch the script indexes the source code,
 starts a local HTTP server on `127.0.0.1` and opens your browser.
 
-The repository includes the compiled interface in `tools/explorer/ui/`. The generator uses
-the Python standard library and Visual Studio's `libclang.dll`.
+The repository includes the compiled interface in `tools/explorer/ui/`. The generator needs
+Python and `libclang.dll`, which the Visual Studio component *C++ Clang Compiler for Windows* and LLVM
+install. `LIBCLANG_PATH` can name another copy.
 
 Open **Docs** to search by title or path, follow section links or jump to a source line.
 **Guides** contains the architecture articles. **Systems** groups the code by feature.
@@ -70,7 +71,7 @@ Validate all Markdown guides under `docs/architecture/` (front matter, inline `[
 python -m tools.explorer.generator validate-guides
 ```
 
-(`validate-stories` remains accepted as a compatibility alias.) If extracted symbol shards already exist under `tools/explorer/web/public/data/`, validation runs in under two seconds. Otherwise it runs the cached libclang extraction first. Pass `--reparse` to force re-checking against current sources.
+If extracted symbol shards exist under `tools/explorer/web/public/data/`, the command uses them. Otherwise it runs the cached libclang extraction first. Pass `--reparse` to force re-checking against current sources.
 
 ## Systems page formats
 

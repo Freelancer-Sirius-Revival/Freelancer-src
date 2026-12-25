@@ -1,6 +1,6 @@
 # In-game testing with `fl_probe`
 
-`fl_probe` runs scenarios in the compiled game with the local `DATA` folder. A Python runner stages a game folder and starts the game; a 32-bit DLL in the game gives input, records events and takes pictures. `src/`, `bin/` and `DATA/` do not change. This page describes the commands, the scenario files and the results. The last section describes the tests of `Thorn.dll`, which run without the game.
+`fl_probe` runs scenarios in the compiled game with the local `DATA` folder. A Python runner stages a game folder and starts the game; a 32-bit DLL in the game gives input, records events and takes pictures. `src/`, `bin/` and `DATA/` do not change. This page describes the commands, the scenario files and the results. The last two sections describe the tests of `Thorn.dll`, `Deformable2.dll` and `RendComp.dll`, which run without the game.
 
 ## Usage
 
@@ -47,7 +47,7 @@ The runner lists other `freelancer.exe` and `FLServer.exe` processes (`other_gam
 Every command that builds, stages or starts the game takes a lock, so several working copies can test on one machine:
 
 - The tree lock (`tools/harnesses/.staging/.probe.lock`): one run at a time in a working copy. A pass takes it for each scenario.
-- The machine lock (`%LOCALAPPDATA%\fl_probe\machine.lock`, or the file in `FL_PROBE_MACHINE_LOCK`): one scenario at a time that starts a server or that brings its own settings file (`exe_file`), because the port and the owner's Freelancer folders exist once.
+- The machine lock (`%LOCALAPPDATA%\fl_probe\machine.lock`, or the file in `FL_PROBE_MACHINE_LOCK`): one scenario at a time that starts a server or that brings its own settings file (`exe_file`), because the port and your Freelancer folders exist once.
 - Other single-player runs of different working copies run at the same time. Their saves and `PerfOptions.ini` are in `.staging/My Games/Freelancer`, their log file has its own name in `%LOCALAPPDATA%\Freelancer`.
 
 A run that finds a lock taken names the holder and waits up to 30 minutes (`--lock-wait <minutes>`, `FL_PROBE_LOCK_WAIT`), then fails. A pass does not count the time (`lock_wait_s`). The system frees the lock when its process ends; the next run then ends game processes that a stopped run left.
@@ -58,7 +58,7 @@ While a build writes `bin/`, the staging tries again every 3 s for 60 s, then fa
 
 Each scenario lists its tiers in `[probe] tier`. `pass <name> [<name> ...]` runs them in the order of the first table and writes `.out/pass_<names>.json`. An area runs `quick` first; several areas run it once. A pass applies `[expect.after]` where a scenario has it (`pass_expect` or `--expect <set>` name another set). `--bin`, `--set` and `--force-build` apply to every run.
 
-| Pass | Scenarios | When (owner's rule) |
+| Pass | Scenarios | When |
 |---|---|---|
 | `quick` | `quick_space` | after any change not listed below: interface, texts, settings keys, comments, tools, documents with code moves |
 | `smoke` | quick + `crash_goods`, `regress_trade`, `s302_gotovec`, `decompext_bad_lines`, `mp_session` | changes that touch several areas, before asking for `full` |
@@ -66,27 +66,27 @@ Each scenario lists its tiers in `[probe] tier`. `pass <name> [<name> ...]` runs
 | `missions` | quick + `regress_*`, `s302_*`, `pop_sphere_system`, `rm_vignette_zones`, `rm_job_board`, `rm_save_load`, `bar_*` | mission scripts and Content |
 | `settings` | quick + `decompext_*`, `space_light_count_4`, `options_timing`, `plugin_*`, `console_*` | the `decomp_extended.ini` loader |
 | `mp` | quick + `mp_*` and `decompext_mp*` with the tier | server and network code |
-| `full` | every scenario of the areas and of `engine`, and `space_light_count` | before a merge commit of a wave; after changes to packet handling, physics, save files or startup order |
+| `full` | every scenario of the areas and of `engine`, and `space_light_count` | before a merge into `master`; after changes to packet handling, physics, save files or startup order |
 | `engine` | `client_channels`, `client_joint_dump`, `client_lane_entry`, `client_audio_focus` | after changes to playback, joint blocks, lane entry effects or background audio |
 | `flhook` | `mp_flhook_*` | after changes to `plugins/flhook` or to the server's part of the plugin interface; needs the build of `plugins/flhook/FLHook.sln`; never part of the other passes |
 | `compat` | `compat_original_server` | on request and before a release; never part of the other passes |
 | `guide` | `scene_*`, `space_flight_video`, `space_frame_dissect`, `menu_rp9_wireframe`, `space_save_pilot` | the pictures and clips of the guides |
 | `measure` | `mp_position_updates`, `mp_connection_lifecycle`, `intro_movies` | on request: scenes whose value is a measurement by hand (`update_pacing.py`, `docs/architecture/server-connection-lifecycle.md`), whose checks run in `mp_lane_ride` and `mp_session`; `intro_movies` after changes to `movie.dll` |
 
-Times of one run of `pass full`, without the waits for locks. `smoke` has the time of `crash_goods` added; `compat` is from other runs.
+Approximate times, without the waits for locks:
 
-| Pass | Scenarios | Time |
-|---|---|---|
-| `quick` | 1 | 18 s |
-| `smoke` | 6 | about 95 s |
-| `crash` | 13 | 72 s |
-| `missions` | 23 | about 155 s |
-| `settings` | 18 | about 230 s |
-| `mp` | 23 | about 1,000 s |
-| `full` | 69 | about 1,400 s |
-| `engine` | 4 | 18 s |
-| `flhook` | 36 | about 1,600 s |
-| `compat` | 1 | 55 to 66 s; the first run also copies the original installation |
+| Pass | Time |
+|---|---|
+| `quick` | 10 s |
+| `smoke` | 1.5 minutes |
+| `crash` | 1.5 minutes |
+| `missions` | 2.5 minutes |
+| `settings` | 4 minutes |
+| `mp` | 16 minutes |
+| `full` | 23 minutes |
+| `engine` | 20 s |
+| `flhook` | 31 minutes |
+| `compat` | 1 minute; the first run also copies the original installation |
 
 ## Source files of the probe
 
@@ -189,7 +189,7 @@ The probe refuses every network connection, message and name lookup whose target
 With `multiplayer = true` the runner starts the staged FLServer, waits until it hosts a session, starts the game with the server as a direct entry of the server list, and closes the server after the game has exited. Requirements and limits:
 
 - One multiplayer run at a time on a machine ([Runs at the same time](#runs-at-the-same-time)).
-- Server and client have empty user folders and their own registry keys in memory, so the owner's accounts, saves and settings are not used. A scenario creates its character in every run or loads one with `mp_character`.
+- Server and client have empty user folders and their own registry keys in memory, so your accounts, saves and settings are not used. A scenario creates its character in every run or loads one with `mp_character`.
 - The client connects to this machine's own address. Windows Firewall can ask about the program; the runner leaves the prompt open and lists it as `firewall_prompts`.
 - The server passes when it hosted, ran, exited with code 0 without being killed, and its checks hold.
 - `idle_connect.exe` (`idle_connections`) opens connections that never log in. They can take the lowest client ids; the server's tests follow the first client with a character (`game_player`).
@@ -286,7 +286,7 @@ A value ends at the first `;`. Comment lines above the first section are the hea
 | `seed` | Seed of the random numbers in `freelancer.exe` and `Server.dll`, or `off` (1 with the virtual clock, else `off`). Random missions keep their own seed. |
 | `render_device` | `auto` or `null`, nothing drawn (`auto`). |
 | `lockable_backbuffer` | `false`: the game's own presentation settings, no captures (`true`). |
-| `window_size` | `<width>, <height>` of the game's picture (the owner's setting). |
+| `window_size` | `<width>, <height>` of the game's picture (the size in your game settings). |
 | `virtual_input` | The scenario's input instead of the real one (on when a step needs it). |
 | `input_isolation` | Real input kept away from the game, window in the background (`true`). |
 | `control_lookup` | `fast` or `full`, a scan of every grid point (`fast`). |
@@ -742,3 +742,20 @@ The decomp guards five bugs of `Thorn.dll`, and the logs show the guarded result
 - `AddKey` and `ReplaceKey` refuse a NaN time.
 - The Hermite curves stay inside their knot array for a NaN time.
 - An orientation path with one point fails `GetTransformAt` and `GetOrientationAt`.
+
+## Model tests (`deform_tests`, `trimesh_tests`)
+
+Both run a console program without the game and compare its log with the files in their folder `reference/`.
+
+- `deform_tests` loads `Deformable2.dll`: mode `ik` runs inverse kinematics on a made-up joint chain, mode `dfm`
+  loads and draws every `.dfm` file of `DATA` into stand-in buffers.
+- `trimesh_tests` loads `RendComp.dll`: `run` reads and edits a TriMesh, `editor` checks queries, locks,
+  new groups and level of detail changes, `index-start` checks the vertex indices of a VMesh.
+
+```powershell
+python -m tools.harnesses.deform_tests run all
+python -m tools.harnesses.trimesh_tests run
+python -m tools.harnesses.trimesh_tests editor
+```
+
+Run them after a change to these DLLs. `record` makes the results of the current build the new reference.

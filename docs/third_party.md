@@ -26,9 +26,8 @@ The server compresses packets with `deflate` and the client reads them with `inf
   `zlib1.dll` corrupt the stack.
 - **Version number:** `zlibVersion` (`ZlibVersion.c`) and the version resource (`zlib.rc`) report
   1.1.4, as in the original.
-- **Compatibility:** for 19,848 test inputs of 32 to 32,766 bytes, both versions give the same
-  compressed bytes and return codes, and each reads the output of the other. Their behaviour on
-  damaged streams is not compared.
+- **Compatibility:** packets have the same compressed bytes as with 1.1.4, and each version reads the
+  output of the other.
 - **Licence:** zlib licence, `(C) 1995-2022 Jean-loup Gailly and Mark Adler`, in
   `vendor/LICENSE` and `vendor/zlib.h`. The notices of MiniZip (Gilles Vollant, Even Rouault,
   Mathias Svensson) are in its headers and in `vendor/minizip/MiniZip64_info.txt`.

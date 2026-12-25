@@ -6,7 +6,7 @@ server browser. It works with the original `gundll.dll` and the rebuilt one. The
 [list server protocol](re/list_server_protocol.md#choices-of-listserverexe) documents the
 messages and how this server answers them.
 
-Build `src\ListServer` and run the console program from `bin\`, `bin_debug\` or `binasan\`.
+It is a console program. The solution builds it into `bin\`, and the release archive has it in `EXE`.
 
 ## Running the list server
 
@@ -126,7 +126,7 @@ close a connection earlier:
 | `idle_seconds` | once a second | a connection without an entry is closed |
 | `max_entries`, `max_entries_per_address` | at a new entry | the `HostData` is refused (`HostDataRes` with HR `0x80070005`) |
 | `max_properties`, `max_property_chars`, a property twice in one item, a `GameOpts` that is not printable ASCII | at `HostData` | the `HostData` is refused as a whole (HR `0x80070057`); the entry stays as it was |
-| an entry whose server identity another address holds | at a new entry or an identity change | the entry is kept and answered as any other and not listed (see "Server identities") |
+| an entry whose server identity another address holds | at a new entry or an identity change | the entry is kept and answered as any other and not listed (see [Server identities](#server-identities)) |
 | `max_pages_per_window` | at `Page` | the page is answered without rows, which ends the client's pass |
 | `max_send_queue_bytes` | before a page is sent | the connection is closed |
 | `max_queued_bytes` | when DirectPlay hands over a message | the message is dropped and the connection closed |

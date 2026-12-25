@@ -28,6 +28,8 @@ commas:
 | `[Plugins] game` | `console` | `freelancer.exe` (`N_client.dll`) and its single player server (`N_server.dll`) |
 | `[Plugins] server` | `flhook` | `FLServer.exe` (`N_server.dll`) |
 
+To turn a plugin off, remove its name from the list. An empty value (`game =`) loads no plugin.
+
 For each name the host checks the file before it runs any code of it. It maps the DLL as an image
 resource and reads the data export `DecompPluginInfoData`. The host refuses the DLL, with a
 warning in the log, when:
@@ -88,7 +90,7 @@ thread for the server hosts).
 |---|---|
 | `Host` | `DECOMP_HOST_GAME`, `DECOMP_HOST_LOCAL_SERVER` or `DECOMP_HOST_DEDICATED_SERVER`. |
 | `Plugin` | The plugin's handle for `Log` and `RegisterHook`. |
-| `Log` | Writes one line to the log (`FLSpew.txt`, the server's console) after `Plugin <name>: `. |
+| `Log` | Writes one line after `Plugin <name>: ` to the log: `FLSpew.txt` in `freelancer.exe`, the console in `FLServer.exe`. |
 | `RegisterHook` | Calls a function at a hook id and step (`BEFORE`, `AFTER`), by ascending priority. |
 | `GetSetting` | Reads a `decomp_extended.ini` key as text. |
 | `SetSetting` | Sets a `decomp_extended.ini` key with the file's rules for its type. |
