@@ -59,7 +59,7 @@ Every section of the archetype files except `[Motor]`, `[Explosion]`, `[Collisio
 | `explosion_arch` | id | 0 | `[Explosion]` that is played when the object is destroyed. With an unknown name there is no explosion, and an error is logged at start. |
 | `explosion_resistance` | float | 1.0 | Factor for explosion damage the object takes. `0.5` halves the damage, `2.0` doubles it. |
 | `hit_pts` | float | 100.0 (Equipment: 1.0, Shield: 0.0) | Maximum hit points. Object starts with this value. Mounted items start with this value times the health in their loadout. Objects and unmounted items with 0 count as undamaged. |
-| `mass` | float | 1.0 | Mass of the object (ship, solar, loot, projectile) or of a part that breaks off. Heavier objects change their speed less under thrust, drag and impulses. |
+| `mass` | float | 1.0 | Mass of the object (ship, solar, loot, projectile) or of a part that breaks off. Heavier objects change their speed less under thrust, drag and impulses. For a ship, the `mass` of its equipment is added, and for a player's ship also that of [each unit of cargo](../deviations.md#weapons-equipment-and-objects). |
 | `rotation_inertia` | float x3 (`[0]`,`[1]`,`[2]`) | none | Moment of inertia about X, Y and Z. All three values must be above 0, otherwise the line is ignored with an error. Without this key the game calculates it from the collision model. |
 | `phantom_physics` | bool | false | `true`: other objects pass through this object. Game still detects that they overlap. |
 | `mission_property` | none | - | Ignored in this pass. Random missions read this key from `ships\shiparch.ini`, see [random-missions.md](random-missions.md). |

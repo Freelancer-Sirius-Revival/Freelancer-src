@@ -784,6 +784,24 @@ void CShip::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_C
     (void)coreList;
 }
 
+// The original has no override and counts only the hull.
+float CShip::GetMass() const
+{
+    float mass = CObject::GetMass();
+    EquipTraverser walk;
+    while (const CEquip* const equip = GetEquipManager().Traverse(walk))
+    {
+        const CECargo* const cargo = CECargo::Cast(equip);
+        // The autopilot cannot steer a transport with the mass of its full load, so the cargo of
+        // NPCs does not count.
+        if (cargo != nullptr && !IsPlayer())
+            continue;
+        const unsigned count = cargo != nullptr ? cargo->GetCount() : 1;
+        mass += equip->EquipArch()->Mass * (float)count;
+    }
+    return mass;
+}
+
 // Retail: 0x06287ba0
 float CShip::GetMaxBankAngle() const
 {
@@ -921,7 +939,10 @@ int CShip::Update(float dt, unsigned flags)
         if (GetCurrentZone() != nullptr)
             drag = (float)((double)(GetCurrentZone()->GetDragModifier()) * drag);
 
-        const float linearDamping = (float)((double)drag / GetMass());
+        const float mass = GetMass();
+        const float linearDamping = (float)((double)drag / mass);
+        // Forces and collisions act against the same mass as the damping.
+        PhySys::SetEffectiveMass(this, mass);
 
         const Vector angularDrag = GetAngularDrag();
         const Vector momentOfInertia = PhySys::GetMomentOfInertia(this);
