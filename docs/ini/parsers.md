@@ -2,8 +2,6 @@
 
 Freelancer reads `freelancer.ini`, game data and saves with Common.dll's `INIReader` (`INI_Reader` in the original). `dacom.dll` uses its own `IProfileParser` for `DACOM.INI` and `DACOMsrv.ini`. Only DACOM supports `@include`.
 
-Neither parser calls the Win32 profile API (`GetPrivateProfileString`). `luaprofile.dll` also implements `IProfileParser`, but reads Lua globals.
-
 ## Parsers by file type
 
 | Parser | Used for | Implemented in |
@@ -19,11 +17,11 @@ The client writes `PerfOptions.ini`, the server writes [.fl saves](saves-and-ini
 
 ### Opening a file and detecting the format
 
-* `Open(path, fatal)` maps the file into memory. If the first 12 bytes form a valid `BINI` header (magic `BINI`, and `StringTableOffset` smaller than the file size) the reader decodes binary records. Otherwise it reads text. The file extension has no effect, and there is no separate call to force text mode. The `Version` field is not validated (`1` in the stock files).
-* `Open` returns `false` on failure. With `fatal = true`, it first calls the host's fatal-error hook (error code 200). Every call site in the decomp passes `false` except the key-map loader in the client.
+* `Open(path, fatal)` maps the file into memory. If the first 12 bytes form a valid `BINI` header (magic `BINI`, and `StringTableOffset` smaller than the file size) the reader decodes binary records. Otherwise it reads text. The file extension has no effect. The `Version` field is not validated (`1` in the stock files).
+* `Open` returns `false` on failure. With `fatal = true`, it first calls the host's fatal-error hook (error code 200).
 * `OpenMemory(buffer, bytes)` copies a block of text into the reader. The save and template loaders use this after [decoding a `.fl` file](saves-and-initial-world.md). It skips BINI detection and rejects a null buffer or zero length.
 * `Reset()` rewinds the reader. `FindHeader(name)` rewinds before searching. `GetState` and `SetState` let the server scan a save for `[Time]` and then resume at its previous position.
-* Of the 1,252 INI files in the stock `DATA` folder, 1,251 are BINI. Only `InitialWorld.ini` uses text. `DATA` is not part of this repository.
+* Of the 1,252 INI files in the stock `DATA` folder, 1,251 are BINI. Only `InitialWorld.ini` uses text.
 
 ### Iteration model
 
@@ -116,10 +114,10 @@ The DACOM component manager loads its INI database once at startup. Engine DLLs 
 |---|---|
 | Tokens | Words are separated by space, tab, CR, LF and the characters `[ ] ; =`. `;` starts a comment that runs to the end of the line. `[`, `]`, `=` are single-character tokens. |
 | Sections | `[` words `]`; the words are joined with single spaces. Sections are kept sorted case-insensitively. **Duplicate sections are kept**; a lookup returns the first one that was added. |
-| Lines | `key = value`. Keys and values are phrases: the words are re-joined with single spaces, so tabs and repeated blanks collapse. If several words precede the `=`, the key is "first word + space + remaining words". A line without `=` is stored as a bare key with no value (this is how the `[Libraries]` DLL names and the `[System]` component names are stored). `=` and `[` inside a value are kept as text. |
+| Lines | `key = value`. Keys and values are phrases: the words are re-joined with single spaces, so tabs and repeated blanks collapse. A line without `=` is stored as a bare key with no value (this is how the `[Libraries]` DLL names and the `[System]` component names are stored). `=`, `[` and `]` inside a value are kept as text. |
 | Lookup | `OpenSection(name, 3)` returns a handle (only flag value 3 is answered). `GetString(handle, key, buf, n)` returns the **first** key in that section that compares equal case-insensitively and gives its length (0 when missing or empty). `ReadLine(handle, i, buf, n)` returns the i-th line (0-based) as `key = value` or the bare key, so repeated keys and bare lines are only reachable this way. |
 | `@include <file>` | Parsed inline. A relative path is resolved against the directory of the file that contains the directive; an include that cannot be opened is ignored without a message. |
-| Errors | A stray `=` or `]`, an over-long word and a `key = value` line before the first `[section]` are skipped with a warning. A value or section name that does not end where it should ends the parse of that file with a warning. |
+| Errors | A stray `=` or `]`, an over-long word and a `key = value` line before the first `[section]` are skipped with a warning. A key, value or section name of more than 1,021 characters ends the parse of that file with a warning. A section line without `]` at its end is ignored without a message, so the keys below it are added to the section before it. |
 | Value types | The parser only stores text. Each module converts values itself. Typical copies of the helper accept `true`/`yes` and `false`/`no`, treat text containing `x` as hexadecimal, and otherwise use `atoi`; see [engine-dacom.md](engine-dacom.md) for what each module accepts. |
 
 Loading order of the configuration file (`DALib::Startup(hwnd, iniPath)`, see [DALib.cpp](../../src/Engine/DALib/DALib.cpp)):
@@ -134,11 +132,11 @@ If loading fails, startup stops with "ERROR: creating DACOM with INI file". Afte
 
 | Mechanism | What it does |
 |---|---|
-| Config file location | Client: `Freelancer.ini` in the current working directory (compiled-in name, no command-line override in the code). Server (`FLServer.exe`): `freelancer.ini` in the directory of the server executable, and a second file `SrvLocal-freelancer.ini` next to it that is read with the same reader. The single-player server (loaded into the client process) receives the client's path. |
-| Data path | `[Freelancer] data path` of `freelancer.ini` (client default `..\Data`, the server key is spelled `Data path`; keys are case-insensitive). `DALib::OpenData(path)` creates the *Data file system*, a DACOM file system rooted at that directory. The string is used as given (a trailing `\` is ensured); a relative value is therefore interpreted by the operating system against the working directory of the process. |
+| Config file location | Client: `Freelancer.ini` in the current working directory (compiled-in name, no command-line override in the code). Server (`FLServer.exe`): `freelancer.ini` in the directory of the server executable, then `SrvLocal-freelancer.ini` next to it, whose values override those of the first file. The single-player server (loaded into the client process) receives the client's path. |
+| Data path | `[Freelancer] data path` of `freelancer.ini` (client default `..\Data`; the server has no default). `DALib::OpenData(path)` creates the *Data file system*, a DACOM file system rooted at that directory. The string is used as given (a trailing `\` is ensured); a relative value is therefore interpreted by the operating system against the working directory of the process. |
 | `GetFileSysPath(out, rel, fs)` | A leading `\` or a colon in the second position marks an absolute path, which passes through unchanged. Relative paths start at the root of `fs`. A null `fs` selects the Data directory. |
 | `GetFullFilename(rel)` | Always prepends the Data directory before expanding to a full path. Use relative paths for shape and texture-panel files. |
-| `OpenContentDataINI(rel, reader)` | Content module helper: root of the Data file system + `rel`, then `INIReader::Open(path, false)`. Used by the mission and AI loaders (38 call sites in `src/Game/Content`). |
+| `OpenContentDataINI(rel, reader)` | Content module helper: root of the Data file system + `rel`, then `INIReader::Open(path, false)`. Used by the mission and AI loaders. |
 | Universe-relative files | `Universe::Startup` creates a second file system rooted at the directory of `universe.ini`; system files named by `[System] file` are joined to that root (`Systems\<Sys>\<Sys>.ini`). Other references (base files, room files, asteroid fields ...) are written relative to the Data root. See [systems-and-bases.md](systems-and-bases.md) and [data-driven-files.md](data-driven-files.md). |
 | User data | [`GetUserDataPath`](../../src/Game/Common/Core/CmnMisc.cpp) places saves and preferences under `<Documents>\My Games\Freelancer` by default. [`[Paths] folders_beside_game`](decomp_extended.md#paths) moves the root to the folder above `EXE`. `GetUserLocalDataPath` still uses local application data for logs. |
 | Beside the executable | Some files are read from the directory of the running executable rather than from Data: the new-character templates (`NewCharacter.fl`, `MPNewCharacter.fl`, `NewPlayer.fl`) and `flconfigdatabase.txt`. |

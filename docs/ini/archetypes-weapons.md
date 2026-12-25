@@ -16,7 +16,7 @@ All three sections are `Launcher` records: `Root` + `Equipment` + `CAttachedEqui
 | `power_usage` | float | 0.0 | Energy per barrel taken from the ship's power for each shot. The launcher fires only while the ship has at least barrels * `power_usage` (`CELauncher::PowerNeedsMet`, `DrawPower`). |
 | `refire_delay` | float | 0.0 | Seconds between shots. |
 | `muzzle_velocity` | float | 0.0 | Projectile speed in m/s along the aim direction, added to the ship's velocity (`CELauncher::ComputeLaunchInfoOneBarrel`). The gun's lead calculation for unguided munitions and the range `lifetime * muzzle_velocity` of a munition without `motor` use it too. |
-| `projectile_archetype` | id (whole value) | 0 | Nickname of the `Munition` / `Mine` / `CounterMeasure` fired. |
+| `projectile_archetype` | id (whole value) | 0 | Nickname of the projectile: a `Munition` for a `Gun`, a `Mine` for a `MineDropper`, a `CounterMeasure` for a `CounterMeasureDropper`. A launcher that names equipment of another class logs an error and has no projectile. |
 | `use_animation` | cstr (whole value) | empty | Animation script played when the launcher fires. |
 
 `MineDropper` has no other keys.
@@ -29,11 +29,11 @@ Launcher keys plus:
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `dispersion_angle` | float, degrees | 0.0 | Converted to radians (multiplied by 0.017453292) on read. Largest random deviation of each shot from the aim direction: `CEGun` tilts the projectile velocity by a random angle between 0 and this value. |
+| `dispersion_angle` | float, degrees | 0.0 | Largest random deviation of each shot from the aim direction: `CEGun` tilts the projectile velocity by a random angle between 0 and this value. |
 | `auto_turret` | bool | false | Gun is a turret (its hardpoint type becomes `hp_turret`). |
-| `turn_rate` | float, degrees/s | 15 deg (0.2617994 rad) | Converted to radians on read. Turn speed of the gun's yaw and pitch joints: `CEGun::CJointChannel::Tick` moves each joint towards the aim angle by at most this rate. |
-| `gun_azimuth` | float `[0]` min, float `[1]` max, degrees | 0, 0 (limits not valid) | Stored as given (no radian conversion). The limits become "valid" only if `max - min` is between 1 and 360 inclusive. Otherwise the values are kept but the validity flag stays off. No code reads the limits or the flag. |
-| `gun_elevation` | float `[0]` min, float `[1]` max, degrees | 0, 0 (limits not valid) | Same rule as `gun_azimuth`. No code reads the limits or the flag. |
+| `turn_rate` | float, degrees/s | 15 | Turn speed of the gun's yaw and pitch joints: `CEGun::CJointChannel::Tick` moves each joint towards the aim angle by at most this rate. |
+| `gun_azimuth` | float `[0]` min, float `[1]` max, degrees | 0, 0 | Read and stored; no code uses the limits. |
+| `gun_elevation` | float `[0]` min, float `[1]` max, degrees | 0, 0 | Read and stored; no code uses the limits. |
 | `hp_gun_type` | list of hardpoint-type names (`str[0..n]`) | empty list | Hardpoint types the gun fits, one per parameter up to the first empty one. A name that is not in the table is skipped without a message. Repeated keys **append**. An empty list means the built-in list of 23 types (`hp_gun`, `hp_gun_special_1..10`, `hp_turret_special_1..10`, `hp_torpedo_special_1..2`). |
 
 `CGunArchetype::GetHPType` returns `hp_turret` when `auto_turret = true`, none when `projectile_archetype` is empty or names no record (logged once per gun), and otherwise the `hp_type` of the referenced `Munition`.
@@ -44,7 +44,7 @@ Launcher keys plus:
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `ai_range` | float | 0.0 | Distance in metres at which the dropper reports an incoming missile: a guided munition in the owner's scanner list that targets the owner and is closer than this raises `INCOMING_MISSILE_DETECTED` for the AI; 0 disables the check. **Stored squared** (`ai_range * ai_range`). |
+| `ai_range` | float | 0.0 | Distance in metres at which the dropper reports an incoming missile: a guided munition in the owner's scanner list that targets the owner and is closer than this raises `INCOMING_MISSILE_DETECTED` for the AI; 0 disables the check. |
 
 ## Projectile keys (`Munition`, `Mine`, `CounterMeasure`)
 
@@ -71,9 +71,9 @@ Munitions accept the shared projectile keys. Their default object type is `BULLE
 | `seeker` | `dumb` \| `lock` | none (0) | `dumb` = 1, `lock` = 2 (case-insensitive), any other value = 0 (not seeking). A non-zero seeker changes the object type to `GUIDED`, otherwise `BULLET`. |
 | `time_to_lock` | float | 0.0 | With `seeker = lock`: seconds the gun has to hold the target before a launched munition receives it as its target (`CEGun` lock timer). |
 | `seeker_range` | float | 0.0 | Distance in metres within which the guided munition's seeker sees its target (`CGuided::SeekerCanSee`). For a `lock` seeker with `seeker_fov_deg` above 0, `CEGun::GetMunitionRange` reports it as the weapon range. |
-| `seeker_fov_deg` | float, degrees | cos 0 = 1.0 | **Stored as the cosine** of the angle in radians. The seeker sees a target only when the angle between the munition's nose and the target direction is at most this value (`CGuided::SeekerCanSee`). |
+| `seeker_fov_deg` | float, degrees | 0 | The seeker sees a target only when the angle between the munition's nose and the target direction is at most this value (`CGuided::SeekerCanSee`). |
 | `max_angular_velocity` | float | 100.0 | Highest turn rate in radians per second that the server's homing steering of a guided munition requests (`CSrvGuided`). |
-| `detonation_dist` | float | 0.0 | Proximity fuse radius in metres: above 0, the server gives the guided munition a sphere of this radius that detonates it when an object enters, except the owner while `owner_safe_time` runs. **Stored squared**. |
+| `detonation_dist` | float | 0.0 | Proximity fuse radius in metres: above 0, the server gives the guided munition a sphere of this radius that detonates it when an object enters, except the owner while `owner_safe_time` runs. |
 | `hp_type` | hardpoint-type name (`str[0]`) | `hp_gun` (4) | Hardpoint type the munition belongs to. A name that is not in the table also gives 4. |
 | `cruise_disruptor` | bool | false | When true, the guided munition's explosion has the cause `CRUISE_DISRUPTER`, which takes every ship it damages out of cruise (the server for NPC ships, the client for the player's ship) and starts `[EngineEquipConsts] CRUISE_DISRUPT_TIME`. |
 
@@ -99,8 +99,8 @@ Mines accept the shared projectile keys. Their default object type is `MINE`.
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `linear_drag` | float | 0.0 | Linear drag of the mine: its physics body gets the damping `linear_drag / mass`, which the seeking push compensates. |
-| `detonation_dist` | float | 0.0 | Distance in metres between the mine and the closest intruder inside its `seek_dist` sphere at which the server detonates the mine (stored as read, not squared). With `seek_dist = 0` the mine has no such sphere (`CSrvMine::Arm`). |
-| `seek_dist` | float | 0.0 | Distance at which the mine starts to home in. |
+| `detonation_dist` | float | 0.0 | Distance in metres between the mine and the closest intruder inside its `seek_dist` sphere at which the server detonates the mine. With `seek_dist = 0` the mine has no such sphere (`CSrvMine::Arm`). |
+| `seek_dist` | float | 0.0 | Distance in metres at which the mine starts to home in. |
 | `acceleration` | float | -1.0 | Largest speed gain in m/s^2 while the mine moves towards its target. Exactly -1 means no limit (`CSrvMine::do_simulation_controller`). |
 | `top_speed` | float | 40.0 | Speed in m/s towards the target up to which the seeking mine accelerates. |
 
@@ -116,7 +116,7 @@ Countermeasures accept the shared projectile keys and three additional settings.
 
 ## Hardpoint-type names
 
-Table `HPTypeTable` ([Archetype.cpp](../../src/Game/Common/Archetypes/Archetype.cpp)); 63 entries, matched case-insensitively with the first match winning. Used by `Gun hp_gun_type`, `Munition hp_type`, `ShieldGenerator hp_type` / `hp_shield_type` and `Ship hp_type` (the ship's first parameter). The numeric value is stored in the record.
+The 63 names ([Archetype.cpp](../../src/Game/Common/Archetypes/Archetype.cpp)) are matched case-insensitively. Used by `Gun hp_gun_type`, `Munition hp_type`, `ShieldGenerator hp_type` / `hp_shield_type` and `Ship hp_type` (the ship's first parameter).
 
 | Name | Value | Name | Value |
 |---|---|---|---|
@@ -130,4 +130,4 @@ Table `HPTypeTable` ([Archetype.cpp](../../src/Game/Common/Archetypes/Archetype.
 | `hp_torpedo_special_1` | 0x24 | `hp_fighter_shield_special_1` ... `_10` | 0x25 ... 0x2e |
 | `hp_elite_shield_special_1` ... `_10` | 0x2f ... 0x38 | `hp_freighter_shield_special_1` ... `_10` | 0x39 ... 0x42 |
 
-The two torpedo specials are in swapped order (`_1` = 0x24, `_2` = 0x23). The value 0 is not in the table (a `Ship hp_type` whose name is missing is skipped).
+The two torpedo specials are in swapped order (`_1` = 0x24, `_2` = 0x23). A `Ship hp_type` line with a name that is not in the table is skipped without a message.

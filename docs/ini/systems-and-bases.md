@@ -88,7 +88,7 @@ Population keys (read only when encounters are loaded; any of them marks the zon
 | `population_additive` | bool | true | `true` makes the zone a spawn candidate for a player outside it: within `[SpacePop] near_zone_distance` (2,000 m) of the player, or within 4,000 m in the player's view cone (`CollectSpacePopZones`). `false` makes the zone spawn only for players inside it. |
 | `tradelane_attack` | float | 0 | Trade lane attack probability for the zone, written as a percentage (stored divided by 100). |
 | `max_battle_size` | int | 0 | While a player is in combat, the zone spawns an encounter for that player only while the player has fewer hostile contacts than this (`EncounterParameters::Spawn`). The default 0 means no spawns during combat. |
-| `relief_time` | float | 15 | Seconds after a player's combat ends before the zone spawns an encounter for that player again (`EncounterParameters::Spawn`). Forced to 0 if `repop_time` is negative at that moment. |
+| `relief_time` | float | 15 | Seconds after a player's combat ends before the zone spawns an encounter for that player again (`EncounterParameters::Spawn`). |
 
 ---
 
@@ -173,7 +173,7 @@ fixture = example_npc, placement_name, fidget_script, role
 |---|---|---|---|
 | `faction` | string | -1 | Reputation group nickname. With at least one `mission_type`, the group offers missions at the base's mission vendor while the player is friendly or neutral to it (`CollectVendorFactions`). The `npc` characters of the section get it as affiliation. |
 | `weight` | float | -1 | Selection weight among the base's factions. |
-| `mission_type` | string, float, float, [float] | none | Repeatable. **Value 0 is not read** (the type is always `DestroyMission`); value 1 minimum and value 2 maximum difficulty (not clamped here); optional value 3 weight (default 1.0). The entry is stored only if the build flag for the current game mode is set; both flags are always true in the decomp. |
+| `mission_type` | string, float, float, [float] | none | Repeatable. **Value 0 is not read** (the type is always `DestroyMission`); value 1 minimum and value 2 maximum difficulty (not clamped here); optional value 3 weight (default 1.0). |
 | `npc` | id | none | Repeatable; a `[GF_NPC]` nickname of this base that belongs to this faction. After loading, every NPC named here gets this section's faction as affiliation (overriding the NPC's own `affiliation`). Duplicates are ignored. |
 
 ### 5.3 `[MVendor]` (pass 2)
@@ -193,7 +193,7 @@ Define one base character per section. The loader keeps the first definition of 
 | `misn` | string, float, float | none | Repeatable mission offer: value 0 mission type text (stored, not validated here), values 1 and 2 minimum and maximum difficulty, each clamped to `0..[RandomMission] max_difficulty` (default 100 in [decomp_extended.md](decomp_extended.md#randommission)). |
 | `bribe` | string, int, int | none | Repeatable. Value 0 reputation group nickname, value 1 cost, value 2 text id. Dropped if the group is unknown or the cost is 0. Offered while the player's standing with the group is below `[Bar] bribe_target_reputation` (default 0.6; [BaseNpcRecords.cpp](../../src/Game/Content/Bases/BaseNpcRecords.cpp)). |
 | `know` | int, int, int, int | none | Repeatable. Value 0 and value 1 are resource ids (value 1 is also the key under which the player's "already heard" record is kept), value 2 the price, value 3 the required reputation tier 0–3. Dropped when value 3 is 4 or more. |
-| `rumor`, `rumor_type2` | string, string, int, ints... | none | Repeatable (both keys give the same record kind). Value 0 and value 1 are mission-stage names (first and last stage in which the rumour is told), value 2 the required reputation tier, values 3.. rumour ids (the decomp stores at most 8). Stage names are matched case-insensitively against a table of 42 named stages (`base_0_rank`, `mission_01a_loaded`, `mission_01a_accepted`, ... `freetime_NN_MM`, ... `mission_end`; slot 6 unused, followed by a null terminator). An unknown last stage repeats the first. Tier values index a four-entry threshold table (`[Bar] rumor_reputation_level_0..3`, defaults 0.0, 0.2, 0.4, 0.6). A line with an unknown first stage or a tier outside 0–3 is left out with an error line ([BaseNpcRecords.cpp](../../src/Game/Content/Bases/BaseNpcRecords.cpp), table at [ContentStageNames.cpp](../../src/Game/Content/Core/ContentStageNames.cpp)). |
+| `rumor`, `rumor_type2` | string, string, int, ints... | none | Repeatable (both keys give the same record kind). Value 0 and value 1 are mission-stage names (first and last stage in which the rumour is told), value 2 the required reputation tier, values 3.. rumour ids (at most 8, further ids are ignored). Stage names are matched case-insensitively against a table of 42 named stages (`base_0_rank`, `mission_01a_loaded`, `mission_01a_accepted`, ... `freetime_NN_MM`, ... `mission_end`). An unknown last stage repeats the first. Tier values index a four-entry threshold table (`[Bar] rumor_reputation_level_0..3`, defaults 0.0, 0.2, 0.4, 0.6). A line with an unknown first stage or a tier outside 0–3 is left out with an error line ([BaseNpcRecords.cpp](../../src/Game/Content/Bases/BaseNpcRecords.cpp), table at [ContentStageNames.cpp](../../src/Game/Content/Core/ContentStageNames.cpp)). |
 | `room` | string | none | Repeatable; a room (location) nickname of this base (`FindLocation`) where the character may appear. |
 
 ### 5.5 `[mRoom]` (pass 2)
@@ -213,7 +213,7 @@ Read by `LoadNewsItems` ([BaseSupport.cpp](../../src/Game/Content/Bases/BaseSupp
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `base` | string | none | Repeatable; base nickname (`GetBaseID`) the item is shown at; duplicates ignored. |
-| `rank` | string, string | stages 0 to 42 | First and last mission-stage name (same 42-stage table as for rumours) between which the item is shown. An unknown name keeps the previous stage value. |
+| `rank` | string, string | all stages | First and last mission-stage name (as for `rumor`) between which the item is shown. An unknown name keeps the previous stage value. |
 | `breaking` | flag | off | Presence alone sets the "breaking" flag; no value is read. |
 | `autoselect` | flag | off | Presence alone sets the "autoselect" flag. |
 | `icon` | string | category 0 | `critical` (1), `world` (2), `mission` (3), `system` (4), `faction` (5), `universe` (6); other text leaves the category. |
@@ -227,11 +227,4 @@ Read by `LoadNewsItems` ([BaseSupport.cpp](../../src/Game/Content/Bases/BaseSupp
 
 ## 7. Save-game sections `[DynBaseInfo]` and `[DynSysInfo]`
 
-On `LOAD_GAME`, [`LoadDynBaseInfo`](../../src/Game/Content/Bases/BaseDB.cpp) and [`LoadDynSysInfo`](../../src/Game/Content/Universe/SystemInfo.cpp) rebuild the tables from the universe. Both look up the saved `nickname` and discard the result. The game neither restores dynamic state from these sections nor writes them to new saves.
-
-| Section | Key | Type | Meaning |
-|---|---|---|---|
-| `[DynBaseInfo]` | `nickname` | string | Base nickname (`GetBaseID`); first one per section only. |
-| `[DynSysInfo]` | `nickname` | string | System nickname (`GetSystemID`); first one per section only. |
-
-Related Content sections of the same save text (`[locked_gates]`, mission and player state) are covered in [missions-saves.md](missions-saves.md) and [saves-and-initial-world.md](saves-and-initial-world.md).
+Content reads both sections on `LOAD_GAME`, but they have no effect; see [`[DynBaseInfo]` and `[DynSysInfo]`](saves-and-initial-world.md#dynbaseinfo-and-dynsysinfo).

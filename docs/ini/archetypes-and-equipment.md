@@ -26,12 +26,11 @@ Values have no range checks unless specified.
 
 * The loader reads each section in file order. On the client, [`ICliObj::Read`](client-world-fx-archetypes.md) reads the keys that the shared loader skips.
 * The server ignores unknown keys in `Ship`, `Solar`, equipment, `Asteroid`, `DynamicAsteroid`, `Motor` and `Explosion` records.
-* The client companion for the **last successfully inserted record** reads subsequent `[LOD]` sections. Common.dll skips them.
+* A `[LOD]` section belongs to the record before it in the file and is read on the client only. If the loader left that record out, for example for a repeated nickname, it ignores the `[LOD]` too.
 * Records without a `nickname` fail with "Loaded '%s' has no nickname .. not adding to database".
 * For repeated nicknames, the loader keeps the first `Equipment`, `Asteroid`, `DynamicAsteroid`, `Ship` or `Simple` record. Duplicate `Ship` and `Simple` records log a warning. The ship warning reads "nickname = %s value is not unique".
 * A duplicate `Solar` updates only `ids_name`, `ids_info`, `hit_pts`, `explosion_arch`, `explosion_resistance`, `mass`, `rotation_inertia` and `toughness`.
-* An empty result ("contains no new definitions") logs a warning naming the file for `equipment`, `solar`, `ships`, `asteroids`, `explosions`, `loadouts`.
-* `Archetype::LoadEquipment` also creates the shared `BEAM_ARCH` engine archetype after every file, whether or not the file opened.
+* A file of `equipment`, `solar`, `ships`, `asteroids`, `explosions` or `loadouts` that adds no record logs the warning "contains no new definitions" with its name.
 
 ### `inherit` (equipment, ship, solar, asteroid records)
 
@@ -44,16 +43,16 @@ Values have no range checks unless specified.
 
 Define `loot_appearance` and `pod_appearance` targets before the equipment that uses them. If a target appears later in the file or in a later `[Data]` entry, the lookup fails (`ArchDB::Get(...) failed`) and leaves the reference empty.
 
-The game resolves references stored only as an `id`, such as `explosion_arch`, `projectile_archetype`, `motor` and `loadout`, when it first uses them.
+The game resolves references stored only as an `id`, such as `explosion_arch`, `projectile_archetype`, `motor` and `loadout`, when it first uses them. After each equipment file the loader checks `projectile_archetype`: a launcher that names equipment of another class than the `Munition`, `Mine` or `CounterMeasure` it fires logs an error and has no projectile.
 
 ## Keys of every record (`CRootArchetype::Read`)
 
-Every section of every archetype file accepts these ([Archetype.cpp](../../src/Game/Common/Archetypes/Archetype.cpp)).
+Every section of the archetype files except `[Motor]`, `[Explosion]`, `[CollisionGroup]` and `[LOD]` accepts these ([Archetype.cpp](../../src/Game/Common/Archetypes/Archetype.cpp)).
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `nickname` | id (`str[0]`) | none (record rejected) | Record key. |
-| `DA_archetype` / `attachment_archetype` | cstr | empty | Path of the visual model file (the shipped data uses `.3db` and `.cmp` files); resolved by the engine, not validated by the loader. Both spellings set the same field. If empty on a Munition the shared `BEAM_ARCH` is used. |
+| `DA_archetype` / `attachment_archetype` | cstr | empty | Path of the visual model file (the stock files name `.3db` and `.cmp` files); resolved by the engine, not validated by the loader. Both spellings set the same field. If empty on a Munition the shared `BEAM_ARCH` is used. |
 | `type` | object-type name (`str[0]`) | 0 | One of the object-type names in the table below (case-insensitive). An unknown name logs "unknown OBJECT_TYPE" and gives 0. Constructors preset the type for some classes (see below). |
 | `ids_name` | int | 0 | String-resource id of the display name. |
 | `ids_info` | int | 0 | String-resource id of the infocard. |
@@ -61,7 +60,7 @@ Every section of every archetype file accepts these ([Archetype.cpp](../../src/G
 | `explosion_resistance` | float | 1.0 | Scale of explosion damage taken. |
 | `hit_pts` | float | 100.0 (Equipment: 1.0, Shield: 0.0) | Maximum hit points: `CSimple::Init` starts the object at this value, and a mounted item gets its loadout health fraction times this value (`CEqObj` equipment setup). |
 | `mass` | float | 1.0 | Mass of the physics body built for the object (ship, solar, loot, projectile) or for a part that breaks off. Thrust, drag and impulses act against it. |
-| `rotation_inertia` | float x3 (`[0]`,`[1]`,`[2]`) | none (flag off) | Moment of inertia X, Y, Z; presence sets the "has rotation inertia" flag. |
+| `rotation_inertia` | float x3 (`[0]`,`[1]`,`[2]`) | none | Moment of inertia about X, Y and Z. All three values must be above 0, otherwise the line is ignored with an error. Without the key the physics computes it from the collision model. |
 | `phantom_physics` | bool | false | When true, `CPhyCollisionStateManager` keeps the body a phantom while collision is enabled, so it registers overlaps but has no physical contact. |
 | `mission_property` | none | - | Recognised and ignored. |
 
@@ -199,8 +198,8 @@ linear_drag = 0.4
 | `max_capacity` | float | 0.0 | Shield hit points the generator adds to its shield's maximum. The values of all generators on one shield add up (`CEShield::AddGen`). |
 | `constant_power_draw` | float | 0.0 | Energy per second the working generator draws from the ship's power. When the ship has less than a step's draw, the generator draws nothing and the shield does not regenerate in that step. |
 | `rebuild_power_draw` | float | 0.0 | Energy per second drawn in addition to `constant_power_draw` while the shield is below full. |
-| `offline_rebuild_time` | float | 0.0 | Seconds to rebuild after going offline. |
-| `offline_threshold` | float | 0.0 | Capacity fraction at which the shield goes offline. |
+| `offline_rebuild_time` | float | 0.0 | Seconds that the shield stays offline after it went down. A shield battery ends this time. The shield then returns when its capacity is above `offline_threshold`. With several generators the longest time counts. |
+| `offline_threshold` | float | 0.0 | Share of the maximum capacity (0..1) at or below which the shield goes offline. With several generators their average counts. |
 | `hp_shield_type` | list of hardpoint-type names (`str[0..n]`) | empty list | Hardpoint types the generator can be mounted on, one per parameter until the first empty one. A name that is not in the hardpoint-type table is skipped without a message. Repeated keys **append**. An empty list means "the built-in 34-entry list" (all `hp_*shield*` types). |
 
 ### `[Thruster]`
@@ -230,7 +229,7 @@ linear_drag = 0.4
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `max_length` | float | 0.0 | Tractor range in metres from the beam source. Loot farther away is out of range. 0 (the default) means unlimited range (`CETractor::VerifyTarget`). |
-| `reach_speed` | float | 100.0 | Speed at which the beam extends. |
+| `reach_speed` | float | 100.0 | Speed in m/s at which the beam extends. |
 
 ### `[InternalFX]`
 
@@ -284,7 +283,7 @@ Read by `Archetype::LoadExplosion` in [ArchetypeLoader.cpp](../../src/Game/Commo
 | `energy_damage` | float | 0.0 | Energy drained from the power of an unshielded target in reach, scaled like `hull_damage`. It adds to the damage a shield takes. |
 | `lifetime` | float `[0]`, optional float `[1]` | 0.0 / 10000.0 | `[0]` = minimum life; `[1]` = maximum life, defaults to `[0]` when given as `lifetime = x` (empty second parameter). The client draws the explosion's duration in seconds uniformly between the two (`CAction_Explode`). When it ends, `process` applies and effects and innards debris with a negative time start. |
 | `effect` | id `[0]`, optional float `[1]` | - / -1.0 | `[0]` effect nickname; `[1]` start time in seconds after the explosion begins, where a negative value (-1 when omitted) starts the effect when the explosion's `lifetime` ends. The client plays each effect once at the blast point. Repeated keys append. |
-| `process` | `none` \| `shatter` \| `disappear` | `disappear` | What the client does with the exploding object when the explosion's `lifetime` ends (stored as 2 / 0 / 1): `none` keeps it, `disappear` removes it, `shatter` removes it and turns its model parts into debris (see `num_child_pieces`). Case-insensitive. Any other value leaves the previous setting. |
+| `process` | `none` \| `shatter` \| `disappear` | `disappear` | What the client does with the exploding object when the explosion's `lifetime` ends: `none` keeps it, `disappear` removes it, `shatter` removes it and turns its model parts into debris (see `num_child_pieces`). Case-insensitive. Any other value leaves the previous setting. |
 | `debris_type` | id `[0]`, optional float `[1]` | - / count 0 | `[0]` client `[Debris]` record, `[1]` its selection weight. For each shatter piece and innards debris object, `PickExplosionDebrisArch` draws a number in [0, 1) and takes the first entry whose running weight sum exceeds it, else the default debris record. `[1]` is read as an int, as in the original, so fractional weights such as the stock `0.33` read as 0 and the default record is used. With `[Fixes] debris_type_weights` of [decomp_extended.ini](decomp_extended.md#fixes) (default off) it is read as written ([CO-075](../retail_bugs_fixed.md#co-075)). Repeated keys append. |
 | `num_child_pieces` | int (truncated float) | 0 | With `process = shatter`: the most model parts `CAction_Explode::Shatter` turns into debris. Parts beyond it are discarded. |
 | `debris_impulse` | float | 5.0 | Impulse each shatter piece gets away from the object's centre, plus a random part up to a quarter of it. Innards debris get a random speed up to twice this value along their spawn offset. |

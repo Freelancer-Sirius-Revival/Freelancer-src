@@ -24,7 +24,7 @@ All `.fl` loaders check the first four bytes to decide how to read the file.
 | `FLSG` | The file is rejected. |
 | anything else | Plain INI text. By default the game writes its saves in this form, and the templates such as `MPNewCharacter.fl` use it. |
 
-After decoding, `INIReader::OpenMemory` applies the [text parsing rules](parsers.md). It does not accept BINI. The `[Player]` reader also recognises `/*` and `*/` as keys that start and end nested comments and skips all keys inside them. Saves store names and descriptions in hexadecimal (see `name` below).
+After decoding, `INIReader::OpenMemory` applies the [text parsing rules](parsers.md). It does not accept BINI. In `[Player]`, a line with only `/*` starts a comment and a line with only `*/` ends it. The reader skips the lines between them. Comments can be nested. Saves store names and descriptions in hexadecimal (see `name` below).
 
 ## `InitialWorld.ini`
 
@@ -43,13 +43,13 @@ After decoding, `INIReader::OpenMemory` applies the [text parsing rules](parsers
 
 | Line (in this order) | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| 1. `nickname` | string (max 15 characters) | none | Group nickname. Its 16-bit group ID is a lower-cased CRC of the name (`MakeID`), so two nicknames with equal CRC would collide. The key name is not checked. |
+| 1. `nickname` | string (max 15 characters) | none | Group nickname. Its 16-bit group ID is a lower-cased CRC of the name (`MakeID`), so two nicknames with equal CRC would collide. A later section with the same nickname replaces the string IDs of the first. The key name is not checked. |
 | 2. `ids_name` | int | 0 | String-resource ID of the group's name. The key name is not checked. |
 | 3. `ids_info` | int | 0 | String-resource ID of the group's infocard. Only taken if this line's key is `ids_info`; otherwise 0 (the line is consumed either way). |
 | 4. `ids_short_name` | int | 0 | String-resource ID of the short name. Same rule as `ids_info`. |
 | `rep` (repeated) | `[float, string]` | none | `rep = <feeling>, <other group nickname>`: the feeling of this group towards the other (a signed fraction; not range-checked). `Reputation::LoadFeelings` reads these lines when a world or save is loaded. For each group the first `rep` towards a given other group wins. A group with no `rep` line logs "save game has corrupted reputation data". |
 
-When loading a save, `LoadFeelings` treats the first value in each `[Group]` as the nickname regardless of the key name. It skips unknown groups and reads only `rep` entries for known groups.
+When loading a save, `LoadFeelings` treats the first value in each `[Group]` as the nickname regardless of the key name. A nickname that `InitialWorld.ini` does not define logs an error and its `rep` lines are ignored.
 
 ```ini
 [Group]
@@ -75,7 +75,7 @@ Jump gates and holes that are closed at the start of the game. The keys are thos
 
 ### `[DynBaseInfo]` and `[DynSysInfo]`
 
-Read by `LoadDynBaseInfo` ([BaseDB.cpp](../../src/Game/Content/Bases/BaseDB.cpp)) and `LoadDynSysInfo` ([SystemInfo.cpp](../../src/Game/Content/Universe/SystemInfo.cpp)). Both loaders rebuild their tables from the universe, then look up only the first `nickname` in the section and discard the result. Both sections can be omitted. The save functions of the original and the decomp write neither section. See also [systems-and-bases.md](systems-and-bases.md).
+Read by `LoadDynBaseInfo` ([BaseDB.cpp](../../src/Game/Content/Bases/BaseDB.cpp)) and `LoadDynSysInfo` ([SystemInfo.cpp](../../src/Game/Content/Universe/SystemInfo.cpp)). Both loaders rebuild their tables from the universe, then look up only the first `nickname` in the section (of a base in `[DynBaseInfo]`, of a system in `[DynSysInfo]`) and discard the result. The sections restore no state and can be omitted. The save functions of the original and the decomp write neither section.
 
 ## Character save files (`[Player]`)
 
@@ -89,35 +89,34 @@ Per-section defaults set at the start of every `[Player]`: position `0,0,0`, ide
 | `description` | hex wide string | empty | Save description, same encoding as `name`. | when given |
 | `descrip_strid` | int | 0 | String-resource ID used instead of a text description. | when non-zero |
 | `tstamp` | `[int, int]` | 0, 0 | Save time as the high and low 32-bit halves of a Windows FILETIME. Both must be present, otherwise both are 0. | yes |
-| `ship_archetype` | id or nickname | none | Ship archetype: a decimal ID, or if that parses as 0 a nickname that is hashed and resolved. The ship's undamaged collision-group list is loaded. Must precede `collision_group`. | yes |
+| `ship_archetype` | id or nickname | none | Ship archetype: a decimal ID, or if that parses as 0 a nickname that is hashed and resolved. An unknown ship logs an error and the character is not loaded. Must precede `collision_group`. | yes |
 | `system` | string | none | System nickname; unknown names log an error. | yes |
-| `base` | string | none | Base nickname the character is docked at; unknown names log an error. | yes |
-| `last_base` | string | none | Last visited base; unknown names log an error. | yes |
-| `location` | id | 0 | Location ID inside the base (hash); a `Deck2` location is replaced by `Deck` after loading. | yes |
-| `rank` | int | n/a | Rank. | yes |
+| `base` | string | none | Base nickname the character is docked at; unknown names log an error. | when docked |
+| `last_base` | string | none | Last visited base; unknown names log an error. | multiplayer only |
+| `location` | int | 0 | Location ID inside the base: the hash of the location as a decimal number; a `Deck2` location is replaced by `Deck` after loading. | yes |
+| `rank` | int | 0 | Rank. | yes |
 | `money` | float, stored as int | 1968 | Cash. | yes |
-| `num_kills` | float, stored as int | n/a | Kill counter. | yes |
-| `num_misn_successes` | float, stored as int | n/a | Missions succeeded. | yes |
-| `num_misn_failures` | float, stored as int | n/a | Missions failed. | yes |
-| `pos` | `[float, float, float]` | 0,0,0 | Position in the system. | yes |
-| `rotate` | `[float, float, float]` | identity | Orientation as Euler angles, converted to a matrix. | yes |
-| `starting_ring` | id | none | Trade lane ring nickname, hashed. | no |
-| `group` / `initial_rep` | string | none | Templates use the named group's standing with each faction as the character's initial reputation. Values of 1.0 or higher become 0.95. **This clears all earlier `house` entries.** | no |
-| `rep_group` | string | `""` | The character's own affiliation group. An empty value resolves the empty name. | yes |
+| `num_kills` | float, stored as int | 0 | Kill counter. | yes |
+| `num_misn_successes` | float, stored as int | 0 | Missions succeeded. | yes |
+| `num_misn_failures` | float, stored as int | 0 | Missions failed. | yes |
+| `pos` | `[float, float, float]` | 0,0,0 | Position in the system. | when in space |
+| `rotate` | `[float, float, float]` | identity | Orientation as Euler angles in degrees. | when in space |
+| `starting_ring` | id | none | Nickname of the solar in `system`, such as a trade lane ring or docking ring, from which the ship starts. A name that is no solar of the system logs an error and the ship starts at `pos`. | no |
+| `group` / `initial_rep` | string | none | Sets the character's reputation with each faction to the feeling of that faction towards the named group. Values of 1.0 or higher become 0.95. **This clears all earlier `house` entries.** | no |
+| `rep_group` | string | `""` | The character's own affiliation group. An empty value or an unknown group gives no affiliation. | yes |
 | `house` | `[float, string]` (repeated) | none | `house = <feeling>, <group nickname>` sets the character's reputation with one faction. | yes |
 | `voice` | string (max 31 chars) | none | Voice nickname. | yes |
-| `<part>` and `com_<part>` | string | none | Costume parts of the worn costume and of the comm (conversation) costume. `<part>` is one of `body`, `head`, `lefthand`, `righthand` (looked up in the body-part table), `accessory` (repeated, looked up in the accessory table), `costume` (a whole costume nickname) or `hair` (obsolete: warns and is ignored). Matching is case-sensitive. A name that is not in the tables logs a warning and gives ID 0. | the four parts only |
-| `equip` | `[arch, hardpoint, health]` (repeated) | none | Mounted equipment. `arch` is a decimal ID or a nickname; an empty hardpoint makes the item internal; `health` is optional (float). | yes |
-| `cargo` | `[arch, count, hardpoint, health, mission]` (repeated) | none | Cargo item; `count` is optional; `mission` is a bool. | yes |
-| `base_equip`, `base_cargo` | as `equip`, `cargo` | none | The same lists for the character's equipment as stored at the base. | yes |
+| `<part>` and `com_<part>` | string | none | Costume parts of the worn costume and of the comm (conversation) costume. `<part>` is one of `body`, `head`, `lefthand`, `righthand` (looked up in the body-part table), `accessory` (repeated, at most 8 per costume, looked up in the accessory table), `costume` (a whole costume nickname) or `hair` (obsolete: warns and is ignored). Matching is case-sensitive. A name that is not in the tables logs a warning and gives ID 0. | the four parts and `accessory` |
+| `equip` | `[arch, hardpoint, health]` (repeated) | none | Mounted equipment. `arch` is a decimal ID or a nickname; an empty hardpoint makes the item internal; `health` is optional (float, 1 = undamaged). An item that names no equipment is left out with an error line. | yes |
+| `cargo` | `[arch, count, hardpoint, health, mission]` (repeated) | none | Cargo item; `count` is optional; `mission` is a bool. An item that names no equipment is left out with an error line. | yes |
+| `base_equip`, `base_cargo` | as `equip`, `cargo` | none | The same lists for the character's equipment as stored at the base. | multiplayer only |
 | `collision_group` | `[group nickname, health]` (repeated) | none | Damage state of one of the ship's collision groups. Ignored with a warning when it appears before `ship_archetype` or names a group the ship lacks. | yes |
-| `base_collision_group` | as above | none | Same, for the base-stored ship. | yes |
-| `hull_status` / `base_hull_status` | float | n/a | Hull health of the current / base-stored ship. | yes |
+| `base_collision_group` | as above | none | Same, for the base-stored ship. | multiplayer only |
+| `hull_status` / `base_hull_status` | float | 1.0 | Hull health of the current / base-stored ship as a fraction of its hit points. | `hull_status` when below 1, `base_hull_status` in multiplayer only |
 | `wg` | raw line (repeated) | none | Weapon-group definitions: each whole line is appended to the weapon-group text and sent to the client unparsed. | yes |
-| `visit` | `[id, int]` (repeated) | none | `visit = <ID>, <flags byte>`: one entry of the visited table (the shipped templates list star systems). | yes |
-| `log` | `[id, count, (data, tag, flags)*]` (repeated) | none | One mission-log entry as a nested format string: a mad-lib ID, the number of values, then three ints per value (data, tag, flag byte). Tag `0x21` means the data is itself a nested entry that follows inline. | yes |
+| `visit` | `[int, int]` (repeated) | none | `visit = <ID>, <flags byte>`: one entry of the visited table. The ID is the hash of the nickname as a decimal number. The stock templates list star systems. | yes |
+| `log` | `[int, count, (data, tag, flags)*]` (repeated) | none | One mission-log entry as a nested format string: a mad-lib ID, the number of values, then three ints per value (data, tag, flag byte). Tag `0x21` means the data is itself a nested entry that follows inline. | yes |
 | `interface` | int | 3 | Interface state value passed to the client; not validated. | yes |
-| `logid` | n/a | n/a | Tested and ignored. | no |
 
 The loader checks neither the ranges of `rank`, `money`, counters and health values nor whether `location` belongs to `base`.
 

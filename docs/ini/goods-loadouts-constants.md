@@ -108,7 +108,7 @@ These [floating-point settings](../../src/Game/Common/Core/Constants.cpp) set cr
 | `GOLEM_DAMP_FACTOR` / `GOLEM_ANGULAR_DAMP_FACTOR` | float | 1.0 / 1.0 | `GOLEM_DAMP_FACTOR`: share of the difference between the part's velocity and its animated velocity, and of its rotation speed, that the golem controller removes per step. `GOLEM_ANGULAR_DAMP_FACTOR` is read, but the golem controller does not use it. |
 | `RC_MAX_DELTA_POSITION` / `RC_MAX_DELTA_ORIENTATION` | float | 50 / 5 | Position error in metres / rotation error above which remote correction teleports an object to the pose last received over the network instead of steering it there (`PhySys::RCBegin`, `RCSet`). The server corrects player-owned objects in multiplayer this way, the client the ships, mines and countermeasures the server creates for it. |
 
-("Golem" is the physics controller of a rigid body; "RMGR" the region manager; "RC" the remote-controlled-body correction.)
+("Golem" is the physics controller of a rigid body; "RMGR" the range manager (`IVP_Range_Manager`); "RC" the remote-controlled-body correction.)
 
 ### `[CommConsts]`
 
@@ -162,9 +162,9 @@ If `nickname` already exists in the global list, the loader skips the section an
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `nickname` | id (whole value) | hash of null (0) | Good key. |
+| `nickname` | id (whole value) | 0 | Good key. |
 | `equipment` | id (whole value) | 0 | Nickname of the `Commodity` / equipment archetype the good stands for. Required for categories `Commodity` and `Equipment`: a good of these categories with no `equipment` line or an unknown archetype logs an error and is left out. After the section the good's `ids_name` / `ids_info` default to the archetype's, and for attached equipment `attachment_archetype` and `HP_child` default to the archetype's. |
-| `category` | `Commodity` \| `Equipment` \| `ShipHull` \| `Ship` | unknown (0xFFFFFFFF) | Case-insensitive. Any other value logs "unknown value: category = %s" and leaves the category unknown. Only `Commodity` and `Equipment` take their archetype id from `equipment`; the other categories get archetype id 0. |
+| `category` | `Commodity` \| `Equipment` \| `ShipHull` \| `Ship` | unknown | Case-insensitive. Any other value logs "unknown value: category = %s" and leaves the category unknown. Only `Commodity` and `Equipment` take their archetype id from `equipment`; the other categories get archetype id 0. |
 | `ship` | id (whole value) | 0 | For a `ShipHull` good: the ship archetype the hull stands for. The ship dealer and the base's ship pad show this ship for a `Ship` good through its `hull`, and `FindByShipArch` maps a ship archetype back to this good, whose `price` sets the ship's resale value. |
 | `hull` | nickname of another good | 0 | For a `Ship` good: its `ShipHull` good, which must come earlier in the goods files; a ship good whose hull good is not loaded yet is left out with an error in the log. |
 | `price` | int | 0 | Base price in credits. A base market sells the good at this price times the market's price multiplier (`BaseData` market entries). Goods a market does not list use this price. See the order note above. |
@@ -206,14 +206,14 @@ Rules ([Loadout.cpp](../../src/Game/Common/Archetypes/Loadout.cpp)):
 * Only the **first** `nickname` of a section counts; later `nickname` lines are ignored. A second `[Loadout]` with an already-used nickname **replaces** the earlier content (the item list is cleared and refilled).
 * `equip` and `cargo` lines before `nickname` are left out with an error in the log.
 * Items receive consecutive ids in file order.
-* The loader ignores `archetype` and any unrecognised keys.
+* The loader ignores unknown keys.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `nickname` | id (whole value) | none | Loadout key. |
 | `equip` | `[0]` equipment, optional `[1]` hardpoint, optional `[2]` float health | - | Mounted item. `[0]` is the archetype nickname (hashed) **or** a decimal id: a value that parses as a non-zero integer is used as the id (`atoi` accepts a leading number, so a nickname such as `2fast` would be read as 2), else it is hashed. Without `[1]` the item is stored in the cargo bay (`BAY`, "internal"). With `[1]` it is mounted on that hardpoint. `[2]` is the health (default 1.0). Marked as equipped. |
 | `cargo` | `[0]` item, optional `[1]` int count, optional `[2]` hardpoint, optional `[3]` float health, optional `[4]` bool mission | count 1, health 1.0, mission false | Unmounted cargo. `[0]` as for `equip`. `[2]` empty means the cargo bay. **If `[2]` parses as a non-zero number, the rest of the line (hardpoint, health, mission) is ignored.** If the item's good is `combinable` and the entry is in the cargo bay, `EquipDesc::AddToStack` merges it into an earlier entry with the same archetype, mission flag and hardpoint (counts added). Without such an entry it is appended. The original loops forever when the first earlier entry of the archetype differs in mission flag or hardpoint. |
-| `archetype` | - | - | Tested and ignored. |
+| `archetype` | id (whole value) | 0 | Ship archetype for which the loadout is made. Only the server console plugin uses it. |
 
 Example (synthetic):
 
