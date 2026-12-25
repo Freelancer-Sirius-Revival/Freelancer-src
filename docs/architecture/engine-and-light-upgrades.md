@@ -83,18 +83,19 @@ The rest of the guide uses the third edit.
 
 ## Listing conditions in NNItemFilterMode
 
-[[NNItemFilterMode]] returns the inventory tab of an equipment archetype. The dealer window and the player inventory both call it. It returns `NN_FILTER_NONE`, and the item is not listed, in three cases:
+[[NNItemFilterMode]] returns the inventory tab of an equipment archetype. The dealer window and the player inventory both call it. It returns `NN_FILTER_NONE`, and the item is not listed, in two cases:
 
 1. The equipment section has no `ids_name`. The `ids_name` of the good does not count.
-2. The player is docked and the market price of the good at this base is 0.
-3. No `[Good]` exists whose `equipment` key names the archetype.
+2. No `[Good]` exists whose `equipment` key names the archetype.
+
+The original also returns `NN_FILTER_NONE` while the player is docked and the market price of the good at the base is 0. Now such equipment is listed. If the `price` of the good itself is 0, the equipment is [fixed](../deviations.md#weapons-equipment-and-objects): the player cannot unmount, sell or transfer it.
 
 Otherwise the tab follows from the hardpoint type of the archetype. Engines, power plants, scanners and tractor beams report `HP_TYPE_INTERNAL` and are listed on the cargo bay tab (`NN_FILTER_CARGO_BAY`), the fourth tab of the dealer window. Nanobots and shield batteries are on the same tab.
 
 :::excerpt NNItemFilterMode
 from: arch == nullptr
 to: return NN_FILTER_CARGO_BAY;
-caption: The three NN_FILTER_NONE conditions and the cargo bay tab for HP_TYPE_INTERNAL.
+caption: The two NN_FILTER_NONE conditions and the cargo bay tab for HP_TYPE_INTERNAL.
 :::
 
 ## Example data for guide_engine
@@ -117,7 +118,7 @@ The copy keeps `linear_drag = 599` and `ids_name = 263687`, so it is listed as "
 
 ### Goods
 
-Add two goods to `DATA/EQUIPMENT/engine_good.ini`, which `[Data]` in `EXE/freelancer.ini` already loads. The good for `ge_le_engine_01` meets listing condition 3 for the engine that the Defender already has.
+Add two goods to `DATA/EQUIPMENT/engine_good.ini`, which `[Data]` in `EXE/freelancer.ini` already loads. The good for `ge_le_engine_01` meets listing condition 2 for the engine that the Defender already has.
 
 ```ini
 [Good]

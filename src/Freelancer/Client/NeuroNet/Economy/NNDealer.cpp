@@ -927,6 +927,9 @@ int CNNDealer::UpdateBuyPanel()
         DealerRefusesClass(s_UntransferableClasses, (int)shown->GetClassType()) &&
         TradeMode == TRADE_MODE_SHIP)
         ShowErrorText(IDS_ERR_ENGINES_NOT_TRANSFERABLE, 0);
+    // Fixed equipment only hides the trade controls, without a message.
+    if (NNIsFixedEquipment(m_TransferItemArchID))
+        ShowErrorText(NO_TEXT, 0);
     return maxCount;
 }
 
@@ -947,6 +950,9 @@ void CNNDealer::UpdateSellPanel()
         ShowErrorText(shipDealer ? IDS_ERR_ENGINES_NOT_TRANSFERABLE
                                  : IDS_CANNOT_SELL_ENGINE,
                       0);
+    // Fixed equipment only hides the trade controls, without a message.
+    if (NNIsFixedEquipment(m_TransferItemArchID))
+        ShowErrorText(NO_TEXT, 0);
     swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", m_TransferItemMaxCount);
     m_TransferItemQuantity->SetText(m_TextScratch);
     if (m_TransferItemMaxCount > 1)

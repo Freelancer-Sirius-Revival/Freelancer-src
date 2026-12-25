@@ -187,22 +187,20 @@ unsigned g_NNVoiceNoPlaceToMountID = CreateID("no_place_to_mount");
 unsigned g_NNVoiceCargoJettisonedID = CreateID("cargo_jettisoned");
 unsigned g_NNVoiceShipPurchaseCompleteID = CreateID("ship_purchase_complete");
 
-// Items without a name or a good are not listed, nor at a base with a price of 0.
+bool NNIsFixedEquipment(unsigned archID)
+{
+    const CGoodInfo* const good = GoodList::FindByArchetype(archID);
+    return good != nullptr && good->Price == 0.0f;
+}
+
+// Items without a name or a good are not listed. The original also hides items with a market price
+// of 0 while docked.
 // Retail: 0x0047e460
 NNItemFilter NNItemFilterMode(unsigned archID)
 {
     const Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(archID);
     if (arch == nullptr || arch->IDsName == 0)
         return NN_FILTER_NONE;
-
-    const unsigned baseID = GetClientLocationCurrentBase();
-    if (baseID != 0)
-    {
-        const ClientMarket* const market = GetClientLocationBaseMarket(baseID);
-        if (market != nullptr &&
-            ClientMarketGetPrice(market, Arch2Good(archID)) == 0.0f)
-            return NN_FILTER_NONE;
-    }
 
     if (GoodList::FindByID(Arch2Good(archID)) == nullptr)
         return NN_FILTER_NONE;
@@ -624,7 +622,7 @@ void CNNInventory::TransferEquipmentFromDealer()
     if (baseID != 0)
         market = GetClientLocationBaseMarket(baseID);
 
-    // An ID of 0 leaves the item on the old ship.
+    // An ID of 0 leaves the item on the old ship, such as fixed equipment.
     std::list<EquipDesc>::const_iterator sourceIt = source.begin();
     for (int index = 0; index < count; ++index, ++sourceIt)
     {
@@ -638,7 +636,8 @@ void CNNInventory::TransferEquipmentFromDealer()
         const unsigned goodID = Arch2Good(sourceIt->ArchID);
         const int classValue =
             (int)Archetype::GetEquipment(sourceIt->ArchID)->GetClassType();
-        if (goodID == 0 || (g_ClassesLeftOnOldShip & DealerClassBitOf(classValue)) != 0)
+        if (goodID == 0 || (g_ClassesLeftOnOldShip & DealerClassBitOf(classValue)) != 0 ||
+            NNIsFixedEquipment(sourceIt->ArchID))
         {
             record.ID = 0;
             record.Price = 0.0f;
@@ -2032,11 +2031,22 @@ void CNNInventory::ToggleInternalItem(EquipDesc* item, bool state)
         return;
     }
 
-    // Only one internal item of a class can be equipped.
+    // Only one internal item of a class can be equipped. Fixed equipment keeps its place, so it is
+    // equipped instead of item.
     const Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(item->ArchID);
     if (arch != nullptr)
     {
         const Archetype::AClassType aClassType = arch->GetClassType();
+        for (EquipDesc& other : m_Ship.Loadout)
+        {
+            const Archetype::CEquipmentArchetype* const otherArch = Archetype::GetEquipment(other.ArchID);
+            if (otherArch != nullptr && otherArch->GetClassType() == aClassType &&
+                NNIsFixedEquipment(other.ArchID))
+            {
+                item = &other;
+                break;
+            }
+        }
         for (EquipDesc& other : m_Ship.Loadout)
         {
             if (&other == item)
@@ -2398,7 +2408,8 @@ bool CNNInventory::FillItemRow(int* counter, const ItemRow& item)
     const unsigned row = (unsigned)(*counter - m_FirstRow);
     if (row < NN_INVENTORY_ROWS)
     {
-        const ItemRowControls& controls = m_Rows[row];
+        ItemRowControls& controls = m_Rows[row];
+        controls.Fixed = archID != 0 && NNIsFixedEquipment(archID);
         SetItemName(row, archID, selected, transfer);
 
         CWinControl* const quantityText = controls.Quantity;
@@ -2888,7 +2899,7 @@ void CNNInventory::UpdateRowVisibility(int count)
                 if (!IsShipDealer())
                     controls.MountToggle->Disable();
             }
-            else if (!IsPlayerDocked())
+            else if (!IsPlayerDocked() || controls.Fixed)
             {
                 controls.MountToggle->Disable();
             }

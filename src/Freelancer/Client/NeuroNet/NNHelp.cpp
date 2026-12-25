@@ -275,7 +275,8 @@ namespace
             LoadIDsIntoRdl(IDS_NONE_DASHED, card);
     }
 
-    // Goods that the base buys for at least their good_sell price.
+    // Goods that the base buys for at least their good_sell price. The original also lists goods with
+    // a price of 0.
     void AppendCommoditiesBuying(RenderDisplayList& card, const ClientMarket& market)
     {
         AppendSectionTitle(card, IDS_COMMODITIES_BUYING);
@@ -288,6 +289,8 @@ namespace
                 continue;
             const Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(good->ArchID);
             const CGoodInfo* const info = GoodList::FindByArchetype(good->ArchID);
+            if (info->Price == 0.0f)
+                continue;
             const float price = ClientMarketGetPrice(&market, info->ID);
             if (price < info->GoodSellPrice)
                 continue;

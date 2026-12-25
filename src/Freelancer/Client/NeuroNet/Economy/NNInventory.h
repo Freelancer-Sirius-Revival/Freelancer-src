@@ -59,6 +59,7 @@ struct ItemRowControls : ListRow
     CWinControl* Price = nullptr;
     CWinControl* DealIcon = nullptr;     // whether the price is good or bad
     CWinControl* MissionText = nullptr;  // marks mission cargo
+    bool Fixed = false;                  // the row shows fixed equipment, see NNIsFixedEquipment
 };
 
 // The property ids of the inventory windows.
@@ -140,7 +141,7 @@ public:
     // A single item is jettisoned at once, a stack asks for the quantity.
     void JettisonSelected();
     // state is true for an equipped item, which is then unequipped. Equipping an internal item
-    // unequips the others of its class.
+    // unequips the others of its class. Fixed equipment of the class is equipped in its place.
     void ToggleEquip(EquipDesc* item, bool state);
     // NN_FILTER_NONE without desc.
     static NNItemFilter GetItemFilterMode(const EquipDesc* desc);
@@ -359,6 +360,9 @@ extern unsigned g_NNVoiceCargoJettisonedID;
 extern unsigned g_NNVoiceShipPurchaseCompleteID;
 
 NNItemFilter NNItemFilterMode(unsigned archID);
+// Equipment whose good has a price of 0 belongs to the ship: the player cannot unmount, sell or
+// transfer it.
+bool NNIsFixedEquipment(unsigned archID);
 
 // Whether list has a launcher for the ammo. It need not be mounted.
 bool NNListHasLauncherFor(const EquipDescList* list, unsigned ammoArchID);

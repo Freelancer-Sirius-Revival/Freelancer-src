@@ -368,6 +368,7 @@ Some details differ from the plugin. The plugin launches a moored ship from the 
 
 ### Weapons, equipment and objects
 
+- **Fixed equipment.** Equipment whose `[Good]` has a `price` of 0 belongs to the ship, as with adoxa's Fixed Mounts plugin. The player cannot unmount, sell or transfer it, and it stays on the old ship when the player buys another one. Its mount button is inactive, and the dealer hides the trade controls while it is selected. Mounting another internal item of the same class, for example a second scanner, leaves the fixed one in place. The original hides equipment with a market price of 0 while the ship is docked; now it is listed. The base information no longer names goods with a `price` of 0 under the commodities the base buys.
 - **Dynamic asteroids.** The original ignores `hit_pts` and `mass` of `[DynamicAsteroid]`: every projectile hit destroys the drifting rock, and its mass is always 1. Both values now have an effect, as in adoxa's DynAstEx plugin, but without the plugin's random variance of 10%. A hit takes the munition's `hull_damage` off, and the asteroid explodes at 0. Without `hit_pts` the first hit still destroys it. Collisions with these asteroids still do no damage.
 
 ## Components not built
