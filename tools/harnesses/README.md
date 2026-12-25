@@ -647,6 +647,12 @@ The fixtures (saves, mission scripts, data files) are in the subfolders of `scen
 - The position of the server's copy of a ship is not reliable shortly after a launch, so a test object on the flight path gets fixed coordinates (`solar_spawn_at`).
 - A chat command or report check reads motion from 10 s after a launch; the scenarios wait 13 s.
 
+### Sirius Revival scenarios
+
+- `regress_moor_transport.ini` and `regress_moor_dreadnought.ini` run with `[Docking] players_use_moors = true`. `regress/moor_msn.ini` gives the player's `ge_transport` or `li_dreadnought` a Dock directive for Planet Manhattan's mooring fixture (`Dock = Li01_docking_fixture_1`). The ship docks at the medium or the large moor and launches again. `wait_state near` checks that it starts at a moor of that size (the fixture has three medium moors and one large one; the game picks a free one at random) and stops where the launch autopilot has backed it out; then it flies 300 m by hand. With the key off, the ship never docks and the first wait times out.
+- `regress_moor_berth.ini` runs the save and mission of `regress_launch.ini` with the same key on. The fighter must still dock at the station and launch from its first berth.
+- `mp_moor.ini` (`[Docking] players_use_moors = true` on both sides): the prepared character `mpchar/ge_transport_li01.fl` on Planet Manhattan has a ship that docks only at medium moors. It launches, must be at the mooring fixture (`wait_state near`), and after the launch autopilot docks there again with the steps of `mp_session.ini`. Client and server logs have `launched` and `docked`; the server writes no `anticheat` line.
+
 ### Settings file scenarios
 
 `decompext_*.ini` stage their file as `DATA/fl_probe_decomp_extended.ini` and name it in `[Data] decomp_extended` of the staged `freelancer.ini`. The game finds a file of this name only through that key, so with `--set freelancer_ini=off` it uses the defaults and the checks of changed values fail. `[Data] decomp_extended = none` turns loading off for one process (`freelancer_ini_server`, `freelancer_ini_client`).
