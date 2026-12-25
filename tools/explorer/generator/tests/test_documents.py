@@ -1,11 +1,27 @@
 """Checks for the static reference pages included in Explorer data."""
 
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
 
-from tools.explorer.generator.documents import write_documents
+from tools.explorer.generator.documents import document_files, write_documents
+
+REPOSITORY = Path(__file__).resolve().parents[4]
+
+
+class RepositoryLinkTests(unittest.TestCase):
+    def test_every_linked_document_has_a_page(self):
+        guides = sorted((REPOSITORY / "docs/architecture").glob("*.md"))
+        pages = {p.resolve() for p in [*document_files(REPOSITORY), *guides] if p.suffix == ".md"}
+        missing = []
+        for page in sorted(pages):
+            text = re.sub(r"(?ms)^ *(```|~~~).*?^ *\1", "", page.read_text(encoding="utf-8-sig"))
+            for link in re.findall(r"\]\(([^)\s#:]+\.md)(?:#[^)\s]*)?\)", text):
+                if (page.parent / link).resolve() not in pages:
+                    missing.append(f"{page.relative_to(REPOSITORY).as_posix()}: {link}")
+        self.assertEqual(missing, [])
 
 
 class DocumentTests(unittest.TestCase):

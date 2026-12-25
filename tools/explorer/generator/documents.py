@@ -9,7 +9,7 @@ from pathlib import Path
 
 # These are linked from the docs but live outside docs/ in the repository.
 RELATED_FILES = ("README.md", "CREDITS.md", "LICENSE", "tools/explorer/README.md",
-                 "tools/harnesses/README.md", "bin/decomp_extended.ini")
+                 "tools/harnesses/README.md", "plugins/flhook/README.md", "bin/decomp_extended.ini")
 
 
 # Disambiguate bundled files whose inferred title collides with a curated doc or view.

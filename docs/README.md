@@ -22,6 +22,7 @@ These pages, the guides and the source code can be read online in the Code Explo
 | Find features from Freelancer: HD Edition | [HD Edition comparison](hd_edition.md) |
 | Enable dormant features | [Developer switches in freelancer.ini](developer_switches.md) |
 | Turn a plugin on or off, or build one | [Plugin interface](plugins.md) |
+| Run a server with FLHook | [FLHook commands, settings and plugins](../plugins/flhook/README.md) |
 | Run a list server | [List server setup](listserver.md) |
 | Find a module in the source tree | [DLL inventory](dll_inventory.md) |
 | Identify a third-party library or its replacement | [Third-party dependencies](third_party.md) |

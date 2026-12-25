@@ -12,6 +12,7 @@ on:
       - 'CREDITS.md'
       - 'LICENSE'
       - 'bin/decomp_extended.ini'
+      - 'plugins/flhook/README.md'
       - 'tools/harnesses/README.md'
       - 'tools/explorer/**'
   workflow_dispatch:
