@@ -593,6 +593,10 @@ CStarSystem* SysDB_LookupSystem(unsigned int systemID);
 // Creates an entry for every system of the Universe.
 void SysDB_Initialize();
 
+// Multiplayer: loads every system, unless [Server] preload_systems is off. The controllers must be
+// ready. A system stays loaded until SysDB_Shutdown.
+void SysDB_PreloadSystems();
+
 void SysDB_Shutdown();
 
 // "Allow Players to Harm Other Players" of FLServer; set at the start of the server.

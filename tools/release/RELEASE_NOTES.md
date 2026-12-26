@@ -44,6 +44,9 @@ You need Windows 11 and an installed copy of Freelancer.
 - The server could crash at login when the characters of an account had a few hundred items in total. This is fixed.
 - With 10,000 characters the server starts in 4 seconds instead of almost 3 minutes, because it keeps the character names in a file
   and opens only character files that are new or have changed. The first start reads every file and takes about 20 seconds.
+- The server loads all systems at its start, which takes about a second. Errors in system files are in the server's console and in
+  FLHook's window before players join, and the server does not pause when the first player enters a system.
+  `[Server] preload_systems = false` turns this off.
 - The server accepts at most 1,000 messages per second from a player. The fastest guns need about 130. The limit can be changed or
   turned off.
 

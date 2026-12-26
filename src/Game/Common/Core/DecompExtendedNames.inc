@@ -424,6 +424,7 @@
 {"Screenshots", "name_with_place"},
 {"Server", "max_distance_from_origin"},
 {"Server", "object_update_radius"},
+{"Server", "preload_systems"},
 {"ServerList", "direct_servers"},
 {"ServerList", "version_filter_starts_on"},
 {"ShipDealer", "classes_left_on_old_ship"},

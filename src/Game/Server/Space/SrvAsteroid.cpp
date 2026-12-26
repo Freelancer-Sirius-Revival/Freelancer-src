@@ -328,7 +328,13 @@ void SrvAsteroidField::Load(char const* path)
     char fullPath[0x100];
     GetFileSysPath(fullPath, path, DALib::g_DataFileSystem);
     if (!reader.Open(fullPath, false))
+    {
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: [Asteroids] of system %s names file %s, which cannot be opened; the "
+                "field has no asteroids\n",
+                __FILE__, __LINE__, FormatLogID(SystemID, true), path);
         return;
+    }
 
     INIReader::State start;
     reader.GetState(start);

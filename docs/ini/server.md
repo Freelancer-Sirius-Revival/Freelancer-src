@@ -56,7 +56,7 @@ A missing initial-world file is not reported at the open call.
 ## System and base files on the server
 
 * `pub::BuildSystemReader` / `pub::BuildBaseReader` / `pub::System::EnumerateZones` only **open** the system file or base file for the calling controller DLL and pass the reader (or one reader per zone) to it; they read no key themselves ([PubMisc.cpp](../../src/Game/Server/PubMisc.cpp), [Pub.cpp](../../src/Game/Server/Pub.cpp)). The system file path is `universe.ini` `[system] file` made absolute against the universe directory (an unopenable file logs "missing System file"); the base file path is the data directory plus `[Base] file` (no message when it cannot be opened). See [systems-and-bases.md](systems-and-bases.md).
-* **Multiplayer system load** (`CStarSystem::Load`, [StarSystem.cpp](../../src/Game/Server/Space/StarSystem.cpp)): the system file is opened and every `[Object]` section is created as a solar via `CSolar::ReadObj` ([keys](world-data.md#25-object)). In single player the server reuses the solars and asteroid fields the client already built and reads nothing from the system file.
+* **Multiplayer system load** (`CStarSystem::Load`, [StarSystem.cpp](../../src/Game/Server/Space/StarSystem.cpp)): the system file is opened and every `[Object]` section is created as a solar via `CSolar::ReadObj` ([keys](world-data.md#25-object)). This happens for all systems at the server's start, or with [`[Server] preload_systems = false`](decomp_extended.md) when the first player enters the system. In single player the server reuses the solars and asteroid fields the client already built and reads nothing from the system file.
 
 ### Asteroid fields on the server
 
@@ -67,7 +67,7 @@ A missing initial-world file is not reported at the open call.
 | `file` | str (whole value, up to 255 chars) | empty | Asteroid-field file, relative to the data directory. |
 | `zone` | str (whole value, up to 63 chars) | empty | Nickname of the zone the field fills. |
 
-The server skips sections missing either value without a message. If `zone` names a zone outside this system or one that does not exist, the server logs an error and skips the field.
+The server skips sections missing either value without a message. If `zone` names a zone outside this system or one that does not exist, the server logs an error and skips the field. If `file` cannot be opened, the server logs an error and the field has no asteroids.
 
 [`SrvAsteroidField::Load`](../../src/Game/Server/Space/SrvAsteroid.cpp) truncates `cube_size` and `fill_dist` to integers. The original server also truncates `empty_cube_frequency`, so `0.5` becomes 0. The decomp [preserves the fraction](../retail_bugs_fixed.md#ga-074) so the server and client agree on which cubes are empty (GA-074).
 

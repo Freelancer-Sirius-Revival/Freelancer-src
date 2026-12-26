@@ -45,6 +45,7 @@
 #include "Common/Projectile.h"
 #include "Common/Solar.h"
 #include "Common/DecompExtended.h"
+#include "Common/Timing.h"
 
 // Constants local to this file.
 namespace
@@ -59,6 +60,9 @@ namespace
     // [Server] object_update_radius of decomp_extended.ini
     float s_ObjectUpdateRadius = DEFAULT_OBJECT_UPDATE_RADIUS;
 
+    // [Server] preload_systems of decomp_extended.ini
+    bool s_PreloadSystems = true;
+
     const DecompExtended::Key STAR_SYSTEM_KEYS[] = {
         DecompExtended::Float("Server", "object_update_radius", &s_ObjectUpdateRadius, DEFAULT_OBJECT_UPDATE_RADIUS,
                             DecompExtended::SIDE_SERVER, "m",
@@ -67,6 +71,12 @@ namespace
                             "system, NPC ships are updated at any distance. One scan holds 2048 "
                             "solars; a larger radius in a crowded system can drop some.")
             .AtLeast(0.0),
+        DecompExtended::Bool("Server", "preload_systems", &s_PreloadSystems, true,
+                             DecompExtended::SIDE_SERVER,
+                             "Load all systems at the start of a multiplayer server, so that the errors in "
+                             "their files are logged then and the server does not pause when the first "
+                             "player enters a system. false loads a system when its first player "
+                             "arrives, as in the original."),
     };
 
     DecompExtended::Registration s_StarSystemKeysRegistration(STAR_SYSTEM_KEYS);
@@ -879,6 +889,22 @@ void SysDB_Initialize()
 
         sys = Universe::GetNextSystem();
     }
+}
+
+// Decomp-only.
+void SysDB_PreloadSystems()
+{
+    if (!s_PreloadSystems)
+        return;
+
+    long long const start = Timing::ReadTicks();
+    for (auto& [systemID, system] : SysDB::g_SysMap)
+    {
+        system.Load();
+        RefreshLoadingProgress();
+    }
+    g_Fdump(FDUMP_NOTICE, "Loaded all %u systems in %.1f seconds\n", (unsigned int)SysDB::g_SysMap.size(),
+            Timing::Seconds(Timing::ReadTicks() - start));
 }
 
 // Unload must come first: it frees the objects and the spatial partition.

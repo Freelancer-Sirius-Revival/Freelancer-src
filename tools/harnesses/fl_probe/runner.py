@@ -755,9 +755,10 @@ def settings_file_names(ini_lines: list[tuple[str, str]]) -> list[str]:
 # still while the game polls the time, so the frame-rate cap has to sleep ([Graphics]
 # frame_cap_sleep, false by default). A scenario that stages its own settings file with exe_file
 # gets none of these lines. The plugins of the game and of FLServer are off unless a scenario
-# names them with its own [Plugins] line.
+# names them with its own [Plugins] line. With heap_check the server needs half a minute to load all
+# systems, so it loads them only in the scenarios that switch it on.
 PROBE_SETTINGS = ["[Graphics] frame_cap_sleep = true", "[Plugins] game =",
-                  "[Plugins] server ="]
+                  "[Plugins] server =", "[Server] preload_systems = false"]
 # The game's log of this working copy's runs, in the owner's local application data folder, so a
 # run of another working copy does not write the same file.
 SPEW_FILE = f"fl_probe_spew_{hashlib.sha1(str(REPO_ROOT).lower().encode()).hexdigest()[:8]}.txt"

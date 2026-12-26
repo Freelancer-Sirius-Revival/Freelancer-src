@@ -83,7 +83,7 @@ flowchart LR
 `Common.dll` reads every system when the universe loads and calls [[CZone::ReadZoneValues]] for each `[zone]`. The other three readers load one system at a time:
 
 - The client reads the file when the player enters the system.
-- The server loads the system when its first player arrives ([[CStarSystem::AddPlayer]]). In multiplayer, [[CStarSystem::Load]] reads the `[Object]` sections. In single player, client and server share an object database, so the server wraps the solars that the client has already created.
+- A multiplayer server loads all systems at its start ([[SysDB_PreloadSystems]]). In single player, or with `[Server] preload_systems = false`, the server loads the system when its first player arrives ([[CStarSystem::AddPlayer]]), as in the original. In multiplayer, [[CStarSystem::Load]] reads the `[Object]` sections. In single player, client and server share an object database, so the server wraps the solars that the client has already created.
 - The server's `SYSTEM_LOADED` event calls [[CSystemInfo::LoadFull]] in `Content.dll`, which reads the pilots, reputations and voices of stations and rings, the zone populations, the patrol paths and the trade lanes.
 
 ### Planets, stations and other solars

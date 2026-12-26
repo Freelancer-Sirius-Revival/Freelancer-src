@@ -1024,6 +1024,7 @@ Declared in [PlayerData.cpp](../../src/Game/Server/PlayerData.cpp), [StarSystem.
 |---|---|---|---|---|---|---|
 | `max_distance_from_origin` | double | 750000 | m | at least 0 | server | Distance from the system origin beyond which the server destroys a player ship in multiplayer. |
 | `object_update_radius` | float | 10000 | m | at least 0 | server | Distance from a player ship within which the server updates solars (guns, fuses, timers). Docking solars and, while a player is in the system, NPC ships are updated at any distance. One scan holds 2048 solars; a larger radius in a crowded system can drop some. |
+| `preload_systems` | bool | true | - | true, false | server | Load all systems at the start of a multiplayer server, so that the errors in their files are logged then and the server does not pause when the first player enters a system. false loads a system when its first player arrives, as in the original. |
 
 ## `[ServerList]`
 

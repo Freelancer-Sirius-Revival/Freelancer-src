@@ -147,6 +147,8 @@ bool IServerImpl::Startup(const StartupInfo& info)
         RefreshLoadingProgress();
         Server_PlayerSubsystemInit(info.AllowPvp);
         RefreshLoadingProgress();
+        if (!SinglePlayer())
+            SysDB_PreloadSystems();
     }
     g_ClientInterface->Startup(info.MaxPlayers, info.Port);
     RefreshLoadingProgress();
