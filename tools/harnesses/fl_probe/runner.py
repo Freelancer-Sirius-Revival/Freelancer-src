@@ -2022,6 +2022,15 @@ def report_other_game_processes() -> list[dict[str, Any]]:
     return found
 
 
+def refuse_other_servers(processes: list[dict[str, Any]]) -> None:
+    """A multiplayer scenario selects the first row of the server list. Another FLServer on this
+    machine is in that list too, and the test would join it and create a character there."""
+    servers = [str(p["pid"]) for p in processes if p["name"].lower() == "flserver.exe"]
+    if servers:
+        raise RuntimeError(f"FLServer.exe is already running (process {', '.join(servers)}): the test "
+                           "client could join it. Close it first; nothing was started.")
+
+
 class InputDisturber:
     """--disturb: real-looking input aimed at the game's window during a run, to show that input
     isolation keeps it out. Posted messages (mouse moves, clicks, wheel, key presses of W, A, S,
@@ -3223,6 +3232,7 @@ def _run_scenario(
         for stale in (server.log_path, server.trace_path):
             if stale.exists():
                 stale.unlink()
+        refuse_other_servers(other_processes)
         if not port_is_free(mp_port):
             raise RuntimeError(f"Port {mp_port} on {LOOPBACK_HOST} is in use; nothing was started.")
 

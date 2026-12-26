@@ -40,7 +40,7 @@ Options of `run`:
 | `--disturb` | Posts keyboard and mouse messages to the game window during the run. |
 | `--force-build` | Compiles the probe again. |
 
-The runner lists other `freelancer.exe` and `FLServer.exe` processes (`other_game_processes`) and does not touch them.
+The runner lists other `freelancer.exe` and `FLServer.exe` processes (`other_game_processes`) and does not touch them. While another `FLServer.exe` runs, a multiplayer scenario is refused: its client could join that server.
 
 ### Runs at the same time
 
