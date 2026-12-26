@@ -135,6 +135,7 @@ namespace Archetype
         : CLauncherArchetype(companion)
         , DispersionAngle(0.0f)
         , TurnRate(0.2617994f)  // 15 degrees
+        , MuzzleCone(MUZZLE_CONE_DEFAULT)
         , AzimuthMin(0.0f)
         , AzimuthMax(0.0f)
         , ElevationMin(0.0f)
@@ -147,8 +148,8 @@ namespace Archetype
     {
     }
 
-    // The azimuth and elevation limits stay in degrees. Dispersion and turn rate become radians and
-    // are rounded to float once, at the end.
+    // The azimuth and elevation limits stay in degrees. Dispersion, turn rate and muzzle cone become
+    // radians and are rounded to float once, at the end.
     // Retail: 0x062f63d0
     bool CGunArchetype::Read(INIReader& reader)
     {
@@ -170,6 +171,12 @@ namespace Archetype
         if (reader.IsValue("turn_rate"))
         {
             TurnRate = (float)(reader.ValueNum(0) * (double)DEGREES_TO_RADIANS_FLOAT);
+            return true;
+        }
+
+        if (reader.IsValue("muzzle_cone"))
+        {
+            MuzzleCone = (float)(reader.ValueNum(0) * (double)DEGREES_TO_RADIANS_FLOAT);
             return true;
         }
 
@@ -216,6 +223,7 @@ namespace Archetype
         const CGunArchetype* donor = static_cast<const CGunArchetype*>(&other);
         DispersionAngle = donor->DispersionAngle;
         TurnRate = donor->TurnRate;
+        MuzzleCone = donor->MuzzleCone;
     }
 
     // The type comes from the munition. A turret always has HP_TYPE_TURRET.

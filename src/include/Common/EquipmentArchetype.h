@@ -168,6 +168,9 @@ namespace Archetype
         float MaxThrust;
     };
 
+    // MuzzleCone of a gun without muzzle_cone. Any negative value means MUZZLE_CONE_ANGLE.
+    const float MUZZLE_CONE_DEFAULT = -1.0f;
+
     struct COMMON_API CGunArchetype : public CLauncherArchetype  // retail: Gun
     {
     public:
@@ -183,6 +186,7 @@ namespace Archetype
 
         float DispersionAngle;            // radians
         float TurnRate;                   // radians
+        float MuzzleCone;                 // radians, not in the original; negative: g_MuzzleConeAngle
         float AzimuthMin;
         float AzimuthMax;
         float ElevationMin;

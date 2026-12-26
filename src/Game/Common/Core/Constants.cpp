@@ -10,6 +10,7 @@
 #include "Common/PhySys.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
+#include "Math/Math3D.h"
 
 #include <algorithm>
 #include <variant>
@@ -20,11 +21,17 @@ using CmnGoods::PATH_CHARS;
 // Types and helpers local to this file.
 namespace
 {
+    // A value in degrees that is stored in radians.
+    struct AngleDest
+    {
+        float* Radians;
+    };
+
     // The type of Dest decides how the value is read. std::monostate: the key is known but not used.
     struct ConstantKey
     {
         const char* Name;
-        std::variant<std::monostate, float*, double*, int*, IDString*, Vector*> Dest;
+        std::variant<std::monostate, float*, double*, int*, IDString*, Vector*, AngleDest> Dest;
     };
 
     struct ConstantSection
@@ -40,6 +47,10 @@ namespace
     void SetConstant(INIReader& reader, int* dest) { *dest = (int)reader.ValueNum(0); }
     void SetConstant(INIReader& reader, IDString* dest) { dest->ID = CreateID(reader.GetValueString()); }
     void SetConstant(INIReader& reader, Vector* dest) { *dest = reader.GetVector(); }
+    void SetConstant(INIReader& reader, AngleDest dest)
+    {
+        *dest.Radians = reader.GetValueFloat(0) * DEGREES_TO_RADIANS_FLOAT;
+    }
 
     void ReadSection(INIReader& reader, const std::vector<ConstantKey>& keys)
     {
@@ -72,7 +83,7 @@ float g_WallaMaxDist = 2500.0f;
 float g_WallaMaxDistAtten = -26.0f;
 float g_WallaStartAtten = -8.0f;
 int g_WallaPriorityCutoff = -4;
-float g_MuzzleConeAngle = 90.0f;
+float g_MuzzleConeAngle = 90.0f * DEGREES_TO_RADIANS_FLOAT;
 float g_FireFailedDelay = 1.0f;
 float g_PlayerCollisionGroupHitPtsScale = 1.0f;
 float g_PlayerAttachedEquipHitPtsScale = 1.0f;
@@ -154,7 +165,7 @@ bool __cdecl ReadConstants(const char* relPath)
              {"LOOT_UNSEEN_RADIUS", &g_LootUnseenRadius},
              {"MUSIC_CROSS_FADE_DELAY", &g_MusicCrossFadeDelay},
              {"JETTISONED_CARGO_VELOCITY", &g_JettisonedCargoVelocity},
-             {"MUZZLE_CONE_ANGLE", &g_MuzzleConeAngle},
+             {"MUZZLE_CONE_ANGLE", AngleDest{&g_MuzzleConeAngle}},
              {"FIRE_FAILED_DELAY", &g_FireFailedDelay},
              {"PLAYER_COLLISION_GROUP_HIT_PTS_SCALE", &g_PlayerCollisionGroupHitPtsScale},
              {"PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE", &g_PlayerAttachedEquipHitPtsScale},

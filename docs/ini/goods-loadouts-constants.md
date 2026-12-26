@@ -36,7 +36,7 @@ Source: [Constants.cpp](../../src/Game/Common/Core/Constants.cpp).
 | `LOOT_UNSEEN_RADIUS` | float | 2500.0 | Distance in metres: every 3 seconds the server resets the `LOOT_UNSEEN_LIFE_TIME` countdown of a loot object that has a player ship closer than this (`CSrvLoot::Update`). |
 | `MUSIC_CROSS_FADE_DELAY` | float | 30.0 | Seconds the client keeps the battle music after the last damage between the player and a hostile object. Each such hit restarts the time, and the system music changes no track while it runs. |
 | `JETTISONED_CARGO_VELOCITY` | float | 10.0 | Speed in m/s, randomised between 0.75 and 1.25 times this value, at which jettisoned cargo leaves the ship, added to the ship's velocity (`CSrvShip::ComputeJettisonLaunch`). |
-| `MUZZLE_CONE_ANGLE` | float | 90.0 | Angle in degrees: `CEGun::CanFire` returns `FIRE_MUZZLE_CONE` and the gun does not fire when the aim point is more than this angle off the first barrel's direction. |
+| `MUZZLE_CONE_ANGLE` | float | 90.0 | Angle in degrees: `CEGun::CanFire` returns `FIRE_MUZZLE_CONE` and the gun does not fire when the aim point is more than this angle off the first barrel's direction, unless the gun has its own [`muzzle_cone`](archetypes-weapons.md). |
 | `FIRE_FAILED_DELAY` | float | 1.0 | Seconds between "fire failed" sounds. |
 | `PLAYER_COLLISION_GROUP_HIT_PTS_SCALE` | float | 1.0 | Divisor of the damage the server applies to collision groups of player-owned objects, so 2.0 halves it. |
 | `PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE` | float | 1.0 | Divisor of the damage the server applies to mounted equipment of player-owned objects. |

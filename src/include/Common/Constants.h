@@ -19,7 +19,7 @@ COMMON_API extern float g_LootUnseenLifeTime;  // retail: LOOT_UNSEEN_LIFE_TIME
 COMMON_API extern float g_LootUnseenRadius;  // retail: LOOT_UNSEEN_RADIUS
 COMMON_API extern float g_MusicCrossFadeDelay;  // retail: MUSIC_CROSS_FADE_DELAY
 COMMON_API extern float g_JettisonedCargoVelocity;  // retail: JETTISONED_CARGO_VELOCITY
-COMMON_API extern float g_MuzzleConeAngle;  // retail: MUZZLE_CONE_ANGLE
+COMMON_API extern float g_MuzzleConeAngle;  // radians; retail: MUZZLE_CONE_ANGLE, in degrees
 COMMON_API extern float g_FireFailedDelay;  // retail: FIRE_FAILED_DELAY
 // retail: PLAYER_COLLISION_GROUP_HIT_PTS_SCALE
 COMMON_API extern float g_PlayerCollisionGroupHitPtsScale;
