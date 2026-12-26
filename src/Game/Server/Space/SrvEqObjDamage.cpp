@@ -60,7 +60,8 @@ namespace
     DecompExtended::Registration s_EqObjDamageKeysRegistration(EQ_OBJ_DAMAGE_KEYS);
 } // namespace
 
-// Destroyed equipment is always listed.
+// Destroyed parts are always listed. In the original, a destroyed group gets no fate, so a client
+// that joins later keeps it.
 // Retail: 0x06ceb210
 void CSrvEqObj::GetDamageList(DamageList& out, float statusCeiling) const
 {
@@ -89,6 +90,12 @@ void CSrvEqObj::GetDamageList(DamageList& out, float statusCeiling) const
     ArchGrpTraverser groups;
     while (const ArchGroup* const group = owner->GetArchGroups().Traverse(groups))
     {
+        if (group->IsDestroyed())
+        {
+            out.AddDamageEntry(group->GetID(), 0.0f, DamageEntry::SubObjFate::DISAPPEAR);
+            continue;
+        }
+
         // Also true for NaN, from a group whose archetype has 0 hit points.
         if (!(group->GetRelativeHealth() < statusCeiling))
             continue;
