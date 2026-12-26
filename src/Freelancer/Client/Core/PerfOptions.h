@@ -40,8 +40,8 @@ float GetPerfOptionSlot(int index);
 // Applies the options whose Value differs from Applied.
 void ApplyChangedPerfOptions();
 
-// fileName has no folder. Loading reads the display mode of [Display] into display; saving takes it
-// from g_Display.
+// fileName has no folder. Loading reads the resolution of [Display] into display; saving takes it
+// from g_Display. The options for the display mode go to and come from RenderMgr.
 bool LoadPerfOptions(char const* fileName, RenderMode* display);
 void SavePerfOptions(char const* fileName);
 

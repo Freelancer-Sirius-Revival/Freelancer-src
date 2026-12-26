@@ -53,9 +53,23 @@ void ShutdownRenderMgr(bool restoreWindowedMode);
 bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out);
 // Tries a window at 32, 24 and 16 bits, then the current mode.
 bool SetRenderModeWithFallback(HWND hwnd, const RenderMode* mode);
-// Alt+Enter: from full screen or the borderless window to the framed window, and back. The way back
-// leads to full screen when the game started there or [Display] mode says so, else to the
-// borderless window. False when the framed window has to stay.
+
+// Decomp-only: the options for the display mode.
+struct DisplayModeOptions
+{
+    bool Windowed;      // the framed window, else full screen
+    bool Borderless;    // full screen is the borderless window, else exclusive
+};
+DisplayModeOptions RenderMgrGetModeOptions();
+// Those of [Display] mode.
+DisplayModeOptions RenderMgrGetDefaultModeOptions();
+// Changes the display mode at once. False when the old one had to stay.
+bool RenderMgrSetModeOptions(DisplayModeOptions const& options);
+// PerfOptions.ini keeps the choice of the player. Until there is one, RenderMgrGetModeChoice
+// returns false and the game starts with [Display] mode.
+bool RenderMgrGetModeChoice(DisplayModeOptions* options);
+void RenderMgrSetModeChoice(DisplayModeOptions const& options);
+// Alt+Enter: turns the option Windowed on or off.
 bool ToggleRenderFullscreen();
 // Tries up to three modes. Without a size in mode, they depend on the adapter.
 bool SelectInitialRenderMode(HWND hwnd, const RenderMode* mode, char fullscreen);
@@ -68,9 +82,9 @@ constexpr unsigned long MIN_32_BIT_VIDEO_MEMORY_MB = 17;
 // a mode.
 const unsigned char FULLSCREEN_FROM_DISPLAY_MODE_KEY = 0xff;
 // The first display mode. mode->Fullscreen is 0 for the framed window, 1 for full screen or
-// FULLSCREEN_FROM_DISPLAY_MODE_KEY for [Display] mode. When a mode fails, the borderless window
-// falls back to the framed window and that to full screen. mode->Fullscreen gets the last mode
-// tried. False when none works.
+// FULLSCREEN_FROM_DISPLAY_MODE_KEY for the choice of the player or [Display] mode. When a mode
+// fails, the borderless window falls back to the framed window and that to full screen.
+// mode->Fullscreen gets the last mode tried. False when none works.
 bool SelectStartRenderMode(HWND hwnd, RenderMode* mode);
 // A window without a frame covers the whole monitor of [Graphics] adapter.
 bool RenderMgrIsBorderless();

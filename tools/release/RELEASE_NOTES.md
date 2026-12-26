@@ -26,7 +26,8 @@ Changes since 1.1
   - Scrolling in the key map, the mission board and the objectives of the nav map had several bugs.
 - **Crashes from broken mod data fixed.** Missing entries, wrong values and damaged models, textures, sounds and scenes
   are skipped, and the log names the line or the file.
-- **Options after Alt+Enter.** The open Options screen shows the resolution of the new window. 1.1 kept showing the old one.
+- **Window and full screen in Options.** The General page has the new options WINDOWED and BORDERLESS FULL SCREEN. The game keeps the
+  choice, also after Alt+Enter. The open Options screen shows the new resolution after Alt+Enter; 1.1 kept showing the old one.
 - **Single player console and FLHook.** The decomp includes HD Edition's console for single player and its FLHook for the server.
   Both are plugins and on by default. FLHook has 15 plugins of its own, for example for bounties, duels, a bank, mail, marks and
   repair on docking.

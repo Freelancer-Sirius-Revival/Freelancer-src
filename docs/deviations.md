@@ -21,13 +21,19 @@ The economy, AI, save format and multiplayer protocol are the same as in the ori
 
 ## Display modes and gamma correction
 
-The original starts in exclusive full screen, or with `-w` or `+f` in a framed window. In the decomp, `[Display] mode` in `decomp_extended.ini` selects the mode:
+The original starts in exclusive full screen, or with `-w` or `+f` in a framed window. The decomp has two options for the display mode on the General page of Options:
 
-- `borderless` (default): a window without a frame that covers the monitor at the desktop resolution. Options lists only this resolution. Alt+Tab does not reset the graphics device.
-- `window`: the framed window of the original, at the resolution selected in Options.
-- `fullscreen`: exclusive full screen, at the resolution selected in Options.
+| WINDOWED | BORDERLESS FULL SCREEN | Display mode |
+|---|---|---|
+| disabled (default) | enabled (default) | A window without a frame that covers the monitor at the desktop resolution. Options lists only this resolution. Alt+Tab does not reset the graphics device. |
+| disabled | disabled | Exclusive full screen, at the resolution selected in Options. |
+| enabled | enabled or disabled | The framed window of the original, at the resolution selected in Options. |
 
-`-w` or `+f` (framed window) and `-f` (exclusive full screen) take precedence over the key. Alt+Enter switches between the framed window and the borderless window, or exclusive full screen if the game was set to it or started with `-f`. If the borderless window fails, the client tries a framed window, then exclusive full screen, and logs it.
+![The General page of Options with the rows WINDOWED and BORDERLESS FULL SCREEN below RESOLUTION](media/deviations/display_options.png)
+
+Alt+Enter turns WINDOWED on or off. `PerfOptions.ini` keeps the choice of the player. Until there is one, the game starts with `[Display] mode` of `decomp_extended.ini`: `borderless` (default), `window` or `fullscreen`. `-w` or `+f` (framed window) and `-f` (exclusive full screen) take precedence over both. If the borderless window fails at the start, the client tries a framed window, then exclusive full screen, and logs it.
+
+The page has 14 rows. The new options replace its blank rows. If a mod has filled the page, they are left out.
 
 In the original's framed window, the cursor can leave the game during mouse flight. In both windowed modes of the decomp it stays inside during mouse flight. `[Mouse] confine_cursor = true` keeps it inside whenever the game has focus.
 

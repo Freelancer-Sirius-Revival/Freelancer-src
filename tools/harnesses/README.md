@@ -616,6 +616,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `plugin_*.ini`, `console_*.ini` | Plugin interface (`src/include/Decomp/Plugin.h`) and single player console (`plugins/console/`). |
 | `options_timing.ini` | Time to open the Options screen and change its page. |
 | `options_alt_enter.ini` | The open Options screen shows the resolution after Alt+Enter. |
+| `options_display_mode.ini` | WINDOWED and BORDERLESS FULL SCREEN in Options: read from `PerfOptions.ini`, changed, with Alt+Enter, Cancel. |
 | `mp_two_players*.ini` | Two players on FLServer: private messages and a group; a trade and a duel in space. |
 | `mp_*.ini` | Sessions with FLServer on this machine: join, trade, launch, dock, position reports, missiles, turret fire, a gun that is shot off, report checks, ship purchases, connection limits, the message limit. |
 | `mp_plugin_load.ini` | A server plugin (`fl_probe/test_plugins/sample_server.cpp`): the hooks of the server, of chat and of a client's calls run, an answer from the plugin, a dropped chat line. |

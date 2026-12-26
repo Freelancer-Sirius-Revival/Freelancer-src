@@ -295,10 +295,16 @@ void CNNRolloverControl::ShowHoverAt(ToolTipHoverInfo const* info, float holdSec
     Flags |= WIN3D_VISIBLE;
     m_Entry.IDs = info->IDs;
     m_Entry.IDsAlt = info->IDsAlt;
+    SetPosition(&m_Anchor);
+    // Decomp-only: a text of the decomp has no string id.
+    if (info->Caption.Text != nullptr)
+    {
+        SetText(info->Caption.Text);
+        return;
+    }
     GetIDsStringWWithRawFallback((unsigned)info->IDsAlt, g_NNTextScratchB,
                                  g_NNTextScratchCapacity);
     SetText(g_NNTextScratchB);
-    SetPosition(&m_Anchor);
     KnowledgeMapReveal((unsigned)info->IDsAlt);
 }
 

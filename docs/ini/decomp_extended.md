@@ -351,7 +351,7 @@ Declared in [RenderMgr.cpp](../../src/Freelancer/Client/Core/RenderMgr.cpp), [Wi
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
 | `window_frame` | enum | title_bar | - | one of title_bar, none, none_with_menu | client | Frame of the framed window ([Display] mode = window, -w). title_bar: title bar with window menu and minimise button. none: no frame. none_with_menu: no frame, but window menu and minimising still work. |
-| `mode` | enum | borderless | - | one of fullscreen, window, borderless | client | Display mode at start. borderless: whole monitor at the desktop's resolution, no mode switch. window: framed, at the resolution of the options. fullscreen: exclusive, at the resolution of the options, as in the original. Command line: -w or +f window, -f full screen. Alt+Enter switches between window and borderless, or full screen if set here or started with -f. |
+| `mode` | enum | borderless | - | one of fullscreen, window, borderless | client | Display mode at start, until the player changes WINDOWED or BORDERLESS FULL SCREEN in Options or presses Alt+Enter; PerfOptions.ini keeps that choice. borderless: whole monitor at the desktop's resolution, no mode switch. window: framed, at the resolution of the options. fullscreen: exclusive, at the resolution of the options, as in the original. Command line: -w or +f window, -f full screen. |
 | `draw_when_inactive` | bool | false | - | true, false | client | Keep rendering while a window is in the background; single player also keeps simulating. Exclusive full screen still pauses. [Developer] run_when_inactive in freelancer.ini affects single player only. |
 
 ## `[Docking]`

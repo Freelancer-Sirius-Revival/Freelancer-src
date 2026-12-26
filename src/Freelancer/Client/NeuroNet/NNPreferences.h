@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "Core/RenderMgr.h"
 #include "Interface/KeyMap.h"
 #include "Interface/WinControl.h"
 
@@ -41,7 +42,9 @@ constexpr int PREF_OPTION_ROWS = 14;
 // A line of optlist.ini. A number that is not given is -1.
 struct PrefOption
 {
-    int ID;                 // string id of the caption, also the key of the option
+    // String id of the caption, also the key of the option. The options for the display mode have
+    // ids of their own (NNPreferences.cpp).
+    int ID;
     int InfoIDs;            // string id of the tooltip
     int DefaultValue;
     int Minimum;
@@ -102,6 +105,7 @@ struct OptionRowControls
 
     void Hide();
     void HideAllButCaption();
+    void ShowToggle(bool on);
     void SetGreyed(bool greyed);
 };
 
@@ -148,7 +152,8 @@ private:
     PrefVideoMode m_CurrentMode = {};
     // What the display had when m_Modes was filled.
     PrefVideoMode m_ListedDisplay = {};
-    bool m_ListedBorderless = false;
+    DisplayModeOptions m_ListedOptions = {};
+    bool m_DisplayListed = false;   // else the next Update lists the modes again
     CWinControl* m_BigBox = nullptr;   // main menu only
     CNNTextControl* m_Title = nullptr;
     CWinControl* m_CloseButton = nullptr; // in game only
@@ -285,6 +290,7 @@ private:
     // wanted can be m_CurrentMode, which changes here, so it is a copy.
     bool TryApplyVideoMode(PrefVideoMode wanted);
     void SetToggleOption(int id, int value, int row);
+    void SetModeOption(int id, bool on);
     void UpdateDirty(int id, float value);
     void ShowRowTip(int row);
     void BuildModeList();

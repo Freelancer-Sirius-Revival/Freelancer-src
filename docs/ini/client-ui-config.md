@@ -182,7 +182,9 @@ Read by `CNNPreferences::LoadOptList`; also read once in "seed mode" on a first 
 | `[Video]` | Video page |
 | `[Audio]` | Audio page |
 
-Each section is padded with blank rows to 15 rows when it has 14 or fewer `option` lines; a page shows 14 rows. Keys other than `option` are ignored.
+A page shows 14 rows; a shorter section gets blank rows at its end. Keys other than `option` are ignored.
+
+The client adds the rows WINDOWED and BORDERLESS FULL SCREEN ([display modes](../deviations.md#display-modes-and-gamma-correction)) below the resolution row (`1334`) of `[Interface]`. If the page then has more than 14 rows, its blank rows are removed. If it is still too long, the two rows are left out.
 
 `option` (repeated, one row each) takes **positional** parameters:
 
@@ -202,7 +204,7 @@ A line with a **single** parameter is a section header row (caption only). Param
 
 ## 3. `PerfOptions.ini` (user directory)
 
-Stores the player's graphics, sound and gameplay settings. Read once at engine start (`LoadPerfOptions`, [PerfOptions.cpp](../../src/Freelancer/Client/Core/PerfOptions.cpp), called from [EngineInit.cpp](../../src/Freelancer/Client/Core/EngineInit.cpp)) and rewritten by `SavePerfOptions` at startup and whenever the Options screen is left or confirmed. Path: `<user directory>\PerfOptions.ini`.
+Stores the player's graphics, sound and gameplay settings. Read once at engine start (`LoadPerfOptions`, [PerfOptions.cpp](../../src/Freelancer/Client/Core/PerfOptions.cpp), called from [EngineInit.cpp](../../src/Freelancer/Client/Core/EngineInit.cpp)) and rewritten by `SavePerfOptions` at startup, whenever the Options screen is left or confirmed, and after Alt+Enter while the Options screen is closed. Path: `<user directory>\PerfOptions.ini`.
 
 If any of these checks fail, the client discards the entire file and recalculates defaults from `optlist.ini` and the hardware probe.
 
@@ -245,6 +247,8 @@ Read by `LoadPerfOptions` in [PerfOptions.cpp](../../src/Freelancer/Client/Core/
 | `[Display]` | `size` | int, int | `0, 0` (auto) | Window client area or fullscreen width and height in pixels, two comma-separated parameters. Used at startup as written, whether or not the Options screen lists it. Missing or `0, 0`: a fullscreen start uses the desktop resolution when the desktop is at least 800×600 and at least as wide as 4:3 and the device has more than 16 MB of video memory, otherwise 1024×768 or 800×600. |
 | `[Display]` | `color_bpp` | int | `-1` | Colour depth in bits (the game writes `16`/`32`); `-1` = automatic. Not validated. |
 | `[Display]` | `depth_bpp` | int | `-1` | Depth-buffer bits; `-1` = automatic. Not validated. |
+| `[Display]` | `windowed` | bool | from `[Display] mode` | Decomp only. The option WINDOWED: `TRUE` = framed window. Written after the player has changed the display mode. |
+| `[Display]` | `borderless` | bool | from `[Display] mode` | Decomp only. The option BORDERLESS FULL SCREEN: `TRUE` = borderless window, `FALSE` = exclusive full screen. Written together with `windowed`. |
 
 The defaults of `[Display]` are the values `InitializeEngine` sets before loading. Command-line display switches are applied after the file ([Config.cpp](../../src/Freelancer/Client/Core/Config.cpp)).
 

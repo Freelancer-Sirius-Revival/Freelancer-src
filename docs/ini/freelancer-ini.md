@@ -212,7 +212,7 @@ A switch is `+` or `-` and a letter in either case. A value follows the letter w
 | Switch | Effect |
 |---|---|
 | `-W`, `+W`, `+F` | Framed window. |
-| `-F` | Exclusive full screen. Without `W` or `F`, `[Display] mode` of [decomp_extended.ini](decomp_extended.md) decides. |
+| `-F` | Exclusive full screen. Without `W` or `F`, the [options for the display mode](../deviations.md#display-modes-and-gamma-correction) decide. |
 | `-M<width>`, `+M<width>` | Resolution 320×240, 512×384, 800×600 or 1024×768, chosen by the width. Any other width gives 640×480. |
 | `+B` | Full screen: frames are copied to the screen instead of flipped. Window: frames are shown without vertical sync. `-B` is the default. |
 | `-S<host>:<port>`, `+S<host>:<port>` | Adds a server that the multiplayer server list queries directly, like `[ServerList] direct_servers` of `decomp_extended.ini`. |

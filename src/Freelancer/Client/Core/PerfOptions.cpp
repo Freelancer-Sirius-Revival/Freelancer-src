@@ -503,6 +503,8 @@ bool LoadPerfOptions(char const* fileName, RenderMode* display)
             }
             else if (ini.IsHeader("Display") && display != nullptr)
             {
+                DisplayModeOptions modeOptions = RenderMgrGetDefaultModeOptions();
+                bool modeChosen = false;
                 while (ini.ReadValue())
                 {
                     if (ini.IsValue("size"))
@@ -514,7 +516,19 @@ bool LoadPerfOptions(char const* fileName, RenderMode* display)
                         display->ColorBpp = ini.GetValueInt(0);
                     else if (ini.IsValue("depth_bpp"))
                         display->DepthBpp = ini.GetValueInt(0);
+                    else if (ini.IsValue("windowed"))
+                    {
+                        modeOptions.Windowed = ini.GetValueBool(0);
+                        modeChosen = true;
+                    }
+                    else if (ini.IsValue("borderless"))
+                    {
+                        modeOptions.Borderless = ini.GetValueBool(0);
+                        modeChosen = true;
+                    }
                 }
+                if (modeChosen)
+                    RenderMgrSetModeChoice(modeOptions);
             }
         } while (ini.ReadHeader());
 
@@ -561,5 +575,11 @@ void SavePerfOptions(char const* fileName)
     fprintf(file, "size= %d, %d\n", width, height);
     fprintf(file, "color_bpp= %d\n", g_Display.ColorBpp);
     fprintf(file, "depth_bpp= %d\n", g_Display.DepthBpp);
+    DisplayModeOptions modeOptions;
+    if (RenderMgrGetModeChoice(&modeOptions))
+    {
+        fprintf(file, "windowed= %s\n", modeOptions.Windowed ? "TRUE" : "FALSE");
+        fprintf(file, "borderless= %s\n", modeOptions.Borderless ? "TRUE" : "FALSE");
+    }
     fclose(file);
 }

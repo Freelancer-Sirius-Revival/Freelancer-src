@@ -106,12 +106,12 @@ namespace
     const DecompExtended::Key DISPLAY_MODE_KEYS[] = {
         DecompExtended::Enum("Display", "mode", &s_DisplayMode, DISPLAY_MODE_BORDERLESS,
                            DISPLAY_MODE_NAMES, DecompExtended::SIDE_CLIENT,
-                           "Display mode at start. borderless: whole monitor at the desktop's "
+                           "Display mode at start, until the player changes WINDOWED or BORDERLESS "
+                           "FULL SCREEN in Options or presses Alt+Enter; PerfOptions.ini keeps "
+                           "that choice. borderless: whole monitor at the desktop's "
                            "resolution, no mode switch. window: framed, at the resolution of the "
                            "options. fullscreen: exclusive, at the resolution of the options, as "
-                           "in the original. Command line: -w or +f window, -f full screen. "
-                           "Alt+Enter switches between window and borderless, or full screen if "
-                           "set here or started with -f."),
+                           "in the original. Command line: -w or +f window, -f full screen."),
     };
 
     DecompExtended::Registration s_DisplayModeKeysRegistration(DISPLAY_MODE_KEYS);
@@ -123,12 +123,19 @@ namespace
     bool s_BorderlessWindow = false;
     // The window is laid out without a frame now.
     bool s_BorderlessLaidOut = false;
-    // False: to the borderless window.
-    bool s_AltEnterToFullscreen = false;
+    // Full screen is the borderless window, else exclusive.
+    bool s_BorderlessFullscreen = true;
+    // Valid when s_ModeChosen is set.
+    DisplayModeOptions s_ModeChoice = {false, true};
+    bool s_ModeChosen = false;
     // The resolution of the options while the borderless window has the size of its monitor. 0 when
     // it is not known.
     int s_ResolutionWidth = 0;
     int s_ResolutionHeight = 0;
+    // A resolution that did not fit on the desktop, and the size of the framed window that the game
+    // got instead. Exclusive full screen has the resolution again.
+    SIZE s_UnfitResolution = {0, 0};
+    SIZE s_SmallerWindow = {0, 0};
     bool s_CursorClipped = false;
     RECT s_ClipRect = {0, 0, 0, 0};
     const UINT CURSOR_CLIP_CHECK_MS = 250;
@@ -216,6 +223,31 @@ namespace
         // Even sizes keep the interface on whole pixels.
         *width = framedWidth & ~1;
         *height = framedHeight & ~1;
+    }
+
+    // The resolution of the options. A size that the monitor does not have becomes that of the
+    // desktop.
+    void ExclusiveSize(HWND hwnd, int* width, int* height)
+    {
+        RenderMgrGetResolutionSetting(width, height);
+        if (*width == s_SmallerWindow.cx && *height == s_SmallerWindow.cy)
+        {
+            *width = s_UnfitResolution.cx;
+            *height = s_UnfitResolution.cy;
+        }
+        unsigned int count = 0;
+        DALib::g_Pipeline->GetDisplayModeCount(&count);
+        for (unsigned int index = 0; index < count; ++index)
+        {
+            PipelineDisplayMode mode;
+            if (ReadDisplayMode(index, mode) && mode.Width == *width && mode.Height == *height)
+                return;
+        }
+        MONITORINFO info;
+        if (!GetAdapterMonitorInfo(hwnd, &info))
+            return;
+        *width = info.rcMonitor.right - info.rcMonitor.left;
+        *height = info.rcMonitor.bottom - info.rcMonitor.top;
     }
 
     void CentreOnWorkArea(HWND hwnd)
@@ -622,45 +654,122 @@ bool RenderMgrFrameReadyToDraw()
     return ClientAppDrawsFrames() && g_RenderPostCreate && g_RenderFrameBegun;
 }
 
-bool ToggleRenderFullscreen()
+namespace
 {
-    if (DALib::g_Pipeline == nullptr || g_Display.Width == 0 || g_Display.Height == 0)
-        return false;
-    HWND const hwnd = g_ClientGlobals.Window;
-    RenderMode mode = g_Display;
-
-    if (mode.Fullscreen != 0 || s_BorderlessWindow)
+    bool EnterFramedWindow(HWND hwnd)
     {
-        const bool fromBorderless = mode.Fullscreen == 0;
-        mode.Fullscreen = 0;
-        if (fromBorderless)
-        {
+        int width = 0;
+        int height = 0;
+        RenderMgrGetResolutionSetting(&width, &height);
+        RenderMode mode = g_Display;
+        if (mode.Fullscreen == 0)
             FramedWindowSize(hwnd, &mode.Width, &mode.Height);
-            s_BorderlessWindow = false;
+        mode.Fullscreen = 0;
+        s_BorderlessWindow = false;
+        bool switched = SetRenderModeWithFallback(hwnd, &mode);
+        // Only after exclusive full screen does the desktop have its own resolution again.
+        FramedWindowSize(hwnd, &mode.Width, &mode.Height);
+        if (switched && (mode.Width != g_Display.Width || mode.Height != g_Display.Height))
+            switched = SetRenderModeWithFallback(hwnd, &mode);
+        CentreOnWorkArea(hwnd);
+        if (g_Display.Width != width || g_Display.Height != height)
+        {
+            s_UnfitResolution = {width, height};
+            s_SmallerWindow = {g_Display.Width, g_Display.Height};
         }
-        const bool switched = SetRenderModeWithFallback(hwnd, &mode);
-        if (fromBorderless)
-            CentreOnWorkArea(hwnd);
         return switched;
     }
 
-    if (s_AltEnterToFullscreen)
+    bool EnterBorderlessWindow(HWND hwnd)
     {
+        const RenderMode old = g_Display;
+        RenderMode mode = old;
+        mode.Fullscreen = 0;
+        s_BorderlessWindow = true;
+        if (SetRenderModeWithFallback(hwnd, &mode))
+        {
+            // Exclusive full screen can have had another resolution than the desktop. The next
+            // frame compares the window with the monitor.
+            s_DisplayChanged = true;
+            return true;
+        }
+        s_BorderlessWindow = false;
+        LogDisplayFallback("the borderless window could not be created; the display mode stays");
+        SetRenderModeWithFallback(hwnd, &old);
+        return false;
+    }
+
+    bool EnterExclusiveFullscreen(HWND hwnd)
+    {
+        const RenderMode old = g_Display;
+        const bool fromBorderless = s_BorderlessWindow;
+        RenderMode mode = old;
         mode.Fullscreen = 1;
+        ExclusiveSize(hwnd, &mode.Width, &mode.Height);
         // A window has the colour depth of the desktop; full screen needs one of its own.
         if (mode.ColorBpp <= 0)
             mode.ColorBpp = 32;
-        return SetRenderModeWithFallback(hwnd, &mode);
+        s_BorderlessWindow = false;
+        if (SetRenderModeWithFallback(hwnd, &mode) && g_Display.Fullscreen != 0)
+            return true;
+        LogDisplayFallback("exclusive full screen could not be set; the display mode stays");
+        s_BorderlessWindow = fromBorderless;
+        SetRenderModeWithFallback(hwnd, &old);
+        return false;
     }
+} // namespace
 
-    s_BorderlessWindow = true;
-    if (SetRenderModeWithFallback(hwnd, &mode))
+DisplayModeOptions RenderMgrGetModeOptions()
+{
+    return {g_Display.Fullscreen == 0 && !s_BorderlessWindow, s_BorderlessFullscreen};
+}
+
+DisplayModeOptions RenderMgrGetDefaultModeOptions()
+{
+    return {s_DisplayMode == DISPLAY_MODE_WINDOW, s_DisplayMode != DISPLAY_MODE_FULLSCREEN};
+}
+
+bool RenderMgrSetModeOptions(DisplayModeOptions const& options)
+{
+    if (DALib::g_Pipeline == nullptr || g_Display.Width == 0 || g_Display.Height == 0)
+        return false;
+    const DisplayModeOptions old = RenderMgrGetModeOptions();
+    if (options.Windowed == old.Windowed && options.Borderless == old.Borderless)
         return true;
-    s_BorderlessWindow = false;
-    LogDisplayFallback("the borderless window could not be created; the game stays in a framed "
-                       "window");
-    SetRenderModeWithFallback(hwnd, &g_Display);
-    return false;
+
+    HWND const hwnd = g_ClientGlobals.Window;
+    bool switched = true;
+    if (options.Windowed)
+        switched = old.Windowed || EnterFramedWindow(hwnd);
+    else if (options.Borderless)
+        switched = EnterBorderlessWindow(hwnd);
+    else
+        switched = EnterExclusiveFullscreen(hwnd);
+    if (!switched)
+        return false;
+
+    s_BorderlessFullscreen = options.Borderless;
+    RenderMgrSetModeChoice(options);
+    return true;
+}
+
+bool RenderMgrGetModeChoice(DisplayModeOptions* options)
+{
+    *options = s_ModeChoice;
+    return s_ModeChosen;
+}
+
+void RenderMgrSetModeChoice(DisplayModeOptions const& options)
+{
+    s_ModeChoice = options;
+    s_ModeChosen = true;
+}
+
+bool ToggleRenderFullscreen()
+{
+    DisplayModeOptions options = RenderMgrGetModeOptions();
+    options.Windowed = !options.Windowed;
+    return RenderMgrSetModeOptions(options);
 }
 
 // Without a current size only the window is laid out, without buffers.
@@ -795,18 +904,17 @@ void EndClientRenderFrame()
 
 bool SelectStartRenderMode(HWND hwnd, RenderMode* mode)
 {
-    int displayMode = s_DisplayMode;
+    DisplayModeOptions options = s_ModeChosen ? s_ModeChoice : RenderMgrGetDefaultModeOptions();
     if (mode->Fullscreen == 0)
-        displayMode = DISPLAY_MODE_WINDOW;
+        options.Windowed = true;
     else if (mode->Fullscreen == 1)
-        displayMode = DISPLAY_MODE_FULLSCREEN;
-    s_AltEnterToFullscreen =
-        displayMode == DISPLAY_MODE_FULLSCREEN || s_DisplayMode == DISPLAY_MODE_FULLSCREEN;
+        options = {false, false};
+    s_BorderlessFullscreen = options.Borderless;
     s_ResolutionWidth = mode->Width;
     s_ResolutionHeight = mode->Height;
 
     const char* fallback = nullptr;
-    if (displayMode == DISPLAY_MODE_BORDERLESS)
+    if (!options.Windowed && options.Borderless)
     {
         mode->Fullscreen = 0;
         s_BorderlessWindow = true;
@@ -822,7 +930,7 @@ bool SelectStartRenderMode(HWND hwnd, RenderMode* mode)
         fallback = "neither the borderless window nor a framed window could be created; the "
                    "game runs in full screen";
     }
-    else if (displayMode == DISPLAY_MODE_WINDOW)
+    else if (options.Windowed)
     {
         mode->Fullscreen = 0;
         if (SelectInitialRenderMode(hwnd, mode, 0))

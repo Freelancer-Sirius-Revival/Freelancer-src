@@ -42,6 +42,7 @@
 #include "Server/IServer.h"
 #include "Common/CmnMisc.h"
 #include "Common/DecompExtended.h"
+#include "Decomp/DecompStrings.h"
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
 #include "Render/IRenderPipeline.h"
@@ -232,6 +233,58 @@ namespace
         return !DeviceSupportsOption(id);
     }
 
+    // Decomp-only: the options for the display mode. No text of the game has such an id.
+    constexpr int OPTION_WINDOWED = 0x7fff0000;
+    constexpr int OPTION_BORDERLESS = 0x7fff0001;
+
+    struct ModeOptionTexts
+    {
+        int ID;
+        DecompStrings::Text Caption;
+        DecompStrings::Text Tip;
+    };
+
+    ModeOptionTexts const MODE_OPTION_TEXTS[] = {
+        {OPTION_WINDOWED, DecompStrings::WINDOWED, DecompStrings::WINDOWED_TIP},
+        {OPTION_BORDERLESS, DecompStrings::BORDERLESS, DecompStrings::BORDERLESS_TIP},
+    };
+
+    // Null for an option of the game.
+    ModeOptionTexts const* FindModeOptionTexts(int id)
+    {
+        for (ModeOptionTexts const& texts : MODE_OPTION_TEXTS)
+        {
+            if (texts.ID == id)
+                return &texts;
+        }
+        return nullptr;
+    }
+
+    bool IsModeOption(int id)
+    {
+        return FindModeOptionTexts(id) != nullptr;
+    }
+
+    bool GetModeOption(int id)
+    {
+        DisplayModeOptions const options = RenderMgrGetModeOptions();
+        return id == OPTION_WINDOWED ? options.Windowed : options.Borderless;
+    }
+
+    bool IsSameModeOptions(DisplayModeOptions const& a, DisplayModeOptions const& b)
+    {
+        return a.Windowed == b.Windowed && a.Borderless == b.Borderless;
+    }
+
+    void GetOptionCaption(int id, wchar_t (&text)[0x40])
+    {
+        ModeOptionTexts const* const texts = FindModeOptionTexts(id);
+        if (texts != nullptr)
+            swprintf(text, _countof(text), L"%ls", DecompStrings::Get(texts->Caption));
+        else
+            GetIDsStringWWithRawFallback((unsigned)id, text, (int)_countof(text));
+    }
+
     // The list can hold two heights of one width, for example 1280x720 and 1280x960.
     bool IsSameMode(PrefVideoMode const& a, PrefVideoMode const& b)
     {
@@ -278,6 +331,17 @@ void OptionRowControls::Hide()
 {
     HideAllButCaption();
     Caption->HideAndDeactivate();
+}
+
+// The first state of the button is on.
+void OptionRowControls::ShowToggle(bool on)
+{
+    wchar_t text[0x40];
+    GetIDsStringWWithRawFallback(on ? IDS_TIP_ENABLED : IDS_TIP_DISABLED, text, (int)_countof(text));
+    Toggle->SetSecondState(!on);
+    Toggle->ShowAndActivate();
+    ToggleText->SetText(text);
+    ToggleText->ShowAndActivate();
 }
 
 // The buttons of a greyed line do not react to the mouse.
@@ -1652,24 +1716,50 @@ namespace
         return option;
     }
 
-    // Adds blank rows after a section with less than 15 options, so that every row of the page
-    // exists.
     void ReadOptSection(INIReader& reader, std::vector<PrefOption>& options, bool seed)
     {
-        int count = 0;
         while (reader.ReadValue())
         {
             if (!reader.IsValue("option"))
                 continue;
             PrefOption option = BlankOption();
             option.ParseLine(reader, seed);
-            ++count;
             options.push_back(option);
         }
-        if (count > PREF_OPTION_ROWS)
+    }
+
+    PrefOption ModeOption(int id, bool on)
+    {
+        PrefOption option = BlankOption();
+        option.ID = id;
+        option.InfoIDs = id;
+        option.DefaultValue = on ? 1 : 0;
+        return option;
+    }
+
+    // Decomp-only: puts the options for the display mode below the resolution. On a page without
+    // room for them, they take the place of the blank rows; a page that is still too long does not
+    // get them.
+    void AddModeOptions(std::vector<PrefOption>& options)
+    {
+        std::vector<PrefOption> rows = options;
+        std::vector<PrefOption>::iterator const resolution =
+            std::find_if(rows.begin(), rows.end(),
+                         [](PrefOption const& row) { return row.ID == IDS_RESOLUTION; });
+        if (resolution == rows.end())
             return;
-        for (int pad = PREF_OPTION_ROWS + 1 - count; pad != 0; --pad)
-            options.push_back(BlankOption());
+        DisplayModeOptions const defaults = RenderMgrGetDefaultModeOptions();
+        rows.insert(resolution + 1, {ModeOption(OPTION_WINDOWED, defaults.Windowed),
+                                     ModeOption(OPTION_BORDERLESS, defaults.Borderless)});
+        if (rows.size() > (size_t)PREF_OPTION_ROWS)
+        {
+            rows.erase(std::remove_if(rows.begin(), rows.end(),
+                                      [](PrefOption const& row)
+                                      { return row.ID == OPTION_FIELD_UNSET; }),
+                       rows.end());
+        }
+        if (rows.size() <= (size_t)PREF_OPTION_ROWS)
+            options = rows;
     }
 } // namespace
 
@@ -1696,6 +1786,15 @@ bool CNNPreferences::LoadOptList(char const* path)
     reader.Close();
     if (m_SeedMode)
         ApplyChangedPerfOptions();
+    else
+        AddModeOptions(m_InterfaceOptions);
+    // Every row of a page exists.
+    for (std::vector<PrefOption>* const options :
+         {&m_InterfaceOptions, &m_AudioOptions, &m_VideoOptions})
+    {
+        while (options->size() < (size_t)PREF_OPTION_ROWS)
+            options->push_back(BlankOption());
+    }
     return opened;
 }
 
@@ -2066,6 +2165,10 @@ void CNNPreferences::SetToggleOption(int id, int value, int row)
             m_OptionRows[row].ToggleText->SetText(text);
         }
     }
+    else if (IsModeOption(id))
+    {
+        SetModeOption(id, on);
+    }
 
     if (id == IDS_APPLY_RESOLUTION_CHANGE)
     {
@@ -2131,6 +2234,18 @@ void CNNPreferences::UpdateDirty(int id, float value)
     m_CancelButton->Clickable = found;
 }
 
+// The next Update shows the new state in the rows, or the old one after a failure.
+void CNNPreferences::SetModeOption(int id, bool on)
+{
+    DisplayModeOptions options = RenderMgrGetModeOptions();
+    if (id == OPTION_WINDOWED)
+        options.Windowed = on;
+    else
+        options.Borderless = on;
+    RenderMgrSetModeOptions(options);
+    m_DisplayListed = false;
+}
+
 namespace
 {
     void ShowRowTipRecord(int infoIDs)
@@ -2139,6 +2254,9 @@ namespace
         record.Reset();
         record.IDs = infoIDs;
         record.IDsAlt = infoIDs;
+        ModeOptionTexts const* const texts = FindModeOptionTexts(infoIDs);
+        if (texts != nullptr)
+            ToolTipHoverSetCaption(&record, DecompStrings::Get(texts->Tip));
         NNRolloverShowHoverAtGlobal(&record, 0.0f, 0.2f);
     }
 } // namespace
@@ -2166,25 +2284,28 @@ void CNNPreferences::ShowRowTip(int row)
 void CNNPreferences::BuildModeList()
 {
     m_ListedDisplay = DisplayedMode();
-    m_ListedBorderless = RenderMgrIsBorderless();
+    m_ListedOptions = RenderMgrGetModeOptions();
+    m_DisplayListed = true;
     BuildWidescreenModeTable(m_Modes);
     ProbeModes();
 }
 
 void CNNPreferences::FollowDisplayChange()
 {
-    // The confirmation dialog compares the old mode with the new one.
-    if (m_VideoConfirm)
+    // A dialog hides the rows, and that for the resolution compares the old mode with the new one.
+    if (m_VideoConfirm || m_ConfirmMode)
         return;
-    if (IsSameMode(m_ListedDisplay, DisplayedMode()) && m_ListedBorderless == RenderMgrIsBorderless())
+    if (m_DisplayListed && IsSameMode(m_ListedDisplay, DisplayedMode()) &&
+        IsSameModeOptions(m_ListedOptions, RenderMgrGetModeOptions()))
         return;
 
     BuildModeList();
     // During a page change ShowOptionPage does this.
     if (m_CurPage != PREF_PAGE_INTERFACE || m_Flipping)
         return;
-    RefreshRows(IDS_RESOLUTION);
-    RefreshRows(IDS_APPLY_RESOLUTION_CHANGE);
+    for (int const id :
+         {(int)IDS_RESOLUTION, (int)IDS_APPLY_RESOLUTION_CHANGE, OPTION_WINDOWED, OPTION_BORDERLESS})
+        RefreshRows(id);
     UpdateDirty(NO_CHANGED_OPTION, NO_CHANGED_VALUE);
 }
 
@@ -2427,8 +2548,13 @@ void CNNPreferences::RefreshRows(int id)
 
         controls.SetGreyed(row.DisabledInGame && m_InGame);
         controls.Caption->ShowAndActivate();
-        GetIDsStringWWithRawFallback((unsigned)rowID, text, (int)_countof(text));
+        GetOptionCaption(rowID, text);
         controls.Caption->SetText(text);
+        if (IsModeOption(rowID))
+        {
+            controls.ShowToggle(GetModeOption(rowID));
+            continue;
+        }
 
         PerfOption const* const option = FindPerfOptionByIDs(rowID);
         if (option != nullptr)
@@ -2440,12 +2566,7 @@ void CNNPreferences::RefreshRows(int id)
             }
             else
             {
-                bool const on = option->Applied > TOGGLE_ON_THRESHOLD;
-                controls.Toggle->SetSecondState(!on);
-                controls.Toggle->ShowAndActivate();
-                GetIDsStringWWithRawFallback(on ? IDS_TIP_ENABLED : IDS_TIP_DISABLED, text, (int)_countof(text));
-                controls.ToggleText->SetText(text);
-                controls.ToggleText->ShowAndActivate();
+                controls.ShowToggle(option->Applied > TOGGLE_ON_THRESHOLD);
             }
         }
 

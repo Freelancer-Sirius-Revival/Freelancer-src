@@ -4,6 +4,8 @@
 
 #include "MainCommandHandler.h"
 #include "Interface/EventHandler.h"
+#include "Interface/Win3D.h"
+#include "PerfOptions.h"
 #include "RenderMgr.h"
 
 #include "Player.h"
@@ -159,7 +161,9 @@ namespace
             TakeClientScreenShot();
             return true;
         case USER_FULLSCREEN:
-            ToggleRenderFullscreen();
+            // The options window saves when the player keeps the settings.
+            if (ToggleRenderFullscreen() && Win3DFindByName("NN_Preferences") == nullptr)
+                SavePerfOptions("PerfOptions.ini");
             return true;
         default:
             return false;

@@ -51,6 +51,14 @@ STRINGTABLE
     16, "%ls is missing from the folder %ls.\n\nCopy the eight resource DLLs of Freelancer (resources.dll, infocards.dll, misctext.dll, nameresources.dll, equipresources.dll, offerbriberesources.dll, misctextinfo2.dll and serverresources.dll) from the EXE folder of a Freelancer installation into that folder, then start the program again."
     // NAV_MAP_TELEPORT
     17, "TELEPORT"
+    // WINDOWED
+    18, "WINDOWED"
+    // WINDOWED_TIP
+    19, "Toggles windowed mode on/off."
+    // BORDERLESS
+    20, "BORDERLESS FULL SCREEN"
+    // BORDERLESS_TIP
+    21, "Toggles borderless full screen on/off. It uses the desktop resolution."
 }
 
 LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL

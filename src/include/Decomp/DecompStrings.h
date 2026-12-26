@@ -86,4 +86,11 @@ namespace DecompStrings
     // The label of the nav map's teleport button ([Developer] nav_map_teleport,
     // NNNavMap.cpp).
     inline constexpr Text NAV_MAP_TELEPORT = {17, L"TELEPORT"};
+
+    // The display mode rows of the options and their tooltips (NNPreferences.cpp).
+    inline constexpr Text WINDOWED = {18, L"WINDOWED"};
+    inline constexpr Text WINDOWED_TIP = {19, L"Toggles windowed mode on/off."};
+    inline constexpr Text BORDERLESS = {20, L"BORDERLESS FULL SCREEN"};
+    inline constexpr Text BORDERLESS_TIP = {
+        21, L"Toggles borderless full screen on/off. It uses the desktop resolution."};
 } // namespace DecompStrings

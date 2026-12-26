@@ -84,6 +84,7 @@ docs/security.md            docs/security.md
 docs/ini/decomp_extended.md docs/ini/decomp_extended.md
 
 # Pictures the shipped documents show.
+docs/media/deviations/display_options.png  docs/media/deviations/display_options.png
 docs/media/deviations/graphics_defaults_pair.png  docs/media/deviations/graphics_defaults_pair.png
 docs/media/deviations/group_member.png  docs/media/deviations/group_member.png
 docs/media/deviations/infocard_values_pair.png  docs/media/deviations/infocard_values_pair.png
