@@ -16,6 +16,8 @@ symbols:
   - CRemoteClientProxy::OnReceive
   - CRemoteClientProxy::OnDisconnect
   - CClientImpl::DisconnectClient
+  - CClientImpl::PushToClient
+  - CDAPCharacterInfo::Encode
   - Server::IServerImpl::Login
   - Server::IServerImpl::CharacterSelect
   - Server::IServerImpl::DisConnect
@@ -35,7 +37,7 @@ This guide documents one multiplayer connection on `FLServer.exe`, from the Dire
 |---|---|---|
 | DirectPlay host, connect indication, player creation and removal | [[CDPServer::HandleDPServerMsg]], [[CDPServer::DispatchMsgs]], [[CDPClientProxy]] in `DALib.dll` | Limits on connections that have not logged in ([[ConnectionTable]], `[Connections]`) |
 | Client ID, packet decoding, disconnect | [[CRemoteClientProxy::OnConnect]], [[CRemoteClientProxy::OnReceive]], [[CClientImpl::DisconnectClient]] in `RemoteClient.dll` | Only `LOGIN` before an accepted login. [GA-202](../retail_bugs_fixed.md#ga-202): one report per disconnect, client ID free after the proxy is deleted |
-| Login, character list and selection | [[Server::IServerImpl::Login]], [[PlayerDB::Login]], [[PlayerData::LoginAccount]], [[Server::IServerImpl::CharacterSelect]] in `Server.dll` | [GA-203](../retail_bugs_fixed.md#ga-203): a bounded number of attempts to create `accounts.cfg` |
+| Login, character list and selection | [[Server::IServerImpl::Login]], [[PlayerDB::Login]], [[PlayerData::LoginAccount]], [[Server::IServerImpl::CharacterSelect]] in `Server.dll` | [GA-203](../retail_bugs_fixed.md#ga-203): a bounded number of attempts to create `accounts.cfg`. [GA-244](../retail_bugs_fixed.md#ga-244): no crash when the server sends a long character list |
 | Logout and save | [[Server::IServerImpl::DisConnect]], [[PlayerDB::Logout]], [[PlayerData::AutoSave]] | [GA-212](../retail_bugs_fixed.md#ga-212): the save replaces the old file in one step |
 | Kick, ban and account deletion | [[CEditAccountDlg::OnKickAccount]], [[PlayerDB::LockAccountAccess]], [[PlayerDB::BanAccount]] in `FLServer.exe` and `Server.dll` | none |
 
@@ -171,6 +173,21 @@ After the login the client requests the character list. [[Server::IServerImpl::C
 The client waits for `CHARSELECTVERIFIED` and enters the game: a character saved at a base sends `ENTERBASE` ([[Server::IServerImpl::BaseEnter]]), and a character saved in space requests its ship and launches ([launch and position updates](#/guide/netcode-ship-updates?section=launch-trade-lanes-docking-jumps-and-death)). In multiplayer the server accepts `ENTERBASE` only after a character is selected ([checks in Server.dll](../network_hardening.md#serverdll-and-contentdll)).
 
 The client waits up to 60 s for each answer: 5 s without a dialog, then with a cancellable dialog ([[WaitForServerResponse]]). After a failed selection it returns to the server list.
+
+### GA-244: an account with many items crashes the server
+
+[[CClientImpl::PushToClient]] encodes every packet into a buffer of 10,240 bytes on the stack. A packet that does not fit is encoded again into a heap buffer of `[Network] max_server_packet_size` bytes (default 102,400), and a packet that does not fit there either is dropped. `CHARACTERINFO` contains the equipment and cargo of every character, so an account with a few hundred items in total needs the second buffer.
+
+:::excerpt CClientImpl::PushToClient
+from: unsigned char stackBuffer
+to: proxy->Send\(largeBuffer
+caption: The first attempt uses the stack buffer, the second a larger heap buffer.
+:::
+
+In the original, `CDAPCharacterInfo::Encode` checks the free space before each field and stops at the first one that does not fit. For the name and the description of a character it copies the text before it stops. When byte 10,240 of the packet is inside one of these texts, the copy overwrites the stack behind the buffer, including the return address ([GA-244](../retail_bugs_fixed.md#ga-244)).
+
+- **Effect.** The server crashes when the player logs in or returns to the character selection, each time until the items of the account change. The exact length of the list decides: an account with 139, 141, 141 and 60 items on its four characters has a list of 11,845 bytes, with byte 10,240 in the name of the fourth character, and crashes the server. With one item more on the first character it does not. The texts of a character come before its items, so an account with one character cannot cause the crash.
+- **Fix.** [[CDAPCharacterInfo::Encode]] copies nothing after the first field that does not fit, and the second attempt sends the complete list.
 
 ## Disconnect
 
