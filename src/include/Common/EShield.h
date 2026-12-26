@@ -63,6 +63,9 @@ public:
              bool missionFlag);
     virtual ~CEShield();
 
+    // Also false while the hull of the owner is at 0. In the original, the shield of a destroyed
+    // solar or a dying ship can come back online.
+    virtual bool IsActive() const override;
     virtual bool GetEquipDesc(EquipDesc& desc) const;
     // False while the shield is offline.
     virtual bool IsFunctioning() const override;

@@ -185,6 +185,12 @@ void CEShield::Destroy()
     CExternalEquip::Destroy();
 }
 
+// The shield still recharges with a hull at 0, and Update brings it back once the hull is repaired.
+bool CEShield::IsActive() const
+{
+    return CEquip::IsActive() && m_Owner->GetHitPts() != 0.0f;
+}
+
 // Retail: 0x0629ba10
 bool CEShield::GetEquipDesc(EquipDesc& desc) const
 {
