@@ -121,6 +121,20 @@ export async function loadSymbol(symbolId: string): Promise<SymbolRecord | null>
   return raw ? hydrateSymbol(raw) : null;
 }
 
+/** The methods of all base classes that a virtual method overrides, the nearest class first. */
+export async function loadOverriddenMethods(symbol: SymbolRecord): Promise<SymbolRecord[]> {
+  const found = new Map<string, SymbolRecord>();
+  const pending = symbol.overrides.flatMap((o) => o.symbolId ?? []);
+  for (const id of pending) {
+    if (found.has(id)) continue;
+    const method = await loadSymbol(id);
+    if (!method) continue;
+    found.set(id, method);
+    pending.push(...method.overrides.flatMap((o) => o.symbolId ?? []));
+  }
+  return [...found.values()];
+}
+
 export function loadFileDetail(filePath: string): Promise<FileDetail> {
   const encoded = filePath
     .split('/')

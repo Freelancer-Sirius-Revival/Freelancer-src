@@ -5,9 +5,11 @@
   import type { Theme } from '../lib/theme';
   import type { SymbolRecord } from '../lib/types';
 
-  let { symbolId, externalFile, theme }: {
+  let { symbolId, externalFile, inPage = false, theme }: {
     symbolId: string;
     externalFile?: string;
+    /** Set for a preview that is a part of the page and has no keys of its own. */
+    inPage?: boolean;
     theme: Theme;
   } = $props();
 
@@ -91,7 +93,7 @@
       </div>
       <div class="meta">
         <a class="mono" href={fileHref(loc.file, loc.line)}>{loc.file}:{loc.line}</a>
-        <span class="hint">F2 to focus · Esc to close</span>
+        {#if !inPage}<span class="hint">F2 to focus · Esc to close</span>{/if}
       </div>
       {#await source(sym, theme)}
         Loading source…

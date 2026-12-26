@@ -159,7 +159,7 @@
       {:else if tab === 'docs'}
         Search page titles, headings, examples and text. Select a match to open its section.
       {:else}
-        Retail lookup accepts an absolute virtual address (<code class="mono">0x06295c40</code>) or <code class="mono">module+offset</code> (<code class="mono">Common+35c40</code>, <code class="mono">rp8+0x1234</code>).
+        Text in quotes finds only names, paths and documentation with exactly this text. Retail lookup accepts an absolute virtual address (<code class="mono">0x06295c40</code>) or <code class="mono">module+offset</code> (<code class="mono">Common+35c40</code>, <code class="mono">rp8+0x1234</code>).
       {/if}
       {#if !membersReady} Loading method & field index…{/if}
     </p>

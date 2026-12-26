@@ -7,6 +7,11 @@ import type { RetailFunctionEntry, RetailIndex, RetailMatchResult, SearchItem } 
 const MODULE_OFFSET_RE = /^\s*([A-Za-z0-9_.-]+)\s*\+\s*(?:0x)?([0-9a-fA-F]+)\s*$/;
 const ABS_ADDR_RE = /^\s*(?:0x)?([0-9a-fA-F]{6,8})\s*$/;
 
+/** The text of a query in quotes, which finds only this text. The closing quote can be missing. */
+function quotedText(query: string): string | undefined {
+  return /^"([^"]+)"?$/.exec(query.trim())?.[1].trim() || undefined;
+}
+
 export function isRetailAddressQuery(query: string): boolean {
   const q = query.trim();
   if (!q) return false;
@@ -182,16 +187,17 @@ class ExplorerSearchEngine {
   }
 
   searchText(query: string, limit = 60, kindFilter?: string): SearchItem[] {
-    const q = query.trim();
+    const quoted = quotedText(query);
+    const q = quoted ?? query.trim();
     if (!q) return [];
-    if (kindFilter === 'docs') return searchDocuments(this.sections, q, limit);
+    const exact = quoted !== undefined;
+    if (kindFilter === 'docs') return searchDocuments(this.sections, q, limit, exact);
     if (!this.coreLoaded) return [];
-    const candidateLimit = Math.max(limit * 3, 150);
-    const raw = this.ms
-      .search(q, {
-        filter: kindFilter ? (doc) => matchesKindFilter(doc.kind, kindFilter) : undefined,
-      })
-      .slice(0, candidateLimit);
+    const docs = kindFilter && kindFilter !== 'all'
+      ? []
+      : searchDocuments(this.sections, q, Number.isFinite(limit) ? 2 : limit, exact);
+    const raw = this.searchCode(q, exact, kindFilter, docs.length > 0)
+      .slice(0, Math.max(limit * 3, 150));
 
     // The full name typed comes first (the class CShip before its constructor CShip::CShip),
     // then a short name typed in full, then names that start with the query.
@@ -225,11 +231,25 @@ class ExplorerSearchEngine {
 
     const code = raw.slice(0, limit) as unknown as SearchItem[];
     if (kindFilter && kindFilter !== 'all') return code;
-    const docs = searchDocuments(this.sections, q, Number.isFinite(limit) ? 2 : limit);
     // Exact code names retain priority. Keep docs visible even with many fuzzy code hits.
     let insert = 0;
     while (insert < 2 && code[insert] && matchTier(code[insert]) < 3) insert++;
     return [...code.slice(0, insert), ...docs.slice(0, 2), ...code.slice(insert), ...docs.slice(2)].slice(0, limit);
+  }
+
+  private searchCode(q: string, exact: boolean, kindFilter: string | undefined, docsFound: boolean) {
+    const kindMatches = (kind: string) => matchesKindFilter(kind, kindFilter ?? '');
+    if (exact) {
+      const ql = q.toLowerCase();
+      return this.ms.search(MiniSearch.wildcard, {
+        filter: (item) => kindMatches(item.kind) &&
+          (item.name.toLowerCase().includes(ql) || (item.sub ?? '').toLowerCase().includes(ql)),
+      });
+    }
+    // Every word must match: IClient::Login must not find all other members of IClient.
+    const all = this.ms.search(q, { combineWith: 'AND', filter: (item) => kindMatches(item.kind) });
+    if (all.length > 0 || docsFound || !this.membersLoaded) return all;
+    return this.ms.search(q, { filter: (item) => kindMatches(item.kind) });
   }
 
   searchRetail(query: string): RetailMatchResult[] {
@@ -251,10 +271,11 @@ export function searchItemHref(item: SearchItem): string {
 
 /**
  * The text cut into parts, `hit` marking each place where a word of the query occurs (case
- * ignored), so a result list can mark what matched.
+ * ignored), so a result list can mark what matched. A query in quotes marks its whole text.
  */
 export function matchParts(text: string, query: string): { text: string; hit: boolean }[] {
-  const words = query
+  const quoted = quotedText(query)?.toLowerCase();
+  const words = quoted ? [quoted] : query
     .trim()
     .toLowerCase()
     .split(/[\s:]+/)

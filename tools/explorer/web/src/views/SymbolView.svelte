@@ -1,13 +1,14 @@
 <script lang="ts">
   import PageHeader from '../components/PageHeader.svelte';
   import PagedList from '../components/PagedList.svelte';
+  import PreviewContent from '../components/PreviewContent.svelte';
   import ReferencePreview from '../components/ReferencePreview.svelte';
   import Icon from '../components/Icon.svelte';
   import { kindIcon } from '../lib/icons';
-  import { loadAtlasIndex, loadAtlasSymbolIcons, loadFileDetail, loadSymbol } from '../lib/data';
+  import { loadAtlasIndex, loadAtlasSymbolIcons, loadFileDetail, loadOverriddenMethods, loadSymbol } from '../lib/data';
   import { highlightCppLines, codeSpans } from '../lib/highlight';
   import { fileHref, guideHref, moduleHref, navigate, subjectHref, symbolHref } from '../lib/router';
-  import type { AtlasIndex, AtlasSymbolIcons, FieldMember, MethodMember, SymbolRecord } from '../lib/types';
+  import type { AtlasIndex, AtlasSymbolIcons, FieldMember, MethodMember, SymbolRecord, UsedByEntry } from '../lib/types';
   import type { Theme } from '../lib/theme';
 
   let {
@@ -20,7 +21,9 @@
 
   let sym = $state<SymbolRecord | null>(null);
   let referenceFilter = $state('');
-  let previewFile = $state('');
+  // The open preview: a file of the references or the symbol of an implementation.
+  let preview = $state('');
+  let overridden = $state.raw<SymbolRecord[]>([]);
   let references = $derived.by(() => {
     const query = referenceFilter.trim().toLowerCase();
     return sym?.usedBy.filter(u => !query || u.file.toLowerCase().includes(query) ||
@@ -63,7 +66,7 @@
     notFound = false;
     error = null;
     sym = null;
-    previewFile = '';
+    preview = '';
     referenceFilter = '';
     let cancelled = false;
     loadSymbol(targetId)
@@ -81,6 +84,18 @@
     return () => {
       cancelled = true;
     };
+  });
+
+  // A call through a base class refers to the method of that class.
+  $effect(() => {
+    const method = sym;
+    overridden = [];
+    if (!method?.overrides.length) return;
+    let cancelled = false;
+    loadOverriddenMethods(method)
+      .then((found) => { if (!cancelled) overridden = found; })
+      .catch(() => { /* The page also works without these references. */ });
+    return () => { cancelled = true; };
   });
 
   $effect(() => {
@@ -154,6 +169,38 @@
 
   let pageTitle = $state<HTMLHeadingElement>();
 </script>
+
+{#snippet previewButton(id: string)}
+  <button class="btn" aria-expanded={preview === id} onclick={() => { preview = preview === id ? '' : id; }}>
+    {preview === id ? 'Close' : 'Preview'}
+  </button>
+{/snippet}
+
+{#snippet referenceRows(rows: UsedByEntry[], owner: string)}
+  {#each rows as u (u.file)}
+    {@const id = owner + '|' + u.file}
+    <div class="reference">
+      <div class="reference-head">
+        <a class="badge badge-neutral mono" href={moduleHref(u.module)}>{u.module}</a>
+        <a class="mono ref-path" href={fileHref(u.file, u.lines[0])}>{u.file}</a>
+        <span class="muted">{u.count} {u.count === 1 ? 'line' : 'lines'}</span>
+        {@render previewButton(id)}
+      </div>
+      {#if preview === id}
+        <ReferencePreview entry={u} />
+      {:else}
+        <div class="lines-cell">
+          {#each u.lines.slice(0, 10) as ln}
+            <a href={fileHref(u.file, ln)} class="line-pill mono">:{ln}</a>
+          {/each}
+          {#if u.count > 10}
+            <button class="btn" onclick={() => { preview = id; }}>+{u.count - 10} more</button>
+          {/if}
+        </div>
+      {/if}
+    </div>
+  {/each}
+{/snippet}
 
 <PageHeader heading={pageTitle}>
   {#if crumbSubject}
@@ -266,7 +313,12 @@
           <dd class="mono">{sym.enumValue} (0x{(sym.enumValue >>> 0).toString(16)})</dd>
         {/if}
         <dt>References</dt>
-        <dd>{sym.refCount.toLocaleString()} across {sym.usedBy.length} file{sym.usedBy.length === 1 ? '' : 's'}</dd>
+        <dd>
+          {sym.refCount.toLocaleString()} across {sym.usedBy.length} file{sym.usedBy.length === 1 ? '' : 's'}
+          {#each overridden.filter((m) => m.refCount > 0) as method (method.id)}
+            <div>{method.refCount.toLocaleString()} through <a class="mono" href={symbolHref(method.id)}>{method.qualifiedName}</a></div>
+          {/each}
+        </dd>
       </dl>
     </div>
   </section>
@@ -366,39 +418,49 @@
     </section>
   {/if}
 
-  {#if sym.overrides.length > 0 || sym.overriddenBy.length > 0}
+  {#if sym.overrides.length > 0}
     <section class="card" style="margin-bottom: 1.5rem;">
-      <div class="card-header"><h2>Virtual Overrides</h2></div>
-      <div class="card-body hier-lists">
-        {#if sym.overrides.length > 0}
-          <div>
-            <h3 class="sub-h3">Overrides</h3>
-            <ul class="plain-list">
-              {#each sym.overrides as ov}
-                <li class="mono">
-                  {#if ov.symbolId}
-                    <a href={symbolHref(ov.symbolId)}>{ov.name}</a> <span class="faint">({ov.module})</span>
-                  {:else}
-                    <span>{ov.name}</span> <span class="faint">(external)</span>
-                  {/if}
-                </li>
-              {/each}
-            </ul>
-          </div>
-        {/if}
-        {#if sym.overriddenBy.length > 0}
-          <div>
-            <h3 class="sub-h3">Overridden by ({sym.overriddenBy.length})</h3>
-            <ul class="plain-list">
-              {#each sym.overriddenBy as ov}
-                <li class="mono">
-                  <a href={symbolHref(ov.symbolId)}>{ov.name}</a> <span class="faint">({ov.module})</span>
-                </li>
-              {/each}
-            </ul>
-          </div>
-        {/if}
+      <div class="card-header"><h2>Overrides</h2></div>
+      <div class="card-body">
+        <ul class="plain-list">
+          {#each sym.overrides as ov}
+            <li class="mono">
+              {#if ov.symbolId}
+                <a href={symbolHref(ov.symbolId)}>{ov.name}</a> <span class="faint">({ov.module})</span>
+              {:else}
+                <span>{ov.name}</span> <span class="faint">(external)</span>
+              {/if}
+            </li>
+          {/each}
+        </ul>
       </div>
+    </section>
+  {/if}
+
+  {#if sym.overriddenBy.length > 0}
+    <section class="card" style="margin-bottom: 1.5rem;">
+      <div class="card-header"><h2>Implementations in derived classes ({sym.overriddenBy.length})</h2></div>
+      <PagedList items={sym.overriddenBy} label="implementations" size={20}>
+        {#snippet children(rows)}
+          {#each rows as ov (ov.symbolId)}
+            <div class="reference">
+              <div class="reference-head">
+                <a class="badge badge-neutral mono" href={moduleHref(ov.module)}>{ov.module}</a>
+                <a class="mono ref-path" href={symbolHref(ov.symbolId)}>{ov.name}</a>
+                {@render previewButton(ov.symbolId)}
+              </div>
+              {#if preview === ov.symbolId}
+                <div class="method-preview"><PreviewContent symbolId={ov.symbolId} inPage {theme} /></div>
+              {:else}
+                {#await loadSymbol(ov.symbolId) then method}
+                  {@const loc = method?.definition ?? method?.declaration}
+                  {#if loc}<a class="mono location" href={fileHref(loc.file, loc.line)}>{loc.file}:{loc.line}</a>{/if}
+                {/await}
+              {/if}
+            </div>
+          {/each}
+        {/snippet}
+      </PagedList>
     </section>
   {/if}
 
@@ -527,34 +589,26 @@
     </div>
     <PagedList items={references} filter={referenceFilter} label="referencing files" size={30}>
       {#snippet children(rows)}
-        {#each rows as u (u.file)}
-          <div class="reference">
-            <div class="reference-head">
-              <a class="badge badge-neutral mono" href={moduleHref(u.module)}>{u.module}</a>
-              <a class="mono ref-path" href={fileHref(u.file, u.lines[0])}>{u.file}</a>
-              <span class="muted">{u.count} {u.count === 1 ? 'line' : 'lines'}</span>
-              <button class="btn" aria-expanded={previewFile === u.file}
-                onclick={() => { previewFile = previewFile === u.file ? '' : u.file; }}>
-                {previewFile === u.file ? 'Close' : 'Preview'}
-              </button>
-            </div>
-            {#if previewFile === u.file}
-              <ReferencePreview entry={u} />
-            {:else}
-              <div class="lines-cell">
-                {#each u.lines.slice(0, 10) as ln}
-                  <a href={fileHref(u.file, ln)} class="line-pill mono">:{ln}</a>
-                {/each}
-                {#if u.count > 10}
-                  <button class="btn" onclick={() => { previewFile = u.file; }}>+{u.count - 10} more</button>
-                {/if}
-              </div>
-            {/if}
-          </div>
-        {/each}
+        {@render referenceRows(rows, '')}
       {/snippet}
     </PagedList>
   </section>
+
+  {#each overridden as method (method.id)}
+    {#if method.usedBy.length > 0}
+      <section class="card" style="margin-top: 1.5rem;">
+        <div class="card-header">
+          <h2>Files that use {method.qualifiedName} ({method.usedBy.length})</h2>
+        </div>
+        <p class="muted base-note">A call of this base class method can run the implementation on this page.</p>
+        <PagedList items={method.usedBy} label={'files that use ' + method.qualifiedName} size={30}>
+          {#snippet children(rows)}
+            {@render referenceRows(rows, method.id)}
+          {/snippet}
+        </PagedList>
+      </section>
+    {/if}
+  {/each}
 {/if}
 
 <style>
@@ -640,6 +694,9 @@
   .reference { padding: .8rem 1rem; border-top: 1px solid var(--border-soft); }
   .reference-head { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; margin-bottom: .5rem; }
   .ref-path { flex: 1 1 15rem; overflow-wrap: anywhere; }
+  .location { font-size: var(--fs-sm); color: var(--text-muted); overflow-wrap: anywhere; }
+  .method-preview { padding: .6rem 1rem .8rem; border: 1px solid var(--border-soft); }
+  .base-note { margin: 0; padding: .8rem 1rem; }
   .lines-cell {
     display: flex;
     flex-wrap: wrap;
