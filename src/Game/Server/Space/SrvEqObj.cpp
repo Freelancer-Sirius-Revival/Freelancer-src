@@ -501,6 +501,8 @@ int CSrvEqObj::UseRepairKits(const Archetype::CRepairKitArchetype* kit, int coun
 {
     if (Ceqobj()->GetRelativeHealth() >= 1.0f)
         return 0;
+    if (IsRepairBlocked())
+        return 0;
 
     DamageList damage;
     damage.Cause = DamageCause::REPAIR_KIT;

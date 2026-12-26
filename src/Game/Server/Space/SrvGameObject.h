@@ -305,6 +305,9 @@ public:
     // false when the fuse does not burn on this object.
     virtual bool UnlightFuse(const IDString& fuseID, unsigned short subObjID, float atT);
     virtual bool IsDeathFuseBurning() const;
+    // True while a fuse burns that has death_fuse = true or destroys the object. Nothing repairs
+    // the object in this time.
+    bool IsRepairBlocked() const;
     virtual void Explode();
     virtual void CollectDroppableEquip(std::vector<EquipDesc>& out);
     // Stops after about LOOT_DROP_LIMIT objects.

@@ -141,7 +141,7 @@ bool CSrvRepairDroid::Update(float dt)
     if (droid == nullptr)
         return false;
 
-    if (!droid->IsActive())
+    if (!droid->IsActive() || GetOwner()->IsRepairBlocked())
         return true;
 
     if (m_TargetID == SUBOBJ_ID_NONE)

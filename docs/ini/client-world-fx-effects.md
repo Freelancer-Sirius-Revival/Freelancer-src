@@ -256,7 +256,7 @@ Read by `CFuse::ReadFuseValues` and `CFuseAction::ReadFuseActionValue` in [Fuse.
 |---|---|---|---|
 | `name` (`[fuse]`) | id | 0 | Nickname of the fuse. |
 | `lifetime` (`[fuse]`) | float | -1 | Duration in seconds. The burn position moves from 0 to 1 in this time. A missing lifetime or a value of 0 or less logs an error, and the fuse burns at once. |
-| `death_fuse` (`[fuse]`) | bool | false | While the fuse burns, hits from the world (collision, gun, missile, mine, explosion, zone damage) destroy neither the object nor its collision groups. Damage of fuses still does. |
+| `death_fuse` (`[fuse]`) | bool | false | While the fuse burns, hits from the world (collision, gun, missile, mine, explosion, zone damage) destroy neither the object nor its collision groups. Damage of fuses still does. Nothing [repairs](../deviations.md#weapons-equipment-and-objects) the object in this time. |
 | `at_t` (every action) | float, optional second float | -1 | Burn position, 0 to 1, at which the action triggers. With a second value the position is random between the two, drawn when the fuse is lit. An action without `at_t` does not trigger. |
 
 ### 5.2 `[start_explosion]`
