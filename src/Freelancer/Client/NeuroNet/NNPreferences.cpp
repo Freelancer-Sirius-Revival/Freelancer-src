@@ -122,14 +122,6 @@ namespace
 
 namespace
 {
-    // The largest value of the key map's scroll bar. The value is the command in the first row,
-    // so the last page ends with the last command.
-    int LastFirstKeyRow(std::vector<KeyRow> const& rows)
-    {
-        int const count = (int)rows.size();
-        return count > PREF_KEY_ROWS ? count - PREF_KEY_ROWS : 0;
-    }
-
     // Keys that cannot be bound.
     int const FORBIDDEN_KEYS[] = {
         VK_SHIFT, VK_CONTROL, VK_MENU, VK_ESCAPE, VK_F1, WIN3D_MOUSE_LEFT, VK_LWIN, VK_RWIN
@@ -1176,7 +1168,8 @@ void CNNPreferences::SelectGroup(int group)
     std::vector<KeyRow> const& rows = CurrentKeyGroup();
     int const count = (int)rows.size();
     m_KeyScroll->SetScrollValue(0);
-    m_KeyScroll->SetScrollRange(0, LastFirstKeyRow(rows));
+    // The bar itself subtracts its page of PREF_KEY_ROWS.
+    m_KeyScroll->SetScrollRange(0, count - 1);
     for (int index = 0; index < PREF_KEY_ROWS; ++index)
     {
         bool const used = index < count;
@@ -2822,7 +2815,7 @@ void CNNPreferences::CreateKeyMapControls()
     LoadKeyList(KEY_LIST_PATH);
     Vector const scrollPosition = {0.415f, 0.135f, -1.0f};
     m_KeyScroll = CreateUIScroll("keymap_scroll", &scrollPosition, 0.015f, 0.39f, 0,
-                                 LastFirstKeyRow(m_KeyGroups[0]), PREF_KEY_ROWS, WIN_VERTICAL);
+                                 (int)m_KeyGroups[0].size(), PREF_KEY_ROWS, WIN_VERTICAL);
 
     char name[0x100];
     for (int group = 0; group < KEY_GROUP_COUNT; ++group)
