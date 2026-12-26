@@ -377,6 +377,7 @@ float AITargetList::GetClosestTrailingShipDistance()
     std::vector<AITarget>& targets = Build();
     SystemManager* const sys = m_Owner;
     AITarget* const ownerElem = OwnerElementOf(sys);
+    const bool ownerIsPlayer = ownerElem->Iface->IsPlayer();
 
     for (AITarget& target : targets)
     {
@@ -414,7 +415,7 @@ float AITargetList::GetClosestTrailingShipDistance()
         float attitude = 0.0f;
         float reverseAttitude = 0.0f;
         target.GetCachedAttitudes(&attitude, &reverseAttitude);
-        if (reverseAttitude > HOSTILE_ATTITUDE_LOOSE)
+        if ((ownerIsPlayer ? reverseAttitude : attitude) > HOSTILE_ATTITUDE_LOOSE)
         {
             continue;
         }
