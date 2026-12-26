@@ -675,7 +675,7 @@ void CActLockManeuvers::Parse(INIReader& reader)
 // Retail: 0x06ec5fa0
 void CActLockManeuvers::Execute()
 {
-    pub::AI::LockManeuvers(m_Mission->PlayerState->GetShipID(), m_Lock);
+    m_Mission->LockManeuvers(m_Lock);
 }
 
 // Retail: 0x06ecaf90

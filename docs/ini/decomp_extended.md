@@ -425,17 +425,12 @@ Declared in [CliLightEquipFX.cpp](../../src/Freelancer/Client/Space/Effects/CliL
 
 ## `[Fixes]`
 
-Declared in [NebulaClouds.cpp](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp), [NebulaEffect.cpp](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp), [LootBehavior.cpp](../../src/Game/Common/AI/Behaviors/LootBehavior.cpp), [SystemManager.cpp](../../src/Game/Common/AI/SystemManager.cpp), [TargetManager.cpp](../../src/Game/Common/AI/TargetManager.cpp), [EGun.cpp](../../src/Game/Common/Equipment/EGun.cpp), [PilotPersonalities.cpp](../../src/Game/Content/NPCs/PilotPersonalities.cpp), [ServerEquip.cpp](../../src/Game/Server/Space/ServerEquip.cpp).
+Declared in [LootBehavior.cpp](../../src/Game/Common/AI/Behaviors/LootBehavior.cpp), [PilotPersonalities.cpp](../../src/Game/Content/NPCs/PilotPersonalities.cpp), [ServerEquip.cpp](../../src/Game/Server/Space/ServerEquip.cpp).
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
-| `nebula_cloud_dest_blend` | bool | false | - | true, false | client | Nebula clouds whose puff texture has no alpha channel blend as source plus destination times the inverse source colour. Off, as in the original, they keep the destination factor of the previous draw. |
-| `nebula_shell_untinted` | bool | false | - | true, false | client | Draw the shell of a nebula exclusion zone without exclusion_tint untinted: whitish wisps in the exclusion zones of five Kusari nebulae (Ku02, Ku04). Off, as in the original, it is black and does not show. |
 | `npc_loot_scan_skips_unwanted` | bool | true | - | true, false | server | An NPC looking for loot skips crates it does not want or cannot take, so it collects all wanted crates in range and the player loses more loot. Off, as in the original, it stops at the first such crate. |
 | `npc_loot_scan_skips_oversized` | bool | true | - | true, false | server | An NPC looking for loot skips crates of which not a single unit fits into its free hold. Off, as in the original, it can choose such a crate, cannot pull it in and stays beside it. |
-| `damage_reactions_without_scanner` | bool | false | - | true, false | server | An NPC ship without a scanner reacts to damage by the percentages of its pilot. Off, as in the original, it reacts to any damage and does not stop. All stock NPC ships have a scanner. |
-| `npc_attack_candidate_check` | bool | false | - | true, false | server | An NPC that passes over a player with more than player_enemy_clamp_max attackers examines the next candidate, which spreads attackers more evenly. Off, as in the original, that candidate is not compared with the clamp limits. |
-| `turret_aim_wraparound` | bool | false | - | true, false | client and server | Test the real aim error of a turret with an unlimited joint. Off, as in the original, any error below 180 degrees counts as aimed at a target behind the mount. On the server: NPC turrets fire less at a player who circles behind them. On the client: the missile lock timer of the player's guns stops while the barrel is off target. |
 | `npc_loot_preference` | bool | true | - | true, false | server | NPCs collect the loot that loot_preference of their pilot names, of the commodities only the scan_for_cargo goods of their faction if it has any. Off, as in the original, only words in upper case count, every pilot that wants any loot also takes equipment, and the goods of the faction do not count. The stock files name loot in lower case, so NPCs then collect nothing. |
 | `ammo_per_barrel` | bool | true | - | true, false | server | A shot uses one round of ammunition per projectile, so launchers with several barrels empty faster. Off, as in the original, it uses one round for any number of barrels. |
 

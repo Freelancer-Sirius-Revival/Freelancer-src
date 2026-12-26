@@ -70,12 +70,19 @@ namespace
         return false;
     }
 
-    // The ships of a list share its directives, so the priority of the first ship stays for all
-    // later ones (GA-213).
+    // Without a priority of its own the op gets that of the ship.
     void DefaultPriority(pub::AI::CBaseOp* op, CContentShipBase const* ship)
     {
         if (op->Priority == 0)
             op->Priority = (uint32_t)ship->GetPriority();
+    }
+
+    // The ships of a list share its directives, so the ship's priority goes into a copy of the op.
+    template <typename OpType>
+    bool SubmitWithPriority(CContentShipBase* ship, OpType op)
+    {
+        DefaultPriority(&op, ship);
+        return ship->SubmitDirective(&op);
     }
 
     // Mutes the comms of an NPC ship for DIRECTIVE_COMM_MUTE_TIME, except for a ship of the
@@ -311,8 +318,7 @@ void CObjListAvoidance::SetAvoidance(bool avoid)
 // Retail: 0x06f27900
 bool CObjListDelay::Execute(CContentShipBase* ship)
 {
-    DefaultPriority(&Op, ship);
-    return ship->SubmitDirective(&Op);
+    return SubmitWithPriority(ship, Op);
 }
 
 // Retail: 0x06f27950
@@ -336,8 +342,7 @@ void CObjListDelay::SetDelay(float seconds)
 // Retail: 0x06f27900
 bool CObjListIdle::Execute(CContentShipBase* ship)
 {
-    DefaultPriority(&m_Op, ship);
-    return ship->SubmitDirective(&m_Op);
+    return SubmitWithPriority(ship, m_Op);
 }
 
 // Retail: 0x06ee9660
@@ -354,9 +359,8 @@ namespace
     {
         if (objectName.Length != 0 && !FindTargetOrAdvance(ship, objectName, &op->TetherObjectID))
             return true;
-        DefaultPriority(op, ship);
         MuteNpcShip(ship);
-        return ship->SubmitDirective(op);
+        return SubmitWithPriority(ship, *op);
     }
 } // namespace
 
@@ -378,9 +382,8 @@ bool CObjListGotoShip::Execute(CContentShipBase* ship)
     }
     if (m_ObjectName.Length != 0 && !FindTargetOrAdvance(ship, m_ObjectName, &Op.TetherObjectID))
         return true;
-    DefaultPriority(&Op, ship);
     MuteNpcShip(ship);
-    return ship->SubmitDirective(&Op);
+    return SubmitWithPriority(ship, Op);
 }
 
 // Retail: 0x06f26190
@@ -509,16 +512,15 @@ bool CObjListTrail::Execute(CContentShipBase* ship)
 {
     if (m_TargetName.Length != 0 && !FindTargetOrAdvance(ship, m_TargetName, &m_Op.TargetID))
         return true;
-    DefaultPriority(&m_Op, ship);
     if (s_TrailAsFollow)
     {
         pub::AI::CDirectiveFollowOp follow;
         follow.Priority = m_Op.Priority;
         follow.TargetID = m_Op.TargetID;
         follow.FollowDistance = m_Op.TrailDistance;
-        return ship->SubmitDirective(&follow);
+        return SubmitWithPriority(ship, follow);
     }
-    return ship->SubmitDirective(&m_Op);
+    return SubmitWithPriority(ship, m_Op);
 }
 
 // Retail: 0x06f275d0
@@ -551,9 +553,8 @@ bool CObjListFollow::Execute(CContentShipBase* ship)
 {
     if (m_TargetName.Length != 0 && !FindTargetOrAdvance(ship, m_TargetName, &m_Op.TargetID))
         return true;
-    DefaultPriority(&m_Op, ship);
     MuteNpcShip(ship);
-    return ship->SubmitDirective(&m_Op);
+    return SubmitWithPriority(ship, m_Op);
 }
 
 // Retail: 0x06f27400
@@ -591,9 +592,8 @@ bool CObjListGuide::Execute(CContentShipBase* ship)
     if (m_TargetName.Length != 0 && !FindTargetOrAdvance(ship, m_TargetName, &m_Op.GotoParams.TetherObjectID))
         return true;
     m_Op.FollowParams.TargetID = m_Op.GotoParams.TetherObjectID;
-    DefaultPriority(&m_Op, ship);
     MuteNpcShip(ship);
-    return ship->SubmitDirective(&m_Op);
+    return SubmitWithPriority(ship, m_Op);
 }
 
 // Retail: 0x06f26810
@@ -652,9 +652,8 @@ bool CObjListGuideShip::Execute(CContentShipBase* ship)
         return true;
     m_Op.GotoParams.TargetID = (int32_t)objectID;
     m_Op.FollowParams.TargetID = m_Op.GotoParams.TetherObjectID;
-    DefaultPriority(&m_Op, ship);
     MuteNpcShip(ship);
-    return ship->SubmitDirective(&m_Op);
+    return SubmitWithPriority(ship, m_Op);
 }
 
 // Retail: 0x06f26bb0
@@ -686,8 +685,7 @@ bool CObjListFace::Execute(CContentShipBase* ship)
     {
         return true;
     }
-    DefaultPriority(&m_Op, ship);
-    return ship->SubmitDirective(&m_Op);
+    return SubmitWithPriority(ship, m_Op);
 }
 
 // Retail: 0x06f271f0
@@ -792,9 +790,10 @@ namespace
     {
         if (objectName.Length != 0 && !FindTargetOrAdvance(ship, objectName, &op->TargetID))
             return true;
-        DefaultPriority(op, ship);
-        pub::AI::SubmitState(ship->SpaceObjID, op);
-        SubmitStateToFormation(ship, op);
+        pub::AI::CSetZoneBehaviorParams shipOp = *op;
+        DefaultPriority(&shipOp, ship);
+        pub::AI::SubmitState(ship->SpaceObjID, &shipOp);
+        SubmitStateToFormation(ship, &shipOp);
         ship->AdvanceDirective();
         return true;
     }
@@ -977,8 +976,7 @@ bool CObjListFollowPlayer::Execute(CContentShipBase* ship)
         followOp.FollowOffsetZ = memberPosition.z - leaderPosition.z;
 
         member->CancelDirectives();
-        DefaultPriority(&followOp, member);
-        result = member->SubmitDirective(&followOp);
+        result = SubmitWithPriority(member, followOp);
     }
     ship->AdvanceDirective();
     return result;
@@ -1055,8 +1053,7 @@ bool CObjListDock::Execute(CContentShipBase* ship)
             return true;
         Op.TetherObjectID = (int32_t)objectID;
     }
-    DefaultPriority(&Op, ship);
-    return ship->SubmitDirective(&Op);
+    return SubmitWithPriority(ship, Op);
 }
 
 // Retail: 0x06f27710
@@ -1095,8 +1092,7 @@ void CObjListDock::SetTarget(unsigned int dockObjectID, unsigned int nextRingID)
 // Retail: 0x06f27830
 bool CObjListInstantTradelane::Execute(CContentShipBase* ship)
 {
-    DefaultPriority(&Op, ship);
-    return ship->SubmitDirective(&Op);
+    return SubmitWithPriority(ship, Op);
 }
 
 // Retail: 0x06f278a0
@@ -1136,9 +1132,8 @@ bool CObjListLaunch::Execute(CContentShipBase* ship)
         if (!GetShipDockingTarget(shipID, &m_Op.LaunchObjectID, &m_Op.DockPortIndex, &m_Op.TerminalType))
             return false;
     }
-    DefaultPriority(&m_Op, ship);
     SetDockEquipment(ship->SpaceObjID, false, false, nullptr);
-    return ship->SubmitDirective(&m_Op);
+    return SubmitWithPriority(ship, m_Op);
 }
 
 // Retail: 0x06f27a40
@@ -1204,8 +1199,7 @@ bool CObjListWaitForPlayerManeuver::Execute(CContentShipBase* ship)
             return true;
         }
     }
-    DefaultPriority(&m_Op, ship);
-    return ship->SubmitDirective(&m_Op);
+    return SubmitWithPriority(ship, m_Op);
 }
 
 // Retail: 0x06f27c80

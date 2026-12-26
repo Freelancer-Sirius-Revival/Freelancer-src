@@ -956,10 +956,9 @@ void CShip::CollectForceComponents(float throttleVal, ThrustEquipType thrustType
     }
 
     outLinearDrag = (float)((double)shipArch->LinearDrag + outLinearDrag);
-    float const baseDrag = outLinearDrag;
+    // The physics uses the full drag of the zone too, whatever the immersion is.
     if (GetCurrentZone() != nullptr)
-        outLinearDrag = (float)((double)(GetCurrentZone()->GetDragModifier()) * GetZoneImmersion() * baseDrag +
-                                       outLinearDrag);
+        outLinearDrag = (float)((double)(GetCurrentZone()->GetDragModifier()) * outLinearDrag);
 }
 
 // Retail: 0x062b4700

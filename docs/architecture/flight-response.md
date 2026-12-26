@@ -58,12 +58,12 @@ In a zone with `drag_modifier = 2`, [[CShip::Update]] doubles the drag as soon a
 
 [[CEEngine::GetCruiseThrust]] returns `CRUISING_SPEED` × throttle × [[CShip::GetLinearDrag]]. In cruise, `GetLinearDrag` is the sum of hull `linear_drag`, engine `linear_drag` and `CRUISE_DRAG`, 1 + 599 + 3 = 603 for the Defender. `CRUISING_SPEED` (300) and `CRUISE_DRAG` (3) are `[EngineEquipConsts]` keys of `DATA/constants.ini`; the stock file sets neither, so the built-in defaults apply. With `[Cruise] compensates_zone_drag = true` (default), `GetLinearDrag` includes the zone's `drag_modifier`, so cruise reaches 300 m/s in every zone. With `false` it does not, and the Defender cruises at 150 m/s in the zone above. Client and server must use the same value.
 
-[[CShip::GetSpeed]] returns force / drag from [[CShip::CollectForceComponents]]; AI behaviours and the engine rumble sound read this estimate. In a zone the estimate uses `base drag × (1 + drag_modifier × immersion)`, while [[CShip::Update]] uses `base drag × drag_modifier`. At full immersion in a zone with `drag_modifier = 2` the estimate uses three times the base drag and the physics two times.
+[[CShip::GetSpeed]] returns force / drag from [[CShip::CollectForceComponents]]; AI behaviours and the engine rumble sound read this estimate. In a zone both the estimate and [[CShip::Update]] multiply the drag by `drag_modifier`. The original adds `drag_modifier × immersion` times the base drag to the estimate, so in a zone with the default `drag_modifier = 1` the AI expects as little as half the real top speed ([CO-073](../retail_bugs_fixed.md#co-073)).
 
 :::excerpt CShip::CollectForceComponents
-from: float const baseDrag
-to: outLinearDrag\);
-caption: The estimate adds drag_modifier × immersion × base drag to the base drag.
+from: The physics uses the full drag
+to: GetDragModifier
+caption: The estimate multiplies the drag by the drag_modifier of the current zone.
 :::
 
 ## Chase camera position and speed look-ahead

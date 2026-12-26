@@ -52,9 +52,6 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // The time collected in multiplayer, one value for all systems.
-    double s_PhySysSimAccumulator = 0.0;
-
     // In metres.
     float s_CollisionTolerance = 0.01f;
 
@@ -305,21 +302,21 @@ void CPhysicalSystem::Update(float dt)
     }
     else
     {
-        s_PhySysSimAccumulator += (double)dt;
-        if (s_PhySysSimAccumulator > MIN_ACCUMULATED_STEP)
+        CollectedTime += (double)dt;
+        if (CollectedTime > MIN_ACCUMULATED_STEP)
         {
-            while (s_PhySysSimAccumulator > MAX_SIM_STEP)
+            while (CollectedTime > MAX_SIM_STEP)
             {
                 SimulateStep((float)MAX_SIM_STEP);
-                s_PhySysSimAccumulator -= MAX_SIM_STEP;
+                CollectedTime -= MAX_SIM_STEP;
                 for (CObject* object : MovingObjects)
                     PhySys_SyncObjectFromBody(object);
             }
-            if (s_PhySysSimAccumulator > (double)MIN_REMAINDER_STEP)
+            if (CollectedTime > (double)MIN_REMAINDER_STEP)
             {
-                SimulateStep((float)s_PhySysSimAccumulator);
+                SimulateStep((float)CollectedTime);
             }
-            s_PhySysSimAccumulator = 0.0;
+            CollectedTime = 0.0;
         }
     }
 

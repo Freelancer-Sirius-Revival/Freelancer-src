@@ -169,6 +169,8 @@ The `FIGHTER` and `TRANSPORT` tables have the weight 0.05 for `Loot` in the rows
 
 The search skips crates that fail a condition and crates of which not a single unit fits into the hold. In the original it ended at the first crate that failed a condition, and it could choose a crate that did not fit ([CO-001](../retail_bugs_fixed.md#co-001), [CO-102](../retail_bugs_fixed.md#co-102)). `[Fixes] npc_loot_scan_skips_unwanted = false` and `npc_loot_scan_skips_oversized = false` restore this.
 
+Fighters and freighters fly to the crate until it is within 75% of the range of the tractor beam and turn to it. Transports use the beam without leaving their course and choose only crates within that distance ([CO-076](../retail_bugs_fixed.md#co-076)).
+
 The capture shows a stock `li_n_li_elite_d1-3`. Its pilot `pilot_military_med` wants commodities, and the Liberty Navy scans for `commodity_alien_artifacts` and `commodity_cardamine`. The ship has a `GotoVec` order with `SetPriority = NORMAL`. A ship from the `[MsnShip]` of a mission script takes no loot until the action `Act_PilotParams = <ship>, normal_flee` gives it the job values of its pilot.
 
 :::media media/npc-ai/loot.mp4

@@ -36,7 +36,6 @@
 #include "Core/PerfOptions.h"
 #include "Render/RenderPipeline.h"
 #include "Resources/StringIDs.h"
-#include "Common/DecompExtended.h"
 
 #include <math.h>
 #include <stdint.h>
@@ -89,21 +88,6 @@ namespace
     constexpr float LIGHTNING_QUAD_SCALE = 1.15f;
     // An older segment is not drawn.
     constexpr int LIGHTNING_SEGMENT_MAX_AGE = 3;
-
-    // [Fixes] nebula_cloud_dest_blend. Clouds without an alpha channel then set both blend factors.
-    // Without the fix the destination factor of the draw before stays.
-    bool s_FixNebulaCloudDestBlend = false;
-
-    const DecompExtended::Key NEBULA_CLOUD_FIX_KEYS[] = {
-        DecompExtended::Bool("Fixes", "nebula_cloud_dest_blend", &s_FixNebulaCloudDestBlend, false,
-                             DecompExtended::SIDE_CLIENT,
-                             "Nebula clouds whose puff texture has no alpha channel blend as "
-                             "source plus destination times the inverse source colour. Off, as "
-                             "in the original, they keep the destination factor of the previous "
-                             "draw."),
-    };
-
-    DecompExtended::Registration s_NebulaCloudFixKeysRegistration(NEBULA_CLOUD_FIX_KEYS);
 
     // Negative: the seconds until the next flash.
     float RandomLightningWait(float gap)
@@ -612,7 +596,6 @@ void NebulaClouds::DrawClouds(CSpaceCamera const* camera, Exclusion::CNebulaExcl
         Win3DBindModelview(nullptr, &ident);
     }
 
-    // Without [Fixes] nebula_cloud_dest_blend the destination factor is not set.
     if (alphaFlag)
     {
         pipe->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
@@ -621,10 +604,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera const* camera, Exclusion::CNebulaExcl
     else
     {
         pipe->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
-        if (s_FixNebulaCloudDestBlend)
-            pipe->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCCOLOR);
-        else
-            pipe->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_INVSRCCOLOR);
+        pipe->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCCOLOR);
     }
 
     pipe->SetTextureStageTexture(0, shape0->GetGPUHandle(0));

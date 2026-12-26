@@ -155,7 +155,6 @@ namespace
     int s_TargetManagerEnemyClampMax = DEFAULT_PLAYER_ENEMY_CLAMP_MAX;
     bool s_PlayerEnemyClamp = true;
     bool s_PlayerMatchesAsFighterFreighter = true;
-    bool s_FixNpcAttackCandidateCheck = false;
 
     // In metres, then two thirds and one third of it.
     float s_TargetScanRange = TARGET_SCAN_RANGE;
@@ -199,12 +198,6 @@ namespace
                            "A player's ship matches an NPC's attack_preference entries as a "
                            "fighter or freighter whatever it is; false matches it by its own "
                            "ship type."),
-        DecompExtended::Bool("Fixes", "npc_attack_candidate_check", &s_FixNpcAttackCandidateCheck,
-                             false, DecompExtended::SIDE_SERVER,
-                             "An NPC that passes over a player with more than "
-                             "player_enemy_clamp_max attackers examines the next candidate, "
-                             "which spreads attackers more evenly. Off, as in the original, "
-                             "that candidate is not compared with the clamp limits."),
     };
 
     DecompExtended::Registration s_NpcTargetKeysRegistration(NPC_TARGET_KEYS,
@@ -442,13 +435,9 @@ namespace
                 std::memmove(&candidatesOut[i], &candidatesOut[i + 1],
                              (size_t)(matchCount - (i + 1)) * sizeof(AITarget*));
                 --matchCount;
-                // Freelancer 1.1 does not test the candidate that moves up into this place. [Fixes]
-                // npc_attack_candidate_check does.
-                if (s_FixNpcAttackCandidateCheck)
-                {
-                    --i;
-                    continue;
-                }
+                // The next candidate has moved up into this place.
+                --i;
+                continue;
             }
 
             if (enemyCount < clampMin)

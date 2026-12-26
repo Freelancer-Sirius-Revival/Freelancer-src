@@ -7,7 +7,7 @@ Changes since 1.1
 - **Default settings of Freelancer: HD Edition 0.8.** Ships, stations and effects stay visible and detailed at a greater distance,
   NPCs in multiplayer are visible from 6.5 km, dock requests are accepted from any distance, and the ship can roll and strafe
   diagonally in mouse flight. The values of the original can be set in `decomp_extended.ini`.
-- **About 110 more bugs of the original fixed.** The most noticeable ones:
+- **About 120 more bugs of the original fixed.** The most noticeable ones:
   - Light collisions had the sound of a heavy crash, except near the centre of a system.
   - Explosions of capital ships did not push the debris apart.
   - The pieces of most exploding ships and stations did not trail fire and did not explode at the end.
@@ -16,6 +16,7 @@ Changes since 1.1
     want or that do not fit into their hold. `[Fixes] npc_loot_preference = false` turns the collecting off.
   - In story mission 2 the escorts did not fight when they were more than 400 m from the player.
   - Wingmen launched missiles and mines at a crate that the player had selected. They now fire only their guns at it.
+  - In zones with radiation, such as parts of the Badlands, NPCs and the autopilot expected half the real top speed.
   - The ship's computer did not say "Anomaly detected" when the player found a jump hole.
   - The walls of jump tunnels flickered far from the centre of a system.
   - The barrels of guns did not move when they fired.

@@ -156,6 +156,8 @@ In multiplayer, only the values in the `decomp_extended.ini` of the server count
 | Loot that NPCs collect | None in the stock game. | The loot that the game data names ([GA-245](retail_bugs_fixed.md#ga-245)): patrols, scouts, traders and scavengers take all loot, attackers nanobots and shield batteries, freighters commodities, escorts and transports none. A faction with a list of goods takes only these commodities, for example police and navy Cardamine and Alien Artifacts. Ships of story missions take no loot, and no NPC takes the loot that belongs to a mission. `[Fixes] npc_loot_preference = false` |
 | Crates that a collecting NPC passes over | Every crate behind the first one that it does not want. It can also wait beside a crate that does not fit into its hold. | Only those that it does not want or that do not fit ([CO-001](retail_bugs_fixed.md#co-001), [CO-102](retail_bugs_fixed.md#co-102)). `[Fixes] npc_loot_scan_skips_unwanted = false`, `npc_loot_scan_skips_oversized = false` |
 | Escorts in story mission 2 | Do not fight when they are more than 400 m from the player. | Fight up to 50 km from the player, the distance in the mission file ([CO-100](retail_bugs_fixed.md#co-100)). No key. |
+| Top speed that NPCs and the autopilot expect in a zone with damage or interference, such as the Badlands | Half the real one, so they misjudge formation speed and braking distance. | The real one ([CO-073](retail_bugs_fixed.md#co-073)). No key. |
+| Loot outside the range of the tractor beam | Armoured transports fly to it. | Armoured transports stay on their course; fighters and freighters still fly to it ([CO-076](retail_bugs_fixed.md#co-076)). No key. |
 | Weapons of a wingman whose leader has selected a crate or an asteroid | Guns, missiles, torpedoes and mines. | Guns only ([XS-011](retail_bugs_fixed.md#xs-011)). No key. |
 | Distance at which a multiplayer client sees NPC ships, solars and loot | 2,500 m. | 6,500 m. `[Visibility] npc_view_distance = 2500` |
 | Distance to a player within which NPC ships do not expire, in multiplayer | 2,500 m. | 6,500 m. `[NpcLife] persist_distance_mp = 2500` |
@@ -242,19 +244,14 @@ The original is silent while another window has focus. The decomp is too by defa
 
 ## Optional fixes
 
-These keys in `[Fixes]` correct bugs whose correction changes gameplay or artwork. `npc_attack_candidate_check`, `damage_reactions_without_scanner` and `turret_aim_wraparound` have not been tested in a running game. The number links to the entry in the list of [fixed bugs](retail_bugs_fixed.md).
+The other fixes of bugs are always active. These four change what players lose or use up, so each has a key in `[Fixes]`. All are on by default; `false` restores the original. The number links to the entry in the list of [fixed bugs](retail_bugs_fixed.md).
 
-| Key | Bug | Default | Original | With the fix |
-|---|---|---|---|---|
-| `nebula_shell_untinted` | [CB-177](retail_bugs_fixed.md#cb-177) | off | The boundary around a clear area of a nebula is invisible if the area has no tint. | The boundary is drawn without a tint. In the stock game this changes the clear areas of five nebulae in Ku02 and Ku04: inside them, whitish wisps cover the view. |
-| `nebula_cloud_dest_blend` | [CB-206](retail_bugs_fixed.md#cb-206) | off | Nebula clouds whose texture has no alpha channel are blended in a way that depends on what was drawn before. | They are always blended the same way. The stock clouds have an alpha channel, so only mods change. |
-| `npc_loot_preference` | [GA-245](retail_bugs_fixed.md#ga-245) | on | NPCs collect no loot in the stock game, because `loot_preference` counts only in upper case. | NPCs collect the loot that their pilot and their faction name. |
-| `npc_loot_scan_skips_unwanted` | [CO-001](retail_bugs_fixed.md#co-001) | on | An NPC that collects loot stops at the first crate that it does not want or cannot take. | It checks the other crates in range too, so the player loses more loot to NPCs. |
-| `npc_loot_scan_skips_oversized` | [CO-102](retail_bugs_fixed.md#co-102) | on | An NPC that collects loot can choose a crate that does not fit into its hold, and stays beside it. | It skips crates of which not a single unit fits. |
-| `damage_reactions_without_scanner` | [CO-101](retail_bugs_fixed.md#co-101) | off | An NPC ship without a scanner reacts to any damage and does not stop. | It reacts to damage by the percentages of its pilot. All stock NPC ships have a scanner, so only mods change. |
-| `npc_attack_candidate_check` | [CO-011](retail_bugs_fixed.md#co-011) | off | In multiplayer, when NPCs pass over a player who already has enough attackers, the next player is not checked for the same limit. | The next player is checked too, so the attacks are spread more evenly. |
-| `turret_aim_wraparound` | [CO-015](retail_bugs_fixed.md#co-015) | off | A turret that turns without a limit counts as aimed at a target behind it while it is still turning. | It counts as aimed only when it points at the target. NPC turrets fire less at a player who passes behind them. |
-| `ammo_per_barrel` | [GA-132](retail_bugs_fixed.md#ga-132) | on | A launcher with several barrels uses one round per shot. | It uses one round per projectile, as in HD Edition. |
+| Key | Bug | Original | With the fix |
+|---|---|---|---|
+| `npc_loot_preference` | [GA-245](retail_bugs_fixed.md#ga-245) | NPCs collect no loot in the stock game, because `loot_preference` counts only in upper case. | NPCs collect the loot that their pilot and their faction name. |
+| `npc_loot_scan_skips_unwanted` | [CO-001](retail_bugs_fixed.md#co-001) | An NPC that collects loot stops at the first crate that it does not want or cannot take. | It checks the other crates in range too, so the player loses more loot to NPCs. |
+| `npc_loot_scan_skips_oversized` | [CO-102](retail_bugs_fixed.md#co-102) | An NPC that collects loot can choose a crate that does not fit into its hold, and stays beside it. | It skips crates of which not a single unit fits. |
+| `ammo_per_barrel` | [GA-132](retail_bugs_fixed.md#ga-132) | A launcher with several barrels uses one round per shot. | It uses one round per projectile, as in HD Edition. |
 
 ## Windows compatibility
 

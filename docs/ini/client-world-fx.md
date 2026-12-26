@@ -479,7 +479,7 @@ A positive `duration` creates a [directional light](../../src/Freelancer/Client/
 | `zone_shell` | str (whole value) | none | Model file of the shell drawn around the zone while the camera is in it, path relative to the Data directory (stock `solar\nebula\generic_exclusion.3db`). A model already loaded for this nebula is reused. A model that cannot be loaded leaves no shell. |
 | `shell_scalar` | float | 1.0 | The shell mesh is scaled by zone radius × `shell_scalar` / 1000, so a mesh of radius 1000 matches the zone at 1.0 (`DrawExclusionShell`). Values below 1.0 are raised to 1.0. |
 | `max_alpha` | float | 1.0 | Shell alpha at full fade-in: the alpha is `max_alpha × clamp((immersion - 0.2) × 1.25, 0, 1)`, so the shell appears at immersion 0.2 and reaches `max_alpha` at 1 (`DrawExclusionShell`). Values above 1.0 are lowered to 1.0. |
-| `exclusion_tint` | float x3 (/255) | `0, 0, 0`; `1, 1, 1` with `[Fixes] nebula_shell_untinted` of [decomp_extended.ini](decomp_extended.md) (default off) | Tint of the shell, each channel capped at 1.0. Without this key the shell is black and does not show. Enabling the fix draws such shells untinted. |
+| `exclusion_tint` | float x3 (/255) | `1, 1, 1` | Tint of the shell, each channel capped at 1.0. Without this key the shell has the colours of its texture. In the original it is black then and does not show ([CB-177](../retail_bugs_fixed.md#cb-177)). |
 
 Example (synthetic):
 

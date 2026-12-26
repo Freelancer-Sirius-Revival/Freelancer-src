@@ -44,7 +44,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <utility>
-#include "Common/DecompExtended.h"
 
 #include <windows.h>
 
@@ -136,21 +135,6 @@ namespace
     float s_NebulaDetailEase = 0.707f;
     float s_NebulaDetailMix = 0.35f;
     float s_NebulaDetailFog = 0.5f;
-
-    // [Fixes] nebula_shell_untinted: a zone_shell without exclusion_tint is white. Without the fix
-    // it is black, which draws nothing.
-    bool s_FixNebulaShellUntinted = false;
-
-    const DecompExtended::Key NEBULA_FIX_KEYS[] = {
-        DecompExtended::Bool("Fixes", "nebula_shell_untinted", &s_FixNebulaShellUntinted, false,
-                             DecompExtended::SIDE_CLIENT,
-                             "Draw the shell of a nebula exclusion zone without exclusion_tint "
-                             "untinted: whitish wisps in the exclusion zones of five Kusari "
-                             "nebulae (Ku02, Ku04). Off, as in the original, it is black and does "
-                             "not show."),
-    };
-
-    DecompExtended::Registration s_NebulaFixKeysRegistration(NEBULA_FIX_KEYS);
 
     NebulaZoneShellMap::iterator NebulaFindZoneShell(NebulaZoneShellMap& map, unsigned key)
     {
@@ -451,11 +435,10 @@ namespace
         newShell->UserData = {{1.0f, 1.0f, 1.0f, 1.0f}, 1.0f};
         newShell->ShellScalar = 1.0f;
         newShell->MaxAlpha = 1.0f;
-        // See s_FixNebulaShellUntinted.
-        const float defaultTint = s_FixNebulaShellUntinted ? 1.0f : 0.0f;
-        newShell->Tint.r = defaultTint;
-        newShell->Tint.g = defaultTint;
-        newShell->Tint.b = defaultTint;
+        // White: without exclusion_tint the texture keeps its colours.
+        newShell->Tint.r = 1.0f;
+        newShell->Tint.g = 1.0f;
+        newShell->Tint.b = 1.0f;
 
         if (!newShell->Handle.Load(name, nullptr))
             return nullptr;

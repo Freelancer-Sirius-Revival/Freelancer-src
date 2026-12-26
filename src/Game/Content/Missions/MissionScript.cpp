@@ -744,9 +744,8 @@ void CMissionScript::EndMission()
     Nags.clear();
     // The triggers own the actions of the timers.
     m_Timers.clear();
-    // The maneuvers are unlocked only when the player has no ship.
-    if (!IsSetID(PlayerState->GetShipID()))
-        pub::AI::LockManeuvers(PlayerState->GetShipID(), false);
+    if (m_ManeuversLocked)
+        LockManeuvers(false);
     for (TriggerMap::iterator trigger : m_ActiveTriggers)
         trigger->second.Condition->OnMissionEnd();
     ReleaseRTCScripts();
@@ -770,6 +769,13 @@ void CMissionScript::EndMission()
     DecloakedNames.clear();
     MarkObjNames.clear();
     CMissionObject::EndMission();
+}
+
+// Decomp-only.
+void CMissionScript::LockManeuvers(bool lock)
+{
+    m_ManeuversLocked = lock;
+    pub::AI::LockManeuvers(PlayerState->GetShipID(), lock);
 }
 
 void CMissionScript::AddDialogCostume(Costume const* speakerCostume)

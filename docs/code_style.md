@@ -295,7 +295,7 @@ modders want to change becomes a key of `decomp_extended.ini`.
   of the original. A value that client and server must agree on is `SIDE_MUST_MATCH` and always has
   the original's value as default, so that decomp and original programs can play together.
 - Sections are capitalised words (`[AntiCheat]`). Keys are lower case with underscores and say what
-  the value is (`history_lines`), or in `[Fixes]` what is corrected (`nebula_shell_untinted`).
+  the value is (`history_lines`), or in `[Fixes]` what is corrected (`npc_loot_preference`).
 - The unit is the one used in the file. A distance that the code compares squared is a plain distance
   in the file (`Squared`).
 - The description is the text of the reference page. It says in plain sentences what the value does

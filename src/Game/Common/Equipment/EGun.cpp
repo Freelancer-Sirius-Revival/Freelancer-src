@@ -52,7 +52,6 @@ namespace
 
     bool s_NpcFireOnlyWhenAimed = true;
     bool s_GunsFireInCruise = false;
-    bool s_FixTurretAimWraparound = false;
 
     const DecompExtended::Key GUN_KEYS[] = {
         DecompExtended::Bool("NPC", "fire_only_when_aimed", &s_NpcFireOnlyWhenAimed, true,
@@ -63,13 +62,6 @@ namespace
         DecompExtended::Bool("Weapons", "guns_fire_in_cruise", &s_GunsFireInCruise, false,
                            DecompExtended::SIDE_MUST_MATCH,
                            "On: guns fire while the ship cruises."),
-        DecompExtended::Bool("Fixes", "turret_aim_wraparound", &s_FixTurretAimWraparound, false,
-                             DecompExtended::SIDE_BOTH,
-                             "Test the real aim error of a turret with an unlimited joint. Off, "
-                             "as in the original, any error below 180 degrees counts as aimed at "
-                             "a target behind the mount. On the server: NPC turrets fire less at "
-                             "a player who circles behind them. On the client: the missile lock "
-                             "timer of the player's guns stops while the barrel is off target."),
     };
 
     DecompExtended::Registration s_GunKeysRegistration(GUN_KEYS);
@@ -95,11 +87,8 @@ double CEGun::CJointChannel::AbsDelta() const
     double delta = fabs((double)m_Current - m_Desired);
     if (m_Limited != 0 || delta <= PI_FLOAT)
         return delta;
-    // The short way around is 2 pi - delta. Freelancer 1.1 uses pi - delta, a negative value that
-    // is within every angle.
-    if (s_FixTurretAimWraparound)
-        return (double)TWO_PI_FLOAT - delta;
-    return (double)PI_FLOAT - delta;
+    // The short way around.
+    return (double)TWO_PI_FLOAT - delta;
 }
 
 // Retail: 0x06297560

@@ -122,8 +122,7 @@ public:
         void Bind(CEGun* newOwner, long instance);
         void Reset();
 
-        // The angle to the desired one, in radians. An unlimited joint above pi: see [Fixes]
-        // turret_aim_wraparound.
+        // The angle to the desired one, in radians. For an unlimited joint the shorter way around.
         double AbsDelta() const;
         // Always true without a joint.
         bool IsWithin(float threshold) const;

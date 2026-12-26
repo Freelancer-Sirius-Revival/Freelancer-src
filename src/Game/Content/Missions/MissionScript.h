@@ -181,6 +181,8 @@ struct CMissionScript : CMissionObject
     void AddPendingActivation(unsigned int target) { m_PendingActivations.insert(target); }
     void AddTimer(MissionTimer const& timer) { m_Timers.push_back(timer); }
     void SetNagClamp(bool value) { m_NagClamp = value; }
+    // Locks or unlocks the maneuvers of the player's ship. The end of the mission unlocks them.
+    void LockManeuvers(bool lock);
     MissionNNPath const& GetNNPath() const { return m_NNPath; }
     MissionNNPath& GetNNPath() { return m_NNPath; }
     IStoryMissionEvents* GetStoryEvents() const { return m_StoryEvents; }
@@ -212,6 +214,7 @@ public:
     std::map<unsigned int, std::unique_ptr<CMissionNag>> Nags;
 protected:
     bool m_NagClamp = false;
+    bool m_ManeuversLocked = false;
     MissionNNPath m_NNPath;
     IStoryMissionEvents* m_StoryEvents;
     int m_PreviousMissionState;

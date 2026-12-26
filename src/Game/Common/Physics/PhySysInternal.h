@@ -105,6 +105,8 @@ struct CPhysicalSystem : public IVP_Listener_Object,
     std::set<CObject*> MovingObjects;
     int RefCount;
     unsigned StepCount;
+    // In seconds. Multiplayer collects the time of short updates here.
+    double CollectedTime = 0.0;
 };
 
 struct FLControllerGolemParms : public IVP_Controller_Motion_Parms

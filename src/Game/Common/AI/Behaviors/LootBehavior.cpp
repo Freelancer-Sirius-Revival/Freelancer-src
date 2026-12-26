@@ -89,6 +89,12 @@ namespace
         return static_cast<IObjAffect*>(owner)->ToggleItem(id, false, NO_SOURCE_CLIENT) == 0;
     }
 
+    // A larger ship takes only the loot within the range of its tractor beam.
+    bool FliesToLoot(SystemManager* sys)
+    {
+        return (sys->SelfTarget.GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0;
+    }
+
     // [Fixes] npc_loot_scan_skips_unwanted.
     bool s_FixNpcLootScanSkipsUnwanted = true;
     // [Fixes] npc_loot_scan_skips_oversized.
@@ -281,6 +287,7 @@ bool CLootBehavior::AcquireLootTarget()
         return false;
 
     bool const skipUnwanted = s_FixNpcLootScanSkipsUnwanted;
+    bool const fliesToLoot = FliesToLoot(m_SysMgr);
     for (int index = 0; (unsigned)index < (unsigned)list->GetCount(); ++index)
     {
         IObjRW const* const candidate = WatchedObject(list->GetEntries()[index]);
@@ -304,6 +311,8 @@ bool CLootBehavior::AcquireLootTarget()
 
         Vector const& lootPos = candidate->GetTransform().translation;
         double const distance = FastDistance(lootPos, ownPos);
+        if (!fliesToLoot && distance >= m_TractorReach)
+            continue;
         if (distance < bestDistance)
         {
             bestDistance = (float)distance;
@@ -331,8 +340,7 @@ int CLootBehavior::OnUpdate()
         return BEHAVIOR_UPDATE_FINISHED;
     }
 
-    // This condition is never true.
-    if ((((sys->SelfTarget.GetFlags() & OBJ_FIGHTER) | OBJ_FREIGHTER)) == 0)
+    if (!FliesToLoot(sys))
     {
         IObjRW const* const ship = sys->OwnerObject();
         double const distance = FastDistance(ship->GetPosition(), loot->GetPosition());

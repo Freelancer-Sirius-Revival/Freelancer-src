@@ -237,7 +237,7 @@ bool CSolar::IsPlanetary() const
 // Retail: 0x0629a800
 bool CSolar::IsSystemGate() const
 {
-    return m_TypeBits == (m_TypeBits & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE));
+    return (m_TypeBits & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != 0;
 }
 
 // Retail: 0x0629a820

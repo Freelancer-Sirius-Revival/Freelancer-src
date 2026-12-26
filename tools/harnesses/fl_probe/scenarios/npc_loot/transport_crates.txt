@@ -1,0 +1,2 @@
+3 17 commodity_gold -31500 150 -26600
+21 15 commodity_diamonds -32200 150 -26600
