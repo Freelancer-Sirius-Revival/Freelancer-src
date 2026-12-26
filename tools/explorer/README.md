@@ -158,10 +158,10 @@ The workflow `.github/workflows/explorer.yml` runs full extraction in CI with pe
 
 ### Versions
 
-The site has the latest release at its root and `master` in `master/`. Each version has its own data and its own interface, built by the code of its tag or branch. The selector in the header opens the same page in the other version.
+The site has the latest release at its root and `master` in `master/`. Each version has its own data, extracted by the code of its tag or branch. Both have the interface of `master`, which must be able to read the data of the latest release. The selector in the header opens the same page in the other version.
 
 - The workflow takes the latest release of GitHub (no drafts and no pre-releases). A release without `generator/versions.py` in its tag is not offered; `master` is then at the root and there is no selector.
-- The site of a release is built once and kept with `actions/cache`.
+- The data of a release is extracted once and kept with `actions/cache`.
 - `.github/workflows/explorer-release.yml` starts the workflow of `master` when a release is published.
 - `python -m tools.explorer.generator versions <site> --release <tag>` writes `data/versions.json` of both versions. A local Explorer has no selector.
 

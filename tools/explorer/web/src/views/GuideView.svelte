@@ -79,10 +79,13 @@
     let cancelled = false;
     contentsOpen = false;
     filter = '';
+    // Read before the wait: the effect follows only what it reads at once.
+    const page = slug;
+    const load = isDoc ? loadDocument : loadGuideDetail;
     // The links to files on GitHub need the version.
     const request = loadVersions().then((site) => {
       setRepositoryRef(site.current);
-      return isDoc ? loadDocument(slug) : loadGuideDetail(slug);
+      return load(page);
     });
     request
       .then((d) => { if (!cancelled) guide = d; })

@@ -262,19 +262,24 @@
         </svg>
       </button>
       {#if site.versions.length > 1}
-        <select
-          class="input version"
-          title="Version of the code and the documentation"
-          aria-label="Version of the code and the documentation"
-          value={site.current}
-          onchange={(e) => openVersion(e.currentTarget)}
-        >
-          {#each site.versions as version (version.name)}
-            <optgroup label={version.group}>
-              <option value={version.name}>{version.name}</option>
-            </optgroup>
-          {/each}
-        </select>
+        <span class="version">
+          <select
+            class="input"
+            title="Version of the code and the documentation"
+            aria-label="Version of the code and the documentation"
+            value={site.current}
+            onchange={(e) => openVersion(e.currentTarget)}
+          >
+            {#each site.versions as version (version.name)}
+              <optgroup label={version.group}>
+                <option value={version.name}>{version.name}</option>
+              </optgroup>
+            {/each}
+          </select>
+          <svg viewBox="0 0 12 8" width="10" height="7" aria-hidden="true">
+            <path d="M1.5 1.5 L6 6 L10.5 1.5" fill="none" stroke="currentColor" stroke-width="2" />
+          </svg>
+        </span>
       {/if}
       <button class="btn theme-btn" onclick={onToggleTheme} title="Toggle light/dark theme" aria-label="Toggle theme">
         <span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>
@@ -364,11 +369,23 @@
     padding: 0 14px;
   }
   .version {
-    width: 78px;
-    min-height: 44px;
+    position: relative;
     flex-shrink: 0;
-    padding: 0 0 0 8px;
+    display: flex;
+    align-items: center;
+  }
+  .version select {
+    appearance: none;
+    /* as wide as the selected version, in browsers that support it */
+    field-sizing: content;
+    min-height: 44px;
+    padding: 0 32px 0 14px;
     font-size: var(--fs-sm);
+  }
+  .version svg {
+    position: absolute;
+    right: 14px;
+    pointer-events: none;
   }
   .theme-btn,
   .icon-btn {
@@ -435,9 +452,11 @@
     .icon-btn {
       min-width: 40px;
     }
-    .version {
-      width: 70px;
-      padding: 0 0 0 4px;
+    .version select {
+      padding: 0 20px 0 7px;
+    }
+    .version svg {
+      right: 6px;
     }
     .nav-links {
       min-width: 0;
