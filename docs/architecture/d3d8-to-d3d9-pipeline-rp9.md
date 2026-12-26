@@ -162,6 +162,10 @@ The render state and texture stage caches use the Direct3D 8 numbers, and `Get` 
 
 [[CDirectX9::GetDisplayModeEnum]] lists the 16-bit `R5G6B5` modes, then the 32-bit `X8R8G8B8` modes. [[BuildWidescreenModeTable]] and [[CNNPreferences::FindVideoMode]] keep the original 4:3 resolutions and add the resolutions whose aspect ratio is within 1% of the desktop's. Without a saved resolution, [[SelectInitialRenderMode]] starts exclusive fullscreen at the desktop resolution when the desktop is 4:3 or wider, and a framed window at 1024 × 768.
 
+> **Original bug, fixed in the decomp:** [EN-205](../retail_bugs_fixed.md#en-205)
+>
+> With more than 4032 MB of video memory, the options offer only 16-bit modes, the first start does not use the desktop resolution and high-detail textures are off. The decomp treats such a device like any other.
+
 [[CDirectX9::Startup]] reads the device creation flags from `[RenderPipeline]`:
 
 | Key | Effect |
@@ -176,6 +180,10 @@ When device creation with hardware or mixed vertex processing fails, [[CDirectX9
 ### Presentation and back buffer capture
 
 [[EndClientRenderScene]] closes the scene and [[PresentClientRenderFrame]] calls [[CDirectX9::SwapBuffers]]. In a window, the present interval is `ONE` with `[Graphics] vsync = true` (default) and `IMMEDIATE` with `false`. The swap effect is `DISCARD` with multisampling and `COPY` without. The shipped `bin/DACOM.INI` sets `HANDLE_SWAPLOSS = false`. When it is on and both `Present` and `TestCooperativeLevel` return `D3DERR_DEVICELOST`, RP9 calls `CreateBuffers` with the saved mode.
+
+> **Original bug, fixed in the decomp:** [EN-049](../retail_bugs_fixed.md#en-049)
+>
+> In a window, the picture tears and the frame rate is no longer limited to the display after a change of the resolution, or after another full-screen program or the lock screen was active. In the decomp the window keeps its vertical synchronisation.
 
 Two RP9 functions make the game window differ from a capture of the back buffer:
 

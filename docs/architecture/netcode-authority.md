@@ -183,6 +183,10 @@ caption: Guided munitions are created in both modes, bullets only in multiplayer
 caption: A server round fills the same impact record as a client hit report.
 :::
 
+> **Original bug, fixed in the decomp:** [GA-073](../retail_bugs_fixed.md#ga-073)
+>
+> A client does not see the shots, lights and effects of a weapons platform or other solar that a mission creates while the player is in the system, but its shots hit. In the decomp the server sends the equipment of the solar, which also works with original clients.
+
 ### Player shots and client hit reports
 
 [[Server::IServerImpl::FireWeapon]] ignores the request when the named object is not the sender's ship. For a client's shot, [[CSrvEqObj::FireWeapons]] calls [[CSrvGun::FireUnchecked]]: [[CSrvLauncher::UseAmmo]] returns false when the launcher or the ship is destroyed or, in multiplayer, when the ammunition is missing; otherwise it deducts ammunition and power in multiplayer. `FireUnchecked` creates a guided munition for a seeking munition and no bullets. The client applies the refire delay and the other [[CELauncher::CanFire]] rules.
@@ -210,6 +214,10 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_fight.ini
 ## Missiles, mines and countermeasures
 
 The server simulates missiles and torpedoes of all shooters; for a player shot, [[CSrvGun::FireUnchecked]] creates them. The server steers them and tests their proximity fuses. [[CSrvGuided::Destroy]] calls [[CStarSystem::Explode]], which applies the blast to all objects in its radius, unless a countermeasure destroyed the missile.
+
+> **Original bug, fixed in the decomp:** [GA-206](../retail_bugs_fixed.md#ga-206)
+>
+> On a multiplayer server with uneven frame times, missiles turn and fly faster than their limits and can miss their target.
 
 [[CSrvGuided::OnCollision]] reports direct hits on objects without an owner player and skips hits on player-owned objects. For these, the owner's client reports the hit through [[CClientGuidedGameobj::ReportCollisionToServer]], which in multiplayer reports only hits on objects of the local player. [[AntiCheat::AcceptMunitionCollision]] accepts such a report and logs it as observed when the attacker carries no launcher of the munition; the launcher can have been destroyed while the missile flew.
 
@@ -302,7 +310,16 @@ On the server, `Content.dll` manages mission offers, objectives, confirmed kills
 
 ## Original cheat detector
 
-[[PlayerData::CheckForCheats]] runs in the original and the decomp in multiplayer when the server saves a docked character. It checks the equipment, cargo and net worth that the docked client reported and the server stored. When a check fails, the server disconnects the player. [Original cheat detector](../security.md#original-cheat-detector) gives the save points, the conditions, the log lines (the decomp adds one) and the false positives the decomp fixes.
+[[PlayerData::CheckForCheats]] runs in the original and the decomp in multiplayer when the server saves a docked character. It checks the equipment, cargo and net worth that the docked client reported and the server stored. When a check fails, the server disconnects the player. [Original cheat detector](../security.md#original-cheat-detector) gives the save points, the conditions and the log lines (the decomp adds one).
+
+> **Original bugs, fixed in the decomp:** [GA-160](../retail_bugs_fixed.md#ga-160), [GA-209](../retail_bugs_fixed.md#ga-209), [GA-210](../retail_bugs_fixed.md#ga-210), [GA-237](../retail_bugs_fixed.md#ga-237)
+>
+> The detector disconnects honest players in four cases:
+>
+> - **GA-160.** The player buys the same ship type again.
+> - **GA-209.** The player buys two ships in one visit.
+> - **GA-210.** The player sells loot of a random mission or leaves it with the ship dealer.
+> - **GA-237.** Credits, ship and equipment are worth more than 999,999,999 together and the player has paid a bribe in the bar.
 
 ## Latency effects of client authority
 

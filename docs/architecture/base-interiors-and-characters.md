@@ -39,7 +39,7 @@ This guide documents what happens inside a base after docking: which files defin
 
 Trading is out of scope: the guide names the hotspot that opens each dealer screen. The [commodity purchase trail](#/trail/buying-a-commodity) and the [interface subject](#/atlas/hud-and-interface) document the dealer screens.
 
-The fixes in this code are always active: [CA-012](../retail_bugs_fixed.md#ca-012) in the room runtime, [CB-073](../retail_bugs_fixed.md#cb-073), [CB-160](../retail_bugs_fixed.md#cb-160) and [CB-161](../retail_bugs_fixed.md#cb-161) in the navigation bar, and [GA-005](../retail_bugs_fixed.md#ga-005) in `Content.dll`. The `[Bar]` keys of [decomp_extended.ini](../ini/decomp_extended.md#bar) set the reputation limits of the offers. [Original bugs and decomp differences](#/guide/base-interiors-and-characters?section=original-bugs-and-decomp-differences) lists them.
+The fixes in this code are always active: [CA-012](../retail_bugs_fixed.md#ca-012) in the room runtime, [CB-073](../retail_bugs_fixed.md#cb-073), [CB-160](../retail_bugs_fixed.md#cb-160) and [CB-161](../retail_bugs_fixed.md#cb-161) in the navigation bar, [CB-201](../retail_bugs_fixed.md#cb-201) in the scene with a mission offer, and [GA-005](../retail_bugs_fixed.md#ga-005) in `Content.dll`. The `[Bar]` keys of [decomp_extended.ini](../ini/decomp_extended.md#bar) set the reputation limits of the offers. [Original bugs and decomp differences](#/guide/base-interiors-and-characters?section=original-bugs-and-decomp-differences) lists them.
 
 ## Base and room files
 
@@ -289,6 +289,10 @@ When the player clicks a character, `BaseSupport` counts the talk ([[CBaseSuppor
 
 After an accepted offer the character has no offer until the player leaves the room (visitor) or the base (fixture).
 
+> **Original bug, fixed in the decomp:** [CB-201](../retail_bugs_fixed.md#cb-201)
+>
+> The game can crash when the player accepts a group mission and the answer of the server arrives after the scene with the offer has ended. This needs a delay of several seconds. In the decomp the late answer is only stored.
+
 ## News and job board
 
 [[CBaseSupport::OnBaseEnter]] runs on `BASE_ENTER`:
@@ -361,6 +365,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_rtc_juni.ini
 | [GA-005](../retail_bugs_fixed.md#ga-005) | [[CBaseSupport::HandleMessage]], `CBasePop` | A debug breakpoint ends the process for a base exit without a visit record and for a second `BasePop` controller. | The process continues. |
 | [CA-012](../retail_bugs_fixed.md#ca-012) | [[CRoomRuntime::UpdateCharacter]] | A 65th character of a room overwrites the scene flags. | It is not created. |
 | [CB-073](../retail_bugs_fixed.md#cb-073), [CB-160](../retail_bugs_fixed.md#cb-160), [CB-161](../retail_bugs_fixed.md#cb-161) | [[CNavBar::Update]], [[CNavBar::ActivateButton]], [[CNavBar::CharacterClicked]] | The location frame flickers, a second dealer click leaves the dealer closed, and a dealer click during a room change can crash. | Fixed. |
+| [CB-201](../retail_bugs_fixed.md#cb-201) | [[GFScriptSequence::~GFScriptSequence]] | An answer of the server to a group mission that arrives after the scene can crash. | It is only stored. |
 | [Crash offset 12e10](../crash_offsets.md) | [[CContentBase::Load]] | A `[BaseFaction] npc` without `[GF_NPC]` crashes the bar population. | The NPC is left out with an error line. |
 | [Crash offset 63a98](../crash_offsets.md) | [[LoadGenericScripts]] | A script line without known `set_segment`, `set_gender` or `set_posture` is stored outside the table. | The line is left out with an error line. |
 | [Spotlight falloff](../deviations.md#spotlight-falloff-in-base-interiors) | [[CEngineLight::SetLight]] | Thorn spotlights with equal inner and outer angles have a hard edge. | The inner angle of every spotlight is divided by 1.75. |

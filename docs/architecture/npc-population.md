@@ -150,7 +150,11 @@ On lane entry, [[CSystemInfo::SpawnTradeLaneAttack]] can spawn a hostile formati
 
 A population exclusion sphere stops heartbeat and arrival passes for a player inside it, and the spawn point of a formation must lie outside every sphere. Story scripts add a sphere with `Act_RandomPopSphere ... off` and remove it with `... on`. When a mission player comes within 10 km of a random mission's target or main battle position, [[CRmProximityTrigger]] adds a sphere of radius 10,000 m around it.
 
-The original sphere record has no system ID, so a sphere blocks population spawns at its coordinates in every system (GA-054). In the decomp, random missions store their system ID in the sphere, and [[SpacePopSpheresOfSystem]] returns the spheres of the player's system and the spheres with system ID 0, which `Act_RandomPopSphere` adds. [GA-054](#/guide/random-mission-spawn-fixes?section=ga-054-population-exclusion-spheres-have-no-system-id) documents the fix and its test capture. `[NpcSpawn] exclusion_spheres = false` disables all sphere tests.
+Random missions store their system ID in the sphere. [[SpacePopSpheresOfSystem]] returns the spheres of the player's system and the spheres with system ID 0, which `Act_RandomPopSphere` adds. [GA-054](#/guide/random-mission-spawn-fixes?section=ga-054-population-exclusion-spheres-have-no-system-id) documents the fix and its test capture. `[NpcSpawn] exclusion_spheres = false` disables all sphere tests.
+
+> **Original bug, fixed in the decomp:** [GA-054](../retail_bugs_fixed.md#ga-054)
+>
+> A sphere has no system ID, so it blocks population spawns at its coordinates in every system.
 
 :::media media/system-anatomy/exclusion_gap_annotated.png
 caption: Spawn points of 180 s of population around a stationary player, with a 1,200 m exclusion sphere 2,500 m east of the player. No white spawn point lies inside the sphere. Test zone with density 40 and a 1 s heartbeat.
@@ -160,7 +164,11 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_exclusion_gap.ini
 
 ### Missing encounter data
 
-Where the original can crash on missing data, the decomp logs an error in `FLSpew.txt` and continues. [crash_offsets.md](../crash_offsets.md) lists the original crash offsets.
+> **Original bugs, fixed in the decomp:** [crash offsets](../crash_offsets.md)
+>
+> The game can crash when encounter data is missing.
+
+The decomp logs an error in `FLSpew.txt` and continues.
 
 | Data | Decomp behaviour |
 |---|---|

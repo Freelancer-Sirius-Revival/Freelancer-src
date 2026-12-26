@@ -148,9 +148,10 @@ items acquired during the visit.
 
 `LOG: anticheat detector by <character> (<account>) client <id>: <reason>, worth over earned <n>, items added since base entry: <archetype> x<count>, ...`
 
-The decomp fixes three [false positives](retail_bugs_fixed.md). Players can repurchase their
-current ship (GA-160), buy two ships in one visit (GA-209) and sell random mission loot or
-leave it with the ship dealer (GA-210).
+The decomp fixes four [false positives](retail_bugs_fixed.md). Players can repurchase their
+current ship (GA-160), buy two ships in one visit (GA-209), sell random mission loot or
+leave it with the ship dealer (GA-210), and pay a bribe with a net worth above 999,999,999
+(GA-237).
 
 ## Pending connections and login timeouts
 

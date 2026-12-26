@@ -147,6 +147,10 @@ A hardpoint is a position and orientation in a model part, either fixed or revol
 
 The equipment dealer uses [[CShipViewControl]] to find a free mount whose `hp_type` accepts the selected gun or shield generator. On the server [[PlayerData::EquipmentExceedsShipSpecs]] compares the player's highest gun and shield classes with the hull's. [[CEqObj::AddEquippedItem]] does not compare a loadout item with `hp_type`, so the Navy loadout mounts class 4 `li_gun01_mark04` guns on `HpWeapon03` and `HpWeapon04`, which take classes 1 to 3, and `npc_shield01_mark03` (`hp_fighter_shield_special_3`) on `HpShield01`, which takes only `hp_elite_shield_special_1..4`.
 
+> **Original bug, fixed in the decomp:** [CO-015](../retail_bugs_fixed.md#co-015)
+>
+> A turret that can turn all the way round counts as aimed when the target passes behind its mount, so it can fire while it is still up to 40 degrees off. In the decomp it fires only when the barrel points at the target.
+
 :::media media/ship-anatomy/hardpoints_equipment_annotated.png
 caption: Equipment mounts of the model seen from below, occupied or not. HpWeapon05 is empty in the Navy loadout.
 alt: Coloured 3D markers identify attachment points on the underside of the Defender. Lines connect each marker to its model name.
@@ -188,6 +192,10 @@ caption: If the parent surface lists the hardpoint, the attached item shares the
 :::
 
 When the `.sur` part lists the hardpoint's CRC, the item gets a [[CNonPhysAttachment]], which registers the CRC in the ship's part map, so hits on the hull piece with that CRC go to the item. Otherwise [[CPhysAttachment]] builds a body from the item's own `.sur` and welds it to the ship. `li_elite.sur` lists every gun, turret, torpedo, shield, thruster and dropper hardpoint.
+
+> **Original bug, fixed in the decomp:** [CO-098](../retail_bugs_fixed.md#co-098)
+>
+> A server crashes when two shots or bumps in the same moment hit an item with a body of its own and the first one destroys it. It is the crash `engbase.dll` 124bd. The decomp ignores the second hit.
 
 [[CEqObj::LinkShields]] reads `shield_link`: for the first generator on a listed hardpoint (`HpShield01`) it creates a [[CEShield]] from `l_elite_shield01` (`li_elite_shield.3db`) on `HpMount`, and it links every generator on the listed hardpoints to that shield. The shield's `.sur` measures about 20.5 m wide, 10.5 m high and 21.6 m long. [[CEShield::ActivateInternal]] enables the collisions of the shield surface while the shield is online and disables them while it is offline.
 
@@ -340,6 +348,10 @@ The shield's capacity is the sum of its generators' `max_capacity`, its offline 
 
 The Navy Defender's shield goes offline at 15% of its capacity or less. [[CEShield::CanActivate]] brings it back when the 12 s `offline_rebuild_time` has passed and the charge is above 15%. At `regeneration_rate = 1`, the charge needs about 169 s to rise from 0 to 15% of 1,124, so the shield stays offline after the 12 s.
 
+> **Original bug, fixed in the decomp:** [CB-173](../retail_bugs_fixed.md#cb-173)
+>
+> The infocard of a shield generator shows `max_capacity`, although the shield already fails at `offline_threshold`. The decomp shows only the capacity above that point.
+
 ## Lights, engine effects, cockpit and camera
 
 On the client, [[CClientEquippedObj::CreateEquipFX]] creates an effect wrapper for each item. [[CEEngine::CEEngine]] uses `num_exhaust_nozzles = 2` to find `HpEngine01` and `HpEngine02`. The engine wrapper attaches `flame_effect` and either `trail_effect` (NPC) or `trail_effect_player` (player) to each nozzle.
@@ -420,7 +432,11 @@ In single player both sides run in one process and share Common.dll's object dat
 
 ### Missing ship parts and invalid equipment
 
-Where the original client can crash on incomplete ship data, the decomp logs an error or warning and leaves the part or item out. [Crash offsets](../crash_offsets.md) maps a crash of the original to the failing lookup.
+> **Original bugs, fixed in the decomp:** [CA-014](../retail_bugs_fixed.md#ca-014), [CB-006](../retail_bugs_fixed.md#cb-006), [crash offsets](../crash_offsets.md)
+>
+> The client can crash on incomplete ship data. The list of crash offsets gives the failing lookup for each crash.
+
+The decomp logs an error or warning and leaves the part or item out.
 
 - [[CEqObj::AllocEquip]] leaves out a gun, mine dropper or countermeasure dropper whose `projectile_archetype` does not exist.
 - [[CEqObj::LoadArchGroups]] leaves out a collision group from a save or packet that the archetype does not have; the client's ship screens skip it as well ([CA-014](../retail_bugs_fixed.md#ca-014) and [CB-006](../retail_bugs_fixed.md#cb-006)).

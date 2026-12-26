@@ -68,7 +68,9 @@ frame = 21, 0, 0, 0, 0
 
 ### Original behaviour
 
-[[GameLightTickAll]] calls [[CGameLight::Tick]] for every active light. The original destructor of [[CClientGameobj]] releases the object without detaching the lights on its instance. When the bolt hits something or its lifetime ends before the light animation does, `Tick` reads the transform of the freed instance, so the client crashes, or the light follows another object that reuses the instance.
+> **Original bug, fixed in the decomp:** [CB-055](../retail_bugs_fixed.md#cb-055)
+>
+> [[GameLightTickAll]] calls [[CGameLight::Tick]] for every active light. The destructor of [[CClientGameobj]] releases the object without detaching the lights on its instance. When the bolt hits something or its lifetime ends before the light animation does, `Tick` reads the transform of the freed instance, so the client crashes, or the light follows another object that reuses the instance.
 
 ### CB-055 fix
 
@@ -120,6 +122,10 @@ flowchart LR
 1. It gathers the distinct lights of the light grid cells near the object and sorts them by range, longest first. A system `[LightSource]` with a range of several kilometres comes before an effect light.
 2. It skips dynamic lights when the caller excludes them, and keeps a light when the horizontal (XZ) distance is less than the light's range plus the object's radius. It stops when the list holds `object_light_count` lights. [[CClientGameobj::UpdateDrawLighting]] excludes dynamic lights for suns, planets, moons and jump holes, and for every object when the effect detail option (`generic_effect_perf`) is below its maximum.
 3. [[CEngineLight::AffectsPoint]] removes from that list every disabled light and every non-directional light whose range plus the object's radius does not reach the object in three dimensions. A removed light is not replaced by one of the lights cut off in step 2.
+
+> **Original bug, fixed in the decomp:** [CB-278](../retail_bugs_fixed.md#cb-278)
+>
+> At the end of a gun flash, other lights near it can be off for one frame.
 
 :::excerpt CollectNearbyLights
 from: int outCount = 0

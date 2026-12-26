@@ -36,7 +36,7 @@ The triggers in `m01a.ini` set when a shot starts and when the next `Act_CallTho
 Decomp differences:
 
 - `[Missions] play_space_scripts` in [`decomp_extended.ini`](../ini/decomp_extended.md#missions) (default `true`) turns the script request to the client off.
-- In multiplayer, the original client crashes on a space script request with a name ([GA-072](../retail_bugs_fixed.md#ga-072)) and the original packet code sends a request with an empty name with an uninitialised name size ([GA-200](../retail_bugs_fixed.md#ga-200)). Stock multiplayer content has no `Act_CallThorn`.
+- Space script requests work in multiplayer ([GA-072](../retail_bugs_fixed.md#ga-072), [GA-200](../retail_bugs_fixed.md#ga-200)).
 - A spotlight with equal inner and outer angles gets a smaller inner angle, so its light has a falloff zone ([spotlight cones](#/guide/thorn-scenes?section=spotlight-cones-of-light-entities)). Always active, client-side.
 
 ## Act_CallThorn and the space script request
@@ -54,6 +54,13 @@ Act_ActTrig = tr_fp7_cam_end
 ```
 
 The script path is relative to `DATA`. `fp7base` is the nickname of a mission `[MsnSolar]`, so `Act_SpawnSolar` must precede the call. When [[CActCallThorn::Execute]] cannot resolve the object, it returns without a request and changes no state. The client also ignores a request for an object that it does not have.
+
+> **Original bugs, fixed in the decomp:** [GA-072](../retail_bugs_fixed.md#ga-072), [GA-200](../retail_bugs_fixed.md#ga-200)
+>
+> Space script requests fail in multiplayer. Stock multiplayer content has no `Act_CallThorn`.
+>
+> - **GA-072.** The client crashes on a request with a name.
+> - **GA-200.** The packet code sends a request with an empty name with an uninitialised name size, so the server crashes or the request is lost.
 
 `Act_CallThorn` has three argument forms. The script camera stores a **starting transform**: identity at program start, replaced only by a call with coordinates.
 

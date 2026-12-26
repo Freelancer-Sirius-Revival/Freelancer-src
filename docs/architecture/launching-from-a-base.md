@@ -295,6 +295,10 @@ caption: The completion takes effect once per launch: it ends the protection and
 
 In multiplayer, [[AntiCheat::ObserveCompletion]] logs a completion for an object in another system ([player reports](../security.md#player-reports)).
 
+> **Original bug, fixed in the decomp:** [CO-080](../retail_bugs_fixed.md#co-080)
+>
+> When a station or capital ship is destroyed while a ship launches from it, the end of the launch reports a random ID or crashes the game. In the decomp the ID is kept from the start of the launch.
+
 ## NPC launches
 
 Content creates a ship that launches from an object through the launch queue of that object:
@@ -338,11 +342,11 @@ The ship's entry in Content's docking list ends on `LAUNCH_COMPLETE` or, at the 
 | Who runs `CLaunchAction` for the player's ship | the client | the client |
 | Port at a station | 0 | a random free port that fits the ship |
 | Start position of the client's ship | the server moves the shared object to the launch point | the client moves its ship to the launch point from `LAUNCH` |
-| Start position of the server's copy | the shared object | the start of the client's path ([[LaunchPathStart]], GA-211) |
+| Start position of the server's copy | the shared object | the start of the client's path ([[LaunchPathStart]], [GA-211](../retail_bugs_fixed.md#ga-211)) |
 | End of a ring path | heading unchanged | heading turned randomly by up to 22.5 degrees |
 | `LaunchComplete` | sent by the client through the local transport | sent by the client over the network |
 
-[Launch, trade lanes, docking, jumps and death](#/guide/netcode-ship-updates?section=launch-trade-lanes-docking-jumps-and-death) documents the position updates of the first seconds after a multiplayer launch and the throttle the other clients see (CB-137).
+[Launch, trade lanes, docking, jumps and death](#/guide/netcode-ship-updates?section=launch-trade-lanes-docking-jumps-and-death) documents the position updates of the first seconds after a multiplayer launch and the throttle the other clients see ([CB-137](../retail_bugs_fixed.md#cb-137)).
 
 ## Launch settings
 
@@ -379,11 +383,14 @@ Data that controls a launch:
 | [CB-167](../retail_bugs_fixed.md#cb-167) | The maneuver panel is drawn unset for a few frames after a launch. | Its buttons are set up when it is shown. |
 | [CB-072](../retail_bugs_fixed.md#cb-072) | After a launch the status panel activates weapon group 1 but can keep the group of the last flight as the current one. | Group 1 is also the current group. |
 | [GA-160](../retail_bugs_fixed.md#ga-160) | The equipment check at base exit kicks a player who bought the same ship type again. | Counts the package equipment of every ship bought during the visit. |
+| [CO-080](../retail_bugs_fixed.md#co-080) | A launch from an object that is destroyed during the launch ends with a random ID or a crash. | The ID is kept from the start of the launch. |
 | [GA-005](../retail_bugs_fixed.md#ga-005) | A base exit without a visit record executes a debug break. | The process continues. |
 
-The original crashes on a launch in these four cases ([crash offsets](../crash_offsets.md)). The decomp logs an error and handles them as follows:
-
-- A base with no object in its system launches the ship at the system origin.
-- A docking sphere whose hardpoint the model does not have launches the ship at the object's position.
-- A `LAUNCH` from an object the client's system files do not have ends the game with a message, because the ship cannot leave the base.
-- `PlayerLaunch` refuses a ship archetype that does not resolve ([network hardening](../network_hardening.md#serverdll-and-contentdll)).
+> **Original bugs, fixed in the decomp:** [crash offsets](../crash_offsets.md)
+>
+> A launch crashes in four cases. The decomp logs an error and handles them as follows:
+>
+> - A base with no object in its system launches the ship at the system origin.
+> - A docking sphere whose hardpoint the model does not have launches the ship at the object's position.
+> - A `LAUNCH` from an object the client's system files do not have ends the game with a message, because the ship cannot leave the base.
+> - `PlayerLaunch` refuses a ship archetype that does not resolve ([network hardening](../network_hardening.md#serverdll-and-contentdll)).

@@ -39,7 +39,7 @@ This guide documents the multiplayer position updates of ships: when the owner's
 | Prediction on the receiver | [[CRemotePhysicsSimulation]], [[CDeadReckonedVector]] | none |
 | Start position of the server's copy at launch | [[Server::IServerImpl::PlayerLaunch]], [[LaunchPathStart]] | [GA-211](../retail_bugs_fixed.md#ga-211): the copy starts where the client starts the launch path. |
 
-The three fixes are always active and do not change the packet layout. CB-137 and CB-202 are also fixed by FLSharp in [Freelancer: HD Edition](../hd_edition.md). None of this code runs in single player.
+The three fixes are always active and do not change the packet layout. [CB-137](../retail_bugs_fixed.md#cb-137) and [CB-202](../retail_bugs_fixed.md#cb-202) are also fixed by FLSharp in [Freelancer: HD Edition](../hd_edition.md). None of this code runs in single player.
 
 ## Player and NPC simulation ownership
 
@@ -85,7 +85,9 @@ The client passes an [[SPObjUpdateInfo]] to `IServer::SPObjUpdate`. `remoteserve
 | `ThrottleBits` | the throttle from 0 to 1, 0 under engine kill | 1 byte, times 127 like the orientation |
 | `Timestamp` | seconds since the client created the ship, the sum of its frame times | a float, 4 bytes |
 
-The original client never writes `ThrottleBits`, so the field holds stack contents, in practice 0, and other clients set the ship's throttle and engine effects to that value. The decomp sends the ship's throttle ([CB-137](../retail_bugs_fixed.md#cb-137)).
+> **Original bug, fixed in the decomp:** [CB-137](../retail_bugs_fixed.md#cb-137)
+>
+> The client never writes `ThrottleBits`, so the field holds stack contents, in practice 0. Other clients set the ship's throttle and engine effects to that value. The decomp sends the ship's throttle.
 
 The server sends the same layout ([[CommonUpdateObjectInfo]]) to clients. In a forwarded player update `Timestamp` is the owner's clock. In an NPC update it is the clock of the receiving player's [[CObserver]], which starts when the player enters the system. A receiver compares timestamps only between samples of the same object.
 
@@ -135,12 +137,14 @@ flowchart TD
 
 ### CB-202: the update interval doubles during steady flight
 
-The original client sends an update in every frame in which `CheckForSync` returns true.
-
-- A ship that is stationary or flies straight at constant speed matches the prediction, so it sends updates 5 s, 10 s, 20 s, 40 s and so on apart.
-- While the ship accelerates, brakes or turns, the client sends an update when the prediction error exceeds 2 m or about 29 degrees. The test runs every frame, so consecutive frames can both send an update.
-
-The copies on the server and the other clients drift from the owner's ship during steady flight, for up to the length of the backoff.
+> **Original bug, fixed in the decomp:** [CB-202](../retail_bugs_fixed.md#cb-202)
+>
+> The client sends an update in every frame in which `CheckForSync` returns true.
+>
+> - A ship that is stationary or flies straight at constant speed matches the prediction, so it sends updates 5 s, 10 s, 20 s, 40 s and so on apart.
+> - While the ship accelerates, brakes or turns, the client sends an update when the prediction error exceeds 2 m or about 29 degrees. The test runs every frame, so consecutive frames can both send an update.
+>
+> The copies on the server and the other clients drift from the owner's ship during steady flight, for up to the length of the backoff.
 
 ### CB-202 fix: PaceShipUpdate
 
@@ -318,7 +322,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_views.ini
 
 | Event | The owner's client | The server | The other clients |
 |---|---|---|---|
-| Launch | [[SpawnPlayerShip]] creates the ship with a new prediction and a clock at 0; the first frame sends an update. | The ship enters the system as a copy ([[CSrvGameObject::EnterSystem]]) at the start position that GA-211 sets. | Receive `CREATESHIP` when the ship is within view. |
+| Launch | [[SpawnPlayerShip]] creates the ship with a new prediction and a clock at 0; the first frame sends an update. | The ship enters the system as a copy ([[CSrvGameObject::EnterSystem]]) at the start position that [GA-211](../retail_bugs_fixed.md#ga-211) sets. | Receive `CREATESHIP` when the ship is within view. |
 | Trade lane | The lane action moves the ship ([trade lane trail](#/trail/riding-a-trade-lane)); updates continue at most every 750 ms. | Marks the ship as in a lane, notifies Content and the NPC ships, and sends `GOTRADELANE` to the players that have the ship ([[CStarSystem::NotifyGoTradelane]]); the anti-cheat speed measurement pauses. | Mark the ship as in a lane and play the ring effects ([[TradeLaneIClientGoTradelane]]); the ship moves by its updates. |
 | Docking | The dock behaviour flies the ship into the docking sphere ([docking trail](#/trail/docking-at-a-base)). | Lands the ship when its copy is inside the docking sphere ([[CSrvEqObj::ProcessDockQueue]]); sends `LAND` to the owner and to the players that have the ship ([[CObserver::OnObjectLanded]]). | Remove the ship. |
 | Jump | The ship leaves the system. | [[CSrvGameObject::LeaveSystem]] removes the copy's controller; sends `SYSTEM_SWITCH_OUT` to the owner and to the players that have the ship ([[CObserver::OnObjectLeftSystem]]); in the new system the ship enters as a copy again. | Remove the ship. |
@@ -331,9 +335,11 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_views.ini
 
 ### GA-211: the server's copy starts at the launch point
 
-The original server creates its copy at the launch point, and [[CSrvGameObject::EnterSystem]] starts its remote correction there with timestamp 0. At a docking ring the client starts the ship 240 m behind that point, and its first update (0.033 s in the capture below) is still 233 m behind. [[CDeadReckonedVector::AddSample]] fits a velocity of about -7,000 m/s through these two samples.
-
-The server's copy moves about 190 m backwards within 0.1 s. The other clients receive the launch point in `CREATESHIP` and then the same update, so they draw the same backward movement. A launch from a station berth or a capital ship starts at the launch point and is not affected.
+> **Original bug, fixed in the decomp:** [GA-211](../retail_bugs_fixed.md#ga-211)
+>
+> The server creates its copy at the launch point, and [[CSrvGameObject::EnterSystem]] starts its remote correction there with timestamp 0. At a docking ring the client starts the ship 240 m behind that point, and its first update (0.033 s in the capture below) is still 233 m behind. [[CDeadReckonedVector::AddSample]] fits a velocity of about -7,000 m/s through these two samples.
+>
+> The server's copy moves about 190 m backwards within 0.1 s. The other clients receive the launch point in `CREATESHIP` and then the same update, so they draw the same backward movement. A launch from a station berth or a capital ship starts at the launch point and is not affected.
 
 ### GA-211 fix
 

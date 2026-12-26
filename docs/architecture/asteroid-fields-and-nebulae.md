@@ -40,7 +40,7 @@ Differences from the original:
 - `[Asteroids] distance_scale` in [decomp_extended.ini](../ini/decomp_extended.md) multiplies `fill_dist` of every field (default 1). With 3, static cells are drawn and billboards start three times as far from the camera.
 - `[Asteroids] draw_near_field = false` skips the draw of the static cells. The collision objects remain.
 - [[CliAsteroid::DrawNearField]] culls cells with the horizontal field of view of the current aspect ratio (Hor+). The original uses the 4:3 angle.
-- GA-074: the original server reads `empty_cube_frequency` as an integer. The decomp keeps the fraction, so server and client leave the same cells empty ([fixed bugs](../retail_bugs_fixed.md)).
+- Server and client leave the same static cells empty ([GA-074](../retail_bugs_fixed.md#ga-074)).
 
 ## Layers of an asteroid field file
 
@@ -76,6 +76,10 @@ asteroid = ice_block_asteroid30, 0.6, 0.2, -0.2, 35, 10, 20
 
 - A cell is empty with the probability `empty_cube_frequency` of `[Field]` (0.4 in Tau-31). Inside an exclusion zone with its own `empty_cube_frequency`, that value applies.
 - An occupied cell is rotated about each axis by one of four angles from `xaxis_rotation`, `yaxis_rotation` and `zaxis_rotation` in `[Cube]`. Without these lines, as in Tau-31, the angles are 0, 90, 180 and 270 degrees.
+
+> **Original bug, fixed in the decomp:** [GA-074](../retail_bugs_fixed.md#ga-074)
+>
+> The server cuts `empty_cube_frequency` to a whole number, so in multiplayer it has asteroids in cells that the client shows as empty, and ships collide with them.
 
 ### Drawn cells and collision objects
 
@@ -259,3 +263,7 @@ An asteroid field file and a nebula file each list their exclusion zones in `[Ex
 | `Zone_Ew01_Malvinas_exclusion_002` | listed | `fog_far = 3000` |
 
 A clearing in an asteroid field inside a nebula needs a [zone in the system INI](#/guide/system-anatomy), an `exclusion` line for it in the field file, and, for a longer view in the clearing, an `exclusion` line with `fog_far` in the nebula file.
+
+> **Original bug, fixed in the decomp:** [CB-177](../retail_bugs_fixed.md#cb-177)
+>
+> The shell of a nebula exclusion zone without `exclusion_tint` is black, so it cannot be seen. The decomp draws it untinted, which gives faint whitish wisps in the exclusion zones of five nebulae in Ku02 and Ku04.

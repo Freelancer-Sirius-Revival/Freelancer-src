@@ -115,6 +115,10 @@ caption: Each update evaluates launch speed, particle lifetime and emission rate
 
 [[CParticleEffect::Kill]] removes the emitters of a stopped effect and reduces its remaining run time to `[Effects] max_time_after_stop` ([setting reference](../ini/decomp_extended.md#effects), default 1 s). Live particles are drawn until then, so a particle lifetime above this value does not lengthen the fade-out of a stopped trail.
 
+> **Original bug, fixed in the decomp:** [EN-021](../retail_bugs_fixed.md#en-021)
+>
+> The engine glow of Kusari battleships has the same pale orange tint from 1% to 80% throttle. In the decomp it has the colour of the current throttle, which shows close to the engines at 5% to 25%.
+
 ## Defender wing trails
 
 ### Hardpoints and equipment nicknames
@@ -261,6 +265,10 @@ The longest-lived particles are those of emitter node 10 (`flashbang_Sphere.emt#
 
 [[CGameCamera::DrawScene]] calls [[SpaceEffectsDrawFrame]] after the ship and asteroid meshes. [[SpaceEffectsDrawFrame]] calls [[CParticleEffect::BuildGeometry]] for each visible effect. [[AlchemyImpl::CAlchemy::BeginDraw]] turns off lighting and depth writes, and [[AlchemyImpl::AlDrawContext::Draw]] submits the particles with the depth test on. Hull fragments therefore hide the particles behind them, and particles do not hide each other: with additive blending, overlapping particles add their light.
 
+> **Original bug, fixed in the decomp:** [EN-221](../retail_bugs_fixed.md#en-221)
+>
+> A particle effect at the edge of the picture can disappear while a part of it is still in view. This affects the engine effects of ships and effects in cutscenes and bases.
+
 In the Badlands frame capture, `fc_lr_pi_fighter_d1` explodes in the upper left. Draws 192 to 239 of stage `s05` are particle effects with blend factors `SRCALPHA` and `ONE`. Draw 240 uses `ONE` and `ONE`: [[EffectVertexBatch::Flush]] submits the bright lines across the scene in a separate batch. The [RP9 guide](#/guide/d3d8-to-d3d9-pipeline-rp9) documents how these render states reach the graphics device.
 
 :::frame media/scene-rendering-frame-anatomy/li01-badlands/frame.json
@@ -273,9 +281,11 @@ stage: s05
 
 The bug is in the evaluation of outer keys. In the stock data it affects only engine effects, whose outer time is the throttle.
 
-Original behaviour: [[AlchemyImpl::CFXAnimatedTransform::UpdateChannelFlags]] reads key 0 for every outer key of a channel, so a channel whose first key has the default value is treated as constant.
-
-Effect: four smoke-cone emitters of the Rheinland gunboat, cruiser and battleship engines (`gf_rh_largeengine01` to `03`) have a second key that moves the emitter 10 m along its Z axis with the throttle. In the original, the smoke starts at the engine nozzle at every throttle.
+> **Original bug, fixed in the decomp:** [EN-022](../retail_bugs_fixed.md#en-022)
+>
+> [[AlchemyImpl::CFXAnimatedTransform::UpdateChannelFlags]] reads key 0 for every outer key of a channel, so a channel whose first key has the default value is treated as constant.
+>
+> Four smoke-cone emitters of the Rheinland gunboat, cruiser and battleship engines (`gf_rh_largeengine01` to `03`) have a second key that moves the emitter 10 m along its Z axis with the throttle. The smoke starts at the engine nozzle at every throttle.
 
 Fix: `UpdateChannelFlags` examines every key. The smoke moves along the emitter's Z axis by about 1.3 m at 25% throttle, 4.3 m at 50% and 9.7 m at full throttle.
 

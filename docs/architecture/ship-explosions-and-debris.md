@@ -167,6 +167,10 @@ In multiplayer the death of a player's ship also sends the group message `PLAYER
 
 [[CSrvSolar::Destroy]] runs the same code and then removes the solar from the system. A solar whose archetype is not destructible ignores hits on its hull. In multiplayer a static solar starts with its weapons offline, so [[CSrvEqObj::ApplyDamageList]] does not destroy it, and `[Damage] weapons_offline_recovery_time` (60 s) after its last damage the server repairs it to full. Its shield is off while the hull is at 0.
 
+> **Original bug, fixed in the decomp:** [CO-105](../retail_bugs_fixed.md#co-105)
+>
+> The shield of such a solar comes back before the repair, or stays on if it was still up when the hull reached 0. Client and server both need the fix. No stock object with a limited hull has a shield.
+
 ## Fuses on server and client
 
 The server and the client read the same files of `[Data] fuses` in `freelancer.ini`: `FX/fuse.ini` and 15 files for capital ships, Freeport 7 and other solars. Each keeps the first fuse of each name. See the [keys of fuses](../ini/client-world-fx-effects.md#5-fuses-data-fuses).
@@ -206,7 +210,9 @@ force = 200000
 damage = 0
 ```
 
-**Original behaviour.** A lit fuse is a copy of the loaded one. The copy of an `[impulse]` action did not take over the values of the file, so its radius and force were 0 and it pushed nothing. The hull plates that `[destroy_group]` separates stayed beside the hull.
+> **Original bug, fixed in the decomp:** [CB-272](../retail_bugs_fixed.md#cb-272)
+>
+> A lit fuse is a copy of the loaded one. The copy of an `[impulse]` action does not take over the values of the file, so its radius and force are 0 and it pushes nothing. The hull plates that `[destroy_group]` separates stay beside the hull.
 
 **In the decomp.** [[CClientImpulseAction::CopyArchProperties]] copies the values. [[CClientImpulseAction::PushNearbyDebris]] pushes each debris piece within `radius`. The push falls from full force at the hardpoint to 0 at the radius:
 
@@ -233,6 +239,10 @@ caption: Blast conditions and the explosion event of a destroyed object
 In the stock data only 7 explosions have `radius` and `hull_damage`: the mines `explosion_large_mine`, `explosion_large_mine2`, `explosion_large_mine3` and `explosion_nomad_mine`, and the oxygen tanks `explosion_oxygen`, `explosion_oxygen2` and `explosion_oxygen_bw09`. All seven are `explosion_arch` values of `Solar/asteroidarch.ini`. No ship or solar archetype of the stock game damages its surroundings when it is destroyed.
 
 [[CStarSystem::Explode]] collects up to 60 object parts within `radius`, leaves out parts of the exploding object's own collision group and damages each other object once with [[CSrvEqObj::ExplosionHit]]. When the server's startup settings turn off damage between players, a blast that a player's object causes does not damage another player's object. Then it pushes each object in range that no player owns by `impulse`, away from the blast point, once for each of its parts in range.
+
+> **Original bug, fixed in the decomp:** [CO-041](../retail_bugs_fixed.md#co-041)
+>
+> An explosion that reaches a planet or sun does not hit it, except near the centre of the system. Planets and suns take no damage, but a mission can react to the hit.
 
 The damage falls off in three bands. `d` is the distance from the blast point to the target's centre and `r` the target's radius:
 
@@ -395,7 +405,9 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_explosion_elite.ini
 
 ## CO-075: debris_type weights read as integers
 
-**Original behaviour.** The original reads the second value of `debris_type` as an integer, so a weight below 1 becomes 0. 45 of the 47 explosions in stock `explosions.ini` with `debris_type` entries use weights such as `0.33`, among them every fighter, freighter, elite, pod and station explosion. Their pieces got the default record: no trail, no explosion at the end, and they disappeared as soon as the player looked away.
+> **Original bug, fixed in the decomp:** [CO-075](../retail_bugs_fixed.md#co-075)
+>
+> The second value of `debris_type` is read as an integer, so a weight below 1 becomes 0. 45 of the 47 explosions in stock `explosions.ini` with `debris_type` entries use weights such as `0.33`, among them every fighter, freighter, elite, pod and station explosion. Their pieces get the default record: no trail, no explosion at the end, and they disappear as soon as the player looks away.
 
 **In the decomp.** [[Archetype::Explosion::Read]] reads the weight as written. [[PickExplosionDebrisArch]] draws a number in [0, 1) for each piece and takes the first entry at which the running sum of the weights exceeds it. If the sum of the weights is below 1, the rest of the draws gives the default record.
 

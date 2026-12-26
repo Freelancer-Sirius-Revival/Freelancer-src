@@ -368,7 +368,7 @@ When the player quits, [[TickClientFrame]] closes the current client state and p
 4. Release the render manager. [[DALib::CloseData]] and [[DALib::Shutdown]] release the engine components, the render pipeline last, then shut down the component manager.
 5. Release `resources.dll`, the error handler and COM.
 
-When the server window closes, [[CMainFrame::OnClose]] waits for startup to finish and calls [[CFLServerApp::BeginShutdown]]. The server thread stops after its current tick; the window terminates it after 60 s (600 checks at 100 ms). The list server thread stops next.
+When the server window closes or Windows ends the session ([GA-235](../retail_bugs_fixed.md#ga-235)), [[CMainFrame::OnClose]] waits for startup to finish and calls [[CFLServerApp::BeginShutdown]]. The server thread stops after its current tick; the window terminates it after 60 s (600 checks at 100 ms). The list server thread stops next.
 
 A shutdown thread then calls `Shutdown` in `Server.dll` while a wait dialog is open. The server logs out every player, which saves the multiplayer characters, destroys the controllers, releases the data and shuts down `RemoteClient.dll`. [[CFLServerApp::ExitInstance]] then closes the filesystem and shuts down the engine.
 

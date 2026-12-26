@@ -44,6 +44,14 @@ to: return FIRE_OK;
 
 On `FIRE_OK` the wrapper plays the muzzle effect and draws the power. When the munition requires ammunition, it also removes one round per projectile from the inventory of the player's own ship. [[CCliGunFX::TryFire]] then launches the client's own projectiles for an unguided munition.
 
+> **Original bugs, fixed in the decomp:** [CO-104](#/doc/docs/retail_bugs_fixed.md?section=co-104), [CB-142](#/doc/docs/retail_bugs_fixed.md?section=cb-142), [GA-132](#/doc/docs/retail_bugs_fixed.md?section=ga-132)
+>
+> Three bugs of guns and launchers:
+>
+> - **CO-104.** The barrels do not move, although 237 weapons of the stock game have an animation for it (`use_animation`).
+> - **CB-142.** Only the first of several barrels shows a muzzle flash.
+> - **GA-132.** A shot of a launcher with several barrels uses only one round of ammunition. `[Fixes] ammo_per_barrel = false` restores this.
+
 :::excerpt CCliLauncherFX::TryFire
 from: FireResult const result = launch->Fire
 to: return true;

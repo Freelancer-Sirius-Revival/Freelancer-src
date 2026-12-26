@@ -210,6 +210,10 @@ caption: The server updates space, sends changed base records, dispatches contro
 3. [[CStarSystem::ProcessDockQueue]], when a dock request is waiting. It drops an entry whose ship has been deleted and removes landed players from the system.
 4. In multiplayer, while the system has players, [[CStarSystem::StepPhysics]] moves beams, steps physics and processes collisions. When the last player lands in step 3, the system skips physics for that step. Single player runs physics on the client.
 
+> **Original bug, fixed in the decomp:** [GA-071](../retail_bugs_fixed.md#ga-071)
+>
+> The server updates an object more than once per step when it is near three or more players or several ships wait to dock at it, so its timers (gun refire, AI) run too fast. In single player this happens only at docking queues.
+
 After the last step, each [[CObserver::Update]] receives the full `dt` once.
 
 Example: two players in New York, and the dedicated server measures 450 ms between samples. `CStarSystem::Update` runs steps of 200, 200 and 50 ms.
@@ -258,7 +262,7 @@ caption: Object and animation updates precede physics. The client moves beams se
 | Mode | Physics steps per call |
 |---|---|
 | Single player | One step of the frame time, at most 99.9 ms. The rest of the frame time is discarded. The local server runs no physics. |
-| Multiplayer | Adds the frame time to an accumulator that all systems share. When the accumulator exceeds 5.1 ms, runs 99.9 ms steps while it exceeds 99.9 ms, then one step of the remainder, and clears it. |
+| Multiplayer | Adds the frame time to the accumulator of the physics system. When the accumulator exceeds 5.1 ms, runs 99.9 ms steps while it exceeds 99.9 ms, then one step of the remainder, and clears it. |
 
 | Frame time, empty accumulator | Time passed to [[CPhysicalSystem::SimulateStep]] |
 |---|---|
@@ -269,6 +273,10 @@ caption: Object and animation updates precede physics. The client moves beams se
 | 5.2 ms, multiplayer | 5.2 ms |
 
 At the default 200 fps cap, a multiplayer frame of exactly 5 ms therefore draws the scene and samples steering without moving the physics bodies.
+
+> **Original bug, fixed in the decomp:** [CO-074](../retail_bugs_fixed.md#co-074)
+>
+> In multiplayer all systems of a server share one accumulator, so one system can lose up to 5.1 ms and the next one gains it. In the decomp each [[CPhysicalSystem]] has its own.
 
 The client runs physics before it moves beams with [[ClientObjDB_MoveBeams]]; the dedicated server moves beams first. Both process contacts after these two operations. After each call, the physics system copies the transforms of the moving bodies to the game objects. [[ClientObjDB_ProcessCollisions]] resolves both objects of each contact and calls each side with the opposite surface normal. After the trade lane, lighting and docking updates, the active camera reads the resulting ship position.
 

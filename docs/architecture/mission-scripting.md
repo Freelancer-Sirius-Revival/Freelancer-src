@@ -37,7 +37,7 @@ The examples are `checkpoint.ini`, a four-trigger mission in `tools/harnesses/fl
 
 Differences from the original:
 
-- [GA-012](../retail_bugs_fixed.md): [[CStory::OnLoad]] copies at most 31 characters of the `Mission` value and 59 characters of the `GenericMission` path. The original overruns its buffers with longer values.
+- [[CStory::OnLoad]] copies at most 31 characters of the `Mission` value and 59 characters of the `GenericMission` path ([GA-012](../retail_bugs_fixed.md#ga-012)).
 - The net worth gain between chapters is the server-side setting `[Story] next_mission_worth` in [`decomp_extended.ini`](../ini/decomp_extended.md#story). A gain of 0 starts the next chapter without a net worth target.
 
 ## Story controller and StoryInfo
@@ -51,6 +51,10 @@ In single player, `[Initial SP DLLs]` in `freelancer.ini` loads the `StoryLaunch
 | `delta_worth = <net worth>` | Net worth at which [[CStory::AdvanceMission]] starts the next chapter. `-1` sets no target. |
 
 `Mission` must precede `MissionNum`, because `MissionNum` sends both messages to the controller that `Mission` created. `MissionNum` is a value of [[StoryChapter]]: loading a mission and accepting it are separate stages, so Mission 2 is stage 7 when loaded and stage 8 when accepted. `MissionNum` does not select a script.
+
+> **Original bug, fixed in the decomp:** [GA-012](../retail_bugs_fixed.md#ga-012)
+>
+> A save can crash the game when its `Mission` value has 32 or more characters or its `GenericMission` path 60 or more. The decomp cuts longer texts.
 
 | `Mission` value | Class in [[src/Game/Content/Missions/StoryMissions.cpp]] | Mission INI |
 |---|---|---|
@@ -247,6 +251,10 @@ The patrol leader `csvY` is defined by these sections:
 | `[ObjList] ol_patrol_path` | `Delay = 1`, a new formation with `csvX`, then `GotoVec` and `GotoSpline` orders. |
 
 Spawn both ships before assigning the patrol. The route is in the [NPC orders](#/guide/npc-ai) of `ol_patrol_path`. The player's destination is the `[NNObjective]`.
+
+> **Original bug, fixed in the decomp:** [GA-231](../retail_bugs_fixed.md#ga-231)
+>
+> A line `Act_MarkObj` that names a station, gate or jump hole marks nothing while certain other ships of the mission are in space. This affects ten lines of the story missions. In mission 8 of the decomp, the jump hole to Chugoku is in the list of important contacts after the transport is captured.
 
 ## Ring distance and King's dialogue
 

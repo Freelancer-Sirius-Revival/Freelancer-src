@@ -191,7 +191,11 @@ Without a physics collision entry, the ship has no collisions and no local ray h
 
 `DATA\FX\MISC\gf_tlr_tube.ale` defines one stationary particle with a lifespan of 1e8 seconds and a mesh appearance with the mesh `DATA\FX\MISC\tlrtube.3db`: an animated energy tube, 310 m across and 1,257 m long along its Z axis, with material `tlr_energy` and texture `torus2b.tga`. `misc_ale.ini` has the `[VisEffect]` entry `gf_TLR_tube`; no stock `[Effect]` uses it.
 
-[[AlchemyImpl::CFXMeshAppearance::EmitOne]] requests one mesh per particle from the mesh factory. The original factory does not pass the mesh name to the format `fx\misc\%s.3db`, so every load is `fx\misc\(null).3db` and fails, and the tube is invisible even when a mod attaches the effect. The only other stock data with a mesh appearance is the asteroid ring of the main menu (see [Unfinished features](#/guide/dormant-features?section=unfinished-features)). The decomp formats the appearance's mesh name, up to 19 characters, so `TLRtube` loads `fx\misc\TLRtube.3db`. The fix is always active.
+[[AlchemyImpl::CFXMeshAppearance::EmitOne]] requests one mesh per particle from the mesh factory. The factory puts the appearance's mesh name, up to 19 characters, into the format `fx\misc\%s.3db`, so `TLRtube` loads `fx\misc\TLRtube.3db`. The only other stock data with a mesh appearance is the asteroid ring of the main menu (see [Unfinished features](#/guide/dormant-features?section=unfinished-features)).
+
+> **Original bug, fixed in the decomp:** [CB-176](../retail_bugs_fixed.md#cb-176)
+>
+> The mesh factory does not pass the mesh name to the format, so every load is `fx\misc\(null).3db` and fails. The tube is invisible even when a mod attaches the effect.
 
 :::excerpt src/Freelancer/Client/Common/Graphics/FLFXMesh.cpp
 from: char const\* name = static_cast<char const\*>\(meshName\);
@@ -324,11 +328,15 @@ These features lack code or data in both the original and the decomp.
 |---|---|---|
 | Lightning bolts in nebulae | [[NebulaLightning::LoadINI]] reads a `[Lightning]` section of a nebula file; [[NebulaLightning::Draw]] draws bolt segments | Nothing loads the bolt texture, builds the segments or advances the countdown. No stock nebula has the section. |
 | Mission debug texts | 16 `Act_DebugMsg` lines in the missions M01A, M04, M05 and M06 ("Player getting too far from juni.", "All random encounters destroyed") | [[CActDebugMsg::Execute]] returns without showing the text. |
-| Main menu asteroid ring | `DATA\SCRIPTS\INTRO\intro_volcanoplanet.thn` creates three effects `Intro_volcanoplanet_sun_asteroids` with mesh appearances (meshes `beryl_asteroid10`, `beryl_asteroid90`, `beryl_asteroid30`) at the volcano planet | The script's events start the volcanic glows, the storm and the sun, and none of these three. With CB-176 fixed, the names resolve to `fx\misc\beryl_asteroid*.3db`, which do not exist. |
+| Main menu asteroid ring | `DATA\SCRIPTS\INTRO\intro_volcanoplanet.thn` creates three effects `Intro_volcanoplanet_sun_asteroids` with mesh appearances (meshes `beryl_asteroid10`, `beryl_asteroid90`, `beryl_asteroid30`) at the volcano planet | The script's events start the volcanic glows, the storm and the sun, and none of these three. With [CB-176](../retail_bugs_fixed.md#cb-176) fixed, the names resolve to `fx\misc\beryl_asteroid*.3db`, which do not exist. |
 | Debug packets | Codecs for `DBGCREATESHIP`, `DBGLOADSYSTEM`, `DBGCONSOLE`, `DBGFREESYSTEM` and others | No client sends them; the server logs "... encountered in release mode" and does nothing else. |
 | A death penalty in multiplayer | The stock `freelancer.ini` has `death_penalty = 100` in `[Server]` | No code of FLServer.exe reads the key. |
 
-[[NebulaLightning::Draw]] returns while the countdown is negative. [[NebulaLightning::LoadINI]] sets the countdown to `gap` times a random factor between -1.5 and -0.8, and no code changes it, so a positive `gap` draws nothing. With a `gap` of 0 or less, NaN or no `gap` key, the original continues and reads the null texture, which crashes the client ([XS-009](../retail_bugs_fixed.md#xs-009)). The decomp also returns while the texture is null.
+[[NebulaLightning::Draw]] returns while the countdown is negative or the texture is null. [[NebulaLightning::LoadINI]] sets the countdown to `gap` times a random factor between -1.5 and -0.8, and no code changes it, so a positive `gap` draws nothing.
+
+> **Original bug, fixed in the decomp:** [XS-009](../retail_bugs_fixed.md#xs-009)
+>
+> With a `gap` of 0 or less, NaN or no `gap` key, [[NebulaLightning::Draw]] continues and reads the null texture, which crashes the client.
 
 :::excerpt NebulaLightning::Draw
 from: if \(!Active

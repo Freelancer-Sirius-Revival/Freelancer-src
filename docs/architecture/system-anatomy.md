@@ -152,6 +152,10 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_system_overview.ini
 
 [[CSimple::UpdateZones]] stores the smallest physical zone at the ship's position and the ship's immersion in it. [[CSrvShip::TickZoneDamage]] multiplies the zone's `damage` by this immersion. [Ship damping](#/guide/flight-response?section=engine-kill-and-zone-drag) uses the full `drag_modifier` regardless of immersion.
 
+> **Original bug, fixed in the decomp:** [CO-072](../retail_bugs_fixed.md#co-072)
+>
+> A zone with only `drag_modifier` and no damage or interference does not slow ships. Client and server must both be the decomp for the fix.
+
 [[CSrvShip::TickZoneDamage]] accumulates the damage and applies it once more than one second has passed and the accumulated amount exceeds 1% of the ship's total maximum hit points ([[CEqObj::GetTotalMaxHitPts]], which includes equipment and surviving damage groups). Applying damage resets the accumulated amount but not the elapsed time.
 
 | Zone | Shape | Damage per second |
@@ -172,7 +176,11 @@ The [Badlands frame dissection](#/guide/frame-draw-order?section=fog-and-asteroi
 
 ### Mission zones and GA-055
 
-[[SystemZone::Parse]] marks a zone as a candidate for the objective of a random mission when it has a `mission_type` line or a nickname containing `vignette` (case-sensitive). In Li01 the original game parses 69 zones as mission zones: 56 mission spheres and 13 small asteroid clearings named `ZONE_Li01_vignetteNN_exclusion`. The clearings are exclusion zones of asteroid fields, not mission positions (GA-055). In the decomp, [[SystemZone::Parse]] skips the nickname rule for an exclusion zone, identified by an exclusion bit in `property_flags` or by `exclusion` in the nickname. [GA-055](#/guide/random-mission-spawn-fixes?section=ga-055-exclusion-zones-parsed-as-mission-zones) documents the rule, the effect and the [New London test capture](#/guide/random-mission-spawn-fixes?section=ga-055-test-capture-at-planet-new-london).
+[[SystemZone::Parse]] marks a zone as a candidate for the objective of a random mission when it has a `mission_type` line or a nickname containing `vignette` (case-sensitive). It skips the nickname rule for an exclusion zone, identified by an exclusion bit in `property_flags` or by `exclusion` in the nickname. [GA-055](#/guide/random-mission-spawn-fixes?section=ga-055-exclusion-zones-parsed-as-mission-zones) documents the rule, the effect and the [New London test capture](#/guide/random-mission-spawn-fixes?section=ga-055-test-capture-at-planet-new-london).
+
+> **Original bug, fixed in the decomp:** [GA-055](../retail_bugs_fixed.md#ga-055)
+>
+> The nickname rule also applies to exclusion zones of asteroid fields. In Li01 the game parses 69 zones as mission zones: 56 mission spheres and 13 small asteroid clearings named `ZONE_Li01_vignetteNN_exclusion`.
 
 ### Population keys
 
@@ -268,6 +276,13 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_lane_environment.ini
 
 A gate's `goto = Li02, Li02_to_Li01, gate_tunnel_bretonia` names the target system, the object a ship comes out of and the tunnel effect. Content keeps the gates and holes of each system as its jump list, and Common turns each `goto` into a connection record of the system. The `jumpgate` archetype docks through one sphere of 225 m radius at `HpDockMountA`, the `jumphole` through one of 150 m. An arriving ship appears on a 500 m ring 350 m in front of the target gate or hole (`[JumpGate] arrival_ring_radius`, `arrival_distance_behind`) and glides in.
 
+> **Original bugs, fixed in the decomp:** [CB-240](../retail_bugs_fixed.md#cb-240), [CB-210](../retail_bugs_fixed.md#cb-210)
+>
+> Two bugs of gates and holes:
+>
+> - **CB-240.** The walls of the jump tunnel are uneven and flicker when the gate is far from the centre of its system. A point is up to 6 m out of place at 50 km and 24 m at 200 km.
+> - **CB-210.** The ship's computer says nothing at a jump hole, because the game asks for a voice line that the stock files do not have. In the decomp it says "Anomaly detected" when the player discovers one. `[Hud] jump_hole_voice = false` turns this off.
+
 ### Docking rings
 
 A `dock_ring` has two docking spheres of 40 m (`HpDockMountA`, `HpDockMountB`). Its `dock_with` names the base of its planet. The [docking trail](#/trail/docking-at-a-base) follows a dock request.
@@ -288,6 +303,10 @@ caption: Star sphere meshes and system dust settings
 - **Light selection.** [[StarSysApplyObjectLighting]] combines ambient colour with up to eight lights (four in the original). The [selection algorithm](#/guide/object-lights-and-beam-lights?section=light-selection-in-collectnearbylights) can leave slots empty.
 - **Nebulae and asteroid fields.** Each `[Nebula]` and `[Asteroids]` section assigns a field file to a zone. The client logs and skips nebulae with missing zones.
 - **Dust and music.** `[Dust]` defines dust in open space. At high detail the client samples zone `spacedust` [60 m ahead of the camera](#/guide/system-anatomy?section=space-dust-system-and-zone-effects). `[Music]` selects the space, danger and battle tracks. A zone can override the track with `music`.
+
+> **Original bug, fixed in the decomp:** [CB-025](../retail_bugs_fixed.md#cb-025)
+>
+> The sun's glare fades over 2 s instead of 1 s in trade lanes and behind nebulae and asteroid fields, and the lens flare reacts about 1 s too late to an object in front of the sun. The keys `zone_occlusion_fade_in` and `zone_occlusion_fade_out` of `stararch.ini` have no effect.
 
 :::media media/system-anatomy/environment_annotated.png
 caption: View towards the sun from west of Planet Manhattan. Labels identify the sun's star entry, the planet's sunlit side and point light, the docking ring, lane ring 147 and the star sphere.

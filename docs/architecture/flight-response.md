@@ -58,7 +58,11 @@ In a zone with `drag_modifier = 2`, [[CShip::Update]] doubles the drag as soon a
 
 [[CEEngine::GetCruiseThrust]] returns `CRUISING_SPEED` × throttle × [[CShip::GetLinearDrag]]. In cruise, `GetLinearDrag` is the sum of hull `linear_drag`, engine `linear_drag` and `CRUISE_DRAG`, 1 + 599 + 3 = 603 for the Defender. `CRUISING_SPEED` (300) and `CRUISE_DRAG` (3) are `[EngineEquipConsts]` keys of `DATA/constants.ini`; the stock file sets neither, so the built-in defaults apply. With `[Cruise] compensates_zone_drag = true` (default), `GetLinearDrag` includes the zone's `drag_modifier`, so cruise reaches 300 m/s in every zone. With `false` it does not, and the Defender cruises at 150 m/s in the zone above. Client and server must use the same value.
 
-[[CShip::GetSpeed]] returns force / drag from [[CShip::CollectForceComponents]]; AI behaviours and the engine rumble sound read this estimate. In a zone both the estimate and [[CShip::Update]] multiply the drag by `drag_modifier`. The original adds `drag_modifier × immersion` times the base drag to the estimate, so in a zone with the default `drag_modifier = 1` the AI expects as little as half the real top speed ([CO-073](../retail_bugs_fixed.md#co-073)).
+[[CShip::GetSpeed]] returns force / drag from [[CShip::CollectForceComponents]]; AI behaviours and the engine rumble sound read this estimate. In a zone both the estimate and [[CShip::Update]] multiply the drag by `drag_modifier`.
+
+> **Original bug, fixed in the decomp:** [CO-073](../retail_bugs_fixed.md#co-073)
+>
+> The estimate adds `drag_modifier × immersion` times the base drag, so in a zone with the default `drag_modifier = 1` the AI expects as little as half the real top speed. Its speed limits, formation speeds and braking distances are wrong there.
 
 :::excerpt CShip::CollectForceComponents
 from: The physics uses the full drag
@@ -110,11 +114,19 @@ symbols: [CThirdPersonCamera::TrackSpeed, CThirdPersonCamera::Solve]
 recipe: tools/harnesses/fl_probe/scenarios/scene_flight_response.ini
 :::
 
+> **Original bug, fixed in the decomp:** [CB-166](../retail_bugs_fixed.md#cb-166)
+>
+> When the view switches back to third person, the ship seems to jump forward and back for a frame.
+
 ## Chase camera turn rate (CB-174)
 
 [[CThirdPersonCamera::Solve]] starts from the ship's orientation. When the level camera is on and the ship's behaviour manager reports camera levelling, [[CThirdPersonCamera::AutoLevel]] adjusts the up direction. [[CThirdPersonCamera::TurnAndPlace]] turns this orientation by the steering input times the turn angles, limits the rate of that turn, and places the camera at the offset in the limited orientation, so while the player steers the camera swings round the ship. It then turns the view back towards the orientation before the turn by `camera_turn_look_ahead_slerp_amount`. With the Defender's value of 1 the camera changes its place but looks along the ship's direction.
 
-The turn rate is the remaining angle divided by the frame time. `camera_angular_acceleration` caps its increase per frame, and `camera_angular_slerp_multiplier` caps the fraction of the remaining angle covered in one frame. The original applies both caps per frame, so the camera follows faster at higher frame rates. The decomp multiplies both by 60 × frame time in seconds, which is 1 at 60 fps ([CB-174](../retail_bugs_fixed.md#cb-174)).
+The turn rate is the remaining angle divided by the frame time. `camera_angular_acceleration` caps its increase per frame, and `camera_angular_slerp_multiplier` caps the fraction of the remaining angle covered in one frame. Both caps are multiplied by 60 × frame time in seconds, which is 1 at 60 fps.
+
+> **Original bug, fixed in the decomp:** [CB-174](../retail_bugs_fixed.md#cb-174)
+>
+> Both caps apply per frame, so the camera follows a turn of the ship faster at a higher frame rate.
 
 :::excerpt CThirdPersonCamera::LimitTurn
 from: const float frameScale

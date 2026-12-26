@@ -167,9 +167,18 @@ The `FIGHTER` and `TRANSPORT` tables have the weight 0.05 for `Loot` in the rows
 - The words of `loot_preference` in the `[JobBlock]` of the pilot name the kind of its contents: `LT_COMMODITIES`, `LT_POTIONS` (repair kits and shield batteries), `LT_EQUIPMENT`, `LT_ALL` or `LT_NONE`.
 - For a commodity, the `scan_for_cargo` lines of the ship's faction in `faction_prop.ini` name it. A faction without such lines accepts every commodity.
 
-The search skips crates that fail a condition and crates of which not a single unit fits into the hold. In the original it ended at the first crate that failed a condition, and it could choose a crate that did not fit ([CO-001](../retail_bugs_fixed.md#co-001), [CO-102](../retail_bugs_fixed.md#co-102)). `[Fixes] npc_loot_scan_skips_unwanted = false` and `npc_loot_scan_skips_oversized = false` restore this.
+The search skips crates that fail a condition and crates of which not a single unit fits into the hold.
 
-Fighters and freighters fly to the crate until it is within 75% of the range of the tractor beam and turn to it. Transports use the beam without leaving their course and choose only crates within that distance ([CO-076](../retail_bugs_fixed.md#co-076)).
+Fighters and freighters fly to the crate until it is within 75% of the range of the tractor beam and turn to it. Transports use the beam without leaving their course and choose only crates within that distance.
+
+> **Original bugs, fixed in the decomp:** [GA-245](../retail_bugs_fixed.md#ga-245), [CO-001](../retail_bugs_fixed.md#co-001), [CO-102](../retail_bugs_fixed.md#co-102), [CO-076](../retail_bugs_fixed.md#co-076)
+>
+> NPCs of the stock game collect no loot, and their search has three more bugs:
+>
+> - **GA-245.** The words of `loot_preference` count only in upper case, and the stock files have them in lower case. The goods of `scan_for_cargo` are lost. `[Fixes] npc_loot_preference = false` restores this.
+> - **CO-001.** The search ends at the first crate that fails a condition. `[Fixes] npc_loot_scan_skips_unwanted = false` restores this.
+> - **CO-102.** An NPC can choose a crate of which not a single unit fits into its hold, and stays beside it. `[Fixes] npc_loot_scan_skips_oversized = false` restores this.
+> - **CO-076.** Armoured transports fly to loot outside the range of their tractor beam.
 
 The capture shows a stock `li_n_li_elite_d1-3`. Its pilot `pilot_military_med` wants commodities, and the Liberty Navy scans for `commodity_alien_artifacts` and `commodity_cardamine`. The ship has a `GotoVec` order with `SetPriority = NORMAL`. A ship from the `[MsnShip]` of a mission script takes no loot until the action `Act_PilotParams = <ship>, normal_flee` gives it the job values of its pilot.
 
@@ -192,6 +201,13 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_npc_loot.ini
 With `NORMAL`, if only `Buzz` and `Goto` are ready, [[IBehaviorManager::DrawWeightedBehavior]] selects `Buzz` with a probability of `0.20 / (0.20 + 0.001)`, about 99.5%. `Goto` reports `RUNNING`, so the choice happens at the next 3-second check and the ship can keep its route for up to 3 seconds after it selects the player as its target.
 
 [[CContentShipBase::SetDirectives]] cancels the previous list, so consecutive waypoints belong in one list. [[CContentShipBase::OnDirectiveComplete]] advances the list whether the order succeeded or failed. A mission that depends on arrival checks the distance of the ship in a trigger.
+
+> **Original bugs, fixed in the decomp:** [GA-213](../retail_bugs_fixed.md#ga-213), [CO-100](../retail_bugs_fixed.md#co-100)
+>
+> Two bugs change what a ship does under a mission order:
+>
+> - **GA-213.** When several ships share an `[ObjList]`, its orders keep the priority of the first ship that runs them. A later ship can then leave its orders to fight.
+> - **CO-100.** Value 5 of [`Follow`](../ini/missions-objlist.md) has no effect: a ship more than 400 m from its leader does not fight or evade. In the decomp the value replaces the 400 m, so the escorts of mission 2 fight up to 50 km away from the player.
 
 ### Priority capture
 
@@ -236,6 +252,10 @@ Ships that receive the same list form no formation. In `DATA/MISSIONS/M01A/m01a.
 [[ResetFormationState]] gives each follower the `ESCORT` table of its graph and the leader the `LEADER` table. In the `FIGHTER` escort `Goto` row, only `Flee` and `Loot` have nonzero weights (0.05 each), so a fighter escort in `Goto` does not start `Buzz`, while the same ship as a leader can (0.20).
 
 A follower takes its target from the leader. When the leader runs an `ALWAYS_EXECUTE` order, [[TargetManager::UpdateAttackTargetOverride]] clears the follower's target, so the whole formation stays on the leader's route. With `wait_for_leader_target = true` in the pilot's `[JobBlock]`, a follower selects no target until the leader has one.
+
+> **Original bug, fixed in the decomp:** [XS-011](../retail_bugs_fixed.md#xs-011)
+>
+> An NPC in the formation of a player who has selected a crate or an asteroid launches missiles, torpedoes and mines at it. In the decomp it fires only its guns at it.
 
 ## Pilot personality blocks of the Buzz manoeuvre
 

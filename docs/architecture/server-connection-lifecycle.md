@@ -37,8 +37,8 @@ This guide documents one multiplayer connection on `FLServer.exe`, from the Dire
 |---|---|---|
 | DirectPlay host, connect indication, player creation and removal | [[CDPServer::HandleDPServerMsg]], [[CDPServer::DispatchMsgs]], [[CDPClientProxy]] in `DALib.dll` | Limits on connections that have not logged in ([[ConnectionTable]], `[Connections]`) |
 | Client ID, packet decoding, disconnect | [[CRemoteClientProxy::OnConnect]], [[CRemoteClientProxy::OnReceive]], [[CClientImpl::DisconnectClient]] in `RemoteClient.dll` | Only `LOGIN` before an accepted login. [GA-202](../retail_bugs_fixed.md#ga-202): one report per disconnect, client ID free after the proxy is deleted |
-| Login, character list and selection | [[Server::IServerImpl::Login]], [[PlayerDB::Login]], [[PlayerData::LoginAccount]], [[Server::IServerImpl::CharacterSelect]] in `Server.dll` | [GA-203](../retail_bugs_fixed.md#ga-203): a bounded number of attempts to create `accounts.cfg`. [GA-244](../retail_bugs_fixed.md#ga-244): no crash when the server sends a long character list |
-| Logout and save | [[Server::IServerImpl::DisConnect]], [[PlayerDB::Logout]], [[PlayerData::AutoSave]] | [GA-212](../retail_bugs_fixed.md#ga-212): the save replaces the old file in one step |
+| Login, character list and selection | [[Server::IServerImpl::Login]], [[PlayerDB::Login]], [[PlayerData::LoginAccount]], [[Server::IServerImpl::CharacterSelect]] in `Server.dll` | [GA-203](../retail_bugs_fixed.md#ga-203): a bounded number of attempts to create `accounts.cfg`. [GA-244](../retail_bugs_fixed.md#ga-244): no crash when the server sends a long character list. [GA-233](../retail_bugs_fixed.md#ga-233): characters with more than 255 items arrive complete. [GA-076](../retail_bugs_fixed.md#ga-076), [GA-223](../retail_bugs_fixed.md#ga-223): copied account folders |
+| Logout and save | [[Server::IServerImpl::DisConnect]], [[PlayerDB::Logout]], [[PlayerData::AutoSave]] | [GA-212](../retail_bugs_fixed.md#ga-212): the save replaces the old file in one step. [GA-219](../retail_bugs_fixed.md#ga-219): reputation IDs are given back. [GA-235](../retail_bugs_fixed.md#ga-235): saves when Windows ends the session |
 | Kick, ban and account deletion | [[CEditAccountDlg::OnKickAccount]], [[PlayerDB::LockAccountAccess]], [[PlayerDB::BanAccount]] in `FLServer.exe` and `Server.dll` | none |
 
 The connection limits and the packet checks are server-side only and change no packet. [Program modules and transports](#/guide/startup-and-module-wiring?section=local-and-network-transports) documents how `IServer` and `IClient` calls pass through `RemoteClient.dll`, [Multiplayer authority](#/guide/netcode-authority) the checks on client reports after the login, and [Server security](../security.md) the hardening rules this guide links to. In single player, `rpclocal.dll` passes `Connect` and `DisConnect` to `Server.dll` directly: there is no DirectPlay session, no client ID assignment, no connection limit and no packet decoding.
@@ -140,12 +140,20 @@ caption: Login: the duplicate test, the account checks, the controller event and
 
 ### Account folder
 
-The accounts of a multiplayer server are folders in `Accts\MultiPlayer` of the server's user data folder (`My Games\Freelancer`). [[PlayerDB::LoadUserData]] names an account's folder `<length>-<CRC>` from the length and the account CRC of the account name ([[Server_AccountDirName]]). At start, [[PlayerDB::Init]] reads the server's ID and signature from `accounts.cfg` in the same folder and creates the file when it is missing. The original retries without end when the file cannot be created or verified. The decomp stops after four attempts ([GA-203](../retail_bugs_fixed.md#ga-203)).
+The accounts of a multiplayer server are folders in `Accts\MultiPlayer` of the server's user data folder (`My Games\Freelancer`). [[PlayerDB::LoadUserData]] names an account's folder `<length>-<CRC>` from the length and the account CRC of the account name ([[Server_AccountDirName]]). At start, [[PlayerDB::Init]] reads the server's ID and signature from `accounts.cfg` in the same folder and creates the file when it is missing.
 
 - A missing folder is created when the login contains the create flag and the server allows new players (FLServer's "Allow new players"). Otherwise the status is `LOGIN_NO_ACCOUNT`.
 - The `name` file in the folder holds the account name. A name that does not match gives `LOGIN_NO_ACCOUNT`.
 - A `banned` file marks the account as banned and an `admin` file gives it admin rights. [[CAccount::InitFromFolder]] reads both when [[PlayerDB::Init]] indexes the folders at server start. Admin rights allow universe chat and, on a decomp server, the `/teleport` command ([Nav map teleport](#/guide/dormant-features?section=nav-map-teleport-nav-map-teleport)).
 - Each `.fl` file in the folder is one character. [[PlayerDB::Init]] needs the names of all characters. [[CharacterNameIndex]] keeps them in `character_names.txt` beside the account folders, with the size and the time of each file, so only files that are new or have changed are opened (`[Accounts] character_name_index`, on by default).
+
+> **Original bugs, fixed in the decomp:** [GA-203](../retail_bugs_fixed.md#ga-203), [GA-076](../retail_bugs_fixed.md#ga-076), [GA-223](../retail_bugs_fixed.md#ga-223)
+>
+> Three bugs concern the files in this folder:
+>
+> - **GA-203.** The server hangs at its start when `accounts.cfg` cannot be created, or is damaged and cannot be deleted. The decomp gives up after four attempts and runs without a verified server account.
+> - **GA-076.** When two folders have the same account name, the characters of the first one are missing in the accounts list and do not count for the character limit. The ban and the admin rights are those of the folder read last, so a ban can get lost. In the decomp the account has the characters of both folders, and the ban and admin rights of the folder that the login uses.
+> - **GA-223.** The server crashes when a player logs in whose account folder was copied into `Accts\MultiPlayer` while the server runs. The decomp reads the folder at the login.
 
 [[PlayerData::LoginAccount]] refuses a locked or banned account. Otherwise it stores the client ID in the slot and in the account, which marks the slot as occupied, and loads the account's characters. On an accepted login `Server.dll` resets the session's anticheat state, sends `PLAYER_LOGIN` to the controllers and counts the login. `RemoteClient.dll` notes the accepted status as it sends the response ([[CClientImpl::SendServerLoginResponse]]): from then on the connection accepts every client packet type and no longer counts as pending.
 
@@ -163,6 +171,10 @@ After a refused login the client shows the message and closes the connection ([[
 ## Character list, selection and entering the game
 
 After the login the client requests the character list. [[Server::IServerImpl::CharacterInfoReq]] sends `CHARACTERINFO` with the account's characters. Creating and deleting a character send the list again. An account holds at most `[Accounts] max_characters` characters (default 5, [reference](../ini/decomp_extended.md#accounts)), and a creation beyond the limit adds none.
+
+> **Original bug, fixed in the decomp:** [GA-233](../retail_bugs_fixed.md#ga-233)
+>
+> `CHARACTERINFO` counts the items of a character in one byte, so a character with more than 255 items arrives damaged at the client: items are missing, and the client can crash. The decomp sends at most 255 items per character in the list, and the complete equipment when the character enters its base or space.
 
 [[Server::IServerImpl::CharacterSelect]] loads the selected character:
 
@@ -184,10 +196,13 @@ to: proxy->Send\(largeBuffer
 caption: The first attempt uses the stack buffer, the second a larger heap buffer.
 :::
 
-In the original, `CDAPCharacterInfo::Encode` checks the free space before each field and stops at the first one that does not fit. For the name and the description of a character it copies the text before it stops. When byte 10,240 of the packet is inside one of these texts, the copy overwrites the stack behind the buffer, including the return address ([GA-244](../retail_bugs_fixed.md#ga-244)).
+> **Original bug, fixed in the decomp:** [GA-244](../retail_bugs_fixed.md#ga-244)
+>
+> `CDAPCharacterInfo::Encode` checks the free space before each field and stops at the first one that does not fit. For the name and the description of a character it copies the text before it stops. When byte 10,240 of the packet is inside one of these texts, the copy overwrites the stack behind the buffer, including the return address.
+>
+> The server crashes when the player logs in or returns to the character selection, each time until the items of the account change. The exact length of the list decides: an account with 139, 141, 141 and 60 items on its four characters has a list of 11,845 bytes, with byte 10,240 in the name of the fourth character, and crashes the server. With one item more on the first character it does not. The texts of a character come before its items, so an account with one character cannot cause the crash.
 
-- **Effect.** The server crashes when the player logs in or returns to the character selection, each time until the items of the account change. The exact length of the list decides: an account with 139, 141, 141 and 60 items on its four characters has a list of 11,845 bytes, with byte 10,240 in the name of the fourth character, and crashes the server. With one item more on the first character it does not. The texts of a character come before its items, so an account with one character cannot cause the crash.
-- **Fix.** [[CDAPCharacterInfo::Encode]] copies nothing after the first field that does not fit, and the second attempt sends the complete list.
+**Fix.** [[CDAPCharacterInfo::Encode]] copies nothing after the first field that does not fit, and the second attempt sends the complete list.
 
 ## Disconnect
 
@@ -202,6 +217,10 @@ The client has no logout packet. Every disconnect ends with DirectPlay destroyin
 | Kick, ban, character or account deletion in FLServer or by an [FLHook](../../plugins/flhook/README.md) command | [[PlayerDB::LockAccountAccess]], [[PlayerDB::DeleteAccount]] | [[CClientImpl::DisconnectClient]] |
 | A base or room exit that does not match the player's base, a failed original cheat check at a save | [[PlayerData::SendClientNullPacket]], [[PlayerData::CheckForCheats]] | `PushToClient` with no packet, which calls `Disconnect` |
 | A jump gate to a system that does not exist | [[Server::IServerImpl::SystemSwitchOutComplete]] | [[CClientImpl::DisconnectClient]] |
+
+> **Original bug, fixed in the decomp:** [CB-190](../retail_bugs_fixed.md#cb-190)
+>
+> When the player quits from the multiplayer server list, or within about 45 s after leaving it, the process can stay and never end.
 
 The server sets no timeout of its own for a logged-in connection. [[CDPServer::CDPServer]] sets DirectPlay's connect timeout (1,000 ms), connect retries (5) and the time without data after which DirectPlay sends a keep-alive (1,000 ms). The client's [[CDPClient::CDPClient]] sets 3,000 ms, 1 retry and 5,000 ms, and sends a one-byte ping about once a second, which the server answers with its link quality. When DirectPlay ends the client's session, the client shows "connection lost" and returns to the server list ([[HandleServerDisconnect]]).
 
@@ -238,10 +257,13 @@ caption: Each client is counted and reported to Server.dll once, and the slot st
 
 ### GA-202: a kick disconnects a client twice
 
-In the original, `CClientImpl::DisconnectClient` lowers the client count, destroys the DirectPlay player, calls `DisConnect` and frees the client's slot. When DirectPlay reports the destroyed player, `OnDisconnect` runs the same function again for the proxy's client ID.
+> **Original bug, fixed in the decomp:** [GA-202](../retail_bugs_fixed.md#ga-202)
+>
+> `CClientImpl::DisconnectClient` lowers the client count, destroys the DirectPlay player, calls `DisConnect` and frees the client's slot. When DirectPlay reports the destroyed player, `OnDisconnect` runs the same function again for the proxy's client ID.
+>
+> Every disconnect that `Server.dll` starts (kick, ban, account deletion, cheat detector) lowers the client count twice, so the count in FLServer's status bar and bandwidth log is too low. A client that connects between the two passes receives the freed client ID and is the one the second pass logs out.
 
-- **Effect.** Every disconnect that `Server.dll` starts (kick, ban, account deletion, cheat detector) lowers the client count twice, so the count in FLServer's status bar and bandwidth log is too low. A client that connects between the two passes receives the freed client ID and is the one the second pass logs out.
-- **Fix.** The proxy records that its disconnect was reported, and the second pass does nothing. The slot is freed by the proxy's destructor and only while it holds that proxy. Until then, packets addressed to the old client ID reach the old proxy ([client ID after a kick](../network_hardening.md#server-receive-loop-and-client-connections)).
+**Fix.** The proxy records that its disconnect was reported, and the second pass does nothing. The slot is freed by the proxy's destructor and only while it holds that proxy. Until then, packets addressed to the old client ID reach the old proxy ([client ID after a kick](../network_hardening.md#server-receive-loop-and-client-connections)).
 
 ### Logout in Server.dll
 
@@ -260,6 +282,10 @@ to: slot.Teardown\(\);
 caption: The save comes first, the slot is cleared last.
 :::
 
+> **Original bug, fixed in the decomp:** [GA-219](../retail_bugs_fixed.md#ga-219)
+>
+> Each logout or change of character uses up one of the 4096 reputation IDs, so a multiplayer server can hang after a long time. The decomp gives the IDs back. If none is free, an object gets no reputation and the server goes on.
+
 ### Save at disconnect
 
 [[PlayerData::AutoSave]] writes only for a selected character with a system. [[PlayerData::SerializeToFile]] runs the original cheat detector first ([original cheat detector](../security.md#original-cheat-detector)), writes `temp.fl` in `Accts\MultiPlayer` and moves it over the character's file ([GA-212](../retail_bugs_fixed.md#ga-212)). [[PlayerData::WriteSaveLocation]] decides where the character starts at the next login:
@@ -269,6 +295,13 @@ caption: The save comes first, the slot is cleared last.
 | Docked | The base. `BaseExit` saves once, and the logout saves again with the last base. |
 | In space | The position of the latest update the client sent, or the object's position when the server has none, and the orientation |
 | Between base and space without a ship | The last base |
+
+> **Original bugs, fixed in the decomp:** [GA-212](../retail_bugs_fixed.md#ga-212), [GA-235](../retail_bugs_fixed.md#ga-235)
+>
+> A player can lose progress or the character:
+>
+> - **GA-212.** The server deletes the old character file before the new one is in place, so a full disk or a locked file can cost the player the character.
+> - **GA-235.** When Windows shuts down, restarts or signs the user out while FLServer runs, the characters of the players who are online are not saved. The decomp saves them and closes the server.
 
 ### Kick, ban and account deletion in FLServer
 

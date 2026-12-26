@@ -101,9 +101,13 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_anatomy_bar.ini
 
 ### Original behaviour
 
-The original sphere record stores centre and radius but no system ID, so a sphere blocks population spawns at its coordinates in every system. A random mission adds its spheres in steps 6 and 8 and removes them in step 9. Story missions use `Act_RandomPopSphere` ([[CActRandomPopSphere::Execute]]).
+A random mission adds its spheres in steps 6 and 8 and removes them in step 9. Story missions use `Act_RandomPopSphere` ([[CActRandomPopSphere::Execute]]).
 
-From the moment a mission player comes within 10,000 m of a battle position until the mission ends, players in other systems get no population spawns within 10,000 m of the same coordinates. In single player the bug only applies in the seconds between leaving the mission's system and the failure of the mission.
+> **Original bug, fixed in the decomp:** [GA-054](../retail_bugs_fixed.md#ga-054)
+>
+> The sphere record stores centre and radius but no system ID, so a sphere blocks population spawns at its coordinates in every system.
+>
+> From the moment a mission player comes within 10,000 m of a battle position until the mission ends, players in other systems get no population spawns within 10,000 m of the same coordinates. In single player the bug only applies in the seconds between leaving the mission's system and the failure of the mission.
 
 ### Sphere tests in CSpacePop
 
@@ -215,14 +219,16 @@ The second zone has `vignette` in its nickname and neither a `mission_type` nor 
 
 ### Effect in the original game
 
-For lawful factions, [[CRandomMissionLoader::PickObjectiveZone]] receives 72 additional candidates.
-
-| Zone pairs | `mission_type` of the mission zone | Effect of the additional candidate |
-|---|---|---|
-| 56 | includes `lawful` (20) or missing, so that the nickname rule sets `Lawful` (36) | The position has two candidates. A lawful faction picks it twice as often as a position with one zone. |
-| 16 | `unlawful` only | A lawful faction can pick a position that the data assigns to unlawful factions only. |
-
-In both cases the additional candidate has type `open` where the mission zone has `exclusion`. Step 3 filters encounters by this type, so an offer for the additional candidate can use an open-space encounter inside an asteroid field.
+> **Original bug, fixed in the decomp:** [GA-055](../retail_bugs_fixed.md#ga-055)
+>
+> For lawful factions, [[CRandomMissionLoader::PickObjectiveZone]] receives 72 additional candidates.
+>
+> | Zone pairs | `mission_type` of the mission zone | Effect of the additional candidate |
+> |---|---|---|
+> | 56 | includes `lawful` (20) or missing, so that the nickname rule sets `Lawful` (36) | The position has two candidates. A lawful faction picks it twice as often as a position with one zone. |
+> | 16 | `unlawful` only | A lawful faction can pick a position that the data assigns to unlawful factions only. |
+>
+> In both cases the additional candidate has type `open` where the mission zone has `exclusion`. Step 3 filters encounters by this type, so an offer for the additional candidate can use an open-space encounter inside an asteroid field.
 
 ### GA-055 fix
 
@@ -262,7 +268,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_rm_zones.ini
 |---|---|---|
 | System INI, `[zone]` | `mission_type = lawful, unlawful` | Makes the zone a mission zone for the listed kinds of faction. |
 | System INI, `[zone]` | `vignette_type = field`, `exclusion` or `open` | Selects which encounters of `VignetteParams.ini` are allowed at the zone. |
-| System INI, `[zone]` | `property_flags` with bit 65536 or 131072 | Marks the zone as an exclusion zone. The nickname rule does not apply to it (GA-055). |
+| System INI, `[zone]` | `property_flags` with bit 65536 or 131072 | Marks the zone as an exclusion zone. The nickname rule does not apply to it ([GA-055](../retail_bugs_fixed.md#ga-055)). |
 | Asteroid field or nebula file, `[Exclusion Zones]` | `exclusion = <zone nickname>` | Makes the zone an exclusion zone of that field or nebula. |
 | Mission script | `Act_RandomPopSphere = <x>, <y>, <z>, <radius>, off` | Adds a population exclusion sphere with system ID 0. The same line with `on` removes it. |
 | `decomp_extended.ini` | `[RandomMission] ship_spawn_range` (2500) | Distance at which the mission ships spawn. |
