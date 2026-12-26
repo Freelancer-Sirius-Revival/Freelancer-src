@@ -66,7 +66,8 @@ public:
     virtual bool GetEquipDesc(EquipDesc& desc) const;
     // False while the shield is offline.
     virtual bool IsFunctioning() const override;
-    // Brings the shield back when the rebuild time is over.
+    // Brings the shield back when the rebuild time is over, and switches it off when the owner is
+    // destroyed.
     virtual bool Update(float dt, unsigned flags) override;
     virtual void Destroy() override;
     virtual bool Activate(bool on) override;
@@ -94,7 +95,11 @@ protected:
     virtual void Disconnect() override;
     void AddGen(CEShieldGenerator* gen);
     void RemGen(CEShieldGenerator const* gen);
-    // True if the rebuild time is over and the health is above the threshold.
+    // True while the hull is at 0: a static solar in multiplayer until its repair, a ship until its
+    // fuse ends.
+    bool IsOwnerDestroyed() const;
+    // True if the owner is not destroyed, the rebuild time is over and the health is above the
+    // threshold.
     bool CanActivate() const;
     // Switches the collisions and sends SHIELD_ONLINE_STATE_CHANGED. Returns m_Online.
     bool ActivateInternal(bool on);  // retail: Activate_Internal

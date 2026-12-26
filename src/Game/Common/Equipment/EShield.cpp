@@ -199,9 +199,17 @@ bool CEShield::IsFunctioning() const
     return IsActive() && !IsDisabled() && !IsDestroyed() && m_Online;
 }
 
+// Decomp-only.
+bool CEShield::IsOwnerDestroyed() const
+{
+    return m_Owner->GetHitPts() <= 0.0f;
+}
+
 // Retail: 0x0629ca50
 bool CEShield::CanActivate() const
 {
+    if (IsOwnerDestroyed())
+        return false;
     if (Timing::GetGlobalTime() < m_OfflineEndTime)
         return false;
     if (GetRelativeHealth() <= m_OfflineThreshold)
@@ -250,6 +258,9 @@ bool CEShield::Activate(bool on)
 // Retail: 0x0629c020
 bool CEShield::Update(float dt, unsigned flags)
 {
+    if (m_Online && IsOwnerDestroyed())
+        ActivateInternal(false);
+
     if (!IsFunctioning() && IsActive() && CanActivate())
     {
         Notify(INotify::SHIELD_CAN_REACTIVATE, nullptr);
