@@ -89,7 +89,13 @@ export function sectionOfBlock(guide: GuideDetail, blockIndex: number): GuideHea
 // Markdown links are relative to the repository file, while the app uses hash routes.
 // Resolve the Markdown tokens only, leaving code samples and existing Explorer links alone.
 const EXPLORER_OR_WEB_HREF = /^(?:#\/|\/|[a-z][\w+.-]*:|\.\/data\/)/i;
-const REPOSITORY_FILES = 'https://github.com/chaosgrid/Freelancer-Decomp/blob/master';
+const REPOSITORY_FILES = 'https://github.com/chaosgrid/Freelancer-Decomp/blob/';
+let repositoryRef = 'master';
+
+/** The branch or tag that links to files on GitHub lead to. */
+export function setRepositoryRef(ref: string) {
+  repositoryRef = ref;
+}
 
 function repositoryHref(guide: GuideDetail, href: string): string {
   if (!href || EXPLORER_OR_WEB_HREF.test(href)) return href;
@@ -108,7 +114,7 @@ function repositoryHref(guide: GuideDetail, href: string): string {
     return docHref(path, section);
   }
   // The Explorer has no page for the other files.
-  return REPOSITORY_FILES + target.pathname + target.hash;
+  return REPOSITORY_FILES + repositoryRef + target.pathname + target.hash;
 }
 
 /** The repository path of a link to another file, for example `docs/plugins.md`. */

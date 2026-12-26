@@ -3,10 +3,10 @@
   import Icon from './Icon.svelte';
   import Logo from './Logo.svelte';
   import { searchItemIcon } from '../lib/atlas';
-  import { loadAtlasSymbolIcons } from '../lib/data';
+  import { loadAtlasSymbolIcons, loadVersions } from '../lib/data';
   import { navigate, symbolHref, routeToHash, type Route } from '../lib/router';
   import { isRetailAddressQuery, matchParts, searchEngine, searchItemHref } from '../lib/search';
-  import type { AtlasSymbolIcons, RetailMatchResult, SearchItem } from '../lib/types';
+  import type { AtlasSymbolIcons, RetailMatchResult, SearchItem, SiteVersions } from '../lib/types';
   import type { Theme } from '../lib/theme';
 
   let {
@@ -29,6 +29,15 @@
   // Narrow windows show the search field only after the search button is pressed.
   let searchShown = $state(false);
   let symbolIcons = $state<AtlasSymbolIcons>({});
+  let site = $state<SiteVersions>({ current: '', versions: [] });
+
+  /** Opens the same page in the other version. */
+  function openVersion(select: HTMLSelectElement) {
+    const version = site.versions.find((v) => v.name === select.value);
+    // Back returns to this page with this version selected.
+    select.value = site.current;
+    if (version) window.location.assign(new URL(version.url, window.location.href).pathname + window.location.hash);
+  }
 
   function toggleSearch() {
     searchShown = !searchShown;
@@ -127,6 +136,7 @@
   }
 
   onMount(() => {
+    void loadVersions().then((loaded) => { site = loaded; });
     const handler = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -251,6 +261,21 @@
           <path d="M12.6 12.6 L17 17" stroke="currentColor" stroke-width="2" stroke-linecap="square" />
         </svg>
       </button>
+      {#if site.versions.length > 1}
+        <select
+          class="input version"
+          title="Version of the code and the documentation"
+          aria-label="Version of the code and the documentation"
+          value={site.current}
+          onchange={(e) => openVersion(e.currentTarget)}
+        >
+          {#each site.versions as version (version.name)}
+            <optgroup label={version.group}>
+              <option value={version.name}>{version.name}</option>
+            </optgroup>
+          {/each}
+        </select>
+      {/if}
       <button class="btn theme-btn" onclick={onToggleTheme} title="Toggle light/dark theme" aria-label="Toggle theme">
         <span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>
         <span class="theme-label">{theme === 'dark' ? 'Light' : 'Dark'}</span>
@@ -293,7 +318,7 @@
   }
   .nav-links {
     display: flex;
-    min-width: 0;
+    flex-shrink: 0;
     overflow-x: auto;
     white-space: nowrap;
     gap: 4px 22px;
@@ -337,6 +362,13 @@
     width: 100%;
     min-height: 44px;
     padding: 0 14px;
+  }
+  .version {
+    width: 78px;
+    min-height: 44px;
+    flex-shrink: 0;
+    padding: 0 0 0 8px;
+    font-size: var(--fs-sm);
   }
   .theme-btn,
   .icon-btn {
@@ -387,16 +419,29 @@
       right: 16px;
     }
   }
-  @media (max-width: 680px) {
+  @media (max-width: 740px) {
     :global(:root) {
       --nav-height: 97px;
     }
     .navbar-inner {
       flex-wrap: wrap;
-      row-gap: 0;
+      gap: 0 4px;
       padding: 8px 12px 0;
     }
+    .right-group {
+      gap: 4px;
+    }
+    .theme-btn,
+    .icon-btn {
+      min-width: 40px;
+    }
+    .version {
+      width: 70px;
+      padding: 0 0 0 4px;
+    }
     .nav-links {
+      min-width: 0;
+      flex-shrink: 1;
       order: 1;
       flex-basis: 100%;
       justify-content: space-between;

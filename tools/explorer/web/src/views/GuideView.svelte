@@ -6,8 +6,8 @@
   import Lightbox, { type LightboxItem } from '../components/Lightbox.svelte';
   import MermaidDiagram from '../components/MermaidDiagram.svelte';
   import MissionBranch from '../components/MissionBranch.svelte';
-  import { loadDocument, loadDocumentIndex, loadGuideDetail } from '../lib/data';
-  import { guideHeadings, renderGuideMarkdown, sectionId, sectionOfBlock } from '../lib/guide-headings';
+  import { loadDocument, loadDocumentIndex, loadGuideDetail, loadVersions } from '../lib/data';
+  import { guideHeadings, renderGuideMarkdown, sectionId, sectionOfBlock, setRepositoryRef } from '../lib/guide-headings';
   import { highlightCppLines } from '../lib/highlight';
   import { lazyClip, mediaSizeStyle } from '../lib/guide-media';
   import { isRestoring } from '../lib/scroll-memory';
@@ -79,7 +79,11 @@
     let cancelled = false;
     contentsOpen = false;
     filter = '';
-    const request = isDoc ? loadDocument(slug) : loadGuideDetail(slug);
+    // The links to files on GitHub need the version.
+    const request = loadVersions().then((site) => {
+      setRepositoryRef(site.current);
+      return isDoc ? loadDocument(slug) : loadGuideDetail(slug);
+    });
     request
       .then((d) => { if (!cancelled) guide = d; })
       .catch((e) => { if (!cancelled) error = e instanceof Error ? e.message : String(e); });

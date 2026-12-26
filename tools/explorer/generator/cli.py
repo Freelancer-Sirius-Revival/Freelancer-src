@@ -27,6 +27,7 @@ from .documents import write_documents
 from .guides import build_and_validate_guides
 from .model_builder import assemble_model, write_model_shards
 from .projects import parse_solution_projects
+from .versions import MASTER, write_site_versions, write_versions
 
 
 def _find_roots() -> tuple[Path, Path]:
@@ -171,6 +172,7 @@ def cmd_extract(args: argparse.Namespace) -> int:
     )
     write_stats["documentBytes"] = write_documents(repo_root, out_dir)
     write_stats["atlasBytes"] = write_atlas_shards(out_dir, atlas_bundle)
+    write_versions(out_dir)
 
     summary = {
         "totalSeconds": round(time.time() - t0, 2),
@@ -328,6 +330,16 @@ def cmd_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_versions(args: argparse.Namespace) -> int:
+    site = Path(args.site).resolve()
+    for folder in (site, site / MASTER):
+        if not (folder / "index.html").is_file():
+            print(f"[versions] no index.html in {folder}", file=sys.stderr)
+            return 1
+    write_site_versions(site, args.release)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="tools.explorer.generator", description="Freelancer Code Explorer generator")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -369,6 +381,11 @@ def main(argv: list[str] | None = None) -> int:
     p_srv.add_argument("--extract-if-missing", action="store_true", help="Run extraction automatically if data is missing or documentation has changed")
     p_srv.add_argument("--jobs", type=int, default=None, help="Parallel libclang workers if extraction runs")
     p_srv.set_defaults(func=cmd_serve)
+
+    p_ver = sub.add_parser("versions", help="Add the version selector to a site with the latest release at its root and master in master/")
+    p_ver.add_argument("site", type=str, help="Folder of the assembled site")
+    p_ver.add_argument("--release", type=str, required=True, help="Tag of the release")
+    p_ver.set_defaults(func=cmd_versions)
 
     args = parser.parse_args(argv)
     return args.func(args)

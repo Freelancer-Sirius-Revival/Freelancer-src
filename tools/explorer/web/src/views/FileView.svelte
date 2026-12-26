@@ -188,7 +188,7 @@
 </div>
 
 {#if error}
-  <div class="notice-banner">{error}</div>
+  <div class="notice-banner">{error.includes('HTTP 404') ? `This version has no file ${filePath}.` : error}</div>
 {:else if !detail}
   <p class="muted">Loading {filePath}…</p>
 {:else}

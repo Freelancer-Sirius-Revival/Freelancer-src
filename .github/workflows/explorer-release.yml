@@ -1,0 +1,19 @@
+name: Update Code Explorer after a release
+
+# The github-pages environment accepts deployments from master only, so the release starts the
+# workflow of master.
+on:
+  release:
+    types: [released]
+
+permissions:
+  actions: write
+
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start Build and Deploy Code Explorer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run explorer.yml --ref master --repo "$GITHUB_REPOSITORY"

@@ -13,6 +13,7 @@ import type {
   RetailIndex,
   SearchItem,
   SearchShard,
+  SiteVersions,
   SourceFile,
   DocumentEntry,
   GuideDetail,
@@ -34,6 +35,11 @@ function fetchJson<T>(relPath: string): Promise<T> {
   });
   cache.set(relPath, promise);
   return promise;
+}
+
+export function loadVersions(): Promise<SiteVersions> {
+  // Data of an older generator has no such file.
+  return fetchJson<SiteVersions>('versions.json').catch(() => ({ current: 'master', versions: [] }));
 }
 
 export function loadOverview(): Promise<OverviewData> {

@@ -83,6 +83,48 @@ jobs:
         run: |
           Copy-Item -Path tools/explorer/ui/* -Destination tools/explorer/_site/ -Recurse -Force
 
+      # The latest release is at the root of the site, master in master/. Without a release that has
+      # the version selector, master stays at the root.
+      - name: Find the latest release
+        id: release
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name) || tag=
+          if [ -n "$tag" ] && git fetch --depth 1 origin "refs/tags/$tag:refs/tags/$tag" &&
+             git cat-file -e "$tag:tools/explorer/generator/versions.py"; then
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+            echo "commit=$(git rev-parse "$tag^{commit}")" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Restore the site of the release
+        id: release-site
+        if: steps.release.outputs.tag
+        uses: actions/cache@v4
+        with:
+          path: _release_site
+          key: explorer-release-${{ steps.release.outputs.tag }}-${{ steps.release.outputs.commit }}
+
+      - name: Build the site of the release
+        if: steps.release.outputs.tag && steps.release-site.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          git worktree add --detach _release_source "${{ steps.release.outputs.commit }}"
+          cd _release_source
+          python -m tools.explorer.generator extract --out ../_release_site/data --cache ../tools/explorer/.cache/tu
+          cp -r tools/explorer/ui/. ../_release_site/
+
+      - name: Put both versions into one site
+        if: steps.release.outputs.tag
+        shell: bash
+        run: |
+          mv tools/explorer/_site _master_site
+          cp -r _release_site tools/explorer/_site
+          mv _master_site tools/explorer/_site/master
+          python -m tools.explorer.generator versions tools/explorer/_site --release "${{ steps.release.outputs.tag }}"
+
       - name: Configure Pages
         if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v5

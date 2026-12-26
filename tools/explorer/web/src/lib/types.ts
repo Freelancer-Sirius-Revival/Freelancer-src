@@ -595,6 +595,22 @@ export interface GuideDetail {
   blocks: GuideBlock[];
 }
 
+// ---------- Versions of the published site (data/versions.json) ----------
+export interface SiteVersion {
+  name: string;
+  /** Heading of the version in the selector. */
+  group: string;
+  /** Address of the version, relative to this one. */
+  url: string;
+}
+
+export interface SiteVersions {
+  /** The branch or tag that this version was built from. */
+  current: string;
+  /** Empty when the site has one version. */
+  versions: SiteVersion[];
+}
+
 // ---------- Atlas (docs/atlas/, written by the generator into data/atlas/) ----------
 
 export interface AtlasRef {

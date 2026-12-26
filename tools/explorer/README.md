@@ -5,8 +5,9 @@ addresses of Freelancer 1.1, the architecture guides and frame captures that sho
 calls. This page describes how to run it, its functions, the formats of its pages and how it is
 built and published.
 
-The Explorer built from the `master` branch is online at
-<https://chaosgrid.github.io/Freelancer-Decomp>.
+The Explorer is online at <https://chaosgrid.github.io/Freelancer-Decomp>. It shows the latest
+release; the selector in the header switches to the `master` branch
+([versions](#versions)).
 
 ## Quick start (offline, no Node.js or pip packages required)
 
@@ -132,7 +133,8 @@ tools/explorer/
     guides.py                  Markdown guide parser, excerpt/media/frame resolver, anchor validator
     media_size.py              Pixel size of guide pictures and clips from their file headers
     atlas.py                   Systems content parser and validator (docs/atlas/) and its data/atlas/ output
-    cli.py                     CLI entry point (`extract`, `validate-guides`, `validate-atlas`, `serve`)
+    versions.py                Version list of the published site (`data/versions.json`)
+    cli.py                     CLI entry point (`extract`, `validate-guides`, `validate-atlas`, `serve`, `versions`)
     tests/                     Unit tests
   web/                         Vite + TypeScript + Svelte 5 frontend source
     src/icons/                 The explorer's own line icons (SVG, drawn for the explorer)
@@ -153,6 +155,15 @@ The workflow `.github/workflows/explorer.yml` runs full extraction in CI with pe
 2. Locates `libclang.dll` from Visual Studio (or installs the PyPI `libclang` wheel if absent) and passes MSVC/SDK include paths explicitly via `-isystem`, so extraction does not require the v145 MSBuild toolset.
 3. Restores and saves the per-TU gzipped content-hash cache (`tools/explorer/.cache/tu`) with `actions/cache`.
 4. Validates all guides under `docs/architecture/` (and copies referenced media assets), builds the UI shell, combines it with the extracted `data/` shards, and deploys to GitHub Pages with `actions/deploy-pages`.
+
+### Versions
+
+The site has the latest release at its root and `master` in `master/`. Each version has its own data and its own interface, built by the code of its tag or branch. The selector in the header opens the same page in the other version.
+
+- The workflow takes the latest release of GitHub (no drafts and no pre-releases). A release without `generator/versions.py` in its tag is not offered; `master` is then at the root and there is no selector.
+- The site of a release is built once and kept with `actions/cache`.
+- `.github/workflows/explorer-release.yml` starts the workflow of `master` when a release is published.
+- `python -m tools.explorer.generator versions <site> --release <tag>` writes `data/versions.json` of both versions. A local Explorer has no selector.
 
 ### One-time repository setup
 
