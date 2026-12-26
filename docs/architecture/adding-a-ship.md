@@ -69,7 +69,7 @@ from: ^\[Ship\]
 to: ^LODranges
 :::
 
-- `ship_class` is the class that the dealer shows: 0 light fighter, 1 heavy fighter, 2 freighter, 3 very heavy fighter.
+- `ship_class_ids` is the string id of the class name that the dealer shows: 923 light fighter, 924 heavy fighter, 925 freighter, 926 very heavy fighter, or an own text. 0 shows none.
 - `ids_name` and the four `ids_info` keys are the numbers of the texts from step 5.
 - `DA_archetype` is the model and `material_library` its textures. Without the model the ship is invisible and does not fly. Without the textures the preview at the dealer is empty, and in space the ship is visible only while another ship uses the same file.
 - `LODranges` are the distances in metres at which the model changes to a simpler level of detail ([model parts](#/guide/ship-anatomy?section=model-parts-and-levels-of-detail)).
