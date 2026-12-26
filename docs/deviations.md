@@ -370,6 +370,10 @@ Now a player's ship lands at the base when it moors, with the behaviour of adoxa
 
 Some details differ from the plugin. The plugin launches a moored ship from the last dockable object of the base, whether or not that has a mooring point, and does not test for a base. In single player, ships that use berths still launch from the first berth, where the plugin picks a random one. The launch direction is exact at tilted stations too. Small mooring points follow the same rule as medium and large ones.
 
+### Interface
+
+- **Reputation in multiplayer.** The nav map and all dealers use the reputations that the server sends ([CB-279](retail_bugs_fixed.md#cb-279)). The original equipment dealer sells without the right check until the answer arrives. Now ships, equipment and commodities are greyed out and cannot be bought until the first answer after entering the base. The client asks when the player enters a base or opens a dealer or the nav map, every second until the first answer, and then every ten seconds while a dealer or a view of the nav map with coloured zones is open. The server also checks the reputation itself ([Required reputation](security.md#required-reputation)).
+
 ### Weapons, equipment and objects
 
 - **Refire delay.** In the original, a refused shot restarts the refire delay too: when the aim point is outside the firing angle, when energy or ammunition is missing, or in cruise, in a trade lane or while cloaked. A slow turret that turns to its target with the fire key held can lose a whole refire delay that way. Now only an actual shot starts the delay, as with Laz's MuzzleCone plugin, so the weapon fires as soon as nothing prevents it. This applies to guns, missile launchers, mine droppers and countermeasure droppers. With no ammunition left and the fire key held, the dry fire sound in the cockpit view still plays only once per refire delay. The client decides this for the player's weapons, the server for NPC weapons.

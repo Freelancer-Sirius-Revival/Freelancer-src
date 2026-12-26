@@ -244,6 +244,7 @@ CNNDealer::CNNDealer()
 {
     m_DealerMode = true;
     m_BaseFeeling = GetBaseFactionFeeling();
+    m_BaseFeelingKnown = ArePlayerReputationsKnown();
 
     // Asks for the rank of the player.
     if (SinglePlayer())
@@ -712,6 +713,7 @@ void CNNDealer::ShowBuyRefusal(BuyLimitReason reason, float rankRequired, float 
     case BUY_REASON_NANOBOT_LIMIT: ShowErrorText(IDS_ERR_NANOBOTS_FULL, 0); break;
     case BUY_REASON_SHIELD_BATTERY_LIMIT: ShowErrorText(IDS_ERR_SHIELD_BATTERIES_FULL, 0); break;
     case BUY_REASON_AMMO_LIMIT: ShowErrorText(IDS_ERR_AMMO_FULL, 0); break;
+    case BUY_REASON_REPUTATION_PENDING: ShowErrorText(NO_TEXT, 0); break;
     default: break;
     }
 }
@@ -832,6 +834,8 @@ BuyLimitReason CNNDealer::FindMarketRefusal(TradeGoodID goodID, int maxCount, fl
     BuyLimitReason refusal = BUY_REASON_NONE;
     if (IsPlayerRankTooLow(*outRankRequired))
         refusal = BUY_REASON_RANK_TOO_LOW;
+    else if (!m_BaseFeelingKnown)
+        refusal = BUY_REASON_REPUTATION_PENDING;
     else if (m_BaseFeeling < *outFeelingRequired)
         refusal = BUY_REASON_FEELING_TOO_LOW;
 
@@ -970,6 +974,7 @@ void CNNDealer::Update()
 
     if (TradeMode == TRADE_MODE_COMMODITY || TradeMode == TRADE_MODE_EQUIPMENT)
     {
+        RefreshPlayerReputations();
         RefreshMarketList();
     }
     else if (TradeMode == TRADE_MODE_SHIP)
@@ -1404,6 +1409,9 @@ void CNNDealer::RefreshMarketList()
 // Retail: 0x00482e00
 bool CNNDealer::CanBuyGood(TradeGoodID goodID) const
 {
+    // The answer of the server is missing. In the original every commodity is buyable then.
+    if (!m_BaseFeelingKnown)
+        return false;
     if (TradeMode != TRADE_MODE_EQUIPMENT)
         return true;
 
@@ -1733,22 +1741,25 @@ TradeGoodID CNNDealer::GetSelectedMarketGood()
 {
     if (m_SelectedIndex == NO_ROW)
         return NO_GOOD_ID;
+    std::vector<TradeGoodID> rows;
+    CollectMarketRows(&rows);
+    return (unsigned)m_SelectedIndex < rows.size() ? rows[m_SelectedIndex] : NO_GOOD_ID;
+}
+
+// The list is sorted as in RefreshMarketList, so that the rows match.
+void CNNDealer::CollectMarketRows(std::vector<TradeGoodID>* rows)
+{
     if (TradeMode != TRADE_MODE_COMMODITY && TradeMode != TRADE_MODE_EQUIPMENT)
-        return NO_GOOD_ID;
-
+        return;
     if (GetClientLocationCurrentRoom() == NO_ROOM_ID)
-        return NO_GOOD_ID;
+        return;
 
-    int row = 0;
     for (const ClientMarketGood* const entry : SortedMarketGoods())
     {
         if (MarketGoodFilter(Good2Arch(entry->Info.GoodID)) != m_Mode)
             continue;
-        if (row == m_SelectedIndex)
-            return entry->Info.GoodID;
-        ++row;
+        rows->push_back(entry->Info.GoodID);
     }
-    return NO_GOOD_ID;
 }
 
 // Retail: 0x00483df0
@@ -1783,6 +1794,18 @@ float CNNDealer::GetBaseFactionFeeling()
 // Retail: 0x00483f30
 void CNNDealer::RefreshBaseFeeling()
 {
-    if (CNNDealer* const dealer = static_cast<CNNDealer*>(Win3DFindByName("NN_Dealer")))
-        dealer->m_BaseFeeling = GetBaseFactionFeeling();
+    CNNDealer* const dealer = static_cast<CNNDealer*>(Win3DFindByName("NN_Dealer"));
+    if (dealer == nullptr)
+        return;
+    const TradeGoodID selectedGood = dealer->GetSelectedMarketGood();
+    dealer->m_BaseFeeling = GetBaseFactionFeeling();
+    dealer->m_BaseFeelingKnown = ArePlayerReputationsKnown();
+    if (selectedGood == NO_GOOD_ID)
+        return;
+
+    std::vector<TradeGoodID> rows;
+    dealer->CollectMarketRows(&rows);
+    const auto found = std::find(rows.begin(), rows.end(), selectedGood);
+    if (found != rows.end())
+        dealer->m_SelectedIndex = (int)(found - rows.begin());
 }

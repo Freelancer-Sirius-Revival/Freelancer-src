@@ -11,6 +11,7 @@
 
 #include <list>
 #include <string>
+#include <vector>
 
 class CUIScroll;
 class CWireButtonControl;
@@ -31,7 +32,8 @@ enum BuyLimitReason
     BUY_REASON_NO_FREE_HARDPOINT = 8,
     BUY_REASON_NANOBOT_LIMIT = 9,
     BUY_REASON_SHIELD_BATTERY_LIMIT = 10,
-    BUY_REASON_AMMO_LIMIT = 11          // the player has Archetype::GetAmmoLimit already
+    BUY_REASON_AMMO_LIMIT = 11,         // the player has Archetype::GetAmmoLimit already
+    BUY_REASON_REPUTATION_PENDING = 12  // the server has not sent the reputations yet; no message
 };
 
 // [Dealer] rank_requirement_in_multiplayer: the rank requirement applies in multiplayer too.
@@ -141,7 +143,8 @@ public:
     // The reputation of the player with the faction of the base, 1.0 when it is unknown.
     static float GetBaseFactionFeeling();
 
-    // Reads the reputation again. Does nothing without an open dealer.
+    // Reads the reputation again. The rows are sorted by what can be bought, so the selection moves
+    // with its good. Does nothing without an open dealer.
     static void RefreshBaseFeeling();
 
     static constexpr int SOLD_OUT_CARD_REFRESHES = 2;
@@ -161,6 +164,7 @@ public:
 private:
     bool m_PreviewingShip = false;
     float m_BaseFeeling = 0.0f;
+    bool m_BaseFeelingKnown = false;    // ArePlayerReputationsKnown when m_BaseFeeling was read
     // Each control has the name of its member without "m_".
     CWinControl* m_WelcomeText = nullptr;
     CWinControl* m_WelcomeLine = nullptr;
@@ -223,6 +227,8 @@ private:
     void OnClick(const CWinControl* sender);
     NNItemFilter MarketGoodFilter(GameArchetypeID archID) const;
     void RefreshPartnerMountHardpoint();
+    // Appends the goods of the market list in the order of its rows.
+    void CollectMarketRows(std::vector<TradeGoodID>* rows);
 
     CNNDealer(const CNNDealer&) = delete;
     CNNDealer& operator=(const CNNDealer&) = delete;
