@@ -165,7 +165,7 @@ In multiplayer the death of a player's ship also sends the group message `PLAYER
 
 ### Solars
 
-[[CSrvSolar::Destroy]] runs the same code and then removes the solar from the system. A solar whose archetype is not destructible ignores hits on its hull. In multiplayer a static solar starts with its weapons offline, so [[CSrvEqObj::ApplyDamageList]] does not destroy it, and `[Damage] weapons_offline_recovery_time` (60 s) after its last damage the server repairs it to full.
+[[CSrvSolar::Destroy]] runs the same code and then removes the solar from the system. A solar whose archetype is not destructible ignores hits on its hull. In multiplayer a static solar starts with its weapons offline, so [[CSrvEqObj::ApplyDamageList]] does not destroy it, and `[Damage] weapons_offline_recovery_time` (60 s) after its last damage the server repairs it to full. Its shield is off while the hull is at 0.
 
 ## Fuses on server and client
 

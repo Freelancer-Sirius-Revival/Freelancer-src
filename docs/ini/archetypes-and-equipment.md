@@ -198,7 +198,7 @@ linear_drag = 0.4
 | `max_capacity` | float | 0.0 | Shield hit points the generator adds to its shield's maximum. The values of all generators on one shield add up (`CEShield::AddGen`). |
 | `constant_power_draw` | float | 0.0 | Energy per second the working generator draws from the ship's power. When the ship has less than a step's draw, the generator draws nothing and the shield does not regenerate in that step. |
 | `rebuild_power_draw` | float | 0.0 | Energy per second drawn in addition to `constant_power_draw` while the shield is below full. |
-| `offline_rebuild_time` | float | 0.0 | Seconds that the shield stays offline after it went down. A shield battery ends this time. The shield then returns when its capacity is above `offline_threshold`. With several generators the longest time counts. |
+| `offline_rebuild_time` | float | 0.0 | Seconds that the shield stays offline after it went down. A shield battery ends this time. The shield then returns when its capacity is above `offline_threshold` and the hull is not at 0. With several generators the longest time counts. |
 | `offline_threshold` | float | 0.0 | Share of the maximum capacity (0..1) at or below which the shield goes offline. With several generators their average counts. |
 | `hp_shield_type` | list of hardpoint-type names (`str[0..n]`) | empty list | Hardpoint types the generator can be mounted on, one per parameter until the first empty one. A name that is not in the hardpoint-type table is skipped without a message. Repeated keys **append**. An empty list means "the built-in 34-entry list" (all `hp_*shield*` types). |
 
