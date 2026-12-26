@@ -211,6 +211,8 @@ CWin3D* Win3DFindByClassName(char const* className);
 CWin3D* Win3DFindByName(char const* name);
 // Null when there is none.
 CWin3D* Win3DGetFirstRegistered();
+// The lines that a list scrolls for wheel: negative upwards, 0 for 0.
+int Win3DWheelLines(int wheel);
 // The ray from the camera through the mouse. Returns out.
 Vector* Win3DGetMouseRay(Vector* out);
 // The same ray, computed from the present position of the cursor.

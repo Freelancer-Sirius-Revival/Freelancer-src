@@ -475,11 +475,12 @@ void CNNDealer::CreateInfoCards()
     m_InfoCardFacts->HideAndDeactivate();
     Vector const statsOffset = {0.69f, -0.537f, 0.0f};
     m_InfoCardStats = CreateRichTextWin("InfoCard_Stats", 0.29f, 0.265f, &statsOffset,
-                                        RICH_TEXT_AUTO_SCROLLBAR);
+                                        RICH_TEXT_NO_AUTO_SCROLLBAR);
     m_InfoCardStats->HideAndDeactivate();
     Vector const valuesOffset = {0.99f, -0.537f, 0.0f};
     m_InfoCardValues = CreateRichTextWin("InfoCard_Values", 0.17f, 0.265f, &valuesOffset,
                                          RICH_TEXT_AUTO_SCROLLBAR);
+    m_InfoCardValues->SetScrollFollower(m_InfoCardStats);
     m_InfoCardValues->HideAndDeactivate();
 }
 

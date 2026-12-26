@@ -82,7 +82,7 @@ namespace
     {
         if (wheel == 0)
             return false;
-        int const lines = (wheel > 0) ? -WHEEL_SCROLL_LINES : WHEEL_SCROLL_LINES;
+        int const lines = Win3DWheelLines(wheel);
         if (object->ClassName != nullptr && strcmp(object->ClassName, "UIScroll") == 0)
         {
             static_cast<CUIScroll*>(object)->ScrollByWheel(lines);
@@ -1180,6 +1180,13 @@ namespace
 
     CWin3DInputHandler s_Win3DInputHandler;
 } // namespace
+
+int Win3DWheelLines(int wheel)
+{
+    if (wheel == 0)
+        return 0;
+    return (wheel > 0) ? -WHEEL_SCROLL_LINES : WHEEL_SCROLL_LINES;
+}
 
 bool Win3DWheelUnderMouse()
 {

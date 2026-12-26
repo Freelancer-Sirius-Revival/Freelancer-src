@@ -352,10 +352,11 @@ void CNNShipTrader::CreatePreviewControls()
                                     RICH_TEXT_AUTO_SCROLLBAR);
     Vector const statsOffset = {0.01f, -0.164f, -1.0f};
     m_InfoStats = CreateRichTextWin("ShipInfoCard_Stats", 0.24f, 0.2f, &statsOffset,
-                                    RICH_TEXT_AUTO_SCROLLBAR);
+                                    RICH_TEXT_NO_AUTO_SCROLLBAR);
     Vector const valuesOffset = {0.27f, -0.164f, -1.0f};
     m_InfoValues = CreateRichTextWin("ShipInfoCard_Values", 0.14f, 0.2f, &valuesOffset,
                                      RICH_TEXT_AUTO_SCROLLBAR);
+    m_InfoValues->SetScrollFollower(m_InfoStats);
 }
 
 void CNNShipTrader::CreateWelcomeControls()
@@ -696,9 +697,7 @@ void CNNShipTrader::ShowInfoPanes(int factsIDs, int statsIDs, int valuesIDs)
 {
     SetPaneTextIDs(m_InfoFacts, (unsigned)factsIDs);
     SetPaneTextIDs(m_InfoStats, (unsigned)statsIDs);
-    m_InfoStats->SetAutoScrollbar(false);
     SetPaneTextIDs(m_InfoValues, (unsigned)valuesIDs);
-    m_InfoValues->SetAutoScrollbar(false);
 }
 
 void CNNShipTrader::UpdateBuyControls()

@@ -58,6 +58,8 @@ public:
     void Draw() override;
     // WIN_MSG_SCROLL comes from the scroll bars.
     bool ProcessMessage(unsigned msg, unsigned scrollBar, unsigned extra) override;
+    // The wheel over a window that follows another one scrolls the bar of the other one.
+    bool MouseWheelEvent(int value) override;
     intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
 
     // Builds m_LayoutList and sets m_LayoutHeight. The result is not used.
@@ -71,6 +73,9 @@ public:
     void SetScrollOrigin(int scrollX, int scrollY);
     void GetScrollOrigin(int* outScrollX, int* outScrollY);
     void SetAutoScrollbar(bool autoFlag);
+    // follower scrolls with this window, for two columns of one table. The scroll bar of this window
+    // covers the longer of both texts, and follower should have none. Both need the same parent.
+    void SetScrollFollower(CBaseRichTextWin* follower);
     void ScrollToEnd();
     void ScrollToTop();
     void SetKeepScrolledToEnd(bool keep);
@@ -104,6 +109,8 @@ protected:
     int m_Pitch;
     IBigImage2* m_Image;
     CUIScroll* m_ScrollBarV;
+    CBaseRichTextWin* m_ScrollFollower;  // null without one
+    CBaseRichTextWin* m_ScrollLeader;    // the window that this one follows, or null
     float m_ScrollBarWidth;
     float m_ScrollBarGap;
     bool m_LayoutDirty;
@@ -123,6 +130,8 @@ protected:
     void FeedToolTipIfHovered();
 
 private:
+    // The height of the longer text of this window and its follower.
+    int GetScrollHeight() const;
     void RedrawSurface();
     void DrawFrameLines();
     void RebuildSurface(int width, int height);

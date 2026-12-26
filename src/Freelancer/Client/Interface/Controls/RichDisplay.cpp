@@ -121,6 +121,8 @@ CBaseRichTextWin::CBaseRichTextWin()
     m_Trc.SetOriginV(0);
     m_Trc.SetOriginH(0);
     m_ScrollBarV = nullptr;
+    m_ScrollFollower = nullptr;
+    m_ScrollLeader = nullptr;
     m_AutoScrollbar = false;
     m_ScrollBarWidth = 0.02f;
     m_ScrollBarGap = 0.002f;
@@ -408,6 +410,15 @@ bool CBaseRichTextWin::ProcessMessage(unsigned msg, unsigned scrollBar, unsigned
     return CWinControl::ProcessMessage(msg, scrollBar, extra);
 }
 
+// Decomp-only.
+bool CBaseRichTextWin::MouseWheelEvent(int value)
+{
+    if (m_ScrollLeader == nullptr || m_ScrollLeader->m_ScrollBarV == nullptr)
+        return CWinControl::MouseWheelEvent(value);
+    m_ScrollLeader->m_ScrollBarV->ScrollByWheel(Win3DWheelLines(value));
+    return true;
+}
+
 // Retail: 0x0057ebb0
 intptr_t CBaseRichTextWin::SetProperty(int msg, uintptr_t value, uintptr_t extra)
 {
@@ -473,6 +484,8 @@ void CBaseRichTextWin::SetScrollOrigin(int newScrollX, int newScrollY)
     m_SurfaceDirty = true;
     if (m_ScrollBarV != nullptr)
         m_ScrollBarV->SetValue((float)m_ScrollY);
+    if (m_ScrollFollower != nullptr)
+        m_ScrollFollower->SetScrollOrigin(m_ScrollFollower->m_ScrollX, m_ScrollY);
 }
 
 // Retail: 0x00579970
@@ -504,6 +517,21 @@ void CBaseRichTextWin::SetAutoScrollbar(bool autoFlag)
     m_AutoScrollbar = autoFlag;
     m_LayoutDirty = true;
     m_SurfaceDirty = true;
+}
+
+// Decomp-only.
+void CBaseRichTextWin::SetScrollFollower(CBaseRichTextWin* follower)
+{
+    m_ScrollFollower = follower;
+    follower->m_ScrollLeader = this;
+}
+
+// Decomp-only.
+int CBaseRichTextWin::GetScrollHeight() const
+{
+    if (m_ScrollFollower == nullptr)
+        return m_LayoutHeight;
+    return std::max<int>(m_LayoutHeight, m_ScrollFollower->m_LayoutHeight);
 }
 
 // Retail: 0x00579a10
@@ -548,8 +576,7 @@ CUIScroll* CBaseRichTextWin::CreateScrollBarV()
     payload.Right = m_ScrollBarWidth;
     payload.Bottom = m_NormHeight;
     payload.RangeMin = 0.0f;
-    int const range = m_LayoutHeight > m_PixelHeight ? m_LayoutHeight : m_PixelHeight;
-    payload.RangeMax = (float)range;
+    payload.RangeMax = (float)std::max<int>(GetScrollHeight(), m_PixelHeight);
     payload.Page = (float)m_PixelHeight;
     payload.Step = (float)(m_PixelHeight / SCROLL_STEPS_PER_PAGE);
     payload.Horizontal = false;
@@ -801,18 +828,23 @@ void CBaseRichTextWin::RebuildLayoutIfDirty()
     m_LayoutList.Clear();
     m_LayoutHeight = m_PixelHeight;
     Relayout();
+    if (m_ScrollFollower != nullptr)
+        m_ScrollFollower->RebuildLayoutIfDirty();
+    if (m_ScrollLeader != nullptr)
+        m_ScrollLeader->MarkDirty(false, true);
 
+    int const scrollHeight = GetScrollHeight();
     if (m_AutoScrollbar)
     {
         if (m_ScrollBarV != nullptr)
         {
-            if (m_LayoutHeight <= m_PixelHeight)
+            if (scrollHeight <= m_PixelHeight)
             {
                 delete m_ScrollBarV;
                 m_ScrollBarV = nullptr;
             }
         }
-        else if (m_LayoutHeight > m_PixelHeight)
+        else if (scrollHeight > m_PixelHeight)
         {
             m_ScrollBarV = CreateScrollBarV();
             if (m_ScrollBarV != nullptr)
@@ -821,10 +853,7 @@ void CBaseRichTextWin::RebuildLayoutIfDirty()
     }
 
     if (m_ScrollBarV != nullptr)
-    {
-        int const range = m_LayoutHeight > m_PixelHeight ? m_LayoutHeight : m_PixelHeight;
-        m_ScrollBarV->SetRange(0.0f, (float)range);
-    }
+        m_ScrollBarV->SetRange(0.0f, (float)std::max<int>(scrollHeight, m_PixelHeight));
 
     if (m_KeepScrolledToEnd)
     {
