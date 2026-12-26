@@ -1037,14 +1037,15 @@ float CZone::GetEdgeFraction() const
     return m_EdgeFraction;
 }
 
-// Drag other than 1, interference or damage.
+// Drag other than 1, interference or damage. The original leaves out negative damage, with which
+// the zone repairs.
 // Retail: 0x0633ad10
 bool CZone::HasPhysicalEffect() const
 {
     if (m_PhysicalEffect >= 0)
         return m_PhysicalEffect != 0;
 
-    if (m_DragModifier != 1.0f || m_Interference > 0.0f || m_Damage > 0.0f)
+    if (m_DragModifier != 1.0f || m_Interference > 0.0f || m_Damage != 0.0f)
         m_PhysicalEffect = 1;
     else
     {

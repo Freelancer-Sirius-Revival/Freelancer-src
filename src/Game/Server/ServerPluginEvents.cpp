@@ -34,7 +34,10 @@ bool ServerPluginsAddDamageEntry(const CSrvGameObject& object, DamageList& damag
             return false;
         hitPts = args.HitPts;
     }
-    damage.AddDamageEntry(subObjID, hitPts, DamageEntry::SubObjFate::NONE);
+    if (hitPts > previousHitPts)
+        damage.AddRepairEntry(subObjID, hitPts);
+    else
+        damage.AddDamageEntry(subObjID, hitPts, DamageEntry::SubObjFate::NONE);
     if (hasHooks)
         ServerPluginsRunHooks(DECOMP_SERVER_DAMAGE_ENTRY, DECOMP_HOOK_AFTER, &args);
     return true;

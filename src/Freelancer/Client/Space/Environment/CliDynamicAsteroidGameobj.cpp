@@ -101,7 +101,13 @@ void CCliDynamicAsteroidGameobj::OnCollision(const ClientCollisionRecord* contac
     const CMunition* const munition =
         ObjectCast<CMunition>(otherObj, CObject::CLASS_MUNITION);
     if (munition != nullptr)
+    {
+        // Negative hull damage repairs, up to the archetype's hit points.
+        const float maximum = m_Object->GetArchetype()->HitPts;
         m_Health -= munition->Munitionarch()->HullDamage;
+        if (m_Health > maximum)
+            m_Health = maximum;
+    }
     if (m_Health > 0.0f)
         return;
 

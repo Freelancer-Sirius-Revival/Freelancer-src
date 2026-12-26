@@ -243,13 +243,14 @@ int GetExplosionBand(const ExplosionDamageEvent& blast, const Vector& center, fl
     return GetExplosionBandAt(blast, ((dz * dz + dx * dx) + dy * dy) - (double)radius * radius);
 }
 
+// Negative hull damage, which repairs, counts by its size.
 void CSrvGameObject::SetOffExplosion(const Archetype::Explosion* explosion, DamageCause cause,
                                      unsigned int inflictorID, const char* skipCollisionGroup)
 {
     constexpr double THRESHOLD = 0.0001;
     if (explosion == nullptr || explosion->Radius <= THRESHOLD)
         return;
-    if (explosion->Impulse <= THRESHOLD && explosion->HullDamage <= THRESHOLD &&
+    if (explosion->Impulse <= THRESHOLD && std::fabs(explosion->HullDamage) <= THRESHOLD &&
         explosion->EnergyDamage <= THRESHOLD)
         return;
 
@@ -287,7 +288,15 @@ void CSrvGameObject::ExplosionHit(const ExplosionDamageEvent& blast, DamageList&
     DamageHull(amount, damage);
 }
 
-// true when this entry destroys the hull.
+float CSrvGameObject::RepairedHitPts(float current, double damage, float maximum)
+{
+    const float repaired = (float)(current - damage);
+    const float capped = (repaired < maximum) ? repaired : maximum;
+    return (capped > current) ? capped : current;
+}
+
+// true when this entry destroys the hull. In the original, a negative amount destroys the hull;
+// here it repairs.
 // Retail: 0x06ceec90
 bool CSrvGameObject::DamageHull(float amount, DamageList& damage)
 {
@@ -307,8 +316,7 @@ bool CSrvGameObject::DamageHull(float amount, DamageList& damage)
     }
     else if (amount < 0.0f)
     {
-        // negative damage destroys the hull
-        newHitPts = 0.0f;
+        newHitPts = RepairedHitPts(current, amount, Csimple()->GetMaxHitPts());
     }
 
     // A protected object keeps at least (1 - GetMaxHPLoss()) of the hull.

@@ -138,9 +138,10 @@ namespace
         outEnergy = explosion->EnergyDamage;
     }
 
+    // Shields take damage from negative hull damage too, which repairs the hull.
     float EnergyFromHullAndEnergy(float hull, float energy)
     {
-        return hull * ShieldEquipConsts::g_HullDamageFactor + energy;
+        return std::fabs(hull) * ShieldEquipConsts::g_HullDamageFactor + energy;
     }
 
     void BuildShieldGenerator(StatWriter& writer, const Archetype::CShieldGeneratorArchetype* gen)

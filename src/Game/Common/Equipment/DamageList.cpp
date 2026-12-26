@@ -90,6 +90,20 @@ void DamageList::AddDamageEntry(unsigned short subObjID, float hitPts, DamageEnt
         Destroyed = true;
 }
 
+// One hit can repair the hull twice, directly and through a group that passes its damage on.
+// The second entry then has more hit points than the first, which AddDamageEntry would keep.
+void DamageList::AddRepairEntry(unsigned short subObjID, float hitPts)
+{
+    for (DamageEntry& entry : Entries)
+    {
+        if (entry.SubObjID != subObjID)
+            continue;
+        entry.HitPts = hitPts;
+        return;
+    }
+    AddDamageEntry(subObjID, hitPts, DamageEntry::SubObjFate::NONE);
+}
+
 // Retail: 0x062bbbd0
 float DamageList::GetHitPtsLeft(unsigned short subObjID) const
 {

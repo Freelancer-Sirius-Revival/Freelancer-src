@@ -131,7 +131,7 @@ Each module reads a different set of `[zone]` keys.
 
 | Kind | Keys | Read by | What they do |
 |---|---|---|---|
-| Physical | `damage`, `drag_modifier`, `interference` | Common, Server | Damage per second, drag multiplier and scanner interference |
+| Physical | `damage`, `drag_modifier`, `interference` | Common, Server | Damage per second (negative: repair), drag multiplier and scanner interference |
 | Look and sound | `spacedust`, `spacedust_maxparticles`, `music`, `edge_fraction` | Common, client | Dust inside the zone, the zone's music track |
 | Field and exclusion | `property_flags` and the zone references in `[Asteroids]` or `[Nebula]` | Common, client, server | Field boundaries and clearings. The field file lists the zones to clear in `[Exclusion Zones]` |
 | Population | `encounter` with its `faction` lines, `density`, `repop_time`, `relief_time`, `max_battle_size`, `density_restriction`, `population_additive`, `tradelane_attack` | Content | Which formations spawn and how often |
@@ -152,7 +152,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_system_overview.ini
 
 [[CSimple::UpdateZones]] stores the smallest physical zone at the ship's position and the ship's immersion in it. [[CSrvShip::TickZoneDamage]] multiplies the zone's `damage` by this immersion. [Ship damping](#/guide/flight-response?section=engine-kill-and-zone-drag) uses the full `drag_modifier` regardless of immersion.
 
-[[CSrvShip::TickZoneDamage]] accumulates the damage and applies it once more than one second has passed and the accumulated amount exceeds 1% of the ship's total maximum hit points ([[CEqObj::GetTotalMaxHitPts]], which includes equipment and surviving damage groups). Applying damage resets the accumulated amount but not the elapsed time.
+[[CSrvShip::TickZoneDamage]] accumulates the damage and applies it once more than one second has passed and the accumulated amount exceeds 1% of the ship's total maximum hit points ([[CEqObj::GetTotalMaxHitPts]], which includes equipment and surviving damage groups). Applying damage resets the accumulated amount but not the elapsed time. A negative `damage` [repairs ships](../deviations.md#weapons-equipment-and-objects) in the same steps.
 
 | Zone | Shape | Damage per second |
 |---|---|---|

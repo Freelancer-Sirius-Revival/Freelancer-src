@@ -86,6 +86,8 @@ struct COMMON_API DamageList
 
     // retail: add_damage_entry
     void AddDamageEntry(unsigned short subObjID, float hitPts, DamageEntry::SubObjFate fate);
+    // Stores the hit points of a repaired part, also over a lower value of the list.
+    void AddRepairEntry(unsigned short subObjID, float hitPts);
     // -1 without an entry.
     float GetHitPtsLeft(unsigned short subObjID) const;  // retail: get_hit_pts_left
     DamageCause GetCause() const;  // retail: get_cause

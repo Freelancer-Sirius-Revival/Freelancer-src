@@ -87,7 +87,7 @@ Section [2.5](#25-object) describes `[Object]`. The server, Content and client r
 | `property_flags` | int | 0 | Sum of bits, repeated lines are combined. Kind of field on the nav map: 64 rock, 128 debris, 256 ice, 512 lava, 1024 Nomad asteroids, 2048 crystal, 4096 mines, 8192 badlands, 16384 volatile gases, 32768 nebula. 65536 and 131072 mark an exclusion zone. |
 | `property_fog_color` | float r,g,b | 255, 255, 255 | Colour of a nebula zone on the nav map, 0..255 per channel. |
 | `drag_modifier` | float | 1.0 | Factor on the linear drag of ships in the zone. Unless `[Zones] allow_drag_modifier_below_one = true` in [decomp_extended.md](decomp_extended.md#zones), a value below 1.0 logs an error naming the zone and file and is stored as 1.0. A value above 1.0 also sets property bit `0x80000`. |
-| `damage` | float | 0 | Hit points per second that ships in the zone lose, times the immersion. A value above 0 sets bit `0x40000`. |
+| `damage` | float | 0 | Hit points per second that ships in the zone lose, times the immersion. A value above 0 sets bit `0x40000`. A negative value [repairs](../deviations.md#weapons-equipment-and-objects) them. |
 | `interference` | float | 0 | Share (0..1) by which the zone shortens scanner ranges, times the immersion. Any non-zero value sets bit `0x100000`. |
 | `music` | id | none | Whole value: music played in the zone. Sets bit `0x400000`. |
 | `spacedust` | string | none | Whole value; space-dust effect name; sets bit `0x200000`. |

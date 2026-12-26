@@ -64,7 +64,7 @@ Munitions accept the shared projectile keys. Their default object type is `BULLE
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `damage` or `hull_damage` | float | 0.0 | Hit points removed from the hull, collision group or equipment the munition hits (`CSrvEqObj::MunitionHit`). A shield takes this value * `[ShieldEquipConsts] HULL_DAMAGE_FACTOR` + `energy_damage`, multiplied by the `weapon_type` modifier. Both spellings set the same field. |
+| `damage` or `hull_damage` | float | 0.0 | Hit points removed from the hull, collision group or equipment the munition hits (`CSrvEqObj::MunitionHit`). A shield takes this value * `[ShieldEquipConsts] HULL_DAMAGE_FACTOR` + `energy_damage`, multiplied by the `weapon_type` modifier. Both spellings set the same field. A negative value [repairs](../deviations.md#weapons-equipment-and-objects) what the munition hits; a shield takes damage by its size. |
 | `energy_damage` | float | 0.0 | Energy drained from the target's power on a hit that is not on a shield. On a shield it adds to the shield damage (see `damage`). |
 | `weapon_type` | id (whole value) | 0 | `[WeaponType]` nickname in `WeaponModDB.ini`: on a shield hit the server multiplies the damage by that type's `shield_mod` for each generator's `shield_type`, averaged over the generators. A missing entry gives 1.0 (`CEShield::GetWeaponModifier`). |
 | `motor` | id (whole value) | 0 | `[Motor]` nickname; empty means no motor (range = `lifetime * muzzle_velocity`). |

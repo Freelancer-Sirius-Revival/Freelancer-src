@@ -114,7 +114,8 @@ void CSrvShip::ApplyLaunchInvincibility()
 }
 
 // Applies the damage of the zone when it is more than 1% of all hit points, but not in the first
-// second. The time is never reset.
+// second. The time is never reset. A zone with negative damage repairs in the same steps; the
+// original ignores it.
 // Retail: 0x06d01150
 void CSrvShip::TickZoneDamage(float dt)
 {
@@ -128,7 +129,7 @@ void CSrvShip::TickZoneDamage(float dt)
     if (zone != nullptr)
     {
         const float rate = zone->GetDamage();
-        if (rate > 0.0f)
+        if (rate != 0.0f)
         {
             m_AccumulatedDamage = rate * simple->GetZoneImmersion() * dt + m_AccumulatedDamage;
         }
@@ -142,7 +143,7 @@ void CSrvShip::TickZoneDamage(float dt)
         return;
 
     const float ratio = m_AccumulatedDamage / static_cast<CEqObj*>(raw)->GetTotalMaxHitPts();
-    if (ratio <= ZONE_DAMAGE_MIN_RATIO)
+    if (std::fabs(ratio) <= ZONE_DAMAGE_MIN_RATIO)
         return;
 
     DamageList damage;
@@ -154,7 +155,7 @@ void CSrvShip::TickZoneDamage(float dt)
 }
 
 // ratio is the part of its hit points that each part of the ship loses. true when something is
-// destroyed.
+// destroyed. A negative ratio repairs.
 // Retail: 0x06d012e0
 bool CSrvShip::ApplyDamageRatio(float ratio, DamageList& damage)
 {
