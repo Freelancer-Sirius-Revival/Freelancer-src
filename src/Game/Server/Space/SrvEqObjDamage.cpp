@@ -630,6 +630,9 @@ bool CSrvEqObj::DamageHull(float amount, DamageList& damage)
 // The present ship of a player takes his difficulty scale. Armour divides by its HitPtsScale.
 bool CSrvEqObj::DamageHullScaled(float amount, bool armorReduces, DamageList& damage)
 {
+    if (amount < 0.0f && IsRepairBlocked())
+        return false;
+
     if (amount != 0.0f)
     {
         const PlayerData* const player = PlayerOfShip();
@@ -662,6 +665,8 @@ bool CSrvEqObj::DamageEquip(CEquip* equip, float damage, DamageList& out)
     if (damage == 0.0f)
         return false;
     if (equip->IsDestroyed())
+        return false;
+    if (damage < 0.0f && IsRepairBlocked())
         return false;
 
     const float current = GetPendingHitPoints(out, equip->GetID(), equip->GetHitPoints());
@@ -819,6 +824,8 @@ bool CSrvEqObj::DamageGroup(const ArchGroup* group, float damage, DamageList& ou
     if (group->IsDead())
         return false;
     if (group->GetHitPoints() <= 0.0f)
+        return false;
+    if (damage < 0.0f && IsRepairBlocked())
         return false;
 
     const unsigned short groupID = group->GetID();
@@ -990,6 +997,17 @@ bool CSrvEqObj::IsDeathFuseBurning() const
     for (const CServerFuse& fuse : m_Fuses)
     {
         if (fuse.IsDeathFuse() && !fuse.IsSpent())
+            return true;
+    }
+    return false;
+}
+
+// Unlike IsDeathFuseBurning, this leaves out a fuse that was put out.
+bool CSrvEqObj::IsRepairBlocked() const
+{
+    for (const CServerFuse& fuse : m_Fuses)
+    {
+        if ((fuse.IsDeathFuse() || fuse.HasDestroyRoot()) && fuse.IsBurning() && !fuse.IsSpent())
             return true;
     }
     return false;
