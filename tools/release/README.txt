@@ -22,7 +22,9 @@ Installation
 To switch back, start the original installation or restore your EXE.original backup.
 
 Compatibility
-- The game can join servers of the original Freelancer 1.1.
+- Saved games and characters of the original Freelancer 1.1 work.
+- The game can join servers of the original, and the original game can join the servers
+  of the decomp.
 - Mods that change INI files, models, textures and sounds work.
 - Mods that patch the original programs or add DLLs to them do not work. This includes
   FLHook plugins compiled for the original server.

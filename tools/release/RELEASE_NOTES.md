@@ -1,20 +1,21 @@
 # Freelancer Decomp 1.2
 
-You need Windows 11 and an installed copy of Freelancer.
+Changes since 1.1
 
-## Changes since 1.1
-
-### Highlights
+## Highlights
 
 - **Default settings of Freelancer: HD Edition 0.8.** Ships, stations and effects stay visible and detailed at a greater distance,
   NPCs in multiplayer are visible from 6.5 km, dock requests are accepted from any distance, and the ship can roll and strafe
   diagonally in mouse flight. The values of the original can be set in `decomp_extended.ini`.
-- **About 100 more bugs of the original fixed.** The most noticeable ones:
+- **About 110 more bugs of the original fixed.** The most noticeable ones:
   - Light collisions had the sound of a heavy crash, except near the centre of a system.
   - Explosions of capital ships did not push the debris apart.
+  - The pieces of most exploding ships and stations did not trail fire and did not explode at the end.
   - NPCs left all loot behind, although the game data names the loot that they want. Patrols now collect it, police and navy take
-    only contraband of the commodities, and attackers take nanobots and shield batteries. `[Fixes] npc_loot_preference = false`
-    turns this off.
+    only contraband of the commodities, and attackers take nanobots and shield batteries. They pass over crates that they do not
+    want or that do not fit into their hold. `[Fixes] npc_loot_preference = false` turns the collecting off.
+  - In story mission 2 the escorts did not fight when they were more than 400 m from the player.
+  - Wingmen launched missiles and mines at a crate that the player had selected. They now fire only their guns at it.
   - The ship's computer did not say "Anomaly detected" when the player found a jump hole.
   - The walls of jump tunnels flickered far from the centre of a system.
   - The barrels of guns did not move when they fired.
@@ -24,11 +25,12 @@ You need Windows 11 and an installed copy of Freelancer.
   - Scrolling in the key map, the mission board and the objectives of the nav map had several bugs.
 - **Crashes from broken mod data fixed.** Missing entries, wrong values and damaged models, textures, sounds and scenes
   are skipped, and the log names the line or the file.
+- **Options after Alt+Enter.** The open Options screen shows the resolution of the new window. 1.1 kept showing the old one.
 - **Single player console and FLHook.** The decomp includes HD Edition's console for single player and its FLHook for the server.
   Both are plugins and on by default. FLHook has 15 plugins of its own, for example for bounties, duels, a bank, mail, marks and
   repair on docking.
 
-### For server operators
+## For server operators
 
 - FLServer loads FLHook with the settings of HD Edition: players cannot damage each other in the first 4 seconds after a launch,
   FLHook writes the death messages, and players are kicked after 2 hours in a base or 10 minutes in the character menu. The settings
@@ -50,14 +52,7 @@ You need Windows 11 and an installed copy of Freelancer.
 - The server accepts at most 1,000 messages per second from a player. The fastest guns need about 130. The limit can be changed or
   turned off.
 
-### Optional, off by default
-
-- Ship explosions with the smoking debris that the game data defines and the original does not show:
-  `[Fixes] debris_type_weights`.
-- NPCs that collect loot leave crates that do not fit into their hold: `[Fixes] npc_loot_scan_skips_oversized`.
-- In story mission 2 the escorts also fight when they are more than 400 m from the player: `[Fixes] follow_engage_range`.
-
-### For developers
+## For developers
 
 | Source code without third-party libraries | 1.1 | 1.2 |
 |---|---|---|
@@ -114,20 +109,3 @@ Register(DECOMP_SERVER_DAMAGE_ENTRY, DECOMP_HOOK_BEFORE, OnDamageEntryBefore)
 The port has no memory patches and no assembler. The server has functions for tasks that FLHook did in many steps, such as renaming
 a character, and about 150 bugs of FLHook and its plugins are fixed. `plugins/flhook/README.md` has more examples,
 `plugins/flhook/NOTICE` lists every change. Plugins compiled for the original FLHook do not load.
-
-There are six new guides: base interiors, launching, NPC population, ship explosions, draw order of a frame, and server connection.
-
-### Compatibility
-
-Saves, characters and multiplayer are compatible with the original game. A decomp client can play on an original server, and an
-original client on a decomp server.
-
-## Installation
-
-1. Install the [Microsoft Visual C++ Redistributable for x86](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist).
-   Multiplayer also requires DirectPlay under Windows Features > Legacy Components.
-2. Copy your Freelancer folder, including `DATA`, `EXE` and `DLLS`, to a new location.
-3. Extract `freelancer-decomp-1.2-win32.zip`. Copy the contents of the archive's `EXE` folder
-   into the copy's `EXE` folder and replace the matching files.
-4. Start `EXE\freelancer.exe` to play or `EXE\FLServer.exe` to host a dedicated server.
-5. Check the main menu for `DECOMP 1.2`. To switch back, start the original installation.
