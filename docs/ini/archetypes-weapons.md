@@ -32,6 +32,7 @@ Launcher keys plus:
 | `dispersion_angle` | float, degrees | 0.0 | Largest random deviation of a shot from the aim direction. |
 | `auto_turret` | bool | false | `true`: gun is a turret, and its hardpoint type is `hp_turret`. |
 | `turn_rate` | float, degrees/s | 15 | Speed at which the gun turns and tilts towards its target. |
+| `muzzle_cone` | float, degrees | `MUZZLE_CONE_ANGLE` | Not in the original. The gun's own [`MUZZLE_CONE_ANGLE`](goods-loadouts-constants.md): largest angle between the first barrel and the aim point at which the gun fires. Without the line, or with a negative value, `[Constants] MUZZLE_CONE_ANGLE` applies. 180 allows every direction. 0 is a value of its own and does not fall back to `MUZZLE_CONE_ANGLE`; rounding then decides whether a shot straight ahead is allowed. `inherit` copies the value. See [firing angle](../deviations.md#weapons-equipment-and-objects). |
 | `gun_azimuth` | float `[0]` min, float `[1]` max, degrees | 0, 0 | No effect. The joints of the gun's model limit its movement. |
 | `gun_elevation` | float `[0]` min, float `[1]` max, degrees | 0, 0 | No effect. The joints of the gun's model limit its movement. |
 | `hp_gun_type` | list of hardpoint-type names (`str[0..n]`) | empty list | Hardpoint types that the gun fits, separated by commas. An unknown name is skipped and logged. Repeated keys **add** types. Without this key the gun fits 23 types: `hp_gun`, `hp_gun_special_1..10`, `hp_turret_special_1..10` and `hp_torpedo_special_1..2`. |

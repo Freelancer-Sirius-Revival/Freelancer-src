@@ -8,6 +8,7 @@
 
 #include "Exports.h"
 #include "FLIDMaker.h"
+#include "Math/Math3D.h"
 
 class INIReader;
 
@@ -25,7 +26,7 @@ struct GameConsts
     float LootUnseenRadius = 2500.0f;
     float MusicCrossFadeDelay = 30.0f;
     float JettisonedCargoVelocity = 10.0f;
-    float MuzzleConeAngle = 90.0f;
+    float MuzzleConeAngle = 90.0f * DEGREES_TO_RADIANS_FLOAT;  // radians; degrees in the file
     float FireFailedDelay = 1.0f;
     float PlayerCollisionGroupHitPtsScale = 1.0f;
     float PlayerAttachedEquipHitPtsScale = 1.0f;

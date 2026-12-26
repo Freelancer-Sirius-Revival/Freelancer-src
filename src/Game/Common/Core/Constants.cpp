@@ -17,11 +17,17 @@
 
 namespace
 {
+    // A value in degrees that is stored in radians.
+    struct AngleDest
+    {
+        float* Radians;
+    };
+
     // The type of Dest decides how the value is read. std::monostate: the key is known but not used.
     struct ConstantKey
     {
         const char* Name;
-        std::variant<std::monostate, float*, double*, int*, IDString*, Vector*> Dest;
+        std::variant<std::monostate, float*, double*, int*, IDString*, Vector*, AngleDest> Dest;
     };
 
     struct ConstantSection
@@ -37,6 +43,10 @@ namespace
     void SetConstant(INIReader& reader, int* dest) { *dest = (int)reader.ValueNum(0); }
     void SetConstant(INIReader& reader, IDString* dest) { dest->ID = CreateID(reader.GetValueString()); }
     void SetConstant(INIReader& reader, Vector* dest) { *dest = reader.GetVector(); }
+    void SetConstant(INIReader& reader, AngleDest dest)
+    {
+        *dest.Radians = reader.GetValueFloat(0) * DEGREES_TO_RADIANS_FLOAT;
+    }
 
     void ReadSection(INIReader& reader, const std::vector<ConstantKey>& keys)
     {
@@ -80,7 +90,7 @@ bool __cdecl ReadConstants(const char* relPath)
              {"LOOT_UNSEEN_RADIUS", &g_GameConsts.LootUnseenRadius},
              {"MUSIC_CROSS_FADE_DELAY", &g_GameConsts.MusicCrossFadeDelay},
              {"JETTISONED_CARGO_VELOCITY", &g_GameConsts.JettisonedCargoVelocity},
-             {"MUZZLE_CONE_ANGLE", &g_GameConsts.MuzzleConeAngle},
+             {"MUZZLE_CONE_ANGLE", AngleDest{&g_GameConsts.MuzzleConeAngle}},
              {"FIRE_FAILED_DELAY", &g_GameConsts.FireFailedDelay},
              {"PLAYER_COLLISION_GROUP_HIT_PTS_SCALE", &g_GameConsts.PlayerCollisionGroupHitPtsScale},
              {"PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE", &g_GameConsts.PlayerAttachedEquipHitPtsScale},

@@ -36,7 +36,7 @@ Source: [Constants.cpp](../../src/Game/Common/Core/Constants.cpp).
 | `LOOT_UNSEEN_RADIUS` | float | 2500.0 | Distance in metres within which a player ship stops loot from disappearing (`LOOT_UNSEEN_LIFE_TIME`). Server checks this every 3 seconds. |
 | `MUSIC_CROSS_FADE_DELAY` | float | 30.0 | Seconds for which battle music continues after the last damage between the player and a hostile object. Each new hit starts the time again. Music does not change during this time. |
 | `JETTISONED_CARGO_VELOCITY` | float | 10.0 | Speed in m/s at which jettisoned cargo leaves the ship, in addition to the ship's own speed. Each piece gets a random factor from 0.75 to 1.25. |
-| `MUZZLE_CONE_ANGLE` | float | 90.0 | Largest angle in degrees between the barrel and the aim point at which a gun fires. At a larger angle the gun does not fire. For a gun with several barrels the first one counts. |
+| `MUZZLE_CONE_ANGLE` | float | 90.0 | Largest angle in degrees between the barrel and the aim point at which a gun fires. At a larger angle the gun does not fire. A gun can have its own [`muzzle_cone`](archetypes-weapons.md). For a gun with several barrels the first one counts. |
 | `FIRE_FAILED_DELAY` | float | 1.0 | Shortest time in seconds between two `FIRE_FAILED_SOUND` sounds. |
 | `PLAYER_COLLISION_GROUP_HIT_PTS_SCALE` | float | 1.0 | Resistance of ship parts of players (collision groups): damage is divided by this value. `2.0`: half the damage. |
 | `PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE` | float | 1.0 | Resistance of mounted equipment of players: damage is divided by this value. `2.0`: half the damage. |
