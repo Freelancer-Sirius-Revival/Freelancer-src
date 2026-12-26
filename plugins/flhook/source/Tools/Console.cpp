@@ -69,3 +69,14 @@ void Console::ConDebug(const std::string& str)
 	SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), WORD(ConsoleColor::STRONG_GREEN));
 	Log(newStr, _ReturnAddress());
 }
+
+// Decomp port.
+void Console::ConGame(const std::string& str, bool error)
+{
+	const HANDLE console = GetStdHandle(STD_OUTPUT_HANDLE);
+	const std::string text = std::format("({}game) {}\n", wstos(GetTimeString(FLHookConfig::i()->general.localTime)), str);
+	DWORD written;
+	SetConsoleTextAttribute(console, WORD(error ? ConsoleColor::STRONG_RED : ConsoleColor::STRONG_YELLOW));
+	WriteConsole(console, text.c_str(), DWORD(text.length()), &written, nullptr);
+	SetConsoleTextAttribute(console, WORD(ConsoleColor::WHITE));
+}

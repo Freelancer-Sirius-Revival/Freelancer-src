@@ -4,6 +4,7 @@
 
 #include "Global.hpp"
 #include "DecompApi.hpp"
+#include "GameLog.hpp"
 #include "DecompBuildStamp.h"
 
 DECOMP_PLUGIN_DECLARE("flhook", DECOMP_BUILD_STAMP);
@@ -207,11 +208,16 @@ int __cdecl DecompPluginAttach(const DecompPluginHost* host)
 		DecompApi::g_Host = nullptr;
 		return 0;
 	}
+	if (FLHookConfig::c()->general.consoleWindow)
+	{
+		GameLog::ShowInConsole();
+	}
 	return 1;
 }
 
 void __cdecl DecompPluginDetach(void)
 {
+	GameLog::Stop();
 	IServerImplHook::Shutdown_After();
 	DecompApi::Log("FLHook stopped");
 	DecompApi::g_Host = nullptr;

@@ -41,7 +41,7 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <ImportLibrary>$(FlhookRoot)obj\lib\$(Configuration)\$(TargetName).lib</ImportLibrary>
-      <AdditionalDependencies>Server.lib;Common.lib;RemoteClient.lib;spdlog.lib;Ws2_32.lib;psapi.lib;dbghelp.lib;user32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>Server.lib;Common.lib;RemoteClient.lib;dacom.lib;spdlog.lib;Ws2_32.lib;psapi.lib;dbghelp.lib;user32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalDependencies Condition="'$(Configuration)'=='Release'">fmt.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalDependencies Condition="'$(Configuration)'!='Release'">fmtd.lib;spdlogd.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
@@ -50,6 +50,7 @@
     <ClCompile Include="..\port\DecompHost.cpp" />
     <ClCompile Include="..\port\DecompApi.cpp" />
     <ClCompile Include="..\port\CharacterText.cpp" />
+    <ClCompile Include="..\port\GameLog.cpp" />
     <ClCompile Include="..\source\blowfish.cpp" />
     <ClCompile Include="..\source\CCmds.cpp" />
     <ClCompile Include="..\source\CConsole.cpp" />
@@ -88,6 +89,7 @@
   <ItemGroup>
     <ClInclude Include="..\port\DecompApi.hpp" />
     <ClInclude Include="..\port\CharacterText.hpp" />
+    <ClInclude Include="..\port\GameLog.hpp" />
     <ClInclude Include="..\port\GameTypes.hpp" />
     <ClInclude Include="..\include\FLHook.hpp" />
     <ClInclude Include="..\include\plugin.h" />

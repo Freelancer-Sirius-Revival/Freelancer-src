@@ -35,6 +35,7 @@ port/DecompApi.hpp/.cpp the decomp's host table: log, chat (SubmitChat, SendChat
                        and back to text, the server's command check, the FLHook.dll import check
 port/CharacterText.hpp/.cpp the text of character files, read and written through the server; also for
                        plugins, with a template file at any path
+port/GameLog.hpp/.cpp  shows the errors and warnings of the server's log in FLHook's console window
 port/DecompHost.cpp    the plugin's exports (DecompPluginAttach, DecompPluginDetach) and the hook
                        functions that call FLHook's handlers
 project/FLHook.vcxproj, the .vcxproj of each plugin, FLHook.sln, Directory.Build.props,
@@ -120,6 +121,7 @@ source/FLHook.cpp
   - ProcessEvent also writes the event line to FLHook's log with debugMode.
 source/Tools/Console.cpp
   - Every console line is also written to the server's log (DecompApi::Log).
+  - New function ConGame for port/GameLog.cpp.
 source/Exceptions.cpp
   - Bug fix: for an exception thrown again, or one from outside a module, the log had no call stack.
 source/Features/Logging.cpp

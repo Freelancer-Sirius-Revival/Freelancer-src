@@ -57,6 +57,8 @@ class DLL Console
 	static void ConWarn(const std::string& str);
 	static void ConInfo(const std::string& str);
 	static void ConDebug(const std::string& str);
+	// Decomp port: a line of the game's log, which is not written to that log again.
+	static void ConGame(const std::string& str, bool error);
 };
 
 
