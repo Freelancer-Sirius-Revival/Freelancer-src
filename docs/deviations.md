@@ -89,7 +89,6 @@ The infocard of an engine in a mod that sells engines, with `extra_equipment_sta
 | Roll keys in mouse flight | No effect. | Roll the ship. `[Controls] roll_in_mouse_flight = false` |
 | Two strafe keys together | The last key counts. | Strafe diagonally with the force of one strafe. `[Controls] diagonal_strafe = false` |
 | Fire weapons command | Also drops countermeasures. | Does not. `[Countermeasure] fire_with_weapons = true` |
-| Slow weapons in the weapon list | Ammunition only. | Also the seconds until the next shot, for delays of at least 1 s. `[StatusPanel] show_refire_delay = false` |
 | Mouse wheel in turret view | Sets the throttle. | Moves the camera up to 1,000 m behind the ship. `[TurretView] wheel_zoom = false` |
 | Switch-to-target key | Shows the target in the expanded panel. | Also switches the target view between behind and top-down. `[TargetPanel] switch_to_target_toggles_top_down = false` |
 
@@ -183,7 +182,7 @@ The small digit to the left of the weapon slot is the group of the weapon:
 
 ![Three weapon lists with a missile launcher, four guns, a mine dropper and a countermeasure dropper: no group digits on the left, yellow digits beside the four guns in the centre, only grey digits on the right](media/deviations/weapon_groups_pair.png)
 
-The four guns are in group 1, the missile launcher and the mine dropper in group 2: the original's list (left), the decomp's list with group 1 active (centre) and after weapon 4 was toggled off (right). The number after `--` is the time until the next shot in seconds.
+The four guns are in group 1, the missile launcher and the mine dropper in group 2: the original's list (left), the decomp's list with group 1 active (centre) and after weapon 4 was toggled off (right).
 
 `[WeaponGroups] explicit_assignment = false` and `[StatusPanel] show_weapon_groups = false` restore the original behaviour independently of each other.
 
@@ -210,6 +209,7 @@ These changes are always active. The [HD Edition page](hd_edition.md#features-wi
 - **Mouse wheel.** It scrolls the list, infocard or chat history under the cursor, also in space, and moves the slider under the cursor. In the original it has no effect there, and in space it always sets the throttle.
 - **Load and save buttons.** They take clicks over their full width. In the original, clicks near the edges miss.
 - **Sub-target arrows.** The original shows them only for capital ships, the decomp for every ship with sub-targets.
+- **Reload time in the weapon list.** After a shot, a weapon with a delay of at least 1 s shows the seconds until its next shot at the end of its row.
 - **Ships filter of the contact list.** It also lists other players. The original lists them only under Important and All.
 - **Net worth.** The player information page also shows it in multiplayer.
 - **Group members.** The original can mark a member of the player's group as an enemy because of the reputation. In the decomp, group members are neutral for attack markers, battle music and nearest-enemy targeting, and the information window says `GROUP MEMBER`.
@@ -221,6 +221,10 @@ These changes are always active. The [HD Edition page](hd_edition.md#features-wi
 ![Two target windows with the wireframe of a Liberty Navy fighter: only the right one has two arrow buttons at the edge](media/deviations/subtarget_arrows_pair.png)
 
 The target window for a fighter without (left) and with (right) the sub-target arrows.
+
+![Two weapon lists: on the left a small yellow 0.7 at the end of the rows of the missile launcher and the mine dropper, on the right only their ammunition](media/deviations/reload_time_pair.png)
+
+The weapon list after a missile and a mine were fired (left) and when both weapons are ready again (right).
 
 ![The information window of the player Wingman with the line ATTITUDE: GROUP MEMBER, and a pink arrow at the target window](media/deviations/group_member.png)
 

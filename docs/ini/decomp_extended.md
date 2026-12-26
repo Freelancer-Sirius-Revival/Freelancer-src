@@ -1128,7 +1128,6 @@ Declared in [HUD_Status.cpp](../../src/Freelancer/Client/Space/HUD/HUD_Status.cp
 | `show_battery_icon` | bool | true | - | true, false | client | Shows the shield battery icon. |
 | `special_mode_captions` | bool | true | - | true, false | client | Shows the mouse flight, turret view and rear view captions and the key hint under them (the docking and trade lane captions stay). |
 | `show_weapon_groups` | bool | true | - | true, false | client | Show a group number to the left of each weapon: yellow if the weapon is in the active group, otherwise grey with the most recently used group that contains it. The original shows none. |
-| `show_refire_delay` | bool | true | - | true, false | client | Show a countdown after the ammunition count for delays of at least one second. For example, 12--3.5 means 12 rounds and 3.5 seconds remaining. The original shows only the ammunition. Updates follow refresh_interval. |
 
 ## `[Steering]`
 

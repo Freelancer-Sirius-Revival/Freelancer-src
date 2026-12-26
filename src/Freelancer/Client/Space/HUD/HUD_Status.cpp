@@ -68,10 +68,12 @@
 // Constants local to this file.
 namespace
 {
-    // Seconds. show_refire_delay does not show shorter ones.
+    // Seconds. A weapon with a shorter delay shows no reload time.
     float const MIN_SHOWN_REFIRE_DELAY = 1.0f;
+    float const MIN_SHOWN_RELOAD_TIME = 0.1f;
     unsigned const ACTIVE_GROUP_DIGIT_COLOUR = 0xff75eaff;
     unsigned const GROUP_DIGIT_COLOUR = 0xffc2b9af;
+    unsigned const RELOAD_TIME_COLOUR = 0xff75eaff;
 
     Vector const MINIMIZED_FRAME_POSITION = {0.4101f, -0.37f, -1.0f};
     Vector const MINIMIZED_FRAME_LOWERED = {0.4101f, PANEL_ROW_LOWERED_Y, -1.0f};
@@ -105,7 +107,6 @@ namespace
     bool s_SpecialModeCaptions = true;
     float s_TractorAllRangeSquared = 1000.0f * 1000.0f;
     bool s_AutoLevelToggle = true;
-    bool s_ShowRefireDelay = true;
     bool s_ExplicitGroupAssignment = true;
     bool s_ShowWeaponGroups = true;
 
@@ -172,37 +173,51 @@ namespace
                            "Show a group number to the left of each weapon: yellow if the weapon "
                            "is in the active group, otherwise grey with the most recently used "
                            "group that contains it. The original shows none."),
-        DecompExtended::Bool("StatusPanel", "show_refire_delay", &s_ShowRefireDelay, true,
-                           DecompExtended::SIDE_CLIENT,
-                           "Show a countdown after the ammunition count for delays of at least "
-                           "one second. For example, 12--3.5 means 12 rounds and 3.5 seconds "
-                           "remaining. The original shows only the ammunition. Updates follow "
-                           "refresh_interval."),
     };
 
     DecompExtended::Registration s_StatusKeysRegistration(STATUS_KEYS);
 
-    // False when there is no launcher, the delay is below MIN_SHOWN_REFIRE_DELAY or the text does
-    // not fit. The row then shows only the ammunition.
-    bool FormatAmmoAndRefireDelay(HUDStatusWeapon const& weapon, char (&out)[0x20])
+    // Decomp-only: the seconds until the weapon can fire again. Empty when it is ready or its delay
+    // is below MIN_SHOWN_REFIRE_DELAY.
+    void FormatReloadTime(HUDStatusWeapon const& weapon, wchar_t (&out)[0x10])
     {
+        out[0] = 0;
         CShip const* const ship = HUDShipOfObjRw(GetPlayerObjRW());
         if (ship == nullptr)
-            return false;
+            return;
         CELauncher const* const launcher = CELauncher::Cast(ship->GetEquipManager().FindByID(weapon.SubID));
         if (launcher == nullptr)
-            return false;
+            return;
 
         float const delay = launcher->LauncherArch()->RefireDelay;
-        if (delay < MIN_SHOWN_REFIRE_DELAY)
-            return false;
+        float const remaining = delay - launcher->GetRefireElapsed();
+        if (delay >= MIN_SHOWN_REFIRE_DELAY && remaining > 0.0f)
+            _snwprintf_s(out, _countof(out), _TRUNCATE, L"%.1f", (std::max)(remaining, MIN_SHOWN_RELOAD_TIME));
+    }
 
-        float remaining = delay - launcher->GetRefireElapsed();
-        if (remaining <= 0.0f)
-            remaining = 0.0f;
-        if (weapon.AmmoCount >= 0)
-            return _snprintf_s(out, sizeof(out), _TRUNCATE, "%d--%.1f", weapon.AmmoCount, remaining) >= 0;
-        return _snprintf_s(out, sizeof(out), _TRUNCATE, "%.1f", remaining) >= 0;
+    // The panel shows its texts.
+    bool AreHudTextsDrawn()
+    {
+        return GetGameOption(GAME_OPT_INTERFACE_GROUP) && GetGameOption(GAME_OPT_NEURONET) &&
+               GetGameOption(GAME_OPT_DRAW_TEXT_CONTROLS);
+    }
+
+    // Draws text in a box in the row of a weapon number. left and width are in the panel.
+    void DrawRowText(CNNTextControl const* number, FontString* text, float left, float width,
+                     FontAlign align, unsigned colour)
+    {
+        Vector point = number->Placement.translation;
+        point.x += left;
+        point.y += number->Offset.y - 0.002f;
+        point.z += number->Offset.z;
+        FontStringDrawOrigin origin = {};
+        TextWinProjectPoint(&point, &origin.x, &origin.y);
+        TextWinProjectExtent(width, 0.018f, point.z, &origin.Scale, &origin.Height);
+        origin.HorizontalAlign = align;
+        origin.VerticalAlign = FONT_ALIGN_CENTER;
+        // Colors in the order of the NeuroNet palette.
+        FontAtlasSetDrawColor(colour);
+        origin.DrawChildren(text, 0.0f, 0.0f);
     }
 } // namespace
 
@@ -344,9 +359,11 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
         NO_TOOL_TIP, NO_COMMAND);
     m_ToggleButton->SetSpin(true);
 
+    IFont* const font = FindMenuFontImp("NavMap1280");
+    for (FontString& reloadTime : m_ReloadTimes)
+        reloadTime.SetFont(font);
     if (s_ShowWeaponGroups)
     {
-        IFont* const font = FindMenuFontImp("NavMap1280");
         for (int group = 0; group < WEAPON_GROUP_COUNT; ++group)
         {
             wchar_t const digit[] = {(wchar_t)(L'1' + group), 0};
@@ -691,34 +708,26 @@ int CHUD_Status::DisplayedWeaponGroup(unsigned groups) const
     return -1;
 }
 
-// Draws the group numbers beside the weapon numbers.
+// Draws the group numbers beside the weapon numbers and the reload times at the end of the rows.
 void CHUD_Status::PostDraw()
 {
-    if (!s_ShowWeaponGroups || !m_Expanded || !m_ShowWeaponList || !m_GroupDigits[0].FontIface)
-        return;
-    if (!GetGameOption(GAME_OPT_INTERFACE_GROUP) || !GetGameOption(GAME_OPT_NEURONET) ||
-        !GetGameOption(GAME_OPT_DRAW_TEXT_CONTROLS))
+    if (!m_Expanded || !m_ShowWeaponList || !AreHudTextsDrawn())
         return;
 
     for (int row = 0; row < HUD_WEAPON_ROWS; ++row)
     {
         CNNTextControl const* const number = m_WeaponNumberText[row];
-        int const group = DisplayedWeaponGroup(m_RowGroups[row]);
-        if (group < 0 || !number->HasFlag(WIN3D_VISIBLE))
+        if (!number->HasFlag(WIN3D_VISIBLE))
             continue;
 
-        Vector point = number->Placement.translation;
-        point.x += 0.268f;
-        point.y += number->Offset.y - 0.002f;
-        point.z += number->Offset.z;
-        FontStringDrawOrigin origin = {};
-        TextWinProjectPoint(&point, &origin.x, &origin.y);
-        TextWinProjectExtent(0.0066f, 0.018f, point.z, &origin.Scale, &origin.Height);
-        origin.HorizontalAlign = FONT_ALIGN_CENTER;
-        origin.VerticalAlign = FONT_ALIGN_CENTER;
-        // Colors in the order of the NeuroNet palette.
-        FontAtlasSetDrawColor(group == m_ActiveWeaponGroup ? ACTIVE_GROUP_DIGIT_COLOUR : GROUP_DIGIT_COLOUR);
-        origin.DrawChildren(&m_GroupDigits[group], 0.0f, 0.0f);
+        int const group = DisplayedWeaponGroup(m_RowGroups[row]);
+        if (group >= 0 && m_GroupDigits[group].FontIface != nullptr)
+        {
+            DrawRowText(number, &m_GroupDigits[group], 0.268f, 0.0066f, FONT_ALIGN_CENTER,
+                        group == m_ActiveWeaponGroup ? ACTIVE_GROUP_DIGIT_COLOUR : GROUP_DIGIT_COLOUR);
+        }
+        if (m_ReloadTimes[row].FontIface != nullptr && m_ReloadTimes[row].GetText()[0] != 0)
+            DrawRowText(number, &m_ReloadTimes[row], 0.476f, 0.025f, FONT_ALIGN_END, RELOAD_TIME_COLOUR);
     }
 }
 
@@ -1364,13 +1373,11 @@ void CHUD_Status::ShowWeaponRows()
             sprintf(numberText, "%d", index);
             m_WeaponNumberText[row]->SetNumberText(numberText);
 
-            char ammoAndDelayText[0x20];
-            if (s_ShowRefireDelay && FormatAmmoAndRefireDelay(weapon, ammoAndDelayText))
-            {
-                m_AmmoText[row]->Show();
-                m_AmmoText[row]->SetNumberText(ammoAndDelayText);
-            }
-            else if (weapon.AmmoCount >= 0)
+            wchar_t reloadTime[0x10];
+            FormatReloadTime(weapon, reloadTime);
+            m_ReloadTimes[row].SetText(reloadTime);
+
+            if (weapon.AmmoCount >= 0)
             {
                 m_AmmoText[row]->Show();
                 char ammoCountText[0x20];

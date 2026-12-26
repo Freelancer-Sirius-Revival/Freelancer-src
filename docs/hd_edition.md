@@ -82,7 +82,6 @@ Planet Manhattan and Newark Station from 13 km, with the distances of Freelancer
 | FLSharp | Cursor hidden outside the window | `[Mouse] hide_cursor_outside_window` |
 | FLSharp | Ammunition per barrel (server) | `[Fixes] ammo_per_barrel` |
 | Call Sign | Call sign of the player (server) | `[Comm] player_faction`, `player_formation`, `player_number`, `player_second_number` |
-| DelayDisplay | Seconds until the next shot | `[StatusPanel] show_refire_delay` |
 | Turret Zoom | Mouse wheel in turret view | `[TurretView] wheel_zoom`, `wheel_zoom_inverse`, `wheel_zoom_max_distance` |
 | MultiIntro | New scene at each visit of the main menu | `[MainMenu] new_intro_each_visit` |
 | Zone | Captions of zones | `[ArrivalText] show_zone_names`, `zone_names_caps` |
@@ -122,6 +121,7 @@ These features are always active. [Built-in changes](deviations.md#built-in-clie
 - **Cyrillic typing** (cyrillic_chat): with a keyboard layout of code page 1251, including ₽ and ₴ if the font has them.
 - **Test sounds** (FLSharp): the sliders for interface and ambience volume, which a mod can add to the options, play a test sound.
 - **Animations of the ship for guns** (FLSharp): an underscore before the name in `use_animation` plays the animation of the ship or station that carries the gun, for guns that are part of its model.
+- **Reload time in the weapon list** (DelayDisplay): the seconds until the next shot. The mod appends them to the ammunition count and always shows them, the decomp shows them [only while the weapon reloads](deviations.md#built-in-client-and-server-changes).
 - **Custom fonts** (flplusplus): the game loads the font files in `[FontFiles]` of `fonts.ini`, so they need no installation.
 - **Territory captions** (Territory): the arrival captions in `universe\territory.ini` of the data folder, with the name of the house.
 - **Folder of the saves** (flplusplus): client and FLServer write it to the log at the start. If it cannot be created, a message at the single player login names it.

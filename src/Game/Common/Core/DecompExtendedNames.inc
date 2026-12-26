@@ -465,7 +465,6 @@
 {"StatusPanel", "show_battery_icon"},
 {"StatusPanel", "special_mode_captions"},
 {"StatusPanel", "show_weapon_groups"},
-{"StatusPanel", "show_refire_delay"},
 {"Steering", "nudge_change_threshold"},
 {"SteeringArrows", "clamp_length"},
 {"SteeringArrows", "max_length"},

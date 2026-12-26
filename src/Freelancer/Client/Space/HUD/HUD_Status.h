@@ -166,6 +166,7 @@ private:
     FontString m_GroupDigits[WEAPON_GROUP_COUNT];
     unsigned m_RowGroups[HUD_WEAPON_ROWS] = {};
     int m_GroupOrder[WEAPON_GROUP_COUNT] = {0, 1, 2, 3, 4, 5};
+    FontString m_ReloadTimes[HUD_WEAPON_ROWS];  // empty while the weapon can fire
 
     void OnClick(CWinControl const* sender);
     void UpdateDockingCaption();

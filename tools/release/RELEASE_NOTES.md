@@ -28,6 +28,8 @@ Changes since 1.1
   are skipped, and the log names the line or the file.
 - **Window and full screen in Options.** The General page has the new options WINDOWED and BORDERLESS FULL SCREEN. The game keeps the
   choice, also after Alt+Enter. The open Options screen shows the new resolution after Alt+Enter; 1.1 kept showing the old one.
+- **Reload time in the weapon list.** After a shot, slow weapons such as missile launchers show the seconds until the next one. The
+  key `[StatusPanel] show_refire_delay` is gone.
 - **Single player console and FLHook.** The decomp includes HD Edition's console for single player and its FLHook for the server.
   Both are plugins and on by default. FLHook has 15 plugins of its own, for example for bounties, duels, a bank, mail, marks and
   repair on docking.
