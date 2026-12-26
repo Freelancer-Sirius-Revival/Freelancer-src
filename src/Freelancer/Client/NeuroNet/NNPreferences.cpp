@@ -442,6 +442,7 @@ void CNNPreferences::Update()
         m_CreditsText->SetScrollOrigin(0, (int)m_CreditsScroll);
     }
 
+    FollowDisplayChange();
     if (!m_VideoConfirm)
         return;
 
@@ -2162,6 +2163,31 @@ void CNNPreferences::ShowRowTip(int row)
     ShowRowTipRecord(entry.InfoIDs);
 }
 
+void CNNPreferences::BuildModeList()
+{
+    m_ListedDisplay = DisplayedMode();
+    m_ListedBorderless = RenderMgrIsBorderless();
+    BuildWidescreenModeTable(m_Modes);
+    ProbeModes();
+}
+
+void CNNPreferences::FollowDisplayChange()
+{
+    // The confirmation dialog compares the old mode with the new one.
+    if (m_VideoConfirm)
+        return;
+    if (IsSameMode(m_ListedDisplay, DisplayedMode()) && m_ListedBorderless == RenderMgrIsBorderless())
+        return;
+
+    BuildModeList();
+    // During a page change ShowOptionPage does this.
+    if (m_CurPage != PREF_PAGE_INTERFACE || m_Flipping)
+        return;
+    RefreshRows(IDS_RESOLUTION);
+    RefreshRows(IDS_APPLY_RESOLUTION_CHANGE);
+    UpdateDirty(NO_CHANGED_OPTION, NO_CHANGED_VALUE);
+}
+
 // Gives each available mode its position in the resolution control.
 // Retail: 0x004b2440
 void CNNPreferences::ProbeModes()
@@ -2852,14 +2878,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     m_Conflict = false;
     m_ConfirmMode = false;
 
-    BuildWidescreenModeTable(m_Modes);
-    for (int index = 0; index < PREF_VIDEO_MODE_COUNT; ++index)
-    {
-        m_ModeAvail[index] = false;
-        m_CycleIndex[index] = NOT_IN_CYCLE;
-    }
-    m_ModeCount = 0;
-    ProbeModes();
+    BuildModeList();
 
     m_InGame = data == nullptr;
     m_CurGroup = 0;

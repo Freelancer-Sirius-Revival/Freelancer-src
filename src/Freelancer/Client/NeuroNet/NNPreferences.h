@@ -146,6 +146,9 @@ private:
     // The mode of the resolution control, and the one that Cancel restores.
     PrefVideoMode m_SelectedMode = {};
     PrefVideoMode m_CurrentMode = {};
+    // What the display had when m_Modes was filled.
+    PrefVideoMode m_ListedDisplay = {};
+    bool m_ListedBorderless = false;
     CWinControl* m_BigBox = nullptr;   // main menu only
     CNNTextControl* m_Title = nullptr;
     CWinControl* m_CloseButton = nullptr; // in game only
@@ -284,7 +287,11 @@ private:
     void SetToggleOption(int id, int value, int row);
     void UpdateDirty(int id, float value);
     void ShowRowTip(int row);
+    void BuildModeList();
     void ProbeModes();
+    // Lists the resolutions again after another program part has changed the display, for example
+    // Alt+Enter.
+    void FollowDisplayChange();
     void ShowConfirmDialog(bool show);
     void CancelChanges();
     void MarkKeyMapDirtyAndReload();
